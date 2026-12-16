@@ -47,7 +47,7 @@ function cleanDeck(m) {
   return { label, text: m.text, c };
 }
 
-export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, grace = 60_000, rate = { n: 20, per: 10_000 }, stateRate = { n: 80, per: 10_000 }, now = Date.now, code = roomCode, game = createGame } = {}) {
+export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, grace = 60_000, keep = 3 * 3600_000, rate = { n: 20, per: 10_000 }, stateRate = { n: 80, per: 10_000 }, now = Date.now, code = roomCode, game = createGame } = {}) {
   const clients = new Map(), rooms = new Map(), tokens = new Map();
 
   const send = (c, msg) => { if (c?.send) c.send(typeof msg === 'string' ? msg : JSON.stringify(msg)); };
@@ -213,7 +213,7 @@ export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, gra
       if (c.room) return fail(c, 'busy', 'You are already at a table.');
       // the old connection may still look alive (a reload is faster than its timeout): it is replaced
       if (!old.gone) { old.close?.(4000, 'replaced'); }
-      old.send = c.send; old.close = c.close; old.gone = false; old.hits = c.hits; old.shits = c.shits;
+      old.send = c.send; old.close = c.close; old.gone = false; old.away = false; old.hits = c.hits; old.shits = c.shits;
       clients.delete(c.id); tokens.delete(c.token);
       send(old, { t: 'welcome', v: PROTOCOL, id: old.id, token: old.token });
       const r = roomOf(old);
@@ -267,9 +267,19 @@ export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, gra
       broadcast(r);
     },
     // removes players whose grace time is over; app.mjs calls this every few seconds
+    // during a game the seat is not given up: the computer plays for it (as when the time per decision runs out)
+    // and the player can take it back after reconnecting, for up to `keep` milliseconds
     sweep() {
       const t = now();
-      for (const c of [...clients.values()]) if (c.gone && t - c.goneAt >= grace) remove(c);
+      for (const c of [...clients.values()]) {
+        if (!c.gone || t - c.goneAt < grace) continue;
+        const r = roomOf(c), k = r?.game ? seatOf(r, c) : -1;
+        if (k >= 0 && t - c.goneAt < keep && r.seats.some(x => !clients.get(x).gone)) {
+          if (!c.away) { c.away = true; r.game.away?.(k); }
+          continue;
+        }
+        remove(c);
+      }
     },
     stats: () => ({ clients: [...clients.values()].filter(c => !c.gone).length, rooms: rooms.size, games: [...rooms.values()].filter(r => r.playing).length }),
     // stops every game (server shutdown, tests)

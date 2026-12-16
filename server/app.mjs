@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { brotliCompressSync, gzipSync, constants as Z } from 'node:zlib';
 import { createLobby, LIMITS } from './lobby.mjs';
+import { networkInterfaces } from 'node:os';
 import { decklist } from '../tools/fetch-decks.mjs';
 
 // The page is one HTML file with inline scripts and styles; it loads fonts from Google, card data and images
@@ -122,6 +123,10 @@ async function fetchDeck(src, fetchImpl) {
   return moxfieldList(j);
 }
 
+const isLocal = req => /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(req.headers.get('host') || '');
+function lanAddresses() {
+  try { return Object.values(networkInterfaces()).flat().filter(a => a && !a.internal && a.family === 'IPv4').map(a => a.address).slice(0, 4); } catch { return []; }
+}
 export function createApp(cfg, { assets = loadAssets(cfg), log = console.log, lobby = createLobby({ maxRooms: cfg.maxRooms, grace: (cfg.graceSeconds ?? 60) * 1000 }), fetchImpl = fetch } = {}) {
   const state = { assets, info: readVersion(cfg) };
   // deck links: answers are kept 10 minutes, and at most 30 lookups per minute go out
@@ -168,7 +173,8 @@ export function createApp(cfg, { assets = loadAssets(cfg), log = console.log, lo
         return json(200, deck);
       }, e => json(502, { error: e?.name === 'TimeoutError' ? `${src.site} did not answer in time.` : String(e?.message || e) }));
     }
-    if (path === '/healthz') return reply(req, 200, JSON.stringify({ status: 'ok', ...state.info, ...lobby.stats() }) + '\n', { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    // a page opened as localhost learns the network addresses, so its invite links work for friends in the same network
+    if (path === '/healthz') return reply(req, 200, JSON.stringify({ status: 'ok', ...state.info, ...lobby.stats(), ...(isLocal(req) ? { lan: lanAddresses() } : {}) }) + '\n', { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
 
     const a = state.assets.get(path);
     if (!a) return text(req, 404, 'Not found\n');

@@ -51,6 +51,7 @@ export function createGame({ onViews, onError = () => {}, pace = 500 } = {}) {
     start: m => w.postMessage({ t: 'start', ...m }),
     act: (seat, n, a) => w.postMessage({ t: 'act', seat, n, a }),
     leave: seat => w.postMessage({ t: 'leave', seat }),
+    away: seat => w.postMessage({ t: 'away', seat }),
     stop: () => w.terminate(),
   };
 }

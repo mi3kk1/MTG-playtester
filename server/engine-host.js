@@ -76,7 +76,7 @@ const HOST=(()=>{
   // until the player takes it back with the command 'back'
   let CLK=null;
   function clock(seat,end){CLK=seat==null?null:{s:seat,end}}
-  function away(seat){const p=G?.players[seat];if(!p||p.ai||p.dead||G.over)return false;p.away=1;handOver(p);log(-1,`${p.name} ran out of time. The computer plays for them until they take their seat back.`,'q');return true}
+  function away(seat,why){const p=G?.players[seat];if(!p||p.ai||p.dead||G.over)return false;p.away=why==='conn'?2:1;handOver(p);log(-1,`${p.name} ${why==='conn'?'lost the connection':'ran out of time'}. The computer plays for them until they take their seat back.`,'q');return true}
   function back(seat){const p=G?.players[seat];if(!p?.away||p.dead)return'You are no longer in this game.';delete p.away;p.ai=false;log(-1,`${p.name} takes their seat back.`,'q');return''}
 
   // what one seat may see
