@@ -62,10 +62,23 @@ const tokSpec=(n,pt,col,kw,t)=>'{'+[n,pt||'',col||'',kw||'',t].join('~');
 const lcols=s=>[...'WUBRG'].filter((_,i)=>['white','blue','black','red','green'][i]&&s.includes(['white','blue','black','red','green'][i])).join('');
 const NT={treasure:1,food:1,clue:1,blood:1,map:1,powerstone:1};
 // a clause → list of effects, null = not understood, [] = no effect
+// vote: will of the council (w) or council's dilemma (d) → 'vt,MODE,A,B,COMMANDS A,COMMANDS B' (commands joined with §, commas as @)
+function lvote(wa,wb,rest){const q=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),E=x=>{const r=leff(x);return r.ok&&!r.pay&&!r.cnd&&r.fx.length&&r.fx.every(f=>!/^!|[@§;:]|(^|,)T(,|$)/.test(f))?r.fx:null},J=L=>L.map(x=>x.replace(/,/g,'@')).join('§');let m;
+  rest=rest.trim().replace(/\.$/,'');
+  if(m=rest.match(new RegExp(`^if ${q(wa)} gets more votes, (.+?)\\. if ${q(wb)} gets more votes or the vote is tied, (.+)$`,'is'))){const A=E(m[1]),B=E(m[2]);return A&&B?`vt,w,${wa},${wb},${J(A)},${J(B)}`:null}
+  const P={[wa]:[],[wb]:[]},W=`(${q(wa)}|${q(wb)})`;
+  for(const s0 of rest.split(/(?<=\.)\s+/)){const s=s0.replace(/\.$/,'');let k;
+    if(k=s.match(new RegExp(`^for each ${W} vote, (.+)$`,'i'))){const f=E(k[2]);if(!f)return null;P[k[1].toLowerCase()].push(...f);continue}
+    const re=new RegExp(`(.+?) for each ${W} vote(?:,? and |$)`,'giy');let at=0,subj=null,y;re.lastIndex=0;
+    while(at<s.length&&(y=re.exec(s))){at=re.lastIndex;let c=y[1].trim(),f=E(c);if(!subj)subj=(c.match(/^(each opponent|each player|target opponent|you) /i)||[])[1];if(!f&&subj)f=E(subj+' '+c);if(!f)return null;P[y[2].toLowerCase()].push(...f)}
+    if(at<s.length)return null}
+  return P[wa].length||P[wb].length?`vt,d,${wa},${wb},${J(P[wa])},${J(P[wb])}`:null}
 function lcl(s,X){
   s=s.trim().replace(/\s*[.]$/,'').replace(/^(then|and|also) /i,'').replace(/^you may /i,'');let m,q,n;const L=s.toLowerCase();
   const tail=(re)=>{const r=s.match(re);return r};
   if(/^(shuffle|shuffle your library|then shuffle|that player shuffles|reveal (?:it|that card|them|those cards)|activate (?:this ability )?only (?:as a sorcery|once each turn|during your turn)|do this only once each turn|this ability triggers only once each turn|it can't be regenerated|they can't be regenerated|choose new targets for the copy|you may choose new targets for the copy)$/i.test(s))return[];
+  // voting (will of the council, council's dilemma)
+  if(m=s.match(/^(?:(?:will of the council|council's dilemma) — )?starting with you, each player votes for ([a-z][a-z' ]*?) or ([a-z][a-z' ]*?)\. (.+)$/is)){const r=lvote(m[1].toLowerCase(),m[2].toLowerCase(),m[3]);return r&&[r]}
   // amount suffix
   let cnt=null;if(m=s.match(/^(.*?),? (?:where x is|for each) (.+)$/i)){cnt=lcount(m[2]);if(!cnt)return null;s=m[1]}
   else if(m=s.match(/^(.*?) (?:cards |life |damage )?equal to (.+?)( to .+)?$/i)){cnt=lcount(m[2]);if(!cnt)return null;const h=m[1],w=m[3]||'';
@@ -254,6 +267,7 @@ function learn(d){
   return{kw:[...new Set(kw)].join(''),fx:[...new Set(fx)],mana,un,ab}}
 // static effects
 function lstat(l,d){let m,q,k;const s=l.replace(/\.$/,'');
+  if(/^While voting, you (?:get an additional vote|may vote an additional time)$/i.test(s))return{fx:['N:vx']};
   // goad from an Aura or Equipment: flag g on the attached creature
   if(m=s.match(/^(Enchanted|Equipped) creature is goaded$/i))return{fx:['N:A,0,0,,g']};
   if(m=s.match(/^(Enchanted|Equipped) creature (gets [+−-]\d+\/[+−-]\d+|has [^,]+?)(?:, (has [^,]+?))?,? and is goaded$/i)){const r=lstat(`${m[1]} creature ${m[2]}${m[3]?' and '+m[3]:''}`,d);const f=r?.fx;return f?.length===1&&/^N:A,[^,]*,[^,]*,[^,]*,[^,]*$/.test(f[0])&&!r.kw?{fx:[f[0]+'g']}:null}

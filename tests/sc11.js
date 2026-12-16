@@ -69,4 +69,35 @@ T('goad each creature your opponents control',()=>{
   const s=put('Disrupt Decorum',0),c=put('Grizzly Bears',1),d=put('Grizzly Bears',2),m=put('Grizzly Bears',0);
   E.apply(fx('Disrupt Decorum','gd')[0],P,s,undefined,{});A('opponents goaded',E.mustAtk(b(c))&&E.mustAtk(b(d)));A('mine not',!E.mustAtk(b(m)));
 },3);
+
+// ---------- voting ----------
+T('learned vote rules',()=>{
+  A('Plea for Power: will of the council',fx('Plea for Power','vt').some(f=>f.a[0]==='w'&&f.a[1]==='time'));
+  A('Lieutenants of the Guard: council\'s dilemma',fx('Lieutenants of the Guard','vt').some(f=>f.a[0]==='d'));
+  A('Ballot Broker: extra vote',fx('Ballot Broker','vx').length===1);
+});
+T('council\'s dilemma: one effect per vote',()=>{
+  const l=put('Lieutenants of the Guard',1);E.apply(fx('Lieutenants of the Guard','vt')[0],Q,l,undefined,{});
+  const P0=g.prompts.find(x=>x.t==='vote');A('you are asked',!!P0&&P0.h===0&&P0.k===1,JSON.stringify(g.prompts));
+  E.voteCast(g.prompts.shift(),1);
+  const tok=Q.bf.filter(i=>E.card(i).n.includes('Soldier')).length,ctr=b(l).p1||0;
+  A('three votes in total',tok+ctr===3,`tokens ${tok}, counters ${ctr}`);A('my vote made a token',tok>=1);
+  A('vote finished',!g.vt);
+},3);
+T('will of the council: the majority wins, a tie goes to the second option',()=>{
+  const s=put('Plea for Power',1),f=fx('Plea for Power','vt')[0],h=Q.hand.length,x=Q.xt;
+  E.apply(f,Q,s,undefined,{});const P0=g.prompts.find(x=>x.t==='vote');A('you are asked',!!P0);
+  E.voteCast(g.prompts.shift(),0);const drew=Q.hand.length-h;
+  A('one outcome only',drew===0||drew===3,'drew '+drew);
+},2);
+T('extra vote',()=>{
+  put('Ballot Broker',0);const s=put('Orchard Elemental',1);E.apply(fx('Orchard Elemental','vt')[0],Q,s,undefined,{});
+  const P0=g.prompts.find(x=>x.t==='vote');A('two votes for you',P0?.k===2,JSON.stringify(P0));const l0=Q.life;
+  E.voteCast(g.prompts.shift(),1);A('both votes count: +3 life twice at least',Q.life-l0>=6,String(Q.life-l0));
+},2);
+T('computer players vote alone',()=>{
+  P.dead=true;const s=put('Tyrant\'s Choice',1);const l=R.life,n=R.bf.length;put('Grizzly Bears',2);
+  E.apply(fx("Tyrant's Choice",'vt')[0],Q,s,undefined,{});A('no prompt',!g.prompts.some(x=>x.t==='vote'));
+  A('an outcome happened',R.life===l-4||!R.bf.some(i=>E.card(i).n==='Grizzly Bears'),R.life+' '+R.bf.length);
+},3);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
