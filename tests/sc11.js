@@ -155,4 +155,24 @@ T('kicker',()=>{
   const d=E.find('Academy Drake').fx;A('Academy Drake has kicker 4',d.some(f=>f.op==='kk'&&f.a[0]==='4'));
   A('and enters with two counters if kicked',d.some(f=>f.op==='e'&&f.cnd==='kik'&&f.a[0]==='2'),JSON.stringify(d));
 });
+T('can\'t be blocked by …',()=>{
+  const r=put('Bog Rats',0),w=put('Wall of Stone',1),bear=put('Grizzly Bears',1);A('a Wall can\'t block Bog Rats',!E.canBlock(b(w),b(r)));A('a bear can',E.canBlock(b(bear),b(r)));
+  const g=put('Giltgrove Stalker',0),big=put('Hill Giant',1);A('power 2 bear can\'t block Giltgrove Stalker',!E.canBlock(b(bear),b(g)));A('Hill Giant can',E.canBlock(b(big),b(g)));
+  A('Hungering Hydra: at most one blocker',E.find('Hungering Hydra').kw.includes('O'));
+},2);
+T('batch 9: auras that lock, additional lands, during your turn',()=>{
+  const bear=put('Grizzly Bears',1);const c={id:id++,k:'Claustrophobia',o:0,c:0};P.hand.push(c);P.pool={U:2,C:5};
+  E.cast(P,c,{tg:bear.id,pay:{}});E.advance();for(let n=0;n<9&&P.tr.length;n++){const t=P.tr.pop();E.apply({...t.f,tg:bear.id},P,E.byId(t.s)||t.src,t.f.op==='at'?bear:undefined,{...t.it,id:t.s})}
+  const a=P.bf.find(i=>i.k==='Claustrophobia');A('Claustrophobia is attached',a&&a.at===bear.id,JSON.stringify(a));A('and taps the bear',b(bear).tap===1,JSON.stringify(b(bear)));
+  E.startTurn(Q);A('the bear stays tapped',b(bear).tap===1);
+  A('Exploration: one more land',E.find('Exploration').fx.some(f=>f.op==='xl'&&f.a[0]==='1'));
+  A('Ahn-Crop Invader: first strike on my turn',E.find('Ahn-Crop Invader').fx.some(f=>f.op==='B'&&f.cnd==='my'&&f.a[2]==='1'));
+  A('Skulk',E.find('Cybermat').fx.some(f=>f.op==='ub'&&f.a[0]==='>'));
+},2);
+T('upkeep: sacrifice unless you pay',()=>{
+  A('Phantasmal Forces: pay {U}',E.find('Phantasmal Forces').fx.some(f=>f.op==='up'&&f.a[0]==='U'));
+  A('Mystic Remora: cumulative upkeep 1',E.find('Mystic Remora').fx.some(f=>f.op==='cu'&&f.a[0]==='1'));
+  const d=put('Drifting Djinn',1);E.startTurn(Q);A('the computer without mana sacrifices it',!on(d));
+  const f=put('Phantasmal Forces',0);g.prompts=[];E.startTurn(P);A('I am asked to pay',g.prompts.some(x=>x.t==='due'&&x.id===f.id&&x.w==='Upkeep'),JSON.stringify(g.prompts));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
