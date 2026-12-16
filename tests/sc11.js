@@ -261,4 +261,13 @@ T('clones and the draw at the next upkeep',()=>{
   Q.bf=Q.bf.filter(i=>i.id!==c.id);P.bf=[];const z=put('Clone',1);E.etb(z);E.sba();A('nothing to copy: it dies',!on(z));
   A('Carrier Pigeons: draw at the next upkeep',fx('Carrier Pigeons','nu').some(f=>f.tr==='e'&&f.a[0]==='D'));
 },2);
+T('return itself from the graveyard',()=>{
+  A('Advanced Stitchwing: from the graveyard, tapped',fx('Advanced Stitchwing','bre').some(f=>f.tr[0]==='g'&&f.a[1]==='t'));
+  const i={id:id++,k:'Cauldron Familiar',o:0,c:0};P.gy.push(i);const f=fx('Cauldron Familiar','bre')[0];E.apply(f,P,i,undefined,{});
+  A('Cauldron Familiar is back on the battlefield',P.bf.some(x=>x.id===i.id)&&!P.gy.length);
+},2);
+T('life gain replacements and life thresholds',()=>{
+  put('Rhox Faithmender',0);put('Angel of Vitality',0);const l=P.life;E.gain(P,3);A('3 life becomes (3+1)*2',P.life===l+8,P.life-l);
+  const s=put('Serra Ascendant',0);P.life=29;A('below 30 life a 1/1',E.pow(b(s))===1&&!E.has(b(s),'F'));P.life=30;A('at 30 life a 6/6 flier',E.pow(b(s))===6&&E.has(b(s),'F'));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

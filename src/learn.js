@@ -280,6 +280,7 @@ function learn(d){
       if(tr)add(tr,leff(rest),l);else un.push(l);continue}
     // activated abilities
     if((m=l.match(/^([^".]+?): (.+)$/))){const c=lac(m[1]);if(c){const ma=m[2].match(/^Add (.+?)\.?$/);if(ma&&/T/.test(c.split('|')[1])&&!/[&xQ]/.test(c)){const s=ma[1],a=[...s.matchAll(/\{(.)\}/g)].map(x=>x[1]),or=/ or |any (one )?color|any combination|commander's color|chosen color/i.test(s);let n=or||!a.length?(/^(two|three)/i.test(s)?ln(s.split(' ')[0]):1):a.length;const cl=/any|commander's|chosen/i.test(s)?'WUBRG':[...new Set(a)].join('');n-=parseCost(c.slice(1).split('|')[0]).cmc;if(cl&&n>0&&!/for each|equal/.test(s)){const b=mana?mana.split(':'):['','0',''];mana=[...new Set(b[0]+cl)].join('')+':'+Math.max(+b[1],n)+':'+(b[2]||(/s/.test(c.split('|')[1])?'s':''));ab.push({tr:['mana'],fx:[],ok:1,txt:l});continue}if(cl&&n<=0){ab.push({tr:['mana'],fx:[],ok:1,txt:l});continue}}
+        {const g=m[2].match(/^Return ~ from your graveyard to the battlefield( tapped)?\.(?: Activate only as a sorcery\.)?$/);if(g&&c[0]==='a'){add(['g'+c.slice(1)],{fx:['bre,0'+(g[1]?',t':'')],ok:1},l);continue}}
         add([c],leff(m[2]),l)}else un.push(l);continue}
     if(spell){const ac=l.match(/^As an additional cost to cast ~, (.+?)\.$/i);if(ac){const c=lac(ac[1]);if(c&&!/x/.test(c.split('|')[1].split('&')[0])&&c.startsWith('a|')){fx.push('N:ac,'+c.slice(1));ab.push({tr:['N'],fx:['N:ac,'+c.slice(1)],ok:1,txt:l});continue}un.push(l);continue}if(/^(~ costs|If |Cast )/i.test(l)){const st=lstat(l,d);if(st?.fx){fx.push(...st.fx);ab.push({tr:['N'],fx:st.fx,ok:1,txt:l})}else un.push(l);continue}if(/^~ can't be countered/.test(l)){kw+='U';continue}const e=leff(l);add(['S'],e,l);continue}
     const st=lstat(l,d);if(st){if(st.kw)kw+=st.kw;if(st.fx?.length)fx.push(...st.fx);ab.push({tr:['N'],fx:st.fx||[],ok:1,txt:l,kw:st.kw})}else{un.push(l);ab.push({tr:['N'],fx:[],ok:0,txt:l})}
@@ -289,10 +290,10 @@ function learn(d){
   return{kw:[...new Set(kw)].join(''),fx:[...new Set(fx)],mana,un,ab}}
 // static effects
 // "as long as …" → condition code, or null
-function lasl(w){w=w.toLowerCase().trim();let m,q;if(/^it's your turn$/.test(w))return'my';if(/^(?:it's|~ is) attacking$/.test(w))return'iatk';if(/^it's not your turn$/.test(w))return'^my';
+function lasl(w){w=w.toLowerCase().trim();let m,q;if(/^it's your turn$/.test(w))return'my';if(/^(?:it's|~ is) attacking$/.test(w))return'iatk';if(/^it's not your turn$/.test(w))return'^my';if(m=w.match(/^you have (\d+) or more life$/))return'lfe!'+m[1];if(m=w.match(/^you have (\d+) or less life$/))return'^lfe!'+(+m[1]+1);
   if(m=w.match(/^you control (a|an|two|three|four|five|seven|\d+)(?: or more)? (.+)$/)){if(/^another|other /.test(m[2]))return null;const n=ln(m[1]);q=lnp(m[2]);return n&&/^\d+$/.test(n)&&q&&q.who==='A'&&!/[!:;]/.test(q.flt)?`ctl!${q.flt||'Permanent'}!${n}`:null}
   return null}
-function lstat(l,d){let m,q,k;const s=l.replace(/\.$/,'');
+function lstat(l,d){let m,q,k;let s=l.replace(/\.$/,'');if(m=s.match(/^As long as ([^,]+), (~ (?:gets|has) .+)$/))s=m[2]+' as long as '+m[1];
   if(m=s.match(/^If ~ was kicked, (?:it|~) enters with (\w+) \+1\/\+1 counters? on it$/i)){const n=ln(m[1]);return n?{fx:[`N?kik:e,${n}`]}:null}
   if(m=s.match(/^~ costs \{(\d+)\} less to cast if (.+)$/i)){const c=lasl(m[2]);return c?{fx:[`N?${c}:r,${m[1]}`]}:null}
   if(m=s.match(/^~'s power (?:and toughness are each|is) equal to (.+)$/i)){if(d&&!/\*/.test(d.pt||''))return null;const c=lcount(m[1]);return c&&!/[;:]/.test(c)?{fx:['N:p,'+c]}:null}
@@ -308,6 +309,7 @@ function lstat(l,d){let m,q,k;const s=l.replace(/\.$/,'');
   if(/^~ can't be blocked by more than one creature$/i.test(s))return{kw:'O'};
   if(/^You may look at the top (?:card )?of your library any time$/i.test(s))return{fx:['N:ltop']};
   if(/^You have hexproof$/i.test(s))return{fx:['N:phx']};
+  if(m=s.match(/^If you would gain life, you gain (twice that much life|that much life plus (\d+)) instead$/))return{fx:['N:lgm,'+(m[2]?'+'+m[2]:'x2')]};
   if(/^Ward—Discard a card$/i.test(s))return{kw:'W',fx:['N:wd,|&D!1']};if(m=s.match(/^Ward—Pay (\d+) life$/i))return{kw:'W',fx:['N:wd,|p'+m[1]]};
   if(m=s.match(/^You may pay ((?:\{[0-9WUBRGCX]\})+) rather than pay ~'s mana cost$/i))return{fx:[`N:aw,${lcost(m[1].toUpperCase())}|`]};
   if(m=s.match(/^At the beginning of your upkeep, sacrifice ~ unless you pay ((?:\{[0-9WUBRGC]\})+)$/i))return{fx:['N:up,'+lcost(m[1].toUpperCase())]};
