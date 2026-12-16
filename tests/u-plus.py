@@ -50,6 +50,10 @@ with sync_playwright() as p:
   drag('.fld [title="Grizzly Bears"]','.foe >> nth=1');A('drag creature onto opponent declares it as attacker',pg.evaluate("()=>TT.U.mode?.k==='atk'&&Object.values(TT.U.mode.atk)[0]===2"))
   pg.click('[data-a=atkgo]');pg.wait_for_timeout(300)
   A('click after drag still works: attack declared',pg.evaluate("()=>TT.G.atkd===TT.G.turns"),pg.evaluate("()=>TT.G.log.slice(-4).map(l=>l.s)"))
+  # out of the graveyard window
+  pg.evaluate("()=>{TT.put('Serra Angel','gy');TT.go()}");pg.click('.pile.zgy');pg.wait_for_timeout(200)
+  drag('.dlg [title="Serra Angel"]','.fld');A('drag from the graveyard window onto the battlefield',pg.evaluate("()=>TT.hat('Serra Angel')")==1)
+  pg.keyboard.press('Escape')
   # shortcuts
   pg.keyboard.press('?');A('? opens the shortcut help',pg.locator('#khelp').count()==1);pg.keyboard.press('Escape')
   pg.keyboard.press('l');A('L opens the log',pg.locator('.dlg .logs').count()==1);pg.keyboard.press('l')

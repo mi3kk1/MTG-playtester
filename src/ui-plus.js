@@ -243,6 +243,9 @@ const PLUS=(()=>{
     const fromHand=w.z==='hand'||w.z==='cmd'||(w.z!=='bf'&&xpL(me).some(x=>x.id===id));
     const mv=(sel,z,t)=>R.push({sel,t,drop:()=>H.mv({id,z})});
     if(P?.t==='block'){if(w.z==='bf'&&c.cr&&!i.tap)R.push({sel:'.bls .c[data-a=blk], .foe .c.atk',t:'Block',ok:el=>{const a=byId(+el.dataset.id);return a&&canBlock(i,a)},drop:el=>{U.blk=id;H.blk({id:+el.dataset.id})}});return R}
+    // from the graveyard, exile or library window: the window fades while the card is dragged onto the table
+    const zd=U.dlg;if(zd&&!zd.fx&&!zd.sv&&!zd.top&&zd.p===HU&&['gy','ex','lib'].includes(zd.z)&&w.z===zd.z&&!P&&!M){R.push({sel:'.fld',t:'Onto the battlefield',drop:()=>H.put({id})},{sel:'.hand',t:'To hand',drop:()=>H.mv({id,z:'hand'})});
+      if(w.z!=='gy')mv('.pile.zgy','gy','To graveyard');if(w.z!=='ex')mv('.pile.zex','ex','Exile');if(w.z!=='lib')mv('.pile.zlib','top','On top of library');return R}
     if(P||M&&M.k!=='atk'||U.dlg)return null;
     if(M?.k==='atk'){if(w.z!=='bf'||!canAtk(i))return null;R.push({sel:'.foe:not(.dead), .tabs [data-pl]',t:'Attack',ok:el=>G.players[+el.dataset.pl]&&!G.players[+el.dataset.pl].dead,drop:el=>{const p=+el.dataset.pl;M.atk[id]=p;U.def=p;render()}},{sel:'.fld',t:'Doesn’t attack',drop:()=>{delete M.atk[id];render()}});return R}
     if(fromHand){R.push({sel:'.fld',t:c.land?'Play land':'Cast',drop:()=>{if(!quick(id)){U.sel=id;render();toast(c.land?(G.mine?'You can’t play another land this turn.':'Lands can only be played in your turn.'):'Can’t be cast right now. The card’s actions are open.',1)}}});
@@ -253,19 +256,19 @@ const PLUS=(()=>{
     return R.length?R:null}
   function mark(on){for(const e of document.querySelectorAll('.dz,.dz-on'))e.classList.remove('dz','dz-on');if(!on||!D?.R)return;for(const r of D.R)for(const e of document.querySelectorAll(r.sel))if(!r.ok||r.ok(e))e.classList.add('dz')}
   function hit(x,y,d=D){const e=document.elementFromPoint(x,y);if(!e)return null;for(const r of d.R){const t=e.closest(r.sel);if(t&&t.classList.contains('dz'))return{r,t}}return null}
-  app.addEventListener('pointerdown',e=>{if(U.view!=='game'||e.button!==0||!G||netWatch())return;const el=e.target.closest('.c[data-id]');if(!el||el.closest('.dlg,#pop,.det')||+el.dataset.id<0)return;
-    const z=zoneOf(el);if(!z||z==='foe'&&!el.closest('.fld'))return;if(e.pointerType!=='mouse'&&z!=='hand'&&z!=='cz')return;D={id:+el.dataset.id,el,x0:e.clientX,y0:e.clientY,pt:e.pointerType,on:false}});
+  app.addEventListener('pointerdown',e=>{if(U.view!=='game'||e.button!==0||!G||netWatch())return;const el=e.target.closest('.c[data-id]');if(!el||el.closest('#pop,.det')||+el.dataset.id<0)return;const inD=!!el.closest('.dlg');if(inD&&(e.pointerType!=='mouse'||!el.closest('.dlg .g')))return;
+    const z=inD?'dlg':zoneOf(el);if(!z||z==='foe'&&!el.closest('.fld'))return;if(e.pointerType!=='mouse'&&z!=='hand'&&z!=='cz')return;D={id:+el.dataset.id,el,x0:e.clientX,y0:e.clientY,pt:e.pointerType,on:false}});
   addEventListener('pointermove',e=>{if(!D)return;const dx=e.clientX-D.x0,dy=e.clientY-D.y0;
     if(!D.on){if(Math.hypot(dx,dy)<TH)return;if(D.pt!=='mouse'&&Math.abs(dx)>Math.abs(dy)){D=null;return}D.R=rules(D.id);if(!D.R){D=null;return}
       D.on=true;lpx();const r=D.el.getBoundingClientRect(),g=D.el.cloneNode(true);g.className+=' ghost';g.removeAttribute('data-a');g.style.cssText=`width:${r.width}px;height:${r.height}px;--w:${r.width}px`;D.g=g;D.ox=D.x0-r.left;D.oy=D.y0-r.top;document.body.append(g);
-      D.el.classList.add('drg');document.body.classList.add('dragging');mark(true);
+      D.el.classList.add('drg');document.body.classList.add('dragging');if(D.el.closest('.dlg'))document.body.classList.add('dpeek');mark(true);
       const lab=document.createElement('div');lab.className='dlab';D.lab=lab;document.body.append(lab)}
     e.preventDefault();if(!document.querySelector('.dz'))mark(true);
     D.g.style.transform=`translate(${e.clientX-D.ox}px,${e.clientY-D.oy}px) rotate(${Math.max(-8,Math.min(8,dx/40))}deg)`;
     const h=hit(e.clientX,e.clientY);for(const o of document.querySelectorAll('.dz-on'))if(o!==h?.t)o.classList.remove('dz-on');if(h)h.t.classList.add('dz-on');
     D.lab.textContent=h?h.r.t:'';D.lab.style.cssText=`left:${e.clientX+14}px;top:${e.clientY+16}px;opacity:${h?1:0}`},{passive:false});
-  function stop(e,ok){if(!D)return;const d=D;D=null;if(!d.on)return;dragEnd=performance.now();swallow=true;d.g.remove();d.lab.remove();document.body.classList.remove('dragging');for(const x of document.querySelectorAll('.drg'))x.classList.remove('drg');
-    const h=ok&&hit(e.clientX,e.clientY,d);mark(false);if(h){try{h.r.drop(h.t)}catch(x){console.error(x)}}}
+  function stop(e,ok){if(!D)return;const d=D;D=null;if(!d.on)return;dragEnd=performance.now();swallow=true;d.g.remove();d.lab.remove();const h=ok&&hit(e.clientX,e.clientY,d);document.body.classList.remove('dragging','dpeek');for(const x of document.querySelectorAll('.drg'))x.classList.remove('drg');
+    mark(false);if(h){try{h.r.drop(h.t)}catch(x){console.error(x)}}}
   addEventListener('pointerup',e=>stop(e,true));addEventListener('pointercancel',e=>stop(e,false));
   addEventListener('keydown',e=>{if(e.key==='Escape'&&D?.on){e.stopImmediatePropagation();stop(e,false)}},true);
   app.addEventListener('pointerdown',()=>{swallow=false},true);
@@ -284,7 +287,7 @@ const PLUS=(()=>{
       const dx=a.left-r.left,dy=a.top-r.top;if(Math.abs(dx)+Math.abs(dy)>6&&n++<40)b.animate([{translate:`${dx}px ${dy}px`},{translate:'0 0'}],{duration:260,easing:'cubic-bezier(.2,.7,.3,1)'})}};
   // ---------- Keyboard shortcuts ----------
   const KEYS=[['Space or Enter','Main button (continue, resolve, end turn …)'],['1 – 9','Select a card in your hand'],['Shift + 1 – 9','Play that card right away'],['A','Attack, or in attack mode: all creatures'],['U or Ctrl+Z','Undo'],['L','Log'],['G / X / B','Graveyard / exile / library'],['M','Menu'],['Esc','Close, cancel'],['?','This help']];
-  const MOUSE=[['Drag a hand card onto your battlefield','Play it'],['Drag a card onto the graveyard, exile or library','Move it there'],['Drag a creature onto an opponent','Attack that opponent'],['Drag your creature onto an attacker','Block it'],['Double click','Play a card or tap a permanent'],['Right click','All actions of a card'],['Hover or long press','Large view']];
+  const MOUSE=[['Drag a hand card onto your battlefield','Play it'],['Drag a card onto the graveyard, exile or library','Move it there'],['Drag a creature onto an opponent','Attack that opponent'],['Drag your creature onto an attacker','Block it'],['Drag a card out of the graveyard, exile or library window','Put it onto the battlefield, into your hand or another pile'],['Double click','Play a card or tap a permanent'],['Right click','All actions of a card'],['Hover or long press','Large view']];
   function help(){let e=$('#khelp');if(e){e.remove();return}e=document.createElement('div');e.id='khelp';e.className='full';e.setAttribute('role','dialog');e.setAttribute('aria-label','Shortcuts');
     e.innerHTML=`<div class="khb"><h2>Shortcuts</h2><dl>${KEYS.map(([k,t])=>`<dt><kbd>${esc(k)}</kbd></dt><dd>${esc(t)}</dd>`).join('')}</dl><h2>Mouse and touch</h2><dl>${MOUSE.map(([k,t])=>`<dt>${esc(k)}</dt><dd>${esc(t)}</dd>`).join('')}</dl><button class="b p" data-k="x">Close</button></div>`;
     e.onclick=x=>{if(x.target===e||x.target.dataset.k)e.remove()};document.body.append(e);e.querySelector('button').focus()}
