@@ -195,4 +195,14 @@ T('exiled until it leaves, Oblivion Ring returns',()=>{
   E.strike(b(s),'d',Q,{},'Disenchant');E.sba();for(let n=0;n<5&&P.tr.length;n++){const t=P.tr.shift();E.apply(t.f,P,E.byId(t.s)||t.src,undefined,{...t.it,id:t.s})}E.sba();
   A('only the card Journey exiled returns',Q.bf.some(i=>i.id===c.id)&&Q.ex.some(i=>i.id===ex.id));
 },2);
+T('morph: cast face down, turn face up',()=>{
+  A('Exalted Angel has morph 2WW',E.find('Exalted Angel').fx.some(f=>f.op==='mph'&&f.a[0]==='2WW'));
+  const h={id:id++,k:'Exalted Angel',o:0,c:0};P.hand.push(h);E.cast(P,h,{pay:{fd:1}});A('the spell on the stack is face down',E.card(g.stack.at(-1).c).n==='Face-down creature');E.resolve();
+  const a=b(h);A('a face-down 2/2 enters',a&&a.vr==='fd'&&E.pow(a)===2&&E.tou(a)===2&&!E.has(a,'F'),JSON.stringify(a));
+  const f=E.card(a).fx.find(f=>f.op==='fu');A('it can be turned face up for 2WW',f&&f.tr==='a2WW|');
+  E.apply(f,P,a,undefined,{});A('turned face up it is Exalted Angel with flying',!b(h).vr&&E.card(b(h)).n==='Exalted Angel'&&E.has(b(h),'F'));
+  const m={id:id++,k:'Salt Road Ambushers',o:0,c:0,vr:'fd'};P.bf.push(m);E.apply(E.card(m).fx.find(f=>f.op==='fu'),P,m,undefined,{});A('megamorph adds a +1/+1 counter',E.pow(b(m))===E.pow({...b(m),p1:0})+1||b(m).p1===1,JSON.stringify(b(m)));
+  const d={id:id++,k:'Riftburst Hellion',o:1,c:1,vr:'fd'};Q.bf.push(d);A('disguise has ward 2',E.has(b(d),'W')&&E.wardOf(b(d))==='2');
+  const dm={id:id++,k:'Daru Mender',o:0,c:0,vr:'fd'},bear=put('Grizzly Bears',0);P.bf.push(dm);P.tr=[];E.apply(E.card(dm).fx.find(f=>f.op==='fu'),P,dm,undefined,{});A('Daru Mender triggers when turned face up',P.tr.some(t=>t.f.op==='rg'),JSON.stringify(P.tr.map(t=>t.f)));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
