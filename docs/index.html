@@ -3405,7 +3405,7 @@ const PLUS=(()=>{
     const d=getDeck(k),c=d.cmd[0],L=U.lib,seat=S.seats.indexOf(k),own=isOwn(k),l=S.lists[k],ci=cmdCI(d.cmd);
     return`<article class="dt${seat>=0?' used':''}"><div class="dti">${c?cardEl({id:-200,k:c},{a:'noop',raw:0}):'<div class="dtn">No commander</div>'}</div><div class="dtb">
       <h3>${esc(dname(k))}</h3><p class="dim s">${ciPips(ci)} ${d.n} cards${d.unknown.length?`, <span class="bad">${d.unknown.length} unknown</span>`:''}${l?.fmt?` · ${esc(l.fmt)}`:''}${l?.at?` · ${esc(l.at)}`:''}</p>
-      ${seat>=0?`<p class="s gd">${seat?'Opponent '+seat:'Your deck'}</p>`:''}
+      ${(r=>r&&r.w+r.l?`<p class="s">Your record: ${r.w} win${r.w===1?'':'s'}, ${r.l} loss${r.l===1?'':'es'}</p>`:'')(LS.get('rec',{})[k])}${seat>=0?`<p class="s gd">${seat?'Opponent '+seat:'Your deck'}</p>`:''}
       <div class="row dts" role="group" aria-label="Use for">${[0,1,2,3].map(j=>`<button class="b s${S.seats[j]===k?' p':''}" data-a="pSeat" data-k="${esc(k)}" data-j="${j}">${j?'Opp. '+j:'Me'}</button>`).join('')}</div>
       <div class="row dtx">${B('pEd','Edit',`data-k="${esc(k)}"`)}<details class="pex"><summary class="b s">Export</summary><div class="pexm">${Object.entries(DIO.FMT).map(([f,x])=>B('pExp',esc(x.n),`data-k="${esc(k)}" data-f="${f}"`)).join('')}</div></details>${B('pDup','Copy',`data-k="${esc(k)}"`)}${own?(L?.del===k?B('pDel','Really delete?',`data-k="${esc(k)}"`,0).replace('class="b','class="b r'):B('pDel','Delete',`data-k="${esc(k)}"`)):''}</div></div></article>`}
   function libDlg(){
@@ -3425,16 +3425,17 @@ const PLUS=(()=>{
   function openEditor(k){const d=k?getDeck(k):{cmd:[],cards:[],unknown:[]};
     U.ed={k:k&&isOwn(k)?k:null,src:k||null,n:k?(isOwn(k)?dname(k):dname(k)+' (copy)'):'New deck',cmd:[...d.cmd],cards:d.cards.map(([n,q])=>[n,q]),unk:d.unknown.map(u=>u.n),q:'',ty:'',mv:'',ci:true,pv:d.cmd[0]||null,dirty:!k||!isOwn(k),conf:0};
     U.lib=null;render();setTimeout(()=>$('#edq')?.focus(),30)}
+  const TXC=new Map(),txOf=c=>{let t=TXC.get(c.n);if(t==null){try{t=norm(c.t+' '+descr(c).join(' ')+(c.back?' '+c.back.t+' '+descr(c.back).join(' '):''))}catch{t=norm(c.t)}TXC.set(c.n,t)}return t};
   let NN=null;const nnames=()=>{if(!NN||NN.length!==NAMES.length)NN=NAMES.map(norm);return NN};
   function results(){
-    const E=U.ed,q=norm(E.q),ci=cmdCI(E.cmd),R=[],A=nnames(),fit=c=>{if(E.ty){if(E.ty==='cmd'){if(!canCmd(c))return false}else if(E.ty==='Land'?!c.land:E.ty==='Creature'?!c.cr:!c.t.includes(E.ty))return false}
-      if(E.mv!==''&&(E.mv==='7'?c.cmc<7:c.cmc!==+E.mv||c.land))return false;if(E.ci&&E.cmd.length&&E.ty!=='cmd'&&![...c.ci].every(x=>ci.has(x)))return false;return true};
-    if(!q&&!E.ty&&E.mv==='')return[];
+    const E=U.ed,q=norm(E.q),tx=norm(E.tx||'').split(' ').filter(Boolean),ci=cmdCI(E.cmd),R=[],A=nnames(),fit=c=>{if(E.ty){if(E.ty==='cmd'){if(!canCmd(c))return false}else if(E.ty==='Land'?!c.land:E.ty==='Creature'?!c.cr:!c.t.includes(E.ty))return false}
+      if(E.mv!==''&&(E.mv==='7'?c.cmc<7:c.cmc!==+E.mv||c.land))return false;if(tx&&!tx.every(w=>txOf(c).includes(w)))return false;if(E.ci&&E.cmd.length&&E.ty!=='cmd'&&![...c.ci].every(x=>ci.has(x)))return false;return true};
+    if(!q&&!E.ty&&E.mv===''&&!tx.length)return[];
     const pre=[],mid=[];for(let i=0;i<NAMES.length&&pre.length<160;i++){const a=A[i];if(q&&!a.includes(q))continue;const c=find(NAMES[i]);if(!c||!fit(c))continue;(a.startsWith(q)?pre:mid).push(NAMES[i]);if(mid.length>400&&pre.length>60)break}
     for(const n of[...pre,...mid])if(R.length<120)R.push(n);return R}
   const inDeck=n=>U.ed.cards.find(x=>x[0]===n);
   function resRows(){const E=U.ed,R=results();
-    if(!R.length)return`<p class="dim s edhint">${E.q||E.ty||E.mv!==''?'No card found.':'Type a card name, or pick a type, to search all '+NAMES.length.toLocaleString('en')+' cards. Drag a card into the deck, double-click it or use +.'}</p>`;
+    if(!R.length)return`<p class="dim s edhint">${E.q||E.tx||E.ty||E.mv!==''?'No card found.':'Type a card name, or pick a type, to search all '+NAMES.length.toLocaleString('en')+' cards. Drag a card into the deck, double-click it or use +.'}</p>`;
     return R.map(n=>{const c=find(n),x=inDeck(n),cm=E.cmd.includes(n);return`<div class="er" draggable="true" data-n="${esc(n)}" data-src="s"><button class="b s" data-a="edAdd" data-n="${esc(n)}" aria-label="Add ${esc(n)}">+</button><button class="enm" data-a="edPv" data-n="${esc(n)}">${esc(n)}</button>${x||cm?`<b class="eq">${cm?'★':x[1]}</b>`:''}<span class="ep">${c.cost?pips(c.cost):''}</span><span class="dim et">${esc(c.t.replace(/^Legendary /,'Leg. '))}</span></div>`}).join('')}
   function deckRows(){const E=U.ed,ci=cmdCI(E.cmd),G0={};
     for(const[n,q]of E.cards){const c=find(n);if(!c)continue;(G0[grpOf(c)]??=[]).push([n,q,c])}
@@ -3469,6 +3470,7 @@ const PLUS=(()=>{
       ${B('edSave',E.k?'Save':'Save to library','',1)}${B('edPlay','Save and play')}<details class="pex"><summary class="b">Export</summary><div class="pexm">${Object.entries(DIO.FMT).map(([f,x])=>B('edExp',esc(x.n),`data-f="${f}"`)).join('')}</div></details>${B('edTest','Test hand')}${B('edImp','Open file')}${B('edText','Edit as text')}
       ${E.conf?B('edClose','Discard changes?','').replace('class="b','class="b r'):B('edClose','Close')}</header>
     <section class="eds" data-drop="search"><input id="edq" data-c="edq" value="${esc(E.q)}" placeholder="Search card name" autocomplete="off" aria-label="Search cards">
+      <input id="edtx" data-c="edtx" value="${esc(E.tx||'')}" placeholder="Rules contain, e.g. draw, flying, token" autocomplete="off" aria-label="Search in what the cards do">
       <div class="row edf">${sel('edty',E.ty,[['','Any type'],['cmd','Possible commanders'],['Creature','Creature'],['Instant','Instant'],['Sorcery','Sorcery'],['Artifact','Artifact'],['Enchantment','Enchantment'],['Planeswalker','Planeswalker'],['Land','Land'],['Battle','Battle']])}${sel('edmv',E.mv,[['','Any mana value'],...[0,1,2,3,4,5,6].map(n=>[String(n),'Mana value '+n]),['7','7 or more']])}
       <label class="row chk"><input type="checkbox" data-c="edci"${E.ci?' checked':''}${E.cmd.length?'':' disabled'}> Only the commander’s colors</label></div>
       <div class="edr" id="edr">${resRows()}</div></section>
@@ -3487,7 +3489,7 @@ const PLUS=(()=>{
     E.cmd.push(n);E.pv=n;edUp()}
   function uncmd(n){const E=U.ed;E.cmd=E.cmd.filter(x=>x!==n);const y=inDeck(n);y?y[1]++:E.cards.unshift([n,1]);edUp()}
   const edDeck=()=>({cmd:U.ed.cmd,cards:U.ed.cards});
-  function edSave(play){const E=U.ed,n=(E.n||'').trim()||E.cmd[0]||'My deck',t=DIO.write(edDeck(),n,'txt')+(E.unk.length?E.unk.map(u=>'1 '+u).join('\n')+'\n':'');
+  function edSave(play){if(!U.ed.cards.length&&!U.ed.cmd.length)return toast('Add some cards first.',1);const E=U.ed,n=(E.n||'').trim()||E.cmd[0]||'My deck',t=DIO.write(edDeck(),n,'txt')+(E.unk.length?E.unk.map(u=>'1 '+u).join('\n')+'\n':'');
     const id=E.k||newId();S.lists[id]={...(S.lists[id]||{}),n:n.slice(0,60),t,c:E.cmd[0]||null,at:now()};E.k=id;E.n=n;E.dirty=false;E.conf=0;if(play)S.seats[0]=id;save();DK={};
     if(E.unk.length)learnNew(E.unk);toast(play?`${n} saved and chosen as your deck.`:`${n} saved.`);if(play){U.ed=null}render()}
   function edClose(){const E=U.ed;if(E.dirty&&!E.conf){E.conf=1;return render()}U.ed=null;render()}
@@ -3522,12 +3524,13 @@ const PLUS=(()=>{
   app.addEventListener('input',e=>{const t=e.target,c=t.dataset.c;if(!c)return;
     if(c==='plq'){U.lib.q=t.value;clearTimeout(t._t);t._t=setTimeout(()=>{const p=t.selectionStart;render();const x=$('#plq');if(x){x.focus();x.setSelectionRange(p,p)}},180)}
     else if(c==='edq'){U.ed.q=t.value;clearTimeout(PLUS._q);PLUS._q=setTimeout(()=>{const x=$('#edr');if(x){x.innerHTML=resRows();x.scrollTop=0}},120)}
+    else if(c==='edtx'){U.ed.tx=t.value;clearTimeout(PLUS._q);PLUS._q=setTimeout(()=>{const x=$('#edr');if(x){x.innerHTML=resRows();x.scrollTop=0}},250)}
     else if(c==='edn'){U.ed.n=t.value;U.ed.dirty=true}});
   app.addEventListener('change',e=>{const t=e.target,c=t.dataset.c;if(!c)return;
     if(c==='pnopre'){S.noPre=!t.checked;save();render()}
     else if(c==='edty'||c==='edmv'){U.ed[c==='edty'?'ty':'mv']=t.value;const x=$('#edr');if(x)x.innerHTML=resRows()}
     else if(c==='edci'){U.ed.ci=t.checked;const x=$('#edr');if(x)x.innerHTML=resRows()}});
-  app.addEventListener('keydown',e=>{if(e.target.id==='edq'&&e.key==='Enter'){e.preventDefault();const f=document.querySelector('#edr .er');if(f)add(f.dataset.n)}});
+  app.addEventListener('keydown',e=>{if(U.ed&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();return edSave(0)}if(['edq','edtx'].includes(e.target.id)&&e.key==='Enter'){e.preventDefault();const f=document.querySelector('#edr .er');if(f)add(f.dataset.n)}});
   Object.assign(H,{
     pLib(){U.lib={q:''};U.ed=null;render();$('#plq')?.focus()},pLibx(){U.lib=null;render()},
     pImp(d){picker({j:d.j!=null?+d.j:null})},pDir(){picker({dir:1})},
@@ -3580,9 +3583,11 @@ const PLUS=(()=>{
   app.addEventListener('pointerdown',()=>{swallow=false},true);
   app.addEventListener('click',e=>{if(swallow&&performance.now()-dragEnd<400){swallow=false;e.stopImmediatePropagation();e.preventDefault()}},true);
   app.addEventListener('dragstart',e=>{if(U.view==='game'&&e.target.closest?.('.c'))e.preventDefault()});
+  app.addEventListener('contextmenu',e=>{if(U.view!=='game'||!G||netWatch()||!matchMedia('(hover:hover)').matches)return;const el=e.target.closest('.c[data-a=sel]');if(!el||el.closest('.dlg')||+el.dataset.id<0)return;
+    e.preventDefault();if(U.mode||G.prompts.length)return;U.sel=+el.dataset.id;U.pl=null;U.more=0;U.mo=1;render()});
   // ---------- Keyboard shortcuts ----------
   const KEYS=[['Space or Enter','Main button (continue, resolve, end turn …)'],['1 – 9','Select a card in your hand'],['Shift + 1 – 9','Play that card right away'],['A','Attack, or in attack mode: all creatures'],['U or Ctrl+Z','Undo'],['L','Log'],['G / X / B','Graveyard / exile / library'],['M','Menu'],['Esc','Close, cancel'],['?','This help']];
-  const MOUSE=[['Drag a hand card onto your battlefield','Play it'],['Drag a card onto the graveyard, exile or library','Move it there'],['Drag a creature onto an opponent','Attack that opponent'],['Drag your creature onto an attacker','Block it'],['Double click','Play a card or tap a permanent'],['Hover or long press','Large view']];
+  const MOUSE=[['Drag a hand card onto your battlefield','Play it'],['Drag a card onto the graveyard, exile or library','Move it there'],['Drag a creature onto an opponent','Attack that opponent'],['Drag your creature onto an attacker','Block it'],['Double click','Play a card or tap a permanent'],['Right click','All actions of a card'],['Hover or long press','Large view']];
   function help(){let e=$('#khelp');if(e){e.remove();return}e=document.createElement('div');e.id='khelp';e.className='full';e.setAttribute('role','dialog');e.setAttribute('aria-label','Shortcuts');
     e.innerHTML=`<div class="khb"><h2>Shortcuts</h2><dl>${KEYS.map(([k,t])=>`<dt><kbd>${esc(k)}</kbd></dt><dd>${esc(t)}</dd>`).join('')}</dl><h2>Mouse and touch</h2><dl>${MOUSE.map(([k,t])=>`<dt>${esc(k)}</dt><dd>${esc(t)}</dd>`).join('')}</dl><button class="b p" data-k="x">Close</button></div>`;
     e.onclick=x=>{if(x.target===e||x.target.dataset.k)e.remove()};document.body.append(e);e.querySelector('button').focus()}
