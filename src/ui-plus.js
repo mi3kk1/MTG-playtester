@@ -54,7 +54,7 @@ const PLUS=(()=>{
       <h3>${esc(dname(k))}</h3><p class="dim s">${ciPips(ci)} ${d.n} cards${d.unknown.length?`, <span class="bad">${d.unknown.length} unknown</span>`:''}${l?.fmt?` · ${esc(l.fmt)}`:''}${l?.at?` · ${esc(l.at)}`:''}</p>
       ${seat>=0?`<p class="s gd">${seat?'Opponent '+seat:'Your deck'}</p>`:''}
       <div class="row dts" role="group" aria-label="Use for">${[0,1,2,3].map(j=>`<button class="b s${S.seats[j]===k?' p':''}" data-a="pSeat" data-k="${esc(k)}" data-j="${j}">${j?'Opp. '+j:'Me'}</button>`).join('')}</div>
-      <div class="row">${B('pEd','Edit',`data-k="${esc(k)}"`)}<details class="pex"><summary class="b s">Export</summary><div class="pexm">${Object.entries(DIO.FMT).map(([f,x])=>B('pExp',esc(x.n),`data-k="${esc(k)}" data-f="${f}"`)).join('')}</div></details>${B('pDup','Copy',`data-k="${esc(k)}"`)}${own?(L?.del===k?B('pDel','Really delete?',`data-k="${esc(k)}"`,0).replace('class="b','class="b r'):B('pDel','Delete',`data-k="${esc(k)}"`)):''}</div></div></article>`}
+      <div class="row dtx">${B('pEd','Edit',`data-k="${esc(k)}"`)}<details class="pex"><summary class="b s">Export</summary><div class="pexm">${Object.entries(DIO.FMT).map(([f,x])=>B('pExp',esc(x.n),`data-k="${esc(k)}" data-f="${f}"`)).join('')}</div></details>${B('pDup','Copy',`data-k="${esc(k)}"`)}${own?(L?.del===k?B('pDel','Really delete?',`data-k="${esc(k)}"`,0).replace('class="b','class="b r'):B('pDel','Delete',`data-k="${esc(k)}"`)):''}</div></div></article>`}
   function libDlg(){
     const L=U.lib;if(!L)return'';const q=norm(L.q||''),G0=deckGroups().map(([g,K])=>[g,K.filter(k=>!q||norm(dname(k)+' '+(getDeck(k).cmd[0]||'')).includes(q))]).filter(([,K])=>K.length);
     want(G0.flatMap(([,K])=>K.map(k=>getDeck(k).cmd[0]).filter(Boolean)));
@@ -151,7 +151,7 @@ const PLUS=(()=>{
     r.addEventListener('mouseover',e=>{const x=e.target.closest?.('.er');if(x&&!U.ed?.th&&x.dataset.n!==U.ed?.pv&&matchMedia('(hover:hover)').matches){clearTimeout(r._t);r._t=setTimeout(()=>U.ed&&edPv(x.dataset.n),90)}})}
 
   // ---------- Setup page additions ----------
-  const bar=()=>`<div class="pbar"><button class="b p" data-a="pLib">Deck library</button>${B('pImp','Import deck files')}${B('pNew','New deck')}<span class="dim s">or drop deck files anywhere on this page</span></div>`;
+  const bar=()=>`<div class="pbar"><button class="b p" data-a="pLib">Deck library</button>${B('pImp','Import deck files')}${B('pNew','New deck')}<span class="dim s">or drop deck files anywhere on this page</span><span class="grow"></span>${arkBox()}</div>`;
   const seatBtns=j=>`<div class="row sbt">${B('pImp',j?'Import file':'Import deck file',`data-j="${j}"`,!j)}${B('imp','Paste list',`data-j="${j}"`)}${S.seats[j]?B('pEd','Deck editor',`data-j="${j}"`):''}</div>`;
   const dlg=()=>U.lib?libDlg():U.ed?edDlg():'';
   // file drop anywhere on the setup page; onto a seat it also chooses the deck for that seat
@@ -191,7 +191,7 @@ const PLUS=(()=>{
     edText(){const E=U.ed,j=Math.max(0,S.seats.indexOf(E.k));U.imp={j,id:E.k,n:E.n,t:DIO.write(edDeck(),E.n,'txt'),c:E.cmd[0]};U.ed=null;render()}});
   // ---------- Drag and drop at the table ----------
   // Pointer events, so it works with mouse, pen and touch. Every drop calls the same handler as the matching click.
-  let D=null,dragEnd=0;const TH=7;
+  let D=null,dragEnd=0,swallow=false;const TH=7;
   const zoneOf=el=>el.closest('.hand')?'hand':el.closest('.cz')?'cz':el.closest('.fld')?'bf':el.closest('.foe')?'foe':el.closest('.bls')?'bls':'';
   function rules(id){
     const w=where(id);if(!w||w.p.i!==HU)return null;const i=w.c,c=card(i),P=G.prompts[0],M=U.mode,me=ME(),R=[];
@@ -219,11 +219,12 @@ const PLUS=(()=>{
     D.g.style.transform=`translate(${e.clientX-D.ox}px,${e.clientY-D.oy}px) rotate(${Math.max(-8,Math.min(8,dx/40))}deg)`;
     const h=hit(e.clientX,e.clientY);for(const o of document.querySelectorAll('.dz-on'))if(o!==h?.t)o.classList.remove('dz-on');if(h)h.t.classList.add('dz-on');
     D.lab.textContent=h?h.r.t:'';D.lab.style.cssText=`left:${e.clientX+14}px;top:${e.clientY+16}px;opacity:${h?1:0}`},{passive:false});
-  function stop(e,ok){if(!D)return;const d=D;D=null;if(!d.on)return;dragEnd=performance.now();d.g.remove();d.lab.remove();document.body.classList.remove('dragging');for(const x of document.querySelectorAll('.drg'))x.classList.remove('drg');
+  function stop(e,ok){if(!D)return;const d=D;D=null;if(!d.on)return;dragEnd=performance.now();swallow=true;d.g.remove();d.lab.remove();document.body.classList.remove('dragging');for(const x of document.querySelectorAll('.drg'))x.classList.remove('drg');
     const h=ok&&hit(e.clientX,e.clientY,d);mark(false);if(h){try{h.r.drop(h.t)}catch(x){console.error(x)}}}
   addEventListener('pointerup',e=>stop(e,true));addEventListener('pointercancel',e=>stop(e,false));
   addEventListener('keydown',e=>{if(e.key==='Escape'&&D?.on){e.stopImmediatePropagation();stop(e,false)}},true);
-  app.addEventListener('click',e=>{if(performance.now()-dragEnd<350){e.stopImmediatePropagation();e.preventDefault()}},true);
+  app.addEventListener('pointerdown',()=>{swallow=false},true);
+  app.addEventListener('click',e=>{if(swallow&&performance.now()-dragEnd<400){swallow=false;e.stopImmediatePropagation();e.preventDefault()}},true);
   app.addEventListener('dragstart',e=>{if(U.view==='game'&&e.target.closest?.('.c'))e.preventDefault()});
   // ---------- Keyboard shortcuts ----------
   const KEYS=[['Space or Enter','Main button (continue, resolve, end turn …)'],['1 – 9','Select a card in your hand'],['Shift + 1 – 9','Play that card right away'],['A','Attack, or in attack mode: all creatures'],['U or Ctrl+Z','Undo'],['L','Log'],['G / X / B','Graveyard / exile / library'],['M','Menu'],['Esc','Close, cancel'],['?','This help']];

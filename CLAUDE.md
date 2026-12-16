@@ -18,6 +18,7 @@ bash tests/run.sh                    # rule tests, every FAIL line is an error
 bun test tests/server                # server and lobby tests (npm test runs rule and server tests)
 node tools/coverage.js               # how many cards run automatically, and what blocks the rest
 cd src && python3 ../tests/u.py ../tests/u1.json   # interface tests, u1 to u8 (add a card name to run one case)
+cd src && python3 ../tests/u-plus.py               # interface tests for deck files, library, editor, drag and drop, shortcuts
 cd src && node ../tests/nd.js 60     # 60 seconds of computer games with the built-in decks
 cd src && node ../tests/rnd.js       # games with random cards
 python3 tools/command-reference.py   # regenerate reference/commands.md
