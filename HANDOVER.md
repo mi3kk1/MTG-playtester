@@ -18,7 +18,7 @@ It is not a complete Magic rules engine. Cards are described in a compact shorth
 | Opponents | `src/ai.js` (copied into `engine.js` by the build) | no | port after the engine |
 | Text to shorthand | `src/learn.js` | no | needed for unknown cards and for rebuilding the data |
 | Deck files | `src/deckio.js` (`DIO.read`, `DIO.write`), `decks/` (built-in decks, compiled into `src/decks.js`) | no | reuse or port; tests in `tests/sc-deckio.js` |
-| Interface | `src/ui.js`, `src/ui.html`, `src/learn-ui.js`, `src/ui-plus.js`, `src/ui-plus.css`, `src/ui-table.js`, `src/ui-menu.js` and their CSS | yes | rewrite rather than translate |
+| Interface | `src/ui.js` and its parts (`src/ui-parts.js` lists them), `src/ui.html`, `src/learn-ui.js`, `src/ui-plus.js`, `src/ui-plus.css`, `src/ui-table.js`, `src/ui-menu.js` and their CSS | yes | rewrite rather than translate |
 
 `engine.js` has no dependencies and also runs in Node. It exposes its functions through `module.exports` on the last line. **Everything needed for a port is below the interface**, except the English rule texts (`trT`, `cdT`, `fxT`, `descr`), which are in `ui.js` but are pure functions.
 

@@ -2,9 +2,9 @@
 //   1. src/merge.js        Forge data + learn.js + rules.js → src/cards.txt, src/cards.gz
 //   2. sync AI             src/ai.js → the block between /*AI-START*/ and /*AI-END*/ in src/engine.js
 //   2b. decks             every file in decks/ → src/decks.js (the built-in decks, PRE)
-//   3. assemble            one HTML file with engine, decks, deck files (deckio.js), interface (ui.js with
-//                          learn-ui.js, ui-table.js, ui-plus.js and ui-menu.js inserted at /*LEARN*/, /*TABLE*/, /*PLUS*/ and /*MENU*/,
-//                          ui.html with ui-plus.css and ui-table.css) and the card data
+//   3. assemble            one HTML file with engine, decks, deck files (deckio.js), interface (ui.js with its parts
+//                          inserted at their markers, see src/ui-parts.js; ui.html with ui-plus.css, ui-table.css and
+//                          ui-menu.css) and the card data
 // Output: src/out/Commander-Playtester.html, src/out/Commander-Playtester_vNN.html, src/out/test.html, docs/index.html
 // Usage: node tools/build.mjs        (or: bash build.sh, npm run build)
 //
@@ -84,8 +84,8 @@ const H = `<!DOCTYPE html>
 `;
 const ui = text('ui.html') + '<style>\n' + text('ui-plus.css') + text('ui-table.css') + text('ui-menu.css') + '</style>\n';
 const END = '}</script></body></html>';
-const INS = [['/*LEARN*/', 'learn-ui.js'], ['/*PLUS*/', 'ui-plus.js'], ['/*MENU*/', 'ui-menu.js'], ['/*TABLE*/', 'ui-table.js']];
-const js = '<script>{\n' + eng + dk + replaceAll(INS.reduce((s, [m, f]) => replaceAll(s, m, text(f)), text('ui.js')), '/*VERSION*/', VT) + END;
+const { assemble } = createRequire(import.meta.url)('../src/ui-parts.js');
+const js = '<script>{\n' + eng + dk + replaceAll(assemble(text), '/*VERSION*/', VT) + END;
 const data = '<script>window.CARDS="' + cards + '";window.IDS="' + ids + '"</script>';
 mkdirSync(OUT, { recursive: true });
 const page = H + ui + data + js;

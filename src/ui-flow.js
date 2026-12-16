@@ -1,0 +1,113 @@
+// Part of the interface, inserted by the build into ui.js at /*FLOW*/ (order: src/ui-parts.js). Flow control: running the game step by step, undo, act and cmd.
+// ---------- Flow control ----------
+const THEMES=[['auto','Same as device'],['light','Light'],['dark','Dark']],mqD=matchMedia('(prefers-color-scheme:dark)'),isDark=()=>S.theme==='dark'||S.theme==='auto'&&mqD.matches;
+const theme=()=>{document.documentElement.dataset.theme=isDark()?'dark':'light'};theme();mqD.addEventListener('change',()=>{theme();if(U.view==='game')arrows()});
+const TEMPO=[['k','On click'],['3200','Automatic, relaxed'],['2000','Automatic, normal'],['1000','Automatic, fast'],['0','Instant']];
+function snap(){undo.push(JSON.stringify(G));if(undo.length>40)undo.shift()}
+// runs step by step until you have to decide something
+function go(){
+  if(NET.srv)return netGo();
+  clearTimeout(timer);const KL=S.tempo==='k'&&!U.fast,T=U.fast||S.tempo==='k'?0:+S.tempo;U.wait=null;U.run=null;U.hv=null;U.seen??=G.lc||0;
+  const show=ms=>{render();if(!U.hold)timer=setTimeout(go,ms)},halt=w=>{U.wait=w;U.fast=false;U.done=null;if(!G.net)LS.set('game3',{G,seats:S.seats});render()};
+  const hot=b=>KL&&G.log.some(l=>l.n>b&&(l.k==='bad'||l.k==='dead'||l.k==='good'&&l.p>0||/ aktiviert /.test(l.s)));
+  for(let n=0;n<20000;n++){
+    if(G.over){finish();return halt('over')}
+    const p=ME(),t=p.tr[0];
+    if(t&&G.prompts.length&&G.prompts[0].t!=='block'&&!U.mode&&!U.dlg?.fx&&!U.dlg?.sv){const q=advance(1);if(q==='prompt'||q==='over')return halt(q);continue}
+    if(t){
+      if(U.mode||U.dlg?.sv||U.dlg?.fx)return render();
+      const k=ask(t);U.ask=k;
+      if(k==='-'){p.tr=p.tr.filter(x=>x!==t&&!(t.f.pay&&x.g&&x.g===t.g));if(!t.f.pay&&t.f.op!=='?'&&!t.f.cnd)log(HU,`${t.n}: nothing suitable for “${fxT(t.f)}”.`,'q');continue}
+      if(k){U.run={id:t.id};
+        if(k==='tgt'){U.mode={k:'tgt',t,f:t.f,n:t.n};U.sel=null;if(isGy(t.f))U.dlg={z:'pick'};
+          if((t.f.op==='F'&&t.f.a[0]==='C'||t.f.op==='mc')&&t.f.me==null){U.mode.st='me';const L=p.bf.filter(i=>okT(i));if(!L.length){U.mode=null;p.tr=p.tr.filter(x=>x!==t);log(HU,`${t.n}: no suitable permanent of yours.`,'q');continue}}}
+        if(k==='multi'){U.mode={k:'pk',t,f:t.f,n:t.n,ids:[],sp:multi(t)};U.sel=null}
+        if(k==='mo'){const x=t.f.a[0];U.mode={k:'mo',t,ids:[],mx:Math.min(+x||1,t.opts.length)};U.sel=null}return halt('ask')}
+      if(KL&&U.done!==t.id){U.run={id:t.id};return halt('step')}
+      if(T&&U.done!==t.id){U.done=t.id;U.run={id:t.id,t0:performance.now(),ms:T};return show(T)}
+      U.done=null;if(t.f.op==='Q'&&t.f.a[1]==='Y'&&t.f.a[2]!=='r'){p.tr.shift();G.prompts.push({t:'disc',n:Math.min(p.hand.length,tnum(t)||1),s:t.n})}else{try{doTr(t)}catch(e){console.error(e);p.tr=p.tr.filter(x=>x!==t);log(HU,`${t.n} could not be carried out. Please do it by hand.`,'q')}sba()}
+      if(T)return show(Math.min(500,T*.25));continue;
+    }
+    const it=G.stack.at(-1);
+    if(it&&KL&&!it.sh){it.sh=1;if(!it.ai){it.ai=1;if(aiCounter(it))continue}if(!it.ok&&needMe(it))return halt('stack');if(it.p!==HU||G.stack.length>1)return halt('step')}
+    if(it&&T){
+      if(!it.sh){it.sh=1;if(!(it.ai&&!it.ok&&needMe(it)))return show(T*(it.p!==HU?.8:G.stack.length>1?1:.4))}
+      if(!it.fz&&(it.fx||[]).some(f=>f.tg!=null)&&it.fx.every(f=>f.tg==null||!byId(f.tg))){it.fz=1;return show(T*.8)}
+    }
+    if(!U.fast&&!G.stack.length&&!G.prompts.length&&G.tasks[0]?.t==='ei'&&!G.tasks[0].n&&G.active!==HU&&nextP(G.active)===HU&&G.eiw!==G.turns){G.eiw=G.turns;if(p.hand.some(h=>!K(card(h),'C','S').length&&respond(h)))return halt('step')}
+    const b=G.lc,cb=G.cb,k0=G.ks?.n;let r;try{r=advance(1)}catch(e){console.error(e);const x=G.stack.pop();log(-1,`An effect${x?' of '+card(x.c).n:''} could not be carried out and was skipped.`,'q');r='limit'}
+    if(G.players.some(q=>!q.ai&&!q.dead&&q.tr.length))continue; // a human has triggers to handle (online: maybe someone else)
+    if(r!=='limit'){if(r==='over')finish();if(r==='main')U.blk=null;return halt(r)}
+    const kn=G.ks&&G.ks.n!==k0&&!G.mine&&(G.ks.c===HU||G.ks.R.some(r=>r.d===HU));if(kn){if(KL)return halt('step');if(T)return show(T*2.5)}
+    if(KL&&G.lc!==b&&!G.mine&&!(G.stack.at(-1)&&!G.stack.at(-1).sh)){const on0=G.cb&&G.cb!==cb&&G.cb.atks.some(a=>a.def===HU);if(!on0&&(hot(b)||G.cb&&G.cb!==cb&&G.cb.p))return halt('step')}
+    if(T&&G.lc!==b&&!G.mine&&!(G.stack.at(-1)&&!G.stack.at(-1).sh))return show(T*(G.log.at(-1)?.k==='q'?.12:G.cb?.5:.3));
+  }
+  render();
+}
+function finish(){if(G.done)return;G.done=1;const r=LS.get('rec',{}),k=S.seats[0];r[k]??={w:0,l:0};(G.net?G.over.w===HU:G.over.win)?r[k].w++:r[k].l++;LS.set('rec',r)}
+// cmd: a change without its own undo step; act: one player action (undo step, then the game goes on)
+function cmd(n,a={}){if(typeof n==='function'){n();return true}if(NET.srv)return netSend(n,a),false;CM[n](a);return true} // a function: only for tests
+function act(n,a){ksOff();clearTimeout(timer);if(!NET.srv)snap();U.seen=G.lc;U.hold=false;U.mo=0;U.ftm=null;if(cmd(n,a))sba();go()}
+function start(){
+  netOff();
+  const ds=S.seats.map((k,j)=>k&&{name:j?nam(j,k):'You',ai:j>0,deck:getDeck(k)}).filter((d,j)=>d&&(d.deck.n>=40));
+  const seen={};for(const d of ds){seen[d.name]=(seen[d.name]||0)+1;if(seen[d.name]>1)d.name+=' '+seen[d.name]}
+  newGame(ds,{lvl:+S.lvl,stop:S.stop,start:S.start,mull:S.mull});G.ich=nam(0);undo=[];U=U0();scrollTo(0,0);loadImg();go();
+}
+const U0=()=>({view:'game',sel:null,mode:null,def:1,picks:[],dlg:null});
+const pause=ms=>new Promise(r=>setTimeout(r,ms)),API='https://api.scryfall.com/cards/';
+let qImg=[],busy=false,soon;
+const redraw=()=>{clearTimeout(soon);soon=setTimeout(()=>{if(!U.imp&&!document.activeElement?.matches('input,textarea,select'))render()},250)};
+const noI=new Set();
+function want(L){for(const n of L)if(n!==HIDK&&!IMG[n]&&!noI.has(n)&&!qImg.includes(n))qImg.push(n);pump()}
+async function pump(){ // load original images: in batches first, otherwise one by one
+  if(busy||qst.sf==='aus')return;busy=true;
+  while(qImg.length&&qst.sf!=='aus'){
+    const tk=qImg.find(n=>/^T\d+$/.test(n));
+    if(tk&&imgState){qImg.splice(qImg.indexOf(tk),1);const c=TOK[+tk.slice(1)];
+      try{const q=`t:token !"${c.n}"`+(c.cr&&/^\d+$/.test(c.p)?` pow=${c.p} tou=${c.q} `+(c.col?'c='+c.col:'c=c'):''),r=await fetch(API+'search?unique=cards&q='+encodeURIComponent(q));
+        const u=r.ok&&(await r.json()).data?.[0],x=u&&(u.image_uris||u.card_faces?.find(f=>f.name===c.n)?.image_uris)?.normal;if(x&&/^https:/.test(x)){IMG[tk]={u:x};redraw()}}catch{}
+      await pause(120);continue}
+    const L=qImg.filter(n=>!/^T\d+$/.test(n)).slice(0,75);if(!L.length){await pause(50);if(!imgState)break;continue}
+    if(imgState!=='single')try{
+      const r=await fetch(API+'collection',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifiers:L.map(n=>({name:n}))}),signal:AbortSignal.timeout(7000)});
+      if(!r.ok)throw 0;const j=await r.json(),set=(n,u)=>{if(!u||!/^https:\/\//.test(u))return;const x=find(n),t=x&&(norm(x.n)===norm(n)?x:x.back&&norm(x.back.n)===norm(n)?x.back:null);if(t)IMG[t.n]={u}};
+      for(const c of j.data||[]){const f=c.card_faces;if(f?.[0]?.image_uris)for(const y of f)set(y.name,y.image_uris?.normal);else{const u=c.image_uris?.normal;if(f)for(const y of f)set(y.name,u);else set(c.name,u)}}
+      for(const n of L)if(!IMG[n])noI.add(n);imgState='ok';qImg=qImg.filter(n=>!L.includes(n));LS.set('img3',IMG);redraw();await pause(120);continue;
+    }catch{}
+    const n=L[0],u=API+'named?format=image&version=normal&exact='+encodeURIComponent(n);
+    const ok=await new Promise(r=>{const t=new Image();t.onload=()=>r(1);t.onerror=()=>r(0);setTimeout(()=>r(0),6000);t.src=u});
+    qImg=qImg.filter(x=>x!==n);
+    if(ok){imgState='single';IMG[n]={u};redraw()}else if(imgState!=='single'){qst.sf='aus';upQ();redraw()}
+    await pause(110);
+  }
+  busy=false;
+}
+function loadImg(){
+  const P=G.players,nm=L=>L.filter(i=>i.k).map(i=>card(i).n),first=P.flatMap(p=>nm([...p.cmd,...p.bf,...(p.i!==HU?[]:p.hand)]));
+  want([...new Set([...first,...P.flatMap(p=>nm([...p.hand,...p.lib,...p.gy,...p.ex]))])]);
+}
+const ME=()=>G.players[HU],p2=ME;
+function doTr(t,x={},nv){
+  const p=ME(),n=tnum(t),el=nv==null&&$('#t'+t.id),v=nv!=null?Math.max(0,+nv||0):el?Math.max(0,+el.value||0):n===false?undefined:n??(t.f.op==='wld'?t.it.amt:1);
+  const src=byId(t.s)||t.src;p.tr=p.tr.filter(y=>y!==t);const h={...t.it,ctl:x.ctl??t.ctl,id:t.s};
+  for(const id of x.tgs||[x.tg]){const i=typeof id==='number'&&byId(id);if(!i)continue;if(i.c!==HU&&t.f.op!=='cln'&&!wardPay(p,id)){log(HU,`You can’t pay the ward cost of ${card(i).n}.`,'q');return}
+    if(t.f.tr==='S'&&i.c===HU&&!t.it.hr){for(const o of p.tr)if(o.s===t.s)o.it.hr=1;queue(p,i,fl(i,'hr'))}}
+  if('Jh'.includes(t.f.op)&&x.tg!=null){const w=where(x.tg);if(w)for(const o of p.tr)if(o.s===t.s&&o.it.g===t.it.g)o.it={...o.it,subj:info(w.c)}}
+  for(let k=t.k||1;k-->0;)apply({...t.f,...x,pay:null},p,src,v,h);if(t.f.op==='L')G.drain=h.drain??v;
+  if(x.ctl!=null)for(const o of p.tr)if(o.s===t.s)o.ctl=x.ctl;
+}
+// let the player choose sacrifice and discard costs, then continue
+function askCost(ex,self,txt,go){
+  const st=[],p=ME();if(ex.sac)st.push({ty:'S',z:'bf',flt:ex.sac.flt,n:ex.sac.n,o:ex.sac.o});if(ex.tapc)st.push({ty:'T',z:'bf',flt:ex.tapc.flt,n:ex.tapc.n});if(ex.ret)st.push({ty:'R',z:'bf',flt:ex.ret.flt,n:ex.ret.n});if(ex.gyx)st.push({ty:'G',z:'gy',flt:ex.gyx.flt,n:ex.gyx.n});if(ex.zx)st.push({ty:'Z',z:'bf',flt:ex.zx.flt,n:ex.zx.n,o:1});if(ex.hx)st.push({ty:'H',z:'hand',flt:ex.hx.flt,n:ex.hx.n});if(ex.any===1)st.push({ty:'M',z:'bf',flt:ex.anyo?'Creature':'',n:1,o:ex.anyo});if(ex.each)st.push({ty:'K',z:'bf',flt:'Creature.p1c',n:ex.each});if(ex.disc)st.push({ty:'D',z:'hand',flt:ex.dfl,n:ex.disc});const got={S:null,D:null};
+  const nx=()=>{const q=st.shift();if(!q){U.mode=null;return go(got)}U.sel=null;U.dlg=null;U.mode={k:'cost',...q,self,ids:[],txt,done(ids){got[q.ty]=ids;nx()}};
+    if(q.z==='gy')U.mode.L=p.gy.filter(i=>fit(i,q.flt,p)&&i.id!==self);
+    if(q.z==='bf'){const L=p.bf.filter(okC);if(L.length&&L.every(i=>isTok(i)&&!i.p1&&card(i)===card(L[0]))&&q.n<=L.length)return U.mode.done(L.sort((a,b)=>(b.tap||0)-(a.tap||0)||(b.sick||0)-(a.sick||0)).slice(0,q.n).map(i=>i.id))}render()};nx();
+}
+function castMe(i,o={},xv){
+  const p=ME(),c=o.f?card(i).back:card(i),top=G.stack.at(-1);let pay=null,x=0;
+  if(!o.free){const q=payFor(i,o.alt,o.f,o);if(!q.ok)return;pay=q.pay;x=q.x;if(pay.pl?.tap.length)log(HU,`Automatically tapped: ${names(pay.pl.tap)}.`,'q')}
+  else x=+(xv??$('#xv')?.value??0)||0;U.adj=0;U.x=null;
+  cast(p,i,{pay:pay||{},x,alt:o.alt,f:o.f,kick:o.kick,sacs:o.ch?.S,discs:o.ch?.D,ch:o.ch,ctr:K(c,'C','S').length&&top&&top.p!==HU?top.id:undefined});
+}
+const setCx=(it,v)=>{const X=cxo(it);Object.assign(X,v)};

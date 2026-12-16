@@ -34,6 +34,7 @@ The build and the rule tests need only Node 22 or newer; the build output is byt
 ## Traps
 
 - The built page puts `engine.js` and `ui.js` into one script scope: a new top-level name in one must not exist in the other.
+- The interface is split into parts: `ui.js` only holds the start and markers; `src/ui-parts.js` lists every part (`ui-cardtext.js`, `ui-setup.js`, `ui-board.js`, `ui-actions.js`, `ui-flow.js`, `ui-commands.js`, `ui-online.js`, then `learn-ui.js`, `ui-plus.js`, `ui-menu.js`, `ui-table.js`) in the order they are inserted. The build and the server both use it. A new part goes into that list.
 - `HU` is the seat of the local player (0 in solo play). Write `=== HU` / `!== HU` for "my" checks, never `!x.i`, `=== 0` or `G.players[0]`. Solo play must keep working unchanged.
 - `src/decks.js` is generated from `decks/` by the build. Edit or add files in `decks/`, never `src/decks.js`.
 - `src/ui-plus.js` is inserted into `ui.js` at `/*PLUS*/`; its names live inside `PLUS`, and it adds handlers to `H`. Drag and drop must call the same handlers as clicks.

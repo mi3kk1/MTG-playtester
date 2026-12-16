@@ -1,12 +1,14 @@
 // Online games on the server: the rules engine, the computer opponents and the interface's game actions run here,
 // one table per worker, so a long computer turn at one table does not hold up the others. See MULTIPLAYER.md.
 //
-// makeHost() evaluates src/engine.js, src/learn.js, src/decks.js, src/deckio.js, src/ui.js (with learn-ui.js, ui-plus.js, ui-menu.js, ui-table.js) and server/engine-host.js in
+// makeHost() evaluates src/engine.js, src/learn.js, src/decks.js, src/deckio.js, src/ui.js (with every part listed in src/ui-parts.js) and server/engine-host.js in
 // one fresh scope, the same way the build puts them into the page, with a small stand-in for the browser. Every call
 // gives an independent engine with its own G. createGame() runs one in a worker (game-worker.mjs).
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { join } from 'node:path';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
 import { ROOT } from './config.mjs';
 
 const SRC = join(ROOT, 'src');
@@ -17,8 +19,7 @@ function sources() {
   const eng = text('engine.js').split('if(typeof module')[0] + text('learn.js');
   const dk = text('decks.js').split('if(typeof module')[0] + text('deckio.js').split('if(typeof module')[0];
   // the same insertions as tools/build.mjs
-  let ui = text('ui.js');
-  for (const [mark, f] of [['/*LEARN*/', 'learn-ui.js'], ['/*PLUS*/', 'ui-plus.js'], ['/*MENU*/', 'ui-menu.js'], ['/*TABLE*/', 'ui-table.js'], ['/*VERSION*/', null]]) ui = ui.split(mark).join(f ? text(f) : '');
+  const ui = require(join(SRC, 'ui-parts.js')).assemble(text).split('/*VERSION*/').join('');
   code = eng + dk + ui + '\nloadDB(CARDS_TXT);\n' + readFileSync(join(ROOT, 'server', 'engine-host.js'), 'utf8');
   cards = gunzipSync(readFileSync(join(SRC, 'cards.gz'))).toString('utf8').replace(/\r\n?/g, '\n');
 }
