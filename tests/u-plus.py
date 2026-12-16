@@ -25,7 +25,7 @@ with sync_playwright() as p:
   fc.value.set_files(f);pg.wait_for_timeout(400)
   A('same file again: no duplicate',pg.evaluate("()=>Object.keys(TT.E('S.lists')).length")==1)
   # simulated games leave the setup page as it was
-  pg.click('[data-a=pSim]');pg.select_option('#simn','10');pg.click('[data-a=pSimGo]');pg.wait_for_selector('[data-a=pSimGo]',timeout=120000)
+  pg.evaluate("()=>TT.E('H.pSim()')");pg.select_option('#simn','10');pg.click('[data-a=pSimGo]');pg.wait_for_selector('[data-a=pSimGo]',timeout=120000)
   A('simulated games are counted',pg.evaluate("()=>TT.U.sim.res.n")==10 and 'of 10 games played' in pg.locator('#simr').inner_text())
   pg.click('[data-a=pSimx]')
   # library and editor
@@ -64,6 +64,17 @@ with sync_playwright() as p:
   pg.click('.ph button:has-text("Combat")');A('phase bar: Combat starts the attack',pg.evaluate("()=>TT.U.mode?.k")=='atk')
   pg.keyboard.press('Escape');pg.click('[data-a=more]');pg.click('[data-a=pConc]');pg.click('[data-a=pConc]');pg.wait_for_timeout(300)
   A('concede ends the game for you',pg.evaluate("()=>TT.G.players[0].dead"))
+  # main menu, settings, tutorial
+  pg.evaluate("()=>TT.E(\"U.view='home';render()\")");A('main menu shows the modes',pg.locator('.mt').count()>=6)
+  pg.click('[data-a=mSolo]');A('Play solo opens the seats',pg.locator('.seat').count()==4)
+  pg.keyboard.press('Escape');A('Esc goes back to the main menu',pg.locator('.mt').count()>=6)
+  pg.click('[data-a=mSet]');pg.select_option('#hsort','mv');A('settings change is saved',pg.evaluate("()=>TT.E('S.hsort')")=='mv')
+  pg.click('[data-a=mHome]');pg.click('[data-a=mTut]');pg.wait_for_selector('#tut')
+  for i in range(3):pg.click('#tut [data-t=tutNext]')
+  A('tutorial waits for a land',pg.locator('#tut h3').inner_text()=='Play a land')
+  pg.locator('.hand .c').filter(has_text=pg.evaluate("()=>document.querySelector('#tut p b').innerText")).first.dblclick();pg.wait_for_timeout(700)
+  A('tutorial moves on after the land',pg.locator('#tut h3').inner_text()=='Life and mana',pg.locator('#tut h3').inner_text())
+  pg.click('#tut [data-t=tutEnd]');A('tutorial can be left',pg.locator('#tut').count()==0)
   A('no script errors',not er,er[:2])
   b.close()
 print('ok',ok,'failed',bad)

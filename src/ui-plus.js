@@ -201,7 +201,7 @@ const PLUS=(()=>{
     <div class="row"><label class="row">Games <select id="simn" data-c="simn" style="width:auto">${[10,20,50,100].map(n=>`<option${M.n===n?' selected':''}>${n}</option>`).join('')}</select></label>${M.run?B('pSimStop','Stop'):B('pSimGo','Start','',1)}</div>
     <div id="simr">${simRes()}</div></div></div>`}
   // ---------- Setup page additions ----------
-  const bar=()=>`<div class="pbar"><button class="b p" data-a="pLib">Deck library</button>${B('pImp','Import deck files')}${B('pNew','New deck')}${B('pSim','Simulate games')}<span class="dim s">or drop deck files anywhere on this page</span><span class="grow"></span>${arkBox()}</div>`;
+  const bar=()=>`<div class="pbar"><button class="b p" data-a="pLib">Deck library</button>${B('pImp','Import deck files')}${B('pNew','New deck')}<span class="dim s">or drop deck files anywhere on this page</span></div>`;
   const seatBtns=j=>`<div class="row sbt">${B('pImp',j?'Import file':'Import deck file',`data-j="${j}"`,!j)}${B('imp','Paste list',`data-j="${j}"`)}${S.seats[j]?B('pEd','Deck editor',`data-j="${j}"`):''}</div>`;
   const dlg=()=>U.lib?libDlg():U.ed?edDlg():U.sim?simDlg():'';
   // file drop anywhere on the setup page; onto a seat it also chooses the deck for that seat

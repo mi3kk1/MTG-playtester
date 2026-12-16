@@ -128,7 +128,7 @@ const TABLE=(()=>{
     if(c==='tlook'){S.look=t.value==='classic'?'classic':'glass';save();U.more=0;render()}
     else if(c==='tmat'){if(matOk(t.value)&&(t.value!=='own'||matUrl)){S.mat=t.value;save()}render()}
     else if(c==='tmatf'){const f=t.files?.[0];t.value='';matFile(f)}});
-  new MutationObserver(()=>{if(U.view==='setup')setupOpts()}).observe(app,{childList:true});
+  // the look and playmat choices live on the settings page of the main menu (ui-menu.js) and in the game menu
 
   let lastG=null;
   function deco(){
@@ -145,5 +145,5 @@ const TABLE=(()=>{
   render=function(){try{look()}catch(e){console.error(e)}render1();try{if(on())deco();else{zp=null}}catch(e){console.error(e)}};
   WQ.addEventListener('change',()=>render());
   let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(look,100)});look();
-  return{on}
+  return{on,matControls}
 })();
