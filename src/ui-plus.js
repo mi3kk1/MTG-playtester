@@ -170,10 +170,30 @@ const PLUS=(()=>{
     r.addEventListener('dblclick',e=>{const x=e.target.closest?.('.er');if(!x)return;if(x.dataset.src==='s')add(x.dataset.n);else if(x.dataset.src==='d')add(x.dataset.n)});
     r.addEventListener('mouseover',e=>{const x=e.target.closest?.('.er');if(x&&!U.ed?.th&&x.dataset.n!==U.ed?.pv&&matchMedia('(hover:hover)').matches){clearTimeout(r._t);r._t=setTimeout(()=>U.ed&&edPv(x.dataset.n),90)}})}
 
+  // ---------- Simulated games: all seats are played by the computer, your deck included ----------
+  async function simRun(){const M=U.sim;if(M.run)return;const ds=S.seats.map((k,j)=>k&&getDeck(k).n>=40?{k,j,name:j?nam(j,k)||'Opponent '+j:'You',ai:true,deck:getDeck(k)}:null).filter(Boolean);
+    if(ds.length<2||ds[0].j!==0)return toast('Choose your deck and at least one opponent, each with 40 cards or more.',1);
+    const g0=G,h0=HU;M.run=true;M.res={seats:ds.map(d=>({j:d.j,name:d.name,deck:dname(d.k),w:0})),n:0,len:[],cast:{},stop:0,wr:[]};M.stopNow=false;render();
+    try{for(let i=0;i<M.n&&!M.stopNow;i++){newGame(ds.map(d=>({name:d.name,ai:true,deck:d.deck})),{lvl:0,stop:'smart',start:'rnd',mull:S.mull});let q,t=performance.now();
+        while(!G.over&&G.round<40){q=advance(250);if(q!=='limit'&&q!=='over')break;if(performance.now()-t>40){await new Promise(z=>setTimeout(z));t=performance.now();if(M.stopNow||!U.sim)break}}
+        const R=M.res;R.n++;if(G.over&&G.over.w!=null){R.seats[G.over.w].w++;R.len.push(G.round);if(G.over.w===0)R.wr.push(G.round)}else R.stop++;
+        for(const l of G.log)if(l.p===0){const m=/^You cast (.+)\.$/.exec(l.s)||/ casts (.+)\.$/.exec(l.s);if(m){const n=m[1].replace(/ \(X=\d+\)$/,'');R.cast[n]=(R.cast[n]||0)+1}}
+        if(U.sim===M){const e=$('#simr');if(e)e.innerHTML=simRes()}}}
+    catch(e){console.error(e);toast('A simulated game failed: '+e.message,1)}finally{G=g0;HU=h0;M.run=false;if(U.sim===M)render()}}
+  function simRes(){const M=U.sim,R=M.res;if(!R)return'<p class="dim">Each game runs in a few tenths of a second. The opponents play simply (like “Relaxed”), so the numbers show how fast and how often a deck gets there, not how it does against perfect play.</p>';
+    const avg=L=>L.length?(L.reduce((a,b)=>a+b,0)/L.length).toFixed(1):'–',top=Object.entries(R.cast).sort((a,b)=>b[1]-a[1]).slice(0,10);
+    return`<p><b>${R.n}</b> of ${M.n} games played${M.run?' …':''}${R.stop?`, ${R.stop} without a winner after 40 rounds`:''}. A game lasts ${avg(R.len)} rounds on average.</p>
+    <div class="simb">${R.seats.map((x,i)=>`<div class="${i?'':'me'}"><span>${esc(x.name)} <span class="dim">${esc(x.deck)}</span></span><i style="width:${R.n?100*x.w/R.n:0}%"></i><b>${x.w} win${x.w===1?'':'s'}${R.n?` (${Math.round(100*x.w/R.n)} %)`:''}</b></div>`).join('')}</div>
+    ${R.wr.length?`<p>Your deck wins in round ${avg(R.wr)} on average (fastest ${Math.min(...R.wr)}).</p>`:''}
+    ${top.length?`<h3>Your most cast cards</h3><p class="s">${top.map(([n,c])=>`${esc(n)} <span class="dim">${c}×</span>`).join(' · ')}</p>`:''}`}
+  function simDlg(){const M=U.sim;return`<div class="dlg sim" role="dialog" aria-modal="true" aria-label="Simulate games"><div class="in"><div class="row"><h2 class="grow">Simulate games</h2>${B('pSimx','Close')}</div>
+    <p>The computer plays all seats with the decks you chose, yours included, and counts who wins.</p>
+    <div class="row"><label class="row">Games <select id="simn" data-c="simn" style="width:auto">${[10,20,50,100].map(n=>`<option${M.n===n?' selected':''}>${n}</option>`).join('')}</select></label>${M.run?B('pSimStop','Stop'):B('pSimGo','Start','',1)}</div>
+    <div id="simr">${simRes()}</div></div></div>`}
   // ---------- Setup page additions ----------
-  const bar=()=>`<div class="pbar"><button class="b p" data-a="pLib">Deck library</button>${B('pImp','Import deck files')}${B('pNew','New deck')}<span class="dim s">or drop deck files anywhere on this page</span><span class="grow"></span>${arkBox()}</div>`;
+  const bar=()=>`<div class="pbar"><button class="b p" data-a="pLib">Deck library</button>${B('pImp','Import deck files')}${B('pNew','New deck')}${B('pSim','Simulate games')}<span class="dim s">or drop deck files anywhere on this page</span><span class="grow"></span>${arkBox()}</div>`;
   const seatBtns=j=>`<div class="row sbt">${B('pImp',j?'Import file':'Import deck file',`data-j="${j}"`,!j)}${B('imp','Paste list',`data-j="${j}"`)}${S.seats[j]?B('pEd','Deck editor',`data-j="${j}"`):''}</div>`;
-  const dlg=()=>U.lib?libDlg():U.ed?edDlg():'';
+  const dlg=()=>U.lib?libDlg():U.ed?edDlg():U.sim?simDlg():'';
   // file drop anywhere on the setup page; onto a seat it also chooses the deck for that seat
   let dd=0;const hasFiles=e=>[...(e.dataTransfer?.types||[])].includes('Files');
   addEventListener('dragenter',e=>{if(!hasFiles(e))return;dd++;if(U.view==='setup')document.body.classList.add('fdrop')});
@@ -192,6 +212,7 @@ const PLUS=(()=>{
     else if(c==='edtx'){U.ed.tx=t.value;clearTimeout(PLUS._q);PLUS._q=setTimeout(()=>{const x=$('#edr');if(x){x.innerHTML=resRows();x.scrollTop=0}},250)}
     else if(c==='edn'){U.ed.n=t.value;U.ed.dirty=true}});
   app.addEventListener('change',e=>{const t=e.target,c=t.dataset.c;if(!c)return;
+    if(c==='simn'){U.sim.n=+t.value;return}
     if(c==='pnopre'){S.noPre=!t.checked;save();render()}
     else if(c==='edty'||c==='edmv'){U.ed[c==='edty'?'ty':'mv']=t.value;const x=$('#edr');if(x)x.innerHTML=resRows()}
     else if(c==='edci'){U.ed.ci=t.checked;const x=$('#edr');if(x)x.innerHTML=resRows()}});
@@ -202,6 +223,7 @@ const PLUS=(()=>{
     pNew(){openEditor(null)},pEd(d){openEditor(d.k??S.seats[+d.j])},
     pSeat(d){useSeat(d.k,+d.j)},pExp(d){exportDeck(d.k,d.f)},pDup(d){dup(d.k)},
     pDel(d){if(U.lib?.del===d.k){U.lib.del=null;return del(d.k)}U.lib.del=d.k;render()},
+    pSim(){U.sim={n:U.sim?.n||20};render()},pSimx(){if(U.sim)U.sim.stopNow=true;U.sim=null;render()},pSimGo(){simRun()},pSimStop(){U.sim.stopNow=true},
     pSync(){syncDir(false)},pDirL(){syncDir(true)},
     pLink(){const v=$('#plink')?.value||'';if(!LINK.test(v))return toast('Paste the address of an Archidekt or Moxfield deck.',1);importLink(v)},
     pHelp(){U.more=0;render();help()},pBak(){backup()},pRes(){picker({})},
@@ -269,7 +291,7 @@ const PLUS=(()=>{
   const press=a=>{const b=$(`.game [data-a="${a}"]:not([disabled])`);if(b){b.click();return true}return false};
   document.addEventListener('keydown',e=>{const t=e.target;if(t.matches?.('input,textarea,select')||e.altKey||e.metaKey)return;
     if(e.key==='?'){e.preventDefault();return help()}if($('#khelp')){if(e.key==='Escape')$('#khelp').remove();return}
-    if(U.view==='setup'){if(e.key==='Escape'&&U.ed){e.preventDefault();return edClose()}if(e.key==='Escape'&&U.lib){e.preventDefault();return H.pLibx()}return}
+    if(U.view==='setup'){if(e.key==='Escape'&&U.ed){e.preventDefault();return edClose()}if(e.key==='Escape'&&U.lib){e.preventDefault();return H.pLibx()}if(e.key==='Escape'&&U.sim){e.preventDefault();return H.pSimx()}return}
     if(U.view!=='game'||!G||netWatch()&&!['l','L','?'].includes(e.key))return;
     const k=e.key.toLowerCase();
     if((k==='z'&&e.ctrlKey)||(k==='u'&&!e.ctrlKey)){if(undo.length&&!G.net){e.preventDefault();H.undo()}return}if(e.ctrlKey)return;

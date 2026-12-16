@@ -67,4 +67,4 @@ The build and the rule tests need only Node 22 or newer; the build output is byt
    - Seats can be human or computer. Rooms with invite link, reconnect, time limit per decision.
    - The server also fetches decks and stores learned cards for everyone.
 
-Smaller ideas: backup file for own lists and settings, series of automatic games with win rate and card statistics, test hands.
+Smaller ideas: backup file for own lists and settings, series of automatic games with win rate and card statistics, test hands. (All three exist since version 18: "Back up everything" in the deck library, "Simulate games" on the start page, "Test hand" in the deck editor.)
