@@ -17,7 +17,8 @@ It is not a complete Magic rules engine. Cards are described in a compact shorth
 | Rules engine | `src/engine.js` | no | the main part of a port |
 | Opponents | `src/ai.js` (copied into `engine.js` by the build) | no | port after the engine |
 | Text to shorthand | `src/learn.js` | no | needed for unknown cards and for rebuilding the data |
-| Interface | `src/ui.js`, `src/ui.html`, `src/learn-ui.js` | yes | rewrite rather than translate |
+| Deck files | `src/deckio.js` (`DIO.read`, `DIO.write`), `decks/` (built-in decks, compiled into `src/decks.js`) | no | reuse or port; tests in `tests/sc-deckio.js` |
+| Interface | `src/ui.js`, `src/ui.html`, `src/learn-ui.js`, `src/ui-plus.js`, `src/ui-plus.css` | yes | rewrite rather than translate |
 
 `engine.js` has no dependencies and also runs in Node. It exposes its functions through `module.exports` on the last line. **Everything needed for a port is below the interface**, except the English rule texts (`trT`, `cdT`, `fxT`, `descr`), which are in `ui.js` but are pure functions.
 
@@ -63,6 +64,17 @@ A trigger can be extended, in this order: `=FILTER`, `?CONDITION`, `~COST` ("you
 Two references:
 - `OPH` in `src/learn-ui.js`: the explanation of triggers, filters, numbers, players and the common commands.
 - `reference/commands.md`: every trigger and command that occurs in the data, with the number of uses, an example card and the resulting text. It also shows which commands matter most; many rare ones exist for a single card.
+
+## 4b. Interface additions (`ui-plus.js`)
+
+The build inserts `src/ui-plus.js` into `ui.js` at `/*PLUS*/` and appends `ui-plus.css` to the styles. Everything lives in the object `PLUS`; it adds handlers to `H` and listeners to the page:
+
+- deck library (`U.lib`), deck editor (`U.ed`) and simulated games (`U.sim`) are dialogs on the start page, drawn by `PLUS.dlg()`;
+- file import (picker, dropped files and folders, a linked folder through the File System Access API), backup and restore, deck links through the server's `/api/deck`;
+- drag and drop at the table with pointer events: each drop calls the same handler as the matching click (`quick`, `H.mv`, `H.atk`, `H.blk`), so online play and undo work unchanged;
+- keyboard shortcuts (`?` shows them), the hand order and the card movement animation (it wraps `render`).
+
+Interface tests for it: `cd src && python3 ../tests/u-plus.py`.
 
 ## 5. Game state
 
