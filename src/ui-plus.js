@@ -295,10 +295,13 @@ const PLUS=(()=>{
     if(U.view!=='game'||!G||netWatch()&&!['l','L','?'].includes(e.key))return;
     const k=e.key.toLowerCase();
     if((k==='z'&&e.ctrlKey)||(k==='u'&&!e.ctrlKey)){if(undo.length&&!G.net){e.preventDefault();H.undo()}return}if(e.ctrlKey)return;
-    if(/^Digit[1-9]$/.test(e.code)&&!U.dlg){const i=ME().hand[+e.code.slice(5)-1];if(!i)return;e.preventDefault();if(e.shiftKey&&quick(i.id))return;H.sel({id:i.id});return}
+    if(/^Digit[1-9]$/.test(e.code)&&!U.dlg){const i=sortH(ME().hand)[+e.code.slice(5)-1];if(!i)return;e.preventDefault();if(e.shiftKey&&quick(i.id))return;H.sel({id:i.id});return}
     if(k==='a'){if(U.mode?.k==='atk')H.atkall();else press('atk');return}
     if(k==='l'){if(U.dlg?.z==='log')H.dclose();else H.showlog();return}
     if(k==='m'){H.more();return}
     if(k==='g'||k==='x'||k==='b'){if(U.dlg&&!U.dlg.z)return;U.dlg?.z===({g:'gy',x:'ex',b:'lib'})[k]?H.dclose():(!U.mode&&!G.prompts.length&&H.zone({p:HU,z:({g:'gy',x:'ex',b:'lib'})[k]}))}});
-  return{bar,seatBtns,dlg,toast,edWire,importFiles};
+  // hand order, only for the display: lands first, then by mana value, or grouped by card type
+  const HSORT=[['','As drawn'],['mv','Lands, then mana value'],['ty','By card type']],TYO=c=>c.land?0:c.cr?1:/Instant/.test(c.t)?3:/Sorcery/.test(c.t)?4:2;
+  const sortH=L=>!S.hsort?L:[...L].sort((a,b)=>{const x=card(a),y=card(b);return(S.hsort==='ty'?TYO(x)-TYO(y):(!x.land)-(!y.land))||x.cmc-y.cmc||abc(x.n,y.n)});
+  return{bar,seatBtns,dlg,toast,edWire,importFiles,HSORT,sortH};
 })();
