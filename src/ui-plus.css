@@ -1,0 +1,45 @@
+/* Deck library, deck editor, drag and drop, shortcuts (ui-plus.js) */
+.grow{flex:1}
+.pbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 18px;padding:10px 12px;background:var(--pan);border-radius:14px}
+.sbt .b{flex:1 1 auto}
+.seat.dz-on,body.fdrop .seat{outline:3px dashed var(--go);outline-offset:3px}
+body.fdrop::after{content:'Drop deck files to import them';position:fixed;inset:12px;z-index:40;display:grid;place-items:center;border:4px dashed var(--go);border-radius:22px;background:color-mix(in srgb,var(--mat) 82%,transparent);font:600 clamp(24px,4vw,40px)/1.1 var(--disp);color:var(--go);pointer-events:none}
+#toast{position:fixed;left:50%;bottom:22px;z-index:50;transform:translate(-50%,30px);opacity:0;max-width:min(560px,calc(100vw - 24px));background:var(--ink);color:var(--mat);padding:11px 18px;border-radius:12px;box-shadow:0 6px 26px #0006;font-weight:700;line-height:1.35;transition:opacity .2s,transform .2s;pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,0)}#toast.bad{background:var(--r1);color:#fff}
+/* library */
+.lib .in{max-width:1320px}.lbh h2{font-size:30px}.lbt input[type=search],.lbt #plq{max-width:360px}.chk{gap:6px;font-size:15px;white-space:nowrap}.chk input{width:auto;min-height:0}
+.lbg h3{font-size:22px;margin:10px 0 8px}.dtg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px}
+.dt{display:flex;gap:12px;background:var(--pan);border-radius:14px;padding:10px;align-items:flex-start}.dt.used{box-shadow:inset 0 0 0 2px var(--go)}
+.dti .c{--w:96px}.dtn{width:96px;height:134px;border-radius:8px;background:var(--deep);display:grid;place-items:center;text-align:center;font-size:13px;color:var(--dim)}
+.dtb{flex:1;display:flex;flex-direction:column;gap:6px}.dtb h3{font-size:20px;margin:0}.dtb p{margin:0}.dtb .b.s,.ed .b.s{min-height:34px;padding:2px 10px;font-size:14px}.dts{gap:4px}.dts .b{flex:1;padding:2px 4px}
+.pex{position:relative}.pex summary{list-style:none;display:inline-flex;align-items:center}.pex summary::-webkit-details-marker{display:none}.pexm{position:absolute;z-index:3;top:calc(100% + 4px);left:0;display:grid;gap:4px;background:var(--pan);padding:8px;border-radius:10px;box-shadow:0 6px 22px #0005;min-width:240px}.pexm .b{text-align:left}
+/* editor */
+.dlg.ed{padding:10px}.edw{height:100%;display:grid;grid-template-columns:minmax(260px,1fr) minmax(300px,1.15fr) minmax(220px,300px);grid-template-rows:auto minmax(0,1fr);gap:10px}
+.edh{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.edh #edn{max-width:380px;font:600 22px/1.1 var(--disp)}
+.eds,.edd,.edx{background:var(--pan);border-radius:14px;padding:10px;min-height:0;display:flex;flex-direction:column;gap:8px}.edd,.edx{overflow:auto}
+.edf select{width:auto;flex:1 1 140px}.edr{flex:1;overflow:auto;display:flex;flex-direction:column;gap:2px;min-height:0}
+.er{display:flex;align-items:center;gap:6px;padding:2px 4px;border-radius:8px;min-height:38px;cursor:grab}.er:hover{background:var(--hov)}.er.on{background:var(--me)}.er.drg{opacity:.45}.er.warn .enm{color:var(--red)}
+.er .b.s{min-width:34px;min-height:32px;padding:0 6px;flex:none}.enm{flex:1;min-width:0;text-align:left;background:none;border:0;padding:4px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;cursor:pointer}
+.eq{min-width:1.6em;text-align:center;font-variant-numeric:tabular-nums}.ep{flex:none;white-space:nowrap}.et{flex:0 1 38%;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ecm{color:#b07d00}
+.edd h3{font:700 15px/1.2 "Alegreya Sans","Segoe UI",system-ui,sans-serif;color:var(--dim);margin:8px 0 2px}.ecz{background:var(--deep);border-radius:10px;padding:4px 8px 8px}.ecz h3{margin-top:2px}
+[data-drop].dz-on{outline:3px dashed var(--go);outline-offset:-3px;background:var(--me)}.edhint{padding:14px 6px}
+.epi{width:100%;max-width:280px;border-radius:12px;display:block;margin:0 auto;aspect-ratio:.7177;background:var(--deep)}.edx .c{--w:200px;margin:auto}
+.est{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:8px}.est p{margin:0}.ecn{font-size:16px}.ecn b{font:600 30px/1 var(--disp)}
+.ecv{display:flex;gap:4px;height:92px;align-items:flex-end}.ecv div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:12px}.ecv i{display:block;width:100%;background:var(--go);border-radius:4px 4px 0 0;min-height:2px}.ecv b{font-size:12px}.ecv span{color:var(--dim)}
+.ecl{display:flex;height:22px;border-radius:6px;overflow:hidden;font-size:12px;font-weight:700}.ecl span{display:grid;place-items:center;color:#1b1712;min-width:24px}.ecl .pW{background:#fbf3cf}.ecl .pU{background:#9fd2ee}.ecl .pB{background:#4a424f;color:#fff}.ecl .pR{background:#f09a78}.ecl .pG{background:#9fd08f}
+@media(max-width:980px){.edw{grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(320px,1fr) auto;height:auto;min-height:100%}.edx{grid-column:1/-1}.epi{max-width:200px}}
+@media(max-width:640px){.edw{grid-template-columns:1fr;grid-template-rows:auto}.eds{max-height:60vh}.et{display:none}}
+/* drag and drop at the table */
+.game .hand .c,.game .cz .c{touch-action:pan-x}.game .c img{-webkit-user-drag:none;user-select:none}
+body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
+.c.ghost{position:fixed;left:0;top:0;z-index:30;pointer-events:none;box-shadow:0 14px 34px #0007;opacity:.93;transition:none}
+.c.drg{opacity:.35}
+.dz{outline:3px dashed color-mix(in srgb,var(--go) 70%,transparent);outline-offset:2px;border-radius:12px}.dz-on{outline:3px solid var(--go)!important;background-color:color-mix(in srgb,var(--go) 14%,transparent)}
+.c.dz{outline-offset:3px}.pile.dz>b{box-shadow:0 0 0 3px var(--go)}
+.dlab{position:fixed;z-index:31;pointer-events:none;background:var(--gop);color:#fff;font-weight:700;font-size:14px;padding:3px 10px;border-radius:12px;white-space:nowrap;transition:opacity .1s}
+/* hand: playable cards rise a little under the mouse */
+@media (hover:hover){.game .hand .c{transition:transform .12s,box-shadow .12s}.game .hand .c:hover{transform:translateY(-8px);z-index:2}.game .hand .c.ok:hover{box-shadow:0 0 0 3px var(--ok),0 8px 18px #0005}}
+/* shortcut help */
+#khelp{z-index:45}.khb{background:var(--pan);border-radius:16px;padding:18px 22px;max-width:620px;margin:auto;display:grid;gap:8px;box-shadow:0 10px 40px #0006}.khb h2{font-size:24px}.khb dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 6px}.khb dt{font-weight:700}.khb dd{margin:0}
+kbd{font:700 13px/1 ui-monospace,Consolas,monospace;background:var(--deep);border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:3px 7px;white-space:nowrap}
+.eth{display:flex;flex-direction:column;gap:8px}.eth .b.s{min-height:34px}.ethg{display:flex;flex-wrap:wrap;gap:6px}.ethg .c{--w:84px}

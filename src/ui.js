@@ -160,7 +160,7 @@ function groups(L){const m=new Map();for(const i of L){const k=stackKey(i)+(G.cb
 
 // ---------- Setup ----------
 // ---------- Decklists from Archidekt: GitHub fetches them regularly (decks.json), the game loads them from there ----------
-const ARK={mish:14205156,atla:14230004,shorikai:9667054,worldshaper:14852163,iroas:14338905,tannuk:22842783,hamza:28775955,shil:8240652,zul:9902067};
+const ARK=Object.fromEntries(Object.keys(PRE).filter(k=>PRE[k].ark).map(k=>[k,PRE[k].ark])); // built-in decks that also come from Archidekt (decks/*.txt, "// archidekt: id")
 const ARKST='2026-12-16',ARKU=['https://mi3kk1.github.io/MTG-playtester/decks.json','https://raw.githubusercontent.com/mi3kk1/MTG-playtester/main/docs/decks.json'];
 const arkD=id=>S.ark&&S.ark.stand>=ARKST?S.ark.d[id]:null,arkId=k=>ARK[k]||(/^ark\d+$/.test(k||'')?+k.slice(3):0);
 const arkNeu=()=>S.ark&&S.ark.stand>=ARKST?Object.keys(S.ark.d).filter(id=>!Object.values(ARK).includes(+id)).map(id=>'ark'+id):[];
@@ -185,7 +185,7 @@ function mix(d){const r={Counter:0,Removal:0,Boardwipes:0,'Edicts':0,'Graveyard 
 const gname=g=>(S.grp?.[g]||'').trim()||(g?'Player '+g:'Other players');
 const abc=(a,b)=>a.localeCompare(b,'en',{sensitivity:'base'});
 function deckGroups(){const M={};for(const k of[...Object.keys(PRE).filter(k=>PRE[k].by),...arkNeu()])(M[PRE[k]?.by||arkD(arkId(k)).g||0]??=[]).push(k);
-  const R=Object.keys(M).map(g=>[gname(+g),M[g]]).sort((a,b)=>abc(a[0],b[0]));R.push(['Your lists',Object.keys(S.lists)],['Sample decks',Object.keys(PRE).filter(k=>!PRE[k].by)]);
+  const R=Object.keys(M).map(g=>[gname(+g),M[g]]).sort((a,b)=>abc(a[0],b[0]));R.push(['Your lists',Object.keys(S.lists)],['Sample decks',Object.keys(PRE).filter(k=>!PRE[k].by&&(!S.noPre||S.seats.includes(k)))]);
   return R.filter(([,L])=>L.length).map(([g,L])=>[g,L.sort((a,b)=>abc(dname(a),dname(b)))])}
 const grpBox=()=>`<details class="grpb"${U.gop?' open':''}><summary>Names in the deck menu</summary><p class="dim s">Only saved in this browser.</p><div class="row">${[1,2,3,4].map(g=>`<label class="nm">Player ${g}<input id="grp${g}" data-c="grp" data-g="${g}" maxlength="18" autocomplete="off" value="${esc(S.grp?.[g]||'')}"></label>`).join('')}</div></details>`;
 function seat(j,o={}){
@@ -193,7 +193,7 @@ function seat(j,o={}){
   const opt=(v,t)=>`<option value="${esc(v)}"${v===k?' selected':''}>${esc(t)}</option>`;
   return`<section class="seat${me?' me':''}"><h2>${me?'Your deck':'Opponent '+j}</h2>
   ${k&&!o.on?`<label class="nm">${me?'Your name':'Name'}<input id="name${j}" data-c="name" data-j="${j}" maxlength="18" autocomplete="off" value="${esc(S.names?.[j]||'')}" placeholder="${me?'You':esc(dname(k).split(',')[0])}"></label>`:''}
-  <select id="seat${j}" data-c="seat" data-j="${j}" aria-label="Choose deck">${!me?opt('','Empty seat'):''}${deckGroups().map(([g,L])=>`<optgroup label="${esc(g)}">${L.map(x=>opt(x,dname(x))).join('')}</optgroup>`).join('')}</select><button class="b p" data-a="imp" data-j="${j}">${me?'Paste your own decklist':'Paste decklist'}</button>`+
+  <select id="seat${j}" data-c="seat" data-j="${j}" aria-label="Choose deck">${!me?opt('','Empty seat'):''}${deckGroups().map(([g,L])=>`<optgroup label="${esc(g)}">${L.map(x=>opt(x,dname(x))).join('')}</optgroup>`).join('')}</select>${PLUS.seatBtns(j)}`+
   (!k?'<p class="dim">Nobody sits here.</p>':(cmd?cardEl({id:-1-j,k:cmd},{a:'noop',raw:0}):'')+
    `<div><b>${d.n} cards</b>${d.n&&d.n!==100?` <span class="bad">(Commander: 100)</span>`:''}${d.n&&!cmd?'<br><span class="bad">No commander found</span>':''}${d.unknown.length?`<br><span class="bad">${d.unknown.length} card${d.unknown.length>1?'s':''} not found</span>`:''}</div>`+lernInfo(d,j)+
    `<div class="mix">${Object.entries(mix(d)).map(([a,n])=>`<span>${a}</span><i style="width:${Math.min(100,n*5)}%"></i><b>${n}</b>`).join('')}</div>`+(me&&rec?`<div>Record with this deck: ${rec.w} wins, ${rec.l} losses</div>`:'')+
@@ -202,7 +202,7 @@ function seat(j,o={}){
 
 // Dialog: paste decklist
 function impInfo(){
-  const m=U.imp,d=m.d=parseDeck(m.t);if(m.c&&d.can.includes(m.c)&&d.cmd[0]!==m.c)setCmd(d,m.c);for(const u of d.unknown)u.s=suggest(u.n);
+  const m=U.imp,d=m.d=parseDeck(DIO.read(m.t).t);if(m.c&&d.can.includes(m.c)&&d.cmd[0]!==m.c)setCmd(d,m.c);for(const u of d.unknown)u.s=suggest(u.n);
   if(!d.n&&!d.unknown.length)return'<p class="dim">Once you paste something, you will see here what was recognized.</p>';
   const la=d.cards.reduce((a,[n,q])=>a+(find(n).land?q:0),0);
   return`<div><b>${d.n} cards recognized</b>, ${la} of them lands${d.n!==100?` <span class="bad">(Commander decks have 100)</span>`:''}</div>`+
@@ -215,7 +215,7 @@ function impDlg(){
   const m=U.imp;if(!m)return'';const info=impInfo();
   return`<div class="dlg" role="dialog" aria-modal="true" aria-label="Paste decklist"><div class="in imp"><h2>${m.id?'Edit decklist':'Paste decklist'} (${+m.j?'Opponent '+m.j:'your deck'})</h2>
   <div class="cols"><label>List, one card per line<textarea id="impt" data-c="impt" spellcheck="false" placeholder="Commander&#10;1 Shilgengar, Sire of Famine&#10;&#10;Deck&#10;1 Sol Ring&#10;1 Reanimate&#10;18 Swamp&#10;…">${esc(m.t)}</textarea></label>
-  <div class="side"><label>Name<input id="impn" data-c="impn" value="${esc(m.n)}" placeholder="Leave empty: commander’s name"></label><label>Or load a text file<input type="file" id="impf" data-c="impf" accept=".txt,.dec,.dek,.csv,text/plain"></label><div id="impi">${info}</div></div></div>
+  <div class="side"><label>Name<input id="impn" data-c="impn" value="${esc(m.n)}" placeholder="Leave empty: commander’s name"></label><label>Or load a text file<input type="file" id="impf" data-c="impf" accept=".txt,.dec,.dek,.cod,.dck,.csv,.json,.mwdeck,text/plain,application/json"></label><div id="impi">${info}</div></div></div>
   <div class="row"><button class="b p" id="impok" data-a="impok"${impOk()?'':' disabled'}>Save and use</button><button class="b" data-a="impx">Cancel</button><span class="dim s">English card names, at least 40 cards. Cards the game doesn’t know yet are looked up automatically. The list stays saved in this browser.</span></div></div></div>`;
 }
 const impUpd=()=>{const I=impInfo();if(U.imp.d.unknown.length)learnNew(U.imp.d.unknown.map(u=>u.n));$('#impi').innerHTML=I;$('#impok').disabled=!impOk()};
@@ -224,10 +224,10 @@ function setup(){
   learnNew(S.seats.filter(Boolean).flatMap(k=>getDeck(k).unknown.map(u=>u.n)));want(S.seats.filter(Boolean).map(k=>getDeck(k).cmd[0]).filter(Boolean));
   const ok=S.seats[0]&&getDeck(S.seats[0]).n>=40&&S.seats.slice(1).some(k=>k&&getDeck(k).n>=40);
   app.innerHTML=`<div class="setup"><h1>Commander Playtester</h1><p>Test your deck against opponents that play real decklists: they build their boards, attack, and hold back counterspells and removal until you play something important.</p>
-  ${arkBox()}${onTabs()}${ON.avail&&ON.tab==='online'?onPage():`${grpBox()}<div class="seats">${[0,1,2,3].map(seat).join('')}</div>
+  ${arkBox()}${PLUS.bar()}${onTabs()}${ON.avail&&ON.tab==='online'?onPage():`${grpBox()}<div class="seats">${[0,1,2,3].map(seat).join('')}</div>
   <div class="opts">${sel('lvl','Opponents play',[['0','Relaxed, simple turns'],['1','Normal, thinks ahead'],['2','Ruthless, looks for the best play']])}${sel('stop','Stop',[['smart','When it affects me'],['all','On every spell']])}${sel('start','Who starts',[['rnd','Random'],['me','Me']])}${sel('mull','Mulligans',[['cmd','Commander rule (only the first is free)'],['free','Always free, for everyone']])}${sel('tempo','Advance effects',TEMPO)}${sel('theme','Appearance',THEMES)}</div>
   <div class="row"><button class="b p" data-a="start"${ok?'':' disabled'}>Start game</button>${LS.get('game3')?'<button class="b" data-a="resume">Continue last game</button>':''}</div>`}
-  <p id="qs" class="dim" aria-live="polite">${qText()}</p><footer class="foot">At the table: one click shows the actions right on the card, a double click plays or taps it. Large view: hover with the mouse, or press and hold on a phone. Decklists come from Moxfield, Archidekt or EDHREC via the text export. The sample decks were put together by Claude. Card data derived from the Forge project, card images from Scryfall, or from Archidekt, EDHREC or Gatherer as a fallback, © Wizards of the Coast. Unofficial fan project, not affiliated with Wizards of the Coast.<br><b class="ver">/*VERSION*/</b></footer></div>${impDlg()}${chkDlg()}`;
+  <p id="qs" class="dim" aria-live="polite">${qText()}</p><footer class="foot">At the table: one click shows the actions right on the card, a double click plays or taps it, and cards can be dragged: from your hand onto the battlefield, onto the graveyard, or a creature onto an opponent to attack. Press ? for all shortcuts. Large view: hover with the mouse, or press and hold on a phone. Decks can be imported from files of Cockatrice, Moxfield, Archidekt, Arena, MTGO, Forge and XMage, or pasted as text. The sample decks were put together by Claude. Card data derived from the Forge project, card images from Scryfall, or from Archidekt, EDHREC or Gatherer as a fallback, © Wizards of the Coast. Unofficial fan project, not affiliated with Wizards of the Coast.<br><b class="ver">/*VERSION*/</b></footer></div>${impDlg()}${chkDlg()}${PLUS.dlg()}`;PLUS.edWire();
   if(ON.avail&&ON.tab==='online')onDeckSync();
 }
 // ---------- Table ----------
@@ -471,7 +471,7 @@ function hand(){
 function pop(){
   if(U.pl!=null){const q=G.players[U.pl],me=!q.ai;return`<h3>${me?'Your stats':esc(q.name)}</h3><div class="row">${[-5,-1,1,5].map(n=>B('life',(n>0?'+':'−')+Math.abs(n),`data-n="${n}" aria-label="${n} life"`)).join('')}<span class="dim">life</span></div><div class="row">${['poison','energy','experience'].map(k=>`<span class="row">${({poison:'Poison',energy:'Energy',experience:'Experience'})[k]} ${q.pm?.[k]||0} ${B('pm','+1',`data-k="${k}" data-n="1"`)}${q.pm?.[k]?B('pm','−1',`data-k="${k}" data-n="-1"`):''}</span>`).join('')}</div>${me?`<div class="row"><b>Mana pool</b></div><div class="mp">${[...new Set(['W','U','B','R','G','C',...Object.keys(q.pool).filter(k=>q.pool[k]>0)])].map(k=>{const n=q.pool[k]||0,t=k.length>1?'color of choice':k;return`<span>${B('pool','−',`data-k="${k}" data-n="-1" aria-label="decrease ${t} in the pool by 1"${n?'':' disabled'}`)}<span class="mz">${k.length>1?`<small>${pips(k)}</small>`:pips(k)}<b>${n}</b></span>${B('pool','+',`data-k="${k}" data-n="1" aria-label="increase ${t} in the pool by 1"`)}</span>`}).join('')}</div>${Object.values(q.pool).some(n=>n>0)?`<div class="row">${B('pool','Empty pool','data-k="*"')}</div>`:''}`:`<div class="row">${B('zone','Graveyard '+q.gy.length,`data-p="${q.i}" data-z="gy"`)+B('zone','Exile '+q.ex.length,`data-p="${q.i}" data-z="ex"`)}</div><details><summary>More …</summary><div class="row">${B('zone','Reveal hand',`data-p="${q.i}" data-z="hand"`)+B('mill','Mills 1')+B('odisc','Discards 1')+B('odraw','Draws 1')}</div></details>`}`}
   if(U.more){const T=U.tl??=[...new Map(TOK.filter(c=>c.cr||/Treasure|Clue|Food|Blood/.test(c.n)).map((c)=>[c.n+(c.p?` ${c.p}/${c.q}`:'')+(c.kw?' '+[...c.kw].map(k=>KN[k]).filter(Boolean).join(', '):''),TOK.indexOf(c)])).entries()];
-    return`<h3>Menu</h3><div class="row">${B('showlog','Log')}${B('setup','Decks and settings')}</div><label>Advance effects<select id="tempo" data-c="opt">${TEMPO.map(([v,t])=>`<option value="${v}"${S.tempo===v?' selected':''}>${t}</option>`).join('')}</select></label><label>Appearance<select id="theme" data-c="opt">${THEMES.map(([v,t])=>`<option value="${v}"${S.theme===v?' selected':''}>${t}</option>`).join('')}</select></label>
+    return`<h3>Menu</h3><div class="row">${B('showlog','Log')}${B('setup','Decks and settings')}${B('pHelp','Shortcuts <kbd>?</kbd>')}</div><label>Advance effects<select id="tempo" data-c="opt">${TEMPO.map(([v,t])=>`<option value="${v}"${S.tempo===v?' selected':''}>${t}</option>`).join('')}</select></label><label>Appearance<select id="theme" data-c="opt">${THEMES.map(([v,t])=>`<option value="${v}"${S.theme===v?' selected':''}>${t}</option>`).join('')}</select></label>
     <details${U.mo?' open':''}><summary>Intervene by hand</summary><div class="row">${B('draw1','Draw a card')}${B('scry','Look at top cards')}${B('mymill','Mill 1')}${B('shuf','Shuffle')}${B('die','Roll a d20')}${B('untapall','Untap all')}</div><label>Create token<input id="tokn" list="tokl" placeholder="e.g. Zombie 2/2"></label><datalist id="tokl">${T.map(x=>`<option value="${esc(x[0])}">`).join('')}</datalist><div class="row"><input type="number" id="tokq" value="1" min="1" max="40" aria-label="Number">${B('tok','Create')}</div></details><p class="ver">/*VERSION*/</p>`}
   const w=U.sel!=null&&!U.mode&&where(U.sel);if(!w||G.over||G.prompts[0]?.t==='mull')return'';
   const i=w.c,c=card(i),p=ME(),own=w.p.i===HU,id=`data-id="${i.id}"`,top=G.stack.at(-1),m=[],x=[];let note='';
@@ -753,7 +753,7 @@ const H={
   imp(d){U.imp={j:d.j,n:'',t:''};render();$('#impt').focus()},
   edit(d){const k=S.seats[d.j],l=S.lists[k];U.imp={j:d.j,id:l?k:null,n:l?l.n:dname(k)+' (customized)',t:deckText(k),c:l?.c};render()},
   impx(){U.imp=null;render()},
-  impok(){const m=U.imp;if(!impOk())return;const id=m.id||'u'+Date.now().toString(36);S.lists[id]={n:m.n.trim()||m.d.cmd[0]||'My list',t:m.t,c:m.d.cmd[0]};S.seats[m.j]=id;U.imp=null;save();render()},
+  impok(){const m=U.imp;if(!impOk())return;const id=m.id||'u'+Date.now().toString(36);const r=DIO.read(m.t);S.lists[id]={...(S.lists[id]||{}),n:m.n.trim()||r.name||m.d.cmd[0]||'My list',t:r.fmt==='Text'?m.t:r.t,c:m.d.cmd[0]};S.seats[m.j]=id;U.imp=null;save();render()},
   del(d){const k=S.seats[d.j];delete S.lists[k];S.seats=S.seats.map((x,j)=>x===k?(j?'':'shil'):x);save();render()},
   fix(d){const m=U.imp;m.t=m.t.split('\n').map(l=>l.includes(d.o)?l.replace(d.o,()=>d.n):l).join('\n');$('#impt').value=m.t;impUpd()},
   undo(){clearTimeout(timer);const g=undo.pop();if(!g)return;G=JSON.parse(g);Object.assign(U,{seen:G.lc,sel:null,mode:null,picks:[],blk:null,pl:null,dlg:null,more:0,mo:0,hold:false,done:null,lf:null,ld:null});go()},
@@ -881,7 +881,7 @@ document.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&U.vie
   if(e.key==='Escape'&&U.view==='setup'){if(U.imp)H.impx();else if(U.chk)H.chkx()}if(e.key==='Escape'&&U.view==='game'){if($('.full'))$('.full').remove();else if(U.mode?.k==='pk'||U.mode?.k==='mo')return;else if(U.sel!=null||U.pl!=null||U.more)H.close();else if(U.mode)H.cancel();else if(U.dlg)H.dclose()}});
 app.addEventListener('change',e=>{const t=e.target,c=t.dataset.c,j=t.dataset.j;if(!c||c==='flt')return;
   if(c==='opt'){S[t.id]=t.value;theme();if(U.view==='game'){save();U.more=0;if(t.id==='theme')return render();return go()}}
-  else if(c==='impf'){const f=t.files[0];if(f)f.text().then(x=>{U.imp.t=x;if(!U.imp.n)U.imp.n=f.name.replace(/\.[^.]+$/,'');$('#impt').value=x;$('#impn').value=U.imp.n;impUpd()});return}
+  else if(c==='impf'){const f=t.files[0];if(f)f.text().then(x=>{const r=DIO.read(x,f.name);U.imp.t=r.t;if(!U.imp.n)U.imp.n=r.name;$('#impt').value=x;$('#impn').value=U.imp.n;impUpd()});return}
   else if(c==='impc'){U.imp.c=t.value;return impUpd()}
   else if(c==='xv'){U.x=Math.max(0,+t.value||0);return render()}
   else if(c==='grp'){S.grp={...(S.grp||{}),[t.dataset.g]:t.value.replace(/[<>&"]/g,'').trim()};U.gop=1;save();render();return}
@@ -1076,6 +1076,7 @@ app.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='o
   if(q&&/^[A-Za-z0-9]{6}$/.test(q)){ON.code=q.toUpperCase();ON.tab='online'}if(q)history.replaceState(null,'',location.pathname);
   if(onSS.get()){ON.tab='online';onConnect()}if(U.view==='setup'&&$('.setup'))render()})();
 /*LEARN*/
+/*PLUS*/
 let soon2;
 app.addEventListener('input',e=>{const t=e.target;if(t.dataset.c==='flt'){if(U.mode?.k==='pk')U.mode.flt2=t.value;else U.dlg.f=t.value;render()}if(t.dataset.c==='impt'){U.imp.t=t.value;clearTimeout(soon2);soon2=setTimeout(()=>U.imp&&impUpd(),200)}if(t.dataset.c==='clt'){U.chk.txt=t.value;clearTimeout(soon2);soon2=setTimeout(()=>{if(U.chk)$('#clr').innerHTML=clRes()},250)}if(t.dataset.c==='impn')U.imp.n=t.value});
 (async()=>{
