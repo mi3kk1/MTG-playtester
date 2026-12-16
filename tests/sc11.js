@@ -296,4 +296,11 @@ T('overnight batch B: staples',()=>{
   A('Silence',E.find('Silence').fx.some(f=>f.op==='ncO'));
   A('Smothering Tithe taxes draws',E.find('Smothering Tithe').fx.some(f=>f.tr==='wO'&&f.op==='tx'));
 },2);
+T('overnight batch C: channel, tutors, clones',()=>{
+  A('Boseiju: channel from the hand',E.find('Boseiju, Who Endures').fx.some(f=>f.tr[0]==='y'));
+  A('Eladamri\'s Call finds a creature',E.find("Eladamri's Call").fx.some(f=>f.op==='U'&&f.a[2]==='Creature'));
+  A('Boggart Harbinger: Goblin to the top',E.find('Boggart Harbinger').fx.some(f=>f.op==='U'&&f.a[0]==='t'&&f.a[2]==='Goblin'));
+  A('Phyrexian Metamorph copies artifacts or creatures',E.find('Phyrexian Metamorph').fx.some(f=>f.op==='cln'&&f.a[0]==='Artifact/Creature'));
+  const o=put('Sheoldred, the Apocalypse',0);const l=Q.life;E.apply({tr:'wO',op:'L',a:['2','X']},P,o,undefined,{xc:1});A('Sheoldred: the drawing opponent loses 2',Q.life===l-2);
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
