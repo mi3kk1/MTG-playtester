@@ -289,4 +289,11 @@ T('overnight batch A: rebound, evoke, spawn, dig, threshold, power filter',()=>{
   const h={id:id++,k:'Ephemerate',o:0,c:0};P.hand.push(h);const c=put('Grizzly Bears',0);E.cast(P,h,{pay:{}});g.stack.at(-1).fx=[{...E.find('Ephemerate').fx.find(f=>f.op==='e'),tg:c.id}];E.resolve();
   A('rebound: exiled, waiting for the next upkeep',P.ex.some(i=>i.id===h.id&&i.rbd),JSON.stringify(P.ex.map(i=>[i.k,i.rbd])));
 },2);
+T('overnight batch B: staples',()=>{
+  put('Elesh Norn, Grand Cenobite',0);const m=put('Grizzly Bears',0),o=put('Hill Giant',1);A('Elesh Norn: mine +2/+2, theirs -2/-2',E.pow(b(m))===4&&E.pow(b(o))===1,E.pow(b(m))+' '+E.pow(b(o)));
+  const s=put('Laboratory Maniac',0);P.lib=[];E.apply({tr:'S',op:'D',a:['1','Y']},P,s,undefined,{});A('Laboratory Maniac wins instead of losing',g.over&&g.over.w===0&&!P.dead,JSON.stringify(g.over));g.over=null;
+  A('Castigate exiles',E.find('Castigate').fx.some(f=>f.op==='Q'&&f.a[4]==='x'));
+  A('Silence',E.find('Silence').fx.some(f=>f.op==='ncO'));
+  A('Smothering Tithe taxes draws',E.find('Smothering Tithe').fx.some(f=>f.tr==='wO'&&f.op==='tx'));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
