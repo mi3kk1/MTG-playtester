@@ -289,7 +289,7 @@ const PLUS=(()=>{
   // ---------- Cards glide to their new place (each render rebuilds the table, so positions are compared by card id) ----------
   const calm=matchMedia('(prefers-reduced-motion:reduce)');
   const boxOf=e=>e.closest('.slot')||e;
-  function spots(){const M=new Map();for(const e of document.querySelectorAll('.game .c[data-id]')){const id=+e.dataset.id;if(id<0||e.closest('.dlg,#pop,.det')||M.has(id))continue;M.set(id,boxOf(e).getBoundingClientRect())}return M}
+  function spots(){const M=new Map();for(const e of document.querySelectorAll('.game .c[data-id]')){const id=+e.dataset.id;if(id<0||e.closest('.dlg,#pop,.det,.tside')||M.has(id))continue;M.set(id,boxOf(e).getBoundingClientRect())}return M}
   const render0=render;
   const LV={};let turnSeen=null;
   function lifeFx(){if(U.view!=='game'||!G)return;for(const p of G.players){const o=LV[p.i];LV[p.i]=p.life;if(o==null||o===p.life||p.i===HU)continue;const d=p.life-o;

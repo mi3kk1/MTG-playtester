@@ -1090,6 +1090,7 @@ app.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='o
   if(q&&/^[A-Za-z0-9]{6}$/.test(q)){ON.code=q.toUpperCase();ON.tab='online'}if(q)history.replaceState(null,'',location.pathname);
   if(onSS.get()){ON.tab='online';onConnect()}if(U.view==='setup'&&$('.setup'))render()})();
 /*LEARN*/
+/*TABLE*/
 /*PLUS*/
 let soon2;
 app.addEventListener('input',e=>{const t=e.target;if(t.dataset.c==='flt'){if(U.mode?.k==='pk')U.mode.flt2=t.value;else U.dlg.f=t.value;render()}if(t.dataset.c==='impt'){U.imp.t=t.value;clearTimeout(soon2);soon2=setTimeout(()=>U.imp&&impUpd(),200)}if(t.dataset.c==='clt'){U.chk.txt=t.value;clearTimeout(soon2);soon2=setTimeout(()=>{if(U.chk)$('#clr').innerHTML=clRes()},250)}if(t.dataset.c==='impn')U.imp.n=t.value});

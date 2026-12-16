@@ -76,6 +76,10 @@ The build inserts `src/ui-plus.js` into `ui.js` at `/*PLUS*/` and appends `ui-pl
 
 Interface tests for it: `cd src && python3 ../tests/u-plus.py`.
 
+## 4c. Table layout for wide screens (`ui-table.js`)
+
+The build inserts `src/ui-table.js` into `ui.js` at `/*TABLE*/` (before `/*PLUS*/`) and appends `ui-table.css`. Everything lives in the object `TABLE`. It wraps `render()` and, only when the window is at least 1100 × 640, rearranges the normal table with CSS grid (class `.tw` on `.game`) and adds: a side panel with the stack and a log whose lines show the card they name, floating mana and player markers next to life, library/graveyard/exile buttons and a "taking turn" label on each opponent, a large view of an opponent's board while the pointer rests on it, a slightly fanned hand, and a playmat (presets, or the player's own PNG/JPEG/WebP up to 5 MB, checked by its first bytes and kept in IndexedDB; it is never uploaded). It changes no game state: every button it adds uses an existing handler (`data-a`), so solo and online play, undo and drag and drop are unchanged. Narrow screens keep the normal table.
+
 ## 5. Game state
 
 The whole game is one plain object `G`. It contains no functions or class instances and survives `JSON.stringify`, which is how undo, saving and the opponents' look-ahead work. Keep this property in a port; it is also what online play would need.

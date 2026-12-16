@@ -3,7 +3,8 @@
 //   2. sync AI             src/ai.js → the block between /*AI-START*/ and /*AI-END*/ in src/engine.js
 //   2b. decks             every file in decks/ → src/decks.js (the built-in decks, PRE)
 //   3. assemble            one HTML file with engine, decks, deck files (deckio.js), interface (ui.js with
-//                          learn-ui.js and ui-plus.js inserted at /*LEARN*/ and /*PLUS*/, ui.html with ui-plus.css) and the card data
+//                          learn-ui.js, ui-table.js and ui-plus.js inserted at /*LEARN*/, /*TABLE*/ and /*PLUS*/,
+//                          ui.html with ui-plus.css and ui-table.css) and the card data
 // Output: src/out/Commander-Playtester.html, src/out/Commander-Playtester_vNN.html, src/out/test.html, docs/index.html
 // Usage: node tools/build.mjs        (or: bash build.sh, npm run build)
 //
@@ -81,9 +82,9 @@ const H = `<!DOCTYPE html>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;700&family=Grenze:wght@600;700&display=swap">
 </head><body>
 `;
-const ui = text('ui.html') + '<style>\n' + text('ui-plus.css') + '</style>\n';
+const ui = text('ui.html') + '<style>\n' + text('ui-plus.css') + text('ui-table.css') + '</style>\n';
 const END = '}</script></body></html>';
-const js = '<script>{\n' + eng + dk + replaceAll(replaceAll(replaceAll(text('ui.js'), '/*LEARN*/', text('learn-ui.js')), '/*PLUS*/', text('ui-plus.js')), '/*VERSION*/', VT) + END;
+const js = '<script>{\n' + eng + dk + replaceAll(replaceAll(replaceAll(replaceAll(text('ui.js'), '/*LEARN*/', text('learn-ui.js')), '/*PLUS*/', text('ui-plus.js')), '/*TABLE*/', text('ui-table.js')), '/*VERSION*/', VT) + END;
 const data = '<script>window.CARDS="' + cards + '";window.IDS="' + ids + '"</script>';
 mkdirSync(OUT, { recursive: true });
 const page = H + ui + data + js;
