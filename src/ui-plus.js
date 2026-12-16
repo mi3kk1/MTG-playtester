@@ -281,7 +281,7 @@ const PLUS=(()=>{
   const boxOf=e=>e.closest('.slot')||e;
   function spots(){const M=new Map();for(const e of document.querySelectorAll('.game .c[data-id]')){const id=+e.dataset.id;if(id<0||e.closest('.dlg,#pop,.det')||M.has(id))continue;M.set(id,boxOf(e).getBoundingClientRect())}return M}
   const render0=render;
-  render=function(){const on=U.view==='game'&&!calm.matches&&!D?.on&&!!$('.game');const A=on?spots():null;render0();if(!A||!A.size)return;
+  render=function(){if(U.view==='game'&&G&&!S.tip1&&!G.net){S.tip1=1;save();setTimeout(()=>toast('Tip: drag cards from your hand onto the battlefield, onto the graveyard, or a creature onto an opponent to attack. Press ? for all shortcuts.'),600)}const on=U.view==='game'&&!calm.matches&&!D?.on&&!!$('.game');const A=on?spots():null;render0();if(!A||!A.size)return;
     let n=0;for(const e of document.querySelectorAll('.game .c[data-id]')){const id=+e.dataset.id;if(id<0||e.closest('.dlg,#pop,.det'))continue;const a=A.get(id),b=boxOf(e),r=b.getBoundingClientRect();
       if(!a){if(e.closest('.hand,.fld')&&n++<12)b.animate([{opacity:0,transform:'scale(.85)'},{opacity:1,transform:'none'}],{duration:220,easing:'ease-out'});continue}
       const dx=a.left-r.left,dy=a.top-r.top;if(Math.abs(dx)+Math.abs(dy)>6&&n++<40)b.animate([{translate:`${dx}px ${dy}px`},{translate:'0 0'}],{duration:260,easing:'cubic-bezier(.2,.7,.3,1)'})}};
