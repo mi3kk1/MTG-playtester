@@ -169,4 +169,10 @@ T('batch 9: auras that lock, additional lands, during your turn',()=>{
   A('Ahn-Crop Invader: first strike on my turn',E.find('Ahn-Crop Invader').fx.some(f=>f.op==='B'&&f.cnd==='my'&&f.a[2]==='1'));
   A('Skulk',E.find('Cybermat').fx.some(f=>f.op==='ub'&&f.a[0]==='>'));
 },2);
+T('upkeep: sacrifice unless you pay',()=>{
+  A('Phantasmal Forces: pay {U}',E.find('Phantasmal Forces').fx.some(f=>f.op==='up'&&f.a[0]==='U'));
+  A('Mystic Remora: cumulative upkeep 1',E.find('Mystic Remora').fx.some(f=>f.op==='cu'&&f.a[0]==='1'));
+  const d=put('Drifting Djinn',1);E.startTurn(Q);A('the computer without mana sacrifices it',!on(d));
+  const f=put('Phantasmal Forces',0);g.prompts=[];E.startTurn(P);A('I am asked to pay',g.prompts.some(x=>x.t==='due'&&x.id===f.id&&x.w==='Upkeep'),JSON.stringify(g.prompts));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
