@@ -179,4 +179,9 @@ T('exile instead of dying',()=>{
   const s=put('Magma Spray'),c=put('Grizzly Bears',1),f=E.find('Magma Spray').fx.find(f=>f.op==='K');
   E.apply({...f,tg:c.id},P,s,undefined,{});E.sba();A('the bear is exiled, not in the graveyard',Q.ex.some(i=>i.id===c.id)&&!Q.gy.some(i=>i.id===c.id),JSON.stringify([Q.gy,Q.ex]));
 },2);
+T('equipment attaches when it enters; threaten',()=>{
+  const bear=put('Grizzly Bears',1),bat=put('Baseball Bat',1);E.etb(bat);for(let n=0;n<6&&(g.stack.length||Q.tr?.length);n++){E.advance();if(g.stack.length)E.resolve()}
+  A('the computer attaches Baseball Bat to its bear',b(bat).at===bear.id,JSON.stringify(b(bat))+JSON.stringify(g.log.slice(-4)));
+  const s=put('Act of Treason'),f=E.find('Act of Treason').fx.find(f=>f.op==='S');E.apply({...f,tg:bear.id},P,s,undefined,{});A('Act of Treason takes the bear',P.bf.some(i=>i.id===bear.id)&&E.has(b(bear),'H'));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
