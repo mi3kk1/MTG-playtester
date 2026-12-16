@@ -1,24 +1,281 @@
-.menu{max-width:1080px}.mh{text-align:center;margin:6vh 0 28px}.mh h1{font-size:clamp(34px,5vw,56px);margin:0 0 8px}.mh p{margin:0 auto;max-width:560px;color:var(--dim)}
-.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
-.mt{display:grid;grid-template-columns:44px 1fr;grid-template-rows:auto 1fr;gap:4px 14px;align-items:start;text-align:left;padding:18px 18px 20px;min-height:118px;border-radius:16px;border:1px solid var(--line,#8884);background:var(--pan);color:var(--ink);font:inherit;cursor:pointer;transition:transform .12s,box-shadow .12s,border-color .12s}
-.mt .mi{grid-row:1/3;width:40px;height:40px;padding:8px;border-radius:12px;background:var(--deep);color:var(--gop);fill:currentColor}
-.mt b{font-size:20px;line-height:1.2}.mt span{color:var(--dim);font-size:14px;line-height:1.35}
-.mt:hover,.mt:focus-visible{transform:translateY(-2px);box-shadow:0 8px 26px #0004;border-color:var(--gop);outline:none}
-.mt.p{background:var(--gop);color:#fff;border-color:transparent}.mt.p span{color:#fffd}.mt.p .mi{background:#fff3;color:#fff}
-.mhint{text-align:center;margin-top:22px}
-.mtop{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:8px 0 6px}.mtop h1{margin:0;font-size:clamp(26px,3.4vw,40px)}.mback{min-height:38px}
-.mset .msec{background:var(--pan);border-radius:16px;padding:14px 18px 16px;margin:14px 0;border:1px solid var(--line,#8883)}.mset .msec h2{margin:0 0 10px;font-size:20px}
-.mset .opts{margin:0}.mset label small{display:block;margin-top:3px;font-size:12.5px}.mset .grpb{border:0;margin:0}
-#tut{position:fixed;left:18px;bottom:18px;z-index:70;width:min(360px,calc(100vw - 36px));background:linear-gradient(var(--pan),var(--pan)),var(--mat);transition:left .25s,top .25s;color:var(--ink);border:2px solid var(--gop);border-radius:16px;padding:12px 16px 14px;box-shadow:0 12px 40px #0007}
-#tut h3{margin:4px 0 6px;font-size:19px}#tut p{margin:0 0 12px;line-height:1.45}#tut .row{gap:8px;align-items:center}.tuh{display:flex;align-items:center}.tux{margin-left:auto;border:0;background:none;color:var(--dim);font-size:22px;line-height:1;cursor:pointer;padding:0 4px}.tuw{flex:1}
-#tuts{position:fixed;z-index:65;pointer-events:none;border:3px solid var(--gop);border-radius:14px;box-shadow:0 0 0 9999px #0004,0 0 18px var(--gop);transition:all .25s;animation:tutp 1.6s ease-in-out infinite}
-@keyframes tutp{50%{box-shadow:0 0 0 9999px #0004,0 0 4px var(--gop)}}
-@media(prefers-reduced-motion:reduce){#tuts{animation:none;transition:none}.mt{transition:none}}
-@media(max-width:700px){.mh{margin:2vh 0 14px}.mh h1{font-size:30px}.mh p{font-size:14px}.mgrid{gap:8px}.mt{min-height:0;padding:12px 14px;grid-template-columns:36px 1fr;gap:2px 12px}.mt .mi{width:34px;height:34px;padding:6px}.mt b{font-size:17px}.mt span{font-size:13px}#tut{left:8px;right:8px;bottom:8px;width:auto}}
-.mset select{min-height:46px}.mset .opts label{align-self:start}
-.hhelp{min-width:40px;font-weight:800}@media(max-width:700px){.hhelp{display:none}}
+.menu {
+  max-width: 1080px;
+}
+.mh {
+  text-align: center;
+  margin: 6vh 0 28px;
+}
+.mh h1 {
+  font-size: clamp(34px, 5vw, 56px);
+  margin: 0 0 8px;
+}
+.mh p {
+  margin: 0 auto;
+  max-width: 560px;
+  color: var(--dim);
+}
+.mgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 14px;
+}
+.mt {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  grid-template-rows: auto 1fr;
+  gap: 4px 14px;
+  align-items: start;
+  text-align: left;
+  padding: 18px 18px 20px;
+  min-height: 118px;
+  border-radius: 16px;
+  border: 1px solid var(--line, #8884);
+  background: var(--pan);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    transform 0.12s,
+    box-shadow 0.12s,
+    border-color 0.12s;
+}
+.mt .mi {
+  grid-row: 1/3;
+  width: 40px;
+  height: 40px;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--deep);
+  color: var(--gop);
+  fill: currentColor;
+}
+.mt b {
+  font-size: 20px;
+  line-height: 1.2;
+}
+.mt span {
+  color: var(--dim);
+  font-size: 14px;
+  line-height: 1.35;
+}
+.mt:hover,
+.mt:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 26px #0004;
+  border-color: var(--gop);
+  outline: none;
+}
+.mt.p {
+  background: var(--gop);
+  color: #fff;
+  border-color: transparent;
+}
+.mt.p span {
+  color: #fffd;
+}
+.mt.p .mi {
+  background: #fff3;
+  color: #fff;
+}
+.mhint {
+  text-align: center;
+  margin-top: 22px;
+}
+.mtop {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin: 8px 0 6px;
+}
+.mtop h1 {
+  margin: 0;
+  font-size: clamp(26px, 3.4vw, 40px);
+}
+.mback {
+  min-height: 38px;
+}
+.mset .msec {
+  background: var(--pan);
+  border-radius: 16px;
+  padding: 14px 18px 16px;
+  margin: 14px 0;
+  border: 1px solid var(--line, #8883);
+}
+.mset .msec h2 {
+  margin: 0 0 10px;
+  font-size: 20px;
+}
+.mset .opts {
+  margin: 0;
+}
+.mset label small {
+  display: block;
+  margin-top: 3px;
+  font-size: 12.5px;
+}
+.mset .grpb {
+  border: 0;
+  margin: 0;
+}
+#tut {
+  position: fixed;
+  left: 18px;
+  bottom: 18px;
+  z-index: 70;
+  width: min(360px, calc(100vw - 36px));
+  background: linear-gradient(var(--pan), var(--pan)), var(--mat);
+  transition:
+    left 0.25s,
+    top 0.25s;
+  color: var(--ink);
+  border: 2px solid var(--gop);
+  border-radius: 16px;
+  padding: 12px 16px 14px;
+  box-shadow: 0 12px 40px #0007;
+}
+#tut h3 {
+  margin: 4px 0 6px;
+  font-size: 19px;
+}
+#tut p {
+  margin: 0 0 12px;
+  line-height: 1.45;
+}
+#tut .row {
+  gap: 8px;
+  align-items: center;
+}
+.tuh {
+  display: flex;
+  align-items: center;
+}
+.tux {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: var(--dim);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 4px;
+}
+.tuw {
+  flex: 1;
+}
+#tuts {
+  position: fixed;
+  z-index: 65;
+  pointer-events: none;
+  border: 3px solid var(--gop);
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 9999px #0004,
+    0 0 18px var(--gop);
+  transition: all 0.25s;
+  animation: tutp 1.6s ease-in-out infinite;
+}
+@keyframes tutp {
+  50% {
+    box-shadow:
+      0 0 0 9999px #0004,
+      0 0 4px var(--gop);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #tuts {
+    animation: none;
+    transition: none;
+  }
+  .mt {
+    transition: none;
+  }
+}
+@media (max-width: 700px) {
+  .mh {
+    margin: 2vh 0 14px;
+  }
+  .mh h1 {
+    font-size: 30px;
+  }
+  .mh p {
+    font-size: 14px;
+  }
+  .mgrid {
+    gap: 8px;
+  }
+  .mt {
+    min-height: 0;
+    padding: 12px 14px;
+    grid-template-columns: 36px 1fr;
+    gap: 2px 12px;
+  }
+  .mt .mi {
+    width: 34px;
+    height: 34px;
+    padding: 6px;
+  }
+  .mt b {
+    font-size: 17px;
+  }
+  .mt span {
+    font-size: 13px;
+  }
+  #tut {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: auto;
+  }
+}
+.mset select {
+  min-height: 46px;
+}
+.mset .opts label {
+  align-self: start;
+}
+.hhelp {
+  min-width: 40px;
+  font-weight: 800;
+}
+@media (max-width: 700px) {
+  .hhelp {
+    display: none;
+  }
+}
 /* pop-up menus and card actions must stay readable on the glass look */
-[data-look=glass] .pop{background:#0b1513f5;backdrop-filter:blur(10px);border:1px solid var(--line)}
-.simd{list-style:none;padding:0;margin:4px 0 6px;display:grid;gap:3px}.simd .dim{display:inline-block;min-width:110px}
+[data-look='glass'] .pop {
+  background: #0b1513f5;
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--line);
+}
+.simd {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 6px;
+  display: grid;
+  gap: 3px;
+}
+.simd .dim {
+  display: inline-block;
+  min-width: 110px;
+}
 /* phone: compact seats on the solo page, the full details stay in the deck library and editor */
-@media(max-width:700px){.seats .seat>.c{--w:96px;margin:4px 0}.seats .seat:not(.me) .mix{display:none}.seats .seat .mix{font-size:13px}.mtop h1{font-size:26px}.setup>.dim:first-of-type{font-size:14px}}
+@media (max-width: 700px) {
+  .seats .seat > .c {
+    --w: 96px;
+    margin: 4px 0;
+  }
+  .seats .seat:not(.me) .mix {
+    display: none;
+  }
+  .seats .seat .mix {
+    font-size: 13px;
+  }
+  .mtop h1 {
+    font-size: 26px;
+  }
+  .setup > .dim:first-of-type {
+    font-size: 14px;
+  }
+}
