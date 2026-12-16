@@ -2,10 +2,12 @@
 # Checks: no script errors, and no message the server sends to a browser contains another player's hand or any library
 # beyond what that player may see.   Usage: python3 tests/online.py [decisions]   (from the repository root)
 # AI=1 adds a computer opponent; DEBUG=1 prints every step; PUB=folder serves another build (e.g. with test.html).
+# PLAYERS=4 seats four browsers; RELOAD=30 reloads Ben's page after 30 decisions.
 # CLOCK=8 sets 8 seconds per decision and checks that the computer steps in and the seat can be taken back.
 import sys,json,os,subprocess,time,socket,re
 from playwright.sync_api import sync_playwright
 N=int(sys.argv[1]) if len(sys.argv)>1 else 120
+K=max(2,min(4,int(os.environ.get('PLAYERS','2'))));RELOAD=int(os.environ.get('RELOAD','0'));NAMES=dict(A='Ann',B='Ben',C='Cal',D='Dee')
 HID='Face-down card'
 s=socket.socket();s.bind(('127.0.0.1',0));port=s.getsockname()[1];s.close()
 srv=subprocess.Popen(['bun','server/index.mjs'],env={**os.environ,**({'PUBLIC_DIR':os.environ['PUB']} if os.environ.get('PUB') else {}),'PORT':str(port),'HOST':'127.0.0.1','DECKS_REFRESH_HOURS':'0'},stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
@@ -25,18 +27,18 @@ def watch(pg,who):
 try:
   with sync_playwright() as p:
     b=p.chromium.launch()
-    A=b.new_page(viewport={'width':1300,'height':850});B=b.new_page(viewport={'width':1300,'height':850})
-    for pg in (A,B):pg.route('**/*',lambda r:r.continue_() if r.request.url.startswith(url) else r.abort())
-    watch(A,'A');watch(B,'B')
+    W='ABCD'[:K];PG={w:b.new_page(viewport={'width':1300,'height':850}) for w in W};A=PG['A'];B=PG['B']
+    for w,pg in PG.items():pg.route('**/*',lambda r:r.continue_() if r.request.url.startswith(url) else r.abort());watch(pg,w)
     A.goto(url);A.click('[data-a=ontab][data-k=online]');A.fill('#onn','Ann');A.click('[data-a=onnew]')
     A.wait_for_selector('#onlink');code=A.input_value('#onlink')[-6:]
-    B.goto(url+'?table='+code);B.wait_for_selector('#onc');B.fill('#onn','Ben');B.click('[data-a=onjoin]')
-    B.wait_for_selector('[data-a=onready]:not([disabled])');B.click('[data-a=onready]')
+    for w in W[1:]:
+      pg=PG[w];pg.goto(url+'?table='+code);pg.wait_for_selector('#onc');pg.fill('#onn',NAMES[w]);pg.click('[data-a=onjoin]')
+      pg.wait_for_selector('[data-a=onready]:not([disabled])');pg.click('[data-a=onready]')
     if os.environ.get('AI'):A.click('[data-a=onaddai]');A.wait_for_selector('.onp li.ai')  # a computer opponent as well
     if os.environ.get('CLOCK'):  # a short time per decision (seconds): wait until it runs out for someone, then take the seat back
       A.evaluate("s=>{const e=document.querySelector('#clock');const o=document.createElement('option');o.value=s;o.textContent=s+' s';e.append(o);e.value=s;e.dispatchEvent(new Event('change',{bubbles:true}))}",os.environ['CLOCK'])
     A.wait_for_selector('[data-a=onstart]:not([disabled])');A.click('[data-a=onstart]')
-    A.wait_for_selector('#netbar',timeout=30000);B.wait_for_selector('#netbar',timeout=30000)
+    for pg in PG.values():pg.wait_for_selector('#netbar',timeout=30000)
     if os.environ.get('CLOCK'):
       pg=A.wait_for_selector('#netbar [data-a=netback]',timeout=60000) and A
       print('A: time ran out:',A.inner_text('#netbar').replace('\n',' '))
@@ -45,7 +47,9 @@ try:
     done=0;idle=0;clicks=[]
     while done<N and idle<200:
       acted=False
-      for who,pg in (('A',A),('B',B)):
+      if RELOAD and done==RELOAD:  # a player reloads the page in the middle of the game and must get their seat back
+        PG['B'].reload();PG['B'].wait_for_selector('#netbar',timeout=30000);print('B reloaded:',PG['B'].inner_text('#netbar')[:80].replace('\n',' '));done+=1
+      for who,pg in PG.items():
         if pg.locator('.dlg').count():
           c=pg.locator('.dlg .c.ok:not(.pkd), .dlg .g .c:not(.pkd)')
           k=pg.locator('.dlg [data-a=pkok]:not([disabled]), .dlg [data-a=costok]:not([disabled])')
@@ -86,9 +90,15 @@ try:
       if 'over' in A.locator('#netbar').inner_text().lower():break
     print('decisions',done,'idle',idle,'|',' '.join(clicks[-12:]))
     if os.environ.get('DEBUG'):
-      for pg in (A,B):print(pg.evaluate("()=>{const U=TT.U,G=TT.G;return JSON.stringify({dlgN:document.querySelectorAll('.dlg').length,mb:document.querySelector('.mb')?.outerHTML,sp:U.mode?.sp&&{z:U.mode.sp.z,L:U.mode.sp.L?.length,max:U.mode.sp.max,min:U.mode.sp.min},cx:G.cx,mode:U.mode&&{k:U.mode.k,t:U.mode.t?.id,f:U.mode.f},dlg:U.dlg,wait:U.wait,tr:G.players[TT.E('HU')].tr.map(t=>[t.id,t.n,t.f.op,t.f.a]),gy:G.players[TT.E('HU')].gy.map(i=>[i.id,i.k])}).slice(0,1500)}"))
-    print('A bar:',A.locator('#netbar').inner_text()[:120]);print('B bar:',B.locator('#netbar').inner_text()[:120])
-    d=os.environ.get('SHOTS','/tmp');A.screenshot(path=d+'/online_A.png');B.screenshot(path=d+'/online_B.png')
+      for pg in PG.values():print(pg.evaluate("()=>{const U=TT.U,G=TT.G;return JSON.stringify({dlgN:document.querySelectorAll('.dlg').length,mb:document.querySelector('.mb')?.outerHTML,sp:U.mode?.sp&&{z:U.mode.sp.z,L:U.mode.sp.L?.length,max:U.mode.sp.max,min:U.mode.sp.min},cx:G.cx,mode:U.mode&&{k:U.mode.k,t:U.mode.t?.id,f:U.mode.f},dlg:U.dlg,wait:U.wait,tr:G.players[TT.E('HU')].tr.map(t=>[t.id,t.n,t.f.op,t.f.a]),gy:G.players[TT.E('HU')].gy.map(i=>[i.id,i.k])}).slice(0,1500)}"))
+    for w,pg in PG.items():print(w,'bar:',pg.locator('#netbar').inner_text()[:120].replace('\n',' '))
+    if 'over' in A.locator('#netbar').inner_text().lower():  # the host takes everyone back to the table
+      A.click('#netbar [data-a=onend]')
+      for w,pg in PG.items():
+        try:pg.wait_for_selector('#onl',timeout=15000)
+        except Exception:bad.append(w+': not back at the table after the game')
+    d=os.environ.get('SHOTS','/tmp')
+    for w,pg in PG.items():pg.screenshot(path=d+f'/online_{w}.png')
     b.close()
 finally:
   srv.terminate()

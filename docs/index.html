@@ -320,6 +320,8 @@ const THR={0:6.2,1:4.8,2:3.4};
 const vai=p=>p.ai||!!G.net;
 const VB3={are:'is',have:'has',can:'can','can’t':'can’t',may:'may',do:'does'};
 const third=(s,n)=>s.replace(/\b[Yy]ou (are|have|can’t|can|may|do|[a-z]+)\b/g,(m,v)=>n+' '+(VB3[v]||(/(s|sh|ch|x|o)$/.test(v)?v+'es':v+'s'))).replace(/\b[Yy]ours\b/g,'theirs').replace(/\b[Yy]our\b/g,n+'’s').replace(/\b[Yy]ou\b/g,n);
+// statistics against a player (end screen): solo G.st for the human, online one set per seat
+const stOf=i=>G.net?((G.sts??={})[i]??={ctr:0,rem:0,wipe:0,dmg:0}):G.st;
 // x: what the other players read instead in online games, when s names a card only p may know
 const log=(p,s,k,x)=>{G.lc=(G.lc||0)+1;if(G.net&&typeof s==='string')s=third(s,G.players[HU]?.name||'');const e={p,s,k,r:G.round,n:G.lc};if(G.net&&x!=null)e.x=x;G.log.push(e);if(G.log.length>700)G.log.shift()};
 const mk=(k,o)=>({id:G.nid++,k,o,c:o});
@@ -629,7 +631,7 @@ function lose(p,why){
 function hurt(p,n,src,dmg){
   if(n<=0||p.dead||p.lk)return;{const A=G.players[G.active];if(A&&A!==p&&A.spd&&A.spd<4&&A.spt!==G.turns){A.spd++;A.spt=G.turns}}
   if(dmg&&p.bf.some(i=>card(i).fx.some(f=>f.op==='S'&&f.tr==='N'))){log(p.i,`Damage prevented, ${n*2} cards milled.`);for(let k=n*2;k-->0&&p.lib.length;)move(p.lib[0],'gy',{force:1});return}
-  if(dmg)p.dmgd=(p.dmgd||0)+n;p.life-=n;p.lost=(p.lost||0)+n;if(!p.ai)G.st.dmg+=n;if(p.life<=0){lose(p,src||'0 life');return}evp('ll',p,{amt:n});
+  if(dmg)p.dmgd=(p.dmgd||0)+n;p.life-=n;p.lost=(p.lost||0)+n;if(!p.ai)stOf(p.i).dmg+=n;if(p.life<=0){lose(p,src||'0 life');return}evp('ll',p,{amt:n});
 }
 // cards exiled "until ~ leaves the battlefield" (xu) or returned by a leave trigger (rx) come back
 function xBack(id,m,sn){for(const q of G.players)for(const x of[...q.ex]){if(m==='u'?!(x.xu&&x.xw===id):x.xw!==id&&x.av!==id)continue;delete x.xw;delete x.xu;const n=card(x).n;if(m==='h'){move(x,'hand');log(x.o,`${n} returns to its owner's hand.`,'q')}else{const r=move(x,'bf',{c:x.o});if(r){log(x.o,`${n} returns to the battlefield.`,'q');etb(r)}}}}
@@ -805,7 +807,7 @@ function apply0(f,p,src,n,it){
     case'S':if(t){const w=where(t.id);if(a[1]==='e'&&t.rb==null)t.rb=t.c;w.p.bf.splice(w.i,1);t.c=p.i;t.sick=1;p.bf.push(t);if(a[1]==='e'){t.tap=0;t.kw=(t.kw||'')+'H'}if(a[1]==='L'&&p.bf.some(i=>i!==t&&i.id!==src.id&&card(i).col.includes('W')&&!card(i).land))put(t,'L',1);log(p.i,`${me} ${vai(p)?'takes':'take'} ${card(t).n}.`,w.p.i===HU?'bad':'')}break;
     case'W':{
       const L=all().filter(i=>matches(i,a[0])&&!(a[4]==='o'&&i.id===src?.id)&&!(a[2]==='O'&&i.c===p.i)&&!(a[2]==='X'&&i.c!==it?.xc)&&(!a[3]||fit(i,a[3],p)));if(!L.length)break;log(p.i,`${sn} sweeps the board (${L.length} affected).`,'bad');
-      if(p.i!==HU&&L.some(i=>i.c===HU))G.st.wipe++;
+      if(G.net){for(const q of G.players)if(q.i!==p.i&&L.some(i=>i.c===q.i))stOf(q.i).wipe++}else if(p.i!==HU&&L.some(i=>i.c===HU))G.st.wipe++;
       X.wk=L.filter(i=>!isTok(i)&&!(a[1]==='d'&&has(i,'I'))).length;for(const i of L)if(where(i.id))strike(i,a[1],p,it||src,null,n);break}
     case'G':{const Q=a[0]==='A'?alive():f.tf!=null?[G.players[f.tf]]:[];
       if(a[0]==='1'){const q=Q[0],i=f.tg!=null?where(f.tg)?.c:q&&[...q.gy].sort((x,y)=>val(y)-val(x))[0];if(i){X.tg=info(i);move(i,'ex');log(p.i,`${sn} exiles ${card(i).n} from the graveyard.`,q.i===HU?'bad':'')}}
@@ -933,7 +935,7 @@ function strike(i,m,p,it,sn,n){
   if(m[0]==='#'){const z=SRC&&byId(SRC.id),d=schad(p,SRC,G.players[i.c],i,n??numAI(m.slice(1),p,it),0);if(sn)log(p.i,`${sn}: ${d} damage to ${c.n}.`,me?'bad':'');if(d<=0)return 0;i.dmt=G.turns;if(c.loy!=null)i.loy-=d;else{hurtCr(i,d);if(z&&has(z,'D')&&!has(i,'I'))i.dmg=999}if(z&&has(z,'L'))gain(p,d);return d}
   if(m[0]==='-'){const d=n??numAI(m.slice(1),p,it);i.mp=(i.mp||0)-d;i.mq=(i.mq||0)-d;if(sn)log(p.i,`${sn}: ${c.n} gets −${d}/−${d}.`,me?'bad':'');return}
   if(m==='d'&&(i.rg||cnt(i,'shield'))){const sh=cnt(i,'shield');if(sh)take(i,'shield',1);else{i.rg--;i.tap=1;i.dmg=0}log(i.c,`${c.n} survives (${sh?'shield counter':'regeneration'}).`);return}
-  if(me&&sn)G.st.rem++;
+  if(sn&&(G.net?i.c!==p.i:me))stOf(i.c).rem++;
   if(sn)log(p.i,`${sn} ${{d:'destroys',x:'exiles',h:'returns to hand:',s:'shuffles away:',q:'sacrifices'}[m]} ${c.n}.`,me?'bad':'');
   if(m==='q')sacr(i);else move(i,{d:'gy',x:'ex',h:'hand',s:'lib'}[m]);
 }
@@ -1318,7 +1320,7 @@ function resolve(){
     const k=G.stack.findIndex(s=>s.id===it.ctr);
     if(k>=0){const t=G.stack[k],q=G.players[t.p];
       let paid=false;if(it.un&&q.ai){const pl=planPay(q,{g:it.un,pips:[],x:0});if(pl){doPay(q,pl);paid=true;log(q.i,`${q.name} pays ${it.un}.`)}}
-      if(!paid){G.stack.splice(k,1);log(it.p,`${c.n} counters ${card(t.c).n}.`,t.p===HU?'bad':'good');if(t.p===HU)G.st.ctr++;if(!t.copy)toZone(t.c,t.fb?'ex':'gy')}}
+      if(!paid){G.stack.splice(k,1);log(it.p,`${c.n} counters ${card(t.c).n}.`,t.p===HU?'bad':'good');if(G.net?t.p!==it.p:t.p===HU)stOf(t.p).ctr++;if(!t.copy)toZone(t.c,t.fb?'ex':'gy')}}
   }
   if(c.perm){
     const i={id:it.c.id,k:it.c.k,o:it.c.o,c:p.i,sick:1};if(it.c.cmd&&!it.copy)i.cmd=1;if(it.copy)i.tk=1;if(it.c.vr==='fd')i.vr='fd';if(it.spx)i.spx=1;if(it.c.f)i.f=1;
@@ -2681,9 +2683,9 @@ const neu=()=>{const K=ksNeu(),B=K?ksBox():'',L=G.log.filter(l=>l.n>(U.seen??G.l
 // current step: content of the detail area, main button, side buttons
 function step(){
   const me=ME(),P=G.prompts[0],it=G.stack.at(-1),M=U.mode,t=me.tr[0],big=1;
-  if(G.over){const o=G.over,s=G.st;return{big,h:`<h2>${(G.net?o.w===HU:o.win)?'Won':'Lost'} in round ${G.round}</h2><p>${(G.net?o.w===HU:o.win)?'':esc(o.why)+'. '}Against you: ${s.ctr} spells countered, ${s.rem} cards removed, ${s.wipe} board wipes, ${s.dmg} damage.</p>`+logs(30),main:['again','Play again'],alt:[['setup','Change decks']]}}
+  if(G.over){const o=G.over,s=G.net?G.sts?.[HU]||{ctr:0,rem:0,wipe:0,dmg:0}:G.st;return{big,h:`<h2>${(G.net?o.w===HU:o.win)?'Won':'Lost'} in round ${G.round}</h2><p>${(G.net?o.w===HU:o.win)?'':esc(o.why)+'. '}Against you: ${s.ctr} spells countered, ${s.rem} cards removed, ${s.wipe} board wipes, ${s.dmg} damage.</p>`+logs(30),...(G.net?onHost()?{main:['again','Back to the table'],alt:[['setup','Leave the table']]}:{main:['noop',`Waiting for ${esc(ON.room?.seats.find(s=>s.id===ON.room.host)?.name||'the host')} …`],alt:[['setup','Leave the table']]}:{main:['again','Play again'],alt:[['setup','Change decks']]})}}
   if(netWatch()){const o=owner(),off=o!=null&&!onlineIds().has(G.net.ids[o]); // online: someone else decides, this browser only shows the table
-    return{h:`<h2>${o===HU||NET.wait?'One moment …':o!=null?'Waiting for '+esc(G.players[o].name):esc(G.players[Math.max(0,G.active)].name)+'’s turn'}</h2><p class="dim">${off?'The connection is lost. The seat is kept for a minute, then the computer plays on.':NET.wait?'Your action is on its way to the table.':'You can look around the table meanwhile. When it is your turn to decide, the buttons come back by themselves.'}</p>`+logs(12),main:['noop','Waiting …','disabled','n'],alt:[]}}
+    return{h:`<h2>${o===HU||NET.wait?'One moment …':o!=null?'Waiting for '+esc(G.players[o].name):esc(G.players[Math.max(0,G.active)].name)+'’s turn'}</h2><p class="dim">${off?'The connection is lost. The seat is kept for a while, then the computer plays on.':NET.wait?'Your action is on its way to the table.':'You can look around the table meanwhile. When it is your turn to decide, the buttons come back by themselves.'}</p>`+logs(12),main:['noop','Waiting …','disabled','n'],alt:[]}}
   if(M?.k==='pk'){const sp=M.sp,n=M.ids.length;return{big,h:`<h2>${sp.max<90?`Choose ${sp.min===sp.max?'':'up to '}${sp.max}`:'Choose any number'}</h2>`+row(`data-tr="${M.t.id}"`,'on',cardEl({...M.t.src,id:-9},{a:'noop'}),esc(M.n),esc(cap(fxT(M.f))))+(sp.pl?`<div class="row">${(sp.po?foes(ME()):alive()).map(q=>`<button class="b${M.ids.includes('P'+q.i)?' p':''}" data-a="pkp" data-p="${q.i}">${q.i!==HU?esc(q.name):'You'}</button>`).join('')}</div>`:'')+(sp.z==='bf'&&!sp.po?'<p class="dim">Possible targets have a green border.</p>':''),main:['pkok',n?`Confirm (${n})`:'Continue without a choice',n>=sp.min?'':'disabled'],alt:[]}}
   if(M?.k==='mo'&&M.spr){const i=where(M.i).c,q=M.ids.length?payFor(i,null,0,{md:[...M.ids].sort()}):null;return{big,h:`<h2>${M.spr.t?'Choose a tier':'Choose one or more modes'}</h2>`+row('','on',cardEl({...i,id:-9},{a:'noop'}),esc(M.t.n),q?`Costs ${q.n} mana in total.`:'Each mode costs extra.')+`<div class="opt">${M.t.opts.map((o,k)=>{const F=o[0],z=payFor(i,null,0,{md:M.spr.t||M.ids.includes(k)?[k]:[...M.ids,k].sort()}),dead=ask({...M.t,f:{...F,m:0},opts:null})==='-';return`<button class="b${M.ids.includes(k)?' p':''}" data-a="mopt" data-n="${k}"${dead||!z.ok?' disabled':''}>+${M.spr.L[k].cmc} mana: ${esc(cap(o.map(fxT).join(' and ')))}${dead?' (no target)':!z.ok?' (too expensive)':''}</button>`}).join('')}</div>`,main:M.mx>1?['mook',q?`Cast for ${q.n} mana`:'Cast',q?.ok?'':'disabled']:['cancel','Cancel','','n'],alt:M.mx>1?[['cancel','Cancel','']]:[]}}
   if(M?.k==='mo'&&M.t.pw){const W=M.t.pw,sm=M.ids.reduce((a,j)=>a+W[j+1],0);return{big,h:`<h2>Distribute up to ${W[0]} pawprints</h2>`+row(`data-tr="${M.t.id}"`,'on',cardEl({...M.t.src,id:-9},{a:'noop'}),esc(M.t.n),`Distributed: ${sm} of ${W[0]}. You can choose the same mode more than once.`)+`<div class="opt">${M.t.opts.map((o,k)=>{const n=M.ids.filter(j=>j===k).length,dead=ask({...M.t,f:o[0],opts:null})==='-',zu=sm+W[k+1]>W[0];return`<button class="b${n?' p':''}" data-a="mopt" data-n="${k}"${dead||zu?' disabled':''}>${n?n+'× ':''}${W[k+1]} pawprint${W[k+1]>1?'s':''}: ${esc(cap(o.map(fxT).join(' and ')))}${dead?' (no target)':''}</button>`}).join('')}</div>`,main:['mook',`Confirm (${sm}/${W[0]})`,sm?'':'disabled'],alt:[['mozr','Clear',sm?'':'disabled'],['trx','None of these',`data-id="${M.t.id}"`]]}}
@@ -3316,7 +3318,7 @@ function netBar(){
   const o=owner(),nm=k=>esc(G.players[k]?.name||'?'),off=o!=null&&!onlineIds().has(G.net.ids[o]);
   const t=G.over?(onHost()?'The game is over.':`The game is over. ${esc(ON.room?.seats.find(s=>s.id===ON.room.host)?.name||'The host')} can open the table again.`)
     :G.players[HU]?.away?'<b>Your time ran out.</b> The computer is playing for you. <button class="b s p" data-a="netback">Take my seat back</button>'
-    :NET.wait?'Sending …':o===HU?'<b>Your decision</b>':o!=null?`Waiting for <b>${nm(o)}</b>${off?' (connection lost, the seat is kept for a minute)':''} …`:'The computer opponents are playing …';
+    :NET.wait?'Sending …':o===HU?'<b>Your decision</b>':o!=null?`Waiting for <b>${nm(o)}</b>${off?' (connection lost, the seat is kept for a while)':''} …`:'The computer opponents are playing …';
   const ck=NET.clk&&NET.clk.s===o&&!G.over&&!NET.wait&&!G.players[HU]?.away?Math.max(0,Math.ceil((NET.clk.end-Date.now())/1000)):null;clearTimeout(NET.tk);if(ck!=null&&ck>0)NET.tk=setTimeout(netBar,1000);
   b.className=o===HU?'me':'';
   b.innerHTML=`<span>Online · table ${esc(G.net.code||ON.room?.code||'')}</span><span class="nt">${t}${ck!=null?` <span class="${ck<=20?'bad':'dim'}" title="Time for this decision; after that the computer plays for ${o===HU?'you':nm(o)}">${Math.floor(ck/60)}:${String(ck%60).padStart(2,'0')}</span>`:''}</span>${onHost()?(G.over?'<button class="b s p" data-a="onend">Back to the table</button>':'<button class="b s" data-a="onstop">End game</button>'):''}<button class="b s" data-a="onquit">Leave</button>`;de.setProperty('--nbh',b.offsetHeight+'px')}
@@ -3337,7 +3339,7 @@ Object.assign(H,{
   onend(){onSend({t:'end'})},
   onstop(){if(confirm('End this game for everyone and go back to the table?'))onSend({t:'end'})},
   netback(){netSend('back',{})},
-  onquit(){if(!confirm('Leave this online game? Your seat is played by the computer from then on.'))return;netOff();onSend({t:'leave'});G=null;U.view='setup';ON.tab='online';netBar();render()},
+  onquit(){if(!G?.over&&!confirm('Leave this online game? Your seat is played by the computer from then on.'))return;netOff();onSend({t:'leave'});G=null;U.view='setup';ON.tab='online';netBar();render()},
   async oncopy(){const l=$('#onlink');if(!l)return;try{await navigator.clipboard.writeText(l.value);const b=$('[data-a=oncopy]');if(b)b.textContent='Copied'}catch{l.focus();l.select()}}});
 app.addEventListener('input',e=>{const t=e.target;if(t.id==='onc'){const v=t.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);if(v!==t.value)t.value=v;ON.code=v}else if(t.id==='onn')ON.name=t.value});
 app.addEventListener('change',e=>{const t=e.target;if(t.id==='onaik'){ON.ai=t.value;return}if(t.id!=='onn')return;const n=t.value.replace(/\s+/g,' ').trim().slice(0,24);ON.name=n;LS.set('onname',n);if(ON.room&&n)onSend({t:'hello',name:n})});

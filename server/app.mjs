@@ -122,7 +122,7 @@ async function fetchDeck(src, fetchImpl) {
   return moxfieldList(j);
 }
 
-export function createApp(cfg, { assets = loadAssets(cfg), log = console.log, lobby = createLobby({ maxRooms: cfg.maxRooms }), fetchImpl = fetch } = {}) {
+export function createApp(cfg, { assets = loadAssets(cfg), log = console.log, lobby = createLobby({ maxRooms: cfg.maxRooms, grace: (cfg.graceSeconds ?? 60) * 1000 }), fetchImpl = fetch } = {}) {
   const state = { assets, info: readVersion(cfg) };
   // deck links: answers are kept 10 minutes, and at most 30 lookups per minute go out
   const deckCache = new Map(), deckTimes = [];

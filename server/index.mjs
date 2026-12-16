@@ -1,6 +1,7 @@
 // Entry point of the self-hosted server, runs on Bun: bun server/index.mjs   (or: npm start / bun run start)
 // Settings come from environment variables, see server/config.mjs and deploy/README.md.
 import { join } from 'node:path';
+import { networkInterfaces } from 'node:os';
 import { loadConfig } from './config.mjs';
 import { createApp, decksFile } from './app.mjs';
 import { updateDecks } from '../tools/fetch-decks.mjs';
@@ -24,6 +25,11 @@ const server = Bun.serve({
   maxRequestBodySize: 16 * 1024,    // only GET and HEAD are accepted, bodies are never needed
 });
 log(`Commander Playtester listening on http://${server.hostname}:${server.port} (Bun ${Bun.version}, files from ${cfg.publicDir})`);
+// where friends in the same network can open it (when listening on all interfaces)
+if (cfg.host === '0.0.0.0' || cfg.host === '::') {
+  const ips = Object.values(networkInterfaces()).flat().filter(a => a && !a.internal && a.family === 'IPv4').map(a => a.address);
+  log(`Open http://localhost:${server.port}/${ips.length ? ' here, or ' + ips.map(ip => `http://${ip}:${server.port}/`).join(' / ') + ' from another device in this network' : ''}`);
+}
 
 // ---- refresh the decklists from Archidekt now and then (only with a writable DATA_DIR)
 let timer = null, running = false;

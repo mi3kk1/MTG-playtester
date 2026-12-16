@@ -118,6 +118,8 @@ const THR={0:6.2,1:4.8,2:3.4};
 const vai=p=>p.ai||!!G.net;
 const VB3={are:'is',have:'has',can:'can','can’t':'can’t',may:'may',do:'does'};
 const third=(s,n)=>s.replace(/\b[Yy]ou (are|have|can’t|can|may|do|[a-z]+)\b/g,(m,v)=>n+' '+(VB3[v]||(/(s|sh|ch|x|o)$/.test(v)?v+'es':v+'s'))).replace(/\b[Yy]ours\b/g,'theirs').replace(/\b[Yy]our\b/g,n+'’s').replace(/\b[Yy]ou\b/g,n);
+// statistics against a player (end screen): solo G.st for the human, online one set per seat
+const stOf=i=>G.net?((G.sts??={})[i]??={ctr:0,rem:0,wipe:0,dmg:0}):G.st;
 // x: what the other players read instead in online games, when s names a card only p may know
 const log=(p,s,k,x)=>{G.lc=(G.lc||0)+1;if(G.net&&typeof s==='string')s=third(s,G.players[HU]?.name||'');const e={p,s,k,r:G.round,n:G.lc};if(G.net&&x!=null)e.x=x;G.log.push(e);if(G.log.length>700)G.log.shift()};
 const mk=(k,o)=>({id:G.nid++,k,o,c:o});
@@ -427,7 +429,7 @@ function lose(p,why){
 function hurt(p,n,src,dmg){
   if(n<=0||p.dead||p.lk)return;{const A=G.players[G.active];if(A&&A!==p&&A.spd&&A.spd<4&&A.spt!==G.turns){A.spd++;A.spt=G.turns}}
   if(dmg&&p.bf.some(i=>card(i).fx.some(f=>f.op==='S'&&f.tr==='N'))){log(p.i,`Damage prevented, ${n*2} cards milled.`);for(let k=n*2;k-->0&&p.lib.length;)move(p.lib[0],'gy',{force:1});return}
-  if(dmg)p.dmgd=(p.dmgd||0)+n;p.life-=n;p.lost=(p.lost||0)+n;if(!p.ai)G.st.dmg+=n;if(p.life<=0){lose(p,src||'0 life');return}evp('ll',p,{amt:n});
+  if(dmg)p.dmgd=(p.dmgd||0)+n;p.life-=n;p.lost=(p.lost||0)+n;if(!p.ai)stOf(p.i).dmg+=n;if(p.life<=0){lose(p,src||'0 life');return}evp('ll',p,{amt:n});
 }
 // cards exiled "until ~ leaves the battlefield" (xu) or returned by a leave trigger (rx) come back
 function xBack(id,m,sn){for(const q of G.players)for(const x of[...q.ex]){if(m==='u'?!(x.xu&&x.xw===id):x.xw!==id&&x.av!==id)continue;delete x.xw;delete x.xu;const n=card(x).n;if(m==='h'){move(x,'hand');log(x.o,`${n} returns to its owner's hand.`,'q')}else{const r=move(x,'bf',{c:x.o});if(r){log(x.o,`${n} returns to the battlefield.`,'q');etb(r)}}}}
@@ -603,7 +605,7 @@ function apply0(f,p,src,n,it){
     case'S':if(t){const w=where(t.id);if(a[1]==='e'&&t.rb==null)t.rb=t.c;w.p.bf.splice(w.i,1);t.c=p.i;t.sick=1;p.bf.push(t);if(a[1]==='e'){t.tap=0;t.kw=(t.kw||'')+'H'}if(a[1]==='L'&&p.bf.some(i=>i!==t&&i.id!==src.id&&card(i).col.includes('W')&&!card(i).land))put(t,'L',1);log(p.i,`${me} ${vai(p)?'takes':'take'} ${card(t).n}.`,w.p.i===HU?'bad':'')}break;
     case'W':{
       const L=all().filter(i=>matches(i,a[0])&&!(a[4]==='o'&&i.id===src?.id)&&!(a[2]==='O'&&i.c===p.i)&&!(a[2]==='X'&&i.c!==it?.xc)&&(!a[3]||fit(i,a[3],p)));if(!L.length)break;log(p.i,`${sn} sweeps the board (${L.length} affected).`,'bad');
-      if(p.i!==HU&&L.some(i=>i.c===HU))G.st.wipe++;
+      if(G.net){for(const q of G.players)if(q.i!==p.i&&L.some(i=>i.c===q.i))stOf(q.i).wipe++}else if(p.i!==HU&&L.some(i=>i.c===HU))G.st.wipe++;
       X.wk=L.filter(i=>!isTok(i)&&!(a[1]==='d'&&has(i,'I'))).length;for(const i of L)if(where(i.id))strike(i,a[1],p,it||src,null,n);break}
     case'G':{const Q=a[0]==='A'?alive():f.tf!=null?[G.players[f.tf]]:[];
       if(a[0]==='1'){const q=Q[0],i=f.tg!=null?where(f.tg)?.c:q&&[...q.gy].sort((x,y)=>val(y)-val(x))[0];if(i){X.tg=info(i);move(i,'ex');log(p.i,`${sn} exiles ${card(i).n} from the graveyard.`,q.i===HU?'bad':'')}}
@@ -731,7 +733,7 @@ function strike(i,m,p,it,sn,n){
   if(m[0]==='#'){const z=SRC&&byId(SRC.id),d=schad(p,SRC,G.players[i.c],i,n??numAI(m.slice(1),p,it),0);if(sn)log(p.i,`${sn}: ${d} damage to ${c.n}.`,me?'bad':'');if(d<=0)return 0;i.dmt=G.turns;if(c.loy!=null)i.loy-=d;else{hurtCr(i,d);if(z&&has(z,'D')&&!has(i,'I'))i.dmg=999}if(z&&has(z,'L'))gain(p,d);return d}
   if(m[0]==='-'){const d=n??numAI(m.slice(1),p,it);i.mp=(i.mp||0)-d;i.mq=(i.mq||0)-d;if(sn)log(p.i,`${sn}: ${c.n} gets −${d}/−${d}.`,me?'bad':'');return}
   if(m==='d'&&(i.rg||cnt(i,'shield'))){const sh=cnt(i,'shield');if(sh)take(i,'shield',1);else{i.rg--;i.tap=1;i.dmg=0}log(i.c,`${c.n} survives (${sh?'shield counter':'regeneration'}).`);return}
-  if(me&&sn)G.st.rem++;
+  if(sn&&(G.net?i.c!==p.i:me))stOf(i.c).rem++;
   if(sn)log(p.i,`${sn} ${{d:'destroys',x:'exiles',h:'returns to hand:',s:'shuffles away:',q:'sacrifices'}[m]} ${c.n}.`,me?'bad':'');
   if(m==='q')sacr(i);else move(i,{d:'gy',x:'ex',h:'hand',s:'lib'}[m]);
 }
@@ -1116,7 +1118,7 @@ function resolve(){
     const k=G.stack.findIndex(s=>s.id===it.ctr);
     if(k>=0){const t=G.stack[k],q=G.players[t.p];
       let paid=false;if(it.un&&q.ai){const pl=planPay(q,{g:it.un,pips:[],x:0});if(pl){doPay(q,pl);paid=true;log(q.i,`${q.name} pays ${it.un}.`)}}
-      if(!paid){G.stack.splice(k,1);log(it.p,`${c.n} counters ${card(t.c).n}.`,t.p===HU?'bad':'good');if(t.p===HU)G.st.ctr++;if(!t.copy)toZone(t.c,t.fb?'ex':'gy')}}
+      if(!paid){G.stack.splice(k,1);log(it.p,`${c.n} counters ${card(t.c).n}.`,t.p===HU?'bad':'good');if(G.net?t.p!==it.p:t.p===HU)stOf(t.p).ctr++;if(!t.copy)toZone(t.c,t.fb?'ex':'gy')}}
   }
   if(c.perm){
     const i={id:it.c.id,k:it.c.k,o:it.c.o,c:p.i,sick:1};if(it.c.cmd&&!it.copy)i.cmd=1;if(it.copy)i.tk=1;if(it.c.vr==='fd')i.vr='fd';if(it.spx)i.spx=1;if(it.c.f)i.f=1;

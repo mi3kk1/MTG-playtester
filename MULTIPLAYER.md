@@ -58,6 +58,7 @@ Browser C ─┘   (Caddy, frp)       └─ table 2: …
   `needMe(it, seat)` asks a given seat, `it.okh` records who passed, and the log speaks of players by name in online
   games (`G.net`). An online game ends when only one player is left or no human is left. Rule tests: `tests/sc10.js`.
 - **Undo** stays a solo feature.
+- **End screen.** Every player sees their own statistics (`G.sts[seat]`: spells countered, cards removed, board wipes, damage). The host takes everybody back to the table; the others wait or leave.
 - **Time per decision.** The host chooses it before the start (3 minutes by default; 1 or 10 minutes, or no limit;
   `opts.clock` in seconds). `server/game-worker.mjs` keeps the clock: it starts when a decision passes to a player and
   again after each of their commands. When it runs out, the computer plays for that seat (`away` in
