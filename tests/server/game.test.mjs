@@ -133,3 +133,18 @@ test('a game in its own worker sends every seat its view and takes commands', as
     expect(got.at(-1).err?.msg ?? '').toMatch(/not your decision|There is no|^$/);
   } finally { g.stop(); }
 }, 30_000);
+
+test('face-down creatures show only to their controller', () => {
+  const H = table();
+  const G = H.G, a = G.players[0], c = a.hand[0];
+  a.hand.splice(0, 1); c.k = 'Abzan Guide'; c.vr = 'fd'; c.c = 0; a.bf.push(c);
+  const it = a.hand[0]; a.hand.splice(0, 1); it.k = 'Abomination of Gudul';
+  G.stack.push({ id: 900, p: 0, c: { id: it.id, k: it.k, o: 0, c: 0, vr: 'fd' }, x: 0, from: 'hand', g: 900 });
+  const mine = H.view(0), theirs = H.view(1);
+  expect(mine.players[0].bf.find(i => i.id === c.id).k).toBe('Abzan Guide');
+  expect(mine.stack[0].c.k).toBe('Abomination of Gudul');
+  expect(theirs.players[0].bf.find(i => i.id === c.id).k).toBe('Face-down card');
+  expect(theirs.stack[0].c.k).toBe('Face-down card');
+  expect(JSON.stringify(theirs)).not.toMatch(/Abzan Guide|Abomination of Gudul/);
+  expect(H.card(theirs.players[0].bf.find(i => i.id === c.id)).n).toBe('Face-down creature');
+});

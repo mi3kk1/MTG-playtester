@@ -87,9 +87,11 @@ const HOST=(()=>{
       if(q.i===seat&&pk==='all')q.lib=byName(q.lib);
       else if(open.length)q.lib=[...byName(open),...q.lib.filter(i=>!R.has(i.id)).map(hid)];
       else q.lib=q.lib.map((i,j)=>q.i===seat&&j<top?i:hid(i));
+      // face-down creatures (morph, disguise): only their controller knows what they are
+      for(const i of q.bf)if(i.vr==='fd'&&(i.c??q.i)!==seat)i.k=HIDK;
       for(const z of['lib','hand','bf','gy','ex','cmd'])for(const i of q[z])if(i.id>0)S.add(i.id);
     }
-    for(const s of g.stack)if(s.c?.id>0)S.add(s.c.id);
+    for(const s of g.stack){if(s.c?.vr==='fd'&&s.p!==seat)s.c.k=HIDK;if(s.c?.id>0)S.add(s.c.id)}
     // effect memory (G.cx) only for this seat's own effects and what is on the stack: it can name cards found in a library
     if(g.cx){const K=new Set();for(const t of me?.tr||[])K.add(t.it?.g).add(t.g);for(const x of g.stack)K.add(x.g).add(x.it?.g);
       for(const k of Object.keys(g.cx))if(!K.has(+k))delete g.cx[k]}

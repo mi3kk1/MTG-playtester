@@ -247,7 +247,7 @@ const okT=(i,f=U.mode?.f,t=U.mode?.t)=>{const p=G.players[HU];if(!f)return false
 const cand=(f,t=U.mode?.t)=>{const p=G.players[HU],own=p.gy,it={...t?.it,id:t?.s};return(f.op==='G'?G.players.flatMap(q=>q.gy):f.op==='J'?(f.a[1]==='A'?G.players.flatMap(q=>q.gy):own).filter(i=>f.a[2]?fit(i,dynF(f.a[2],p,it),p)&&card(i).perm:card(i).cr):f.op==='h'?own.filter(i=>fit(i,dynF(f.a[1],p,it),p)&&(f.a[3]!=='<'||card(i).cmc<(it.subj?.mv??99))):own.filter(i=>fit(i,f.a[0],p))).filter(i=>i.id!==t?.s||f.tr[0]==='a')};
 // choosing several cards: {z:'bf'|'dlg', L:candidates, all:cards shown, max, min, pl:players allowed}
 // online, face-down cards are never offered as a choice
-function multi(t){const r=multi0(t);if(r&&G.net)for(const k of['L','all'])if(r[k])r[k]=r[k].filter(i=>i?.k!==HIDK);return r}
+function multi(t){const r=multi0(t);if(r&&G.net)for(const k of['L','all'])if(r[k])r[k]=r[k].filter(i=>i?.k!==HIDK||i.vr==='fd');return r}
 function multi0(t){const f=t.f,p=G.players[HU],it={...t.it,x:t.x,id:t.s},N=s=>num(s||'1',p,it)??1,all1=()=>all();
   if(f.pay?.[0]==='^'&&!f.tgs){const n=N(f.a[0]),L=reanL(p,f,it).filter(i=>i.id!==t.s);return{z:'dlg',L,max:n,min:n,first:1}}
   switch(f.op){case'pk':return{z:'dlg',L:pool(f,p,it),max:N(f.a[2]),min:0,all:f.a[0]==='ex'?null:(cxo(it).ml||[]).map(id=>where(id)).filter(w=>w?.z==='gy').map(w=>w.c)};
