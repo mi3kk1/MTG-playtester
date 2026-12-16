@@ -42,3 +42,4 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 /* shortcut help */
 #khelp{z-index:45}.khb{background:var(--pan);border-radius:16px;padding:18px 22px;max-width:620px;margin:auto;display:grid;gap:8px;box-shadow:0 10px 40px #0006}.khb h2{font-size:24px}.khb dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 6px}.khb dt{font-weight:700}.khb dd{margin:0}
 kbd{font:700 13px/1 ui-monospace,Consolas,monospace;background:var(--deep);border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:3px 7px;white-space:nowrap}
+.eth{display:flex;flex-direction:column;gap:8px}.eth .b.s{min-height:34px}.ethg{display:flex;flex-wrap:wrap;gap:6px}.ethg .c{--w:84px}

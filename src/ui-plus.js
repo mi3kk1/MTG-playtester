@@ -103,13 +103,17 @@ const PLUS=(()=>{
     <p class="s">${Object.entries(ty).map(([g,n])=>`${g} ${n}`).join(' · ')}</p>
     ${tot?`<div class="lv"><i style="width:${100*r.v/tot}%"></i><i class="h" style="width:${100*r.h.length/tot}%"></i></div><p class="s">${r.v} of ${tot} cards run fully automatically.</p>`:''}
     ${!E.cmd.length&&cnt?'<p class="s bad">No commander chosen.</p>':''}${out?`<p class="s bad">${out} card${out>1?'s':''} outside the commander’s colors.</p>`:''}${dup?`<p class="s bad">${dup} card${dup>1?'s':''} with more than one copy.</p>`:''}</div>`}
-  function preview(){const n=U.ed.pv,c=n&&find(n);if(!c)return'<p class="dim s">Click or hover a card to see it here.</p>';const u=imgFor(n);
+  // sample opening hand: 7 random cards of the deck, draw more one by one
+  function testHand(){const E=U.ed,L=E.cards.flatMap(([n,q])=>Array(q).fill(n));for(let i=L.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[L[i],L[j]]=[L[j],L[i]]}E.th={L,n:Math.min(7,L.length)};want(L.slice(0,12))}
+  function handHtml(){const T=U.ed.th,H0=T.L.slice(0,T.n),la=H0.filter(n=>find(n)?.land).length;
+    return`<div class="eth"><div class="row"><b>Test hand</b><span class="dim s">${la} land${la===1?'':'s'}, ${T.n} cards, ${T.L.length-T.n} left</span><span class="grow"></span>${B('edDraw','Draw','',0)}${B('edHand','New hand')}${B('edHandx','Close')}</div><div class="ethg">${H0.map((n,i)=>cardEl({id:-300-i,k:n},{a:'noop'})).join('')}</div></div>`}
+  function preview(){if(U.ed.th)return handHtml();const n=U.ed.pv,c=n&&find(n);if(!c)return'<p class="dim s">Click or hover a card to see it here.</p>';const u=imgFor(n);
     return`${u?`<img class="epi" src="${esc(u)}" alt="${esc(c.n)}">`:cardEl({id:-201,k:c.n},{a:'noop',big:1})}<p class="s"><b>${esc(c.n)}</b> <span class="dim">${esc(c.t)}</span></p><div class="ds s">${descr(c).map(x=>`<span>${esc(x)}</span>`).join('')||'<span class="dim">No automatic effect.</span>'}</div>${manual(c)?'<p class="s bad">Not fully automatic.</p>':''}`}
   function edDlg(){const E=U.ed;if(!E)return'';
     const sel=(id,v,o)=>`<select id="${id}" data-c="${id}" aria-label="${id==='edty'?'Type':'Mana value'}">${o.map(([a,t])=>`<option value="${a}"${v===a?' selected':''}>${t}</option>`).join('')}</select>`;
     return`<div class="dlg ed" role="dialog" aria-modal="true" aria-label="Deck editor"><div class="edw">
     <header class="edh"><input id="edn" data-c="edn" value="${esc(E.n)}" aria-label="Deck name" maxlength="60"><span class="grow"></span>
-      ${B('edSave',E.k?'Save':'Save to library','',1)}${B('edPlay','Save and play')}<details class="pex"><summary class="b">Export</summary><div class="pexm">${Object.entries(DIO.FMT).map(([f,x])=>B('edExp',esc(x.n),`data-f="${f}"`)).join('')}</div></details>${B('edImp','Open file')}${B('edText','Edit as text')}
+      ${B('edSave',E.k?'Save':'Save to library','',1)}${B('edPlay','Save and play')}<details class="pex"><summary class="b">Export</summary><div class="pexm">${Object.entries(DIO.FMT).map(([f,x])=>B('edExp',esc(x.n),`data-f="${f}"`)).join('')}</div></details>${B('edTest','Test hand')}${B('edImp','Open file')}${B('edText','Edit as text')}
       ${E.conf?B('edClose','Discard changes?','').replace('class="b','class="b r'):B('edClose','Close')}</header>
     <section class="eds" data-drop="search"><input id="edq" data-c="edq" value="${esc(E.q)}" placeholder="Search card name" autocomplete="off" aria-label="Search cards">
       <div class="row edf">${sel('edty',E.ty,[['','Any type'],['cmd','Possible commanders'],['Creature','Creature'],['Instant','Instant'],['Sorcery','Sorcery'],['Artifact','Artifact'],['Enchantment','Enchantment'],['Planeswalker','Planeswalker'],['Land','Land'],['Battle','Battle']])}${sel('edmv',E.mv,[['','Any mana value'],...[0,1,2,3,4,5,6].map(n=>[String(n),'Mana value '+n]),['7','7 or more']])}
@@ -118,7 +122,7 @@ const PLUS=(()=>{
     <section class="edd" data-drop="deck" id="edd">${deckRows()}</section>
     <aside class="edx"><div id="edpv">${preview()}</div><div id="edst">${stats()}</div></aside></div></div>`}
   const edUp=(r)=>{const E=U.ed;if(!E)return;E.dirty=true;E.conf=0;const a=$('#edd'),s=a?.scrollTop;if(a){a.innerHTML=deckRows();a.scrollTop=s}const t=$('#edst');if(t)t.innerHTML=stats();if(r!==false){const x=$('#edr');if(x){const y=x.scrollTop;x.innerHTML=resRows();x.scrollTop=y}}const c=$('[data-c=edci]');if(c)c.disabled=!E.cmd.length};
-  const edPv=n=>{U.ed.pv=n;const e=$('#edpv');if(e)e.innerHTML=preview();for(const r of document.querySelectorAll('.edd .er'))r.classList.toggle('on',r.dataset.n===n)};
+  const edPv=n=>{if(n!==U.ed.pv)U.ed.th=null;U.ed.pv=n;const e=$('#edpv');if(e)e.innerHTML=preview();for(const r of document.querySelectorAll('.edd .er'))r.classList.toggle('on',r.dataset.n===n)};
   function add(n,q=1){const E=U.ed,c=find(n);if(!c)return;n=c.n;const x=inDeck(n);if(x)x[1]+=q;else E.cards.push([n,q]);E.pv=n;edUp();edPv(n)}
   function dec(n){const E=U.ed,x=inDeck(n);if(!x)return;if(--x[1]<1)E.cards.splice(E.cards.indexOf(x),1);edUp()}
   function rm(n){const E=U.ed;E.cards=E.cards.filter(x=>x[0]!==n);E.cmd=E.cmd.filter(x=>x!==n);edUp()}
@@ -144,7 +148,7 @@ const PLUS=(()=>{
     r.addEventListener('drop',e=>{const z=e.target.closest?.('[data-drop]');if(!z||!edDrag)return;e.preventDefault();e.stopPropagation();z.classList.remove('dz-on');const{n,src}=edDrag;edDrag=null;
       if(z.dataset.drop==='cmd'){if(!U.ed.cmd.includes(n))mkCmd(n)}else if(z.dataset.drop==='deck'){if(src==='s')add(n);else if(src==='c')uncmd(n)}else if(z.dataset.drop==='search'){if(src==='d')dec(n);else if(src==='c')rm(n)}});
     r.addEventListener('dblclick',e=>{const x=e.target.closest?.('.er');if(!x)return;if(x.dataset.src==='s')add(x.dataset.n);else if(x.dataset.src==='d')add(x.dataset.n)});
-    r.addEventListener('mouseover',e=>{const x=e.target.closest?.('.er');if(x&&x.dataset.n!==U.ed?.pv&&matchMedia('(hover:hover)').matches){clearTimeout(r._t);r._t=setTimeout(()=>U.ed&&edPv(x.dataset.n),90)}})}
+    r.addEventListener('mouseover',e=>{const x=e.target.closest?.('.er');if(x&&!U.ed?.th&&x.dataset.n!==U.ed?.pv&&matchMedia('(hover:hover)').matches){clearTimeout(r._t);r._t=setTimeout(()=>U.ed&&edPv(x.dataset.n),90)}})}
 
   // ---------- Setup page additions ----------
   const bar=()=>`<div class="pbar"><button class="b p" data-a="pLib">Deck library</button>${B('pImp','Import deck files')}${B('pNew','New deck')}<span class="dim s">or drop deck files anywhere on this page</span></div>`;
@@ -179,6 +183,7 @@ const PLUS=(()=>{
     pDel(d){if(U.lib?.del===d.k){U.lib.del=null;return del(d.k)}U.lib.del=d.k;render()},
     pHelp(){U.more=0;render();help()},pBak(){backup()},pRes(){picker({})},
     edAdd(d){add(d.n)},edDec(d){dec(d.n)},edRm(d){rm(d.n)},edCmd(d){mkCmd(d.n)},edUncmd(d){uncmd(d.n)},edPv(d){edPv(d.n)},
+    edTest(){if(!U.ed.cards.length)return toast('The deck is empty.',1);testHand();edPv(U.ed.pv)},edHand(){testHand();edPv(U.ed.pv)},edDraw(){const T=U.ed.th;if(T&&T.n<T.L.length){T.n++;want([T.L[T.n-1]]);edPv(U.ed.pv)}},edHandx(){U.ed.th=null;edPv(U.ed.pv)},
     edSave(){edSave(0)},edPlay(){edSave(1)},edClose,
     edExp(d){const E=U.ed,n=(E.n||'').trim()||E.cmd[0]||'deck';download(DIO.fileName(n,d.f),DIO.write(edDeck(),n,d.f),DIO.FMT[d.f].m);toast(`Saved as ${DIO.fileName(n,d.f)}.`)},
     edImp(){let e=$('#pfile1');if(!e){e=document.createElement('input');e.type='file';e.id='pfile1';e.hidden=true;e.accept=ACC;document.body.append(e);
