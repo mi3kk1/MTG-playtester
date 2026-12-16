@@ -8,3 +8,4 @@ src/ora.json -text
 
 # Shell scripts must keep LF line ends, also in a Windows checkout (bash and Docker run them)
 *.sh text eol=lf
+*.cmd text eol=crlf

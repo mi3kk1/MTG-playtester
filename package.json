@@ -13,6 +13,7 @@
     "decks": "node tools/fetch-decks.mjs",
     "test": "npm run test:rules && npm run test:server",
     "test:rules": "bash tests/run.sh",
-    "test:server": "bun test tests/server"
+    "test:server": "bun test tests/server",
+    "play": "bun server/index.mjs"
   }
 }

@@ -64,7 +64,8 @@ Browser C ─┘   (Caddy, frp)       └─ table 2: …
   again after each of their commands. When it runs out, the computer plays for that seat (`away` in
   `server/engine-host.js`; effects waiting for the player's choices go on the stack the computer's way) until the player
   presses "Take my seat back" (command `back`). Views carry `clock: {s, left}` for the bar's countdown. A player whose
-  connection is lost keeps the seat for a minute, after that the computer plays on for good.
+  connection is lost keeps the seat for a minute (`GRACE_SECONDS`); after that the computer plays for them in the same
+  way, and after reconnecting (reload, the same browser tab) they take the seat back, for up to three hours.
 
 ### What is protected, and what isn't
 

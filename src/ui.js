@@ -224,7 +224,7 @@ function setup(){
   learnNew(S.seats.filter(Boolean).flatMap(k=>getDeck(k).unknown.map(u=>u.n)));want(S.seats.filter(Boolean).map(k=>getDeck(k).cmd[0]).filter(Boolean));
   const ok=S.seats[0]&&getDeck(S.seats[0]).n>=40&&S.seats.slice(1).some(k=>k&&getDeck(k).n>=40);
   app.innerHTML=`<div class="setup"><h1>Commander Playtester</h1><p>Test your deck against opponents that play real decklists: they build their boards, attack, and hold back counterspells and removal until you play something important.</p>
-  ${PLUS.bar()}${onTabs()}${ON.avail&&ON.tab==='online'?onPage():`${grpBox()}<div class="seats">${[0,1,2,3].map(seat).join('')}</div>
+  ${PLUS.bar()}${onTabs()}${ON.tab==='online'?onPage():`${grpBox()}<div class="seats">${[0,1,2,3].map(seat).join('')}</div>
   <div class="opts">${sel('lvl','Opponents play',[['0','Relaxed, simple turns'],['1','Normal, thinks ahead'],['2','Ruthless, looks for the best play']])}${sel('stop','Stop',[['smart','When it affects me'],['all','On every spell']])}${sel('start','Who starts',[['rnd','Random'],['me','Me']])}${sel('mull','Mulligans',[['cmd','Commander rule (only the first is free)'],['free','Always free, for everyone']])}${sel('tempo','Advance effects',TEMPO)}${sel('theme','Appearance',THEMES)}</div>
   <div class="row startbar"><button class="b p" data-a="start"${ok?'':' disabled'}>Start game</button>${(g=>g?`<button class="b" data-a="resume" title="Saved automatically">Continue last game${g.G?.turns?` (turn ${g.G.turns})`:''}</button>`:'')(LS.get('game3'))}</div>`}
   <p id="qs" class="dim" aria-live="polite">${qText()}</p><footer class="foot">At the table: one click shows the actions right on the card, a double click plays or taps it, and cards can be dragged: from your hand onto the battlefield, onto the graveyard, or a creature onto an opponent to attack. Press ? for all shortcuts. Large view: hover with the mouse, or press and hold on a phone. Decks can be imported from files of Cockatrice, Moxfield, Archidekt, Arena, MTGO, Forge and XMage, or pasted as text. The sample decks were put together by Claude. Card data derived from the Forge project, card images from Scryfall, or from Archidekt, EDHREC or Gatherer as a fallback, © Wizards of the Coast. Unofficial fan project, not affiliated with Wizards of the Coast.<br><b class="ver">/*VERSION*/</b></footer></div>${impDlg()}${chkDlg()}${PLUS.dlg()}`;PLUS.edWire();
@@ -908,7 +908,8 @@ const ON={avail:false,tab:LS.get('ontab','solo'),ws:null,st:'off',me:null,tok:nu
 const NET={srv:false,wait:false,seq:0,fin:false};
 const onSS={get(){try{return sessionStorage.getItem('ctt.ontok')}catch{return null}},set(v){try{v?sessionStorage.setItem('ctt.ontok',v):sessionStorage.removeItem('ctt.ontok')}catch{}}};
 const onName=()=>(ON.name||LS.get('onname','')||S.names?.[0]||'').trim();
-const onLink=c=>location.origin+location.pathname+'?table='+c;
+// invite link; a host who opened the page as localhost gets the computer's network address instead, which friends can open
+const onLink=c=>{const l=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&ON.lan?.[0];return(l?`${location.protocol}//${ON.lan[0]}${location.port?':'+location.port:''}`:location.origin)+location.pathname+'?table='+c};
 const onMeSeat=()=>ON.room?.seats.find(s=>s.id===ON.me);
 const onHost=()=>!!ON.room&&ON.room.host===ON.me;
 const onDeckOk=k=>!!k&&getDeck(k).n>=40;
@@ -918,9 +919,10 @@ function onWhy(){const R=ON.room;if(!R)return'';const P=R.seats,n=P.length+R.ai.
   if(P.some(s=>!s.online))return'Someone at the table has lost the connection.';
   if(!onDeckOk(S.seats[0]))return'Choose your deck.';
   const w=P.filter(s=>s.id!==ON.me&&!s.ready);return w.length?`Waiting until ${w.map(s=>esc(s.name)).join(', ')} ${w.length>1?'are':'is'} ready.`:''}
-function onTabs(){if(!ON.avail)return'';const t=(k,l)=>`<button class="ontab${ON.tab===k?' on':''}" data-a="ontab" data-k="${k}" role="tab" aria-selected="${ON.tab===k}">${l}</button>`;
+function onTabs(){const t=(k,l)=>`<button class="ontab${ON.tab===k?' on':''}" data-a="ontab" data-k="${k}" role="tab" aria-selected="${ON.tab===k}">${l}</button>`;
   return`<div class="ontabs" role="tablist">${t('solo','Solo against the computer')}${t('online','Online with friends')}</div>`}
 function onPage(){
+  if(!ON.avail)return onNoServer();
   const R=ON.room,N=esc(onName()),st=ON.st==='conn'?'Connecting …':ON.st==='lost'?'Connection lost, reconnecting …':'';
   const msg=`<p class="dim s" aria-live="polite">${ON.err?`<b class="bad">${esc(ON.err)}</b> `:''}${st}</p>`;
   if(!R)return`<section id="onl" class="onl"><p>Everyone plays in their own browser. One of you opens a table and sends the link, the others join.</p>
@@ -938,7 +940,7 @@ function onPage(){
   const why=onWhy();
   return`<section id="onl" class="onl onr2">
   <div class="onhead"><h2>Table ${esc(R.code)}</h2><button class="b s" data-a="onleave">Leave table</button></div>
-  ${free?`<div class="onrow"><label class="grow">Invite friends with this link<input id="onlink" readonly value="${esc(onLink(R.code))}"></label><button class="b" data-a="oncopy">Copy link</button></div>`:''}
+  ${free?`<div class="onrow"><label class="grow">Invite friends with this link<input id="onlink" readonly value="${esc(onLink(R.code))}"></label><button class="b" data-a="oncopy">Copy link</button></div>${/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname)?'<p class="dim s">This link works for friends in the same network (the same Wi-Fi). For friends elsewhere the server needs a public address: see “Self-hosting” in the README (a free tunnel takes one command).</p>':''}`:''}
   <h3>Players</h3><ol class="onp">${rows}</ol>
   ${host&&free?`<div class="onrow onaddai"><label class="grow">Add a computer opponent${aiSel}</label><button class="b" data-a="onaddai">Add</button></div>`:''}
   <div class="onme"><div class="seats one">${seat(0,{on:1})}</div>
@@ -947,6 +949,11 @@ function onPage(){
     :`<h3>Ready?</h3><p class="dim s">${ok?'When you are happy with your deck, say so. The host starts the game once everyone is ready.':'Choose a deck with at least 40 cards first.'}</p>
     <button class="b ${me?.ready?'':'p '}big" data-a="onready"${ok?'':' disabled'}>${me?.ready?'Not ready after all':'I’m ready'}</button><p class="dim s">${me?.ready?`Waiting for ${esc(R.seats.find(s=>s.id===R.host)?.name||'the host')} to start the game.`:''}</p>`}
   <label class="onn">Your name<input id="onn" data-c="onn" maxlength="24" autocomplete="nickname" value="${N}"></label></div></div>${msg}</section>`}
+// the page did not come from the game server (GitHub Pages, a file from disk): explain how to get there
+function onNoServer(){const file=location.protocol==='file:';
+  return`<section id="onl" class="onl"><p>Online games run on a small server that one of you starts on their computer. ${file?'This page was opened as a file':'This page comes from a site without that server'}, so it cannot open a table itself: open the page from the server instead.</p>
+  <div class="onchoice"><div class="oncard"><h2>Go to a server</h2><label>Server address<input id="onsrv" maxlength="200" autocomplete="url" spellcheck="false" value="${esc(ON.srv||LS.get('onsrv',''))}" placeholder="http://192.168.1.20:8080"></label><button class="b p" data-a="onsrvgo">Open</button><p class="dim s">The server shows its address when it starts. An invite link from a friend (ending in ?table=ABC234) works directly, too.</p>${ON.err?`<p class="s"><b class="bad">${esc(ON.err)}</b></p>`:''}</div>
+  <div class="oncard"><h2>Start your own server</h2><ol class="s onsteps"><li>Install <b>Bun</b> from bun.sh (one command, free).</li><li>In the game folder, double-click <b>start-server.cmd</b> (Windows) or run <code>bun start</code>.</li><li>Open the address it shows and choose <b>Online with friends</b>. Friends in the same network use the other address it shows; for friends elsewhere see the README.</li></ol></div></div></section>`}
 // redraws only the online part, so typing elsewhere on the page is not interrupted
 function onDraw(){if(U.view!=='setup'){netBar();return}const e=$('#onl');if(!e){if(ON.avail&&$('.setup'))render();return}
   if(e.contains(document.activeElement)&&document.activeElement.matches('select'))return; // an open menu would close
@@ -1056,7 +1063,7 @@ function netBar(){
   if(!b){b=document.createElement('div');b.id='netbar';b.setAttribute('aria-live','polite');document.body.prepend(b);b.addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(a&&H[a])H[a]()})}
   const o=owner(),nm=k=>esc(G.players[k]?.name||'?'),off=o!=null&&!onlineIds().has(G.net.ids[o]);
   const t=G.over?(onHost()?'The game is over.':`The game is over. ${esc(ON.room?.seats.find(s=>s.id===ON.room.host)?.name||'The host')} can open the table again.`)
-    :G.players[HU]?.away?'<b>Your time ran out.</b> The computer is playing for you. <button class="b s p" data-a="netback">Take my seat back</button>'
+    :G.players[HU]?.away?`<b>${G.players[HU].away===2?'Your connection was lost.':'Your time ran out.'}</b> The computer is playing for you.`+' <button class="b s p" data-a="netback">Take my seat back</button>'
     :NET.wait?'Sending …':o===HU?'<b>Your decision</b>':o!=null?`Waiting for <b>${nm(o)}</b>${off?' (connection lost, the seat is kept for a while)':''} …`:'The computer opponents are playing …';
   const ck=NET.clk&&NET.clk.s===o&&!G.over&&!NET.wait&&!G.players[HU]?.away?Math.max(0,Math.ceil((NET.clk.end-Date.now())/1000)):null;clearTimeout(NET.tk);if(ck!=null&&ck>0)NET.tk=setTimeout(netBar,1000);
   b.className=o===HU?'me':'';
@@ -1067,7 +1074,10 @@ const NETVIEW=new Set(['onstop','ft','sel','zone','dclose','pl','more','close','
 const netWatch=()=>!!(G?.net&&U.view==='game'&&(!NET.srv||NET.wait||G.over||owner()!==HU));
 
 Object.assign(H,{
-  ontab(d){ON.tab=d.k;LS.set('ontab',d.k);render()},
+  ontab(d){ON.tab=d.k;LS.set('ontab',d.k);ON.err='';render()},
+  onsrvgo(){let v=($('#onsrv')?.value||'').trim();if(!v){ON.err='Enter the address the server shows, e.g. http://192.168.1.20:8080';return render()}
+    if(!/^https?:\/\//i.test(v))v='http://'+v;let u;try{u=new URL(v)}catch{ON.err='That is not a web address.';return render()}
+    LS.set('onsrv',u.origin);if(!u.search&&u.pathname==='/')u.search='?online';location.href=u.href},
   onnew(){onGo({t:'create'})},
   onjoin(){const c=ON.code.trim().toUpperCase();if(!/^[A-Z0-9]{6}$/.test(c)){ON.err='The code has 6 letters and digits.';onDraw();return $('#onc')?.focus()}onGo({t:'join',code:c})},
   onleave(){onSend({t:'leave'})},
@@ -1080,14 +1090,14 @@ Object.assign(H,{
   netback(){netSend('back',{})},
   onquit(){if(!G?.over&&!confirm('Leave this online game? Your seat is played by the computer from then on.'))return;netOff();onSend({t:'leave'});G=null;U.view='setup';ON.tab='online';netBar();render()},
   async oncopy(){const l=$('#onlink');if(!l)return;try{await navigator.clipboard.writeText(l.value);const b=$('[data-a=oncopy]');if(b)b.textContent='Copied'}catch{l.focus();l.select()}}});
-app.addEventListener('input',e=>{const t=e.target;if(t.id==='onc'){const v=t.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);if(v!==t.value)t.value=v;ON.code=v}else if(t.id==='onn')ON.name=t.value});
+app.addEventListener('input',e=>{const t=e.target;if(t.id==='onsrv'){ON.srv=t.value;return}if(t.id==='onc'){const v=t.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);if(v!==t.value)t.value=v;ON.code=v}else if(t.id==='onn')ON.name=t.value});
 app.addEventListener('change',e=>{const t=e.target;if(t.id==='onaik'){ON.ai=t.value;return}if(t.id!=='onn')return;const n=t.value.replace(/\s+/g,' ').trim().slice(0,24);ON.name=n;LS.set('onname',n);if(ON.room&&n)onSend({t:'hello',name:n})});
-app.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='onc'){e.preventDefault();H.onjoin()}else if(e.target.id==='onn'&&!ON.room){e.preventDefault();ON.code?H.onjoin():H.onnew()}});
+app.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='onsrv'){e.preventDefault();H.onsrvgo()}else if(e.target.id==='onc'){e.preventDefault();H.onjoin()}else if(e.target.id==='onn'&&!ON.room){e.preventDefault();ON.code?H.onjoin():H.onnew()}});
 // the online tab is offered only if this page's server answers /healthz (GitHub Pages and a file opened from disk do not)
 (async()=>{if(!/^https?:$/.test(location.protocol))return;
-  try{const r=await fetch(new URL('healthz',location.href),{cache:'no-store'}),j=r.ok&&await r.json();if(j?.status!=='ok')return}catch{return}
-  ON.avail=true;const q=new URLSearchParams(location.search).get('table');
-  if(q&&/^[A-Za-z0-9]{6}$/.test(q)){ON.code=q.toUpperCase();ON.tab='online'}if(q)history.replaceState(null,'',location.pathname);
+  let j;try{const r=await fetch(new URL('healthz',location.href),{cache:'no-store'});j=r.ok&&await r.json();if(j?.status!=='ok')return}catch{return}
+  ON.avail=true;ON.lan=Array.isArray(j.lan)?j.lan.filter(x=>typeof x==='string'&&/^[\d.]+$/.test(x)):null;const sp=new URLSearchParams(location.search),q=sp.get('table');if(sp.has('online'))ON.tab='online';
+  if(q&&/^[A-Za-z0-9]{6}$/.test(q)){ON.code=q.toUpperCase();ON.tab='online'}if(q||sp.has('online'))history.replaceState(null,'',location.pathname);
   if(onSS.get()){ON.tab='online';onConnect()}if(U.view==='setup'&&$('.setup'))render()})();
 /*LEARN*/
 /*TABLE*/
