@@ -3,6 +3,7 @@
 # beyond what that player may see.   Usage: python3 tests/online.py [decisions]   (from the repository root)
 # AI=1 adds a computer opponent; DEBUG=1 prints every step; PUB=folder serves another build (e.g. with test.html).
 # PLAYERS=4 seats four browsers; RELOAD=30 reloads Ben's page after 30 decisions.
+# PHONE=1 gives Ben a phone-sized window.
 # CLOCK=8 sets 8 seconds per decision and checks that the computer steps in and the seat can be taken back.
 import sys,json,os,subprocess,time,socket,re
 from playwright.sync_api import sync_playwright
@@ -27,7 +28,7 @@ def watch(pg,who):
 try:
   with sync_playwright() as p:
     b=p.chromium.launch()
-    W='ABCD'[:K];PG={w:b.new_page(viewport={'width':1300,'height':850}) for w in W};A=PG['A'];B=PG['B']
+    W='ABCD'[:K];PG={w:b.new_page(viewport={'width':390,'height':844} if os.environ.get('PHONE') and w=='B' else {'width':1300,'height':850},has_touch=bool(os.environ.get('PHONE')) and w=='B') for w in W};A=PG['A'];B=PG['B']
     for w,pg in PG.items():pg.route('**/*',lambda r:r.continue_() if r.request.url.startswith(url) else r.abort());watch(pg,w)
     A.goto(url);A.click('[data-a=ontab][data-k=online]');A.fill('#onn','Ann');A.click('[data-a=onnew]')
     A.wait_for_selector('#onlink');code=A.input_value('#onlink')[-6:]
@@ -104,7 +105,7 @@ try:
       for w,pg in PG.items():
         try:pg.wait_for_selector('#onl',timeout=15000)
         except Exception:bad.append(w+': not back at the table after the game')
-    if os.environ.get('MEASURE'):print(A.evaluate("()=>JSON.stringify({sy:scrollY,ih:innerHeight,sh:document.documentElement.scrollHeight,nb:document.querySelector('#netbar')?.getBoundingClientRect().height,nbh:getComputedStyle(document.documentElement).getPropertyValue('--nbh'),g:document.querySelector('.game')?.getBoundingClientRect().toJSON(),bodyMargin:getComputedStyle(document.body).margin})"))
+    if os.environ.get('MEASURE'):print((B if os.environ.get('PHONE') else A).evaluate("()=>JSON.stringify({sy:scrollY,ih:innerHeight,sh:document.documentElement.scrollHeight,nb:document.querySelector('#netbar')?.getBoundingClientRect().height,nbh:getComputedStyle(document.documentElement).getPropertyValue('--nbh'),g:document.querySelector('.game')?.getBoundingClientRect().toJSON(),bodyMargin:getComputedStyle(document.body).margin})"))
     d=os.environ.get('SHOTS','/tmp')
     for w,pg in PG.items():pg.screenshot(path=d+f'/online_{w}.png')
     b.close()
