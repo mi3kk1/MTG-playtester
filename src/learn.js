@@ -5,7 +5,7 @@ const LNULL=/^(partner( with .+)?|partner—.+|choose a background|changeling|de
 const LN={a:'1',an:'1',one:'1',two:'2',three:'3',four:'4',five:'5',six:'6',seven:'7',eight:'8',nine:'9',ten:'10',twelve:'12',thirteen:'13',twenty:'20',x:'x','that many':'@','that much':'@'};
 const LNR='(a|an|one|two|three|four|five|six|seven|eight|nine|ten|twelve|thirteen|twenty|x|\\d+|that many|that much)';
 const ln=s=>{s=s.toLowerCase();return/^\d+$/.test(s)?s:LN[s]??null};
-let LTY=null;const ltypes=()=>{if(LTY)return LTY;LTY=new Map();for(const c of new Set(DB.values()))for(const x of[c,c.back])if(x&&!/Plane|Scheme/.test(x.t))for(const t of x.t.split(' '))if(/^[A-Z][a-z'-]+$/.test(t)&&t.length>2)LTY.set(t.toLowerCase(),t);for(const c of TOK)for(const t of c.t.split(' '))if(/^[A-Z][a-z]+$/.test(t))LTY.set(t.toLowerCase(),t);return LTY};
+let LTY=null;const ltypes=()=>{if(LTY)return LTY;LTY=new Map();for(const c of new Set(DB.values()))for(const x of[c,c.back])if(x&&!/^Plane\b(?!swalker)|Scheme/.test(x.t))for(const t of x.t.split(' '))if(/^[A-Z][a-z'-]+$/.test(t)&&t.length>2)LTY.set(t.toLowerCase(),t);for(const c of TOK)for(const t of c.t.split(' '))if(/^[A-Z][a-z]+$/.test(t))LTY.set(t.toLowerCase(),t);return LTY};
 const lcol={white:'White',blue:'Blue',black:'Black',red:'Red',green:'Green',colorless:'Colorless'};
 const sing=w=>{const T=ltypes();if(T.has(w))return T.get(w);for(const[a,b]of[[/ves$/,'f'],[/ies$/,'y'],[/es$/,''],[/s$/,''],[/men$/,'man'],[/ves$/,'fe']]){const x=w.replace(a,b);if(x!==w&&T.has(x))return T.get(x)}return null};
 // description of a card → {flt, ts, who, other}
@@ -34,7 +34,7 @@ function lnp(s){
       if(/^permanents?$/.test(w)){noun=1;tk='caepl'}
       else if(w==='tokens'||w==='token'){mods.push('token');noun=1}
       else if(w==='nontoken')mods.push('nontoken');
-      else if(/^(attacking|tapped|untapped|blocking|chosen|enchanted|equipped|modified|historic)$/.test(w)){if(w==='attacking')mods.push('atkr');else if(w==='tapped')mods.push('tapped');else if(w==='modified')mods.push('mod');else return null}
+      else if(/^(attacking|tapped|untapped|blocking|chosen|enchanted|equipped|modified|historic)$/.test(w)){if(w==='attacking')mods.push('atkr');else if(w==='blocking')mods.push('blkr');else if(w==='tapped')mods.push('tapped');else if(w==='modified')mods.push('mod');else return null}
       else if(lcol[w])mods.push(lcol[w]);
       else if(/^non/.test(w)&&(x=lcol[w.slice(3)]||sing(w.slice(3))))mods.push('non'+x);
       else if(w==='legendary')mods.push('Legendary');else if(w==='basic')mods.push('Basic');
@@ -43,7 +43,7 @@ function lnp(s){
     if(!noun&&i<parts.length-1&&mods.length){pre.push(mods);continue}
     if(!noun&&!mods.length)return null;
     let k=tk||'caepl';if(mods.includes('nonLand'))k=k.replace('l','');if(mods.includes('nonCreature'))k=k.replace('c','');
-    for(const p of[...pre,mods]){const q=p===mods?mods:[...p,...mods.filter(x=>!lcol[x.toLowerCase()])];out.push([...q,...ad].join('.'))}pre=[];for(const x of k)ts.add(x)}
+    for(const p of[...pre,mods]){const q=p===mods?mods:[...p,...mods.filter(x=>!lcol[x.toLowerCase()]&&!/^(atkr|blkr|tapped)$/.test(x))];out.push([...q,...ad].join('.'))}pre=[];for(const x of k)ts.add(x)}
   if(!out.length)return null;
   return{flt:out.includes('')?'':[...new Set(out)].join('/'),ts:[...ts].join(''),who,other}}
 const lkw=s=>{let o='';for(const k of s.toLowerCase().split(/,? and |, /)){const c=LK[k.trim().replace(/ until end of turn$/,'')];if(!c)return null;o+=c}return o};
@@ -77,6 +77,9 @@ function lcl(s,X){
   s=s.trim().replace(/\s*[.]$/,'').replace(/^(then|and|also) /i,'').replace(/^you may /i,'');let m,q,n;const L=s.toLowerCase();
   const tail=(re)=>{const r=s.match(re);return r};
   if(/^(shuffle|shuffle your library|then shuffle|that player shuffles|reveal (?:it|that card|them|those cards)|activate (?:this ability )?only (?:as a sorcery|once each turn|during your turn)|do this only once each turn|this ability triggers only once each turn|it can't be regenerated|they can't be regenerated|choose new targets for the copy|you may choose new targets for the copy)$/i.test(s))return[];
+  // look at the top N, take K (dg,N,K,hand,bot|gy,FILTER)
+  if(m=s.match(/^look at the top (\w+) cards of your library\. (?:then )?put (\w+) of (?:them|those cards) into your hand and the (?:rest|other|others) (on the bottom of your library in (?:any|a random) order|into your graveyard)$/i)){const n=ln(m[1]),k=ln(m[2]);return n&&k&&/^\d+$/.test(n+k)?[`dg,${n},${k},hand,${/graveyard/i.test(m[3])?'gy':'bot'}`]:null}
+  if(m=s.match(/^look at the top (\w+) cards of your library\. you may reveal (?:a|an) (.+?) card from among them and put (?:it|that card) into your hand\. (?:then )?put the rest (on the bottom of your library in (?:any|a random) order|into your graveyard)$/i)){const n=ln(m[1]);q=lnp(m[2]+' card');return n&&/^\d+$/.test(n)&&q?[`dg,${n},1,hand,${/graveyard/i.test(m[3])?'gy':'bot'},${q.flt==='caepl'?'':q.flt}`]:null}
   // voting (will of the council, council's dilemma)
   if(m=s.match(/^(?:(?:will of the council|council's dilemma) — )?starting with you, each player votes for ([a-z][a-z' ]*?) or ([a-z][a-z' ]*?)\. (.+)$/is)){const r=lvote(m[1].toLowerCase(),m[2].toLowerCase(),m[3]);return r&&[r]}
   // amount suffix
@@ -104,6 +107,8 @@ function lcl(s,X){
   if(R('exile the top (?:card|# cards) of your library')&&X.imp)return[`im,${m[1]?N(m[1]):1}`];
   if(R('investigate(?: (twice))?'))return[`O,${m[1]?2:1},${tokSpec('Clue')},Y`];if(R('populate'))return['cp,T,Creature.token,,,,'];if(R('proliferate'))return['pr'];
   if(R('(?:~|it|this creature) (?:explores|connives)')||R('(?:it|that creature|~) connives'))return/expl/i.test(s)?['ep']:['D,1,Y','Q,1,Y'];
+  // can't be blocked / can't block this turn: keyword 0 or j until end of turn
+  if(R("(.+?) can't (be blocked|block) this turn")){const k=m[2]==='block'?'j':'0',w=m[1].toLowerCase();if(/^(~|this creature)$/.test(w))return[`b,0,0,${k}`];q=lnp(w);if(!q||!/^c$/.test(q.ts))return null;if(/^target /.test(w)&&q.flt==='Creature')return k==='0'?[`p,0,0,0`]:q.who!=='Y'?['nbl,1']:null;if(/^creatures you control$/.test(w)&&k==='0')return['B,0,0,0'];return null}
   // regeneration and goad
   if(R('regenerate (?:~|this \\w+)'))return['rg'];if(R('regenerate (?:it|that creature)'))return['rg,Z'];if(R('regenerate (?:enchanted|equipped) creature'))return['rg,X'];
   if(R('regenerate (another )?(target .+)')){q=lnp(m[2]);return q&&!/[a-z]{3,}\d|#/.test(q.flt)?[`rg,T,${q.flt==='Creature'?'':q.flt}${m[1]?',o':''}`]:null}
