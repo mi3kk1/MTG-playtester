@@ -30,5 +30,7 @@ export function loadConfig(env = process.env) {
     // online play: extra origins allowed to open the WebSocket (comma-separated); empty = same host only
     wsOrigins: (env.WS_ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean),
     maxRooms: int(env.MAX_ROOMS, 50, 1, 1000),
+    // online play: seconds a player who lost the connection keeps the seat before the computer takes over
+    graceSeconds: int(env.GRACE_SECONDS, 60, 5, 3600),
   };
 }

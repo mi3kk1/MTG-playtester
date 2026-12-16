@@ -45,6 +45,12 @@ docker compose up -d --build     # game on http://127.0.0.1:8080
 bun server/index.mjs             # without Docker: needs Bun, listens on all interfaces, no deck refresh unless DATA_DIR is set
 ```
 
+Quickest way to play together tonight: on one computer run `node tools/build.mjs` once and then `bun server/index.mjs`.
+It prints the addresses to open, for example `http://192.168.1.20:8080/` for everyone in the same network. For friends
+elsewhere, a temporary tunnel is enough, e.g. `cloudflared tunnel --url http://localhost:8080` prints a public https
+address to send them (see the end of [deploy/README.md](deploy/README.md)). Settings by environment variable: `PORT`,
+`MAX_ROOMS`, `GRACE_SECONDS` (how long a seat waits for a lost connection, default 60).
+
 The server is in `server/`. It runs on [Bun](https://bun.sh) and needs no packages; `/ws` is the WebSocket for online play. Served by it, the start page gets a second tab, "Online with friends": open a table, send the invite link, everyone picks a deck and says they are ready, the host adds computer opponents if wanted and starts the game; each player then plays from their own browser. On GitHub Pages and from disk the tab does not appear and the page works as before. [deploy/README.md](deploy/README.md) describes the full setup with a home server, an frp tunnel and Caddy on a VServer. [MULTIPLAYER.md](MULTIPLAYER.md) explains how online play works and what is planned (accounts).
 
 ## Decklists
