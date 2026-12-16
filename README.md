@@ -14,6 +14,7 @@ Once GitHub Pages is enabled (branch `main`, folder `/docs`), the game runs as a
 | `decks/` | built-in decks, one file per deck (any format the game imports); the build writes them into `src/decks.js` |
 | `src/deckio.js` | reads and writes deck files (Cockatrice, Moxfield, Archidekt, Arena, MTGO, Forge, XMage, CSV, JSON) |
 | `src/ui-plus.js`, `src/ui-plus.css` | deck library, deck editor, file import, drag and drop, keyboard shortcuts |
+| `src/ui-menu.js`, `src/ui-menu.css` | main menu, settings page, tutorial |
 | `src/ui.js`, `src/ui.html`, `src/learn-ui.js` | interface |
 | `docs/` | finished website and `decks.json` (current decklists) |
 | `tests/` | rule tests (`sc*.js`), server tests (`server/`), interface tests (`u*.py`), computer games (`nd.js`, `rnd.js`) |

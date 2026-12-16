@@ -106,6 +106,7 @@ function lcl(s,X){
   const R=re=>m=s.match(new RegExp('^(?:'+re.replace(/#/g,LNR)+')$','i'));
   if(R("~ deals # damage to (.+)")||R('it deals # damage to (.+)')||R('this creature deals # damage to (.+)'))return(n=N(m[1]))&&ldmg(n,m[2]);
   if(R('prevent the next # damage that would be dealt to (any target|target creature or player|target creature|target player|you|~) this turn')){n=N(m[1]);const w=m[2].toLowerCase();return n&&[`pvn,${/any|or player/.test(w)?'cpf':w==='target creature'?'c':w==='target player'?'f':w==='you'?'Y':'S'},${n}`]}
+  if(/^your opponents can't cast spells this turn$/i.test(s))return['ncO'];if(/^target player can't cast spells this turn$/i.test(s))return['ncO,T'];
   if(R("(?:you )?draw # cards? at the beginning of the next turn's upkeep"))return(n=N(m[1]))&&[`nu,D,${n},Y`];
   if(R('draw # (?:additional )?cards?')||R('you draw # cards?'))return(n=N(m[1]))&&[`D,${n},Y`];
   if(R('draw # cards?,? (?:and|then) discard # cards?'))return[`D,${N(m[1])},Y`,`Q,${ln(m[2])},Y`];
@@ -126,6 +127,8 @@ function lcl(s,X){
   // can't be blocked / can't block this turn: keyword 0 or j until end of turn
   if(R("(.+?) can't (be blocked|block) this turn")){const k=m[2]==='block'?'j':'0',w=m[1].toLowerCase();if(/^(~|this creature)$/.test(w))return[`b,0,0,${k}`];q=lnp(w);if(!q||!/^c$/.test(q.ts))return null;if(/^target /.test(w)&&q.flt==='Creature')return k==='0'?[`p,0,0,0`]:q.who!=='Y'?['nbl,1']:null;if(/^target /.test(w)&&k==='0'&&q.who!=='O'&&!/[!:;,]/.test(q.flt))return[`p,0,0,0,${q.flt}`];if(/^creatures you control$/.test(w)&&k==='0')return['B,0,0,0'];return null}
   // "Target opponent reveals their hand. You choose a … card from it. That player discards that card." → Q,1,T,c,FILTER
+  // the same, but the chosen card is exiled (Castigate, Tidehollow Sculler) → Q,1,T,c,FILTER,x
+  if(m=s.match(/^target (?:opponent|player) reveals their hand(?:\.| and) you choose (a|an) (nonland card|card|nonland, noncreature card|noncreature, nonland card|creature card) from it(?: and exile that card|\. exile that card)(?:\. (.+))?$/i)){const w=m[2].replace(/^(non\w+), (non\w+)/,'$1 $2');const F=/^card$/i.test(w)?'':lnp(w)?.flt;if(F==null)return null;const D=`Q,1,T,c,${F==='caepl'?'':F},x`;if(!m[3])return[D];const r=lcl(m[3],X);return r&&[D,...r]}
   if(m=s.match(/^target (opponent|player) reveals their hand\. you choose (a|an|two) (.+?) from it\. (?:that player|they) discards? (?:that card|those cards)$/i)){const n=ln(m[2]);let w=m[3].trim();if(/^cards?$/.test(w))return[`Q,${n},T,c,`];w=w.replace(/^(non\w+), (non\w+)/,'$1 $2');q=lnp(w);return q?[`Q,${n},T,c,${q.flt==='caepl'?'':q.flt}`]:null}
   // regeneration and goad
   if(R('regenerate (?:~|this \\w+)'))return['rg'];if(R('regenerate (?:it|that creature)'))return['rg,Z'];if(R('regenerate (?:enchanted|equipped) creature'))return['rg,X'];
@@ -319,6 +322,8 @@ function lstat(l,d){let m,q,k;let s=l.replace(/\.$/,'');if(m=s.match(/^As long a
   if(/^~ can't be blocked by more than one creature$/i.test(s))return{kw:'O'};
   if(/^You may look at the top (?:card )?of your library any time$/i.test(s))return{fx:['N:ltop']};
   if(/^You have hexproof$/i.test(s))return{fx:['N:phx']};
+  if(m=s.match(/^(?:other )?creatures your opponents control get ([+−-]\d+)\/([+−-]\d+)$/i)){const[a,b]=[m[1],m[2]].map(x=>x.replace('−','-').replace('+',''));return{fx:[`N:N,Creature,${a},${b},,,O`]}}
+  if(/^If you would draw a card while your library has no cards in it, you win the game instead$/i.test(s))return{fx:['N:lmw']};
   if(/^If you control a commander, you may cast (?:this spell|~) without paying its mana cost$/.test(s))return{fx:['N?cmd:aw,0|']};
   if(m=s.match(/^If you would gain life, you gain (twice that much life|that much life plus (\d+)) instead$/))return{fx:['N:lgm,'+(m[2]?'+'+m[2]:'x2')]};
   if(/^Ward—Discard a card$/i.test(s))return{kw:'W',fx:['N:wd,|&D!1']};if(m=s.match(/^Ward—Pay (\d+) life$/i))return{kw:'W',fx:['N:wd,|p'+m[1]]};
