@@ -224,4 +224,17 @@ T('dungeons and the initiative',()=>{
   g.prompts=[];const a=put('Grizzly Bears',1);E.dmgEv(Q,a,P,2,1);
   A('combat damage to me takes the initiative into the Undercity',g.ini===Q.i&&Q.dg?.d==='und',JSON.stringify([g.ini,Q.dg]));
 },2);
+T('flanking, bloodthirst, living weapon, buyback, dash, soulshift',()=>{
+  A('Benalish Cavalry has flanking',E.find('Benalish Cavalry').kw.includes('h'));
+  const c=put('Benalish Cavalry',0),bl=put('Grizzly Bears',1);g.cb={p:0,atks:[{id:c.id,def:1}],bl:{[c.id]:[bl.id]}};E.blocked();A('the blocker gets -1/-1',E.pow(b(bl))===1&&E.tou(b(bl))===1);g.cb=null;
+  A('Blood Ogre: bloodthirst 1',E.find('Blood Ogre').fx.some(f=>f.op==='e'&&f.cnd==='odd'));
+  const s=put('Flayer Husk'),f=E.find('Flayer Husk').fx.find(f=>f.op==='lw');E.apply(f,P,s,undefined,{});E.sba();const germ=P.bf.find(i=>i.t!=null&&E.card(i).n==='Phyrexian Germ');
+  A('living weapon: a Germ carries the equipment and survives',germ&&b(s).at===germ.id&&E.tou(germ)===1,JSON.stringify([b(s),germ]));
+  A('Capsize: buyback 3',E.find('Capsize').fx.some(f=>f.op==='kk'&&f.a[0]==='3'&&f.a[1]==='b'));
+  const h={id:id++,k:'Capsize',o:0,c:0};P.hand.push(h);const t=put('Grizzly Bears',1);E.cast(P,h,{pay:{kick:1},kick:1});g.stack.at(-1).fx=[{...E.find('Capsize').fx.find(f=>f.op==='K'),tg:t.id}];E.resolve();for(let n=0;n<4&&P.tr.length;n++){const x=P.tr.shift();E.apply({...x.f,tg:t.id},P,x.src,undefined,x.it)}
+  A('with buyback Capsize returns to my hand',P.hand.some(i=>i.id===h.id),JSON.stringify(P.gy.map(i=>i.k)));
+  A('Sprinting Warbrute: dash',E.altOf(E.find('Sprinting Warbrute')).some(f=>f.a[1]==='dash'));
+  const w={id:id++,k:'Sprinting Warbrute',o:0,c:0};P.hand.push(w);E.cast(P,w,{pay:{dash:1}});E.resolve();A('dashed: haste, back to hand at end of turn',E.has(b(w),'H')&&b(w).eot==='h');
+  A('Kami of the Honored Dead: soulshift 6',E.find('Kami of the Honored Dead').fx.some(f=>f.tr==='dS'&&f.a[1]==='Spirit.lt7'));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
