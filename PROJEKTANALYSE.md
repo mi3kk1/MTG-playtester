@@ -295,11 +295,15 @@ Ziel: Das Spiel soll später online mit Freunden laufen, selbst gehostet per Doc
 | `93fca73` | WebSocket-Lobby `/ws`: Namen, Tische mit Code, Plätze, Host, Schutzmechanismen |
 | `bba7043` | Lobby: Platz bleibt nach Verbindungsabbruch oder Neuladen eine Minute reserviert (Token pro Tab) |
 | `b919ac8` | Startseite: Bereich „Play online“ mit Tisch öffnen, Einladungslink, Beitreten per Code |
+| `d1f8964` | Doku zu „Play online“ und Wiederverbinden |
+| `5d55b35` | Engine und Oberfläche für mehrere menschliche Spieler (`HU`, Entscheidungen pro Platz, Log in dritter Person, neuer Regeltest `sc10.js`) |
+| `53daee6` | Lobby: Decks, Bereit-Status, KI-Gegner nur auf Wunsch des Hosts, Spielstart und Weitergabe des Spielstands |
+| `54cc7ea` | Oberfläche: Reiter „Solo“ / „Online with friends“, Tisch-Seite, Spiel zwischen mehreren Browsern |
 
 ### Der neue Server
 
 - Läuft auf **Bun** (`Bun.serve`), ohne externe Pakete, also ohne Abhängigkeiten, die veralten oder kompromittiert werden können. Bun bringt WebSocket-Server, SQLite und Passwort-Hashing (argon2) mit; genau das braucht der Multiplayer mit Accounts. Build und Regeltests laufen weiter auf Node, weil Node die byte-identische Ausgabe garantiert. Die Engine läuft auch unter Bun.
-- WebSocket-Lobby auf `/ws`: Name wählen, Tisch mit 6-stelligem Code öffnen oder beitreten, Plätze, Host-Übergabe. Schutz: nur Seiten vom selben Server (Origin-Prüfung), Nachrichten bis 4 KB, Ratenbegrenzung, Obergrenzen für Verbindungen und Tische. Das Spiel selbst läuft noch nicht übers Netz.
+- WebSocket-Lobby auf `/ws`: Name wählen, Tisch mit 6-stelligem Code öffnen oder beitreten, Plätze, Host-Übergabe. Schutz: nur Seiten vom selben Server (Origin-Prüfung), Nachrichten bis 4 KB, Ratenbegrenzung, Obergrenzen für Verbindungen und Tische. Am Tisch wählt jeder sein Deck und meldet sich bereit; der Host fügt bei Bedarf KI-Gegner hinzu und startet. Im Spiel hält immer der Browser des Spielers, der gerade entscheiden muss, den Spielstand, rechnet Engine und KI und schickt nummerierte Stände über den Server an die anderen (Details in `MULTIPLAYER.md`). Verdeckte Informationen sind dabei nicht geschützt: Wer die Entwicklerwerkzeuge öffnet, sieht fremde Hände. Unter Freunden ist das vertretbar; ein strengeres Modell mit der Engine auf dem Server ist beschrieben.
 - Liefert nur eine feste Liste von Dateien aus dem Speicher aus (`/`, `/index.html`, `/decks.json`, `/robots.txt`, `/healthz`). Es gibt keinen Dateizugriff pro Anfrage, Path-Traversal ist damit ausgeschlossen. Nur GET und HEAD.
 - Sicherheits-Header: CSP passend zu dem, was die Seite lädt, `nosniff`, kein Einbetten in fremde Seiten, `noindex`. HSTS setzt Caddy.
 - Brotli/gzip vorkomprimiert: aus 2,4 MB werden rund 1,6 MB Übertragung (die eingebetteten Kartendaten sind schon gepackt), dazu ETag/304, sodass ein erneuter Besuch nichts nachlädt.
@@ -316,8 +320,9 @@ Browser → `mtg.<DOMAIN>` (Cloudflare, nur DNS) → VServer: Caddy (HTTPS, Let'
 - 9/9 Regeltests, 22/22 Server- und Lobbytests unter Bun, 243/243 UI-Szenarien (Playwright).
 - Unabhängiges Code-Review durch einen Subagent: keine Fehler, die Spiel, Build, Pages oder die Decklisten-Action brechen; ein Risiko und einige Kleinigkeiten, alle behoben.
 - Browser-Test über den lokalen Bun-Server: Seite, Schriften, Kartenbilder, Scryfall-API, „Update decklists“, Spielstart und eine WebSocket-Verbindung zur Lobby, ohne CSP-Fehler.
+- Online-Spiel im Browser mit zwei Clients und einem KI-Gegner: Beitreten per Link, Deckwahl, Bereit, Start, Mulligan-Übergabe, mehrere Runden mit Abwurf und Lightning Bolt auf einen anderen Menschen, Neuladen mitten im Spiel, „Leave“ (KI übernimmt), „End game“ zurück an den Tisch und zweites Spiel. Danach 10/10 Regeltests, 25/25 Servertests, 243/243 UI-Szenarien.
 - Container-Layout lokal nachgestellt (Healthcheck, identische Seite, Deck-Aktualisierung mit Neuladen). Das Docker-Image selbst baut erst die CI, weil auf diesem Rechner kein Docker installiert ist.
 
 ### Accounts
 
-Kommen mit dem Multiplayer, Plan in `MULTIPLAYER.md`: Einladungslinks statt offener Registrierung, Passwort-Hash mit `Bun.password` (argon2id), Session-Cookie, `bun:sqlite`. Bis dahin schützt ein gemeinsames Passwort in Caddy die ganze Seite.
+Sind der nächste Schritt, jetzt wo online gespielt werden kann. Plan in `MULTIPLAYER.md`: Einladungslinks statt offener Registrierung, Passwort-Hash mit `Bun.password` (argon2id), Session-Cookie, `bun:sqlite`. Bis dahin schützt ein gemeinsames Passwort in Caddy die ganze Seite.

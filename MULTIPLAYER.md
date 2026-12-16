@@ -1,82 +1,114 @@
-# Plan: online play and accounts
+# Online play and accounts
 
-Status: the server runs on Bun and has a WebSocket lobby on `/ws` (`server/lobby.mjs`): names, tables with a 6-letter code, seats, host, and a seat that survives a reload or a short connection loss (token in the tab, one minute of grace). The start page shows a "Play online" box when it is served by this server: open a table, copy the invite link (`?table=CODE`), join with a code, see who has arrived. The game itself is not played over the network yet. Everything below the lobby is planned.
+Status: **games can be played online.** The server runs on Bun and has a WebSocket lobby on `/ws` (`server/lobby.mjs`).
+The start page has two tabs, "Solo against the computer" and "Online with friends"; the online tab appears only when the
+page is served by this server. At a table everyone chooses a deck and says "I'm ready", the host adds computer opponents
+if wanted and starts the game once everyone is ready. A seat survives a reload or a short connection loss (token in the
+tab, one minute of grace). Accounts are not built yet; names are free text.
 Read [HANDOVER.md](HANDOVER.md) first for how the engine works.
 
 ## Goal
 
-Two to four friends play at one table over the internet, each from their own browser, with computer opponents
-filling empty seats. Solo play in the browser and the offline HTML file keep working as they do today.
+Two to four friends play at one table over the internet, each from their own browser, with computer opponents only
+where the host adds them. Solo play in the browser and the offline HTML file keep working as they do today.
 
-## Where the code stands
+## How a table works
 
-| Ready | Missing |
-|---|---|
-| `engine.js` runs in Node without a browser | the engine assumes **one** human, who is player 0 |
-| the whole game is one JSON object `G` | decisions for the human live in one global list `G.prompts` |
-| opponents can play any seat (`p.ai`) | `G.mine` means "the human may act now", for one human only |
-| HTTPS, tunnel and reverse proxy carry WebSockets as they are | the lobby has no game attached yet |
-| WebSocket lobby on `/ws` with tables and seats (Bun.serve) | no accounts yet: names are free text |
-| "Play online" box on the start page, invite link, reconnect after a reload | the table cannot start a game yet |
+1. Someone opens the "Online with friends" tab, enters a name and clicks **Open a table**. They are the host.
+2. The host sends the invite link (`?table=CODE`) or the 6-letter code. Up to four players sit at a table.
+3. Everyone picks a deck in "Your deck" (one of the round's decks or a pasted list). The list shows each player's deck
+   and whether they are still choosing or ready.
+4. Everyone except the host clicks **I'm ready**. The host may add computer opponents in free seats and remove them again;
+   there are none unless the host adds them.
+5. The host chooses how strong the computer plays and the mulligan rule, and clicks **Start game**. Below the button it
+   says why it is still locked (fewer than two players, someone without a deck, someone not ready, someone offline).
+6. During the game a bar at the top says whose decision it is ("Your decision", "Waiting for Ben …"). The others can
+   look at every card meanwhile. The host can end the game for everyone; then everyone is back at the table, the ready
+   flags are reset and the next game can start.
+7. Whoever clicks **Leave** during a game hands their seat to the computer. A lost connection keeps the seat for one minute.
 
-Places that hard-code the single human: `G.players[0]` in `engine.js` (lines with `const me=G.players[0]` and the prompt
-handling at the end of `advance`) and in `ui.js`; 21 checks of `!p.ai` in `engine.js` that mean "the human".
-Prompt types that have to become per player: `disc`, `sac`, `keep`, `mull`, `block`, `top`, `tax`, `shock`, `due`, `bra`.
-
-## Architecture
+## Architecture (as built)
 
 ```
-Browser A ─┐                      ┌─ room 1: G (engine.js), seats, clock
+Browser A ─┐                      ┌─ table 1: seats, decks, ready flags, latest game state + number
 Browser B ─┼─ wss://…/ws ─ server ┤
-Browser C ─┘   (Caddy, frp)       └─ room 2: …
+Browser C ─┘   (Caddy, frp)       └─ table 2: …
 ```
 
-- **The server is the referee.** It holds `G` for each room and runs `engine.js`. Browsers send what they want to do
-  (cast this card, block with these creatures, keep this hand). The server checks it with the same engine functions the
-  interface uses today (`canCast`, `abil`, `canBlock` …), applies it and calls `advance()`.
-- **Each player sees only their own view.** Before sending, the server replaces other players' hands and every library
-  with card backs and counts (`view(G, seat)`). Hidden cards never reach other browsers, so nobody can read them with dev tools.
-- **Randomness stays on the server** (shuffles, coin flips), with `E.RND` set per room.
-- **Transport:** one WebSocket per browser on the same origin (`/ws`, built into `Bun.serve`, no package), JSON messages
-  with a type field `t` (protocol in `server/lobby.mjs`), a version number on every game state so a browser that missed a
-  message asks for the full state again. The engine runs unchanged under Bun.
-- **The interface talks to an adapter.** Today `ui.js` calls the engine directly. It gets one "local" adapter (solo, exactly
-  as now) and one "remote" adapter (WebSocket). The drawing code stays shared.
-- **Undo** stays a solo feature; at an online table it would need everyone's agreement.
+- **One browser holds the game at a time.** The engine runs in the browsers, exactly as in solo play. The browser of the
+  player who has to decide (`owner()` in `ui.js`) holds `G`, runs `engine.js` and the computer opponents, and sends the
+  new state after each step. When the decision passes to another player, that browser takes over. While computer opponents
+  play, the last holder runs them. The server relays the states and keeps the latest one for reloads.
+- **States are numbered** (`seq`). The server accepts only the next number; a browser that was too late gets the current
+  state back. Messages up to 400 KB (a game state is about 35 KB).
+- **The engine knows several humans.** `HU` in `engine.js` is the seat of the local browser. Every waiting decision in
+  `G.prompts` carries the seat it belongs to (`h`), `needMe(it, seat)` asks a given seat, `it.okh` records who passed,
+  and the log speaks of players by name in online games (`G.net`). An online game ends when only one player is left or no
+  human is left. Rule tests: `tests/sc10.js`.
+- **Each browser draws the table from its own seat.** `ui.js` uses `ME()` = `G.players[HU]`; the opponents are the
+  other seats in turn order.
+- **Undo** stays a solo feature.
+
+### What this model does not protect
+
+The whole game state reaches every browser, so a player who opens the developer tools can see other hands and the order
+of the libraries. Among friends that is acceptable; it keeps the server small and the engine in one place. The stricter
+model below is the next step if that ever matters.
+
+### Stricter model (later)
+
+- The server holds `G` per table, runs `engine.js` (it runs unchanged under Bun) and checks every action with the same
+  engine functions the interface uses (`canCast`, `abil`, `canBlock` …).
+- `view(G, seat)` replaces other players' hands and every library with counts before sending. Randomness stays on the
+  server (`E.RND` per table).
+- The computer opponents then run on the server; they use a time budget, so the server needs a worker per table.
+
+## Lobby protocol (version 2)
+
+Messages are JSON with a type field `t`; the full list is at the top of `server/lobby.mjs`.
+
+| From the browser | Meaning |
+|---|---|
+| `hello {name}`, `resume {token}` | introduce yourself, or take back your seat after a reload |
+| `create`, `join {code}`, `leave` | open, join, leave a table |
+| `deck {label,text,c}`, `ready {on}` | your deck, your ready flag |
+| `addai`, `delai {i}`, `start {opts}`, `end` | host only: computer opponents, start, end the game |
+| `state {seq,g}` | the holder's new game state |
+
+| From the server | Meaning |
+|---|---|
+| `welcome {id,token}` | your connection id and the token for `resume` |
+| `room {code,host,playing,seats,ai}` | the table as everyone sees it |
+| `decks {opts,players}` | to the host at start: everyone's deck, to deal the game |
+| `state {seq,g,from}` | the latest game state |
+| `error {code,msg}` | e.g. `full`, `code`, `playing`, `host`, `few`, `deck`, `ready`, `offline` |
 
 ## Accounts
 
-Accounts only make sense with online play: today there is nothing to store on a server, because games, names and
-settings live in each browser. Until then the whole site can be protected with one shared password in Caddy
-(`deploy/README.md`, "Password for the site").
+Accounts are the next step now that games run online. Until then the whole site can be protected with one shared
+password in Caddy (`deploy/README.md`, "Password for the site").
 
 Plan for a small group of friends, without outside services and without new packages:
 
 | Part | Choice | Why |
 |---|---|---|
-| Joining | invitation links created by an admin (`npm run invite`) | no open sign-up, no spam, no e-mail needed |
+| Joining | invitation links created by an admin (a small command in `server/`) | no open sign-up, no spam, no e-mail needed |
 | Login | user name + password, hashed with `Bun.password` (argon2id, built into Bun) | no dependency; passkeys can follow later |
 | Session | random token in an `HttpOnly; Secure; SameSite=Strict` cookie, stored hashed on the server | not readable by page scripts; the WebSocket checks the same cookie on connect |
 | Storage | `bun:sqlite` (built into Bun) in the existing data volume | one file, easy to back up |
 | Protection | login attempts limited per IP and per name, `Origin` check on the WebSocket, size limits per message | |
 
-What accounts then give you: a fixed seat that survives a reload or a lost connection, your own decklists on the server
-(available on every device), a list of open tables of your friends, and later a game history.
+What accounts then give you: a fixed name, your own decklists on the server (available on every device), a list of open
+tables of your friends, and later a game history.
 
 ## Order of work
 
 Each step ends with all existing tests green (`npm test`, the interface tests in `tests/u*.json`) and solo play unchanged.
 
-1. **Engine: more than one human.** Give every waiting decision the seat it belongs to (`G.prompts` entries with `p`,
-   or one list per player), replace `G.players[0]` and the "human" meaning of `!p.ai` with a seat parameter, and let
-   `advance()` report *which* seats it waits for. New rule tests for two humans at one table.
-2. **Priority for several humans.** Today opponents may respond at fixed points; humans need the same windows, with a
-   clock so one absent player cannot stall the table.
-3. **`view(G, seat)`** that hides private information, with tests that no hidden card leaks.
-4. **Rooms and WebSocket protocol** in `server/`: create, join with a code, seats and reconnect are done (lobby); still
-   missing: ready, game actions, state updates.
-5. **Interface adapter** in `ui.js`: local and remote. The lobby box exists (`onBox` in `ui.js`); it gets a start button once the game runs on the server.
-6. **Accounts and invitations** as above; until then a nickname and a room code are enough to play.
+1. ~~Engine: more than one human~~ (done: `HU`, prompts with `h`, `needMe` per seat, `tests/sc10.js`).
+2. ~~Lobby with decks, ready, computer opponents, start and state relay~~ (done: `server/lobby.mjs`, `tests/server`).
+3. ~~Interface: online tab, table page, game handover between browsers~~ (done: online block in `ui.js`).
+4. **Accounts and invitations** as above.
+5. **A clock** so one absent player cannot stall the table (today: one minute after a lost connection the computer takes the seat).
+6. **Stricter model**: server-side engine and `view(G, seat)`, if hidden information has to be protected.
 7. Spectators, game history, rematch.
-
-Steps 1 to 3 touch the engine and are the largest part. They can be built and tested without any network code.

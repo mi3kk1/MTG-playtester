@@ -5,4 +5,6 @@
 - Edit `reference/commands.md` only by running `tools/command-reference.py`; it is generated.
 - The self-hosted server is `server/` and runs on Bun (`Bun.serve`, WebSocket lobby on `/ws` in `server/lobby.mjs`). No packages and no file access per request; extend the CSP in `server/app.mjs` when the page starts loading from a new host. Build and rule tests stay on Node.
 - Deployment (Docker on a home server, frp tunnel, Caddy on a VServer) is in `deploy/`. Use placeholders there, never real hostnames, user names or IPs.
-- Online play and accounts are planned in `MULTIPLAYER.md`; solo play must keep working unchanged.
+- Online play is described in `MULTIPLAYER.md` (accounts are planned there); solo play must keep working unchanged.
+- The built page puts `engine.js` and `ui.js` into one script scope: a new top-level name in one must not exist in the other.
+- `HU` is the seat of the local player (0 in solo play). Write `=== HU` / `!== HU` for "my" checks, never `!x.i`, `=== 0` or `G.players[0]`.
