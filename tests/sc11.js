@@ -122,4 +122,14 @@ T('as long as you control: conditional bonus',()=>{
   put('Plains');A('+1/+1 with a Plains',E.pow(b(c))===p0+1,String(E.pow(b(c))));
 });
 T('heroic is read',()=>{A('Setessan Oathsworn',E.find('Setessan Oathsworn').fx.some(f=>f.tr==='hr'&&f.op==='P'))});
+T('exalted, bushido, echo, block triggers are read',()=>{
+  A('Aven Squire exalted',E.find('Aven Squire').fx.some(f=>f.tr==='k'&&f.cnd==='al'&&f.op==='p'));
+  A('Hand of Cruelty bushido 1',['bk','bl'].every(t=>E.find('Hand of Cruelty').fx.some(f=>f.tr===t&&f.op==='b')));
+  A('Acridian echo',E.find('Acridian').fx.some(f=>f.op==='ec'&&f.a[0]==='1G'));
+});
+T('bushido fires when blocking',()=>{
+  const a=put('Grizzly Bears',1),h=put('Hand of Cruelty',0);g.active=1;E.declare(Q,[{id:a.id,def:0}]);g.cb.bl[a.id]=[h.id];
+  const p0=E.pow(b(h));E.blocked();A('trigger waits for you',P.tr.some(t=>t.f.tr==='bk'),JSON.stringify(P.tr.map(t=>t.f.tr)));
+  const t=P.tr.find(t=>t.f.tr==='bk');E.apply({...t.f,pay:null},P,E.byId(t.s),undefined,{...t.it,id:t.s});A('+1/+1',E.pow(b(h))===p0+1);
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
