@@ -18,7 +18,7 @@ Once GitHub Pages is enabled (branch `main`, folder `/docs`), the game runs as a
 | `tools/` | fetch decklists, prepare card data |
 | `reference/` | generated list of all rule commands |
 
-New to the code, or planning a port to another language? Start with [HANDOVER.md](HANDOVER.md).
+New to the code, or planning a port to another language? Start with [HANDOVER.md](HANDOVER.md). Working with Claude Code? It reads [CLAUDE.md](CLAUDE.md) automatically.
 
 ## Build and test
 
