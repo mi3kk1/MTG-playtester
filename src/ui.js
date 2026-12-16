@@ -942,6 +942,7 @@ function onPage(){
   <div class="onhead"><h2>Table ${esc(R.code)}</h2><button class="b s" data-a="onleave">Leave table</button></div>
   ${free?`<div class="onrow"><label class="grow">Invite friends with this link<input id="onlink" readonly value="${esc(onLink(R.code))}"></label><button class="b" data-a="oncopy">Copy link</button></div>${/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname)?'<p class="dim s">This link works for friends in the same network (the same Wi-Fi). For friends elsewhere the server needs a public address: see “Self-hosting” in the README (a free tunnel takes one command).</p>':''}`:''}
   <h3>Players</h3><ol class="onp">${rows}</ol>
+  <h3>Chat</h3>${chatBox('chin')}
   ${host&&free?`<div class="onrow onaddai"><label class="grow">Add a computer opponent${aiSel}</label><button class="b" data-a="onaddai">Add</button></div>`:''}
   <div class="onme"><div class="seats one">${seat(0,{on:1})}</div>
   <div class="ongo">${host?`<h3>Start</h3>${R.ai.length?sel('lvl','Computer opponents play',[['0','Relaxed, simple turns'],['1','Normal, thinks ahead'],['2','Ruthless, looks for the best play']]):''}${sel('mull','Mulligans',[['cmd','Commander rule (only the first is free)'],['free','Always free, for everyone']])}${sel('clock','Time per decision',[['180','3 minutes'],['60','1 minute'],['600','10 minutes'],['0','No limit']])}
@@ -954,6 +955,19 @@ function onNoServer(){const file=location.protocol==='file:';
   return`<section id="onl" class="onl"><p>Online games run on a small server that one of you starts on their computer. ${file?'This page was opened as a file':'This page comes from a site without that server'}, so it cannot open a table itself: open the page from the server instead.</p>
   <div class="onchoice"><div class="oncard"><h2>Go to a server</h2><label>Server address<input id="onsrv" maxlength="200" autocomplete="url" spellcheck="false" value="${esc(ON.srv||LS.get('onsrv',''))}" placeholder="http://192.168.1.20:8080"></label><button class="b p" data-a="onsrvgo">Open</button><p class="dim s">The server shows its address when it starts. An invite link from a friend (ending in ?table=ABC234) works directly, too.</p>${ON.err?`<p class="s"><b class="bad">${esc(ON.err)}</b></p>`:''}</div>
   <div class="oncard"><h2>Start your own server</h2><ol class="s onsteps"><li>Install <b>Bun</b> from bun.sh (one command, free).</li><li>In the game folder, double-click <b>start-server.cmd</b> (Windows) or run <code>bun start</code>.</li><li>Open the address it shows and choose <b>Online with friends</b>. Friends in the same network use the other address it shows; for friends elsewhere see the README.</li></ol></div></div></section>`}
+// table chat: a box on the table page, a panel next to the bar during the game
+function chatLines(){const L=ON.chat||[];return L.length?L.map(x=>`<p class="${x.me?'me':''}"><b>${esc(x.from)}</b> ${esc(x.text)}</p>`).join(''):'<p class="dim">No messages yet.</p>'}
+function chatBox(id){return`<div class="chat"><div class="chl" aria-live="polite">${chatLines()}</div><div class="chr"><input class="chin"${id?` id="${id}"`:''} maxlength="300" autocomplete="off" placeholder="Message to the table" aria-label="Message to the table"><button class="b s" data-a="chsend">Send</button></div></div>`}
+function chatSend(inp){const t=(inp?.value||'').trim();if(!t)return;onSend({t:'chat',text:t});inp.value=''}
+function chatDraw(){
+  for(const l of document.querySelectorAll('.chat .chl')){l.innerHTML=chatLines();l.scrollTop=l.scrollHeight}
+  if(G?.net&&U.view==='game')netBar()}
+function chatPanel(){let p=$('#chatp');if(!ON.chOpen||!G?.net||U.view!=='game'){p?.remove();return}
+  if(!p){p=document.createElement('div');p.id='chatp';p.innerHTML=chatBox();document.body.append(p);
+    p.addEventListener('click',e=>{if(e.target.closest('[data-a=chsend]'))chatSend(p.querySelector('.chin'))});
+    p.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();chatSend(e.target)}else if(e.key==='Escape')H.chtoggle()});
+    setTimeout(()=>p.querySelector('.chin')?.focus())}
+  const l=p.querySelector('.chl');l.innerHTML=chatLines();l.scrollTop=l.scrollHeight}
 // redraws only the online part, so typing elsewhere on the page is not interrupted
 function onDraw(){if(U.view!=='setup'){netBar();return}const e=$('#onl');if(!e){if(ON.avail&&$('.setup'))render();return}
   if(e.contains(document.activeElement)&&document.activeElement.matches('select'))return; // an open menu would close
@@ -984,7 +998,7 @@ function onMsg(m){
     clearInterval(ON.ping);ON.ping=setInterval(()=>onSend({t:'ping'}),45000);
     onPend();return onDraw()}
   if(m.t==='room'){const was=ON.room;ON.room=m;ON.err='';ON.code='';if(!was)LS.set('ontab',ON.tab='online');
-    if(!was||was.code!==m.code)ON.dk='';
+    if(!was||was.code!==m.code){ON.dk='';ON.chat=[];ON.unread=0}
     if(!m.playing&&G?.net&&U.view==='game'){netOff();U.view='setup';ON.tab='online';U.dlg=null;U.mode=null;scrollTo(0,0);ON.busy=false;return render()} // the host went back to the table
     if(!m.playing)ON.busy=false;
     if(G?.net&&U.view==='game')netBar();
@@ -992,6 +1006,8 @@ function onMsg(m){
   if(m.t==='left'){ON.room=null;onClose();return onDraw()}
   if(m.t==='decks')return netDeal(m);
   if(m.t==='view')return netGot(m);
+  if(m.t==='chat'||m.t==='chatlog'){const L=m.t==='chat'?[m]:Array.isArray(m.lines)?m.lines:[];ON.chat=(m.t==='chat'?ON.chat||[]:[]).concat(L.filter(x=>x&&typeof x.text==='string').map(x=>({from:String(x.from||'?'),me:x.id===ON.me,text:x.text}))).slice(-30);
+    if(m.t==='chat'&&m.id!==ON.me&&!ON.chOpen)ON.unread=(ON.unread||0)+1;return chatDraw()}
   if(m.t==='error'){
     if(m.code==='resume'){const lost=!!ON.room;ON.room=null;ON.tok=ON.fresh;ON.me=null;onSS.set(ON.fresh);ON.st='ok';ON.try=0;
       if(lost)ON.err='Your seat was given up after a minute without a connection.';
@@ -1059,7 +1075,7 @@ function netGo(){
   U.wait=it&&!it.ok&&needMe(it)?'stack':G.mine?'main':null;render()}
 // the bar above the table: whose turn, and leaving the game
 function netBar(){
-  let b=$('#netbar');const de=document.documentElement.style;if(!G?.net||U.view!=='game'){if(b){b.remove();de.removeProperty('--nbh')}return}
+  let b=$('#netbar');const de=document.documentElement.style;if(!G?.net||U.view!=='game'){if(b){b.remove();de.removeProperty('--nbh')}chatPanel();return}
   if(!b){b=document.createElement('div');b.id='netbar';b.setAttribute('aria-live','polite');document.body.prepend(b);b.addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(a&&H[a])H[a]()})}
   const o=owner(),nm=k=>esc(G.players[k]?.name||'?'),off=o!=null&&!onlineIds().has(G.net.ids[o]);
   const t=G.over?(onHost()?'The game is over.':`The game is over. ${esc(ON.room?.seats.find(s=>s.id===ON.room.host)?.name||'The host')} can open the table again.`)
@@ -1067,7 +1083,7 @@ function netBar(){
     :NET.wait?'Sending …':o===HU?'<b>Your decision</b>':o!=null?`Waiting for <b>${nm(o)}</b>${off?' (connection lost, the seat is kept for a while)':''} …`:'The computer opponents are playing …';
   const ck=NET.clk&&NET.clk.s===o&&!G.over&&!NET.wait&&!G.players[HU]?.away?Math.max(0,Math.ceil((NET.clk.end-Date.now())/1000)):null;clearTimeout(NET.tk);if(ck!=null&&ck>0)NET.tk=setTimeout(netBar,1000);
   b.className=o===HU?'me':'';
-  b.innerHTML=`<span>Online · table ${esc(G.net.code||ON.room?.code||'')}</span><span class="nt">${t}${ck!=null?` <span class="${ck<=20?'bad':'dim'}" title="Time for this decision; after that the computer plays for ${o===HU?'you':nm(o)}">${Math.floor(ck/60)}:${String(ck%60).padStart(2,'0')}</span>`:''}</span>${onHost()?(G.over?'<button class="b s p" data-a="onend">Back to the table</button>':'<button class="b s" data-a="onstop">End game</button>'):''}<button class="b s" data-a="onquit">Leave</button>`;de.setProperty('--nbh',b.offsetHeight+'px')}
+  b.innerHTML=`<span>Online · table ${esc(G.net.code||ON.room?.code||'')}</span><span class="nt">${t}${ck!=null?` <span class="${ck<=20?'bad':'dim'}" title="Time for this decision; after that the computer plays for ${o===HU?'you':nm(o)}">${Math.floor(ck/60)}:${String(ck%60).padStart(2,'0')}</span>`:''}</span>${onHost()?(G.over?'<button class="b s p" data-a="onend">Back to the table</button>':'<button class="b s" data-a="onstop">End game</button>'):''}<button class="b s${ON.chOpen?' p':''}" data-a="chtoggle" aria-expanded="${!!ON.chOpen}">Chat${ON.unread?` <span class="tag">${ON.unread}</span>`:''}</button><button class="b s" data-a="onquit">Leave</button>`;de.setProperty('--nbh',b.offsetHeight+'px');chatPanel()}
 // what someone who is only watching may click: look at cards, zones, the log and the menu
 const NETVIEW=new Set(['onstop','ft','sel','zone','dclose','pl','more','close','showlog','noop','onend','onquit','lands','setup']);
 // only the player whose decision it is can act; everyone else (and that player while a command is on its way) watches
@@ -1088,11 +1104,13 @@ Object.assign(H,{
   onend(){onSend({t:'end'})},
   onstop(){if(confirm('End this game for everyone and go back to the table?'))onSend({t:'end'})},
   netback(){netSend('back',{})},
+  chtoggle(){ON.chOpen=!ON.chOpen;if(ON.chOpen)ON.unread=0;netBar()},
+  chsend(){chatSend($('#onl .chin'))},
   onquit(){if(!G?.over&&!confirm('Leave this online game? Your seat is played by the computer from then on.'))return;netOff();onSend({t:'leave'});G=null;U.view='setup';ON.tab='online';netBar();render()},
   async oncopy(){const l=$('#onlink');if(!l)return;try{await navigator.clipboard.writeText(l.value);const b=$('[data-a=oncopy]');if(b)b.textContent='Copied'}catch{l.focus();l.select()}}});
 app.addEventListener('input',e=>{const t=e.target;if(t.id==='onsrv'){ON.srv=t.value;return}if(t.id==='onc'){const v=t.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);if(v!==t.value)t.value=v;ON.code=v}else if(t.id==='onn')ON.name=t.value});
 app.addEventListener('change',e=>{const t=e.target;if(t.id==='onaik'){ON.ai=t.value;return}if(t.id!=='onn')return;const n=t.value.replace(/\s+/g,' ').trim().slice(0,24);ON.name=n;LS.set('onname',n);if(ON.room&&n)onSend({t:'hello',name:n})});
-app.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='onsrv'){e.preventDefault();H.onsrvgo()}else if(e.target.id==='onc'){e.preventDefault();H.onjoin()}else if(e.target.id==='onn'&&!ON.room){e.preventDefault();ON.code?H.onjoin():H.onnew()}});
+app.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.classList?.contains('chin')){e.preventDefault();chatSend(e.target)}else if(e.target.id==='onsrv'){e.preventDefault();H.onsrvgo()}else if(e.target.id==='onc'){e.preventDefault();H.onjoin()}else if(e.target.id==='onn'&&!ON.room){e.preventDefault();ON.code?H.onjoin():H.onnew()}});
 // the online tab is offered only if this page's server answers /healthz (GitHub Pages and a file opened from disk do not)
 (async()=>{if(!/^https?:$/.test(location.protocol))return;
   let j;try{const r=await fetch(new URL('healthz',location.href),{cache:'no-store'});j=r.ok&&await r.json();if(j?.status!=='ok')return}catch{return}
