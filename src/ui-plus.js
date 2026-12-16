@@ -35,6 +35,16 @@ const PLUS=(()=>{
     const M=[];if(R.add.length)M.push(`Imported ${R.add.length===1?R.add[0]:R.add.length+' decks'}.`);if(R.upd.length)M.push(`Updated ${R.upd.length===1?R.upd[0]:R.upd.length+' decks'}.`);if(R.same)M.push(`${R.same===1?'1 deck was':R.same+' decks were'} already up to date.`);
     if(R.restored)M.push('Backup restored.');if(R.bad.length)M.push(`Not recognized: ${R.bad.slice(0,4).join(', ')}${R.bad.length>4?' …':''}`);
     toast(M.join('\n')||'Nothing imported.',!R.add.length&&!R.upd.length&&!R.same&&!R.restored);if(o.edit&&first){openEditor(first)}else render()}
+  // ---- deck links (Archidekt, Moxfield): only the self-hosted server can read them (server/app.mjs, /api/deck)
+  const LINK=/^\s*https?:\/\/(www\.)?(archidekt|moxfield)\.com\/decks\/\S+\s*$/i;
+  async function fetchLink(url){if(!ON.avail)throw new Error('Deck links only work when the game runs on its own server. On Archidekt or Moxfield, use Export and import the file here.');
+    const r=await fetch(new URL('api/deck?url='+encodeURIComponent(url.trim()),location.href),{cache:'no-store'});let j={};try{j=await r.json()}catch{}if(!r.ok||!j.t)throw new Error(j.error||'The deck could not be loaded.');return j}
+  async function importLink(url,o={}){toast('Loading the deck …');try{const j=await fetchLink(url),d=parseDeck(j.t),src=url.trim(),old=Object.keys(S.lists).find(k=>S.lists[k].f===src),id=old||newId();
+      S.lists[id]={...(S.lists[old]||{}),n:(j.name||d.cmd[0]||'Deck').slice(0,60),t:j.t,c:d.cmd[0]||null,f:src,fmt:/moxfield/i.test(src)?'Moxfield':'Archidekt',at:now()};if(o.j!=null)S.seats[o.j]=id;save();DK={};
+      if(d.unknown.length)learnNew(d.unknown.map(u=>u.n));toast(`${old?'Updated':'Imported'} ${S.lists[id].n} (${d.n} cards).`);render()}catch(e){toast(e.message,1)}}
+  // a link pasted into the "Paste list" box is loaded right away
+  app.addEventListener('input',async e=>{const t=e.target;if(t.id!=='impt'||!LINK.test(t.value)||!U.imp)return;e.stopImmediatePropagation();clearTimeout(soon2);const url=t.value,I=$('#impi');if(I)I.innerHTML='<p><b>Loading the deck …</b></p>';
+    try{const j=await fetchLink(url);if(!U.imp||$('#impt')?.value!==url)return;U.imp.t=j.t;if(!U.imp.n)U.imp.n=j.name||'';$('#impt').value=j.t;if($('#impn'))$('#impn').value=U.imp.n;impUpd()}catch(x){if(I)I.innerHTML=`<p class="bad">${esc(x.message)}</p>`}},true);
   // ---- backup: own lists, names, settings, learned cards and records in one file
   function backup(){const b={app:'commander-playtester',v:1,date:new Date().toISOString(),setup:S,learn:LV,rec:LS.get('rec',{})};
     download(`commander-playtester-backup-${now()}.json`,JSON.stringify(b,null,1),'application/json');toast('Backup saved: your decks, names, settings and learned cards.')}
@@ -60,7 +70,7 @@ const PLUS=(()=>{
     want(G0.flatMap(([,K])=>K.map(k=>getDeck(k).cmd[0]).filter(Boolean)));
     return`<div class="dlg lib" role="dialog" aria-modal="true" aria-label="Deck library"><div class="in">
     <div class="row lbh"><h2>Deck library</h2><span class="grow"></span>${B('pImp','Import files','',1)}${B('pDir','Import folder')}${B('pNew','New deck')}${B('pLibx','Close')}</div>
-    <div class="row lbt"><input id="plq" data-c="plq" placeholder="Search by deck or commander" aria-label="Search decks" value="${esc(L.q||'')}" autocomplete="off"><label class="row chk"><input type="checkbox" data-c="pnopre"${S.noPre?'':' checked'}> Show sample decks</label><span class="grow"></span>${B('pBak','Back up everything')}${B('pRes','Restore backup')}</div>
+    <div class="row lbt"><input id="plq" data-c="plq" placeholder="Search by deck or commander" aria-label="Search decks" value="${esc(L.q||'')}" autocomplete="off"><label class="row chk"><input type="checkbox" data-c="pnopre"${S.noPre?'':' checked'}> Show sample decks</label><span class="grow"></span>${ON.avail?`<input id="plink" placeholder="Archidekt or Moxfield link" aria-label="Deck link" autocomplete="off">${B('pLink','Load link')}`:''}${B('pBak','Back up everything')}${B('pRes','Restore backup')}</div>
     <p class="dim s">Drop deck files anywhere on this page, or a whole folder, like Cockatrice’s deck folder. Reads Cockatrice (.cod), text lists from Moxfield, Archidekt, Arena and MTGO, CSV, Forge and XMage (.dck), MTGO (.dek) and JSON from Moxfield, Archidekt and MTGJSON. Importing a file again updates its deck.</p>
     ${G0.map(([g,K])=>`<section class="lbg"><h3>${esc(g)} <span class="dim">${K.length}</span></h3><div class="dtg">${K.map(tile).join('')}</div></section>`).join('')||'<p>No deck matches.</p>'}</div></div>`}
 
@@ -181,6 +191,7 @@ const PLUS=(()=>{
     pNew(){openEditor(null)},pEd(d){openEditor(d.k??S.seats[+d.j])},
     pSeat(d){useSeat(d.k,+d.j)},pExp(d){exportDeck(d.k,d.f)},pDup(d){dup(d.k)},
     pDel(d){if(U.lib?.del===d.k){U.lib.del=null;return del(d.k)}U.lib.del=d.k;render()},
+    pLink(){const v=$('#plink')?.value||'';if(!LINK.test(v))return toast('Paste the address of an Archidekt or Moxfield deck.',1);importLink(v)},
     pHelp(){U.more=0;render();help()},pBak(){backup()},pRes(){picker({})},
     edAdd(d){add(d.n)},edDec(d){dec(d.n)},edRm(d){rm(d.n)},edCmd(d){mkCmd(d.n)},edUncmd(d){uncmd(d.n)},edPv(d){edPv(d.n)},
     edTest(){if(!U.ed.cards.length)return toast('The deck is empty.',1);testHand();edPv(U.ed.pv)},edHand(){testHand();edPv(U.ed.pv)},edDraw(){const T=U.ed.th;if(T&&T.n<T.L.length){T.n++;want([T.L[T.n-1]]);edPv(U.ed.pv)}},edHandx(){U.ed.th=null;edPv(U.ed.pv)},

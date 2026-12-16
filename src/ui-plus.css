@@ -7,7 +7,7 @@ body.fdrop::after{content:'Drop deck files to import them';position:fixed;inset:
 #toast{position:fixed;left:50%;bottom:22px;z-index:50;transform:translate(-50%,30px);opacity:0;max-width:min(560px,calc(100vw - 24px));background:var(--ink);color:var(--mat);padding:11px 18px;border-radius:12px;box-shadow:0 6px 26px #0006;font-weight:700;line-height:1.35;transition:opacity .2s,transform .2s;pointer-events:none}
 #toast.on{opacity:1;transform:translate(-50%,0)}#toast.bad{background:var(--r1);color:#fff}
 /* library */
-.lib .in{max-width:1320px}.lbh h2{font-size:30px}.lbt input[type=search],.lbt #plq{max-width:360px}.chk{gap:6px;font-size:15px;white-space:nowrap}.chk input{width:auto;min-height:0}
+.lib .in{max-width:1320px}.lbh h2{font-size:30px}.lbt input[type=search],.lbt #plq{max-width:360px}.lbt #plink{max-width:300px}.chk{gap:6px;font-size:15px;white-space:nowrap}.chk input{width:auto;min-height:0}
 .lbg h3{font-size:22px;margin:10px 0 8px}.dtg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px}
 .dt{display:flex;gap:12px;background:var(--pan);border-radius:14px;padding:10px;align-items:flex-start}.dt.used{box-shadow:inset 0 0 0 2px var(--go)}
 .dti .c{--w:96px}.dtn{width:96px;height:134px;border-radius:8px;background:var(--deep);display:grid;place-items:center;text-align:center;font-size:13px;color:var(--dim)}

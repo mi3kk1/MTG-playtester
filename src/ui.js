@@ -214,7 +214,7 @@ const impOk=()=>U.imp.d.n>=40;
 function impDlg(){
   const m=U.imp;if(!m)return'';const info=impInfo();
   return`<div class="dlg" role="dialog" aria-modal="true" aria-label="Paste decklist"><div class="in imp"><h2>${m.id?'Edit decklist':'Paste decklist'} (${+m.j?'Opponent '+m.j:'your deck'})</h2>
-  <div class="cols"><label>List, one card per line<textarea id="impt" data-c="impt" spellcheck="false" placeholder="Commander&#10;1 Shilgengar, Sire of Famine&#10;&#10;Deck&#10;1 Sol Ring&#10;1 Reanimate&#10;18 Swamp&#10;…">${esc(m.t)}</textarea></label>
+  <div class="cols"><label>List, one card per line<textarea id="impt" data-c="impt" spellcheck="false" placeholder="Commander&#10;1 Shilgengar, Sire of Famine&#10;&#10;Deck&#10;1 Sol Ring&#10;1 Reanimate&#10;18 Swamp&#10;…${ON.avail?'&#10;&#10;or a link to a deck on Archidekt or Moxfield':''}">${esc(m.t)}</textarea></label>
   <div class="side"><label>Name<input id="impn" data-c="impn" value="${esc(m.n)}" placeholder="Leave empty: commander’s name"></label><label>Or load a text file<input type="file" id="impf" data-c="impf" accept=".txt,.dec,.dek,.cod,.dck,.csv,.json,.mwdeck,text/plain,application/json"></label><div id="impi">${info}</div></div></div>
   <div class="row"><button class="b p" id="impok" data-a="impok"${impOk()?'':' disabled'}>Save and use</button><button class="b" data-a="impx">Cancel</button><span class="dim s">English card names, at least 40 cards. Cards the game doesn’t know yet are looked up automatically. The list stays saved in this browser.</span></div></div></div>`;
 }

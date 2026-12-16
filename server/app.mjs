@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { brotliCompressSync, gzipSync, constants as Z } from 'node:zlib';
 import { createLobby, LIMITS } from './lobby.mjs';
+import { decklist } from '../tools/fetch-decks.mjs';
 
 // The page is one HTML file with inline scripts and styles; it loads fonts from Google, card data and images
 // from Scryfall and its fallbacks, and decklists from this server or GitHub.
@@ -96,8 +97,35 @@ export function originAllowed(req, cfg) {
   try { return new URL(origin).host === req.headers.get('host'); } catch { return false; }
 }
 
-export function createApp(cfg, { assets = loadAssets(cfg), log = console.log, lobby = createLobby({ maxRooms: cfg.maxRooms }) } = {}) {
+// Deck links: browsers can't read Archidekt or Moxfield themselves (CORS), so the server fetches the deck.
+// Only these two hosts, with the deck id taken from the link; the API address is built here, never taken from the request.
+export function deckSource(link) {
+  let u;
+  try { u = new URL(String(link || '').trim()); } catch { return null; }
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
+  const host = u.hostname.replace(/^www\./, ''), path = u.pathname;
+  let m;
+  if (host === 'archidekt.com' && (m = path.match(/^\/(?:api\/)?decks\/(\d{1,10})(?:\/|$)/))) return { site: 'archidekt', id: m[1], api: `https://archidekt.com/api/decks/${m[1]}/` };
+  if (host === 'moxfield.com' && (m = path.match(/^\/decks\/([A-Za-z0-9_-]{4,40})(?:\/|$)/))) return { site: 'moxfield', id: m[1], api: `https://api2.moxfield.com/v3/decks/all/${m[1]}` };
+  return null;
+}
+export function moxfieldList(j) {
+  const ent = b => Object.values(b?.cards || {}).map(v => [v?.card?.name, +v?.quantity || 1]).filter(x => x[0]);
+  const B = j.boards || {}, cmd = ent(B.commanders), main = ent(B.mainboard);
+  return { name: String(j.name || ''), t: `Commander\n${cmd.map(([n]) => '1 ' + n).join('\n')}\n\nDeck\n${main.map(([n, q]) => q + ' ' + n).join('\n')}`, count: cmd.length + main.reduce((a, x) => a + x[1], 0) };
+}
+async function fetchDeck(src, fetchImpl) {
+  const r = await fetchImpl(src.api, { headers: { accept: 'application/json', 'user-agent': 'MTG-playtester' }, signal: AbortSignal.timeout(15000) });
+  if (!r.ok) throw new Error(r.status === 404 ? 'Deck not found. Is it public?' : `${src.site} answered ${r.status}`);
+  const j = await r.json();
+  if (src.site === 'archidekt') { const l = decklist(j); return { name: String(j.name || ''), t: l.t, count: l.count }; }
+  return moxfieldList(j);
+}
+
+export function createApp(cfg, { assets = loadAssets(cfg), log = console.log, lobby = createLobby({ maxRooms: cfg.maxRooms }), fetchImpl = fetch } = {}) {
   const state = { assets, info: readVersion(cfg) };
+  // deck links: answers are kept 10 minutes, and at most 30 lookups per minute go out
+  const deckCache = new Map(), deckTimes = [];
   // free the seats of players who did not come back in time
   setInterval(() => lobby.sweep(), 5_000).unref?.();
 
@@ -123,6 +151,23 @@ export function createApp(cfg, { assets = loadAssets(cfg), log = console.log, lo
     }
     if (upgrade) return text(req, 400, 'Upgrade only on /ws\n');
 
+    if (path === '/api/deck') {
+      const json = (status, o) => reply(req, status, JSON.stringify(o) + '\n', { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      const src = deckSource(new URL(req.url).searchParams.get('url'));
+      if (!src) return json(400, { error: 'Only Archidekt and Moxfield deck links work here.' });
+      const key = src.site + ':' + src.id, hit = deckCache.get(key);
+      if (hit && Date.now() - hit.at < 600_000) return json(200, hit.deck);
+      const now = Date.now();
+      while (deckTimes.length && now - deckTimes[0] > 60_000) deckTimes.shift();
+      if (deckTimes.length >= 30) return json(429, { error: 'Too many deck lookups right now. Try again in a minute.' });
+      deckTimes.push(now);
+      return fetchDeck(src, fetchImpl).then(deck => {
+        if (!deck.count) return json(502, { error: 'The deck is empty.' });
+        if (deckCache.size > 200) deckCache.delete(deckCache.keys().next().value);
+        deckCache.set(key, { at: Date.now(), deck });
+        return json(200, deck);
+      }, e => json(502, { error: e?.name === 'TimeoutError' ? `${src.site} did not answer in time.` : String(e?.message || e) }));
+    }
     if (path === '/healthz') return reply(req, 200, JSON.stringify({ status: 'ok', ...state.info, ...lobby.stats() }) + '\n', { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
 
     const a = state.assets.get(path);
@@ -141,7 +186,7 @@ export function createApp(cfg, { assets = loadAssets(cfg), log = console.log, lo
   return {
     fetch(req, server) {
       const res = route(req, server);
-      if (cfg.logRequests) log(`${req.method} ${new URL(req.url).pathname} ${res ? res.status : 101}`);
+      if (cfg.logRequests) Promise.resolve(res).then(x => log(`${req.method} ${new URL(req.url).pathname} ${x ? x.status : 101}`));
       return res;
     },
     // Bun.serve websocket handlers: connections are handed to the lobby
