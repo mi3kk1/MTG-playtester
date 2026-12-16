@@ -151,4 +151,8 @@ T('power equal to a count, cost reduction if you control',()=>{
   A('Draconic Lore costs 2 less with a Dragon',E.find('Draconic Lore').fx.some(f=>f.op==='r'&&f.cnd==='ctl!Dragon!1'&&f.a[0]==='2'));
   A('nonartifact, nonblack is one filter',!/\//.test(E.find('Bone Shredder').fx.find(f=>f.op==='K').a[5]||''));
 });
+T('kicker',()=>{
+  const d=E.find('Academy Drake').fx;A('Academy Drake has kicker 4',d.some(f=>f.op==='kk'&&f.a[0]==='4'));
+  A('and enters with two counters if kicked',d.some(f=>f.op==='e'&&f.cnd==='kik'&&f.a[0]==='2'),JSON.stringify(d));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
