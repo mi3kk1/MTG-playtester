@@ -184,4 +184,15 @@ T('equipment attaches when it enters; threaten',()=>{
   A('the computer attaches Baseball Bat to its bear',b(bat).at===bear.id,JSON.stringify(b(bat))+JSON.stringify(g.log.slice(-4)));
   const s=put('Act of Treason'),f=E.find('Act of Treason').fx.find(f=>f.op==='S');E.apply({...f,tg:bear.id},P,s,undefined,{});A('Act of Treason takes the bear',P.bf.some(i=>i.id===bear.id)&&E.has(b(bear),'H'));
 },2);
+T('exiled until it leaves, Oblivion Ring returns',()=>{
+  const go=(k,o=0)=>{const s=put(k,o);const f=E.find(k).fx.find(f=>f.tr==='e'&&f.op==='K');return[s,f]};
+  let c=put('Grizzly Bears',1),[s,f]=go('Banishing Light');E.apply({...f,tg:c.id},P,s,undefined,{});E.sba();A('Banishing Light exiles the bear',Q.ex.some(i=>i.id===c.id));
+  E.strike(b(s),'d',Q,{},'Disenchant');E.sba();A('the bear comes back when Banishing Light leaves',Q.bf.some(i=>i.id===c.id),JSON.stringify([Q.ex,Q.bf.map(i=>i.k)]));
+  c=put('Hill Giant',1);[s,f]=go('Fiend Hunter');E.apply({...f,tg:c.id},P,s,undefined,{});E.sba();A('Fiend Hunter exiles the giant',Q.ex.some(i=>i.id===c.id));
+  E.strike(b(s),'d',Q,{},'Murder');E.sba();for(let n=0;n<5&&P.tr.length;n++){const t=P.tr.shift();E.apply(t.f,P,E.byId(t.s)||t.src,undefined,{...t.it,id:t.s})}E.sba();
+  A('the giant returns after Fiend Hunter dies',Q.bf.some(i=>i.id===c.id),JSON.stringify(Q.ex.map(i=>i.k)));
+  c=put('Serra Angel',1);const ex=put('Grizzly Bears',1);E.move(b(ex),'ex');[s,f]=go('Journey to Nowhere');E.apply({...f,tg:c.id},P,s,undefined,{});E.sba();
+  E.strike(b(s),'d',Q,{},'Disenchant');E.sba();for(let n=0;n<5&&P.tr.length;n++){const t=P.tr.shift();E.apply(t.f,P,E.byId(t.s)||t.src,undefined,{...t.it,id:t.s})}E.sba();
+  A('only the card Journey exiled returns',Q.bf.some(i=>i.id===c.id)&&Q.ex.some(i=>i.id===ex.id));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
