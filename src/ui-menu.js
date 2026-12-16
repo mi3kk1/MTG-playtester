@@ -50,6 +50,7 @@ const MENU=(()=>{
   let ret=0;const lx=H.pLibx,sx=H.pSimx;
   H.pLibx=function(){lx.apply(this,arguments);if(ret&&!U.ed){ret=0;H.mHome()}};
   H.pSimx=function(){sx.apply(this,arguments);if(ret){ret=0;H.mHome()}};
+  const ep=H.edPlay;if(ep)H.edPlay=function(){ret=0;return ep.apply(this,arguments)};
   const on0=H.ontab;
   Object.assign(H,{
     ontab(d){if(U.view!=='setup'){U.view='setup';U.more=0;scrollTo(0,0)}on0(d)},

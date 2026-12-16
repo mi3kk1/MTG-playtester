@@ -19,3 +19,4 @@
 .hhelp{min-width:40px;font-weight:800}@media(max-width:700px){.hhelp{display:none}}
 /* pop-up menus and card actions must stay readable on the glass look */
 [data-look=glass] .pop{background:#0b1513f5;backdrop-filter:blur(10px);border:1px solid var(--line)}
+.simd{list-style:none;padding:0;margin:4px 0 6px;display:grid;gap:3px}.simd .dim{display:inline-block;min-width:110px}

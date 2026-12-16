@@ -88,7 +88,7 @@ const PLUS=(()=>{
   const basic=c=>/^Basic\b/.test(c.t)||/any number of cards named/i.test(descr(c).join(' '));
   const canCmd=c=>c&&((c.leg&&c.cr)||c.kw.includes('!'));
   function openEditor(k){const d=k?getDeck(k):{cmd:[],cards:[],unknown:[]};
-    U.ed={k:k&&isOwn(k)?k:null,src:k||null,n:k?(isOwn(k)?dname(k):dname(k)+' (copy)'):'New deck',cmd:[...d.cmd],cards:d.cards.map(([n,q])=>[n,q]),unk:d.unknown.map(u=>u.n),q:'',ty:'',mv:'',ci:true,pv:d.cmd[0]||null,dirty:!k||!isOwn(k),conf:0};
+    U.ed={k:k&&isOwn(k)?k:null,src:k||null,n:k?(isOwn(k)?dname(k):dname(k)+' (copy)'):'New deck',cmd:[...d.cmd],cards:d.cards.map(([n,q])=>[n,q]),unk:d.unknown.map(u=>u.n),q:'',ty:'',mv:'',ci:true,pv:d.cmd[0]||null,dirty:!k||!isOwn(k),conf:0,lib:U.lib};
     U.lib=null;render();setTimeout(()=>$('#edq')?.focus(),30)}
   const TXC=new Map(),txOf=c=>{let t=TXC.get(c.n);if(t==null){try{t=norm(c.t+' '+descr(c).join(' ')+(c.back?' '+c.back.t+' '+descr(c.back).join(' '):''))}catch{t=norm(c.t)}TXC.set(c.n,t)}return t};
   let NN=null;const nnames=()=>{if(!NN||NN.length!==NAMES.length)NN=NAMES.map(norm);return NN};
@@ -167,7 +167,7 @@ const PLUS=(()=>{
   function edSave(play){if(!U.ed.cards.length&&!U.ed.cmd.length)return toast('Add some cards first.',1);const E=U.ed,n=(E.n||'').trim()||E.cmd[0]||'My deck',t=DIO.write(edDeck(),n,'txt')+(E.unk.length?E.unk.map(u=>'1 '+u).join('\n')+'\n':'');
     const id=E.k||newId();S.lists[id]={...(S.lists[id]||{}),n:n.slice(0,60),t,c:E.cmd[0]||null,at:now()};E.k=id;E.n=n;E.dirty=false;E.conf=0;if(play)S.seats[0]=id;save();DK={};
     if(E.unk.length)learnNew(E.unk);toast(play?`${n} saved and chosen as your deck.`:`${n} saved.`);if(play){U.ed=null}render()}
-  function edClose(){const E=U.ed;if(E.dirty&&!E.conf){E.conf=1;return render()}U.ed=null;render()}
+  function edClose(){const E=U.ed;if(E.dirty&&!E.conf){E.conf=1;return render()}U.ed=null;if(E.lib)U.lib=E.lib;render()}
   // drag and drop in the editor (mouse; on touch the + and × buttons do the same)
   let edDrag=null;
   function edWire(){const r=$('.ed');if(!r||r._w)return;r._w=1;
@@ -198,6 +198,7 @@ const PLUS=(()=>{
     ${top.length?`<h3>Your most cast cards</h3><p class="s">${top.map(([n,c])=>`${esc(n)} <span class="dim">${c}×</span>`).join(' · ')}</p>`:''}`}
   function simDlg(){const M=U.sim;return`<div class="dlg sim" role="dialog" aria-modal="true" aria-label="Simulate games"><div class="in"><div class="row"><h2 class="grow">Simulate games</h2>${B('pSimx','Close')}</div>
     <p>The computer plays all seats with the decks you chose, yours included, and counts who wins.</p>
+    <ul class="simd">${S.seats.map((k,j)=>k?`<li><span class="dim">${j?'Opponent '+j:'Your deck'}</span> ${esc(dname(k))}</li>`:'').join('')}</ul>${M.run?'':`<p class="dim s">Choose other decks on the ${'<button class="lk" data-a="mSolo">Play solo</button>'} page.</p>`}
     <div class="row"><label class="row">Games <select id="simn" data-c="simn" style="width:auto">${[10,20,50,100].map(n=>`<option${M.n===n?' selected':''}>${n}</option>`).join('')}</select></label>${M.run?B('pSimStop','Stop'):B('pSimGo','Start','',1)}</div>
     <div id="simr">${simRes()}</div></div></div>`}
   // ---------- Setup page additions ----------
@@ -307,7 +308,7 @@ const PLUS=(()=>{
     e.onclick=x=>{if(x.target===e||x.target.dataset.k)e.remove()};document.body.append(e);e.querySelector('button').focus()}
   const fullTog=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch{}};
   const press=a=>{const b=$(`.game [data-a="${a}"]:not([disabled])`);if(b){b.click();return true}return false};
-  document.addEventListener('keydown',e=>{const t=e.target;if(t.matches?.('input,textarea,select')||e.altKey||e.metaKey)return;
+  document.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Escape'&&U.view==='setup'&&U.ed&&!$('#khelp')&&t.matches?.('input')){e.preventDefault();t.blur();return edClose()}if(t.matches?.('input,textarea,select')||e.altKey||e.metaKey)return;
     if(e.key==='?'){e.preventDefault();return help()}if($('#khelp')){if(e.key==='Escape')$('#khelp').remove();return}
     if(U.view==='setup'){if(e.key==='Escape'&&U.ed){e.preventDefault();return edClose()}if(e.key==='Escape'&&U.lib){e.preventDefault();return H.pLibx()}if(e.key==='Escape'&&U.sim){e.preventDefault();return H.pSimx()}return}
     if(U.view!=='game'||!G||netWatch()&&!['l','L','?'].includes(e.key))return;
