@@ -3,7 +3,7 @@
 //   2. sync AI             src/ai.js → the block between /*AI-START*/ and /*AI-END*/ in src/engine.js
 //   2b. decks             every file in decks/ → src/decks.js (the built-in decks, PRE)
 //   3. assemble            one HTML file with engine, decks, deck files (deckio.js), interface (ui.js with
-//                          learn-ui.js, ui-table.js and ui-plus.js inserted at /*LEARN*/, /*TABLE*/ and /*PLUS*/,
+//                          learn-ui.js, ui-table.js, ui-plus.js and ui-menu.js inserted at /*LEARN*/, /*TABLE*/, /*PLUS*/ and /*MENU*/,
 //                          ui.html with ui-plus.css and ui-table.css) and the card data
 // Output: src/out/Commander-Playtester.html, src/out/Commander-Playtester_vNN.html, src/out/test.html, docs/index.html
 // Usage: node tools/build.mjs        (or: bash build.sh, npm run build)
@@ -82,9 +82,10 @@ const H = `<!DOCTYPE html>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;700&family=Grenze:wght@600;700&display=swap">
 </head><body>
 `;
-const ui = text('ui.html') + '<style>\n' + text('ui-plus.css') + text('ui-table.css') + '</style>\n';
+const ui = text('ui.html') + '<style>\n' + text('ui-plus.css') + text('ui-table.css') + text('ui-menu.css') + '</style>\n';
 const END = '}</script></body></html>';
-const js = '<script>{\n' + eng + dk + replaceAll(replaceAll(replaceAll(replaceAll(text('ui.js'), '/*LEARN*/', text('learn-ui.js')), '/*PLUS*/', text('ui-plus.js')), '/*TABLE*/', text('ui-table.js')), '/*VERSION*/', VT) + END;
+const INS = [['/*LEARN*/', 'learn-ui.js'], ['/*PLUS*/', 'ui-plus.js'], ['/*MENU*/', 'ui-menu.js'], ['/*TABLE*/', 'ui-table.js']];
+const js = '<script>{\n' + eng + dk + replaceAll(INS.reduce((s, [m, f]) => replaceAll(s, m, text(f)), text('ui.js')), '/*VERSION*/', VT) + END;
 const data = '<script>window.CARDS="' + cards + '";window.IDS="' + ids + '"</script>';
 mkdirSync(OUT, { recursive: true });
 const page = H + ui + data + js;
@@ -97,6 +98,7 @@ put(k,z='bf',o=0,x={}){const i={id:this.id++,k,o,c:o,...x};if(!find(k))throw k;i
 tok(s,n=1,o=0){const R=[];for(let j=0;j<n;j++){const i={id:this.id++,t:tokIx(s),o,c:o};G.players[o].bf.push(i);R.push(i.id)}return R},
 L(k,n,o=0){for(let j=0;j<n;j++)this.put(k,'bf',o)},turn(p=0){act(()=>{G.mine=0;G.stack=[];G.tasks=[{t:'turn',p}]})},go(){go()},act(f){act(f)},
 hat:(n,z='bf',p=0)=>G.players[p][z].filter(i=>card(i).n===n).length,pow:n=>{const i=all().find(i=>card(i).n===n);return i&&pow(i)+'/'+tou(i)}};
+if(U.view==='home')U.view='setup';
 `;
 writeFileSync(join(OUT, 'test.html'), H + ui + data + replaceAll(js, END, T + END));
 

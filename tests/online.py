@@ -39,6 +39,13 @@ try:
       A.evaluate("s=>{const e=document.querySelector('#clock');const o=document.createElement('option');o.value=s;o.textContent=s+' s';e.append(o);e.value=s;e.dispatchEvent(new Event('change',{bubbles:true}))}",os.environ['CLOCK'])
     A.wait_for_selector('[data-a=onstart]:not([disabled])');A.click('[data-a=onstart]')
     for pg in PG.values():pg.wait_for_selector('#netbar',timeout=30000)
+    # table chat: Ann writes, Ben sees an unread mark and reads it
+    A.click('#netbar [data-a=chtoggle]');A.fill('#chatp .chin','Good luck, have fun');A.press('#chatp .chin','Enter')
+    try:
+      B.wait_for_selector('#netbar [data-a=chtoggle] .tag',timeout=10000);B.click('#netbar [data-a=chtoggle]')
+      B.wait_for_selector('#chatp .chl:has-text("Good luck, have fun")',timeout=5000)
+    except Exception as e:bad.append('chat: '+str(e)[:200])
+    A.click('#netbar [data-a=chtoggle]');B.click('#netbar [data-a=chtoggle]')
     if os.environ.get('CLOCK'):
       pg=A.wait_for_selector('#netbar [data-a=netback]',timeout=60000) and A
       print('A: time ran out:',A.inner_text('#netbar').replace('\n',' '))
@@ -97,6 +104,7 @@ try:
       for w,pg in PG.items():
         try:pg.wait_for_selector('#onl',timeout=15000)
         except Exception:bad.append(w+': not back at the table after the game')
+    if os.environ.get('MEASURE'):print(A.evaluate("()=>JSON.stringify({sy:scrollY,ih:innerHeight,sh:document.documentElement.scrollHeight,nb:document.querySelector('#netbar')?.getBoundingClientRect().height,nbh:getComputedStyle(document.documentElement).getPropertyValue('--nbh'),g:document.querySelector('.game')?.getBoundingClientRect().toJSON(),bodyMargin:getComputedStyle(document.body).margin})"))
     d=os.environ.get('SHOTS','/tmp')
     for w,pg in PG.items():pg.screenshot(path=d+f'/online_{w}.png')
     b.close()

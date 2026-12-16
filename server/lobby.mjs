@@ -14,10 +14,12 @@
 //                    host only: {t:'addai', name, label, text, c}   {t:'delai', i}   {t:'start', opts}   {t:'end'}
 //                    {t:'deal', learned}  host only, after 'decks': cards the browser had to look up, then the game starts
 //                    {t:'act', n, a}      a command (CM in ui.js) with its arguments
+//                    {t:'chat', text}     a line for everyone at the table (at most 300 characters)
 //   server → client  {t:'welcome', v, id, token}   {t:'left'}   {t:'pong'}   {t:'error', code, msg}
 //                    {t:'room', code, host, playing, seats:[{id, name, online, ready, deck}], ai:[{name, deck}]}
 //                    {t:'decks', opts, players:[{id, name, ai, deck:{label, text, c}}]}  to the host after 'start'
 //                    {t:'view', seq, seat, g}   the game as this player may see it, after every change
+//                    {t:'chat', from, id, text, at}   {t:'chatlog', lines:[…]}  (the last 30 lines, on joining or coming back)
 // A player who loses the connection keeps the seat for `grace` milliseconds and can take it back with the
 // token from 'welcome' (the browser keeps it per tab). The token is secret; ids are shown to everyone.
 import { randomUUID, randomBytes, getRandomValues } from 'node:crypto';
@@ -128,6 +130,7 @@ export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, gra
       r.seats.push(c.id);
       c.room = r.code; c.ready = false;
       broadcast(r);
+      if (r.chat?.length) send(c, { t: 'chatlog', lines: r.chat });
     },
     leave(c) {
       if (!c.room) return;
@@ -135,6 +138,17 @@ export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, gra
       send(c, { t: 'left' });
     },
     ping(c) { send(c, { t: 'pong' }); },
+    // table chat: to everyone at the table; the last 30 lines are kept for players who join or come back
+    chat(c, m) {
+      const r = roomOf(c);
+      if (!r) return fail(c, 'room', 'You are not at a table.');
+      const text = typeof m.text === 'string' ? m.text.replace(/[\p{C}]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 300) : '';
+      if (!text) return;
+      const line = { from: c.name, id: c.id, text, at: now() };
+      (r.chat ??= []).push(line); if (r.chat.length > 30) r.chat.shift();
+      const msg = JSON.stringify({ t: 'chat', ...line });
+      for (const id of r.seats) send(clients.get(id), msg);
+    },
     deck(c, m) {
       const r = roomOf(c);
       if (!lobbyOnly(c, r)) return;
@@ -217,7 +231,7 @@ export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, gra
       clients.delete(c.id); tokens.delete(c.token);
       send(old, { t: 'welcome', v: PROTOCOL, id: old.id, token: old.token });
       const r = roomOf(old);
-      if (r) { broadcast(r); const k = seatOf(r, old); if (r.views && k >= 0) send(old, viewMsg(r, k)); } else send(old, { t: 'left' });
+      if (r) { broadcast(r); if (r.chat?.length) send(old, { t: 'chatlog', lines: r.chat }); const k = seatOf(r, old); if (r.views && k >= 0) send(old, viewMsg(r, k)); } else send(old, { t: 'left' });
       return old.id;
     },
   };
