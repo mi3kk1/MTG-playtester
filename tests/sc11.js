@@ -155,4 +155,9 @@ T('kicker',()=>{
   const d=E.find('Academy Drake').fx;A('Academy Drake has kicker 4',d.some(f=>f.op==='kk'&&f.a[0]==='4'));
   A('and enters with two counters if kicked',d.some(f=>f.op==='e'&&f.cnd==='kik'&&f.a[0]==='2'),JSON.stringify(d));
 });
+T('can\'t be blocked by …',()=>{
+  const r=put('Bog Rats',0),w=put('Wall of Stone',1),bear=put('Grizzly Bears',1);A('a Wall can\'t block Bog Rats',!E.canBlock(b(w),b(r)));A('a bear can',E.canBlock(b(bear),b(r)));
+  const g=put('Giltgrove Stalker',0),big=put('Hill Giant',1);A('power 2 bear can\'t block Giltgrove Stalker',!E.canBlock(b(bear),b(g)));A('Hill Giant can',E.canBlock(b(big),b(g)));
+  A('Hungering Hydra: at most one blocker',E.find('Hungering Hydra').kw.includes('O'));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
