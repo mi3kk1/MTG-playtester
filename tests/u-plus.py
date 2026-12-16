@@ -24,6 +24,10 @@ with sync_playwright() as p:
   with pg.expect_file_chooser() as fc:pg.click('[data-a=pImp] >> nth=0')
   fc.value.set_files(f);pg.wait_for_timeout(400)
   A('same file again: no duplicate',pg.evaluate("()=>Object.keys(TT.E('S.lists')).length")==1)
+  # simulated games leave the setup page as it was
+  pg.click('[data-a=pSim]');pg.select_option('#simn','10');pg.click('[data-a=pSimGo]');pg.wait_for_selector('[data-a=pSimGo]',timeout=120000)
+  A('simulated games are counted',pg.evaluate("()=>TT.U.sim.res.n")==10 and 'of 10 games played' in pg.locator('#simr').inner_text())
+  pg.click('[data-a=pSimx]')
   # library and editor
   pg.click('[data-a=pLib]');A('library lists decks',pg.locator('.dt').count()>10)
   pg.fill('#plq','zombies');pg.wait_for_timeout(400);A('library search',pg.locator('.dt').count()==2,pg.locator('.dt').count())
