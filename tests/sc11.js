@@ -308,4 +308,16 @@ T('overnight batch D: mana value filters, mana amounts, cast triggers',()=>{
   A('Marwyn adds G equal to its power',E.find('Marwyn, the Nurturer').fx.some(f=>f.op==='M'&&f.a[1]==='op'));
   A('Jhoira: historic spells draw',E.find('Jhoira, Weatherlight Captain').fx.some(f=>f.tr==='c'&&f.flt==='hist'));
 },2);
+T('overnight batch E: trigger conditions, block triggers, prevention, untap',()=>{
+  A('Goblin Boarders: counter only after attacking',E.find('Goblin Boarders').fx.some(f=>f.op==='e'&&f.cnd==='rd'));
+  A('Mardu Heart-Piercer: raid',E.find('Mardu Heart-Piercer').fx.some(f=>f.tr==='e'&&f.cnd==='rd'));
+  const x=put('Grizzly Bears',0);A('raid false before attacking',!E.cond('rd',P,x,{}));E.declare(P,[{id:x.id,def:1}]);A('raid true after attacking',E.cond('rd',P,x,{}));g.cb=null;
+  const k=put('Silver Knight',0);A('"another Knight" ignores itself',!E.cond('ctl!Knight!1!o',P,k,{}));put('Silver Knight',0);A('"another Knight" sees the second',E.cond('ctl!Knight!1!o',P,k,{}));
+  A('Chivalric Alliance: two or more attackers',E.find('Chivalric Alliance').fx.some(f=>f.tr==='k2'&&f.cnd==='na!2'));
+  const d=put('Dawn Elemental',0);E.strike(b(d),'#5',Q,{},'Bolt');A('Dawn Elemental takes no damage',on(d)&&!b(d).dmg,JSON.stringify(b(d)));
+  const h=put('Ashmouth Hound',0),o=put('Llanowar Elves',1);E.apply(fx('Ashmouth Hound','sj')[0],P,h,undefined,{subj:E.info(b(o))});A('Ashmouth Hound damages the creature it fights',!on(o));
+  const c=put('Cockatrice',1),a=put('Hill Giant',0);E.apply(fx('Cockatrice','sj')[0],Q,c,undefined,{subj:E.info(b(a))});A('Cockatrice marks the creature',b(a)?.dec===g.turns);
+  A('Seedborn Muse untaps',E.find('Seedborn Muse').fx.some(f=>f.op==='sdu'));
+  A('Concordant Crossroads: all creatures have haste',E.find('Concordant Crossroads').fx.some(f=>f.op==='N'&&f.a[5]==='A'&&f.a[3]==='H'));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
