@@ -81,6 +81,8 @@ function lcl(s,X){
   // look at the top N, take K (dg,N,K,hand,bot|gy,FILTER)
   if(m=s.match(/^look at the top (\w+) cards of your library\. (?:then )?put (\w+) of (?:them|those cards) into your hand and the (?:rest|other|others) (on the bottom of your library in (?:any|a random) order|into your graveyard)$/i)){const n=ln(m[1]),k=ln(m[2]);return n&&k&&/^\d+$/.test(n+k)?[`dg,${n},${k},hand,${/graveyard/i.test(m[3])?'gy':'bot'}`]:null}
   if(m=s.match(/^look at the top (\w+) cards of your library\. you may reveal (?:a|an) (.+?) card from among them and put (?:it|that card) into your hand\. (?:then )?put the rest (on the bottom of your library in (?:any|a random) order|into your graveyard)$/i)){const n=ln(m[1]);q=lnp(m[2]+' card');return n&&/^\d+$/.test(n)&&q?[`dg,${n},1,hand,${/graveyard/i.test(m[3])?'gy':'bot'},${q.flt==='caepl'?'':q.flt}`]:null}
+  // damage, then "if that creature would die this turn, exile it instead" (K flag X)
+  if(m=s.match(/^(.+? deals \S+ damage to [^.]+?)\. if (?:that creature(?: or planeswalker)?|a creature dealt damage this way|that permanent) would die this turn, exile it instead$/is)){const r=lcl(m[1],X);if(!r||r.length!==1||!/^K,[^,]*c/.test(r[0]))return null;const z=r[0].split(',');while(z.length<8)z.push('');if(z[7])return null;z[7]='X';return[z.join(',')]}
   // voting (will of the council, council's dilemma)
   if(m=s.match(/^(?:(?:will of the council|council's dilemma) — )?starting with you, each player votes for ([a-z][a-z' ]*?) or ([a-z][a-z' ]*?)\. (.+)$/is)){const r=lvote(m[1].toLowerCase(),m[2].toLowerCase(),m[3]);return r&&[r]}
   // amount suffix
