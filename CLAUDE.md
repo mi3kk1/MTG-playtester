@@ -46,7 +46,8 @@ The build and the rule tests need only Node 22 or newer; the build output is byt
 ## Server and deployment
 
 - The self-hosted server is `server/` and runs on Bun (`Bun.serve`, WebSocket lobby on `/ws` in `server/lobby.mjs`). No packages and no file access per request; extend the CSP in `server/app.mjs` when the page starts loading from a new host. Build and rule tests stay on Node.
-- Online play is described in `MULTIPLAYER.md`. Today the engine runs in the browsers and the server relays the full game state to every seat, which breaks goal 3 below (hands and library order must stay private). Don't build on the relay; move the engine to the server.
+- Online play is described in `MULTIPLAYER.md`. The server runs each online game in a worker (`server/game.mjs`, `server/engine-host.js`) and sends every seat only its own view; browsers send commands. Every change a player makes must be a command in `CM` (`ui.js`) with plain arguments (ids, numbers, strings), called through `act('name', {…})` or `cmd(…)`: a closure passed to `act` only works in solo play. The client must cope with face-down cards (`k === HIDK`) in other hands and in libraries.
+- `tests/online.py` plays a game between two real browsers through the server and checks every message for hidden cards (needs Bun, Playwright and a build).
 - Deployment (Docker on a home server, frp tunnel, Caddy on a VServer) is in `deploy/`. Use placeholders there, never real hostnames, user names or IPs.
 
 ## Goals agreed for `_New_Features`

@@ -2,28 +2,30 @@
 // say they are ready, and the host starts the game. Pure logic without network code: the WebSocket layer in app.mjs
 // calls connect / message / disconnect and hands over a send function per connection.
 //
-// The rules engine runs in the browsers, not here. At any moment one browser "holds" the game: the one whose player
-// has to decide something (or the last one who did, while computer opponents play). It sends every new game state
-// with a sequence number; the server keeps the latest one and passes it on to the others. A state whose number does
-// not follow the last one is refused, and its sender gets the current state back. See MULTIPLAYER.md.
+// The game itself runs on the server (game.mjs, one worker per table). The host's browser only looks up cards the
+// card data doesn't know yet and sends them with 'deal'; the decks are the ones the players chose here. Browsers send
+// commands ('act'), and each one gets its own view of the game: other players' hands and every library stay
+// face down. See MULTIPLAYER.md.
 //
 // Protocol (JSON, one object per message, field t = type), version PROTOCOL:
 //   client → server  {t:'hello', name}   {t:'create'}   {t:'join', code}   {t:'leave'}   {t:'ping'}
 //                    {t:'resume', token}  first message after a reconnect: take the old seat back
 //                    {t:'deck', label, text, c}   {t:'ready', on}
 //                    host only: {t:'addai', name, label, text, c}   {t:'delai', i}   {t:'start', opts}   {t:'end'}
-//                    {t:'state', seq, g}  a new game state from the browser that holds the game
+//                    {t:'deal', learned}  host only, after 'decks': cards the browser had to look up, then the game starts
+//                    {t:'act', n, a}      a command (CM in ui.js) with its arguments
 //   server → client  {t:'welcome', v, id, token}   {t:'left'}   {t:'pong'}   {t:'error', code, msg}
 //                    {t:'room', code, host, playing, seats:[{id, name, online, ready, deck}], ai:[{name, deck}]}
 //                    {t:'decks', opts, players:[{id, name, ai, deck:{label, text, c}}]}  to the host after 'start'
-//                    {t:'state', seq, g, from}   a game state (from = sender's id; null when it is a correction)
+//                    {t:'view', seq, seat, g}   the game as this player may see it, after every change
 // A player who loses the connection keeps the seat for `grace` milliseconds and can take it back with the
 // token from 'welcome' (the browser keeps it per tab). The token is secret; ids are shown to everyone.
 import { randomUUID, randomBytes, getRandomValues } from 'node:crypto';
+import { createGame } from './game.mjs';
 
-export const PROTOCOL = 2;
+export const PROTOCOL = 3;
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 letters without 0/O and 1/I: easy to read out loud
-export const LIMITS = { label: 80, text: 40_000, cmd: 160, state: 400_000 };
+export const LIMITS = { label: 80, text: 40_000, cmd: 160, state: 400_000, act: 16_000 };
 
 export function roomCode(len = 6) {
   const b = getRandomValues(new Uint8Array(len));
@@ -45,7 +47,7 @@ function cleanDeck(m) {
   return { label, text: m.text, c };
 }
 
-export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, grace = 60_000, rate = { n: 20, per: 10_000 }, stateRate = { n: 80, per: 10_000 }, now = Date.now, code = roomCode } = {}) {
+export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, grace = 60_000, rate = { n: 20, per: 10_000 }, stateRate = { n: 80, per: 10_000 }, now = Date.now, code = roomCode, game = createGame } = {}) {
   const clients = new Map(), rooms = new Map(), tokens = new Map();
 
   const send = (c, msg) => { if (c?.send) c.send(typeof msg === 'string' ? msg : JSON.stringify(msg)); };
@@ -58,14 +60,27 @@ export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, gra
   const broadcast = r => { const m = JSON.stringify(view(r)); for (const id of r.seats) send(clients.get(id), m); };
   const roomOf = c => c.room && rooms.get(c.room);
   const isHost = (c, r) => r && r.host === c.id;
-  const stateMsg = (r, from) => JSON.stringify({ t: 'state', seq: r.seq, g: r.g, from });
+  const seatOf = (r, c) => r.ids ? r.ids.indexOf(c.id) : -1;
+  const viewMsg = (r, k) => '{"t":"view","seq":' + r.seq + ',"seat":' + k + ',"g":' + r.views[k] + '}';
+  // the game of a table: started after 'deal', stopped by 'end' or when the table is empty
+  function stopGame(r) { r.game?.stop(); r.game = null; r.views = null; r.ids = null; r.deal = null; r.seq = 0; }
+  function startGame(r, learned) {
+    const d = r.deal; r.deal = null; r.ids = d.players.map(p => p.id); r.views = null; r.seq = 0;
+    r.game = game({
+      onViews(m) { if (r.game !== g) return; r.seq = m.seq; r.views = m.views; r.ids.forEach((id, k) => { if (id) send(clients.get(id), viewMsg(r, k)); }); },
+      onError(m) { if (r.game !== g) return; const id = m.seat != null ? r.ids[m.seat] : null; for (const x of id ? [id] : r.seats) fail(clients.get(x), 'act', m.msg); },
+    });
+    const g = r.game;
+    g.start({ code: r.code, opts: d.opts, learned, players: d.players.map(p => ({ id: p.id, name: p.name, ai: p.ai, deck: { text: p.deck.text, c: p.deck.c } })) });
+  }
 
   function leaveRoom(c) {
     const r = roomOf(c);
     c.room = null; c.ready = false;
     if (!r) return;
     r.seats = r.seats.filter(id => id !== c.id);
-    if (!r.seats.length) { rooms.delete(r.code); return; }
+    if (r.game) { const k = seatOf(r, c); if (k >= 0) r.game.leave(k); }
+    if (!r.seats.length) { stopGame(r); rooms.delete(r.code); return; }
     if (r.host === c.id) r.host = r.seats.find(id => !clients.get(id).gone) ?? r.seats[0];
     broadcast(r);
   }
@@ -99,7 +114,7 @@ export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, gra
       if (rooms.size >= maxRooms) return fail(c, 'full', 'No more tables can be opened right now.');
       let k;
       do k = code(); while (rooms.has(k));
-      const r = { code: k, host: c.id, seats: [c.id], ai: [], playing: false, g: null, seq: 0, created: now() };
+      const r = { code: k, host: c.id, seats: [c.id], ai: [], playing: false, game: null, views: null, ids: null, deal: null, seq: 0, created: now() };
       rooms.set(k, r);
       c.room = k; c.ready = false;
       broadcast(r);
@@ -153,7 +168,7 @@ export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, gra
       r.ai.splice(m.i, 1);
       broadcast(r);
     },
-    // checks the table and hands the host every deck; the host's browser deals and sends the first state
+    // checks the table and hands the host every deck; the host's browser looks up unknown cards and answers 'deal'
     start(c, m) {
       const r = roomOf(c);
       if (!lobbyOnly(c, r)) return;
@@ -163,27 +178,33 @@ export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, gra
       if (P.some(p => p.gone)) return fail(c, 'offline', 'Someone at the table has lost the connection.');
       if (P.some(p => !p.deck)) return fail(c, 'deck', 'Everyone needs a deck.');
       if (P.some(p => p.id !== c.id && !p.ready)) return fail(c, 'ready', 'Not everyone is ready yet.');
-      r.playing = true; r.g = null; r.seq = 0;
+      stopGame(r); r.playing = true;
       for (const p of P) p.ready = false;
       const opts = m.opts && typeof m.opts === 'object' && !Array.isArray(m.opts) ? Object.fromEntries(Object.entries(m.opts).filter(([k, v]) => /^\w{1,12}$/.test(k) && typeof v === 'string' && v.length < 20).slice(0, 8)) : {};
-      send(c, { t: 'decks', opts, players: [...P.map(p => ({ id: p.id, name: p.name, ai: false, deck: p.deck })), ...r.ai.map(a => ({ id: null, name: a.name, ai: true, deck: a.deck }))] });
+      r.deal = { opts, players: [...P.map(p => ({ id: p.id, name: p.name, ai: false, deck: p.deck })), ...r.ai.map(a => ({ id: null, name: a.name, ai: true, deck: a.deck }))] };
+      send(c, { t: 'decks', ...r.deal });
       broadcast(r);
     },
     end(c) {
       const r = roomOf(c);
       if (!r?.playing) return;
       if (!isHost(c, r)) return fail(c, 'host', 'Only the host can end the game.');
-      r.playing = false; r.g = null; r.seq = 0;
+      r.playing = false; stopGame(r);
       broadcast(r);
     },
-    state(c, m) {
+    // the host's browser has looked up the cards the card data didn't know: the game starts
+    deal(c, m) {
       const r = roomOf(c);
-      if (!r?.playing) return fail(c, 'room', 'No game is running at your table.');
-      if (!m.g || typeof m.g !== 'object' || Array.isArray(m.g) || !Number.isInteger(m.seq)) return fail(c, 'state', 'Not a game state.');
-      if (m.seq !== r.seq + 1) return send(c, stateMsg(r, null)); // someone else was faster: here is the current state
-      r.g = m.g; r.seq = m.seq;
-      const out = stateMsg(r, c.id);
-      for (const id of r.seats) if (id !== c.id) send(clients.get(id), out);
+      if (!r?.playing || !r.deal) return fail(c, 'room', 'No game is waiting to be dealt.');
+      if (!isHost(c, r)) return fail(c, 'host', 'Only the host deals.');
+      const learned = Array.isArray(m.learned) ? m.learned.filter(e => e && typeof e === 'object' && !Array.isArray(e)).slice(0, 400) : [];
+      startGame(r, learned);
+    },
+    act(c, m) {
+      const r = roomOf(c), k = r ? seatOf(r, c) : -1;
+      if (!r?.game || k < 0) return fail(c, 'room', 'No game is running at your table.');
+      if (typeof m.n !== 'string' || m.n.length > 20 || (m.a != null && (typeof m.a !== 'object' || Array.isArray(m.a)))) return fail(c, 'act', 'Not a game action.');
+      r.game.act(k, m.n, m.a || {});
     },
     // returns the id the connection belongs to from now on
     resume(c, m) {
@@ -196,12 +217,12 @@ export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, gra
       clients.delete(c.id); tokens.delete(c.token);
       send(old, { t: 'welcome', v: PROTOCOL, id: old.id, token: old.token });
       const r = roomOf(old);
-      if (r) { broadcast(r); if (r.playing && r.g) send(old, stateMsg(r, null)); } else send(old, { t: 'left' });
+      if (r) { broadcast(r); const k = seatOf(r, old); if (r.views && k >= 0) send(old, viewMsg(r, k)); } else send(old, { t: 'left' });
       return old.id;
     },
   };
 
-  // at most n messages per `per` milliseconds; game states have their own, larger budget
+  // at most n messages per `per` milliseconds; game actions have their own, larger budget
   function tooFast(c, t, state) {
     const k = state ? 'shits' : 'hits', lim = state ? stateRate : rate;
     c[k] = c[k].filter(x => t - x < lim.per);
@@ -224,8 +245,8 @@ export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, gra
       const c = clients.get(id);
       if (!c || c.gone) return id;
       const text = typeof raw === 'string' ? raw : Buffer.from(raw).toString('utf8');
-      const isState = text.startsWith('{"t":"state"');
-      if (text.length > (isState ? LIMITS.state : 64_000)) { fail(c, 'size', 'Message too large.'); c.close(1009, 'too large'); return id; }
+      const isState = text.startsWith('{"t":"act"') || text.startsWith('{"t":"deal"');
+      if (text.length > (text.startsWith('{"t":"deal"') ? LIMITS.state : isState ? LIMITS.act : 64_000)) { fail(c, 'size', 'Message too large.'); c.close(1009, 'too large'); return id; }
       if (tooFast(c, now(), isState)) { fail(c, 'rate', 'Too many messages.'); c.close(1008, 'rate limit'); return id; }
       let m;
       try { m = JSON.parse(text); } catch { fail(c, 'json', 'Message is not JSON.'); return id; }
@@ -251,5 +272,7 @@ export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, gra
       for (const c of [...clients.values()]) if (c.gone && t - c.goneAt >= grace) remove(c);
     },
     stats: () => ({ clients: [...clients.values()].filter(c => !c.gone).length, rooms: rooms.size, games: [...rooms.values()].filter(r => r.playing).length }),
+    // stops every game (server shutdown, tests)
+    close() { for (const r of rooms.values()) stopGame(r); },
   };
 }

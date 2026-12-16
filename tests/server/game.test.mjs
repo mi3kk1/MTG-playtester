@@ -1,0 +1,135 @@
+// The game on the server: hidden information in the views, commands only from the seat that decides, a whole game
+// between two humans and a computer opponent played through commands alone.
+import { test, expect } from 'bun:test';
+import { makeHost } from '../../server/game.mjs';
+import decks from '../../src/decks.js';
+
+const deck = k => ({ text: decks.preList(k) });
+const table = (lvl = 0) => {
+  const H = makeHost();
+  H.start({ code: 'TEST23', opts: { lvl }, players: [{ id: 'a', name: 'Ann', deck: deck('zul') }, { id: 'b', name: 'Ben', deck: deck('krenko') }, { id: null, name: 'Tal', ai: true, deck: deck('talrand') }] });
+  return H;
+};
+// every card id a view shows (hidden cards have negative ids)
+const ids = g => new Set([...g.players.flatMap(p => ['lib', 'hand', 'bf', 'gy', 'ex', 'cmd'].flatMap(z => p[z].map(i => i.id))), ...g.stack.map(s => s.c?.id)].filter(x => x > 0));
+// nothing secret in a seat's view: no card of another hand, no library card beyond what that seat may see
+function secretsOk(H, seat) {
+  const G = H.G, v = H.view(seat), seen = ids(v), txt = JSON.stringify(v);
+  for (const q of G.players) {
+    if (q.i !== seat) for (const i of [...q.hand, ...q.lib]) if (seen.has(i.id)) return `seat ${seat} sees card ${i.id} of ${q.name}'s ${q.hand.includes(i) ? 'hand' : 'library'}`;
+    if (q.i !== seat && v.players[q.i].hand.some(i => i.k !== 'Face-down card')) return 'a hand card name is visible';
+  }
+  const me = G.players[seat], pk = G.pk?.[seat], open = new Set(pk === 'all' ? me.lib.map(i => i.id) : me.lib.slice(0, typeof pk === 'number' ? pk : 0).map(i => i.id));
+  if (me.tr[0]?.f.op === 'fof') for (const i of me.lib.slice(0, +me.tr[0].f.a[0] || 5)) open.add(i.id);
+  for (const i of me.lib.slice(0, 1)) open.add(i.id); // play-from-top effects
+  for (const i of me.lib) if (seen.has(i.id) && !open.has(i.id)) return `seat ${seat} sees its own library card ${i.id}`;
+  if (pk === 'all' && v.players[seat].lib.map(i => i.id).join() === me.lib.map(i => i.id).join() && me.lib.length > 5) return 'library order is visible while searching';
+  return '';
+}
+
+test('views hide other hands and every library', () => {
+  const H = table();
+  for (const s of [0, 1, 2]) expect(secretsOk(H, s)).toBe('');
+  const v = H.view(0);
+  expect(v.players[1].hand.length).toBe(7);
+  expect(v.players[1].hand.every(i => i.k === 'Face-down card' && i.id < 0)).toBe(true);
+  expect(v.players[0].hand.every(i => i.k !== 'Face-down card')).toBe(true);
+  expect(v.players.every(p => p.lib.every(i => i.k === 'Face-down card'))).toBe(true);
+  expect(v.players[0].lib.length).toBe(H.G.players[0].lib.length);
+});
+
+test('only the deciding seat may act, and only on cards it can see', () => {
+  const H = table();
+  expect(H.owner()).toBe(0); // mulligan decisions: Ann first
+  expect(H.act(1, 'keep', {})).toMatch(/not your decision/);
+  expect(H.act(0, 'nonsense', {})).toMatch(/Unknown/);
+  H.view(0);
+  const hidden = H.G.players[1].hand[0].id;
+  expect(H.act(0, 'mv', { id: hidden, z: 'gy' })).toMatch(/not visible/);
+  expect(H.G.players[1].hand.some(i => i.id === hidden)).toBe(true);
+  expect(H.act(0, 'keep', {})).toBe('');
+  H.drive();
+  expect(H.owner()).toBe(1);
+  expect(H.act(1, 'keep', {})).toBe('');
+  H.drive();
+});
+
+test('looking at your own library shows the cards but not their order, and is logged', () => {
+  const H = table();
+  H.act(0, 'keep', {}); H.drive(); H.act(1, 'keep', {}); H.drive();
+  const seat = H.owner();
+  H.view(seat);
+  expect(H.act(seat, 'peek', { n: 'all' })).toBe('');
+  expect(secretsOk(H, seat)).toBe('');
+  const v = H.view(seat), real = H.G.players[seat].lib;
+  expect(v.players[seat].lib.every(i => i.k !== 'Face-down card')).toBe(true);
+  expect(v.players[seat].lib.map(i => i.k).join('|')).toBe([...real].map(i => i.k).sort((a, b) => a.localeCompare(b)).join('|'));
+  expect(H.G.log.at(-1).s).toMatch(/looks through/);
+  for (const s of [0, 1, 2]) if (s !== seat) expect(secretsOk(H, s)).toBe('');
+  expect(H.act(seat, 'shuf', { q: 1 })).toBe('');
+  expect(H.view(seat).players[seat].lib.every(i => i.k === 'Face-down card')).toBe(true);
+});
+
+// a simple player for the humans: keeps, plays a land and the cheapest spells it can, attacks with nothing, passes
+function decide(H, s) {
+  const G = H.G, p = G.players[s], P = G.prompts[0];
+  H.view(s);
+  if (P && (P.h ?? 0) === s && !(P.t === 'block' && G.stack.length)) {
+    if (P.t === 'mull') return ['keep', {}];
+    if (P.t === 'block') return ['blk', { bl: {} }];
+    if (['disc', 'bottom', 'top'].includes(P.t)) return ['picked', { ids: p.hand.slice(0, P.n).map(i => i.id) }];
+    if (P.t === 'sac' || P.t === 'keep') return ['skip', {}];
+    if (P.t === 'tax' || P.t === 'w2') return [P.t === 'tax' ? 'taxno' : 'w2', { b: 0 }];
+    if (P.t === 'due' || P.t === 'shock') return ['dueno', {}];
+    if (P.t === 'bra') return ['braok', {}];
+    return ['skip', {}];
+  }
+  if (p.tr.length) return ['trdrop', { t: p.tr[0].id }];
+  const it = G.stack.at(-1);
+  if (it && !it.ok) return ['ok', {}];
+  if (G.mine === s + 1) {
+    const land = p.hand.find(i => H.card(i).land);
+    if (land && p.land < 1) return ['land', { id: land.id }];
+    return ['end', {}];
+  }
+  return ['skip', {}];
+}
+
+test('a whole game between two humans and the computer, through commands only', () => {
+  const H = table(0);
+  let n = 0, err = '';
+  for (; n < 3000 && !H.over; n++) {
+    H.drive();
+    const s = H.owner();
+    if (s == null) continue;
+    for (const k of [0, 1, 2]) { const e = secretsOk(H, k); if (e) { err = e; break; } }
+    if (err) break;
+    const [c, a] = decide(H, s), e = H.act(s, c, a);
+    if (e) { err = `${c}: ${e}`; break; }
+    if (H.G.round > 12) { H.leave(0); H.leave(1); }
+  }
+  expect(err).toBe('');
+  expect(H.G.round).toBeGreaterThan(2);
+}, 60_000);
+
+test('a game in its own worker sends every seat its view and takes commands', async () => {
+  const { createGame } = await import('../../server/game.mjs');
+  const got = [];
+  let wake = () => {};
+  const g = createGame({ pace: 0, onViews: m => { got.push(m); wake(); }, onError: m => { got.push({ err: m }); wake(); } });
+  const next = () => new Promise(r => { wake = r; setTimeout(r, 20_000); });
+  try {
+    g.start({ code: 'WORKER', opts: { lvl: 0 }, players: [{ id: 'a', name: 'Ann', deck: deck('zul') }, { id: null, name: 'Tal', ai: true, deck: deck('talrand') }] });
+    await next();
+    expect(got[0].views.length).toBe(2);
+    const v0 = JSON.parse(got[0].views[0]);
+    expect(v0.players[1].hand.every(i => i.k === 'Face-down card')).toBe(true);
+    g.act(0, 'keep', {});
+    await next();
+    expect(got.at(-1).seq).toBe(2);
+    expect(JSON.parse(got.at(-1).views[0]).players[0].hand.length).toBeGreaterThanOrEqual(7);
+    g.act(0, 'keep', {});
+    await next();
+    expect(got.at(-1).err?.msg ?? '').toMatch(/not your decision|There is no|^$/);
+  } finally { g.stop(); }
+}, 30_000);
