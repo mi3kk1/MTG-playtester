@@ -23,6 +23,14 @@ const MENU = (() => {
   const CREDIT =
     'Card data derived from the Forge project, card images from Scryfall, or from Archidekt, EDHREC or Gatherer as a fallback, © Wizards of the Coast. The sample decks were put together by Claude. Unofficial fan project, not affiliated with Wizards of the Coast.';
 
+  // the deck you play with and your record with it, so the menu shows where you left off
+  function soloText() {
+    const k = S.seats[0],
+      n = S.seats.slice(1).filter(Boolean).length,
+      r = k && LS.get('rec', {})[k];
+    if (!k) return 'Your deck against one to three computer opponents.';
+    return `${esc(dname(k))} against ${n || 'no'} opponent${n === 1 ? '' : 's'}${r && r.w + r.l ? `. Record: ${r.w} won, ${r.l} lost` : ''}.`;
+  }
   function home() {
     const g = LS.get('game3'),
       t = g?.G?.turns,
@@ -30,7 +38,7 @@ const MENU = (() => {
     app.innerHTML = `<div class="setup menu"><header class="mh"><h1>Commander Playtester</h1><p>Play Commander against computer opponents or with friends, and build and test your decks.</p></header>
     <nav class="mgrid" aria-label="Main menu">
       ${g ? tile('resume', 'Continue', `Back to your last game${t ? `, round ${g.G.round || t}` : ''}. It was saved automatically.`, 'go', 'p') : ''}
-      ${tile('mSolo', 'Play solo', 'Your deck against one to three computer opponents.', 'solo', g ? '' : 'p')}
+      ${tile('mSolo', 'Play solo', soloText(), 'solo', g ? '' : 'p')}
       ${tile('ontab', 'Play online', net ? 'Open a table, share the link, and play with up to three friends. Empty seats can be computer opponents.' : 'Play with friends over a server. Shows how to start one or connect to one.', 'net', '', 'data-k="online"')}
       ${tile('mDecks', 'Decks', 'Import decks from files or Archidekt and Moxfield links, build new ones, edit and export them.', 'deck')}
       ${tile('mSim', 'Simulate', 'The computer plays many games with your deck and shows win rate and most-cast cards.', 'sim')}
@@ -161,6 +169,19 @@ const MENU = (() => {
   });
   app.addEventListener('change', e => {
     if (U.view === 'settings' && e.target.dataset?.c === 'opt') save();
+  });
+  // arrow keys move between the tiles of the main menu
+  document.addEventListener('keydown', e => {
+    if (U.view !== 'home' || !/^Arrow/.test(e.key) || !e.target.matches?.('.mt')) return;
+    const T = [...document.querySelectorAll('.mt')],
+      k = T.indexOf(e.target),
+      cols = Math.max(1, Math.round($('.mgrid').offsetWidth / e.target.offsetWidth)),
+      d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols }[e.key],
+      n = T[k + d];
+    if (n) {
+      e.preventDefault();
+      n.focus();
+    }
   });
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape' || e.target.matches?.('input,textarea,select') || $('#khelp')) return;
