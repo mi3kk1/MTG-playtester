@@ -20,6 +20,7 @@ bun tests/server/soak.mjs 120         # two minutes of online games on the serve
 node tools/coverage.js               # how many cards run automatically, and what blocks the rest
 cd src && python3 ../tests/u.py ../tests/u1.json   # interface tests, u1 to u8 (add a card name to run one case)
 cd src && python3 ../tests/u-plus.py               # interface tests for deck files, library, editor, drag and drop, shortcuts
+cd src && node ../tests/u-menu.js                  # main menu end to end, desktop and phone (needs the playwright npm package)
 cd src && node ../tests/nd.js 60     # 60 seconds of computer games with the built-in decks
 cd src && node ../tests/rnd.js       # games with random cards
 python3 tools/command-reference.py   # regenerate reference/commands.md
