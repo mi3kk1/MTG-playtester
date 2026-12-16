@@ -1638,6 +1638,13 @@ const PLUS = (() => {
     ['Right click', 'All actions of a card'],
     ['Hover or long press', 'Large view']
   ];
+  const RULES = [
+    ['Life', 'Everyone starts with 40 life.'],
+    ['Deck', '100 cards including the commander, one copy of each card except basic lands, only cards in the commander’s colors.'],
+    ['Commander', 'Starts in the command zone and can be cast from there. Each further cast from there costs 2 more (commander tax).'],
+    ['Commander damage', '21 combat damage from the same commander makes a player lose.'],
+    ['Mulligan', 'The first mulligan is free; after that, put one card on the bottom for each further one.']
+  ];
   function help() {
     let e = $('#khelp');
     if (e) {
@@ -1649,7 +1656,7 @@ const PLUS = (() => {
     e.className = 'full';
     e.setAttribute('role', 'dialog');
     e.setAttribute('aria-label', 'Shortcuts');
-    e.innerHTML = `<div class="khb"><h2>Shortcuts</h2><dl>${KEYS.map(([k, t]) => `<dt><kbd>${esc(k)}</kbd></dt><dd>${esc(t)}</dd>`).join('')}</dl><h2>Mouse and touch</h2><dl>${MOUSE.map(([k, t]) => `<dt>${esc(k)}</dt><dd>${esc(t)}</dd>`).join('')}</dl><button class="b p" data-k="x">Close</button></div>`;
+    e.innerHTML = `<div class="khb"><h2>Shortcuts</h2><dl>${KEYS.map(([k, t]) => `<dt><kbd>${esc(k)}</kbd></dt><dd>${esc(t)}</dd>`).join('')}</dl><h2>Mouse and touch</h2><dl>${MOUSE.map(([k, t]) => `<dt>${esc(k)}</dt><dd>${esc(t)}</dd>`).join('')}</dl><h2>Commander in short</h2><dl>${RULES.map(([k, t]) => `<dt>${esc(k)}</dt><dd>${esc(t)}</dd>`).join('')}</dl><button class="b p" data-k="x">Close</button></div>`;
     e.onclick = x => {
       if (x.target === e || x.target.dataset.k) e.remove();
     };
