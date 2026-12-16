@@ -27,5 +27,8 @@ export function loadConfig(env = process.env) {
     // "1": ask search engines not to index the site (it is meant for a group of friends)
     noIndex: (env.NO_INDEX ?? '1') !== '0',
     logRequests: env.LOG_REQUESTS === '1',
+    // online play: extra origins allowed to open the WebSocket (comma-separated); empty = same host only
+    wsOrigins: (env.WS_ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean),
+    maxRooms: int(env.MAX_ROOMS, 50, 1, 1000),
   };
 }

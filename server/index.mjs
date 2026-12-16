@@ -18,6 +18,7 @@ const server = Bun.serve({
   hostname: cfg.host,
   port: cfg.port,
   fetch: app.fetch,
+  websocket: app.websocket,
   error: app.error,
   idleTimeout: 30,                  // seconds; closes slow or idle connections
   maxRequestBodySize: 16 * 1024,    // only GET and HEAD are accepted, bodies are never needed

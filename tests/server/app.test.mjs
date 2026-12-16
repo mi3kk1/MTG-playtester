@@ -96,7 +96,7 @@ test('reloadDecks serves the newer of the refreshed and the bundled decks.json',
 test('health check reports the version', async () => {
   const r = await get('/healthz');
   expect(r.status).toBe(200);
-  expect(await r.json()).toEqual({ status: 'ok', version: '17', date: '2026-12-16' });
+  expect(await r.json()).toEqual({ status: 'ok', version: '17', date: '2026-12-16', clients: 0, rooms: 0 });
 });
 
 test('robots.txt keeps search engines out', async () => {
@@ -123,7 +123,7 @@ test('only GET and HEAD are allowed', async () => {
   expect((await h.arrayBuffer()).byteLength).toBe(0);
 });
 
-test('WebSocket upgrades are refused for now', async () => {
+test('upgrades are refused outside /ws', async () => {
   const r = await get('/', { headers: { connection: 'Upgrade', upgrade: 'websocket' } });
   expect(r.status).toBe(400);
 });

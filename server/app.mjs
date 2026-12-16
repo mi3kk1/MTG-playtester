@@ -1,11 +1,12 @@
 // Request handling for the Commander Playtester server (runs on Bun, see server/index.mjs).
-// handle(Request) → Response is plain web-standard code: it serves a fixed set of files held in memory
-// (no file system access per request, so no path traversal), precompressed with Brotli and gzip,
-// with security headers on every response.
+// fetch(Request) serves a fixed set of files held in memory (no file system access per request, so no path
+// traversal), precompressed with Brotli and gzip, with security headers on every response.
+// /ws is the WebSocket for online play; the lobby logic is in lobby.mjs.
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { brotliCompressSync, gzipSync, constants as Z } from 'node:zlib';
+import { createLobby } from './lobby.mjs';
 
 // The page is one HTML file with inline scripts and styles; it loads fonts from Google, card data and images
 // from Scryfall and its fallbacks, and decklists from this server or GitHub.
@@ -86,7 +87,16 @@ export function readVersion(cfg) {
   try { const [n, d] = readFileSync(cfg.versionFile, 'utf8').trim().split(/\s+/); return { version: n, date: d }; } catch { return {}; }
 }
 
-export function createApp(cfg, { assets = loadAssets(cfg), log = console.log } = {}) {
+// A WebSocket may only be opened from a page on this server (or an origin listed in WS_ALLOWED_ORIGINS),
+// so other websites cannot connect in the name of a visitor.
+export function originAllowed(req, cfg) {
+  const origin = req.headers.get('origin');
+  if (!origin) return false;
+  if (cfg.wsOrigins.length) return cfg.wsOrigins.includes(origin);
+  try { return new URL(origin).host === req.headers.get('host'); } catch { return false; }
+}
+
+export function createApp(cfg, { assets = loadAssets(cfg), log = console.log, lobby = createLobby({ maxRooms: cfg.maxRooms }) } = {}) {
   const state = { assets, info: readVersion(cfg) };
 
   const reply = (req, status, body, headers = {}) => {
@@ -97,14 +107,21 @@ export function createApp(cfg, { assets = loadAssets(cfg), log = console.log } =
   const text = (req, status, body, extra = {}) =>
     reply(req, status, body, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', ...extra });
 
-  function route(req) {
+  function route(req, server) {
     if (req.method !== 'GET' && req.method !== 'HEAD') return text(req, 405, 'Method not allowed\n', { Allow: 'GET, HEAD' });
-    // No WebSocket or other upgrades yet (planned for online play).
-    if (req.headers.get('upgrade')) return text(req, 400, 'Upgrade not supported\n');
     // exact match against a fixed list: only the listed paths can ever match
     const path = new URL(req.url).pathname;
+    const upgrade = req.headers.get('upgrade');
 
-    if (path === '/healthz') return reply(req, 200, JSON.stringify({ status: 'ok', ...state.info }) + '\n', { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    if (path === '/ws') {
+      if (upgrade?.toLowerCase() !== 'websocket') return text(req, 426, 'WebSocket only\n', { Upgrade: 'websocket' });
+      if (!originAllowed(req, cfg)) return text(req, 403, 'Origin not allowed\n');
+      if (server?.upgrade(req, { data: { id: null } })) return undefined; // Bun answers the handshake itself
+      return text(req, 400, 'WebSocket handshake failed\n');
+    }
+    if (upgrade) return text(req, 400, 'Upgrade only on /ws\n');
+
+    if (path === '/healthz') return reply(req, 200, JSON.stringify({ status: 'ok', ...state.info, ...lobby.stats() }) + '\n', { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
 
     const a = state.assets.get(path);
     if (!a) return text(req, 404, 'Not found\n');
@@ -120,10 +137,21 @@ export function createApp(cfg, { assets = loadAssets(cfg), log = console.log } =
   }
 
   return {
-    fetch(req) {
-      const res = route(req);
-      if (cfg.logRequests) log(`${req.method} ${new URL(req.url).pathname} ${res.status}`);
+    fetch(req, server) {
+      const res = route(req, server);
+      if (cfg.logRequests) log(`${req.method} ${new URL(req.url).pathname} ${res ? res.status : 101}`);
       return res;
+    },
+    // Bun.serve websocket handlers: connections are handed to the lobby
+    websocket: {
+      maxPayloadLength: 4 * 1024,   // lobby messages are tiny; bigger frames close the connection
+      idleTimeout: 120,             // seconds; Bun pings idle connections and closes dead ones
+      open(ws) {
+        ws.data.id = lobby.connect(m => ws.send(m), (code, reason) => ws.close(code, reason));
+        if (!ws.data.id) ws.close(1013, 'server full');
+      },
+      message(ws, msg) { lobby.message(ws.data.id, msg); },
+      close(ws) { lobby.disconnect(ws.data.id); },
     },
     // for errors thrown while handling a request
     error(err) {
