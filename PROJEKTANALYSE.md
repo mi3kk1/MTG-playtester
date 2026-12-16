@@ -1,6 +1,6 @@
 # Projektanalyse: Commander Playtester (MTG-playtester)
 
-Stand: 16.12.2026, Version 17 (`src/VERSION`), Branch `Eicler_Multiplayer` (aktuell identisch mit `main`, Commit `8bf2e02`).
+Stand: 16.12.2026, Version 17 (`src/VERSION`), Branch `Eicler_Multiplayer`. Die Analyse begann auf Commit `8bf2e02` (identisch mit `main`); was seitdem umgebaut wurde, steht in Abschnitt 12.
 
 Dieses Dokument fasst zusammen, was das Projekt ist, wie es aufgebaut ist und wo es steht. Es ergänzt die bestehenden Dokumente:
 
@@ -30,7 +30,8 @@ Der Branchname `Eicler_Multiplayer` und Abschnitt 9 von HANDOVER.md deuten auf d
 | Bereich | Technik |
 |---|---|
 | Spiel (Engine, KI, UI) | Plain JavaScript ohne Frameworks und ohne Abhängigkeiten, läuft im Browser und in Node |
-| Build | Bash + Node + Python 3 (`build.sh`) |
+| Build | nur Node (`tools/build.mjs`, aufgerufen von `build.sh` / `npm run build`), byte-identisch auf allen Plattformen |
+| Backend (neu) | eigener Server auf **Bun** ohne Abhängigkeiten (`server/`), WebSocket-Lobby auf `/ws`, Docker, Caddy auf dem VServer |
 | Kartendaten | aus dem Projekt [Forge](https://github.com/Card-Forge/forge) extrahiert (GPL-3.0), gzip + Base64 in die HTML eingebettet |
 | Kartenbilder | Scryfall (Fallback: Archidekt, EDHREC, Gatherer) |
 | Decklisten | Archidekt-API, täglich per GitHub Action nach `docs/decks.json` |
@@ -46,7 +47,12 @@ Der Code ist bewusst sehr kompakt geschrieben (viele Anweisungen pro Zeile, kurz
 
 ```
 MTG-playtester/
-├── build.sh                 Build: merge.js → sync-ai.sh → build.py → docs/index.html
+├── build.sh                 ruft node tools/build.mjs auf: merge.js → AI-Abgleich → HTML → docs/index.html
+├── package.json             npm-Skripte: build, start, test, test:rules, test:server, decks
+├── Dockerfile, docker-compose.yml, .dockerignore   Container für den Heimserver
+├── server/                  Bun-Server (config.mjs, app.mjs, lobby.mjs, index.mjs)
+├── deploy/                  Anleitung + Caddy (VServer) + frpc-Block (Heimserver)
+├── MULTIPLAYER.md           Plan für Online-Spiel und Accounts
 ├── decks.config.json        Archidekt-Deck-IDs, Name, Gruppe (Spielernummer)
 ├── README.md, HANDOVER.md, LICENSE, CLAUDE.md (untracked)
 ├── .github/workflows/
@@ -65,8 +71,6 @@ MTG-playtester/
 │   ├── decks.js             21 eingebaute Decks (PRE) + preList()
 │   ├── ui.js, ui.html       Oberfläche (~160 KB JS)
 │   ├── learn-ui.js          Erklärung der Kürzelsprache (OPH) für den Karteneditor
-│   ├── build.py             baut out/Commander-Playtester.html, _vNN.html und out/test.html
-│   ├── sync-ai.sh           kopiert ai.js zwischen /*AI-START*/ und /*AI-END*/ in engine.js
 │   ├── raw.txt              Kartendaten aus Forge (Ausgabe von tools/extract.py)
 │   ├── ora.json             Oracle-Texte (~6,7 MB), Eingabe für merge.js
 │   ├── cards.gz             fertige Kartendaten (Ausgabe von merge.js)
@@ -111,7 +115,7 @@ Oracle-Texte (ora.json) ──────────────────�
                                                         │
 mtg-card-index printings.csv ──tools/ids.py──► src/ids.bin
                                                         ▼
-            src/build.py: cards.gz + ids.bin als Base64, engine.js + learn.js + decks.js + ui.js in eine HTML
+            tools/build.mjs: cards.gz + ids.bin als Base64, engine.js + learn.js + decks.js + ui.js in eine HTML
                                                         ▼
             src/out/Commander-Playtester.html  →  docs/index.html (GitHub Pages)
             src/out/Commander-Playtester_vNN.html (Release-Datei)
@@ -175,11 +179,12 @@ Der gesamte Zustand ist ein einfaches Objekt `G` ohne Funktionen oder Klassenins
 ### Build
 
 ```bash
-bash build.sh       # merge.js → sync-ai.sh → build.py → docs/index.html, src/out/…
+bash build.sh       # = node tools/build.mjs: merge.js → AI-Abgleich → docs/index.html, src/out/…
+npm test            # Regeltests (Node) + Server- und Lobbytests (Bun)
 bash tests/run.sh   # Regeltests (Node)
 ```
 
-Voraussetzungen laut README: Bash (Linux, macOS oder Git Bash), Node 22, Python 3.
+Voraussetzung für Build und Tests: Node 22 oder neuer. Python 3 nur noch für die Datenwerkzeuge (`extract.py`, `ids.py`, `command-reference.py`) und die UI-Tests.
 
 ### Tests
 
@@ -231,9 +236,9 @@ Aus `CLAUDE.md`, README und HANDOVER:
 
 ## 9. Bei der Analyse aufgefallen
 
-1. **Off-by-one in `src/sync-ai.sh` (behoben am 16.12.2026, noch nicht committet)**: Die Startposition wurde mit `s.index('/*AI-START*/\n') + len('/*KI-ANFANG*/\n')` berechnet. Der alte deutsche Marker ist ein Zeichen länger als der neue, daher blieb bei jedem Build ein zusätzliches `/` stehen (`engine.js` Zeile 1315 hatte `/// ---------- Smart opponents`). Jetzt steht dort `len('/*AI-START*/\n')`, und der AI-Block in `engine.js` ist wieder identisch mit `ai.js`. `docs/index.html` enthält das zusätzliche `/` noch, bis zum nächsten Build; da es nur ein Kommentar ist, ändert das nichts am Verhalten.
+1. **Off-by-one in `src/sync-ai.sh` (behoben und committet; das Skript ist inzwischen durch `tools/build.mjs` ersetzt)**: Die Startposition wurde mit `s.index('/*AI-START*/\n') + len('/*KI-ANFANG*/\n')` berechnet. Der alte deutsche Marker ist ein Zeichen länger als der neue, daher blieb bei jedem Build ein zusätzliches `/` stehen (`engine.js` Zeile 1315 hatte `/// ---------- Smart opponents`). Jetzt steht dort `len('/*AI-START*/\n')`, und der AI-Block in `engine.js` ist wieder identisch mit `ai.js`. `docs/index.html` enthält das zusätzliche `/` noch, bis zum nächsten Build; da es nur ein Kommentar ist, ändert das nichts am Verhalten.
    Hinweis für Windows: Die Arbeitskopie hat CRLF-Zeilenenden (`core.autocrlf=true`). Ein Werkzeug, das `engine.js` binär liest und nach `'/*AI-START*/\n'` sucht, findet den Marker dort nicht. Pythons Textmodus wandelt die Zeilenenden um und ist davon nicht betroffen.
-2. **`python3` unter Windows**: `build.sh` und `sync-ai.sh` rufen `python3` auf. Auf diesem Rechner zeigt `python3` auf den Microsoft-Store-Platzhalter, Python ist als `python` / `py` (3.14) installiert. `bash build.sh` scheitert daher lokal in Git Bash, solange kein `python3` im PATH ist (z. B. App-Ausführungsalias deaktivieren oder einen Alias/Symlink anlegen).
+2. **`python3` unter Windows (erledigt: der Build braucht kein Python mehr)**: `build.sh` und `sync-ai.sh` rufen `python3` auf. Auf diesem Rechner zeigt `python3` auf den Microsoft-Store-Platzhalter, Python ist als `python` / `py` (3.14) installiert. `bash build.sh` scheitert daher lokal in Git Bash, solange kein `python3` im PATH ist (z. B. App-Ausführungsalias deaktivieren oder einen Alias/Symlink anlegen).
 3. **Node-Version**: README und CI verlangen Node 22; lokal läuft Node 24. Die Regeltests laufen damit ohne Fehler.
 4. **UI-Tests nicht in CI**: Die rund 243 Playwright-Szenarien laufen nur von Hand. Sie brauchen `src/out/test.html` (also vorher einen Build) sowie Python mit Playwright und Chromium.
 5. **`tools/ids.py`** liest fest aus `/tmp/ids/printings.csv.gz`, und **`tools/extract.py`** erwartet einen Forge-Checkout unter `$FORGE` (Standard `/tmp/forge`). Beides ist nicht dokumentiert, nur im Code ersichtlich.
@@ -256,7 +261,61 @@ Aus HANDOVER.md Abschnitt 9, ergänzt um Beobachtungen aus dem Code:
 
 ## 11. Offene Fragen
 
-- Was genau ist das Ziel des Branches `Eicler_Multiplayer`: mehrere Menschen an einem Gerät (Hot-Seat), Online-Spiel über einen Server, oder beides?
+- ~~Ziel des Branches `Eicler_Multiplayer`?~~ Beantwortet: Online-Multiplayer mit Freunden, selbst gehostet per Docker (siehe Abschnitt 12).
 - Wofür ist `origin/_New_Features` gedacht?
 - Soll das Projekt in JavaScript bleiben oder ist die in HANDOVER.md beschriebene Portierung in eine andere Sprache geplant?
 - Sollen die UI-Tests (Playwright) in die CI aufgenommen werden?
+
+---
+
+## 12. Umbau vom 16.12.2026 (Branch `Eicler_Multiplayer`)
+
+Ziel: Das Spiel soll später online mit Freunden laufen, selbst gehostet per Docker auf dem Mini-PC zuhause, erreichbar über den vorhandenen frp-Tunnel zum VServer. Bedingung: Funktional bleibt alles wie vorher.
+
+### Welches Backend vorher verwendet wurde
+
+**Keines.** Das Spiel war eine statische HTML-Datei auf GitHub Pages. Alles lief im Browser; „serverseitig“ gab es nur die GitHub Action, die einmal am Tag die Decklisten von Archidekt nach `docs/decks.json` schreibt. Für Solo-Spiel reicht das. Für Multiplayer braucht es einen Server, der das Spiel hält und jedem Spieler nur seine eigene Sicht schickt.
+
+### Commits
+
+| Commit | Inhalt |
+|---|---|
+| `cc33e44` | Off-by-one in `sync-ai.sh` behoben |
+| `a8eed17` | Projektanalyse und `CLAUDE.md` |
+| `bb5e398` | Build nur noch mit Node (`tools/build.mjs`), byte-identisch auf Windows, Linux und in Docker; `build.py` und `sync-ai.sh` entfernt |
+| `8f10dd1` | `fetch-decks.mjs` als Modul nutzbar, Verhalten als Skript unverändert |
+| `4b719c4` | eigener Webserver in `server/` mit Tests |
+| `0c73c4b` | `package.json`, erweiterte CI, LF für Shell-Skripte |
+| `7f3d539` | Server: nur `decks.json` neu laden, Intervall begrenzt |
+| `658eb7c` | Dockerfile, `docker-compose.yml`, Docker-Test in der CI |
+| `e11903f` | Deployment-Anleitung `deploy/README.md` mit Caddy und frp |
+| `3d3f960` | Plan für Online-Spiel und Accounts (`MULTIPLAYER.md`) |
+| `8ce58b4` | Review-Fixes: Decklisten-Skript über Symlinks, atomares Schreiben, strenge VERSION-Prüfung |
+| `4299042` | Server auf **Bun** umgestellt (Wunsch des Nutzers), weitere Review-Fixes, CI und Docker angepasst |
+| `93fca73` | WebSocket-Lobby `/ws`: Namen, Tische mit Code, Plätze, Host, Schutzmechanismen |
+
+### Der neue Server
+
+- Läuft auf **Bun** (`Bun.serve`), ohne externe Pakete, also ohne Abhängigkeiten, die veralten oder kompromittiert werden können. Bun bringt WebSocket-Server, SQLite und Passwort-Hashing (argon2) mit; genau das braucht der Multiplayer mit Accounts. Build und Regeltests laufen weiter auf Node, weil Node die byte-identische Ausgabe garantiert. Die Engine läuft auch unter Bun.
+- WebSocket-Lobby auf `/ws`: Name wählen, Tisch mit 6-stelligem Code öffnen oder beitreten, Plätze, Host-Übergabe. Schutz: nur Seiten vom selben Server (Origin-Prüfung), Nachrichten bis 4 KB, Ratenbegrenzung, Obergrenzen für Verbindungen und Tische. Das Spiel selbst läuft noch nicht übers Netz.
+- Liefert nur eine feste Liste von Dateien aus dem Speicher aus (`/`, `/index.html`, `/decks.json`, `/robots.txt`, `/healthz`). Es gibt keinen Dateizugriff pro Anfrage, Path-Traversal ist damit ausgeschlossen. Nur GET und HEAD.
+- Sicherheits-Header: CSP passend zu dem, was die Seite lädt, `nosniff`, kein Einbetten in fremde Seiten, `noindex`. HSTS setzt Caddy.
+- Brotli/gzip vorkomprimiert: aus 2,4 MB werden rund 1,6 MB Übertragung (die eingebetteten Kartendaten sind schon gepackt), dazu ETag/304, sodass ein erneuter Besuch nichts nachlädt.
+- Aktualisiert die Decklisten selbst einmal am Tag in ein Docker-Volume.
+- Container: unprivilegierter Benutzer, schreibgeschütztes Dateisystem, keine Capabilities, Speicher-, CPU- und PID-Limits, nur auf 127.0.0.1 des Mini-PCs erreichbar.
+
+### Weg ins Internet
+
+Browser → `mtg.<DOMAIN>` (Cloudflare, nur DNS) → VServer: Caddy (HTTPS, Let's Encrypt, optional ein Passwort) → 127.0.0.1:18080 (frps) → frp-Tunnel → Mini-PC 127.0.0.1:8080 → Container. Am VServer müssen nur 80/443 auf, 18080 bleibt zu. Schritte: `deploy/README.md`.
+
+### Geprüft
+
+- Neuer Build gegen alten: `docs/index.html` identisch bis auf das behobene `/`, `cards.gz` byteidentisch.
+- 9/9 Regeltests, 22/22 Server- und Lobbytests unter Bun, 243/243 UI-Szenarien (Playwright).
+- Unabhängiges Code-Review durch einen Subagent: keine Fehler, die Spiel, Build, Pages oder die Decklisten-Action brechen; ein Risiko und einige Kleinigkeiten, alle behoben.
+- Browser-Test über den lokalen Bun-Server: Seite, Schriften, Kartenbilder, Scryfall-API, „Update decklists“, Spielstart und eine WebSocket-Verbindung zur Lobby, ohne CSP-Fehler.
+- Container-Layout lokal nachgestellt (Healthcheck, identische Seite, Deck-Aktualisierung mit Neuladen). Das Docker-Image selbst baut erst die CI, weil auf diesem Rechner kein Docker installiert ist.
+
+### Accounts
+
+Kommen mit dem Multiplayer, Plan in `MULTIPLAYER.md`: Einladungslinks statt offener Registrierung, Passwort-Hash mit `Bun.password` (argon2id), Session-Cookie, `bun:sqlite`. Bis dahin schützt ein gemeinsames Passwort in Caddy die ganze Seite.

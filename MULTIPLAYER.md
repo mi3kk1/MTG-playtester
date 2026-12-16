@@ -1,6 +1,6 @@
 # Plan: online play and accounts
 
-Status: planned, nothing of this is built yet. The self-hosted server (`server/`, `deploy/`) is the base it builds on.
+Status: the server runs on Bun and has a WebSocket lobby on `/ws` (`server/lobby.mjs`): names, tables with a 6-letter code, seats, host. The game itself is not played over the network yet, and the interface does not use the lobby yet. Everything below the lobby is planned.
 Read [HANDOVER.md](HANDOVER.md) first for how the engine works.
 
 ## Goal
@@ -15,7 +15,8 @@ filling empty seats. Solo play in the browser and the offline HTML file keep wor
 | `engine.js` runs in Node without a browser | the engine assumes **one** human, who is player 0 |
 | the whole game is one JSON object `G` | decisions for the human live in one global list `G.prompts` |
 | opponents can play any seat (`p.ai`) | `G.mine` means "the human may act now", for one human only |
-| HTTPS, tunnel and reverse proxy carry WebSockets as they are | the server refuses WebSocket upgrades for now |
+| HTTPS, tunnel and reverse proxy carry WebSockets as they are | the lobby has no game attached yet |
+| WebSocket lobby on `/ws` with tables and seats (Bun.serve) | the interface has no lobby screen |
 
 Places that hard-code the single human: `G.players[0]` in `engine.js` (lines with `const me=G.players[0]` and the prompt
 handling at the end of `advance`) and in `ui.js`; 21 checks of `!p.ai` in `engine.js` that mean "the human".
@@ -35,9 +36,9 @@ Browser C ─┘   (Caddy, frp)       └─ room 2: …
 - **Each player sees only their own view.** Before sending, the server replaces other players' hands and every library
   with card backs and counts (`view(G, seat)`). Hidden cards never reach other browsers, so nobody can read them with dev tools.
 - **Randomness stays on the server** (shuffles, coin flips), with `E.RND` set per room.
-- **Transport:** one WebSocket per browser on the same origin (`/ws`), JSON messages, a version number on every state
-  so a browser that missed a message asks for the full state again. Node 22 has no built-in WebSocket *server*; either the
-  small, well-maintained `ws` package or a minimal RFC 6455 implementation in `server/` (text frames only).
+- **Transport:** one WebSocket per browser on the same origin (`/ws`, built into `Bun.serve`, no package), JSON messages
+  with a type field `t` (protocol in `server/lobby.mjs`), a version number on every game state so a browser that missed a
+  message asks for the full state again. The engine runs unchanged under Bun.
 - **The interface talks to an adapter.** Today `ui.js` calls the engine directly. It gets one "local" adapter (solo, exactly
   as now) and one "remote" adapter (WebSocket). The drawing code stays shared.
 - **Undo** stays a solo feature; at an online table it would need everyone's agreement.
@@ -53,9 +54,9 @@ Plan for a small group of friends, without outside services and without new pack
 | Part | Choice | Why |
 |---|---|---|
 | Joining | invitation links created by an admin (`npm run invite`) | no open sign-up, no spam, no e-mail needed |
-| Login | user name + password, hashed with `crypto.scrypt` (built into Node) | no dependency; passkeys can follow later |
+| Login | user name + password, hashed with `Bun.password` (argon2id, built into Bun) | no dependency; passkeys can follow later |
 | Session | random token in an `HttpOnly; Secure; SameSite=Strict` cookie, stored hashed on the server | not readable by page scripts; the WebSocket checks the same cookie on connect |
-| Storage | `node:sqlite` (built into Node 22.13 and newer) in the existing data volume | one file, easy to back up |
+| Storage | `bun:sqlite` (built into Bun) in the existing data volume | one file, easy to back up |
 | Protection | login attempts limited per IP and per name, `Origin` check on the WebSocket, size limits per message | |
 
 What accounts then give you: a fixed seat that survives a reload or a lost connection, your own decklists on the server
@@ -71,7 +72,8 @@ Each step ends with all existing tests green (`npm test`, the interface tests in
 2. **Priority for several humans.** Today opponents may respond at fixed points; humans need the same windows, with a
    clock so one absent player cannot stall the table.
 3. **`view(G, seat)`** that hides private information, with tests that no hidden card leaks.
-4. **Rooms and WebSocket protocol** in `server/`: create, join with a code, take a seat, ready, actions, state updates, reconnect.
+4. **Rooms and WebSocket protocol** in `server/`: create, join with a code and seats are done (lobby); still missing: ready,
+   game actions, state updates, reconnect after a lost connection.
 5. **Interface adapter** in `ui.js`: local and remote, lobby screen.
 6. **Accounts and invitations** as above; until then a nickname and a room code are enough to play.
 7. Spectators, game history, rematch.

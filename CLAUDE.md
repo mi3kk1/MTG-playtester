@@ -1,4 +1,8 @@
-- Build with `bash build.sh`; it writes `docs/index.html` and `src/out/`.
-- Run rule tests with `bash tests/run.sh`.
+- Build with `bash build.sh` (or `node tools/build.mjs`); it writes `docs/index.html` and `src/out/`. Needs only Node; the output is byte-identical on every platform, and CI fails if the committed `docs/index.html`, `src/cards.gz` or `src/engine.js` differ from a fresh build.
+- Run rule tests with `bash tests/run.sh` (Node); server tests with `bun test tests/server`; `npm test` runs both. On Windows Bun may only be in `~/.bun/bin`.
+- Interface tests: `cd src && python ../tests/u.py ../tests/uN.json` (Playwright, after a build; set `PYTHONUTF8=1` on Windows).
 - Make opponent changes in `src/ai.js`, not `engine.js`; the build copies them in.
 - Edit `reference/commands.md` only by running `tools/command-reference.py`; it is generated.
+- The self-hosted server is `server/` and runs on Bun (`Bun.serve`, WebSocket lobby on `/ws` in `server/lobby.mjs`). No packages and no file access per request; extend the CSP in `server/app.mjs` when the page starts loading from a new host. Build and rule tests stay on Node.
+- Deployment (Docker on a home server, frp tunnel, Caddy on a VServer) is in `deploy/`. Use placeholders there, never real hostnames, user names or IPs.
+- Online play and accounts are planned in `MULTIPLAYER.md`; solo play must keep working unchanged.

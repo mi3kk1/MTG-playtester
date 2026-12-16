@@ -18,7 +18,7 @@ frp setup for a game server (for example Minecraft on port 25565); the playteste
 
 | Part | Where | Files |
 |---|---|---|
-| Game server (Node, no dependencies) | home server, Docker | `Dockerfile`, `docker-compose.yml` (repository root) |
+| Game server (Bun, no dependencies; HTTP and WebSocket) | home server, Docker | `Dockerfile`, `docker-compose.yml` (repository root) |
 | Tunnel entry | home server, existing frpc | `deploy/home/frpc-playtester.toml` (block to add) |
 | HTTPS front | VServer, Docker | `deploy/vserver/` (`docker-compose.yml`, `Caddyfile`, `.env.example`) |
 
@@ -33,7 +33,7 @@ docker compose up -d --build
 curl -s http://127.0.0.1:8080/healthz     # {"status":"ok","version":"17",...}
 ```
 
-The image builds the game from source (about a minute). The container is reachable only from the home server
+The image builds the game from source with Node (about a minute) and runs the server on Bun. The container is reachable only from the home server
 itself (`127.0.0.1:8080`). Another port: set `PLAYTESTER_PORT=8090` in a `.env` file next to `docker-compose.yml`
 and use the same port in the frp block.
 
@@ -42,7 +42,7 @@ Nothing else is stored on the server, so there is nothing to back up: games and 
 
 ## 2. Home server: add the tunnel
 
-Add the block from `deploy/home/frpc-playtester.toml` to the existing `frpc.toml`, then in the frp client folder:
+Add the block from `deploy/home/frpc-playtester.toml` to the existing `frpc.toml`. It uses `127.0.0.1:8080`, which works because frpc runs with `network_mode: host` (as in the Minecraft setup). Then in the frp client folder:
 
 ```bash
 docker compose restart
@@ -94,7 +94,7 @@ docker image prune -f              # remove old images
 ## Operations
 
 ```bash
-docker compose ps                  # "healthy" after a few seconds
+docker compose ps                  # "healthy" a few seconds after the start
 docker compose logs --tail 50      # start, deck refreshes, errors
 docker compose restart
 docker compose down                # stop (the deck volume stays)
@@ -105,11 +105,14 @@ docker compose down                # stop (the deck volume stays)
 | `DECKS_REFRESH_HOURS` | 24 | hours between decklist refreshes, 0 = off |
 | `LOG_REQUESTS` | 0 | 1 = log every request |
 | `NO_INDEX` | 1 | ask search engines not to index the site |
+| `MAX_ROOMS` | 50 | most tables open at the same time (online play) |
+| `WS_ALLOWED_ORIGINS` | empty | extra origins allowed to open the WebSocket, comma-separated; empty = only pages from this server |
 
 ## Security
 
 - The server serves only a fixed list of files from memory and accepts only GET and HEAD.
 - It sends a Content Security Policy and other security headers. Caddy adds HSTS.
+- The WebSocket (`/ws`, online play) only accepts pages from the same site, messages up to 4 KB, a limited message rate per connection and a capped number of connections and tables. Caddy and the frp tunnel pass WebSockets through without extra settings.
 - The container runs as an unprivileged user with a read-only file system, no Linux capabilities and memory and process limits.
 - TLS ends at Caddy on the VServer. The frp connection between the servers is encrypted by frp itself (TLS is on by default since frp 0.50).
 - Recommended on both machines: `ufw` (allow only the ports above plus SSH) and regular `apt upgrade`.
