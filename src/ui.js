@@ -223,7 +223,7 @@ function setup(){
   learnNew(S.seats.filter(Boolean).flatMap(k=>getDeck(k).unknown.map(u=>u.n)));want(S.seats.filter(Boolean).map(k=>getDeck(k).cmd[0]).filter(Boolean));
   const ok=S.seats[0]&&getDeck(S.seats[0]).n>=40&&S.seats.slice(1).some(k=>k&&getDeck(k).n>=40);
   app.innerHTML=`<div class="setup"><h1>Commander Playtester</h1><p>Test your deck against opponents that play real decklists: they build their boards, attack, and hold back counterspells and removal until you play something important.</p>
-  ${arkBox()}${grpBox()}<div class="seats">${[0,1,2,3].map(seat).join('')}</div>
+  ${arkBox()}${onBox()}${grpBox()}<div class="seats">${[0,1,2,3].map(seat).join('')}</div>
   <div class="opts">${sel('lvl','Opponents play',[['0','Relaxed, simple turns'],['1','Normal, thinks ahead'],['2','Ruthless, looks for the best play']])}${sel('stop','Stop',[['smart','When it affects me'],['all','On every spell']])}${sel('start','Who starts',[['rnd','Random'],['me','Me']])}${sel('mull','Mulligans',[['cmd','Commander rule (only the first is free)'],['free','Always free, for everyone']])}${sel('tempo','Advance effects',TEMPO)}${sel('theme','Appearance',THEMES)}</div>
   <div class="row"><button class="b p" data-a="start"${ok?'':' disabled'}>Start game</button>${LS.get('game3')?'<button class="b" data-a="resume">Continue last game</button>':''}</div>
   <p id="qs" class="dim" aria-live="polite">${qText()}</p><footer class="foot">At the table: one click shows the actions right on the card, a double click plays or taps it. Large view: hover with the mouse, or press and hold on a phone. Decklists come from Moxfield, Archidekt or EDHREC via the text export. The sample decks were put together by Claude. Card data derived from the Forge project, card images from Scryfall, or from Archidekt, EDHREC or Gatherer as a fallback, © Wizards of the Coast. Unofficial fan project, not affiliated with Wizards of the Coast.<br><b class="ver">/*VERSION*/</b></footer></div>${impDlg()}${chkDlg()}`;
@@ -799,6 +799,76 @@ app.addEventListener('change',e=>{const t=e.target,c=t.dataset.c,j=t.dataset.j;i
   else if(c==='seat')S.seats[j]=t.value;
   else return;
   save();render()});
+// ---------- Online tables: only when the page comes from the self-hosted server (server/, /ws) ----------
+// The server lobby keeps tables with a 6-letter code and up to 4 seats. The game itself is not played over the network yet.
+// The token from 'welcome' stays in sessionStorage, so a reload of this tab takes the same seat back.
+const ON={avail:false,ws:null,st:'off',me:null,tok:null,fresh:null,room:null,err:'',pend:null,code:'',name:'',try:0,ping:null,again:null};
+const onSS={get(){try{return sessionStorage.getItem('ctt.ontok')}catch{return null}},set(v){try{v?sessionStorage.setItem('ctt.ontok',v):sessionStorage.removeItem('ctt.ontok')}catch{}}};
+const onName=()=>(ON.name||LS.get('onname','')||S.names?.[0]||'').trim();
+const onLink=c=>location.origin+location.pathname+'?table='+c;
+function onBox(){
+  if(!ON.avail)return'';const R=ON.room,N=esc(onName()),st=ON.st==='conn'?'Connecting …':ON.st==='lost'?'Connection lost, reconnecting …':'';
+  const msg=`<p class="dim s" aria-live="polite">${ON.err?`<b class="bad">${esc(ON.err)}</b> `:''}${st}</p>`;
+  if(!R)return`<section id="onl" class="onl"><h2>Play online</h2><p class="dim">Open a table and send the invite link to your friends, or join with the code they sent you.</p>
+  <div class="onr"><label>Your name<input id="onn" data-c="onn" maxlength="24" autocomplete="nickname" value="${N}" placeholder="Name"></label>
+  <button class="b p" data-a="onnew"${ON.st==='conn'?' disabled':''}>Open a table</button></div>
+  <div class="onr"><label>Code of a table<input id="onc" data-c="onc" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(ON.code)}" placeholder="ABC234"></label>
+  <button class="b" data-a="onjoin"${ON.st==='conn'?' disabled':''}>Join</button></div>${msg}</section>`;
+  const seats=R.seats.map(s=>`<li${s.online?'':' class="dim"'}>${esc(s.name)}${s.id===ON.me?' (you)':''}${s.id===R.host?' <span class="dim s">host</span>':''}${s.online?'':' <span class="s">offline</span>'}</li>`).join('');
+  return`<section id="onl" class="onl"><h2>Table ${esc(R.code)}</h2>
+  <div class="onr"><label>Invite link<input id="onlink" readonly value="${esc(onLink(R.code))}"></label><button class="b" data-a="oncopy">Copy link</button></div>
+  <p class="dim s">Seats ${R.seats.length} of 4</p><ol class="ons">${seats}</ol>
+  <p class="dim s">Playing a game together over the network comes next. For now the table shows who has arrived.</p>
+  <div class="onr"><label>Your name<input id="onn" data-c="onn" maxlength="24" autocomplete="nickname" value="${N}"></label><button class="b" data-a="onleave">Leave table</button></div>${msg}</section>`}
+// redraws only the online box, so typing elsewhere on the page is not interrupted
+function onDraw(){const e=$('#onl');if(U.view!=='setup')return;if(!e){if(ON.avail&&$('.setup'))render();return}
+  const a=document.activeElement,id=a?.id,s=a?.selectionStart,t=a?.selectionEnd;e.outerHTML=onBox();
+  const n=id&&$('#'+id);if(n&&n.closest('#onl')){n.focus();try{n.setSelectionRange(s,t)}catch{}}}
+const onSend=m=>{if(ON.ws?.readyState===1)ON.ws.send(JSON.stringify(m))};
+function onConnect(){
+  if(ON.ws&&ON.ws.readyState<2)return;clearTimeout(ON.again);ON.fresh=null;
+  const u=new URL('ws',location.href);u.protocol=location.protocol==='https:'?'wss:':'ws:';u.search='';
+  let w;try{w=new WebSocket(u)}catch{ON.st='off';ON.err='Online play is not available here.';return onDraw()}
+  ON.ws=w;if(ON.st!=='lost')ON.st='conn';onDraw();
+  w.onmessage=e=>{if(ON.ws===w){let m;try{m=JSON.parse(e.data)}catch{return}onMsg(m)}};
+  w.onclose=e=>{if(ON.ws!==w)return;ON.ws=null;clearInterval(ON.ping);
+    if(e.code===4000){ON.st='off';ON.room=null;ON.err='This seat was taken over in another tab or window.';return onDraw()}
+    if(ON.room||ON.pend){ON.st='lost';ON.try++;ON.again=setTimeout(onConnect,Math.min(15000,1000*2**Math.min(ON.try,4)))}
+    else ON.st='off';
+    onDraw()}}
+function onMsg(m){
+  if(m.t==='welcome'){
+    const old=onSS.get();
+    if(old&&old!==m.token&&!ON.fresh){ON.fresh=m.token;return onSend({t:'resume',token:old})}
+    ON.me=m.id;ON.tok=m.token;onSS.set(m.token);ON.st='ok';ON.try=0;
+    clearInterval(ON.ping);ON.ping=setInterval(()=>onSend({t:'ping'}),45000);
+    if(ON.pend){const p=ON.pend;ON.pend=null;onSend({t:'hello',name:onName()});onSend(p)}
+    return onDraw()}
+  if(m.t==='room'){ON.room=m;ON.err='';ON.code='';return onDraw()}
+  if(m.t==='left'){ON.room=null;onSS.set(null);const w=ON.ws;ON.ws=null;clearInterval(ON.ping);w?.close(1000);ON.st='off';return onDraw()}
+  if(m.t==='error'){
+    if(m.code==='resume'){const lost=!!ON.room;ON.room=null;ON.tok=ON.fresh;ON.me=null;onSS.set(ON.fresh);ON.st='ok';ON.try=0;
+      if(lost)ON.err='Your seat was given up after a minute without a connection.';
+      if(ON.pend){const p=ON.pend;ON.pend=null;onSend({t:'hello',name:onName()});onSend(p)}
+      else{onSS.set(null);const w=ON.ws;ON.ws=null;clearInterval(ON.ping);w?.close(1000);ON.st='off'}
+      return onDraw()}
+    ON.err=m.msg||'Something went wrong.';if(!ON.room&&ON.ws){onSS.set(null);const w=ON.ws;ON.ws=null;clearInterval(ON.ping);w.close(1000);ON.st='off'}return onDraw()}}
+function onGo(p){
+  const n=onName();if(!n){ON.err='Enter your name first.';onDraw();return $('#onn')?.focus()}
+  ON.err='';ON.pend=p;if(ON.ws?.readyState===1&&ON.st==='ok'){ON.pend=null;onSend({t:'hello',name:n});onSend(p)}else onConnect();onDraw()}
+Object.assign(H,{
+  onnew(){onGo({t:'create'})},
+  onjoin(){const c=ON.code.trim().toUpperCase();if(!/^[A-Z0-9]{6}$/.test(c)){ON.err='The code has 6 letters and digits.';onDraw();return $('#onc')?.focus()}onGo({t:'join',code:c})},
+  onleave(){onSend({t:'leave'})},
+  async oncopy(){const l=$('#onlink');if(!l)return;try{await navigator.clipboard.writeText(l.value);ON.err='';const b=$('[data-a=oncopy]');if(b)b.textContent='Copied'}catch{l.focus();l.select()}}});
+app.addEventListener('input',e=>{const t=e.target;if(t.id==='onc'){const v=t.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);if(v!==t.value)t.value=v;ON.code=v}else if(t.id==='onn')ON.name=t.value});
+app.addEventListener('change',e=>{const t=e.target;if(t.id!=='onn')return;const n=t.value.replace(/\s+/g,' ').trim().slice(0,24);ON.name=n;LS.set('onname',n);if(ON.room&&n)onSend({t:'hello',name:n})});
+app.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='onc'){e.preventDefault();H.onjoin()}else if(e.target.id==='onn'&&!ON.room){e.preventDefault();ON.code?H.onjoin():H.onnew()}});
+// shown only if this page's server answers /healthz (GitHub Pages and a file opened from disk do not)
+(async()=>{if(!/^https?:$/.test(location.protocol))return;
+  try{const r=await fetch(new URL('healthz',location.href),{cache:'no-store'}),j=r.ok&&await r.json();if(j?.status!=='ok')return}catch{return}
+  ON.avail=true;const q=new URLSearchParams(location.search).get('table');if(q&&/^[A-Za-z0-9]{6}$/.test(q))ON.code=q.toUpperCase();if(q)history.replaceState(null,'',location.pathname);
+  if(onSS.get())onConnect();onDraw()})();
 /*LEARN*/
 let soon2;
 app.addEventListener('input',e=>{const t=e.target;if(t.dataset.c==='flt'){if(U.mode?.k==='pk')U.mode.flt2=t.value;else U.dlg.f=t.value;render()}if(t.dataset.c==='impt'){U.imp.t=t.value;clearTimeout(soon2);soon2=setTimeout(()=>U.imp&&impUpd(),200)}if(t.dataset.c==='clt'){U.chk.txt=t.value;clearTimeout(soon2);soon2=setTimeout(()=>{if(U.chk)$('#clr').innerHTML=clRes()},250)}if(t.dataset.c==='impn')U.imp.n=t.value});
