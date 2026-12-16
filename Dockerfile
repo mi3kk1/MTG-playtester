@@ -5,6 +5,7 @@
 FROM node:24-alpine AS build
 WORKDIR /app
 COPY src/ src/
+COPY decks/ decks/
 COPY tools/build.mjs tools/
 RUN mkdir -p docs && node tools/build.mjs
 

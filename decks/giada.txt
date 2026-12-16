@@ -1,0 +1,73 @@
+// name: Giada, Angels and Removal
+// info: White: Angels, exile removal, wipes, graveyard hate
+Commander
+1 Giada, Font of Hope
+
+Deck
+1 Swords to Plowshares
+1 Path to Exile
+1 Generous Gift
+1 Condemn
+1 Council's Judgment
+1 Oblivion Ring
+1 Banishing Light
+1 Grasp of Fate
+1 Fateful Absence
+1 Get Lost
+1 Wrath of God
+1 Day of Judgment
+1 Farewell
+1 Austere Command
+1 Depopulate
+1 Rest in Peace
+1 Scavenger Grounds
+1 Remorseful Cleric
+1 Serra Angel
+1 Baneslayer Angel
+1 Lyra Dawnbringer
+1 Archangel of Thune
+1 Angel of Finality
+1 Angel of Vitality
+1 Angel of Sanctions
+1 Sunblast Angel
+1 Angelic Arbiter
+1 Archangel Avacyn
+1 Resplendent Angel
+1 Righteous Valkyrie
+1 Youthful Valkyrie
+1 Segovian Angel
+1 Bishop of Wings
+1 Angel of Condemnation
+1 Sephara, Sky's Blade
+1 Angel of the Dire Hour
+1 Linvala, Keeper of Silence
+1 Gisela, the Broken Blade
+1 Bruna, the Fading Light
+1 Aurelia's Vindicator
+1 Herald of War
+1 Starnheim Aspirant
+1 Shattered Angel
+1 Entreat the Angels
+1 Divine Visitation
+1 Luminarch Ascension
+1 Esper Sentinel
+1 Mentor of the Meek
+1 Sol Ring
+1 Arcane Signet
+1 Marble Diamond
+1 Mind Stone
+1 Pearl Medallion
+1 Thought Vessel
+1 Wayfarer's Bauble
+1 Knight of the White Orchid
+1 Land Tax
+1 Emeria, the Sky Ruin
+1 Myriad Landscape
+1 Secluded Steppe
+1 Battle Angels of Tyr
+1 Emeria Angel
+1 Angelic Field Marshal
+1 Stroke of Midnight
+1 Skyclave Apparition
+1 Solemn Simulacrum
+33 Plains

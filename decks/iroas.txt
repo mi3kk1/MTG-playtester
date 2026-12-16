@@ -1,0 +1,78 @@
+// name: Iroas, Aggro
+// player: 2
+// archidekt: 14338905
+Commander
+1 Iroas, God of Victory
+
+Deck
+1 Akroan Hoplite
+1 Altar of the Pantheon
+1 Anim Pakal, Thousandth Moon
+1 Arcane Signet
+1 Archetype of Courage
+1 Assemble the Legion
+1 Aurelia, Exemplar of Justice
+1 Aurelia, the Law Above
+1 Aurelia, the Warleader
+1 Austere Command
+1 Axgard Armory
+1 Baird, Argivian Recruiter
+1 Blade Historian
+1 Blasphemous Act
+1 Boros Garrison
+1 Cathars' Crusade
+1 Chaos Warp
+1 City on Fire
+1 Clifftop Retreat
+1 Combat Celebrant
+1 Command Tower
+1 Commander's Sphere
+1 Deflecting Palm
+1 Elspeth, Sun's Champion
+1 Farewell
+1 Fellwar Stone
+1 Furycalm Snarl
+1 Generous Gift
+1 Gisela, Blade of Goldnight
+1 Heraldic Banner
+1 Hero of Bladehold
+1 Horn of Gondor
+1 Inspiring Vantage
+1 Intangible Virtue
+1 Krenko, Tin Street Kingpin
+1 Launch the Fleet
+1 Legion Leadership // Legion Stronghold
+1 Legion Loyalist
+1 Legion's Initiative
+1 Martial Coup
+1 Master Warcraft
+1 Mentor of the Meek
+12 Mountain
+1 Paladin Class
+1 Paladin Elizabeth Taggerdy
+1 Path to Exile
+18 Plains
+1 Port Razer
+1 Precinct Captain
+1 Relentless Assault
+1 Response // Resurgence
+1 Rising of the Day
+1 Rugged Prairie
+1 Shared Animosity
+1 Skyknight Vanguard
+1 Sol Ring
+1 Spear of Heliod
+1 Starstorm
+1 Sun Titan
+1 Sunscorched Divide
+1 Swiftblade Vindicator
+1 Swords to Plowshares
+1 Tajic, Legion's Edge
+1 Thalia, Heretic Cathar
+1 Tocasia's Welcome
+1 Tori D'Avenant, Fury Rider
+1 Vandalblast
+1 Venat, Heart of Hydaelyn // Hydaelyn, the Mothercrystal
+1 Warleader's Call
+1 Wear // Tear
+1 Welcoming Vampire
