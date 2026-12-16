@@ -1,0 +1,23 @@
+# HTTPS front for the Commander Playtester. Caddy gets and renews the Let's Encrypt certificate by itself.
+# The values come from .env (see .env.example). After a change: docker compose restart caddy
+
+{
+	email {$ACME_EMAIL}
+}
+
+{$PLAYTESTER_DOMAIN} {
+	# the frp tunnel to the home server; this port must not be open in the firewall
+	reverse_proxy 127.0.0.1:{$PLAYTESTER_TUNNEL_PORT}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	# Optional: one password for the whole site, recommended while only friends use it.
+	# Create the hash with:  docker compose exec caddy caddy hash-password
+	# and paste it here directly (not into .env, where Compose would cut the $ signs).
+	# basic_auth {
+	# 	friends PASTE_HASH_HERE
+	# }
+}

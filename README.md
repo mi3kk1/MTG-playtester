@@ -14,7 +14,9 @@ Once GitHub Pages is enabled (branch `main`, folder `/docs`), the game runs as a
 | `src/decks.js` | built-in decks |
 | `src/ui.js`, `src/ui.html`, `src/learn-ui.js` | interface |
 | `docs/` | finished website and `decks.json` (current decklists) |
-| `tests/` | rule tests (`sc*.js`), interface tests (`u*.py`), computer games (`nd.js`, `rnd.js`) |
+| `tests/` | rule tests (`sc*.js`), server tests (`server/`), interface tests (`u*.py`), computer games (`nd.js`, `rnd.js`) |
+| `server/` | self-hosted web server (Node, no dependencies) |
+| `deploy/` | setup for a home server and a VServer (Caddy, frp) |
 | `tools/` | fetch decklists, prepare card data |
 | `reference/` | generated list of all rule commands |
 
@@ -27,9 +29,21 @@ Requires Node 22 or newer. Python 3 is only needed for the data tools and the in
 ```bash
 bash build.sh       # builds docs/index.html and src/out/Commander-Playtester_vNN.html
 bash tests/run.sh   # rule tests
+npm test            # rule tests and server tests
 ```
 
 Without Bash, `node tools/build.mjs` builds the same files. The output is byte-identical on every platform. The version number is in `src/VERSION`. Changes to the opponents belong in `src/ai.js`; `build.sh` inserts them into `engine.js`.
+
+## Self-hosting
+
+The game can also run on an own server with Docker, behind HTTPS on an own subdomain:
+
+```bash
+docker compose up -d --build     # game on http://127.0.0.1:8080
+npm start                        # the same without Docker (Node 22 or newer)
+```
+
+The server is in `server/` and needs no packages. [deploy/README.md](deploy/README.md) describes the full setup with a home server, an frp tunnel and Caddy on a VServer. [MULTIPLAYER.md](MULTIPLAYER.md) is the plan for online play and accounts.
 
 ## Decklists
 

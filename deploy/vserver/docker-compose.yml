@@ -1,0 +1,28 @@
+# Caddy on the VServer: HTTPS for the playtester domain, forwards to the frp tunnel port on 127.0.0.1.
+# Copy this folder to the VServer (e.g. ~/playtester-proxy), create .env from .env.example, then: docker compose up -d
+services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: caddy
+    restart: unless-stopped
+    # host network like frps, so Caddy reaches the tunnel port on 127.0.0.1
+    network_mode: host
+    env_file: .env
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+volumes:
+  caddy-data:
+  caddy-config:

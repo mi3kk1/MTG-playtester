@@ -1,0 +1,8 @@
+# Add this block to the existing frpc.toml on the home server (next to the minecraft proxy),
+# then restart the client: docker compose restart  (in the frp client folder)
+[[proxies]]
+name = "playtester"
+type = "tcp"
+localIP = "127.0.0.1"
+localPort = 8080        # PLAYTESTER_PORT in the playtester docker-compose.yml
+remotePort = 18080      # PLAYTESTER_TUNNEL_PORT on the VServer; keep it closed in the firewall
