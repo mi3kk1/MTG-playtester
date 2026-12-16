@@ -121,6 +121,6 @@ const MENU=(()=>{
   addEventListener('resize',()=>{if(T.k>=0)place()});
 
   // the first page: the main menu, unless an invite link or an online session says otherwise
-  if(U.view==='setup'&&!new URLSearchParams(location.search).get('table')&&!onSS.get())U.view='home';
+  {const q=new URLSearchParams(location.search);if(U.view==='setup'&&!q.get('table')&&!q.has('online')&&!onSS.get())U.view='home'}
   return{home,settings,top,tut:()=>T.k}
 })();
