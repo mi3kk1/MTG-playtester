@@ -31,7 +31,7 @@ const TABLE=(()=>{
     if(!await useBlob(b))return say('That picture could not be opened.',1);
     S.mat='own';save();try{await idb((st)=>st.put(b,'img'),1)}catch{say('The picture is used now, but this browser could not keep it for next time.')}
     render()}
-  idb(st=>st.get('img')).then(b=>b instanceof Blob&&b.size<=5*1024*1024?useBlob(b):false).then(x=>{if(x&&S.mat==='own'&&U.view==='game')render()}).catch(()=>{});
+  idb(st=>st.get('img')).then(b=>b instanceof Blob&&b.size<=5*1024*1024?useBlob(b):false).then(x=>{if(x&&S.mat==='own')look()}).catch(()=>{});
 
   // ---- log with card pictures: a card is shown when its name appears in the line and the card is visible to this seat
   let nm=null,nmKey='';
@@ -42,7 +42,10 @@ const TABLE=(()=>{
     for(const p of G.players){for(const z of['bf','gy','ex','cmd'])for(const i of p[z]||[])add(i);if(p.i===HU)for(const i of p.hand)add(i)}
     for(const s of G.stack)add(s.c);
     nm=[...M.entries()].sort((a,b)=>b[0].length-a[0].length);return nm}
-  const cardIn=s=>{let best=null,at=1e9;for(const[n,i]of names()){const k=s.indexOf(n);if(k>=0&&k<at){at=k;best=i}}return best};
+  // player names are blanked first, so "Mishra attacks" does not point at the card "Mishra, Eminent One"
+  const reEsc=t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const cardIn=s=>{for(const p of G.players)if(p.name)s=s.replace(new RegExp(reEsc(p.name)+'(?!,)','g'),m=>' '.repeat(m.length));
+    let best=null,at=1e9;for(const[n,i]of names()){const k=s.indexOf(n);if(k>=0&&k<at){at=k;best=i}}return best};
   function logPanel(){
     const B0=blocks(G.log.slice(-80)).slice(-3).reverse();
     const line=l=>{const i=cardIn(l.s);return`<div class="tl ${bad(l.k)}">${i?`<span class="tth">${cardEl(i,{a:'noop'})}</span>`:'<span class="tth tno" aria-hidden="true"></span>'}<span>${esc(l.s)}</span></div>`};
@@ -94,30 +97,53 @@ const TABLE=(()=>{
   app.addEventListener('pointerdown',e=>{if(zp!=null&&!e.target.closest('#tzm,.foe'))closeZ(0)});
 
   // ---- hand: a gentle fan, the cards overlap a little and lift on hover
-  function fan(){const H=[...document.querySelectorAll('.game .hand>.c,.game .hand>.xpk')],n=H.length,m=(n-1)/2;
+  // card size follows the space of the bottom row: as tall as the row allows, narrower only when many cards must fit
+  function fan(){const h=$('.game .hand'),H=[...document.querySelectorAll('.game .hand>.c,.game .hand>.xpk')],n=H.length,m=(n-1)/2;
+    if(h&&n){const ov=.14,byH=(h.clientHeight-26)/1.3934,byW=(h.clientWidth-24)/(n-(n-1)*ov);h.style.setProperty('--hw',Math.max(56,Math.min(byH,byW,300))+'px')}
     H.forEach((e,k)=>{e.style.setProperty('--fr',((k-m)*Math.min(1.2,8/n)).toFixed(2)+'deg');e.style.setProperty('--fy',(Math.abs(k-m)**1.6*Math.min(1.2,8/n)).toFixed(1)+'px')})}
 
-  // ---- playmat choice, added to the menu
+  // opponents' cards grow with their panel; smaller again only when they do not fit
+  const tz=()=>Math.max(1,Math.min(innerWidth/1600,innerHeight/950,1.8)).toFixed(3);
+  // your battlefield grows with the window as well, as far as it fits
+  function fieldSize(){const f=$('.game .fld'),z=+tz();if(!f||z<=1.01)return;const s0=parseFloat(f.style.getPropertyValue('--s'))||1;
+    for(let s=Math.min(1.05*z,2);s>s0;s-=.05){f.style.setProperty('--s',s.toFixed(2));if(f.scrollHeight<=f.clientHeight+1&&f.scrollWidth<=f.clientWidth+1)return}f.style.setProperty('--s',s0)}
+  function foeSize(){for(const e of document.querySelectorAll('.game .foe .fc')){const H=e.clientHeight;if(!H)continue;
+    for(let w=Math.min(150,Math.floor((H-10)/1.3934));;w-=4){e.style.setProperty('--w0',w+'px');if(w<=36||(e.scrollHeight<=e.clientHeight+1&&e.scrollWidth<=e.clientWidth+1))break}}}
+  // ---- look of every screen: teal glass on the playmat (default), or the classic light/dark look of the Appearance option
+  const LOOKS=[['glass','Teal glass on the playmat'],['classic','Classic']];
+  const glass=()=>S.look!=='classic';
+  function look(){const r=document.documentElement;
+    if(glass())r.dataset.look='glass';else delete r.dataset.look;
+    const m=matOk(S.mat)?S.mat:'teal';r.dataset.mat=m==='own'&&!matUrl?'teal':m;
+    if(m==='own'&&matUrl)r.style.setProperty('--matimg',`url("${matUrl}")`);else r.style.removeProperty('--matimg');
+    r.style.setProperty('--tz',WQ.matches?tz():'1')}
+  const pick=(id,c,label,L,v,dis=()=>false)=>`<label>${label}<select id="${id}" data-c="${c}">${L.map(([k,t])=>`<option value="${k}"${v===k?' selected':''}${dis(k)?' disabled':''}>${t}</option>`).join('')}</select></label>`;
+  const matControls=()=>pick('tlook','tlook','Look',LOOKS,glass()?'glass':'classic')+pick('tmat','tmat','Playmat',MATS,matOk(S.mat)?S.mat:'teal',k=>k==='own'&&!matUrl)+
+    `<label class="b tfile">Use your own picture (PNG, JPEG or WebP, up to 5 MB)<input type="file" data-c="tmatf" accept="image/png,image/jpeg,image/webp"></label>`;
+  // added to the game menu and to the options on the start page
   function matMenu(){const e=$('#pop');if(!U.more||!e||e.querySelector('#tmat'))return;
-    const v=matOk(S.mat)?S.mat:'teal';
-    e.querySelector('label')?.insertAdjacentHTML('beforebegin',`<label>Playmat<select id="tmat" data-c="tmat">${MATS.map(([k,t])=>`<option value="${k}"${v===k?' selected':''}${k==='own'&&!matUrl?' disabled':''}>${t}</option>`).join('')}</select></label><label class="b tfile">Use your own picture (PNG, JPEG or WebP, up to 5 MB)<input type="file" data-c="tmatf" accept="image/png,image/jpeg,image/webp"></label><p class="dim">The picture stays in this browser and is not sent to anyone.</p>`);
-    place()}
+    e.querySelector('label')?.insertAdjacentHTML('beforebegin',matControls()+'<p class="dim">Your own picture stays in this browser and is not sent to anyone.</p>');place()}
+  function setupOpts(){const o=$('.setup .opts');if(!o||o.querySelector('#tmat'))return;o.insertAdjacentHTML('beforeend',matControls())}
   app.addEventListener('change',e=>{const t=e.target,c=t.dataset?.c;
-    if(c==='tmat'){if(matOk(t.value)&&(t.value!=='own'||matUrl)){S.mat=t.value;save()}render()}
+    if(c==='tlook'){S.look=t.value==='classic'?'classic':'glass';save();U.more=0;render()}
+    else if(c==='tmat'){if(matOk(t.value)&&(t.value!=='own'||matUrl)){S.mat=t.value;save()}render()}
     else if(c==='tmatf'){const f=t.files?.[0];t.value='';matFile(f)}});
+  new MutationObserver(()=>{if(U.view==='setup')setupOpts()}).observe(app,{childList:true});
 
   let lastG=null;
   function deco(){
     if(G!==lastG){lastG=G;zp=null}
     const g=$('.game'),me=ME();g.classList.add('tw');g.classList.toggle('myturn',G.active===HU);
-    const m=matOk(S.mat)?S.mat:'teal';g.dataset.mat=m==='own'&&!matUrl?'teal':m;if(m==='own'&&matUrl)g.style.setProperty('--matimg',`url("${matUrl}")`);
     foeExtras();
     $('.game .det')?.insertAdjacentHTML('afterend',`<div class="tside">${stackPanel()}${logPanel()}</div>`);
     const st=$('.game .st');st?.insertAdjacentHTML('beforebegin',marks(me)+mana(me));
-    fan();fitAll();arrows();place();matMenu();
+    // the detail area at rest stays empty: what happened is in the side log
+    $('.game .det #ev')?.remove();
+    fitAll();fieldSize();fan();foeSize();arrows();place();matMenu();
     if(zp!=null)zoom()}
   const render1=render;
-  render=function(){render1();try{if(on())deco();else{zp=null}}catch(e){console.error(e)}};
-  WQ.addEventListener('change',()=>{if(U.view==='game')render()});
+  render=function(){try{look()}catch(e){console.error(e)}render1();try{if(on())deco();else{zp=null}}catch(e){console.error(e)}};
+  WQ.addEventListener('change',()=>render());
+  let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(look,100)});look();
   return{on}
 })();

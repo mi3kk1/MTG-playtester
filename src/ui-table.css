@@ -1,15 +1,15 @@
 /* Table layout for wide screens (ui-table.js adds the class .tw to .game only when the window is at least 1100 × 640).
    One look in every theme: dark teal glass on a playmat. Narrow screens keep the normal table. */
 .game.tw,.tzm{--mat:#16211f;--deep:#1f2d2acc;--pan:#0d1916d9;--line:#46605a;--ink:#e9efec;--dim:#a9bcb6;--red:#ff8a66;--go:#5fd3bd;--hov:#314540;--gop:#1b7a6d;--goh:#219282;--on:#4a3f1e;--me:#1f443d;--bd:#4e2c22;--halo:#0d1513;--lab:#10201c;--seat:#1d3f39;--ok:#5fd3bd;--wn:#5c4208;--wi:#ffe7b0;--glass:#0c1815cc;--gl:#ffffff1f;color-scheme:dark;color:var(--ink)}
-.game.tw{background:var(--matimg,none) center/cover no-repeat,var(--matbg);
-  grid-template-columns:minmax(0,1fr) 236px 40px 150px 112px;grid-template-rows:auto auto minmax(0,1fr) auto clamp(150px,21vh,196px);gap:10px 12px;padding:0 16px 12px}
-.game.tw[data-mat=teal]{--matbg:radial-gradient(ellipse at 50% 35%,#21423c 0%,#132724 55%,#0a1513 100%)}
-.game.tw[data-mat=night]{--matbg:radial-gradient(circle at 78% 18%,#ffe29659 0 2px,transparent 3px) 0 0/140px 120px,radial-gradient(circle at 22% 64%,#ffd67847 0 2px,transparent 3px) 0 0/190px 170px,radial-gradient(ellipse at 70% 30%,#24506a 0%,#14303f 45%,#0b1a24 100%)}
-.game.tw[data-mat=ember]{--matbg:radial-gradient(ellipse at 30% 80%,#6a2614 0%,#33130c 45%,#140807 100%)}
-.game.tw[data-mat=forest]{--matbg:radial-gradient(ellipse at 60% 20%,#2f5a3a 0%,#18311f 50%,#0a150d 100%)}
-.game.tw[data-mat=slate]{--matbg:linear-gradient(160deg,#2b3340 0%,#161b22 100%)}
-.game.tw[data-mat=own]{--matbg:#0a1513}
-.game.tw[data-mat=own]::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 50% 40%,#0000 40%,#00000080 100%);pointer-events:none;z-index:0}
+.game.tw{background:var(--matimg,none) center/cover no-repeat,var(--matbg,#0a1513);
+  grid-template-columns:minmax(0,1fr) calc(236px*var(--tz,1)) calc(40px*var(--tz,1)) calc(150px*var(--tz,1)) calc(112px*var(--tz,1));grid-template-rows:auto auto minmax(0,1fr) auto clamp(150px,24vh,400px);gap:10px 12px;padding:0 16px 12px}
+:root[data-mat=teal]{--matbg:radial-gradient(ellipse at 50% 35%,#21423c 0%,#132724 55%,#0a1513 100%)}
+:root[data-mat=night]{--matbg:radial-gradient(circle at 78% 18%,#ffe29659 0 2px,transparent 3px) 0 0/140px 120px,radial-gradient(circle at 22% 64%,#ffd67847 0 2px,transparent 3px) 0 0/190px 170px,radial-gradient(ellipse at 70% 30%,#24506a 0%,#14303f 45%,#0b1a24 100%)}
+:root[data-mat=ember]{--matbg:radial-gradient(ellipse at 30% 80%,#6a2614 0%,#33130c 45%,#140807 100%)}
+:root[data-mat=forest]{--matbg:radial-gradient(ellipse at 60% 20%,#2f5a3a 0%,#18311f 50%,#0a150d 100%)}
+:root[data-mat=slate]{--matbg:linear-gradient(160deg,#2b3340 0%,#161b22 100%)}
+:root[data-mat=own]{--matbg:#0a1513}
+:root[data-mat=own] .game.tw::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 50% 40%,#0000 40%,#00000080 100%);pointer-events:none;z-index:0}
 .game.tw>*{position:relative;z-index:1}
 .game.tw .mid,.game.tw .band{display:contents}
 
@@ -21,7 +21,7 @@
 
 /* opponents: three glass panels, the one taking its turn has a thin teal edge */
 .game.tw .foes{grid-column:1/-1;padding:0;gap:12px}
-.game.tw .foe{height:clamp(150px,21vh,200px);background:var(--glass);border:1px solid var(--gl);backdrop-filter:blur(3px);padding:8px 12px 8px}
+.game.tw .foe{height:clamp(150px,24vh,360px);background:var(--glass);border:1px solid var(--gl);backdrop-filter:blur(3px);padding:8px 12px 8px}
 .game.tw .foe.act{box-shadow:none;border-color:#5fd3bdb3}
 .game.tw .foe.cast{box-shadow:inset 0 0 0 1px var(--dim)}
 .game.tw .foe.def{box-shadow:inset 0 0 0 2px var(--red)}
@@ -60,14 +60,15 @@
 .tno{height:39px}
 
 /* bottom: hand on the left; main button, markers, mana, life, piles and commander on the right */
-.game.tw .hand{grid-column:1;grid-row:5;align-self:end;height:100%;padding:6px 6px 0 18px;overflow:visible hidden;gap:0}
-.game.tw .hand>.c,.game.tw .hand>.xpk{margin-left:-14px;transform:translateY(var(--fy,0)) rotate(var(--fr,0));transform-origin:50% 120%}
+.game.tw .hand{grid-column:1;grid-row:5;align-self:end;height:100%;padding:6px 6px 0 18px;overflow:visible hidden;gap:0;justify-content:center}
+.game.tw .hand .c{--w:var(--hw,110px)}
+.game.tw .hand>.c,.game.tw .hand>.xpk{margin-left:calc(var(--hw,110px)*-.14);transform:translateY(var(--fy,0)) rotate(var(--fr,0));transform-origin:50% 120%}
 .game.tw .hand>.c:first-child,.game.tw .hand>.xpk:first-child{margin-left:0}
 /* hover only brings a card to the front: moving it would slide it away from the pointer and flicker */
 .game.tw .hand>.c:hover,.game.tw .hand>.c:focus-visible{z-index:2}
 .game.tw .hand>.c.sel{transform:translateY(-14px) rotate(0);z-index:2}
-.game.tw .act{grid-column:2;grid-row:5;align-self:start}
-.game.tw .act .alt .b{background:var(--glass);border-color:var(--gl)}
+.game.tw .band>.act{grid-column:2;grid-row:5;align-self:start}
+.game.tw .band>.act .alt .b{background:var(--glass);border-color:var(--gl)}
 .tk{grid-column:2;grid-row:4;justify-self:stretch;display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end;background:none;border:0;padding:0;min-height:34px;max-width:100%}
 .tk .tch{background:var(--glass);border:1px solid var(--gl)}
 .tm{grid-column:3/5;grid-row:4;display:flex;gap:5px;align-items:center;justify-content:space-between;min-height:34px;padding:0 8px;border-radius:12px;background:var(--glass);border:1px solid var(--gl)}
@@ -80,10 +81,10 @@
 .game.tw .st #life>span{flex:none;font-size:12px}
 .game.tw .st #life>b{font:700 24px/1 var(--disp)}
 .game.tw .st .ich{display:none}
-.game.tw .piles{grid-column:3/5;grid-row:5;flex-direction:row;align-self:start;gap:8px;height:clamp(84px,12vh,118px)}
+.game.tw .piles{grid-column:3/5;grid-row:5;flex-direction:row;align-self:start;gap:8px;height:clamp(84px,13vh,200px)}
 .game.tw .pile{flex:1;width:auto;min-height:0;height:100%}
 .game.tw .cz{grid-column:5;grid-row:5;align-self:start}
-.game.tw .cz .c{--w:min(108px,calc((21vh - 30px)/1.4))}
+.game.tw .cz .c{--w:min(calc(108px*var(--tz,1)),calc((24vh - 48px)/1.45))}
 
 /* large view of an opponent's board, over your battlefield; the card details stay visible */
 .tzm{position:fixed;z-index:6;overflow:auto;background:#0b1714f5;color:var(--ink);border:1px solid #ffffff38;border-radius:16px;padding:12px 14px;box-shadow:0 18px 50px #0009;display:flex;flex-direction:column;gap:8px;scrollbar-width:thin}
@@ -99,3 +100,22 @@
 .tfile input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .tfile:focus-within{outline:2px solid var(--go);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.game.tw .hand>.c{transition:none}}
+
+/* One scale for everything that is not a card: text, buttons and panels grow with the window (--tz, set by ui-table.js
+   from the window size; 1 at about 1600 × 950). Cards get their size from the space they have. Nothing whose position
+   is computed by script (pop-ups, arrows, drag) is zoomed. */
+.game.tw>header,.game.tw .foe .hd,.tfb,.game.tw .det,.tside,.game.tw .band>.act,.game.tw .st,.tm,.tk,.game.tw .piles>.pile>:is(b,span),.game.tw .zn>h3,.tzm{zoom:var(--tz,1)}
+
+/* the same look on every other screen: start page, lobby, deck library, editor, settings (Look: Teal glass) */
+:root[data-look=glass]{color-scheme:dark;--mat:#0f1c19;--deep:#1f2d2acc;--pan:#0d1916d9;--line:#46605a;--ink:#e9efec;--dim:#a9bcb6;--red:#ff8a66;--go:#5fd3bd;--hov:#314540;--gop:#1b7a6d;--goh:#219282;--on:#4a3f1e;--me:#1f443d;--bd:#4e2c22;--halo:#0d1513;--lab:#10201c;--bar:#6b5c30;--barf:#f0c04a;--seat:#1d3f39d9;--veil:#0f1c19f2;--ok:#5fd3bd;--wn:#5c4208;--wi:#ffe7b0;--glass:#0c1815cc;--gl:#ffffff1f}
+:root[data-look=glass] body{background:var(--matimg,none) center/cover fixed no-repeat,var(--matbg,#0a1513)}
+:root[data-look=glass] .setup>h1{text-shadow:0 2px 10px #0009}
+:root[data-look=glass] :is(.seat,.oncard,.ongo,.onp li,.pbar,.grpb,.cl){border:1px solid var(--gl);backdrop-filter:blur(3px)}
+:root[data-look=glass] .b:not(.p){background:#ffffff10;border-color:var(--gl)}
+:root[data-look=glass] .b:not(.p):hover{background:#ffffff22}
+:root[data-look=glass] :is(select,input,textarea){background:#0a1412cc;border-color:var(--gl)}
+:root[data-look=glass] .setup .startbar{background:#0a1412cc;backdrop-filter:blur(4px)}
+:root[data-look=glass] .dlg{background:#0a1412f7;backdrop-filter:blur(6px)}
+:root[data-look=glass] #netbar{background:#0a1412e6}
+/* menus grow with the window like the table */
+@media (min-width:1100px) and (min-height:640px){.setup,.dlg>.in{zoom:var(--tz,1)}}
