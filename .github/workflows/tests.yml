@@ -1,7 +1,7 @@
 name: Tests
 on:
   push:
-    branches: [main]
+    branches: ["**"]
     paths: ['src/**', 'tests/**', 'server/**', 'tools/**', 'docs/**', 'build.sh', 'package.json', 'decks.config.json', 'Dockerfile', '.dockerignore', 'docker-compose.yml', '.github/workflows/tests.yml']
   pull_request:
 permissions:
