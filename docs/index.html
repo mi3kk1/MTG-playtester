@@ -4737,14 +4737,36 @@ function place() {
   e.style.left = Math.max(6, Math.min(innerWidth - w - 6, x)) + 'px';
   e.style.top = y + 'px';
 }
+// the largest of the sizes a, a-s, a-2s, ... (down to b) at which e has no overflow. A binary search, because
+// every try costs a layout of the page: with hundreds of cards on the table, trying each size took seconds.
+const FIT = new Map();
+function shrinkFit(e, v, a, b, s, unit = '') {
+  const K = Math.max(0, Math.ceil((a - b) / s - 1e-9)),
+    at = k => +(a - k * s).toFixed(4),
+    set = k => e.style.setProperty(v, at(k) + unit),
+    fits = k => (set(k), e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1);
+  // the same area with the same number of cards at the same window size mostly keeps its size: try that first
+  const key = v + '|' + e.className + '|' + e.querySelectorAll('.c').length + '|' + innerWidth + 'x' + innerHeight + '|' + a,
+    k0 = FIT.get(key);
+  if (k0 != null && k0 <= K && (k0 === K || fits(k0)) && (k0 === 0 || !fits(k0 - 1))) {
+    set(k0);
+    return at(k0);
+  }
+  if (fits(0)) return FIT.set(key, 0), at(0);
+  let lo = 0, hi = K; // fits(lo) is false; hi is the answer when nothing fits
+  while (hi - lo > 1) {
+    const m = (lo + hi) >> 1;
+    if (fits(m)) hi = m;
+    else lo = m;
+  }
+  set(hi);
+  if (FIT.size > 200) FIT.clear();
+  FIT.set(key, hi);
+  return at(hi);
+}
 function fitAll() {
   // shrink cards until everything fits
-  const fitE = (e, v, a, b, s) => {
-    for (let w = a; ; w -= s) {
-      e.style.setProperty(v, w + (v === '--w0' ? 'px' : ''));
-      if (w <= b || (e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1)) break;
-    }
-  };
+  const fitE = (e, v, a, b, s) => shrinkFit(e, v, a, b, s, v === '--w0' ? 'px' : '');
   const sm = innerWidth < 900 || innerHeight < 760;
   for (const e of document.querySelectorAll('.foe .fc')) if (e.offsetParent) fitE(e, '--w0', sm ? 58 : 64, 36, 4);
   const f = $('.fld');
@@ -7428,7 +7450,7 @@ const TABLE=(()=>{
   function fieldSize(){const f=$('.game .fld'),z=+tz();if(!f||z<=1.01)return;const s0=parseFloat(f.style.getPropertyValue('--s'))||1;
     for(let s=Math.min(1.05*z,2);s>s0;s-=.05){f.style.setProperty('--s',s.toFixed(2));if(f.scrollHeight<=f.clientHeight+1&&f.scrollWidth<=f.clientWidth+1)return}f.style.setProperty('--s',s0)}
   function foeSize(){for(const e of document.querySelectorAll('.game .foe .fc')){const H=e.clientHeight;if(!H)continue;
-    for(let w=Math.min(150,Math.floor((H-10)/1.3934));;w-=4){e.style.setProperty('--w0',w+'px');if(w<=36||(e.scrollHeight<=e.clientHeight+1&&e.scrollWidth<=e.clientWidth+1))break}}}
+    shrinkFit(e,'--w0',Math.min(150,Math.floor((H-10)/1.3934)),36,4,'px')}}
   // ---- look of every screen: teal glass on the playmat (default), or the classic light/dark look of the Appearance option
   const LOOKS=[['glass','Teal glass on the playmat'],['classic','Classic']];
   const glass=()=>S.look!=='classic';
