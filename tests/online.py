@@ -2,6 +2,7 @@
 # Checks: no script errors, and no message the server sends to a browser contains another player's hand or any library
 # beyond what that player may see.   Usage: python3 tests/online.py [decisions]   (from the repository root)
 # AI=1 adds a computer opponent; DEBUG=1 prints every step; PUB=folder serves another build (e.g. with test.html).
+# CLOCK=8 sets 8 seconds per decision and checks that the computer steps in and the seat can be taken back.
 import sys,json,os,subprocess,time,socket,re
 from playwright.sync_api import sync_playwright
 N=int(sys.argv[1]) if len(sys.argv)>1 else 120
@@ -32,8 +33,15 @@ try:
     B.goto(url+'?table='+code);B.wait_for_selector('#onc');B.fill('#onn','Ben');B.click('[data-a=onjoin]')
     B.wait_for_selector('[data-a=onready]:not([disabled])');B.click('[data-a=onready]')
     if os.environ.get('AI'):A.click('[data-a=onaddai]');A.wait_for_selector('.onp li.ai')  # a computer opponent as well
+    if os.environ.get('CLOCK'):  # a short time per decision (seconds): wait until it runs out for someone, then take the seat back
+      A.evaluate("s=>{const e=document.querySelector('#clock');const o=document.createElement('option');o.value=s;o.textContent=s+' s';e.append(o);e.value=s;e.dispatchEvent(new Event('change',{bubbles:true}))}",os.environ['CLOCK'])
     A.wait_for_selector('[data-a=onstart]:not([disabled])');A.click('[data-a=onstart]')
     A.wait_for_selector('#netbar',timeout=30000);B.wait_for_selector('#netbar',timeout=30000)
+    if os.environ.get('CLOCK'):
+      pg=A.wait_for_selector('#netbar [data-a=netback]',timeout=60000) and A
+      print('A: time ran out:',A.inner_text('#netbar').replace('\n',' '))
+      A.click('#netbar [data-a=netback]');A.wait_for_selector('#netbar [data-a=netback]',state='detached',timeout=20000)
+      print('A: seat taken back:',A.inner_text('#netbar').replace('\n',' '))
     done=0;idle=0;clicks=[]
     while done<N and idle<200:
       acted=False

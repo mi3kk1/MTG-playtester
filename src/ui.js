@@ -940,7 +940,7 @@ function onPage(){
   <h3>Players</h3><ol class="onp">${rows}</ol>
   ${host&&free?`<div class="onrow onaddai"><label class="grow">Add a computer opponent${aiSel}</label><button class="b" data-a="onaddai">Add</button></div>`:''}
   <div class="onme"><div class="seats one">${seat(0,{on:1})}</div>
-  <div class="ongo">${host?`<h3>Start</h3>${R.ai.length?sel('lvl','Computer opponents play',[['0','Relaxed, simple turns'],['1','Normal, thinks ahead'],['2','Ruthless, looks for the best play']]):''}${sel('mull','Mulligans',[['cmd','Commander rule (only the first is free)'],['free','Always free, for everyone']])}
+  <div class="ongo">${host?`<h3>Start</h3>${R.ai.length?sel('lvl','Computer opponents play',[['0','Relaxed, simple turns'],['1','Normal, thinks ahead'],['2','Ruthless, looks for the best play']]):''}${sel('mull','Mulligans',[['cmd','Commander rule (only the first is free)'],['free','Always free, for everyone']])}${sel('clock','Time per decision',[['180','3 minutes'],['60','1 minute'],['600','10 minutes'],['0','No limit']])}
     <button class="b p big" data-a="onstart"${why||ON.busy?' disabled':''}>${ON.busy?'Dealing …':'Start game'}</button><p class="dim s">${why||'Everyone is ready.'}</p>`
     :`<h3>Ready?</h3><p class="dim s">${ok?'When you are happy with your deck, say so. The host starts the game once everyone is ready.':'Choose a deck with at least 40 cards first.'}</p>
     <button class="b ${me?.ready?'':'p '}big" data-a="onready"${ok?'':' disabled'}>${me?.ready?'Not ready after all':'I’m ready'}</button><p class="dim s">${me?.ready?`Waiting for ${esc(R.seats.find(s=>s.id===R.host)?.name||'the host')} to start the game.`:''}</p>`}
@@ -1022,7 +1022,7 @@ async function netGot(m){
   if(miss.length){for(let n=0;lst.busy&&n<50;n++)await pause(200);await learnNew(miss)}
   if(m.seq<=NET.seq&&NET.srv)return; // an older view that arrived late
   const mine=NET.wait;NET.seq=m.seq;NET.wait=false;NET.srv=true;ON.busy=false;clearTimeout(timer);
-  G=g;HU=m.seat;undo=[];
+  G=g;HU=m.seat;undo=[];NET.clk=g.clock?{s:g.clock.s,end:Date.now()+g.clock.left}:null;
   if(U.view!=='game'){U=U0();scrollTo(0,0);loadImg()}
   else{const D=U.dlg,M=U.mode;
     if(D&&!(D.z==='log'||D.z==='lib'&&D.p===HU&&G.pk?.[HU]!=null||!mine&&!D.fx&&!D.sv&&D.z!=='pick'))U.dlg=null;
@@ -1054,9 +1054,11 @@ function netBar(){
   if(!b){b=document.createElement('div');b.id='netbar';b.setAttribute('aria-live','polite');document.body.prepend(b);b.addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(a&&H[a])H[a]()})}
   const o=owner(),nm=k=>esc(G.players[k]?.name||'?'),off=o!=null&&!onlineIds().has(G.net.ids[o]);
   const t=G.over?(onHost()?'The game is over.':`The game is over. ${esc(ON.room?.seats.find(s=>s.id===ON.room.host)?.name||'The host')} can open the table again.`)
+    :G.players[HU]?.away?'<b>Your time ran out.</b> The computer is playing for you. <button class="b s p" data-a="netback">Take my seat back</button>'
     :NET.wait?'Sending …':o===HU?'<b>Your decision</b>':o!=null?`Waiting for <b>${nm(o)}</b>${off?' (connection lost, the seat is kept for a minute)':''} …`:'The computer opponents are playing …';
+  const ck=NET.clk&&NET.clk.s===o&&!G.over&&!NET.wait&&!G.players[HU]?.away?Math.max(0,Math.ceil((NET.clk.end-Date.now())/1000)):null;clearTimeout(NET.tk);if(ck!=null&&ck>0)NET.tk=setTimeout(netBar,1000);
   b.className=o===HU?'me':'';
-  b.innerHTML=`<span>Online · table ${esc(G.net.code||ON.room?.code||'')}</span><span class="nt">${t}</span>${onHost()?(G.over?'<button class="b s p" data-a="onend">Back to the table</button>':'<button class="b s" data-a="onstop">End game</button>'):''}<button class="b s" data-a="onquit">Leave</button>`;de.setProperty('--nbh',b.offsetHeight+'px')}
+  b.innerHTML=`<span>Online · table ${esc(G.net.code||ON.room?.code||'')}</span><span class="nt">${t}${ck!=null?` <span class="${ck<=20?'bad':'dim'}" title="Time for this decision; after that the computer plays for ${o===HU?'you':nm(o)}">${Math.floor(ck/60)}:${String(ck%60).padStart(2,'0')}</span>`:''}</span>${onHost()?(G.over?'<button class="b s p" data-a="onend">Back to the table</button>':'<button class="b s" data-a="onstop">End game</button>'):''}<button class="b s" data-a="onquit">Leave</button>`;de.setProperty('--nbh',b.offsetHeight+'px')}
 // what someone who is only watching may click: look at cards, zones, the log and the menu
 const NETVIEW=new Set(['onstop','ft','sel','zone','dclose','pl','more','close','showlog','noop','onend','onquit','lands','setup']);
 // only the player whose decision it is can act; everyone else (and that player while a command is on its way) watches
@@ -1070,9 +1072,10 @@ Object.assign(H,{
   onready(){const me=onMeSeat();onDeckSync();onSend({t:'ready',on:!me?.ready})},
   onaddai(){const k=$('#onaik')?.value;if(!onDeckOk(k)){ON.err='This deck has fewer than 40 cards.';return onDraw()}onSend({t:'addai',name:dname(k).split(',')[0].slice(0,24),label:dname(k).slice(0,80),text:deckText(k),c:S.lists[k]?.c||null})},
   ondelai(d){onSend({t:'delai',i:+d.i})},
-  onstart(){if(onWhy())return;onDeckSync();ON.busy=true;ON.err='';onSend({t:'start',opts:{lvl:S.lvl||'1',mull:S.mull||'cmd',stop:S.stop||'smart'}});onDraw()},
+  onstart(){if(onWhy())return;onDeckSync();ON.busy=true;ON.err='';onSend({t:'start',opts:{lvl:S.lvl||'1',mull:S.mull||'cmd',stop:S.stop||'smart',clock:S.clock||'180'}});onDraw()},
   onend(){onSend({t:'end'})},
   onstop(){if(confirm('End this game for everyone and go back to the table?'))onSend({t:'end'})},
+  netback(){netSend('back',{})},
   onquit(){if(!confirm('Leave this online game? Your seat is played by the computer from then on.'))return;netOff();onSend({t:'leave'});G=null;U.view='setup';ON.tab='online';netBar();render()},
   async oncopy(){const l=$('#onlink');if(!l)return;try{await navigator.clipboard.writeText(l.value);const b=$('[data-a=oncopy]');if(b)b.textContent='Copied'}catch{l.focus();l.select()}}});
 app.addEventListener('input',e=>{const t=e.target;if(t.id==='onc'){const v=t.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);if(v!==t.value)t.value=v;ON.code=v}else if(t.id==='onn')ON.name=t.value});
