@@ -3359,7 +3359,8 @@ function onPage(){
   if(!ON.avail)return onNoServer();
   const R=ON.room,N=esc(onName()),st=ON.st==='conn'?'Connecting …':ON.st==='lost'?'Connection lost, reconnecting …':'';
   const msg=`<p class="dim s" aria-live="polite">${ON.err?`<b class="bad">${esc(ON.err)}</b> `:''}${st}</p>`;
-  if(!R)return`<section id="onl" class="onl"><p>Everyone plays in their own browser. One of you opens a table and sends the link, the others join.</p>
+  const last=!R&&LS.get('onlast',null),back=last&&last.tok!==ON.tok&&Date.now()-last.at<3*3600e3&&/^[A-Z0-9]{6}$/.test(last.code)?last:null;
+  if(!R)return`<section id="onl" class="onl">${back?`<div class="oncard onback"><h2>Back to table ${esc(back.code)}?</h2><p class="dim s">You were at this table in another window. If the game is still running, you get your seat back.</p><div class="row"><button class="b p" data-a="onback">Return to the table</button><button class="b" data-a="onforget">No, thanks</button></div></div>`:''}<p>Everyone plays in their own browser. One of you opens a table and sends the link, the others join.</p>
   <label class="onn">Your name<input id="onn" data-c="onn" maxlength="24" autocomplete="nickname" value="${N}" placeholder="Name"></label>
   <div class="onchoice"><div class="oncard"><h2>New table</h2><p class="dim s">You become the host: you can add computer opponents and you start the game.</p><button class="b p" data-a="onnew"${ON.st==='conn'?' disabled':''}>Open a table</button></div>
   <div class="oncard"><h2>Join a table</h2><label>Code from the invitation<input id="onc" data-c="onc" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(ON.code)}" placeholder="ABC234"></label><button class="b p" data-a="onjoin"${ON.st==='conn'?' disabled':''}>Join</button></div></div>${msg}</section>`;
@@ -3431,20 +3432,20 @@ function onMsg(m){
     ON.me=m.id;ON.tok=m.token;onSS.set(m.token);ON.st='ok';ON.try=0;
     clearInterval(ON.ping);ON.ping=setInterval(()=>onSend({t:'ping'}),45000);
     onPend();return onDraw()}
-  if(m.t==='room'){const was=ON.room;ON.room=m;ON.err='';ON.code='';if(!was)LS.set('ontab',ON.tab='online');
+  if(m.t==='room'){const was=ON.room;ON.room=m;ON.err='';ON.code='';if(ON.tok)LS.set('onlast',{tok:ON.tok,code:m.code,at:Date.now()});if(!was)LS.set('ontab',ON.tab='online');
     if(!was||was.code!==m.code){ON.dk='';ON.chat=[];ON.unread=0}
     if(!m.playing&&G?.net&&U.view==='game'){netOff();U.view='setup';ON.tab='online';U.dlg=null;U.mode=null;scrollTo(0,0);ON.busy=false;return render()} // the host went back to the table
     if(!m.playing)ON.busy=false;
     if(G?.net&&U.view==='game')netBar();
     return onDraw()}
-  if(m.t==='left'){ON.room=null;onClose();return onDraw()}
+  if(m.t==='left'){ON.room=null;LS.del('onlast');onClose();return onDraw()}
   if(m.t==='decks')return netDeal(m);
   if(m.t==='view')return netGot(m);
   if(m.t==='chat'||m.t==='chatlog'){const L=m.t==='chat'?[m]:Array.isArray(m.lines)?m.lines:[];ON.chat=(m.t==='chat'?ON.chat||[]:[]).concat(L.filter(x=>x&&typeof x.text==='string').map(x=>({from:String(x.from||'?'),me:x.id===ON.me,text:x.text}))).slice(-30);
     if(m.t==='chat'&&m.id!==ON.me&&!ON.chOpen)ON.unread=(ON.unread||0)+1;return chatDraw()}
   if(m.t==='error'){
     if(m.code==='resume'){const lost=!!ON.room;ON.room=null;ON.tok=ON.fresh;ON.me=null;onSS.set(ON.fresh);ON.st='ok';ON.try=0;
-      if(lost)ON.err='Your seat was given up after a minute without a connection.';
+      LS.del('onlast');ON.err=lost?'Your seat at the table was given up.':'That table no longer keeps a seat for you.';
       if(ON.pend)onPend();else onClose();
       return onDraw()}
     if(m.code==='act'&&NET.srv&&G?.net){NET.wait=false;U.note=m.msg;return netGo()} // the server refused an action
@@ -3531,6 +3532,8 @@ Object.assign(H,{
   onnew(){onGo({t:'create'})},
   onjoin(){const c=ON.code.trim().toUpperCase();if(!/^[A-Z0-9]{6}$/.test(c)){ON.err='The code has 6 letters and digits.';onDraw();return $('#onc')?.focus()}onGo({t:'join',code:c})},
   onleave(){onSend({t:'leave'})},
+  onback(){const l=LS.get('onlast',null);if(!l?.tok)return;onSS.set(l.tok);ON.fresh=null;const w=ON.ws;ON.ws=null;w?.close(1000);ON.st='off';onConnect()},
+  onforget(){LS.del('onlast');onDraw()},
   onready(){const me=onMeSeat();onDeckSync();onSend({t:'ready',on:!me?.ready})},
   onaddai(){const k=$('#onaik')?.value;if(!onDeckOk(k)){ON.err='This deck has fewer than 40 cards.';return onDraw()}onSend({t:'addai',name:dname(k).split(',')[0].slice(0,24),label:dname(k).slice(0,80),text:deckText(k),c:S.lists[k]?.c||null})},
   ondelai(d){onSend({t:'delai',i:+d.i})},

@@ -58,6 +58,13 @@ Browser C ─┘   (Caddy, frp)       └─ table 2: …
   `needMe(it, seat)` asks a given seat, `it.okh` records who passed, and the log speaks of players by name in online
   games (`G.net`). An online game ends when only one player is left or no human is left. Rule tests: `tests/sc10.js`.
 - **Undo** stays a solo feature.
+- **Chat.** Everyone at a table can write short messages, in the lobby and during the game (the "Chat" button in the
+  bar). The server keeps the last 30 lines for players who join or come back (`chat`, `chatlog` in `server/lobby.mjs`).
+- **Getting there.** The online tab is always shown. On a page that did not come from the game server (GitHub Pages,
+  a file) it explains how to start one (`start-server.cmd`, `start-server.sh`, `bun start`) and opens a server address.
+  A host who opened `localhost` gets invite links with the computer's network address (`/healthz` tells local pages
+  their `lan` addresses). A browser remembers its last table for three hours and offers "Return to the table", also
+  after the tab was closed.
 - **End screen.** Every player sees their own statistics (`G.sts[seat]`: spells countered, cards removed, board wipes, damage). The host takes everybody back to the table; the others wait or leave.
 - **Time per decision.** The host chooses it before the start (3 minutes by default; 1 or 10 minutes, or no limit;
   `opts.clock` in seconds). `server/game-worker.mjs` keeps the clock: it starts when a decision passes to a player and
