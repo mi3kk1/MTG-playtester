@@ -26,6 +26,9 @@ const HOST=(()=>{
     for(let n=0;n<20000;n++){
       if(G.over)return'over';
       if(performance.now()-t0>ms)return'more';
+      // nobody can decide for a seat that is out or played by the computer now
+      if(G.mine&&(G.players[G.mine-1]?.dead||G.players[G.mine-1]?.ai)){G.players[G.mine-1].tr=[];G.mine=0}
+      if(G.prompts.length){const q=G.players[G.prompts[0].h??0];if(q?.dead||q?.ai){const P=G.prompts.shift();if(P.t==='block'&&G.cb&&!q.dead)aiBlock(q);continue}}
       if(G.prompts.length&&!(G.prompts[0].t==='block'&&G.stack.length)){const r=advance(1);if(r!=='limit')return r;continue}
       const N=G.players.length,a=Math.max(0,G.active);let h=null;
       for(let k=0;k<N&&!h;k++){const q=G.players[(a+k)%N];if(!q.ai&&!q.dead&&q.tr.length)h=q}
@@ -63,8 +66,7 @@ const HOST=(()=>{
     sba();return'';
   }
   // a player left the table for good: the computer plays on for them
-  function leave(seat){const p=G?.players[seat];if(!p||p.ai||p.dead)return;p.ai=true;p.sm=false;if(G.pk)delete G.pk[seat];
-    G.prompts=G.prompts.filter(P=>(P.h??0)!==seat||P.t==='block');p.tr=[];log(-1,`${p.name} has left the table, the computer plays on for them.`,'q')}
+  function leave(seat){const p=G?.players[seat];if(!p||p.ai||p.dead)return;p.ai=true;p.sm=false;if(G.pk)delete G.pk[seat];p.tr=[];log(-1,`${p.name} has left the table, the computer plays on for them.`,'q')}
 
   // what one seat may see
   function view(seat){
@@ -88,6 +90,9 @@ const HOST=(()=>{
       for(const z of['lib','hand','bf','gy','ex','cmd'])for(const i of q[z])if(i.id>0)S.add(i.id);
     }
     for(const s of g.stack)if(s.c?.id>0)S.add(s.c.id);
+    // effect memory (G.cx) only for this seat's own effects and what is on the stack: it can name cards found in a library
+    if(g.cx){const K=new Set();for(const t of me?.tr||[])K.add(t.it?.g).add(t.g);for(const x of g.stack)K.add(x.g).add(x.it?.g);
+      for(const k of Object.keys(g.cx))if(!K.has(+k))delete g.cx[k]}
     VIS.set(seat,S);
     return g;
   }

@@ -21,9 +21,10 @@ services:
       - /tmp:size=16m
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
-    mem_limit: 256m
+    # every running online game is a worker with its own engine and card data (about 100 MB, a few threads)
+    mem_limit: 768m
     cpus: 1.0
-    pids_limit: 64
+    pids_limit: 256
     logging:
       driver: json-file
       options: { max-size: "10m", max-file: "3" }

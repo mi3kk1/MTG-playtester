@@ -25,6 +25,8 @@ COPY src/VERSION VERSION
 COPY decks.config.json ./
 COPY tools/fetch-decks.mjs tools/
 COPY server/ server/
+# online games run the rules engine on the server (server/game.mjs reads these at start)
+COPY --from=build /app/src/engine.js /app/src/learn.js /app/src/decks.js /app/src/ui.js /app/src/learn-ui.js /app/src/cards.gz src/
 RUN mkdir -p /data && chown bun:bun /data
 USER bun
 EXPOSE 8080

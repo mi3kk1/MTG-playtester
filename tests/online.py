@@ -1,6 +1,7 @@
 # Two browsers play an online game against each other through the self-hosted server (needs Bun and a build).
 # Checks: no script errors, and no message the server sends to a browser contains another player's hand or any library
 # beyond what that player may see.   Usage: python3 tests/online.py [decisions]   (from the repository root)
+# AI=1 adds a computer opponent; DEBUG=1 prints every step; PUB=folder serves another build (e.g. with test.html).
 import sys,json,os,subprocess,time,socket,re
 from playwright.sync_api import sync_playwright
 N=int(sys.argv[1]) if len(sys.argv)>1 else 120
@@ -30,6 +31,7 @@ try:
     A.wait_for_selector('#onlink');code=A.input_value('#onlink')[-6:]
     B.goto(url+'?table='+code);B.wait_for_selector('#onc');B.fill('#onn','Ben');B.click('[data-a=onjoin]')
     B.wait_for_selector('[data-a=onready]:not([disabled])');B.click('[data-a=onready]')
+    if os.environ.get('AI'):A.click('[data-a=onaddai]');A.wait_for_selector('.onp li.ai')  # a computer opponent as well
     A.wait_for_selector('[data-a=onstart]:not([disabled])');A.click('[data-a=onstart]')
     A.wait_for_selector('#netbar',timeout=30000);B.wait_for_selector('#netbar',timeout=30000)
     done=0;idle=0;clicks=[]
