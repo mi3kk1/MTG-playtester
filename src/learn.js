@@ -1,6 +1,6 @@
 // ---------- Translate card text into rules ----------
 // Uses the same shorthand as the database. Whatever isn't understood appears at the right moment as a prompt with the original text.
-const LK={flying:'F',reach:'R',trample:'T',haste:'H',vigilance:'V',deathtouch:'D',lifelink:'L','first strike':'1','double strike':'2',indestructible:'I',hexproof:'X',shroud:'X',menace:'M',flash:'f',defender:'d',ward:'W',undying:'u',persist:'p',myriad:'&',fear:'i',infect:'n',wither:'o',intimidate:'i',delve:'v',improvise:'%',convoke:'$',swampwalk:'s',shadow:'0',horsemanship:'0'};
+const LK={flying:'F',reach:'R',trample:'T',haste:'H',vigilance:'V',deathtouch:'D',lifelink:'L','first strike':'1','double strike':'2',indestructible:'I',hexproof:'X',shroud:'X',menace:'M',flash:'f',defender:'d',ward:'W',undying:'u',persist:'p',myriad:'&',fear:'i',infect:'n',wither:'o',intimidate:'i',delve:'v',improvise:'%',convoke:'$',swampwalk:'s',islandwalk:'w',forestwalk:'K',mountainwalk:'Q',plainswalk:'P',shadow:'0',horsemanship:'0'};
 const LNULL=/^(partner( with .+)?|partner—.+|choose a background|changeling|devoid|companion.*|friends forever|doctor's companion|split second|ascend|devoid|banding|start your engines!|read ahead|protection from .+)$/i;
 const LN={a:'1',an:'1',one:'1',two:'2',three:'3',four:'4',five:'5',six:'6',seven:'7',eight:'8',nine:'9',ten:'10',twelve:'12',thirteen:'13',twenty:'20',x:'x','that many':'@','that much':'@'};
 const LNR='(a|an|one|two|three|four|five|six|seven|eight|nine|ten|twelve|thirteen|twenty|x|\\d+|that many|that much)';
@@ -276,6 +276,7 @@ function lasl(w){w=w.toLowerCase().trim();let m,q;if(/^it's your turn$/.test(w))
   if(m=w.match(/^you control (a|an|two|three|four|five|seven|\d+)(?: or more)? (.+)$/)){if(/^another|other /.test(m[2]))return null;const n=ln(m[1]);q=lnp(m[2]);return n&&/^\d+$/.test(n)&&q&&q.who==='A'&&!/[!:;]/.test(q.flt)?`ctl!${q.flt||'Permanent'}!${n}`:null}
   return null}
 function lstat(l,d){let m,q,k;const s=l.replace(/\.$/,'');
+  if(/^~ attacks each combat if able$/i.test(s))return{kw:'A'};if(/^~ can block only creatures with flying$/i.test(s))return{kw:'E'};if(/^~ doesn't untap during your untap step$/i.test(s))return{kw:'e'};
   if(/^While voting, you (?:get an additional vote|may vote an additional time)$/i.test(s))return{fx:['N:vx']};
   // "~ gets +N/+N (and has K) as long as you control …" / "~ has K as long as …" → conditional static on itself
   if(m=s.match(/^~ (?:gets ([+−-]\d+)\/([+−-]\d+)(?:,? and has ([a-z ,]+?))?|has ([a-z ,]+?)) as long as (.+)$/i)){const kw=m[3]||m[4]?lkw(m[3]||m[4]):'';if(kw==null)return null;const c=lasl(m[5]);if(!c)return null;const[a,b]=m[1]?[m[1],m[2]].map(x=>x.replace('−','-').replace('+','')):['0','0'];return{fx:[`N?${c}:B,${a},${b},${kw}`]}}

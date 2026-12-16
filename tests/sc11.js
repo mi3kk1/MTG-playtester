@@ -132,4 +132,12 @@ T('bushido fires when blocking',()=>{
   const p0=E.pow(b(h));E.blocked();A('trigger waits for you',P.tr.some(t=>t.f.tr==='bk'),JSON.stringify(P.tr.map(t=>t.f.tr)));
   const t=P.tr.find(t=>t.f.tr==='bk');E.apply({...t.f,pay:null},P,E.byId(t.s),undefined,{...t.it,id:t.s});A('+1/+1',E.pow(b(h))===p0+1);
 },2);
+T('forestwalk',()=>{
+  const a=put('Cat Warriors',1),bl=put('Grizzly Bears',0);A('blocks without a Forest',E.canBlock(b(bl),b(a)));put('Forest',0);A('can\'t block with a Forest',!E.canBlock(b(bl),b(a)));
+});
+T('attacks each combat, blocks only flyers, doesn\'t untap',()=>{
+  const j=put('Juggernaut',1);A('Juggernaut must attack',E.mustAtk(b(j)));g.active=1;const L2=E.pickAtk(Q);A('and does',!!L2&&L2.some(a=>a.id===j.id));
+  const d=put('Cloud Djinn',0),bear=put('Grizzly Bears',1),fl=put('Serra Angel',1);A('Cloud Djinn can\'t block a bear',!E.canBlock(b(d),b(bear)));A('but blocks a flyer',E.canBlock(b(d),b(fl)));
+  const m=put('Basalt Monolith',0,{tap:1});E.startTurn(P);A('Basalt Monolith stays tapped',b(m).tap===1);
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
