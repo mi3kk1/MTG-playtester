@@ -2,6 +2,8 @@
 // Inserted by the build at /*PLUS*/ in ui.js, after the handlers H. Uses the commands of the interface (H, act, quick),
 // so everything a drag does is also possible by clicking. Deck files are read and written by DIO (src/deckio.js).
 const PLUS = (() => {
+  // search boxes get the focus only with a mouse: on a phone that would open the keyboard over the list
+  const fine = matchMedia('(pointer:fine)');
   const isOwn = k => !!S.lists[k];
   const now = () => new Date().toISOString().slice(0, 10);
   const newId = () => 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
@@ -366,7 +368,7 @@ const PLUS = (() => {
     return `<div class="dlg lib" role="dialog" aria-modal="true" aria-label="Deck library"><div class="in">
     <div class="row lbh"><h2>Deck library</h2><span class="grow"></span>${B('pImp', 'Import files', '', 1)}${FS ? (dirH ? B('pSync', `Reload folder “${esc(dirH.name)}”`) + B('pDirL', 'Link another folder') : B('pDirL', 'Link deck folder')) : B('pDir', 'Import folder')}${B('pNew', 'New deck')}${B('pLibx', 'Close')}</div>
     <div class="row lbt"><input id="plq" data-c="plq" placeholder="Search by deck or commander" aria-label="Search decks" value="${esc(L.q || '')}" autocomplete="off"><label class="row chk"><input type="checkbox" data-c="pnopre"${S.noPre ? '' : ' checked'}> Show sample decks</label><span class="grow"></span>${ON.avail ? `<input id="plink" placeholder="Archidekt or Moxfield link" aria-label="Deck link" autocomplete="off">${B('pLink', 'Load link')}` : ''}${B('pBak', 'Back up everything')}${B('pRes', 'Restore backup')}</div>
-    <p class="dim s">Drop deck files anywhere on this page, or a whole folder.${FS ? ' A linked folder works like Cockatrice’s deck folder: keep your decks there and reload it after changes.' : ''} Reads Cockatrice (.cod), text lists from Moxfield, Archidekt, Arena and MTGO, CSV, Forge and XMage (.dck), MTGO (.dek) and JSON from Moxfield, Archidekt and MTGJSON. Importing a file again updates its deck.</p>
+    <p class="dim s lbhelp">Drop deck files anywhere on this page, or a whole folder.${FS ? ' A linked folder works like Cockatrice’s deck folder: keep your decks there and reload it after changes.' : ''} Reads Cockatrice (.cod), text lists from Moxfield, Archidekt, Arena and MTGO, CSV, Forge and XMage (.dck), MTGO (.dek) and JSON from Moxfield, Archidekt and MTGJSON. Importing a file again updates its deck.</p>
     ${G0.map(([g, K]) => `<section class="lbg"><h3>${esc(g)} <span class="dim">${K.length}</span></h3><div class="dtg">${K.map(tile).join('')}</div></section>`).join('') || '<p>No deck matches.</p>'}</div></div>`;
   }
 
@@ -405,7 +407,7 @@ const PLUS = (() => {
     };
     U.lib = null;
     render();
-    setTimeout(() => $('#edq')?.focus(), 30);
+    setTimeout(() => fine.matches && $('#edq')?.focus(), 30);
   }
   const TXC = new Map(),
     txOf = c => {
@@ -1068,7 +1070,7 @@ const PLUS = (() => {
       U.lib = { q: '' };
       U.ed = null;
       render();
-      $('#plq')?.focus();
+      if (fine.matches) $('#plq')?.focus();
     },
     pLibx() {
       U.lib = null;
@@ -1570,9 +1572,7 @@ const PLUS = (() => {
       save();
       setTimeout(() => {
         if (U.view === 'game' && G && !G.over)
-          toast(
-            'Tip: drag cards from your hand onto the battlefield, onto the graveyard, or a creature onto an opponent to attack. Press ? for all shortcuts, or try the tutorial in the main menu.'
-          );
+          toast(fine.matches ? 'Tip: drag cards from your hand onto the battlefield, onto the graveyard, or a creature onto an opponent to attack. Press ? for all shortcuts, or try the tutorial in the main menu.' : 'Tip: tap a card to see what you can do with it, hold it to see it large. The tutorial in the main menu shows the rest.');
       }, 600);
     }
     const on = U.view === 'game' && !calm.matches && !D?.on && !!$('.game');
@@ -1678,10 +1678,14 @@ const PLUS = (() => {
   };
   document.addEventListener('keydown', e => {
     const t = e.target;
-    if (e.key === 'Escape' && U.view === 'setup' && U.ed && !$('#khelp') && t.matches?.('input')) {
-      e.preventDefault();
-      t.blur();
-      return edClose();
+    // Esc closes the open window even while its search box or a choice has the focus
+    if (e.key === 'Escape' && U.view === 'setup' && !$('#khelp') && t.matches?.('input,select')) {
+      const close = U.ed ? edClose : U.lib ? H.pLibx : U.sim ? H.pSimx : null;
+      if (close) {
+        e.preventDefault();
+        t.blur();
+        return close();
+      }
     }
     if (t.matches?.('input,textarea,select') || e.altKey || e.metaKey) return;
     if (e.key === '?') {

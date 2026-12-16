@@ -279,3 +279,25 @@
     font-size: 14px;
   }
 }
+@media (max-width: 700px) {
+  .lib .lbhelp,
+  .lib [data-a='pBak'],
+  .lib [data-a='pRes'] {
+    display: none;
+  }
+}
+#toast {
+  width: max-content;
+}
+@media (max-width: 420px) {
+  .game > header h1 {
+    font-size: 16px;
+  }
+  .game > header .ph .on {
+    padding: 4px 9px;
+    font-size: 13px;
+  }
+  .game > header .b {
+    padding: 4px 9px;
+  }
+}
