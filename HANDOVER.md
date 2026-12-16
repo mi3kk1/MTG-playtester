@@ -18,7 +18,7 @@ It is not a complete Magic rules engine. Cards are described in a compact shorth
 | Opponents | `src/ai.js` (copied into `engine.js` by the build) | no | port after the engine |
 | Text to shorthand | `src/learn.js` | no | needed for unknown cards and for rebuilding the data |
 | Deck files | `src/deckio.js` (`DIO.read`, `DIO.write`), `decks/` (built-in decks, compiled into `src/decks.js`) | no | reuse or port; tests in `tests/sc-deckio.js` |
-| Interface | `src/ui.js`, `src/ui.html`, `src/learn-ui.js`, `src/ui-plus.js`, `src/ui-plus.css` | yes | rewrite rather than translate |
+| Interface | `src/ui.js`, `src/ui.html`, `src/learn-ui.js`, `src/ui-plus.js`, `src/ui-plus.css`, `src/ui-table.js`, `src/ui-menu.js` and their CSS | yes | rewrite rather than translate |
 
 `engine.js` has no dependencies and also runs in Node. It exposes its functions through `module.exports` on the last line. **Everything needed for a port is below the interface**, except the English rule texts (`trT`, `cdT`, `fxT`, `descr`), which are in `ui.js` but are pure functions.
 
@@ -81,6 +81,15 @@ Interface tests for it: `cd src && python3 ../tests/u-plus.py`.
 The build inserts `src/ui-table.js` into `ui.js` at `/*TABLE*/` (before `/*PLUS*/`) and appends `ui-table.css`. Everything lives in the object `TABLE`. It wraps `render()` and, only when the window is at least 1100 × 640, rearranges the normal table with CSS grid (class `.tw` on `.game`) and adds: a side panel with the stack and a log whose lines show the card they name, floating mana and player markers next to life, library/graveyard/exile buttons and a "taking turn" label on each opponent, a large view of an opponent's board while the pointer rests on it, a slightly fanned hand, and a playmat (presets, or the player's own PNG/JPEG/WebP up to 5 MB, checked by its first bytes and kept in IndexedDB; it is never uploaded). It changes no game state: every button it adds uses an existing handler (`data-a`), so solo and online play, undo and drag and drop are unchanged. Narrow screens keep the normal table.
 
 Scaling: `look()` sets `--tz` on the root (window size against 1600 × 950, between 1 and 1.8). Static blocks use `zoom: var(--tz)`; elements placed by script (`#pop`, arrows, previews, drag) are never zoomed. Card sizes are computed from the free space after each render: hand `--hw` (`fan()`), field `--s` (`fieldSize()`), opponents `--w0` (`foeSize()`). The look (`S.look`, "glass" by default or "classic") is set as `data-look` on the root, so the start page, lobby, deck library, editor and dialogs share the teal glass and the playmat.
+
+## 4d. Main menu, settings and tutorial (`ui-menu.js`)
+
+The build inserts `src/ui-menu.js` into `ui.js` at `/*MENU*/` (after `/*PLUS*/`) and appends `ui-menu.css`. Everything lives in the object `MENU`.
+
+- Views: `U.view` is `'home'` (main menu), `'setup'` (solo and online page of `ui.js`, heading from `MENU.top()`), `'settings'` or `'game'`. `render()` in `ui.js` sends `home` and `settings` to `MENU.home()` and `MENU.settings()`. The page opens on `home` unless an invite link (`?table=`) or a saved online session is present; the test page (`out/test.html`) starts on `setup`.
+- The menu tiles call handlers: `resume`, `mSolo`, `ontab` with `data-k="online"` (the same selector the online test clicks), `mDecks`, `mSim`, `mTut`, `mSet`. `mHome` goes back from every page; Esc does too when no dialog is open. The deck library and the simulation opened from the menu return to it when closed.
+- Settings page: look (theme, `TABLE.matControls()`), table behaviour (`tempo`, `stop`, `hsort`), names (`grpBox`), backup and restore, sample decks (`arkBox`), help. Changes are saved at once.
+- Tutorial: `tutStart()` starts a practice game (sample decks `shil` against `mish`, relaxed opponent), puts a basic land on the battlefield and a land and a cheap creature into the hand, and shows steps in `#tut` with a highlight `#tuts` on the element of each step. Steps with `done()` wait for the player's own move (checked every 400 ms) and can be skipped. The tutorial changes no rules and only reads `G`.
 
 ## 5. Game state
 

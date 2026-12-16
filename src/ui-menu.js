@@ -45,14 +45,18 @@ const MENU=(()=>{
   // heading of the solo and online page
   const top=()=>`<div class="mtop">${back()}<h1>${ON.tab==='online'?'Play online':'Play solo'}</h1></div><p class="dim">${ON.tab==='online'?'Open a table or join one with a code.':'Choose your deck and up to three opponents. They play real decklists: they build their boards, attack, and hold back counterspells and removal until you play something important.'}</p>`;
 
-  const goSetup=f=>{clearTimeout(timer);U.view='setup';U.more=0;U.lib=U.ed=U.sim=null;f?.();scrollTo(0,0);render()};
+  const goSetup=f=>{ret=0;clearTimeout(timer);U.view='setup';U.more=0;U.lib=U.ed=U.sim=null;f?.();scrollTo(0,0);render()};
+  // the deck library and the simulation opened from the main menu go back there when closed
+  let ret=0;const lx=H.pLibx,sx=H.pSimx;
+  H.pLibx=function(){lx.apply(this,arguments);if(ret&&!U.ed){ret=0;H.mHome()}};
+  H.pSimx=function(){sx.apply(this,arguments);if(ret){ret=0;H.mHome()}};
   const on0=H.ontab;
   Object.assign(H,{
     ontab(d){if(U.view!=='setup'){U.view='setup';U.more=0;scrollTo(0,0)}on0(d)},
     mHome(){if(G?.net)return H.onquit();tutEnd();clearTimeout(timer);U.view='home';U.more=0;U.lib=U.ed=U.sim=null;scrollTo(0,0);render()},
     mSolo(){goSetup(()=>{ON.tab='solo';LS.set('ontab','solo')})},
-    mDecks(){goSetup();H.pLib()},
-    mSim(){goSetup();H.pSim()},
+    mDecks(){goSetup();H.pLib();ret=1},
+    mSim(){goSetup();H.pSim();ret=1},
     mSet(){U.view='settings';U.more=0;scrollTo(0,0);render()},
     mKeys(){H.pHelp()},
     mTut(){tutStart()},tutNext(){tutGo(T.k+1)},tutEnd(){tutEnd()},
@@ -108,7 +112,8 @@ const MENU=(()=>{
     if(!h){h=document.createElement('div');h.id='tuts';document.body.append(h)}
     const r=el.getBoundingClientRect(),m=6;Object.assign(h.style,{left:r.left-m+'px',top:r.top-m+'px',width:r.width+2*m+'px',height:r.height+2*m+'px'});
     // the panel goes where it hides the least: above a target in the lower half, below one in the upper half
-    const e=$('#tut');if(!e||innerWidth<=700)return;const w=e.offsetWidth,hh=e.offsetHeight,lo=r.top+r.height/2>innerHeight/2;
+    const e=$('#tut');if(!e)return;
+    if(innerWidth<=700){const lo=r.top+r.height/2>innerHeight/2;Object.assign(e.style,lo?{top:'8px',bottom:'auto'}:{top:'auto',bottom:'8px'});return}const w=e.offsetWidth,hh=e.offsetHeight,lo=r.top+r.height/2>innerHeight/2;
     let x=Math.min(Math.max(12,r.left+r.width/2-w/2),innerWidth-w-12),y=lo?r.top-hh-18:r.bottom+18;y=Math.min(Math.max(12,y),innerHeight-hh-12);
     if(y<r.bottom&&y+hh>r.top){x=r.right+18+w<innerWidth?r.right+18:Math.max(12,r.left-w-18)}
     Object.assign(e.style,{left:x+'px',top:y+'px',bottom:'auto'})}

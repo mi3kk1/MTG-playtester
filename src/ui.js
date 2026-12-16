@@ -464,7 +464,7 @@ const altJ=i=>altOf(card(i),ME(),i).findIndex((f,n)=>payFor(i,null,0,{aw:n}).ok)
 const respond=i=>{const c=card(i),t=G.stack.at(-1);if(!(c.inst||c.kw.includes('f')||stat(ME(),'fls').some(({f})=>fit(i,f.a[0],ME()))))return false;if(K(c,'C','S').length&&!(t&&t.p!==HU&&!t.trig))return false;return kann(i)};
 const pickOk=(i,P)=>i.id!==P.no&&matches(i,P.t==='bra'?P.ty:P.ts)&&(!P.flt||fit(i,P.flt,ME()));
 function mine(){
-  const p=ME();if(!p.bf.length)return'<p class="dim">Your battlefield is still empty.</p>';
+  const p=ME();if(!p.bf.length)return'<p class="dim">Your battlefield is still empty. Drag a land or a spell from your hand here.</p>';
   const C=p.bf.filter(i=>card(i).cr),L=p.bf.filter(i=>card(i).land&&!card(i).cr),Z=[...(L.length?[{k:'l',n:'lands',s:'lands',L}]:[]),...zones(p)];
   return`<div class="r1">${groups(C).map(bfCard).join('')}</div><div class="r2">${Z.map(z=>`<section class="zn z-${z.k}"><h3 title="${z.n}"><b>${z.n}</b><i>${z.s}</i></h3><div>${groups(z.L).map(bfCard).join('')}</div></section>`).join('')}</div>`}
 const hOk=i=>{const f=U.mode.f,p=ME();return f.op==='pa'?fit(i,f.a[1],p)&&card(i).perm:f.op==='pl'&&card(i).land&&fit(i,f.a[1],p)};
@@ -545,7 +545,7 @@ function render(){
   const s=step(),p=pop(),k=(x,m)=>`<button class="b ${m?'mb '+(x[3]==='r'?'r':x[3]==='n'?'':'p'):''}" data-a="${x[0]}" ${x[2]||''}>${x[1]}</button>`,nt=U.note;U.note=null;
   const top=G.stack.at(-1);{const o=x=>x!=null&&x!==HU&&G.players[x]?x:null;U.ft=U.ftm??(o(top?.p)??o(G.cb?.p)??o(G.active)??o(U.ft)??F[0]?.i)}if(G.players[U.ft]?.dead||U.ft==null||U.ft===HU)U.ft=foes(ME())[0]?.i??F[0]?.i;
   const ZL=new Set(U.mode?.k==='tgt'||PBF()?F.filter(q=>q.bf.some(i=>U.mode?.k==='tgt'?okT(i):PBF().sp.L.includes(i))).map(q=>q.i):[]);if(ZL.size&&U.mode&&!U.mode.ftd){U.mode.ftd=1;if(!ZL.has(U.ft))U.ft=[...ZL][0]}
-  app.innerHTML=`<div class="game${s.big?' must':''}"><header><h1>Round ${G.round||1}</h1>${phases()}<div class="row">${imgState==='off'?'<span class="bad s">No card images</span>':''}<button class="b" data-a="showlog">Log</button>${B('undo','Undo',undo.length?'':'disabled')}<button class="b" id="menu" data-a="more">Menu</button></div></header>
+  app.innerHTML=`<div class="game${s.big?' must':''}"><header><h1>Round ${G.round||1}</h1>${phases()}<div class="row">${imgState==='off'?'<span class="bad s">No card images</span>':''}<button class="b" data-a="showlog" title="Log (L)">Log</button>${B('undo','Undo',(undo.length?'':'disabled ')+'title="Undo the last step (U or Ctrl+Z)"')}<button class="b hhelp" data-a="pHelp" title="Shortcuts and help (?)" aria-label="Shortcuts and help">?</button><button class="b" id="menu" data-a="more" title="Menu (M)">Menu</button></div></header>
   <nav class="tabs" aria-label="Opponents">${F.map(q=>`<button class="${U.ft===q.i?'on':''}${ZL.has(q.i)?' ziel':''}${G.stack.at(-1)?.p===q.i?' cast':''}" data-a="ft" data-p="${q.i}" data-pl="${q.i}"><b>${q.dead?'†':q.life}</b> ${esc(q.name)}</button>`).join('')}</nav>
   <div class="foes">${F.map(foe).join('')}</div>
   <div class="mid"><div class="fld">${mine()}</div><aside class="det${hits1(top||{})?' bd':''}" aria-live="polite">${nt?`<p class="bad">${esc(nt)}</p>`:''}${s.h}<div id="hov"></div></aside><div class="piles">${pile('lib','Library')}${pile('gy','Graveyard')}${pile('ex','Exile')}</div></div>
