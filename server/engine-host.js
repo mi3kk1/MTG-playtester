@@ -55,6 +55,7 @@ const HOST=(()=>{
   // a command from a player; returns an error text or ''
   function act(seat,n,a){
     if(!G||!G.players[seat])return'There is no game.';
+    if(n==='back')return back(seat);
     if(typeof n!=='string'||!Object.hasOwn(CM,n))return'Unknown action.';
     if(G.over&&!FREE.has(n))return'The game is over.';
     if(G.players[seat].ai||G.players[seat].dead)return'You are no longer in this game.';
@@ -66,7 +67,17 @@ const HOST=(()=>{
     sba();return'';
   }
   // a player left the table for good: the computer plays on for them
-  function leave(seat){const p=G?.players[seat];if(!p||p.ai||p.dead)return;p.ai=true;p.sm=false;if(G.pk)delete G.pk[seat];p.tr=[];log(-1,`${p.name} has left the table, the computer plays on for them.`,'q')}
+  function leave(seat){const p=G?.players[seat];if(!p||p.dead||p.ai&&!p.away)return;delete p.away;p.sm=false;handOver(p);log(-1,`${p.name} has left the table, the computer plays on for them.`,'q')}
+  // the computer takes over a seat: effects that waited for the player's choices are put on the stack the computer's way
+  function handOver(p){const T=p.tr;p.tr=[];p.ai=true;if(G.pk)delete G.pk[p.i];if(G.mine===p.i+1)G.mine=0;
+    const L=[];for(const t of T){const l=L.at(-1);if(l&&l.s===t.s&&l.g===t.g)l.fs.push(t.f);else L.push({s:t.s,g:t.g,src:t.src,it:{...t.it,x:t.x,ctl:t.ctl},fs:[t.f]})}
+    for(const v of L)try{if(!v.fs.some(f=>f.pay))queue(p,v.src,v.fs,v.it)}catch{}}
+  // time per decision (server/game-worker.mjs keeps the clock): when it runs out the computer plays for the seat
+  // until the player takes it back with the command 'back'
+  let CLK=null;
+  function clock(seat,end){CLK=seat==null?null:{s:seat,end}}
+  function away(seat){const p=G?.players[seat];if(!p||p.ai||p.dead||G.over)return false;p.away=1;handOver(p);log(-1,`${p.name} ran out of time. The computer plays for them until they take their seat back.`,'q');return true}
+  function back(seat){const p=G?.players[seat];if(!p?.away||p.dead)return'You are no longer in this game.';delete p.away;p.ai=false;log(-1,`${p.name} takes their seat back.`,'q');return''}
 
   // what one seat may see
   function view(seat){
@@ -98,9 +109,10 @@ const HOST=(()=>{
       for(const k of Object.keys(g.cx))if(!K.has(+k))delete g.cx[k]}
     // log lines that name a card only their player may know: the others read the short version
     for(const e of g.log)if(e.x!=null){if(e.p!==seat)e.s=e.x;delete e.x}
+    if(CLK&&CLK.s===owner())g.clock={s:CLK.s,left:Math.max(0,CLK.end-Date.now())};
     VIS.set(seat,S);
     return g;
   }
-  return{start,drive,act,leave,view,owner:()=>owner(),card:i=>card(i),get over(){return G?.over||null},get G(){return G}};
+  return{start,drive,act,leave,away,clock,view,owner:()=>owner(),card:i=>card(i),get over(){return G?.over||null},get G(){return G}};
 })();
 return HOST;

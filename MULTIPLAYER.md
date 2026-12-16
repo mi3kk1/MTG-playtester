@@ -58,6 +58,12 @@ Browser C ─┘   (Caddy, frp)       └─ table 2: …
   `needMe(it, seat)` asks a given seat, `it.okh` records who passed, and the log speaks of players by name in online
   games (`G.net`). An online game ends when only one player is left or no human is left. Rule tests: `tests/sc10.js`.
 - **Undo** stays a solo feature.
+- **Time per decision.** The host chooses it before the start (3 minutes by default; 1 or 10 minutes, or no limit;
+  `opts.clock` in seconds). `server/game-worker.mjs` keeps the clock: it starts when a decision passes to a player and
+  again after each of their commands. When it runs out, the computer plays for that seat (`away` in
+  `server/engine-host.js`; effects waiting for the player's choices go on the stack the computer's way) until the player
+  presses "Take my seat back" (command `back`). Views carry `clock: {s, left}` for the bar's countdown. A player whose
+  connection is lost keeps the seat for a minute, after that the computer plays on for good.
 
 ### What is protected, and what isn't
 
@@ -114,6 +120,6 @@ Each step ends with all existing tests green (`npm test`, the interface tests in
 2. ~~Lobby with decks, ready, computer opponents, start and state relay~~ (done: `server/lobby.mjs`, `tests/server`).
 3. ~~Interface: online tab, table page, game handover between browsers~~ (done: online block in `ui.js`).
 4. **Accounts and invitations** as above.
-5. **A clock** so one absent player cannot stall the table (today: one minute after a lost connection the computer takes the seat).
+5. ~~**A clock** so one absent player cannot stall the table.~~ Done: see "Time per decision" above.
 6. ~~Stricter model: server-side engine and `view(G, seat)`~~ (done: `server/game.mjs`, `server/engine-host.js`).
 7. Spectators, game history, rematch.
