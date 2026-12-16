@@ -205,4 +205,12 @@ T('morph: cast face down, turn face up',()=>{
   const d={id:id++,k:'Riftburst Hellion',o:1,c:1,vr:'fd'};Q.bf.push(d);A('disguise has ward 2',E.has(b(d),'W')&&E.wardOf(b(d))==='2');
   const dm={id:id++,k:'Daru Mender',o:0,c:0,vr:'fd'},bear=put('Grizzly Bears',0);P.bf.push(dm);P.tr=[];E.apply(E.card(dm).fx.find(f=>f.op==='fu'),P,dm,undefined,{});A('Daru Mender triggers when turned face up',P.tr.some(t=>t.f.op==='rg'),JSON.stringify(P.tr.map(t=>t.f)));
 },2);
+T('day and night',()=>{
+  const w={id:id++,k:"Tovolar's Huntmaster",o:0,c:0};P.bf.push(w);E.etb(w);A('a daybound card makes it day',g.dn==='day');
+  E.startTurn(Q);P.sp=0;Q.sp=0;E.startTurn(P);A('no spells in a turn: night',g.dn==='night'&&b(w).f===1&&E.card(b(w)).n==="Tovolar's Packleader",JSON.stringify([g.dn,b(w)]));
+  const w2={id:id++,k:'Reckless Stormseeker',o:1,c:1};Q.bf.push(w2);E.etb(w2);A('a new one enters transformed at night',b(w2).f===1);
+  P.sp=2;g.active=P.i;E.startTurn(Q);A('two spells: day again',g.dn==='day'&&!b(w).f&&!b(w2).f);
+  const c=put('Grizzly Bears',1),bc={id:id++,k:'Brutal Cathar',o:0,c:0};P.bf.push(bc);const f=E.find('Brutal Cathar').fx.find(f=>f.tr==='e'&&f.op==='K');E.apply({...f,tg:c.id},P,bc,undefined,{});E.sba();
+  A('Brutal Cathar exiles until it leaves',Q.ex.some(i=>i.id===c.id));E.strike(b(bc),'d',Q,{},'Murder');E.sba();A('and the creature returns',Q.bf.some(i=>i.id===c.id));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
