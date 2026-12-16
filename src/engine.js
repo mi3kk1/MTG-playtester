@@ -1312,7 +1312,7 @@ function combatDmg(){
   G.once={};for(const i of all())if(i.my)move(i,'ex');G.cb=null;sba();if(!G.xc)main2(G.players[G.active]);
 }
 /*AI-START*/
-/// ---------- Smart opponents ----------
+// ---------- Smart opponents ----------
 // The AI plays through its options on a copy of the game and takes the best one. It doesn't use other players' hidden cards or the order of libraries.
 // on huge boards the AI no longer works everything out and plays by simple rules instead
 const smart=p=>!G.sim&&p.ai&&(p.sm??G.opts.lvl>0)&&G.players.reduce((a,q)=>a+q.bf.length,0)<260;
