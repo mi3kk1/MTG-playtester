@@ -35,6 +35,16 @@ const PLUS=(()=>{
     const M=[];if(R.add.length)M.push(`Imported ${R.add.length===1?R.add[0]:R.add.length+' decks'}.`);if(R.upd.length)M.push(`Updated ${R.upd.length===1?R.upd[0]:R.upd.length+' decks'}.`);if(R.same)M.push(`${R.same===1?'1 deck was':R.same+' decks were'} already up to date.`);
     if(R.restored)M.push('Backup restored.');if(R.bad.length)M.push(`Not recognized: ${R.bad.slice(0,4).join(', ')}${R.bad.length>4?' …':''}`);
     toast(M.join('\n')||'Nothing imported.',!R.add.length&&!R.upd.length&&!R.same&&!R.restored);if(o.edit&&first){openEditor(first)}else render()}
+  // ---- deck links (Archidekt, Moxfield): only the self-hosted server can read them (server/app.mjs, /api/deck)
+  const LINK=/^\s*https?:\/\/(www\.)?(archidekt|moxfield)\.com\/decks\/\S+\s*$/i;
+  async function fetchLink(url){if(!ON.avail)throw new Error('Deck links only work when the game runs on its own server. On Archidekt or Moxfield, use Export and import the file here.');
+    const r=await fetch(new URL('api/deck?url='+encodeURIComponent(url.trim()),location.href),{cache:'no-store'});let j={};try{j=await r.json()}catch{}if(!r.ok||!j.t)throw new Error(j.error||'The deck could not be loaded.');return j}
+  async function importLink(url,o={}){toast('Loading the deck …');try{const j=await fetchLink(url),d=parseDeck(j.t),src=url.trim(),old=Object.keys(S.lists).find(k=>S.lists[k].f===src),id=old||newId();
+      S.lists[id]={...(S.lists[old]||{}),n:(j.name||d.cmd[0]||'Deck').slice(0,60),t:j.t,c:d.cmd[0]||null,f:src,fmt:/moxfield/i.test(src)?'Moxfield':'Archidekt',at:now()};if(o.j!=null)S.seats[o.j]=id;save();DK={};
+      if(d.unknown.length)learnNew(d.unknown.map(u=>u.n));toast(`${old?'Updated':'Imported'} ${S.lists[id].n} (${d.n} cards).`);render()}catch(e){toast(e.message,1)}}
+  // a link pasted into the "Paste list" box is loaded right away
+  app.addEventListener('input',async e=>{const t=e.target;if(t.id!=='impt'||!LINK.test(t.value)||!U.imp)return;e.stopImmediatePropagation();clearTimeout(soon2);const url=t.value,I=$('#impi');if(I)I.innerHTML='<p><b>Loading the deck …</b></p>';
+    try{const j=await fetchLink(url);if(!U.imp||$('#impt')?.value!==url)return;U.imp.t=j.t;if(!U.imp.n)U.imp.n=j.name||'';$('#impt').value=j.t;if($('#impn'))$('#impn').value=U.imp.n;impUpd()}catch(x){if(I)I.innerHTML=`<p class="bad">${esc(x.message)}</p>`}},true);
   // ---- backup: own lists, names, settings, learned cards and records in one file
   function backup(){const b={app:'commander-playtester',v:1,date:new Date().toISOString(),setup:S,learn:LV,rec:LS.get('rec',{})};
     download(`commander-playtester-backup-${now()}.json`,JSON.stringify(b,null,1),'application/json');toast('Backup saved: your decks, names, settings and learned cards.')}
@@ -54,13 +64,13 @@ const PLUS=(()=>{
       <h3>${esc(dname(k))}</h3><p class="dim s">${ciPips(ci)} ${d.n} cards${d.unknown.length?`, <span class="bad">${d.unknown.length} unknown</span>`:''}${l?.fmt?` · ${esc(l.fmt)}`:''}${l?.at?` · ${esc(l.at)}`:''}</p>
       ${seat>=0?`<p class="s gd">${seat?'Opponent '+seat:'Your deck'}</p>`:''}
       <div class="row dts" role="group" aria-label="Use for">${[0,1,2,3].map(j=>`<button class="b s${S.seats[j]===k?' p':''}" data-a="pSeat" data-k="${esc(k)}" data-j="${j}">${j?'Opp. '+j:'Me'}</button>`).join('')}</div>
-      <div class="row">${B('pEd','Edit',`data-k="${esc(k)}"`)}<details class="pex"><summary class="b s">Export</summary><div class="pexm">${Object.entries(DIO.FMT).map(([f,x])=>B('pExp',esc(x.n),`data-k="${esc(k)}" data-f="${f}"`)).join('')}</div></details>${B('pDup','Copy',`data-k="${esc(k)}"`)}${own?(L?.del===k?B('pDel','Really delete?',`data-k="${esc(k)}"`,0).replace('class="b','class="b r'):B('pDel','Delete',`data-k="${esc(k)}"`)):''}</div></div></article>`}
+      <div class="row dtx">${B('pEd','Edit',`data-k="${esc(k)}"`)}<details class="pex"><summary class="b s">Export</summary><div class="pexm">${Object.entries(DIO.FMT).map(([f,x])=>B('pExp',esc(x.n),`data-k="${esc(k)}" data-f="${f}"`)).join('')}</div></details>${B('pDup','Copy',`data-k="${esc(k)}"`)}${own?(L?.del===k?B('pDel','Really delete?',`data-k="${esc(k)}"`,0).replace('class="b','class="b r'):B('pDel','Delete',`data-k="${esc(k)}"`)):''}</div></div></article>`}
   function libDlg(){
     const L=U.lib;if(!L)return'';const q=norm(L.q||''),G0=deckGroups().map(([g,K])=>[g,K.filter(k=>!q||norm(dname(k)+' '+(getDeck(k).cmd[0]||'')).includes(q))]).filter(([,K])=>K.length);
     want(G0.flatMap(([,K])=>K.map(k=>getDeck(k).cmd[0]).filter(Boolean)));
     return`<div class="dlg lib" role="dialog" aria-modal="true" aria-label="Deck library"><div class="in">
     <div class="row lbh"><h2>Deck library</h2><span class="grow"></span>${B('pImp','Import files','',1)}${B('pDir','Import folder')}${B('pNew','New deck')}${B('pLibx','Close')}</div>
-    <div class="row lbt"><input id="plq" data-c="plq" placeholder="Search by deck or commander" aria-label="Search decks" value="${esc(L.q||'')}" autocomplete="off"><label class="row chk"><input type="checkbox" data-c="pnopre"${S.noPre?'':' checked'}> Show sample decks</label><span class="grow"></span>${B('pBak','Back up everything')}${B('pRes','Restore backup')}</div>
+    <div class="row lbt"><input id="plq" data-c="plq" placeholder="Search by deck or commander" aria-label="Search decks" value="${esc(L.q||'')}" autocomplete="off"><label class="row chk"><input type="checkbox" data-c="pnopre"${S.noPre?'':' checked'}> Show sample decks</label><span class="grow"></span>${ON.avail?`<input id="plink" placeholder="Archidekt or Moxfield link" aria-label="Deck link" autocomplete="off">${B('pLink','Load link')}`:''}${B('pBak','Back up everything')}${B('pRes','Restore backup')}</div>
     <p class="dim s">Drop deck files anywhere on this page, or a whole folder, like Cockatrice’s deck folder. Reads Cockatrice (.cod), text lists from Moxfield, Archidekt, Arena and MTGO, CSV, Forge and XMage (.dck), MTGO (.dek) and JSON from Moxfield, Archidekt and MTGJSON. Importing a file again updates its deck.</p>
     ${G0.map(([g,K])=>`<section class="lbg"><h3>${esc(g)} <span class="dim">${K.length}</span></h3><div class="dtg">${K.map(tile).join('')}</div></section>`).join('')||'<p>No deck matches.</p>'}</div></div>`}
 
@@ -151,7 +161,7 @@ const PLUS=(()=>{
     r.addEventListener('mouseover',e=>{const x=e.target.closest?.('.er');if(x&&!U.ed?.th&&x.dataset.n!==U.ed?.pv&&matchMedia('(hover:hover)').matches){clearTimeout(r._t);r._t=setTimeout(()=>U.ed&&edPv(x.dataset.n),90)}})}
 
   // ---------- Setup page additions ----------
-  const bar=()=>`<div class="pbar"><button class="b p" data-a="pLib">Deck library</button>${B('pImp','Import deck files')}${B('pNew','New deck')}<span class="dim s">or drop deck files anywhere on this page</span></div>`;
+  const bar=()=>`<div class="pbar"><button class="b p" data-a="pLib">Deck library</button>${B('pImp','Import deck files')}${B('pNew','New deck')}<span class="dim s">or drop deck files anywhere on this page</span><span class="grow"></span>${arkBox()}</div>`;
   const seatBtns=j=>`<div class="row sbt">${B('pImp',j?'Import file':'Import deck file',`data-j="${j}"`,!j)}${B('imp','Paste list',`data-j="${j}"`)}${S.seats[j]?B('pEd','Deck editor',`data-j="${j}"`):''}</div>`;
   const dlg=()=>U.lib?libDlg():U.ed?edDlg():'';
   // file drop anywhere on the setup page; onto a seat it also chooses the deck for that seat
@@ -181,6 +191,7 @@ const PLUS=(()=>{
     pNew(){openEditor(null)},pEd(d){openEditor(d.k??S.seats[+d.j])},
     pSeat(d){useSeat(d.k,+d.j)},pExp(d){exportDeck(d.k,d.f)},pDup(d){dup(d.k)},
     pDel(d){if(U.lib?.del===d.k){U.lib.del=null;return del(d.k)}U.lib.del=d.k;render()},
+    pLink(){const v=$('#plink')?.value||'';if(!LINK.test(v))return toast('Paste the address of an Archidekt or Moxfield deck.',1);importLink(v)},
     pHelp(){U.more=0;render();help()},pBak(){backup()},pRes(){picker({})},
     edAdd(d){add(d.n)},edDec(d){dec(d.n)},edRm(d){rm(d.n)},edCmd(d){mkCmd(d.n)},edUncmd(d){uncmd(d.n)},edPv(d){edPv(d.n)},
     edTest(){if(!U.ed.cards.length)return toast('The deck is empty.',1);testHand();edPv(U.ed.pv)},edHand(){testHand();edPv(U.ed.pv)},edDraw(){const T=U.ed.th;if(T&&T.n<T.L.length){T.n++;want([T.L[T.n-1]]);edPv(U.ed.pv)}},edHandx(){U.ed.th=null;edPv(U.ed.pv)},
@@ -191,7 +202,7 @@ const PLUS=(()=>{
     edText(){const E=U.ed,j=Math.max(0,S.seats.indexOf(E.k));U.imp={j,id:E.k,n:E.n,t:DIO.write(edDeck(),E.n,'txt'),c:E.cmd[0]};U.ed=null;render()}});
   // ---------- Drag and drop at the table ----------
   // Pointer events, so it works with mouse, pen and touch. Every drop calls the same handler as the matching click.
-  let D=null,dragEnd=0;const TH=7;
+  let D=null,dragEnd=0,swallow=false;const TH=7;
   const zoneOf=el=>el.closest('.hand')?'hand':el.closest('.cz')?'cz':el.closest('.fld')?'bf':el.closest('.foe')?'foe':el.closest('.bls')?'bls':'';
   function rules(id){
     const w=where(id);if(!w||w.p.i!==HU)return null;const i=w.c,c=card(i),P=G.prompts[0],M=U.mode,me=ME(),R=[];
@@ -219,11 +230,12 @@ const PLUS=(()=>{
     D.g.style.transform=`translate(${e.clientX-D.ox}px,${e.clientY-D.oy}px) rotate(${Math.max(-8,Math.min(8,dx/40))}deg)`;
     const h=hit(e.clientX,e.clientY);for(const o of document.querySelectorAll('.dz-on'))if(o!==h?.t)o.classList.remove('dz-on');if(h)h.t.classList.add('dz-on');
     D.lab.textContent=h?h.r.t:'';D.lab.style.cssText=`left:${e.clientX+14}px;top:${e.clientY+16}px;opacity:${h?1:0}`},{passive:false});
-  function stop(e,ok){if(!D)return;const d=D;D=null;if(!d.on)return;dragEnd=performance.now();d.g.remove();d.lab.remove();document.body.classList.remove('dragging');for(const x of document.querySelectorAll('.drg'))x.classList.remove('drg');
+  function stop(e,ok){if(!D)return;const d=D;D=null;if(!d.on)return;dragEnd=performance.now();swallow=true;d.g.remove();d.lab.remove();document.body.classList.remove('dragging');for(const x of document.querySelectorAll('.drg'))x.classList.remove('drg');
     const h=ok&&hit(e.clientX,e.clientY,d);mark(false);if(h){try{h.r.drop(h.t)}catch(x){console.error(x)}}}
   addEventListener('pointerup',e=>stop(e,true));addEventListener('pointercancel',e=>stop(e,false));
   addEventListener('keydown',e=>{if(e.key==='Escape'&&D?.on){e.stopImmediatePropagation();stop(e,false)}},true);
-  app.addEventListener('click',e=>{if(performance.now()-dragEnd<350){e.stopImmediatePropagation();e.preventDefault()}},true);
+  app.addEventListener('pointerdown',()=>{swallow=false},true);
+  app.addEventListener('click',e=>{if(swallow&&performance.now()-dragEnd<400){swallow=false;e.stopImmediatePropagation();e.preventDefault()}},true);
   app.addEventListener('dragstart',e=>{if(U.view==='game'&&e.target.closest?.('.c'))e.preventDefault()});
   // ---------- Keyboard shortcuts ----------
   const KEYS=[['Space or Enter','Main button (continue, resolve, end turn …)'],['1 – 9','Select a card in your hand'],['Shift + 1 – 9','Play that card right away'],['A','Attack, or in attack mode: all creatures'],['U or Ctrl+Z','Undo'],['L','Log'],['G / X / B','Graveyard / exile / library'],['M','Menu'],['Esc','Close, cancel'],['?','This help']];

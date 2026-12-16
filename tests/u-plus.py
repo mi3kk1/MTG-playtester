@@ -1,0 +1,54 @@
+# Interface tests for ui-plus.js: deck file import, library, editor, drag and drop at the table, shortcuts.
+# Run from src after the build: python3 ../tests/u-plus.py
+import os,json,tempfile
+from playwright.sync_api import sync_playwright
+ok=bad=0
+def A(n,c,x=''):
+  global ok,bad
+  if c:ok+=1
+  else:bad+=1;print('FAIL',n,x)
+COD='''<?xml version="1.0" encoding="UTF-8"?><cockatrice_deck version="1"><deckname>Cockatrice Zombies</deckname>
+<zone name="main"><card number="1" name="Sol Ring"/><card number="98" name="Swamp"/></zone><zone name="side"><card number="1" name="Zul Ashur, Lich Lord"/></zone></cockatrice_deck>'''
+with sync_playwright() as p:
+  b=p.chromium.launch();pg=b.new_page(viewport={'width':1440,'height':900});er=[]
+  pg.route('**/*',lambda r:r.continue_() if r.request.url.startswith('file:') else r.abort())
+  pg.on('pageerror',lambda e:er.append(str(e.stack)[:400]))
+  pg.goto('file://'+os.path.abspath('out/test.html'));pg.wait_for_selector('.seat',timeout=20000)
+  d=tempfile.mkdtemp();f=os.path.join(d,'zombies.cod');open(f,'w').write(COD)
+  # import a Cockatrice file for opponent 2
+  with pg.expect_file_chooser() as fc:pg.locator('.seat').nth(2).locator('[data-a=pImp]').click()
+  fc.value.set_files(f);pg.wait_for_timeout(500)
+  L=pg.evaluate("()=>Object.entries(TT.E('S.lists')).map(([k,l])=>[k,l.n,l.fmt,TT.E('S.seats').indexOf(k)])")
+  A('Cockatrice file imported and seated',any(x[1]=='Cockatrice Zombies' and x[2]=='Cockatrice' and x[3]==2 for x in L),L)
+  # importing the same file again does not add a second deck
+  with pg.expect_file_chooser() as fc:pg.click('[data-a=pImp] >> nth=0')
+  fc.value.set_files(f);pg.wait_for_timeout(400)
+  A('same file again: no duplicate',pg.evaluate("()=>Object.keys(TT.E('S.lists')).length")==1)
+  # library and editor
+  pg.click('[data-a=pLib]');A('library lists decks',pg.locator('.dt').count()>10)
+  pg.fill('#plq','zombies');pg.wait_for_timeout(400);A('library search',pg.locator('.dt').count()==2,pg.locator('.dt').count())
+  pg.click('.dt >> nth=0 >> [data-a=pEd]');pg.wait_for_timeout(200)
+  pg.fill('#edq','dark rit');pg.wait_for_timeout(300);pg.drag_and_drop('#edr .er >> nth=0','#edd');pg.wait_for_timeout(200)
+  pg.fill('#edq','lightning bolt');pg.wait_for_timeout(300);A('color filter hides off-color cards',pg.locator('#edr .er').count()==0)
+  pg.click('[data-a=edTest]');A('test hand shows 7 cards',pg.locator('.ethg .c').count()==7)
+  pg.click('[data-a=edSave]');pg.wait_for_timeout(200)
+  A('editor saves the added card',pg.evaluate("()=>Object.values(TT.E('S.lists')).some(l=>/\\d+ Dark Ritual/.test(l.t))"))
+  pg.click('[data-a=edClose]');pg.keyboard.press('Escape')
+  # drag and drop at the table
+  pg.evaluate("()=>{TT.neu();TT.E('S.tempo=\"k\"');TT.L('Swamp',3);TT.put('Swamp','hand');TT.put('Grizzly Bears','bf');TT.put('Dark Ritual','hand');TT.put('Phyrexian Arena','hand');TT.go()}")
+  pg.wait_for_timeout(200)
+  def drag(s,t):
+    a=pg.locator(s).first.bounding_box();z=pg.locator(t).first.bounding_box()
+    pg.mouse.move(a['x']+20,a['y']+20);pg.mouse.down();pg.mouse.move(a['x']+40,a['y']+10,steps=3);pg.mouse.move(z['x']+z['width']/2,z['y']+z['height']/2,steps=8);pg.mouse.up();pg.wait_for_timeout(250)
+  drag('.hand [title="Swamp"]','.fld');A('drag land onto battlefield plays it',pg.evaluate("()=>TT.hat('Swamp')")==4)
+  drag('.hand [title="Phyrexian Arena"]','.fld');A('drag spell onto battlefield casts it',pg.evaluate("()=>TT.hat('Phyrexian Arena')")==1)
+  drag('.hand [title="Dark Ritual"]','.pile.zgy');A('drag to graveyard',pg.evaluate("()=>TT.G.players[0].gy.some(i=>i.k==='Dark Ritual')"))
+  drag('.fld [title="Grizzly Bears"]','.foe >> nth=1');A('drag creature onto opponent declares it as attacker',pg.evaluate("()=>TT.U.mode?.k==='atk'&&Object.values(TT.U.mode.atk)[0]===2"))
+  pg.click('[data-a=atkgo]');pg.wait_for_timeout(300)
+  A('click after drag still works: attack declared',pg.evaluate("()=>TT.G.atkd===TT.G.turns"),pg.evaluate("()=>TT.G.log.slice(-4).map(l=>l.s)"))
+  # shortcuts
+  pg.keyboard.press('?');A('? opens the shortcut help',pg.locator('#khelp').count()==1);pg.keyboard.press('Escape')
+  pg.keyboard.press('l');A('L opens the log',pg.locator('.dlg .logs').count()==1);pg.keyboard.press('l')
+  A('no script errors',not er,er[:2])
+  b.close()
+print('ok',ok,'failed',bad)

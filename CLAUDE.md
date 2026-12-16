@@ -18,6 +18,7 @@ bash tests/run.sh                    # rule tests, every FAIL line is an error
 bun test tests/server                # server and lobby tests (npm test runs rule and server tests)
 node tools/coverage.js               # how many cards run automatically, and what blocks the rest
 cd src && python3 ../tests/u.py ../tests/u1.json   # interface tests, u1 to u8 (add a card name to run one case)
+cd src && python3 ../tests/u-plus.py               # interface tests for deck files, library, editor, drag and drop, shortcuts
 cd src && node ../tests/nd.js 60     # 60 seconds of computer games with the built-in decks
 cd src && node ../tests/rnd.js       # games with random cards
 python3 tools/command-reference.py   # regenerate reference/commands.md
@@ -58,7 +59,7 @@ The build and the rule tests need only Node 22 or newer; the build output is byt
    - Extend `src/learn.js` pattern by pattern, most common first. Spot-check at least ten cards per pattern against the original text; a wrong rule is worse than a prompt.
    - For what remains: let an AI translate cards into the shorthand on the server (the instruction text is `OPH` in `src/learn-ui.js`), and accept a result only after the existing check (`pruef` in `src/learn-ui.js`), which includes a trial game.
    - Known gaps in the engine: voting, goad, dungeons and initiative, day/night, regeneration shields on other cards, morph and disguise.
-2. **Make new decks easier to set up:** paste an Archidekt link instead of a text list. Browsers can't call Archidekt directly (CORS), a server or the GitHub Action can.
+2. **Make new decks easier to set up:** paste an Archidekt link instead of a text list. Browsers can't call Archidekt directly (CORS), a server or the GitHub Action can. Done on the self-hosted server: `/api/deck?url=` in `server/app.mjs` reads Archidekt and Moxfield links; everywhere else decks come from files (`src/deckio.js`).
 3. **Host it on a server and play with four people.**
    - Reuse `src/engine.js` in Node. No port to another language is needed.
    - The engine assumes one human at seat 0 (`G.players[0]`, `!p.ai`, `i===0`, `G.prompts`, `p.tr`). Generalize this first, with rule tests for two humans.

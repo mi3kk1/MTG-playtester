@@ -214,7 +214,7 @@ const impOk=()=>U.imp.d.n>=40;
 function impDlg(){
   const m=U.imp;if(!m)return'';const info=impInfo();
   return`<div class="dlg" role="dialog" aria-modal="true" aria-label="Paste decklist"><div class="in imp"><h2>${m.id?'Edit decklist':'Paste decklist'} (${+m.j?'Opponent '+m.j:'your deck'})</h2>
-  <div class="cols"><label>List, one card per line<textarea id="impt" data-c="impt" spellcheck="false" placeholder="Commander&#10;1 Shilgengar, Sire of Famine&#10;&#10;Deck&#10;1 Sol Ring&#10;1 Reanimate&#10;18 Swamp&#10;…">${esc(m.t)}</textarea></label>
+  <div class="cols"><label>List, one card per line<textarea id="impt" data-c="impt" spellcheck="false" placeholder="Commander&#10;1 Shilgengar, Sire of Famine&#10;&#10;Deck&#10;1 Sol Ring&#10;1 Reanimate&#10;18 Swamp&#10;…${ON.avail?'&#10;&#10;or a link to a deck on Archidekt or Moxfield':''}">${esc(m.t)}</textarea></label>
   <div class="side"><label>Name<input id="impn" data-c="impn" value="${esc(m.n)}" placeholder="Leave empty: commander’s name"></label><label>Or load a text file<input type="file" id="impf" data-c="impf" accept=".txt,.dec,.dek,.cod,.dck,.csv,.json,.mwdeck,text/plain,application/json"></label><div id="impi">${info}</div></div></div>
   <div class="row"><button class="b p" id="impok" data-a="impok"${impOk()?'':' disabled'}>Save and use</button><button class="b" data-a="impx">Cancel</button><span class="dim s">English card names, at least 40 cards. Cards the game doesn’t know yet are looked up automatically. The list stays saved in this browser.</span></div></div></div>`;
 }
@@ -224,9 +224,9 @@ function setup(){
   learnNew(S.seats.filter(Boolean).flatMap(k=>getDeck(k).unknown.map(u=>u.n)));want(S.seats.filter(Boolean).map(k=>getDeck(k).cmd[0]).filter(Boolean));
   const ok=S.seats[0]&&getDeck(S.seats[0]).n>=40&&S.seats.slice(1).some(k=>k&&getDeck(k).n>=40);
   app.innerHTML=`<div class="setup"><h1>Commander Playtester</h1><p>Test your deck against opponents that play real decklists: they build their boards, attack, and hold back counterspells and removal until you play something important.</p>
-  ${arkBox()}${PLUS.bar()}${onTabs()}${ON.avail&&ON.tab==='online'?onPage():`${grpBox()}<div class="seats">${[0,1,2,3].map(seat).join('')}</div>
+  ${PLUS.bar()}${onTabs()}${ON.avail&&ON.tab==='online'?onPage():`${grpBox()}<div class="seats">${[0,1,2,3].map(seat).join('')}</div>
   <div class="opts">${sel('lvl','Opponents play',[['0','Relaxed, simple turns'],['1','Normal, thinks ahead'],['2','Ruthless, looks for the best play']])}${sel('stop','Stop',[['smart','When it affects me'],['all','On every spell']])}${sel('start','Who starts',[['rnd','Random'],['me','Me']])}${sel('mull','Mulligans',[['cmd','Commander rule (only the first is free)'],['free','Always free, for everyone']])}${sel('tempo','Advance effects',TEMPO)}${sel('theme','Appearance',THEMES)}</div>
-  <div class="row"><button class="b p" data-a="start"${ok?'':' disabled'}>Start game</button>${LS.get('game3')?'<button class="b" data-a="resume">Continue last game</button>':''}</div>`}
+  <div class="row startbar"><button class="b p" data-a="start"${ok?'':' disabled'}>Start game</button>${LS.get('game3')?'<button class="b" data-a="resume">Continue last game</button>':''}</div>`}
   <p id="qs" class="dim" aria-live="polite">${qText()}</p><footer class="foot">At the table: one click shows the actions right on the card, a double click plays or taps it, and cards can be dragged: from your hand onto the battlefield, onto the graveyard, or a creature onto an opponent to attack. Press ? for all shortcuts. Large view: hover with the mouse, or press and hold on a phone. Decks can be imported from files of Cockatrice, Moxfield, Archidekt, Arena, MTGO, Forge and XMage, or pasted as text. The sample decks were put together by Claude. Card data derived from the Forge project, card images from Scryfall, or from Archidekt, EDHREC or Gatherer as a fallback, © Wizards of the Coast. Unofficial fan project, not affiliated with Wizards of the Coast.<br><b class="ver">/*VERSION*/</b></footer></div>${impDlg()}${chkDlg()}${PLUS.dlg()}`;PLUS.edWire();
   if(ON.avail&&ON.tab==='online')onDeckSync();
 }

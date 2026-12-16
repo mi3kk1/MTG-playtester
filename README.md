@@ -49,7 +49,7 @@ The server is in `server/`. It runs on [Bun](https://bun.sh) and needs no packag
 
 ## Decklists
 
-Your own decks come from files: on the start page, "Import deck files" or the deck library reads Cockatrice (`.cod`), text exports of Moxfield, Archidekt, Arena and MTGO, CSV, Forge and XMage (`.dck`), MTGO (`.dek`) and JSON from Moxfield, Archidekt and MTGJSON. Files can also be dropped onto the page, a whole folder at once. The deck editor searches all cards, and decks can be exported again as text, Cockatrice or Forge files. "Back up everything" saves your decks, names, settings and learned cards in one file.
+Your own decks come from files: on the start page, "Import deck files" or the deck library reads Cockatrice (`.cod`), text exports of Moxfield, Archidekt, Arena and MTGO, CSV, Forge and XMage (`.dck`), MTGO (`.dek`) and JSON from Moxfield, Archidekt and MTGJSON. Files can also be dropped onto the page, a whole folder at once. The deck editor searches all cards, and decks can be exported again as text, Cockatrice or Forge files. "Back up everything" saves your decks, names, settings and learned cards in one file. When the game runs on its own server (`server/`), a link to an Archidekt or Moxfield deck can be pasted too: the server fetches it (`/api/deck`), because browsers can't read those sites directly.
 
 The built-in decks are files in `decks/`. To add one, put its file there (the file name is its key) and build. Text files may start with `// name: …`, `// player: 1` and `// archidekt: 123`.
 
