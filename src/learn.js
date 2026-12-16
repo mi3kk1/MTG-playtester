@@ -83,6 +83,8 @@ function lcl(s,X){
   if(m=s.match(/^look at the top (\w+) cards of your library\. you may reveal (?:a|an) (.+?) card from among them and put (?:it|that card) into your hand\. (?:then )?put the rest (on the bottom of your library in (?:any|a random) order|into your graveyard)$/i)){const n=ln(m[1]);q=lnp(m[2]+' card');return n&&/^\d+$/.test(n)&&q?[`dg,${n},1,hand,${/graveyard/i.test(m[3])?'gy':'bot'},${q.flt==='caepl'?'':q.flt}`]:null}
   // damage, then "if that creature would die this turn, exile it instead" (K flag X)
   if(m=s.match(/^(.+? deals \S+ damage to [^.]+?)\. if (?:that creature(?: or planeswalker)?|a creature dealt damage this way|that permanent) would die this turn, exile it instead$/is)){const r=lcl(m[1],X);if(!r||r.length!==1||!/^K,[^,]*c/.test(r[0]))return null;const z=r[0].split(',');while(z.length<8)z.push('');if(z[7])return null;z[7]='X';return[z.join(',')]}
+  // threaten: gain control until end of turn, untap, haste
+  if(m=s.match(/^gain control of target (creature|artifact or creature|creature or artifact) until end of turn\. untap (?:that creature|it|that permanent)\. (?:it|that creature|that permanent) gains haste until end of turn$/i))return[`S,${/artifact/i.test(m[1])?'ca':'c'},e`];
   // voting (will of the council, council's dilemma)
   if(m=s.match(/^(?:(?:will of the council|council's dilemma) — )?starting with you, each player votes for ([a-z][a-z' ]*?) or ([a-z][a-z' ]*?)\. (.+)$/is)){const r=lvote(m[1].toLowerCase(),m[2].toLowerCase(),m[3]);return r&&[r]}
   // amount suffix
@@ -155,6 +157,7 @@ function lcl(s,X){
   if(m=s.match(/^(?:you )?get ((?:\{E\})+)$/i))return['spm,energy,'+m[1].length/3+',Y'];if(/^(?:you )?get an experience counter$/i.test(s))return['spm,experience,1,Y'];
   if(m=s.match(new RegExp('^(.+?) gets? '+LNR+' poison counters?$','i'))){const w=lwho(m[1]);return w?['spm,poison,'+N(m[2])+','+w]:null}
   if(R('tap enchanted creature'))return['tpx'];
+  if(R('attach (?:it|~) to target creature you control'))return['at'];
   if(R('untap (.+)')){const w=m[1].toLowerCase();if(/^(~|it|this \w+)$/.test(w))return['us'];q=lnp(w);return!q?null:/target/.test(w)?[`ut,${q.flt}`]:q.who==='Y'?[`n,${q.flt}`]:null}
   if(m=s.match(/^tap (?:up to one )?(target .+?) and put (a|two|three) stun counters? on (?:it|that creature)$/i)){q=lnp(m[1]);return q&&q.who!=='Y'?[`t,${q.ts}`,`ct,stun,${ln(m[2])},Z`]:null}
   if(R('tap (up to (?:one|two) )?(target .+)')){q=lnp(m[2]);return q&&q.who!=='Y'?[`t,${q.ts}`]:null}
