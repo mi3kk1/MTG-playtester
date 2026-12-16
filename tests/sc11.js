@@ -122,4 +122,28 @@ T('as long as you control: conditional bonus',()=>{
   put('Plains');A('+1/+1 with a Plains',E.pow(b(c))===p0+1,String(E.pow(b(c))));
 });
 T('heroic is read',()=>{A('Setessan Oathsworn',E.find('Setessan Oathsworn').fx.some(f=>f.tr==='hr'&&f.op==='P'))});
+T('exalted, bushido, echo, block triggers are read',()=>{
+  A('Aven Squire exalted',E.find('Aven Squire').fx.some(f=>f.tr==='k'&&f.cnd==='al'&&f.op==='p'));
+  A('Hand of Cruelty bushido 1',['bk','bl'].every(t=>E.find('Hand of Cruelty').fx.some(f=>f.tr===t&&f.op==='b')));
+  A('Acridian echo',E.find('Acridian').fx.some(f=>f.op==='ec'&&f.a[0]==='1G'));
+});
+T('bushido fires when blocking',()=>{
+  const a=put('Grizzly Bears',1),h=put('Hand of Cruelty',0);g.active=1;E.declare(Q,[{id:a.id,def:0}]);g.cb.bl[a.id]=[h.id];
+  const p0=E.pow(b(h));E.blocked();A('trigger waits for you',P.tr.some(t=>t.f.tr==='bk'),JSON.stringify(P.tr.map(t=>t.f.tr)));
+  const t=P.tr.find(t=>t.f.tr==='bk');E.apply({...t.f,pay:null},P,E.byId(t.s),undefined,{...t.it,id:t.s});A('+1/+1',E.pow(b(h))===p0+1);
+},2);
+T('forestwalk',()=>{
+  const a=put('Cat Warriors',1),bl=put('Grizzly Bears',0);A('blocks without a Forest',E.canBlock(b(bl),b(a)));put('Forest',0);A('can\'t block with a Forest',!E.canBlock(b(bl),b(a)));
+});
+T('attacks each combat, blocks only flyers, doesn\'t untap',()=>{
+  const j=put('Juggernaut',1);A('Juggernaut must attack',E.mustAtk(b(j)));g.active=1;const L2=E.pickAtk(Q);A('and does',!!L2&&L2.some(a=>a.id===j.id));
+  const d=put('Cloud Djinn',0),bear=put('Grizzly Bears',1),fl=put('Serra Angel',1);A('Cloud Djinn can\'t block a bear',!E.canBlock(b(d),b(bear)));A('but blocks a flyer',E.canBlock(b(d),b(fl)));
+  const m=put('Basalt Monolith',0,{tap:1});E.startTurn(P);A('Basalt Monolith stays tapped',b(m).tap===1);
+},2);
+T('reveal hand, you choose a nonland card',()=>{
+  A('Duress-like rule',E.find('Distress').fx.some(f=>f.op==='Q'&&f.a[2]==='c'&&f.a[3]==='nonLand'));
+  const s=put('Distress');const L0=['Forest','Lightning Bolt','Serra Angel'].map(k=>{const i={id:id++,k,o:1,c:1};Q.hand.push(i);return i});
+  E.apply({...E.find('Distress').fx.find(f=>f.op==='Q'),tf:1},P,s,undefined,{});
+  A('the Angel is discarded',Q.gy.some(i=>i.k==='Serra Angel')&&Q.hand.length===2,JSON.stringify(Q.hand.map(i=>i.k)));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

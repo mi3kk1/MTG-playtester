@@ -14,7 +14,7 @@ function sflt(t){ // "basic Plains, Island, or Swamp" → filter, null if unclea
   for(let a of A){const w=a.split(' ');if(A.length>1&&w.length<last.length&&/^(creature|perm)$/.test(last.at(-1)))w.push(last.at(-1));const q=w.map(x=>TY[x.toLowerCase()]||(x==='perm'?'perm':/^[A-Z][a-z'-]+$/.test(x)?x:null));if(q.includes(null))return null;R.push((basic?'Basic.':'')+q.join('.')+tail)}
   return R.join('/')}
 // the text reader wins over the database for commands it reads exactly and the database only approximates
-const PREF=(L,old)=>L.length&&L.every(x=>/^[^:]*:(dg,|rg|gd,|vt,|nbl,1$|[pbB],0,0,[0j]$)/.test(x));
+const PREF=(L,old)=>L.length&&L.every(x=>/^[^:]*:!{0,2}(Q,\d+,T,c,|dg,|rg|gd,|vt,|nbl,1$|[pbB],0,0,[0j]$)/.test(x));
 const NW={a:1,an:1,one:1,two:2,three:3,four:4,five:5,six:6,seven:7},gs={};
 function fein(f,o,reg){
   const T=o.replace(/\\n/g,'\n').replace(/\([^)]*\)/g,''),name=f[0].replace(/^>/,''),me='(?:'+name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'|[Tt]his (?:land|artifact|creature|permanent|enchantment)|[Ii]t)';let m,un=0,hit=k=>gs[k]=(gs[k]||0)+1;
@@ -97,7 +97,7 @@ for(const l of A.split('\n')){
   // lines without a recognized trigger
   const ab=new Set(r.ab.map(a=>a.txt));let loose=r.un.filter(u=>!ab.has(u)).length;const extra=[...have.keys()].filter(k=>k!=='N'&&!r.ab.some(a=>a.tr.includes(k))).length;loose=Math.max(0,loose-extra);un+=loose;
   for(const u of r.un)if(!ab.has(u)){const k=u.replace(/~/g,'~').split(/[,.:]/)[0].replace(/\d+/g,'#').slice(0,60);unT[k]=(unT[k]||0)+1}
-  {const q=r.fx.find(x=>x.startsWith('N:qn'));if(q)fx.push(q);for(const k of'no')if(r.kw.includes(k)&&!f[5].includes(k))f[5]+=k}
+  {const q=r.fx.find(x=>x.startsWith('N:qn'));if(q)fx.push(q);for(const k of'nowsKQPAEe')if(r.kw.includes(k)&&!f[5].includes(k))f[5]+=k}
   f[7]=[...new Set(fx)].join(';');un=Math.max(0,un-fein(f,o[0]));f[9]=un||'';if(!f[0].startsWith('>')){if(!o[0])st.ohne++;else if(!un)st.voll++;else if(hint&&hint>=un)st.hinweis++;else if(cov||fx.length)st.teil++;else st.nichts++}
   out.push(f.join('\t').replace(/\t+$/,''))}
 // append new tokens and resolve references
