@@ -172,3 +172,23 @@ test('log lines about secret cards and cards exiled face down stay with their pl
   expect(theirs.players[0].ex.at(-1).k).toBe('Face-down card');
   expect(JSON.stringify(theirs)).not.toMatch(/Abzan Guide/);
 });
+
+test('the clock: when a decision takes too long the computer plays the seat until the player is back', async () => {
+  const { createGame } = await import('../../server/game.mjs');
+  const got = [];
+  let wake = () => {};
+  const g = createGame({ pace: 0, onViews: m => { got.push(m); wake(); }, onError: m => { got.push({ err: m }); wake(); } });
+  const until = async f => { for (let n = 0; n < 60; n++) { const v = got.at(-1)?.views && JSON.parse(got.at(-1).views[0]); if (v && f(v)) return v; await new Promise(r => { wake = r; setTimeout(r, 500); }); } throw new Error('timeout'); };
+  try {
+    g.start({ code: 'CLOCK1', opts: { lvl: '0', clock: '0.6' }, players: [{ id: 'a', name: 'Ann', deck: deck('zul') }, { id: 'b', name: 'Ben', deck: deck('krenko') }] });
+    const v0 = await until(v => v.clock);
+    expect(v0.clock.s).toBe(0);
+    expect(v0.clock.left).toBeLessThanOrEqual(600);
+    const v1 = await until(v => v.players[0].away);
+    expect(v1.log.some(e => /Ann ran out of time/.test(e.s))).toBe(true);
+    g.act(0, 'back', {});
+    const v2 = await until(v => !v.players[0].away);
+    expect(v2.players[0].ai).toBe(false);
+    expect(v2.log.some(e => /Ann takes their seat back/.test(e.s))).toBe(true);
+  } finally { g.stop(); }
+}, 40_000);

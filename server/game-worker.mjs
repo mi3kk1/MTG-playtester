@@ -1,8 +1,10 @@
 // One online game, in its own worker thread (see game.mjs). Messages in: init, start, act, leave.
+// The clock: with opts.clock (seconds) a player who takes longer for one decision is replaced by the computer
+// until they send 'back'; every command of theirs starts their time again.
 // Messages out: views {seq, views:[JSON per seat], over}, error {seat, msg}.
 import { makeHost } from './game.mjs';
 
-let H = null, pace = 500, seq = 0, timer = null, busy = false;
+let H = null, pace = 500, seq = 0, timer = null, busy = false, limit = 0, clk = null, fresh = false;
 const queue = [];
 
 function post() {
@@ -17,14 +19,31 @@ function run() {
   let r;
   try { r = H.drive(pace || 1e9); } catch (x) { r = 'error'; postMessage({ t: 'error', seat: null, msg: 'The game ran into an error: ' + x.message }); }
   if (r === 'more' || (pace && r === 'limit')) { if (H.G.lc !== lc) post(); timer = setTimeout(run, pace); return; }
-  busy = false; post();
+  busy = false; arm(); post();
   if (queue.length) handle(queue.shift());
+}
+// starts the clock of the deciding player when the decision passes to someone else or they just acted
+function arm() {
+  const s = limit && !H.over ? H.owner() : null;
+  if (s == null) { stopClock(); return; }
+  if (clk && clk.seat === s && !fresh) return;
+  stopClock(); fresh = false;
+  clk = { seat: s, end: Date.now() + limit };
+  clk.t = setTimeout(expire, limit);
+  H.clock(s, clk.end);
+}
+function stopClock() { if (clk) clearTimeout(clk.t); clk = null; H.clock(null); }
+function expire() {
+  if (busy) { clk.t = setTimeout(expire, 200); return; }
+  const s = clk?.seat; clk = null; H.clock(null);
+  if (s != null && H.owner() === s && H.away(s)) run(); else { arm(); post(); }
 }
 function handle(m) {
   if (busy) return queue.push(m);
   if (m.t === 'act') {
     const err = H.act(m.seat, m.n, m.a);
     if (err) { postMessage({ t: 'error', seat: m.seat, msg: err }); post(); return; }
+    if (clk && clk.seat === m.seat) fresh = true;
     run();
   } else if (m.t === 'leave') { H.leave(m.seat); run(); }
 }
@@ -32,7 +51,7 @@ onmessage = e => {
   const m = e.data;
   try {
     if (m.t === 'init') { pace = m.pace ?? 500; H = makeHost(); }
-    else if (m.t === 'start') { H.start(m); run(); }
+    else if (m.t === 'start') { const c = +m.opts?.clock; limit = c > 0 ? Math.min(3600, c) * 1000 : 0; H.start(m); run(); }
     else handle(m);
   } catch (x) { postMessage({ t: 'error', seat: m.seat ?? null, msg: 'The game ran into an error: ' + x.message }); }
 };
