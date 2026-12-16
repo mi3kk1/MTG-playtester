@@ -22,7 +22,7 @@ export function loadConfig(env = process.env) {
     dataDir: env.DATA_DIR ? resolve(env.DATA_DIR) : null,
     decksConfig: resolve(env.DECKS_CONFIG || join(ROOT, 'decks.config.json')),
     // hours between deck refreshes from Archidekt; 0 = off (also off without DATA_DIR)
-    decksRefreshHours: int(env.DECKS_REFRESH_HOURS, 24, 0, 24 * 30),
+    decksRefreshHours: int(env.DECKS_REFRESH_HOURS, 24, 0, 24 * 24), // setInterval allows at most ~24.8 days
     versionFile: resolve(env.VERSION_FILE || join(ROOT, 'src', 'VERSION')),
     // "1": ask search engines not to index the site (it is meant for a group of friends)
     noIndex: (env.NO_INDEX ?? '1') !== '0',

@@ -80,9 +80,9 @@ test('serves decks.json and ignores the query string', async () => {
   assert.deepEqual(JSON.parse(r.body), { decks: [] });
 });
 
-test('reload picks up a refreshed decks.json from DATA_DIR', async () => {
+test('reloadDecks picks up a refreshed decks.json from DATA_DIR', async () => {
   writeFileSync(join(data, 'decks.json'), '{"decks":[{"id":1}]}\n');
-  app.reload();
+  app.reloadDecks();
   assert.deepEqual(JSON.parse((await req('/decks.json')).body), { decks: [{ id: 1 }] });
 });
 
@@ -123,6 +123,7 @@ test('config rejects invalid numbers', () => {
   assert.throws(() => loadConfig({ PORT: 'abc' }));
   assert.throws(() => loadConfig({ PORT: '70000' }));
   assert.throws(() => loadConfig({ DECKS_REFRESH_HOURS: '-1' }));
+  assert.throws(() => loadConfig({ DECKS_REFRESH_HOURS: '700' })); // beyond what setInterval can wait
   const c = loadConfig({});
   assert.equal(c.port, 8080);
   assert.equal(c.dataDir, null);

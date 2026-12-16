@@ -61,9 +61,14 @@ export function loadAssets(cfg) {
   assets.set('/', asset(index, 'text/html; charset=utf-8', 'no-cache'));
   assets.set('/index.html', assets.get('/'));
   assets.set('/robots.txt', asset(cfg.noIndex ? 'User-agent: *\nDisallow: /\n' : 'User-agent: *\nAllow: /\n', 'text/plain; charset=utf-8', 'public, max-age=86400'));
-  const decks = decksFile(cfg);
-  if (decks) assets.set('/decks.json', asset(readFileSync(decks), 'application/json; charset=utf-8', 'no-cache'));
+  const decks = loadDecks(cfg);
+  if (decks) assets.set('/decks.json', decks);
   return assets;
+}
+
+export function loadDecks(cfg) {
+  const f = decksFile(cfg);
+  return f ? asset(readFileSync(f), 'application/json; charset=utf-8', 'no-cache') : null;
 }
 
 export function decksFile(cfg) {
@@ -115,7 +120,11 @@ export function createApp(cfg, { assets = loadAssets(cfg), log = console.log } =
 
   return {
     server,
-    // swap in new files (after a deck refresh) without a restart
-    reload(next = loadAssets(cfg)) { state.assets = next; },
+    // serve a refreshed decks.json without a restart (the page itself is not compressed again)
+    reloadDecks() {
+      const d = loadDecks(cfg), next = new Map(state.assets);
+      if (d) next.set('/decks.json', d); else next.delete('/decks.json');
+      state.assets = next;
+    },
   };
 }

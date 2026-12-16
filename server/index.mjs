@@ -22,7 +22,7 @@ async function refreshDecks() {
   try {
     const before = decksFile(cfg);
     const r = await updateDecks({ configFile: cfg.decksConfig, target: join(cfg.dataDir, 'decks.json'), previousFile: before ?? undefined, log: m => log('decks:', m) });
-    if (r.written) app.reload();
+    if (r.written) app.reloadDecks();
     log(`decks: refreshed, ${r.total - r.failed}/${r.total} reachable`);
   } catch (e) {
     log('decks: refresh failed:', e.message);
