@@ -22,14 +22,14 @@ New to the code, or planning a port to another language? Start with [HANDOVER.md
 
 ## Build and test
 
-In Bash (Linux, macOS or Git Bash), requires Node 22 and Python 3:
+Requires Node 22 or newer. Python 3 is only needed for the data tools and the interface tests. In Bash (Linux, macOS or Git Bash):
 
 ```bash
 bash build.sh       # builds docs/index.html and src/out/Commander-Playtester_vNN.html
 bash tests/run.sh   # rule tests
 ```
 
-The version number is in `src/VERSION`. Changes to the opponents belong in `src/ai.js`; `build.sh` inserts them into `engine.js`.
+Without Bash, `node tools/build.mjs` builds the same files. The output is byte-identical on every platform. The version number is in `src/VERSION`. Changes to the opponents belong in `src/ai.js`; `build.sh` inserts them into `engine.js`.
 
 ## Decklists
 

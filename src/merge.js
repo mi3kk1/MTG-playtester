@@ -101,6 +101,7 @@ for(const l of A.split('\n')){
 // append new tokens and resolve references
 let lines=out.map(l=>l.replace(/\{[^,;@\t]*~[^,;@\t]*/g,s=>String(vm.runInContext('tokIx',ctx)(s))));
 const tk=[...B.split('\n'),...X.TOK.slice(n0).map(c=>[c.n,c.col,c.t,c.p!=null?c.p+'/'+c.q:'',c.kw,c.mana?c.mana.c+':'+c.mana.n+':'+c.mana.f:''].join('\t'))];
-const txt=lines.join('\n')+'\n===\n'+tk.join('\n');fs.writeFileSync('cards.txt',txt);const g=zlib.gzipSync(txt,{level:9});fs.writeFileSync('cards.gz',g);
+// g[9]=3: gzip header says Unix on every platform, so cards.gz is byte-identical wherever it is built
+const txt=lines.join('\n')+'\n===\n'+tk.join('\n');fs.writeFileSync('cards.txt',txt);const g=zlib.gzipSync(txt,{level:9});g[9]=3;fs.writeFileSync('cards.gz',g);
 {const N=new Set(out.map(l=>l.split('\t')[0].replace(/^>/,'')));for(const k in REG)if(!N.has(k))console.log('Rule without card:',k)}console.log(gs);console.log(st,{added,addQ,agree,tok:tk.length-n0},txt.length,g.length);
 if(process.argv[2]){console.log(Object.entries(mis).sort((a,b)=>b[1].length-a[1].length).slice(0,+process.argv[2]).map(([k,v])=>v.length+' '+k+'   ['+v.slice(0,2)+']').join('\n'));console.log(Object.entries(unT).sort((a,b)=>b[1]-a[1]).slice(0,+process.argv[2]).map(x=>x[1]+' '+x[0]).join('\n'))}
