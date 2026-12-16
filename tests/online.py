@@ -101,10 +101,14 @@ try:
       for pg in PG.values():print(pg.evaluate("()=>{const U=TT.U,G=TT.G;return JSON.stringify({dlgN:document.querySelectorAll('.dlg').length,mb:document.querySelector('.mb')?.outerHTML,sp:U.mode?.sp&&{z:U.mode.sp.z,L:U.mode.sp.L?.length,max:U.mode.sp.max,min:U.mode.sp.min},cx:G.cx,mode:U.mode&&{k:U.mode.k,t:U.mode.t?.id,f:U.mode.f},dlg:U.dlg,wait:U.wait,tr:G.players[TT.E('HU')].tr.map(t=>[t.id,t.n,t.f.op,t.f.a]),gy:G.players[TT.E('HU')].gy.map(i=>[i.id,i.k])}).slice(0,1500)}"))
     for w,pg in PG.items():print(w,'bar:',pg.locator('#netbar').inner_text()[:120].replace('\n',' '))
     if 'over' in A.locator('#netbar').inner_text().lower():  # the host takes everyone back to the table
+      try:B.click('[data-a=onagain]',timeout=5000)  # a guest asks for another game first
+      except Exception as e:bad.append('no "Play again" for the guest: '+str(e)[:120])
       A.click('#netbar [data-a=onend]')
       for w,pg in PG.items():
         try:pg.wait_for_selector('#onl',timeout=15000)
         except Exception:bad.append(w+': not back at the table after the game')
+      try:B.wait_for_selector('[data-a=onready]:has-text("Not ready")',timeout=10000)
+      except Exception:bad.append('guest not ready again after "Play again": '+B.inner_text('#onl')[:300].replace('\n',' | ')+' SENT '+' '.join(x for x in sent[-6:] if x.startswith('B')))
     if os.environ.get('MEASURE'):print((B if os.environ.get('PHONE') else A).evaluate("()=>JSON.stringify({sy:scrollY,ih:innerHeight,sh:document.documentElement.scrollHeight,nb:document.querySelector('#netbar')?.getBoundingClientRect().height,nbh:getComputedStyle(document.documentElement).getPropertyValue('--nbh'),g:document.querySelector('.game')?.getBoundingClientRect().toJSON(),bodyMargin:getComputedStyle(document.body).margin})"))
     d=os.environ.get('SHOTS','/tmp')
     for w,pg in PG.items():pg.screenshot(path=d+f'/online_{w}.png')
