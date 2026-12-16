@@ -38,7 +38,8 @@ A('the game continues after one human is out',g.players[0].dead&&!g.over,JSON.st
 E.hurt(g.players[1],99,'test');
 A('the game ends when no human is left: the AI wins',!!g.over&&g.over.w===2,JSON.stringify(g.over));
 
-// solo games are unchanged: no G.net, HU 0, "you" in the log
-E.HU=0;E.newGame([{name:'You',ai:false,deck:D('zul')},{name:'Talrand',ai:true,deck:D('talrand')}],{lvl:1,stop:'smart',start:'me'});
+// solo games are unchanged: no G.net, HU 0 (also after an online game left it at another seat), "you" in the log
+E.HU=1;E.newGame([{name:'You',ai:false,deck:D('zul')},{name:'Talrand',ai:true,deck:D('talrand')}],{lvl:1,stop:'smart',start:'me'});
 A('solo: one mulligan prompt for player 0',E.G.prompts.length===1&&E.G.prompts[0].h===0);
+A('solo: newGame resets the local seat to 0',E.HU===0,E.HU);
 A('solo: log still says "You start"',E.G.log.some(l=>l.s==='You start.'),E.G.log.map(l=>l.s).join('|'));

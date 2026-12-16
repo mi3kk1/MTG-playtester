@@ -115,7 +115,7 @@ const third=(s,n)=>s.replace(/\b[Yy]ou (are|have|can’t|can|may|do|[a-z]+)\b/g,
 const log=(p,s,k)=>{G.lc=(G.lc||0)+1;if(G.net&&typeof s==='string')s=third(s,G.players[HU]?.name||'');G.log.push({p,s,k,r:G.round,n:G.lc});if(G.log.length>700)G.log.shift()};
 const mk=(k,o)=>({id:G.nid++,k,o,c:o});
 function newGame(decks,opts){
-  G={round:0,active:-1,players:[],stack:[],tasks:[],prompts:[],log:[],nid:1,opts,cb:null,over:null,st:{ctr:0,rem:0,wipe:0,dmg:0}};if(opts.net)G.net=opts.net;
+  G={round:0,active:-1,players:[],stack:[],tasks:[],prompts:[],log:[],nid:1,opts,cb:null,over:null,st:{ctr:0,rem:0,wipe:0,dmg:0}};if(opts.net)G.net=opts.net;else HU=0;
   decks.forEach((d,i)=>{
     const p={i,name:d.name,ai:d.ai,sm:d.sm,life:40,lib:[],hand:[],bf:[],gy:[],ex:[],cmd:[],tax:{},cd:{},land:0,pool:{},dead:false,tr:[],mull:0};
     G.players.push(p);

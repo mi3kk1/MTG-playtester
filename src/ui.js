@@ -658,7 +658,7 @@ function castMe(i,o={}){
 }
 const setCx=(it,v)=>{const X=cxo(it);Object.assign(X,v)};
 const H={
-  noop(){},start,resume(){const g=LS.get('game3');if(!g)return;G=g.G;S.seats=g.seats;undo=[];U=U0();loadImg();go()},
+  noop(){},start,resume(){const g=LS.get('game3');if(!g)return;G=g.G;HU=0;S.seats=g.seats;undo=[];U=U0();loadImg();go()},
   ark(){arkLaden()},again(){if(G?.net)return H.onend();start()},setup(){if(G?.net)return H.onquit();clearTimeout(timer);U.more=0;U.view='setup';scrollTo(0,0);render()},
   imp(d){U.imp={j:d.j,n:'',t:''};render();$('#impt').focus()},
   edit(d){const k=S.seats[d.j],l=S.lists[k];U.imp={j:d.j,id:l?k:null,n:l?l.n:dname(k)+' (customized)',t:deckText(k),c:l?.c};render()},
