@@ -2,7 +2,7 @@
 // Usage: node tools/fetch-decks.mjs   (also runs daily as a GitHub Action)
 // If one deck fails, its last list is kept. If all of them fail, the script exits with an error.
 // The self-hosted server (server/) imports updateDecks() to refresh its own copy.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, renameSync, realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 export function decklist(j) {
@@ -54,11 +54,15 @@ export async function updateDecks({ configFile = 'decks.config.json', target = '
   const stand = new Date().toISOString().slice(0, 16);
   const same = JSON.stringify(next) === JSON.stringify(old.decks), days = (Date.now() - Date.parse(old.stand || 0)) / 864e5;
   if (same && days < 7 && previousFile === target) { log('No changes.'); return { failed, total: WANTED.length, written: false }; }
-  writeFileSync(target, JSON.stringify({ stand, decks: next }, null, 1) + '\n');
+  // write a temporary file first, so a crash never leaves a half-written decks.json behind
+  writeFileSync(target + '.tmp', JSON.stringify({ stand, decks: next }, null, 1) + '\n');
+  renameSync(target + '.tmp', target);
   log(same ? 'Only the date was renewed.' : 'decks.json updated.');
   return { failed, total: WANTED.length, written: true };
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
+// run as a script (also through a symlink or junction), not when imported
+const isMain = () => { try { return import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href; } catch { return false; } };
+if (isMain()) {
   try { await updateDecks(); } catch (e) { console.error(e.message); process.exit(1); }
 }

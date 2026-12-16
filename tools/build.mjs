@@ -38,7 +38,9 @@ function syncAI() {
 const cards = b64('cards.gz'), ids = b64('ids.bin');
 const eng = text('engine.js').split('if(typeof module')[0] + text('learn.js');
 const dk = text('decks.js').split('if(typeof module')[0];
-const [VN, VD] = text('VERSION').trim().split(/\s+/);
+const version = text('VERSION').trim().split(/\s+/);
+if (version.length !== 2 || !/^\d+$/.test(version[0])) throw new Error('src/VERSION must be "<number> <date>", e.g. "17 2026-12-16"');
+const [VN, VD] = version;
 const VT = `Version ${VN}, ${VD}`;
 const H = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
