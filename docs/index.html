@@ -4325,7 +4325,7 @@ function step(){
   const sel=U.sel!=null&&where(U.sel);
   if(U.wait==='step')return{big,h:(sel?cinfo(sel.c,{pay:1}):(ksNeu()?'':`<h2>${G.cb?esc(G.cb.p!==HU?G.players[G.cb.p].name:'You')+(G.cb.p!==HU?' attacks':' attack'):G.active!==HU?G.tasks[0]?.t==='ei'&&!G.stack.length?'End of '+esc(G.players[G.active].name)+'’s turn':esc(G.players[G.active].name)+'’s turn':'Your turn'}</h2>`)+(G.active!==HU&&me.hand.some(respond)?'<p class="dim">You can respond now with the cards that have a green border.</p>':'')+neu()),main:['go','Continue'],alt:[['fast','Skip ahead']]};
   if(!sel&&ksNeu()&&(G.mine||G.lc-G.ks.n<5)){const can=me.bf.some(canAtk)&&(G.atkd!==G.turns||G.xc>0),hh=ksBox()+(innerWidth>=900?logs(14):'');return G.mine?{big,h:hh,main:['end','End turn'],alt:[['atk','Attack',can?'':'disabled']]}:{big,h:hh,main:U.hold?['go','Continue']:['fast','Skip','','n'],alt:U.hold?[]:[['hold','Stop']]}}
-  const idle=sel?cinfo(sel.c,{pay:1}):`<h2>${G.mine?'Your turn':esc(G.players[G.active]?.name||'')+'’s turn'}</h2>`+logs(14);
+  const idle=sel?cinfo(sel.c,{pay:1}):`<h2>${G.mine?'Your turn':esc(G.players[G.active]?.name||'')+'’s turn'}</h2>`+(G.mine?nextHint(me):'')+logs(14);
   if(G.mine){const can=me.bf.some(canAtk)&&(G.atkd!==G.turns||G.xc>0);return{h:idle,main:['end','End turn'],alt:[['atk','Attack',can?'':'disabled']]}}
   return{h:idle,main:U.hold?['go','Continue']:['fast','Skip','','n'],alt:U.hold?[]:[['hold','Stop']]};
 }
@@ -4338,6 +4338,12 @@ function mine(){
   const C=p.bf.filter(i=>card(i).cr),L=p.bf.filter(i=>card(i).land&&!card(i).cr),Z=[...(L.length?[{k:'l',n:'lands',s:'lands',L}]:[]),...zones(p)];
   return`<div class="r1">${groups(C).map(bfCard).join('')}</div><div class="r2">${Z.map(z=>`<section class="zn z-${z.k}"><h3 title="${z.n}"><b>${z.n}</b><i>${z.s}</i></h3><div>${groups(z.L).map(bfCard).join('')}</div></section>`).join('')}</div>`}
 const hOk=i=>{const f=U.mode.f,p=ME();return f.op==='pa'?fit(i,f.a[1],p)&&card(i).perm:f.op==='pl'&&card(i).land&&fit(i,f.a[1],p)};
+// what the player can still do this turn, as one short line under "Your turn"
+function nextHint(p){
+  if(p.tr.length)return'';
+  const land=p.hand.some(i=>card(i).land)&&p.land<landMax(p),play=p.hand.some(i=>!card(i).land&&!K(card(i),'C','S').length&&kann(i)),atk=p.bf.some(canAtk)&&(G.atkd!==G.turns||G.xc>0);
+  const L=[land&&'play a land',play&&'cast a card with a green border',atk&&'attack'].filter(Boolean);
+  return`<p class="dim nxh">${L.length?'You can still '+L.join(L.length>2?', ':' or ').replace(/, (?=[^,]*$)/,' or ')+'.':'Nothing left to do: end your turn.'}</p>`}
 function hand(){
   const p=ME(),P=G.prompts[0],ph=P&&['disc','bottom','top'].includes(P.t),t=U.mode?.k==='tgt',cst=U.mode?.k==='cost'&&U.mode.z==='hand';
   return PLUS.sortH(p.hand).map(i=>cardEl(i,{pk:U.picks.includes(i.id)?(['top','bottom'].includes(P?.t)&&P.n>1?U.picks.indexOf(i.id)+1:true):!!(cst&&U.mode.ids.includes(i.id)),ok:t?hOk(i):cst?i.id!==U.mode.self&&(!U.mode.flt||fit(i,U.mode.flt,p)):ph?1:P&&P.t!=='block'||U.mode?0:U.wait==='stack'||U.wait==='step'||P?respond(i):G.mine&&!p.tr.length&&(card(i).land?p.land<landMax(p):!K(card(i),'C','S').length&&kann(i))})).join('')+xpL(p).filter(i=>!(i.xp?.ex&&where(i.id)?.z==='gy'&&0)).map(i=>`<span class="xpk">${cardEl(i,{ok:t||cst||ph||P&&P.t!=='block'||U.mode?0:U.wait==='stack'||U.wait==='step'||P?respond(i):G.mine&&!p.tr.length&&(card(i).land?p.land<landMax(p):!K(card(i),'C','S').length&&kann(i))})}<small>${where(i.id)?.z==='gy'?'Graveyard':'Exile'}</small></span>`).join('')||'<p class="dim">No cards in hand.</p>'}
