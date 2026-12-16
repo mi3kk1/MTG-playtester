@@ -4,7 +4,7 @@
 .sbt .b{flex:1 1 auto}
 .seat.dz-on,body.fdrop .seat{outline:3px dashed var(--go);outline-offset:3px}
 body.fdrop::after{content:'Drop deck files to import them';position:fixed;inset:12px;z-index:40;display:grid;place-items:center;border:4px dashed var(--go);border-radius:22px;background:color-mix(in srgb,var(--mat) 82%,transparent);font:600 clamp(24px,4vw,40px)/1.1 var(--disp);color:var(--go);pointer-events:none}
-#toast{position:fixed;left:50%;bottom:22px;z-index:50;transform:translate(-50%,30px);opacity:0;max-width:min(560px,calc(100vw - 24px));background:var(--ink);color:var(--mat);padding:11px 18px;border-radius:12px;box-shadow:0 6px 26px #0006;font-weight:700;line-height:1.35;transition:opacity .2s,transform .2s;pointer-events:none}
+#toast{position:fixed;left:50%;top:64px;z-index:50;transform:translate(-50%,-30px);opacity:0;max-width:min(560px,calc(100vw - 24px));background:var(--ink);color:var(--mat);padding:11px 18px;border-radius:12px;box-shadow:0 6px 26px #0006;font-weight:700;line-height:1.35;transition:opacity .2s,transform .2s;pointer-events:none}
 #toast.on{opacity:1;transform:translate(-50%,0)}#toast.bad{background:var(--r1);color:#fff}
 /* library */
 .lib .in{max-width:1320px}.lbh h2{font-size:30px}.lbt input[type=search],.lbt #plq{max-width:360px}.lbt #plink{max-width:300px}.chk{gap:6px;font-size:15px;white-space:nowrap}.chk input{width:auto;min-height:0}
@@ -49,3 +49,5 @@ kbd{font:700 13px/1 ui-monospace,Consolas,monospace;background:var(--deep);borde
 .seat .sbt .b{min-height:40px;padding:4px 10px}
 .sim .in{max-width:900px}.simb{display:grid;gap:8px}.simb>div{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,2fr) auto;gap:10px;align-items:center;background:var(--pan);border-radius:10px;padding:8px 12px}.simb>div.me{background:var(--seat)}.simb i{display:block;height:12px;border-radius:6px;background:var(--go);min-width:2px}.simb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sim h3{font-size:20px;margin-top:6px}
 body.dpeek .dlg{opacity:.12;pointer-events:none;transition:opacity .15s}
+.ph li:has(>button){padding:0}.ph li>button{border:0;background:none;font:inherit;color:var(--ink);padding:5px 15px;border-radius:18px;cursor:pointer;text-decoration:underline dotted 1px;text-underline-offset:3px}.ph li>button:hover,.ph li>button:focus-visible{background:var(--pan);text-decoration:none}
+#life b{font-size:24px;line-height:1}

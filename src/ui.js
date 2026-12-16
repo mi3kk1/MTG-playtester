@@ -370,7 +370,8 @@ function foe(p){
 function phases(){
   const a=G.players[G.active],T=G.tasks,at=T.findIndex(t=>t.t==='attack'||t.t==='attack2');let k=1;
   if(!a)k=-1;else if(T.some(t=>t.t==='t2'))k=0;else if(G.cb||U.mode?.k==='atk')k=2;else if(!a.ai)k=G.mine?(G.atkd===G.turns?3:1):G.stack.length?1:4;else k=at>=0?1:T[0]?.t==='main'?3:4;
-  return`<ol class="ph" aria-label="Phase">${['Draw','Main phase','Combat','Main phase 2','End'].map((n,j)=>`<li${j===k?' class="on" aria-current="step"':''}>${n}</li>`).join('')}</ol>`}
+  const me=a&&a.i===HU&&G.mine&&!U.mode&&!G.stack.length&&!G.prompts.length&&!G.over,go={2:me&&k<2&&ME().bf.some(canAtk)&&(G.atkd!==G.turns||G.xc>0)&&['atk','Attack now'],4:me&&['end','End your turn']};
+  return`<ol class="ph" aria-label="Phase">${['Draw','Main phase','Combat','Main phase 2','End'].map((n,j)=>`<li${j===k?' class="on" aria-current="step"':''}>${go[j]&&j!==k?`<button data-a="${go[j][0]}" title="${go[j][1]}">${n}</button>`:n}</li>`).join('')}</ol>`}
 function pile(z,n){const p=ME(),t=z==='lib'?stat(p,'tp').length?p.lib[0]:null:p[z].at(-1),im=t&&imgOf(ik(t));return`<button class="pile z${z}" data-a="zone" data-p="${HU}" data-z="${z}" aria-label="${n}: ${p[z].length} cards">${im?`<img src="${esc(im.u)}" alt="" data-q="${im.q}" data-k="${esc(ik(t))}">`:''}<b>${p[z].length}</b><span>${n}</span></button>`}
 function stats(){
   const p=ME(),cd=cdOf(p),pool=Object.entries(p.pool).filter(x=>x[1]>0),r=(n,v,x='',id='')=>`<div${id?` id="${id}"`:''}><span>${n}</span>${x}<b>${v}</b></div>`;
