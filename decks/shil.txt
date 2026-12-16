@@ -1,0 +1,93 @@
+// name: Shilgengar, Angel Reanimator
+// player: 1
+// archidekt: 8240652
+Commander
+1 Shilgengar, Sire of Famine
+
+Deck
+1 Cabal Coffers
+1 Nykthos, Shrine to Nyx
+1 Urborg, Tomb of Yawgmoth
+1 Archangel of Thune
+1 Marionette Apprentice
+1 Mirkwood Bats
+1 Sorin of House Markov
+1 Battle Angels of Tyr
+1 Court of Grace
+1 Deadly Dispute
+1 Phyrexian Arena
+1 Pointed Discussion
+1 Ransack the Lab
+1 Smuggler's Share
+1 Vilis, Broker of Blood
+1 Bojuka Bog
+1 Caves of Koilos
+1 Command Tower
+1 Exotic Orchard
+1 Fell the Profane
+1 Fetid Heath
+1 Godless Shrine
+1 Isolated Chapel
+1 Marsh Flats
+1 Myriad Landscape
+1 Nesting Grounds
+1 Orzhov Basilica
+7 Plains
+1 Seraph Sanctuary
+1 Shadowy Backstreet
+1 Shineshadow Snarl
+8 Swamp
+1 Vault of the Archangel
+1 Westvale Abbey
+1 Witch Enchanter
+1 Bishop of Wings
+1 Gisela, the Broken Blade
+1 Righteous Valkyrie
+1 Angel of Suffering
+1 Cemetery Tampering
+1 Firja, Judge of Valor
+1 Mesmeric Orb
+1 Renegade Reaper
+1 Ripples of Undeath
+1 Stitcher's Supplier
+1 Sephara, Sky's Blade
+1 Eerie Interlude
+1 Flare of Fortitude
+1 Ghostway
+1 Imp's Mischief
+1 Arcane Signet
+1 Land Tax
+1 Mind Stone
+1 Orzhov Signet
+1 Sol Ring
+1 Solemn Simulacrum
+1 Talisman of Hierarchy
+1 Animate Dead
+1 Bruna, the Fading Light
+1 Dread Return
+1 Exhume
+1 Incarnation Technique
+1 Karmic Guide
+1 Persist
+1 Reanimate
+1 Reya Dawnbringer
+1 Serra Paragon
+1 Sheoldred, Whispering One
+1 Stitch Together
+1 Unburial Rites
+1 Victimize
+1 Accursed Marauder
+1 Angel of Despair
+1 Angel of the Ruins
+1 Damn
+1 Descend upon the Sinful
+1 Eradicator Valkyrie
+1 Farewell
+1 Firja's Retribution
+1 Swords to Plowshares
+1 Toxic Deluge
+1 Luminarch Ascension
+1 Buried Alive
+1 Burning-Rune Demon
+1 The Creation of Avacyn
+1 Unmarked Grave

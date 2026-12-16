@@ -11,7 +11,9 @@ Once GitHub Pages is enabled (branch `main`, folder `/docs`), the game runs as a
 | `src/` | source code and card data |
 | `src/engine.js`, `src/ai.js` | game rules and opponents |
 | `src/rules.js` | card rules checked by hand |
-| `src/decks.js` | built-in decks |
+| `decks/` | built-in decks, one file per deck (any format the game imports); the build writes them into `src/decks.js` |
+| `src/deckio.js` | reads and writes deck files (Cockatrice, Moxfield, Archidekt, Arena, MTGO, Forge, XMage, CSV, JSON) |
+| `src/ui-plus.js`, `src/ui-plus.css` | deck library, deck editor, file import, drag and drop, keyboard shortcuts |
 | `src/ui.js`, `src/ui.html`, `src/learn-ui.js` | interface |
 | `docs/` | finished website and `decks.json` (current decklists) |
 | `tests/` | rule tests (`sc*.js`), server tests (`server/`), interface tests (`u*.py`), computer games (`nd.js`, `rnd.js`) |
@@ -46,6 +48,13 @@ bun server/index.mjs             # without Docker: needs Bun, listens on all int
 The server is in `server/`. It runs on [Bun](https://bun.sh) and needs no packages; `/ws` is the WebSocket for online play. Served by it, the start page gets a second tab, "Online with friends": open a table, send the invite link, everyone picks a deck and says they are ready, the host adds computer opponents if wanted and starts the game; each player then plays from their own browser. On GitHub Pages and from disk the tab does not appear and the page works as before. [deploy/README.md](deploy/README.md) describes the full setup with a home server, an frp tunnel and Caddy on a VServer. [MULTIPLAYER.md](MULTIPLAYER.md) explains how online play works and what is planned (accounts).
 
 ## Decklists
+
+Your own decks come from files: on the start page, "Import deck files" or the deck library reads Cockatrice (`.cod`), text exports of Moxfield, Archidekt, Arena and MTGO, CSV, Forge and XMage (`.dck`), MTGO (`.dek`) and JSON from Moxfield, Archidekt and MTGJSON. Files can also be dropped onto the page, a whole folder at once. The deck editor searches all cards, and decks can be exported again as text, Cockatrice or Forge files. "Back up everything" saves your decks, names, settings and learned cards in one file. When the game runs on its own server (`server/`), a link to an Archidekt or Moxfield deck can be pasted too: the server fetches it (`/api/deck`), because browsers can't read those sites directly.
+
+"Simulate games" lets the computer play your deck against the chosen opponents many times and shows win rates, game length and your most cast cards.
+
+The built-in decks are files in `decks/`. To add one, put its file there (the file name is its key) and build. Text files may start with `// name: …`, `// player: 1` and `// archidekt: 123`.
+
 
 A GitHub Action fetches the decks in `decks.config.json` from Archidekt every day and stores them in `docs/decks.json`. The "Update decklists" button on the start page loads them from there. To add a deck, add a line to `decks.config.json` with the number from its Archidekt address. `group` is the player number used to sort the deck menu. Please don't put personal names into this repository: names can be entered on the start page and stay in the browser. To run it by hand: "Actions" tab, "Fetch decklists", "Run workflow".
 

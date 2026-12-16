@@ -2,7 +2,7 @@ name: Tests
 on:
   push:
     branches: ["**"]
-    paths: ['src/**', 'tests/**', 'server/**', 'tools/**', 'docs/**', 'build.sh', 'package.json', 'decks.config.json', 'Dockerfile', '.dockerignore', 'docker-compose.yml', '.github/workflows/tests.yml']
+    paths: ['src/**', 'decks/**', 'tests/**', 'server/**', 'tools/**', 'docs/**', 'build.sh', 'package.json', 'decks.config.json', 'Dockerfile', '.dockerignore', 'docker-compose.yml', '.github/workflows/tests.yml']
   pull_request:
 permissions:
   contents: read
@@ -35,7 +35,7 @@ jobs:
         with: { node-version: 24 }
       - run: node tools/build.mjs
       - name: Committed build is up to date
-        run: git diff --exit-code --stat -- docs/index.html src/cards.gz src/engine.js
+        run: git diff --exit-code --stat -- docs/index.html src/cards.gz src/engine.js src/decks.js
   # The image builds, starts healthy and serves the same page as docs/index.html.
   docker:
     runs-on: ubuntu-latest

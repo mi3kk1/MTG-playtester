@@ -1,0 +1,75 @@
+// name: Talrand, Control
+// info: Blue: 17 counterspells, bounce, Drakes
+Commander
+1 Talrand, Sky Summoner
+
+Deck
+1 Counterspell
+1 Mana Drain
+1 Force of Will
+1 Swan Song
+1 Negate
+1 Essence Scatter
+1 Arcane Denial
+1 Mana Leak
+1 Dissolve
+1 Cancel
+1 Dream Fracture
+1 Fierce Guardianship
+1 An Offer You Can't Refuse
+1 Exclude
+1 Mystic Confluence
+1 Cryptic Command
+1 Dispel
+1 Rewind
+1 Cyclonic Rift
+1 Pongify
+1 Rapid Hybridization
+1 Reality Shift
+1 Ravenform
+1 Curse of the Swine
+1 Evacuation
+1 Aetherize
+1 Opt
+1 Ponder
+1 Preordain
+1 Brainstorm
+1 Fact or Fiction
+1 Blue Sun's Zenith
+1 Stroke of Genius
+1 Deep Analysis
+1 Treasure Cruise
+1 Windfall
+1 Rhystic Study
+1 Mystic Remora
+1 Archmage Emeritus
+1 Murmuring Mystic
+1 Metallurgic Summonings
+1 Docent of Perfection
+1 Snapcaster Mage
+1 Mulldrifter
+1 Torrential Gearhulk
+1 Pearl Lake Ancient
+1 Sol Ring
+1 Arcane Signet
+1 Sky Diamond
+1 Mind Stone
+1 Thought Vessel
+1 Sapphire Medallion
+1 Commander's Sphere
+1 Baral, Chief of Compliance
+1 Reliquary Tower
+1 Mystic Sanctuary
+1 Lonely Sandbar
+1 Myriad Landscape
+1 Memory Lapse
+1 Sublime Epiphany
+1 Spell Pierce
+1 Into the Story
+1 Solve the Equation
+1 Shark Typhoon
+1 Resculpt
+1 Thirst for Discovery
+1 Neutralize
+1 Archmage's Charm
+31 Island

@@ -13,6 +13,8 @@ function sflt(t){ // "basic Plains, Island, or Swamp" → filter, null if unclea
   const A=t.split(/,? (?:and\/or|or|and) |, /).map(x=>x.trim()).filter(Boolean),last=A.at(-1).split(' ');const R=[];
   for(let a of A){const w=a.split(' ');if(A.length>1&&w.length<last.length&&/^(creature|perm)$/.test(last.at(-1)))w.push(last.at(-1));const q=w.map(x=>TY[x.toLowerCase()]||(x==='perm'?'perm':/^[A-Z][a-z'-]+$/.test(x)?x:null));if(q.includes(null))return null;R.push((basic?'Basic.':'')+q.join('.')+tail)}
   return R.join('/')}
+// the text reader wins over the database for commands it reads exactly and the database only approximates
+const PREF=(L,old)=>L.length&&L.every(x=>/^[^:]*:!{0,2}(Q,\d+,T,c,|dg,|rg|gd,|vt,|nbl,1$|[pbB],0,0,[0j]$|K(,[^,]*){6},[XU]$)/.test(x));
 const NW={a:1,an:1,one:1,two:2,three:3,four:4,five:5,six:6,seven:7},gs={};
 function fein(f,o,reg){
   const T=o.replace(/\\n/g,'\n').replace(/\([^)]*\)/g,''),name=f[0].replace(/^>/,''),me='(?:'+name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'|[Tt]his (?:land|artifact|creature|permanent|enchantment)|[Ii]t)';let m,un=0,hit=k=>gs[k]=(gs[k]||0)+1;
@@ -89,17 +91,17 @@ for(const l of A.split('\n')){
     if(a.tr[0]==='N'){if(a.ok&&a.fx.length){const op=a.fx[0].split(',')[0];if(N.some(x=>x.split(',')[0]===op)){nUsed++;cov++;for(const g of a.fx)if(/^N:A,[^,]*,[^,]*,[^,]*,[^,]*g$/.test(g)){const k=fx.findIndex(x=>/^N:A,/.test(x)&&!(x.split(',')[4]||'').includes('g'));if(k>=0){const z=fx[k].split(',');while(z.length<5)z.push('');z[4]+='g';fx[k]=z.join(',');gs.goad=(gs.goad||0)+1}}}else{fx.push(...a.fx);added++;cov++}}else if(a.ok)cov++;else if(N.length+(/[0jUzZt]/.test(f[5])?1:0)>nUsed){nUsed++;cov++}else un++;continue}
     const tr=a.tr.filter(t=>!(have.has(t)||/^[aL]/.test(t)&&nA>=lA||t==='S'&&[...have.keys()].some(k=>k[0]==='o')&&have.has('S')));
     if(tr.length<a.tr.length){cov++;tr.length<a.tr.length&&a.tr.filter(t=>have.has(t)).forEach(t=>seen.add(t));
-      if(a.ok&&a.tr.length===1&&have.has(a.tr[0])&&r.ab.filter(z=>z.tr[0]===a.tr[0]).length===1){const h=have.get(a.tr[0]),z=a.fx.map(x=>x.replace(/O,(\w+),\{([^~}]*)[^,]*/,(_,n,t)=>'O,'+n+','+t));const g=h.map(x=>x.replace(/:O,([^,]+),(\d+)/,(_,n,k)=>':O,'+n+','+X.TOK[+k].n));const nrm=L=>L.map(x=>x.replace(/,+$/,'').replace(/\?o1/,'').replace(/,Y$/,'')).sort().join(' ; ');if(nrm(z)===nrm(g))agree.ja++;else{agree.nein++;const k=nrm(z).replace(/\d+/g,'#').slice(0,70)+'  ≠ DB  '+nrm(g).replace(/\d+/g,'#').slice(0,70);(mis[k]??=[]).push(name)}}
+      if(a.ok&&a.tr.length===1&&have.has(a.tr[0])&&r.ab.filter(z=>z.tr[0]===a.tr[0]).length===1){const h=have.get(a.tr[0]),z=a.fx.map(x=>x.replace(/O,(\w+),\{([^~}]*)[^,]*/,(_,n,t)=>'O,'+n+','+t));const g=h.map(x=>x.replace(/:O,([^,]+),(\d+)/,(_,n,k)=>':O,'+n+','+X.TOK[+k].n));const nrm=L=>L.map(x=>x.replace(/,+$/,'').replace(/\?o1/,'').replace(/,Y$/,'')).sort().join(' ; ');if(nrm(z)===nrm(g))agree.ja++;else if(PREF(a.fx,h)){const k=fx.indexOf(h[0]);for(const x of h)fx.splice(fx.indexOf(x),1);fx.splice(k,0,...a.fx);have.set(a.tr[0],a.fx);gs['text reader preferred']=(gs['text reader preferred']||0)+1}else{agree.nein++;const k=nrm(z).replace(/\d+/g,'#').slice(0,70)+'  ≠ DB  '+nrm(g).replace(/\d+/g,'#').slice(0,70);(mis[k]??=[]).push(name)}}
       if(!tr.length)continue}
     const add=a.fx.filter(x=>tr.includes(base(x)));fx.push(...add);added++;if(a.ok)cov++;else{un++;hint++;addQ++}}
   // lines without a recognized trigger
   const ab=new Set(r.ab.map(a=>a.txt));let loose=r.un.filter(u=>!ab.has(u)).length;const extra=[...have.keys()].filter(k=>k!=='N'&&!r.ab.some(a=>a.tr.includes(k))).length;loose=Math.max(0,loose-extra);un+=loose;
   for(const u of r.un)if(!ab.has(u)){const k=u.replace(/~/g,'~').split(/[,.:]/)[0].replace(/\d+/g,'#').slice(0,60);unT[k]=(unT[k]||0)+1}
-  {const q=r.fx.find(x=>x.startsWith('N:qn'));if(q)fx.push(q);for(const k of'no')if(r.kw.includes(k)&&!f[5].includes(k))f[5]+=k}
+  {const q=r.fx.find(x=>x.startsWith('N:qn'));if(q)fx.push(q);for(const k of'nowsKQPAEeO')if(r.kw.includes(k)&&!f[5].includes(k))f[5]+=k}
   f[7]=[...new Set(fx)].join(';');un=Math.max(0,un-fein(f,o[0]));f[9]=un||'';if(!f[0].startsWith('>')){if(!o[0])st.ohne++;else if(!un)st.voll++;else if(hint&&hint>=un)st.hinweis++;else if(cov||fx.length)st.teil++;else st.nichts++}
   out.push(f.join('\t').replace(/\t+$/,''))}
 // append new tokens and resolve references
-let lines=out.map(l=>l.replace(/\{[^,;@\t]*~[^,;@\t]*/g,s=>String(vm.runInContext('tokIx',ctx)(s))));
+let lines=out.map(l=>l.replace(/\{[^,;@§\t]*~[^,;@§\t]*/g,s=>String(vm.runInContext('tokIx',ctx)(s))));
 const tk=[...B.split('\n'),...X.TOK.slice(n0).map(c=>[c.n,c.col,c.t,c.p!=null?c.p+'/'+c.q:'',c.kw,c.mana?c.mana.c+':'+c.mana.n+':'+c.mana.f:''].join('\t'))];
 // g[9]=3: gzip header says Unix on every platform, so cards.gz is byte-identical wherever it is built
 const txt=lines.join('\n')+'\n===\n'+tk.join('\n');fs.writeFileSync('cards.txt',txt);const g=zlib.gzipSync(txt,{level:9});g[9]=3;fs.writeFileSync('cards.gz',g);

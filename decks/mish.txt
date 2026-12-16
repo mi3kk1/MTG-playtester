@@ -1,0 +1,100 @@
+// name: Mishra, Artifacts
+// player: 2
+// archidekt: 14205156
+Commander
+1 Mishra, Eminent One
+
+Deck
+1 Cyberdrive Awakener
+1 Mishra, Claimed by Gix
+1 Phyrexian Dragon Engine
+1 Prized Statue
+1 Repurposing Bay
+1 Kappa Cannoneer
+1 Dubious Delicacy
+1 Lithoform Engine
+1 Saheeli, the Sun's Brilliance
+1 Strionic Resonator
+1 Marionette Apprentice
+1 Braids, Arisen Nightmare
+1 Forensic Gadgeteer
+1 Glint Raker
+1 Ichor Wellspring
+1 Idol of Oblivion
+1 Mystic Forge
+1 Smelting Vat
+1 Thoughtcast
+1 Trading Post
+1 Gonti's Aether Heart
+1 Academy Ruins
+1 Buried Ruin
+1 Choked Estuary
+1 Command Tower
+1 Crumbling Necropolis
+1 Darkwater Catacombs
+1 Dragonskull Summit
+1 Drossforge Bridge
+1 Drowned Catacomb
+1 Exotic Orchard
+1 Frostboil Snarl
+1 Great Furnace
+1 Haunted Ridge
+1 Island
+1 Mistvault Bridge
+4 Mountain
+1 Path of Ancestry
+1 Reliquary Tower
+1 Seat of the Synod
+1 Shadowblood Ridge
+1 Shipwreck Marsh
+1 Silverbluff Bridge
+1 Smoldering Marsh
+1 Stormcarved Coast
+1 Sulfur Falls
+1 Sulfurous Springs
+1 Sunken Hollow
+4 Swamp
+1 Vault of Whispers
+1 Xander's Lounge
+1 Champion's Helm
+1 Giant's Amulet
+1 Mishra, Tamer of Mak Fawa
+1 Obeka, Brute Chronologist
+1 Sundial of the Infinite
+1 Swiftfoot Boots
+1 Whispersilk Cloak
+1 Wondrous Crucible
+1 Arcane Signet
+1 Commander's Sphere
+1 Enthusiastic Mechanaut
+1 Etherium Sculptor
+1 Fellwar Stone
+1 Foundry Inspector
+1 Hedron Archive
+1 Machine God's Effigy
+1 Master Transmuter
+1 Mycosynth Wellspring
+1 Saheeli, the Gifted
+1 Sol Ring
+1 The Mightstone and Weakstone
+1 Emry, Lurker of the Loch
+1 Scrap Trawler
+1 Abrade
+1 Bedevil
+1 Blasphemous Act
+1 Chaos Warp
+1 Executioner's Capsule
+1 Feed the Swarm
+1 Nihil Spellbomb
+1 Skysovereign, Consul Flagship
+1 Spine of Ish Sah
+1 Terisiare's Devastation
+1 Tithing Blade
+1 Brudiclad, Telchor Engineer
+1 Determined Iteration
+1 Night Scythe
+1 Oni-Cult Anvil
+1 Sai, Master Thopterist
+1 Thunderhawk Gunship
+1 Urabrask's Forge
+1 Grim Tutor
