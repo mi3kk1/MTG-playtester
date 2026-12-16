@@ -1,4 +1,4 @@
-// One online game, in its own worker thread (see game.mjs). Messages in: init, start, act, leave.
+// One online game, in its own worker thread (see game.mjs). Messages in: init, start, act, leave, away.
 // The clock: with opts.clock (seconds) a player who takes longer for one decision is replaced by the computer
 // until they send 'back'; every command of theirs starts their time again.
 // Messages out: views {seq, views:[JSON per seat], over}, error {seat, msg}.
@@ -46,6 +46,7 @@ function handle(m) {
     if (clk && clk.seat === m.seat) fresh = true;
     run();
   } else if (m.t === 'leave') { H.leave(m.seat); run(); }
+  else if (m.t === 'away') { if (H.away(m.seat, 'conn')) run(); }
 }
 onmessage = e => {
   const m = e.data;

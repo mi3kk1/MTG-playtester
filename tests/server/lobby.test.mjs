@@ -313,3 +313,27 @@ test('oversized messages close the connection', async () => {
   c.ws.send('x'.repeat(70 * 1024)); // lobby messages are small; only the host's 'deal' may be larger
   expect(await c.closed).not.toBe(1000);
 });
+
+test('after the grace time a seat in a running game is played by the computer and can be taken back', () => {
+  let t = 0;
+  const calls = [];
+  const game = h => ({ start() {}, act() {}, leave: k => calls.push(['leave', k]), away: k => calls.push(['away', k]), stop() {} });
+  const lobby = createLobby({ game, grace: 1000, now: () => t });
+  const a = fake(lobby), b = fake(lobby);
+  a.say({ t: 'hello', name: 'Ann' }); a.say({ t: 'create' });
+  const code = a.last().code;
+  b.say({ t: 'hello', name: 'Ben' }); b.say({ t: 'join', code });
+  const deck = { label: 'Krenko, Goblins', text: '1 Krenko, Mob Boss\n99 Mountain' };
+  a.say({ t: 'deck', ...deck }); b.say({ t: 'deck', ...deck }); b.say({ t: 'ready', on: true });
+  a.say({ t: 'start', opts: {} }); a.say({ t: 'deal', learned: [] });
+  const tok = b.token;
+  b.drop();
+  t = 2000; lobby.sweep();
+  expect(calls).toEqual([['away', 1]]);
+  lobby.sweep();
+  expect(calls.length).toBe(1);
+  const c = fake(lobby);
+  c.say({ t: 'resume', token: tok });
+  expect(c.got.filter(m => m.t === 'welcome').length).toBe(2);
+  expect(c.last()).toMatchObject({ t: 'room', playing: true });
+});
