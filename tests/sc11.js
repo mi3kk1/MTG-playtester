@@ -140,4 +140,10 @@ T('attacks each combat, blocks only flyers, doesn\'t untap',()=>{
   const d=put('Cloud Djinn',0),bear=put('Grizzly Bears',1),fl=put('Serra Angel',1);A('Cloud Djinn can\'t block a bear',!E.canBlock(b(d),b(bear)));A('but blocks a flyer',E.canBlock(b(d),b(fl)));
   const m=put('Basalt Monolith',0,{tap:1});E.startTurn(P);A('Basalt Monolith stays tapped',b(m).tap===1);
 },2);
+T('reveal hand, you choose a nonland card',()=>{
+  A('Duress-like rule',E.find('Distress').fx.some(f=>f.op==='Q'&&f.a[2]==='c'&&f.a[3]==='nonLand'));
+  const s=put('Distress');const L0=['Forest','Lightning Bolt','Serra Angel'].map(k=>{const i={id:id++,k,o:1,c:1};Q.hand.push(i);return i});
+  E.apply({...E.find('Distress').fx.find(f=>f.op==='Q'),tf:1},P,s,undefined,{});
+  A('the Angel is discarded',Q.gy.some(i=>i.k==='Serra Angel')&&Q.hand.length===2,JSON.stringify(Q.hand.map(i=>i.k)));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

@@ -109,6 +109,8 @@ function lcl(s,X){
   if(R('(?:~|it|this creature) (?:explores|connives)')||R('(?:it|that creature|~) connives'))return/expl/i.test(s)?['ep']:['D,1,Y','Q,1,Y'];
   // can't be blocked / can't block this turn: keyword 0 or j until end of turn
   if(R("(.+?) can't (be blocked|block) this turn")){const k=m[2]==='block'?'j':'0',w=m[1].toLowerCase();if(/^(~|this creature)$/.test(w))return[`b,0,0,${k}`];q=lnp(w);if(!q||!/^c$/.test(q.ts))return null;if(/^target /.test(w)&&q.flt==='Creature')return k==='0'?[`p,0,0,0`]:q.who!=='Y'?['nbl,1']:null;if(/^creatures you control$/.test(w)&&k==='0')return['B,0,0,0'];return null}
+  // "Target opponent reveals their hand. You choose a … card from it. That player discards that card." → Q,1,T,c,FILTER
+  if(m=s.match(/^target (opponent|player) reveals their hand\. you choose (a|an|two) (.+?) from it\. (?:that player|they) discards? (?:that card|those cards)$/i)){const n=ln(m[2]);let w=m[3].trim();if(/^cards?$/.test(w))return[`Q,${n},T,c,`];w=w.replace(/^(non\w+), (non\w+)/,'$1 $2');q=lnp(w);return q?[`Q,${n},T,c,${q.flt==='caepl'?'':q.flt}`]:null}
   // regeneration and goad
   if(R('regenerate (?:~|this \\w+)'))return['rg'];if(R('regenerate (?:it|that creature)'))return['rg,Z'];if(R('regenerate (?:enchanted|equipped) creature'))return['rg,X'];
   if(R('regenerate (another )?(target .+)')){q=lnp(m[2]);return q&&!/[a-z]{3,}\d|#/.test(q.flt)?[`rg,T,${q.flt==='Creature'?'':q.flt}${m[1]?',o':''}`]:null}
