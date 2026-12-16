@@ -1,6 +1,6 @@
 # Plan: online play and accounts
 
-Status: the server runs on Bun and has a WebSocket lobby on `/ws` (`server/lobby.mjs`): names, tables with a 6-letter code, seats, host. The game itself is not played over the network yet, and the interface does not use the lobby yet. Everything below the lobby is planned.
+Status: the server runs on Bun and has a WebSocket lobby on `/ws` (`server/lobby.mjs`): names, tables with a 6-letter code, seats, host, and a seat that survives a reload or a short connection loss (token in the tab, one minute of grace). The start page shows a "Play online" box when it is served by this server: open a table, copy the invite link (`?table=CODE`), join with a code, see who has arrived. The game itself is not played over the network yet. Everything below the lobby is planned.
 Read [HANDOVER.md](HANDOVER.md) first for how the engine works.
 
 ## Goal
@@ -16,7 +16,8 @@ filling empty seats. Solo play in the browser and the offline HTML file keep wor
 | the whole game is one JSON object `G` | decisions for the human live in one global list `G.prompts` |
 | opponents can play any seat (`p.ai`) | `G.mine` means "the human may act now", for one human only |
 | HTTPS, tunnel and reverse proxy carry WebSockets as they are | the lobby has no game attached yet |
-| WebSocket lobby on `/ws` with tables and seats (Bun.serve) | the interface has no lobby screen |
+| WebSocket lobby on `/ws` with tables and seats (Bun.serve) | no accounts yet: names are free text |
+| "Play online" box on the start page, invite link, reconnect after a reload | the table cannot start a game yet |
 
 Places that hard-code the single human: `G.players[0]` in `engine.js` (lines with `const me=G.players[0]` and the prompt
 handling at the end of `advance`) and in `ui.js`; 21 checks of `!p.ai` in `engine.js` that mean "the human".
@@ -72,9 +73,9 @@ Each step ends with all existing tests green (`npm test`, the interface tests in
 2. **Priority for several humans.** Today opponents may respond at fixed points; humans need the same windows, with a
    clock so one absent player cannot stall the table.
 3. **`view(G, seat)`** that hides private information, with tests that no hidden card leaks.
-4. **Rooms and WebSocket protocol** in `server/`: create, join with a code and seats are done (lobby); still missing: ready,
-   game actions, state updates, reconnect after a lost connection.
-5. **Interface adapter** in `ui.js`: local and remote, lobby screen.
+4. **Rooms and WebSocket protocol** in `server/`: create, join with a code, seats and reconnect are done (lobby); still
+   missing: ready, game actions, state updates.
+5. **Interface adapter** in `ui.js`: local and remote. The lobby box exists (`onBox` in `ui.js`); it gets a start button once the game runs on the server.
 6. **Accounts and invitations** as above; until then a nickname and a room code are enough to play.
 7. Spectators, game history, rematch.
 

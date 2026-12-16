@@ -43,7 +43,7 @@ docker compose up -d --build     # game on http://127.0.0.1:8080
 bun server/index.mjs             # without Docker: needs Bun, listens on all interfaces, no deck refresh unless DATA_DIR is set
 ```
 
-The server is in `server/`. It runs on [Bun](https://bun.sh) and needs no packages; `/ws` is the WebSocket for online play (lobby only so far). [deploy/README.md](deploy/README.md) describes the full setup with a home server, an frp tunnel and Caddy on a VServer. [MULTIPLAYER.md](MULTIPLAYER.md) is the plan for online play and accounts.
+The server is in `server/`. It runs on [Bun](https://bun.sh) and needs no packages; `/ws` is the WebSocket for online play. Served by it, the start page gets a "Play online" box: open a table, send the invite link, see who has arrived (the game itself is not shared yet). On GitHub Pages and from disk the box does not appear. [deploy/README.md](deploy/README.md) describes the full setup with a home server, an frp tunnel and Caddy on a VServer. [MULTIPLAYER.md](MULTIPLAYER.md) is the plan for online play and accounts.
 
 ## Decklists
 

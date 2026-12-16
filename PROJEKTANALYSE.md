@@ -293,6 +293,8 @@ Ziel: Das Spiel soll später online mit Freunden laufen, selbst gehostet per Doc
 | `8ce58b4` | Review-Fixes: Decklisten-Skript über Symlinks, atomares Schreiben, strenge VERSION-Prüfung |
 | `4299042` | Server auf **Bun** umgestellt (Wunsch des Nutzers), weitere Review-Fixes, CI und Docker angepasst |
 | `93fca73` | WebSocket-Lobby `/ws`: Namen, Tische mit Code, Plätze, Host, Schutzmechanismen |
+| `bba7043` | Lobby: Platz bleibt nach Verbindungsabbruch oder Neuladen eine Minute reserviert (Token pro Tab) |
+| `b919ac8` | Startseite: Bereich „Play online“ mit Tisch öffnen, Einladungslink, Beitreten per Code |
 
 ### Der neue Server
 
