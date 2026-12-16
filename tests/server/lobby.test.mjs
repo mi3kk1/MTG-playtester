@@ -6,6 +6,20 @@ import { join } from 'node:path';
 import { createLobby, cleanName, roomCode, PROTOCOL } from '../../server/lobby.mjs';
 import { createApp } from '../../server/app.mjs';
 import { loadConfig } from '../../server/config.mjs';
+import { makeHost } from '../../server/game.mjs';
+
+// the game of a table without a worker: the same engine host, run in this thread
+function inThread(h) {
+  const H = makeHost();
+  let seq = 0, stopped = false;
+  const post = () => { if (!stopped) h.onViews({ seq: ++seq, views: H.G.players.map((_, k) => JSON.stringify(H.view(k))), over: H.over }); };
+  return {
+    start(m) { H.start(m); post(); },
+    act(k, n, a) { const e = H.act(k, n, a); if (e) h.onError({ seat: k, msg: e }); else { H.drive(); post(); } },
+    leave(k) { H.leave(k); H.drive(); post(); },
+    stop() { stopped = true; },
+  };
+}
 
 // ---- pure logic: fake clients that collect what they are sent
 function fake(lobby) {
@@ -93,8 +107,8 @@ test('a player who loses the connection keeps the seat and can take it back', ()
   expect(b2.last()).toMatchObject({ t: 'error', code: 'resume' });
 });
 
-test('a game: decks, ready, a computer opponent, start, states passed on in order', () => {
-  const lobby = createLobby();
+test('a game: decks, ready, a computer opponent, start, the game on the server, one view per player', () => {
+  const lobby = createLobby({ game: inThread });
   const a = fake(lobby), b = fake(lobby), c = fake(lobby);
   a.say({ t: 'hello', name: 'Ann' }); a.say({ t: 'create' });
   const code = a.last().code;
@@ -130,25 +144,37 @@ test('a game: decks, ready, a computer opponent, start, states passed on in orde
   expect(c.last()).toMatchObject({ t: 'error', code: 'playing' });
   b.say({ t: 'deck', ...deck });
   expect(b.last()).toMatchObject({ t: 'error', code: 'playing' });
-  // states: numbered, passed on to the others, a late one gets the current state back
-  a.say({ t: 'state', seq: 1, g: { round: 1 } });
-  expect(b.last()).toEqual({ t: 'state', seq: 1, g: { round: 1 }, from: a.id });
-  b.say({ t: 'state', seq: 2, g: { round: 2 } });
-  expect(a.last()).toEqual({ t: 'state', seq: 2, g: { round: 2 }, from: b.id });
-  a.say({ t: 'state', seq: 2, g: { round: 99 } });
-  expect(a.last()).toEqual({ t: 'state', seq: 2, g: { round: 2 }, from: null });
-  for (const bad of [{ seq: 3 }, { seq: 3, g: [] }, { seq: 'x', g: {} }]) { a.say({ t: 'state', ...bad }); expect(a.last()).toMatchObject({ t: 'error', code: 'state' }); }
+  // only the host deals; then every player gets their own view
+  b.say({ t: 'deal', learned: [] });
+  expect(b.last()).toMatchObject({ t: 'error', code: 'host' });
+  a.say({ t: 'deal', learned: [] });
+  const va = a.last(), vb = b.last();
+  expect([va.t, va.seat, vb.t, vb.seat]).toEqual(['view', 0, 'view', 1]);
+  expect(va.g.players[0].hand.some(i => i.k === 'Swamp')).toBe(true);
+  expect(va.g.players[1].hand.every(i => i.k === 'Face-down card')).toBe(true);
+  expect(vb.g.players[0].hand.every(i => i.k === 'Face-down card')).toBe(true);
+  expect(JSON.stringify(vb.g.players.map(p => p.lib))).not.toContain('Swamp');
+  a.say({ t: 'deal', learned: [] });
+  expect(a.last()).toMatchObject({ t: 'error', code: 'room' });
+  // commands: only the player who decides; the others are told why not
+  b.say({ t: 'act', n: 'keep', a: {} });
+  expect(b.last()).toMatchObject({ t: 'error', code: 'act' });
+  for (const bad of [{ n: 5 }, { n: 'keep', a: [] }]) { a.say({ t: 'act', ...bad }); expect(a.last()).toMatchObject({ t: 'error', code: 'act' }); }
+  a.say({ t: 'act', n: 'keep', a: {} });
+  expect(a.last()).toMatchObject({ t: 'view', seq: 2 });
+  expect(b.last()).toMatchObject({ t: 'view', seq: 2 });
   expect(lobby.stats().games).toBe(1);
-  // a player who comes back during the game gets the current state
+  // a player who comes back during the game gets their current view
   b.drop();
   const b2 = fake(lobby); b2.say({ t: 'resume', token: b.token });
-  expect(b2.last()).toEqual({ t: 'state', seq: 2, g: { round: 2 }, from: null });
+  expect(b2.last()).toMatchObject({ t: 'view', seq: 2, seat: 1 });
+  expect(b2.last().g.players[1].hand.some(i => i.k === 'Mountain')).toBe(true);
   b2.say({ t: 'end' });
   expect(b2.last()).toMatchObject({ t: 'error', code: 'host' });
   a.say({ t: 'end' });
   expect(a.last()).toMatchObject({ t: 'room', playing: false });
   expect(a.last().seats.map(s => s.ready)).toEqual([false, false]);
-  a.say({ t: 'state', seq: 3, g: {} });
+  a.say({ t: 'act', n: 'keep', a: {} });
   expect(a.last()).toMatchObject({ t: 'error', code: 'room' });
 });
 
@@ -284,6 +310,6 @@ test('oversized messages close the connection', async () => {
   const c = client();
   await c.open;
   await c.next();
-  c.ws.send('x'.repeat(70 * 1024)); // lobby messages are small; only game states may be larger
+  c.ws.send('x'.repeat(70 * 1024)); // lobby messages are small; only the host's 'deal' may be larger
   expect(await c.closed).not.toBe(1000);
 });
