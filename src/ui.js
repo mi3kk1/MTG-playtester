@@ -715,7 +715,7 @@ const CM={
   cast(a){const w=where(a.id);if(!w)return;if(a.wsp){const q=stat(ME(),'wsp').find(({s})=>s.wst!==G.turns);if(q)q.s.wst=G.turns}U.adj=a.adj||0;U.x=a.x??null;castMe(w.c,a.o||{},a.xv)},
   land(a){const w=where(a.id);if(w)playLand(ME(),w.c,a.b?1:0,!!a.pay)},
   put(a){const w=where(a.id);if(!w)return;const r=move(w.c,'bf',{c:HU});if(r){log(HU,a.r?`You put ${card(r).n} onto the battlefield.`:`${card(r).n} goes straight onto the battlefield.`);etb(r)}},
-  mv(a){const w=where(a.id);if(!w)return;const i=w.c;if(a.z==='gyf')return move(i,'gy',{force:1});log(HU,`${card(i).n} → ${{gy:'Graveyard',sac:'sacrificed',ex:'Exile',hand:'Hand',top:'to the top of the library',lib:'to the bottom of the library'}[a.z]}.`,'q');if(a.z==='sac')sacr(i);else move(i,a.z)},
+  mv(a){const w=where(a.id);if(!w)return;const i=w.c;if(a.z==='gyf')return move(i,'gy',{force:1});{const W={gy:'Graveyard',sac:'sacrificed',ex:'Exile',hand:'Hand',top:'to the top of the library',lib:'to the bottom of the library'}[a.z];log(HU,`${card(i).n} → ${W}.`,'q',['hand','lib'].includes(w.z)&&['hand','top','lib'].includes(a.z)?`${w.p.name}: a card from ${w.z==='hand'?'hand':'the library'} → ${W}.`:undefined)}if(a.z==='sac')sacr(i);else move(i,a.z)},
   tap(a){const i=byId(a.id);if(!i)return;if(i.c===HU&&(card(i).mana||sources(ME()).some(s=>s.i===i)))tapMana(ME(),i,{pl:a.pl});else i.tap=i.tap?0:1},
   ctr(a){const i=byId(a.id),k=a.k;if(!i)return;if(a.n>0){const z=put(i,k,1);log(HU,`${card(i).n}: added ${z}× ${ctN(k)} by hand.`,'q')}else if(cnt(i,k)>0){take(i,k,1);log(HU,`${card(i).n}: removed 1× ${ctN(k)} by hand.`,'q')}},
   tmp(a){const i=byId(a.id);if(i){i.mp=(i.mp||0)+1;i.mq=(i.mq||0)+1}},
@@ -734,8 +734,8 @@ const CM={
   emerge(a){const w=where(a.id),v=byId(a.g?.S?.[0]);if(!w||!v)return;const was=v.tap;v.tap=1;const pl=planPay(ME(),card(w.c).c,-card(v).cmc);v.tap=was;if(pl)cast(ME(),w.c,{pay:{pl},x:0,sacs:a.g.S,em:1})},
   altl(a){const w=where(a.id),c=w&&card(w.c).fx.find(f=>f.op==='al');if(!c)return;hurt(ME(),+c.a[0],'alternative cost');cast(ME(),w.c,{pay:{},x:0})},
   flip(a){const i=byId(a.id);if(!i)return;i.f=i.f?0:1;const c=card(i);if(c.loy!=null&&i.loy==null)i.loy=c.loy;log(HU,`Transformed: ${c.n}.`)},
-  srch(a){const w=where(a.id),f=a.f,p=ME();if(!w||w.p!==p||w.z!=='lib')return;const i=w.c;if(f.a[0]==='t'){CM.unpeek();shuffle(p.lib);move(i,'top',{force:1});log(HU,`${a.n}: ${card(i).n} is on top of the library.`);return}
-    const c=card(i),z=f.op==='R'?(f.a[1]==='b'?'bf':'hand'):{b:'bf',g:'gy',x:'ex'}[f.a[0]]||'hand';log(HU,`${a.n}: ${c.n} ${{bf:'enters the battlefield',hand:'to hand',gy:'to the graveyard',ex:'to exile'}[z]}.`);const r=move(i,z,z==='bf'?{c:HU,tap:f.op==='R'&&f.a[3]!=='u'?1:0}:{force:1});const fr=r&&f.op==='R'&&f.a[3]==='q';if(f.a[0]==='x'){const x=where(i.id);if(x)x.c.av=a.s}if(r)etb(r);if(fr)fractal(r);if(a.last){CM.unpeek();shuffle(p.lib)}},
+  srch(a){const w=where(a.id),f=a.f,p=ME();if(!w||w.p!==p||w.z!=='lib')return;const i=w.c;if(f.a[0]==='t'){CM.unpeek();shuffle(p.lib);move(i,'top',{force:1});log(HU,`${a.n}: ${card(i).n} is on top of the library.`,undefined,`${a.n}: a card is on top of the library.`);return}
+    const c=card(i),z=f.op==='R'?(f.a[1]==='b'?'bf':'hand'):{b:'bf',g:'gy',x:'ex'}[f.a[0]]||'hand';log(HU,`${a.n}: ${c.n} ${{bf:'enters the battlefield',hand:'to hand',gy:'to the graveyard',ex:'to exile'}[z]}.`,undefined,z==='hand'?`${a.n}: a card to hand.`:undefined);const r=move(i,z,z==='bf'?{c:HU,tap:f.op==='R'&&f.a[3]!=='u'?1:0}:{force:1});const fr=r&&f.op==='R'&&f.a[3]==='q';if(f.a[0]==='x'){const x=where(i.id);if(x)x.c.av=a.s}if(r)etb(r);if(fr)fractal(r);if(a.last){CM.unpeek();shuffle(p.lib)}},
   pm(a){const p=G.players[a.p];if(!p)return;if(a.n>0)putP(p,a.k,1);else p.pm[a.k]=Math.max(0,(p.pm[a.k]||0)-1)},
   life(a){const p=G.players[a.p];if(!p)return;p.life+=a.n;if(p.life<=0)lose(p,'0 life')},
   pool(a){const p=ME();if(a.k==='*')p.pool={};else p.pool[a.k]=Math.max(0,(p.pool[a.k]||0)+a.n)},

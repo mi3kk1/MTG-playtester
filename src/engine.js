@@ -118,7 +118,8 @@ const THR={0:6.2,1:4.8,2:3.4};
 const vai=p=>p.ai||!!G.net;
 const VB3={are:'is',have:'has',can:'can','can’t':'can’t',may:'may',do:'does'};
 const third=(s,n)=>s.replace(/\b[Yy]ou (are|have|can’t|can|may|do|[a-z]+)\b/g,(m,v)=>n+' '+(VB3[v]||(/(s|sh|ch|x|o)$/.test(v)?v+'es':v+'s'))).replace(/\b[Yy]ours\b/g,'theirs').replace(/\b[Yy]our\b/g,n+'’s').replace(/\b[Yy]ou\b/g,n);
-const log=(p,s,k)=>{G.lc=(G.lc||0)+1;if(G.net&&typeof s==='string')s=third(s,G.players[HU]?.name||'');G.log.push({p,s,k,r:G.round,n:G.lc});if(G.log.length>700)G.log.shift()};
+// x: what the other players read instead in online games, when s names a card only p may know
+const log=(p,s,k,x)=>{G.lc=(G.lc||0)+1;if(G.net&&typeof s==='string')s=third(s,G.players[HU]?.name||'');const e={p,s,k,r:G.round,n:G.lc};if(G.net&&x!=null)e.x=x;G.log.push(e);if(G.log.length>700)G.log.shift()};
 const mk=(k,o)=>({id:G.nid++,k,o,c:o});
 function newGame(decks,opts){
   G={round:0,active:-1,players:[],stack:[],tasks:[],prompts:[],log:[],nid:1,opts,cb:null,over:null,st:{ctr:0,rem:0,wipe:0,dmg:0}};if(opts.net)G.net=opts.net;else HU=0;
@@ -877,7 +878,7 @@ function apply1(f,p,src,n,it){ // true = done
   switch(f.op){
     case'pk':{const k=numAI(a[2]||'1',p,it),C=L().sort((x,y)=>a[3]==='bf'?val(y)-val(x):hv(p,y)-hv(p,x)).slice(0,k);for(const i of C){log(p.i,`${sn}: ${card(i).n} ${a[3]==='bf'?'enters the battlefield':a[3]==='top'?'goes on top of the library':'to hand'}.`);const r=move(i,a[3]||'hand',a[3]==='bf'?{c:p.i,tap:a[4]==='t'?1:0}:{force:1});if(r)etb(r)}break}
     case'dg':{const k=num(a[0],p,it)||0,top=p.lib.slice(0,k),m=numAI(a[1]||'1',p,it),C0=L().sort((x,y)=>p.ai?hv(p,y)-hv(p,x):0).slice(0,m);let C=C0;if(a[6]){let R=num(a[6],p,it)??0;C=C.filter(i=>card(i).cmc<=R&&(R-=card(i).cmc,1))}let got=0;
-      for(const i of C){got++;if(a[2]==='cast'){freeCast(p,i);continue}const r=move(i,{hand:'hand',bf:'bf',top:'top',hx:'ex',ex:'ex',gy:'gy',xp:'ex'}[a[2]],a[2]==='bf'?{c:p.i,tap:a[5]==='t'?1:0}:{force:1});if(a[2]==='hx'){const w=where(i.id);if(w)w.c.av=src.id}if(a[2]==='xp'){const w=where(i.id);if(w)w.c.xp={p:p.i,t:G.turns}}log(p.i,a[2]==='hx'?`${sn} exiles a card face down.`:`${sn}: ${p.ai&&a[2]==='hand'?'a card':card(i).n} ${{hand:'to hand',bf:'enters the battlefield',top:'to the top',gy:'to the graveyard',ex:'to exile',xp:'to exile, playable this turn'}[a[2]]}.`);if(r)etb(r)}
+      for(const i of C){got++;if(a[2]==='cast'){freeCast(p,i);continue}const r=move(i,{hand:'hand',bf:'bf',top:'top',hx:'ex',ex:'ex',gy:'gy',xp:'ex'}[a[2]],a[2]==='bf'?{c:p.i,tap:a[5]==='t'?1:0}:{force:1});if(a[2]==='hx'){const w=where(i.id);if(w){w.c.av=src.id;w.c.fdx=p.i}}if(a[2]==='xp'){const w=where(i.id);if(w)w.c.xp={p:p.i,t:G.turns}}{const W={hand:'to hand',bf:'enters the battlefield',top:'to the top',gy:'to the graveyard',ex:'to exile',xp:'to exile, playable this turn'}[a[2]];log(p.i,a[2]==='hx'?`${sn} exiles a card face down.`:`${sn}: ${p.ai&&a[2]==='hand'?'a card':card(i).n} ${W}.`,undefined,a[2]==='hand'||a[2]==='top'?`${sn}: a card ${W}.`:undefined)}if(r)etb(r)}
       const rest=top.filter(i=>!C.includes(i)&&where(i.id)?.z==='lib');if(a[3]==='gy')for(const i of rest)move(i,'gy',{force:1});else if(a[3]!=='top'){p.lib=p.lib.filter(i=>!rest.includes(i));p.lib.push(...shuffle(rest))}break}
     case'fg':{const s=new Set();for(const i of L().sort((x,y)=>card(y).cmc-card(x).cmc)){if(s.has(i.o)||K(card(i),'C','S').length)continue;s.add(i.o);freeCast(p,i,{ex:1});if(a[0]==='X'||s.size>=numAI(a[2]||'9',p,it))break}break}
     case'fc':{const i=L().sort((x,y)=>card(y).cmc-card(x).cmc)[0];if(i)freeCast(p,i);break}
