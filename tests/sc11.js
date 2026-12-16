@@ -245,4 +245,10 @@ T('batch 18: enters tapped unless, freeze, attacking first strike, day as it ent
   g.dn=undefined;const o=put('Obsessive Astronomer',0);E.etb(o);A('it becomes day',g.dn==='day');
   const w=put('Aura Gnarlid',0),s=put('Llanowar Elves',1),h=put('Hill Giant',1);A('Aura Gnarlid: weaker creatures can not block',!E.canBlock(b(s),b(w))&&E.canBlock(b(h),b(w)));
 },2);
+T('player hexproof, ward costs from the text',()=>{
+  A('Leyline of Sanctity: you have hexproof',E.find('Leyline of Sanctity').fx.some(f=>f.op==='phx'));
+  put('Leyline of Sanctity',0);const s={id:id++,k:'Lightning Bolt',o:1,c:1};Q.hand.push(s);Q.pool={R:1};
+  const it={id:9999,p:1,c:{id:s.id,k:s.k,o:1,c:1},x:0,fx:[{...E.find('Lightning Bolt').fx[0],tf:0}],from:'hand'};g.stack.push(it);const l0=P.life;E.resolve();
+  A('a bolt aimed at me does nothing',P.life===l0,P.life+' '+l0);
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

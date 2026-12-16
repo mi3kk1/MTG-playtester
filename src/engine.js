@@ -540,23 +540,23 @@ function aim(p,fs,it){ // the AI picks targets
   if(pw){let best=[0,[]];const S=M.map(g=>g.reduce((a,f)=>a+fxScore(p,f,it),0)),go=(k,rest,sum,L)=>{if(sum>best[0])best=[sum,L];for(let j=k;j<M.length;j++)if(pw[j+1]<=rest&&S[j]>0)go(j,rest-pw[j+1],sum+S[j],[...L,j])};go(0,pw[0],0,[]);for(const j of best[1])r.push(...M[j].map(f=>({...f,m:0})))}
   else if(M.length){const c=srcC(it),x=c?.fx.find(f=>f.op==='mx')?.a[0],mx=x==='k'?(it?.kick?2:1):x==='c'?(hasCmd(p)?2:1):+(x||1),b=M.map(g=>[g.reduce((a,f)=>a+fxScore(p,f,it),0),g]).sort((a,b)=>b[0]-a[0]);b.slice(0,mx).forEach(([s,g],k)=>{if(!k||s>1.5||(x==='2'&&k<2)){if(mu1)muAdd(mu1,g[0].op);r.push(...g.map(f=>({...f,m:0})))}})}
   for(const f of r){
-    if(f.op==='K'){const t=bestTarget(p,f,it);if(f.a[0].includes('f')&&f.a[1][0]==='#'){const n=numAI(f.a[1].slice(1),p,it),q=foes(p).find(q=>q.life<=n);if(q||!t)f.tf=(q||top(p)).i}if(t&&f.tf==null){f.tg=t.i.id;const k=numAI(f.a[2]||'1',p,it);if(k>1){f.tgs=[f.tg];while(f.tgs.length<k){const y=bestTarget(p,{...f,no:f.tgs},it);if(!y)break;f.tgs.push(y.i.id)}}}}
+    if(f.op==='K'){const t=bestTarget(p,f,it);if(f.a[0].includes('f')&&f.a[1][0]==='#'){const n=numAI(f.a[1].slice(1),p,it),q=foes(p).find(q=>q.life<=n&&!pHx(q));if(q||!t)f.tf=(q||topT(p)).i}if(t&&f.tf==null){f.tg=t.i.id;const k=numAI(f.a[2]||'1',p,it);if(k>1){f.tgs=[f.tg];while(f.tgs.length<k){const y=bestTarget(p,{...f,no:f.tgs},it);if(!y)break;f.tgs.push(y.i.id)}}}}
     else if(f.op==='S'){const t=bestTarget(p,{a:[f.a[0],'x','1','',f.a[2]||'']},it);if(t)f.tg=t.i.id;if(t&&f.a[3]){f.tgs=[];for(const q of foes(p)){const y=bestTarget(p,{a:[f.a[0],'x','1','',f.a[2]||'']},it,i=>i.c===q.i);if(y)f.tgs.push(y.i.id)}}}
-    else if('gwk rsk cgh'.includes(f.op)||f.op==='xp'&&f.a[1]==='T')f.tf=top(p).i;
+    else if('gwk rsk cgh'.includes(f.op)||f.op==='xp'&&f.a[1]==='T')f.tf=topT(p).i;
     else if(f.op==='nbl'){const t=bestTarget(p,{a:['c','x']},it);if(t)f.tg=t.i.id}
     else if(f.op==='at'&&f.tg==null&&!f.a[0]){const me=it?.id!=null&&byId(it.id);if(me&&card(me).t.includes('Equipment')){const x=p.bf.filter(i=>card(i).cr&&i.id!==me.id).sort((a,b)=>val(b)-val(a))[0];if(x)f.tg=x.id}}
     else if(f.op==='G'&&f.a[0]!=='A'){const q=[...foes(p)].sort((a,b)=>gv(b)-gv(a))[0];if(q)f.tf=q.i}
     else if(ctWho(f)==='T'){const L=ctAim(p,f,it),k=f.op==='P'?numAI(f.a[3]||'1',p,it):1;if(L[0]){f.tg=L[0].id;if(k>1&&L.length>1&&f.a[4]!=='d')f.tgs=L.slice(0,k).map(i=>i.id)}}
-    else if(f.op==='P'&&f.a[1]==='G')f.tf=f.a[0][0]==='-'?top(p).i:p.i;
+    else if(f.op==='P'&&f.a[1]==='G')f.tf=f.a[0][0]==='-'?topT(p).i:p.i;
     else if(f.op==='fz'){const t=bestTarget(p,{a:['c','x']},it);if(t)f.tg=t.i.id}
     else if(f.op==='H'&&f.a[1]==='T')f.tf=p.i;
     else if(f.op==='O'&&f.a[2]==='T')f.tf=foes(p).sort((a,b)=>threat(a)-threat(b))[0]?.i;
-    else if((f.op==='L'||f.op==='E'||f.op==='Q'||f.op==='I')&&f.a[WI[f.op]]==='T')f.tf=f.op==='L'?(foes(p).find(q=>q.life<=numAI(f.a[0],p,it))||top(p)).i:top(p).i;
+    else if((f.op==='L'||f.op==='E'||f.op==='Q'||f.op==='I')&&f.a[WI[f.op]]==='T')f.tf=f.op==='L'?(foes(p).find(q=>q.life<=numAI(f.a[0],p,it)&&!pHx(q))||topT(p)).i:topT(p).i;
   }
   return r;
 }
 const gv=q=>q.gy.filter(i=>card(i).cr).reduce((a,i)=>a+val(i),0);
-const top=p=>[...foes(p)].sort((a,b)=>threat(b)-threat(a))[0]||p;
+const top=p=>[...foes(p)].sort((a,b)=>threat(b)-threat(a))[0]||p,topT=p=>[...foes(p)].filter(q=>!pHx(q)).sort((a,b)=>threat(b)-threat(a))[0]||top(p);
 const whoP=(w,p,f,it)=>w==='O'?foes(p):w==='A'?alive():w==='Y'?[p]:w==='P'?[G.players[G.active]]:w==='X'?[G.players[it?.xc??it?.subj?.c??-1]].filter(Boolean):w==='F'?[G.players[it?.def??-1]].filter(Boolean):w==='U'?[G.players[cxo(it).tp??p.i]]:w==='Z'?[G.players[cxo(it).tg?.c??-1]].filter(Boolean):f.tf!=null?[G.players[f.tf]]:[];
 // n overrides the number (you can adjust it)
 const MI={v:(f,p,it)=>.35*numAI(f.a[0],p,it),w:(f,p,it)=>.3*numAI(f.a[0],p,it),Z:()=>10,nu:f=>f.a[0]==='D'&&f.a[3]!=='C'?1.8*f.a[1]:0,hi:()=>1,im:(f,p,it)=>-.6*numAI(f.a[0],p,it),lvu:()=>1.5,slv:()=>1,dg:f=>f.a[2]==='hand'?.9:0,pk:()=>.9,sus:()=>2,hx:()=>1,U:f=>f.a[0]==='t'?2.2:f.a[0]==='x'?2.4:0};
@@ -1109,7 +1109,7 @@ function needMe(it,k=HU){
   return imp(it)>=3&&!!canCounter(me,it);
 }
 function resolve(){
-  const it=G.stack.pop();if(!it)return;if(G.players[it.p].ai)for(const f of it.fx||[])if(f.tg!=null){const t=byId(f.tg);if(t&&t.c!==it.p&&has(t,'X')){log(it.p,`${card(t).n} has hexproof, ${card(it.c).n} loses this target.`,'q');f.tg=-1;f.tgs=null}}
+  const it=G.stack.pop();if(!it)return;if(it.fx?.some(f=>f.tf!=null&&f.tf!==it.p&&pHx(G.players[f.tf]))){it.fx=it.fx.filter(f=>!(f.tf!=null&&f.tf!==it.p&&pHx(G.players[f.tf])));log(it.p,'A player with hexproof can’t be targeted.','q')}if(G.players[it.p].ai)for(const f of it.fx||[])if(f.tg!=null){const t=byId(f.tg);if(t&&t.c!==it.p&&has(t,'X')){log(it.p,`${card(t).n} has hexproof, ${card(it.c).n} loses this target.`,'q');f.tg=-1;f.tgs=null}}
   const p=G.players[it.p],c=card(it.c);
   if(it.trig){const src=byId(it.c.id)||it.c,h={...it.it,id:it.c.id};runFx(p,src,it.fx,h);return}
   if(it.ctr!=null){
@@ -1517,6 +1517,8 @@ const DGN={
   mad:{n:'Dungeon of the Mad Mage',R:[['Yawning Portal',['H,1'],[1]],['Dungeon Level',['w,1'],[2,3]],['Goblin Bazaar',['O,1,{Treasure~~~~,Y'],[4]],['Twisted Caverns',["?,Target creature can't attack until your next turn."],[4]],['Lost Level',['w,2'],[5,6]],['Runestone Caverns',['?,Exile the top two cards of your library. You may play them.'],[7]],["Muiral's Graveyard",['O,2,{Skeleton~1/1~B~~Token Creature Skeleton,Y'],[7]],['Deep Mines',['w,3'],[8]],["Mad Wizard's Lair",['D,3,Y','?,Reveal the three cards you drew. You may cast one of them without paying its mana cost.'],[]]]},
   tomb:{n:'Tomb of Annihilation',R:[['Trapped Entry',['L,1,A'],[1,2]],['Veils of Fear',['?,Each player loses 2 life unless they discard a card.'],[3]],['Oubliette',['?,Discard a card and sacrifice an artifact‚ a creature‚ and a land.'],[4]],['Sandfall Cell',['?,Each player loses 2 life unless they sacrifice an artifact‚ a creature‚ or a land.'],[4]],['Cradle of the Death God',['O,1,{God Horror~4/4~B~D~Token Creature God Horror,Y'],[]]]},
   und:{n:'Undercity',R:[['Secret Entrance',['R,1,h'],[1,2]],['Forge',['P,2,T'],[3,4]],['Lost Well',['w,2'],[4,5]],['Trap!',['L,5,T'],[6]],['Arena',['gd,T,'],[6,7]],['Stash',['O,1,{Treasure~~~~,Y'],[7]],['Archives',['D,1,Y'],[8]],['Catacombs',['O,1,{Skeleton~4/1~B~M~Token Creature Skeleton,Y'],[8]],['Throne of the Dead Three',['?,Reveal the top ten cards of your library. Put a creature card from among them onto the battlefield with three +1/+1 counters on it. It gains hexproof until your next turn. Then shuffle.'],[]]]}};
+// a player with hexproof (N:phx) can't be the target of opponents' spells and abilities
+const pHx=q=>!!q&&stat(q,'phx').length>0;
 const dgFx=(d,r)=>DGN[d].R[r][1].map(x=>parseFx('dg:'+x)),dgCard=d=>vrC.get('dg|'+d)||(vrC.set('dg|'+d,mkCard([DGN[d].n,'','Dungeon'].join('\t'))),vrC.get('dg|'+d));
 function dgEnter(p,d,r){const D=DGN[d],R=D.R[r];p.dg={d,r};log(p.i,`${vai(p)?p.name+' ventures':'You venture'} into ${R[0]} (${D.n}).`,'q');
   queue(p,{id:-900-p.i,dgn:d,o:p.i,c:p.i},dgFx(d,r),{});
