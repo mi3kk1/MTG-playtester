@@ -237,4 +237,12 @@ T('flanking, bloodthirst, living weapon, buyback, dash, soulshift',()=>{
   const w={id:id++,k:'Sprinting Warbrute',o:0,c:0};P.hand.push(w);E.cast(P,w,{pay:{dash:1}});E.resolve();A('dashed: haste, back to hand at end of turn',E.has(b(w),'H')&&b(w).eot==='h');
   A('Kami of the Honored Dead: soulshift 6',E.find('Kami of the Honored Dead').fx.some(f=>f.tr==='dS'&&f.a[1]==='Spirit.lt7'));
 },2);
+T('batch 18: enters tapped unless, freeze, attacking first strike, day as it enters',()=>{
+  A('Cinder Glade: two basic lands',E.find('Cinder Glade').fx.some(f=>f.op==='t'&&f.a[0]==='b2'));
+  A('Bountiful Promenade: two opponents',E.find('Bountiful Promenade').fx.some(f=>f.op==='t'&&f.a[0]==='o2'));
+  A('Spire Patrol taps and freezes',E.find('Spire Patrol').fx.some(f=>f.tr==='e'&&f.op==='fz'));
+  const v=put('Spirit of the Night',0);A('no first strike at rest',!E.has(b(v),'1'));g.cb={p:0,atks:[{id:v.id,def:1}],bl:{}};A('first strike while attacking',E.has(b(v),'1'));g.cb=null;
+  g.dn=undefined;const o=put('Obsessive Astronomer',0);E.etb(o);A('it becomes day',g.dn==='day');
+  const w=put('Aura Gnarlid',0),s=put('Llanowar Elves',1),h=put('Hill Giant',1);A('Aura Gnarlid: weaker creatures can not block',!E.canBlock(b(s),b(w))&&E.canBlock(b(h),b(w)));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

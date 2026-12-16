@@ -157,7 +157,8 @@ function lcl(s,X){
   if(m=s.match(new RegExp('^remove '+LNR+' '+LKI+' counters? from (~|it|this \\w+)$','i'))){const k=lck(m[2]);return k&&!/^loy$/.test(k)?['rmc,'+(CTG.test(k)?k:'qc')+','+N(m[1])]:null}
   if(m=s.match(/^(?:you )?get ((?:\{E\})+)$/i))return['spm,energy,'+m[1].length/3+',Y'];if(/^(?:you )?get an experience counter$/i.test(s))return['spm,experience,1,Y'];
   if(m=s.match(new RegExp('^(.+?) gets? '+LNR+' poison counters?$','i'))){const w=lwho(m[1]);return w?['spm,poison,'+N(m[2])+','+w]:null}
-  if(R('tap enchanted creature'))return['tpx'];
+  if(R('tap enchanted (?:creature|permanent|artifact|land)'))return['tpx'];
+  if(R("tap target creature(?: an opponent controls)?\\. (?:it|that creature) doesn't untap during its controller's next untap step"))return['fz'];
   if(R('venture into the dungeon'))return['vd'];if(R('you take the initiative'))return['ini'];
   if(R('attach (?:it|~) to target creature you control'))return['at'];
   if(R('untap (.+)')){const w=m[1].toLowerCase();if(/^(~|it|this \w+)$/.test(w))return['us'];q=lnp(w);return!q?null:/target/.test(w)?[`ut,${q.flt}`]:q.who==='Y'?[`n,${q.flt}`]:null}
@@ -285,7 +286,7 @@ function learn(d){
   return{kw:[...new Set(kw)].join(''),fx:[...new Set(fx)],mana,un,ab}}
 // static effects
 // "as long as …" → condition code, or null
-function lasl(w){w=w.toLowerCase().trim();let m,q;if(/^it's your turn$/.test(w))return'my';if(/^it's not your turn$/.test(w))return'^my';
+function lasl(w){w=w.toLowerCase().trim();let m,q;if(/^it's your turn$/.test(w))return'my';if(/^(?:it's|~ is) attacking$/.test(w))return'iatk';if(/^it's not your turn$/.test(w))return'^my';
   if(m=w.match(/^you control (a|an|two|three|four|five|seven|\d+)(?: or more)? (.+)$/)){if(/^another|other /.test(m[2]))return null;const n=ln(m[1]);q=lnp(m[2]);return n&&/^\d+$/.test(n)&&q&&q.who==='A'&&!/[!:;]/.test(q.flt)?`ctl!${q.flt||'Permanent'}!${n}`:null}
   return null}
 function lstat(l,d){let m,q,k;const s=l.replace(/\.$/,'');
@@ -303,10 +304,15 @@ function lstat(l,d){let m,q,k;const s=l.replace(/\.$/,'');
   if(/^~ enters tapped unless you control two or more other lands$/.test(s))return{fx:['N:t,s2']};if(/^~ enters tapped unless you control two or fewer other lands$/.test(s))return{fx:['N:t,f2']};if(/^As ~ enters, you may pay 2 life\. If you don't, it enters tapped$/.test(s))return{fx:['N:t,$']};
   if(/^~ can't be blocked by more than one creature$/i.test(s))return{kw:'O'};
   if(/^You may look at the top (?:card )?of your library any time$/i.test(s))return{fx:['N:ltop']};
+  if(m=s.match(/^You may pay ((?:\{[0-9WUBRGCX]\})+) rather than pay ~'s mana cost$/i))return{fx:[`N:aw,${lcost(m[1].toUpperCase())}|`]};
   if(m=s.match(/^At the beginning of your upkeep, sacrifice ~ unless you pay ((?:\{[0-9WUBRGC]\})+)$/i))return{fx:['N:up,'+lcost(m[1].toUpperCase())]};
   if(m=s.match(/^You may play (an|two|three) additional lands? on each of your turns$/i))return{fx:['N:xl,'+ln(m[1])]};
   if(/^Each player may play an additional land on each of their turns$/i.test(s))return{fx:['N:xl,1,A']};
-  if(/^Enchanted creature doesn't untap during its controller's untap step$/i.test(s))return{fx:['N:A,0,0,e']};
+  if(/^Enchanted (?:creature|permanent|artifact|land) doesn't untap during its controller's untap step$/i.test(s))return{fx:['N:A,0,0,e']};
+  if(/^Whenever ~ deals damage, you gain that much life$/i.test(s))return{kw:'L'};
+  if(/^If it's neither day nor night, it becomes day as ~ enters$/i.test(s))return{fx:['N:mkd']};
+  if(/^Creatures with power less than ~'s power can't block it$/i.test(s))return{fx:['N:ub,<']};
+  if(/^~ enters tapped unless you control two or more basic lands$/i.test(s))return{fx:['N:t,b2']};if(/^~ enters tapped unless you have two or more opponents$/i.test(s))return{fx:['N:t,o2']};if(/^~ enters tapped unless you control a legendary creature$/i.test(s))return{fx:['N:t,lc']};
   if(m=s.match(/^During your turn, ~ (?:gets ([+−-]\d+)\/([+−-]\d+)(?: and has ([a-z ,]+?))?|has ([a-z ,]+?))$/i)){const kw=m[3]||m[4]?lkw(m[3]||m[4]):'';if(kw==null)return null;const[a,b]=m[1]?[m[1],m[2]].map(x=>x.replace('−','-').replace('+','')):['0','0'];return{fx:[`N?my:B,${a},${b},${kw}`]}}
   if(m=s.match(/^~ can't be blocked by (.+)$/i)){if(/^creatures with greater power$/i.test(m[1]))return{fx:['N:ub,>']};const pl=m[1].match(/^creatures with power (\d+) or less$/i);if(pl)return{fx:['N:ub,Creature.pl'+(+pl[1]+1)]};q=lnp(m[1]);return q&&q.flt&&q.who==='A'&&!q.other&&/^[cC]/.test(q.ts)?{fx:['N:ub,'+q.flt]}:null}
   if(/^~ can't be blocked$/.test(s))return{kw:'0'};if(/^~ can't block$/.test(s))return{kw:'j'};if(/^~ can't be countered$/.test(s))return{kw:'U'};if(/^~ can be your commander$/.test(s))return{kw:'!'};if(/^You have no maximum hand size$/.test(s))return{fx:['N:M']};
