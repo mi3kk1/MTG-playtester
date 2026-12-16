@@ -175,4 +175,8 @@ T('upkeep: sacrifice unless you pay',()=>{
   const d=put('Drifting Djinn',1);E.startTurn(Q);A('the computer without mana sacrifices it',!on(d));
   const f=put('Phantasmal Forces',0);g.prompts=[];E.startTurn(P);A('I am asked to pay',g.prompts.some(x=>x.t==='due'&&x.id===f.id&&x.w==='Upkeep'),JSON.stringify(g.prompts));
 },2);
+T('exile instead of dying',()=>{
+  const s=put('Magma Spray'),c=put('Grizzly Bears',1),f=E.find('Magma Spray').fx.find(f=>f.op==='K');
+  E.apply({...f,tg:c.id},P,s,undefined,{});E.sba();A('the bear is exiled, not in the graveyard',Q.ex.some(i=>i.id===c.id)&&!Q.gy.some(i=>i.id===c.id),JSON.stringify([Q.gy,Q.ex]));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
