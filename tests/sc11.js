@@ -279,4 +279,14 @@ T('prevention shields and bite',()=>{
   const m=put('Hill Giant',0),o=put('Grizzly Bears',1);E.apply({...fx('Rabid Bite','F')[0],me:m.id,tg:o.id},P,{id:-5,k:'Rabid Bite',c:0,o:0},undefined,{});
   A('bite kills the bear, the giant takes nothing',!on(o)&&!b(m).dmg);
 },2);
+T('overnight batch A: rebound, evoke, spawn, dig, threshold, power filter',()=>{
+  A('Ephemerate rebounds',E.find('Ephemerate').fx.some(f=>f.op==='rbd'));
+  A('Mulldrifter-style evoke',E.find('Nulldrifter').fx.some(f=>f.op==='aw'&&f.a[1]==='ev'));
+  A('Kozilek\'s Predator makes Spawn',E.find("Kozilek's Predator").fx.some(f=>f.op==='O'&&f.a[1]==='9'));
+  A('Collected Company digs onto the battlefield',E.find('Collected Company').fx.some(f=>f.op==='dg'&&f.a[2]==='bf'&&f.a[4]==='Creature.lt4'));
+  A('Mystic Crusader has threshold',E.find('Mystic Crusader').fx.some(f=>f.cnd==='gy7'));
+  A('Terashi\'s Verdict: power 3 or less',E.find("Terashi's Verdict").fx.some(f=>f.op==='K'&&/pl4/.test(f.a[4])));
+  const h={id:id++,k:'Ephemerate',o:0,c:0};P.hand.push(h);const c=put('Grizzly Bears',0);E.cast(P,h,{pay:{}});g.stack.at(-1).fx=[{...E.find('Ephemerate').fx.find(f=>f.op==='e'),tg:c.id}];E.resolve();
+  A('rebound: exiled, waiting for the next upkeep',P.ex.some(i=>i.id===h.id&&i.rbd),JSON.stringify(P.ex.map(i=>[i.k,i.rbd])));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
