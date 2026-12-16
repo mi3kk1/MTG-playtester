@@ -158,3 +158,17 @@ test('"look at the top card of your library any time" shows it only to its contr
   expect(mine.players[0].lib.slice(1).every(i => i.k === 'Face-down card')).toBe(true);
   expect(theirs.players[0].lib.every(i => i.k === 'Face-down card')).toBe(true);
 });
+
+test('log lines about secret cards and cards exiled face down stay with their player', () => {
+  const H = table();
+  const G = H.G, a = G.players[0], i = a.lib[0];
+  G.log.push({ p: 0, s: 'Tutor: Abzan Guide to hand.', x: 'Tutor: a card to hand.', r: 1, n: 999 });
+  a.lib.splice(0, 1); i.k = 'Abzan Guide'; i.fdx = 0; a.ex.push(i);
+  const mine = H.view(0), theirs = H.view(1);
+  expect(mine.log.at(-1).s).toBe('Tutor: Abzan Guide to hand.');
+  expect(theirs.log.at(-1).s).toBe('Tutor: a card to hand.');
+  expect(mine.log.at(-1).x).toBeUndefined();
+  expect(mine.players[0].ex.at(-1).k).toBe('Abzan Guide');
+  expect(theirs.players[0].ex.at(-1).k).toBe('Face-down card');
+  expect(JSON.stringify(theirs)).not.toMatch(/Abzan Guide/);
+});
