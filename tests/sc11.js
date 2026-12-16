@@ -146,4 +146,9 @@ T('reveal hand, you choose a nonland card',()=>{
   E.apply({...E.find('Distress').fx.find(f=>f.op==='Q'),tf:1},P,s,undefined,{});
   A('the Angel is discarded',Q.gy.some(i=>i.k==='Serra Angel')&&Q.hand.length===2,JSON.stringify(Q.hand.map(i=>i.k)));
 },2);
+T('power equal to a count, cost reduction if you control',()=>{
+  A('Crusader of Odric counts creatures',E.find('Crusader of Odric').fx.some(f=>f.op==='p'&&f.a[0]==='nCreature'));
+  A('Draconic Lore costs 2 less with a Dragon',E.find('Draconic Lore').fx.some(f=>f.op==='r'&&f.cnd==='ctl!Dragon!1'&&f.a[0]==='2'));
+  A('nonartifact, nonblack is one filter',!/\//.test(E.find('Bone Shredder').fx.find(f=>f.op==='K').a[5]||''));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

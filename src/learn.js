@@ -22,6 +22,7 @@ function lput(n,k,w,X){ // "put N K counters on W"
 function lnp(s){
   let c0=s.match(/^(.*?) with (?:a|one or more) (?:(\+1\/\+1|[−-]1\/[−-]1) )?counters? on (?:it|them)$/i);if(c0){const q=lnp(c0[1]);if(!q)return null;const f=c0[2]?c0[2][0]==='+'?'p1c':'m1c':'ctr';return{...q,flt:q.flt.split('/').map(x=>(x?x+'.':'')+f).join('/')}}
   let t=s.toLowerCase().trim().replace(/^(target|a|an|each|all|up to (?:one|two|three|x)(?: other)?(?: target)?|any number of|one or more|any|the) /,'').replace(/^target /,''),who='A',other=0,m,ad=[];
+  t=t.replace(/\b(non-?\w+), (?=non-?\w+)/g,'$1 ');
   if(/^(other|another) /.test(t)){other=1;t=t.replace(/^(other|another) (target )?/,'')}
   t=t.replace(/ (?:that )?(you control|you own|an opponent controls|your opponents control|you don't control|you don’t control|defending player controls|that player controls|on the battlefield)$/,(_,w)=>{who=/^you (control|own)/.test(w)?'Y':/on the/.test(w)?'A':'O';return''});
   if(m=t.match(/ with (power|mana value|toughness) (\d+) or (less|greater)$/)){if(m[1]==='toughness')return null;if(m[1]==='power'){if(m[3]==='less')return null;ad.push('pw'+m[2])}else ad.push(m[3]==='less'?'lt'+(+m[2]+1):'mv'+m[2]);t=t.slice(0,m.index)}
@@ -278,6 +279,8 @@ function lasl(w){w=w.toLowerCase().trim();let m,q;if(/^it's your turn$/.test(w))
   if(m=w.match(/^you control (a|an|two|three|four|five|seven|\d+)(?: or more)? (.+)$/)){if(/^another|other /.test(m[2]))return null;const n=ln(m[1]);q=lnp(m[2]);return n&&/^\d+$/.test(n)&&q&&q.who==='A'&&!/[!:;]/.test(q.flt)?`ctl!${q.flt||'Permanent'}!${n}`:null}
   return null}
 function lstat(l,d){let m,q,k;const s=l.replace(/\.$/,'');
+  if(m=s.match(/^~ costs \{(\d+)\} less to cast if (.+)$/i)){const c=lasl(m[2]);return c?{fx:[`N?${c}:r,${m[1]}`]}:null}
+  if(m=s.match(/^~'s power (?:and toughness are each|is) equal to (.+)$/i)){if(d&&!/\*/.test(d.pt||''))return null;const c=lcount(m[1]);return c&&!/[;:]/.test(c)?{fx:['N:p,'+c]}:null}
   if(/^~ attacks each combat if able$/i.test(s))return{kw:'A'};if(/^~ can block only creatures with flying$/i.test(s))return{kw:'E'};if(/^~ doesn't untap during your untap step$/i.test(s))return{kw:'e'};
   if(/^While voting, you (?:get an additional vote|may vote an additional time)$/i.test(s))return{fx:['N:vx']};
   // "~ gets +N/+N (and has K) as long as you control …" / "~ has K as long as …" → conditional static on itself
