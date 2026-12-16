@@ -3,9 +3,11 @@
 // on huge boards the AI no longer works everything out and plays by simple rules instead
 const smart=p=>!G.sim&&p.ai&&(p.sm??G.opts.lvl>0)&&G.players.reduce((a,q)=>a+q.bf.length,0)<260;
 const cl=x=>{if(x===null||typeof x!=='object')return x;if(Array.isArray(x)){const r=new Array(x.length);for(let i=0;i<x.length;i++)r[i]=cl(x[i]);return r}const r={};for(const k in x)r[k]=cl(x[k]);return r};
-let NS=0,DL=0;const uhr=()=>performance.now(),frist=ms=>{DL=uhr()+ms},spaet=()=>uhr()>DL; // think for at most this long
+let NS=0,DL=0;const uhr=()=>performance.now(),frist=(ms,p)=>{DL=uhr()+ms*(G.opts.lvl>1&&!OLD(p)?1.6:1)},spaet=()=>uhr()>DL; // think for at most this long
 // evaluation weights, tuned in comparison games
 let KP={wA:.2,wB:.5,hand:1.6,mana:.1,life:4.5,risk:26,tempo:.45,thr:.12,land:7,rsv:1.5,big:.75};const KV={};const KQ=()=>KV[G.sm]||KP;
+// KV[name]={...KP,old:1} with p.sm=name plays without the newer improvements, for comparison games
+const OLD=p=>!!KV[p?.sm]?.old;
 // run f on a copy; p is the player whose point of view is used
 function sim(p,f,base){
   const g=G,ad=AD;NS++;AC=ATC=ANC=null;const L=g.log;g.log=[];G=cl(base||g);g.log=L;
@@ -28,8 +30,8 @@ function strength(q,me){
   for(const k in q.cd){const d=q.cd[k];s-=10*(d/21)**2}return s}
 const evas=(i,d)=>{const B=d.bf;for(const b of B)if(card(b).cr&&!b.tap&&canBlock(b,i))return false;return true};
 // how much damage could q get through next round?
-function threatOf(q,p){let un=0;const R=[];for(const i of q.bf){if(!card(i).cr||has(i,'d')||locked(i,'a'))continue;const w=pow(i)*(has(i,'2')?2:1);if(w<=0)continue;if(evas(i,p))un+=w;else R.push(w)}
-  let b=0;for(const i of p.bf)if(card(i).cr&&!i.tap&&!has(i,'j')&&!locked(i,'b'))b++;R.sort((x,y)=>y-x);return un+R.slice(b).reduce((a,x)=>a+x,0)}
+function threatOf(q,p){let un=0,cmd=0;const R=[];for(const i of q.bf){if(!card(i).cr||has(i,'d')||locked(i,'a'))continue;const w=pow(i)*(has(i,'2')?2:1);if(w<=0)continue;if(evas(i,p)){un+=w;if(!OLD(p)&&i.cmd&&(p.cd[i.id]||0)+w>=21)cmd=1}else R.push(w)}
+  if(cmd)return Math.max(p.life,1);let b=0;for(const i of p.bf)if(card(i).cr&&!i.tap&&!has(i,'j')&&!locked(i,'b'))b++;R.sort((x,y)=>y-x);return un+R.slice(b).reduce((a,x)=>a+x,0)}
 const evalS=p=>{AC=ATC=ANC=null;return pure(()=>evalS0(p))};
 function evalS0(p){
   if(p.dead)return-400;const F=G.players.filter(q=>q!==p&&!q.dead);if(!F.length)return 400;
@@ -73,22 +75,22 @@ const jit=()=>G.opts.lvl>1?0:rnd()*1.1-.3;
 function kiAct(p){
   if(p.land<landMax(p)){const L=[...p.hand,...p.gy.filter(i=>gyLand(p,i)),...(p.lib[0]&&topOk(p,p.lib[0])?[p.lib[0]]:[])].filter(i=>card(i).land);let l=bestLand(p,L),f=0;
     if(!l&&(lands(p)<7)){l=p.hand.find(i=>card(i).back?.land);f=1}if(l){playLand(p,l,f);return true}}
-  const M=moves(p);if(!M.length)return aiCycle(p);frist(450);
+  const M=moves(p);if(!M.length)return aiCycle(p);frist(450,p);
   const pre=G.m2!==G.turns,v0=sim(p,q=>{const a=evalS(q);if(pre){fight(q);return Math.max(a,evalS(q))}return a});
   // step 1: each play on its own, step 2: the best ones with a follow-up
   const run=(m,b,full)=>sim(p,q=>{const a=avail(q);if(!doMove(q,m))return null;flush();if(q.dead)return-400;const sp=Math.max(0,a-avail(q))*KQ().mana;G.mi+=sp;let v=evalS(q);const st=G;if(full===1&&pre){fight(q);v=Math.max(v,evalS(q))}return full===2?{v,g:st}:v},b);
   let R=M.slice(0,40).map(m=>({m,v:run(m,null,0)})).filter(x=>x.v!=null);if(!R.length)return aiCycle(p);
   R.sort((a,b)=>b.v-a.v);
-  for(const x of R.slice(0,6))if(pre)x.v=run(x.m,null,1)??x.v;
+  const deep=G.opts.lvl>1&&!OLD(p);for(const x of R.slice(0,deep?8:6))if(pre)x.v=run(x.m,null,1)??x.v;
   const ri=R.filter(x=>x.m.k==='a'?card(where(x.m.id).c).fx.some(f=>f.tr===x.m.tr&&isM(f)):card(where(x.m.id).c).fx.some(f=>f.tr==='S'&&isM(f))).slice(0,2);
-  for(const x of[...new Set([...R.slice(0,3),...ri])]){if(spaet())break;const s=run(x.m,null,2);if(!s)continue;let b=x.v,bm=null;
+  for(const x of[...new Set([...R.slice(0,deep?4:3),...ri])]){if(spaet())break;const s=run(x.m,null,2);if(!s)continue;let b=x.v,bm=null;
     const Q=sim(p,q=>moves(q).filter(y=>!(y.id===x.m.id&&y.k===x.m.k)).slice(0,ri.includes(x)?14:8),s.g)||[];for(const y of Q){if(spaet())break;const v=run(y,s.g,0);if(v!=null&&v>b){b=v;bm=y}}if(bm&&pre)b=Math.max(b,run(bm,s.g,1)??-999);x.v2=b}
   for(const x of R)x.s=Math.max(x.v,(x.v2??-999)-.15)+jit();R.sort((a,b)=>b.s-a.s);
   if(R[0].s<=v0+KP.thr)return aiCycle(p);
   return doMove(p,R[0].m)||aiCycle(p)}
 // ---- attack
 function kiAttack(p){
-  kiCrew(p);frist(500);const A=p.bf.filter(i=>canAtk(i)&&(pow(i)>0||mustAtk(i)||card(i).fx.some(f=>f.tr==='k'))).sort((a,b)=>pow(b)-pow(a));if(!A.length)return false;const F=foes(p);
+  kiCrew(p);frist(500,p);const A=p.bf.filter(i=>canAtk(i)&&(pow(i)>0||mustAtk(i)||card(i).fx.some(f=>f.tr==='k'))).sort((a,b)=>pow(b)-pow(a));if(!A.length)return false;const F=foes(p);
   const key=s=>A.map(a=>s[a.id]??'-').join(),seen=new Map();let n=0;
   const er=d=>stat(G.players[d],'er').length,legal=(a,d)=>!(er(d)&&atts(a).some(s=>card(s).aura&&s.c===d))&&(!mustAtk(a)||goadDefs(a,F).some(q=>q.i===d));
   const ev=s=>{const k=key(s);if(seen.has(k))return seen.get(k);n++;const L=Object.entries(s).map(([id,d])=>({id:+id,def:d}));const v=sim(p,q=>{if(L.length){declare(q,L);runCb()}return evalS(q)})??-999;seen.set(k,v);return v};
@@ -101,7 +103,7 @@ function kiAttack(p){
   const L=Object.entries(s).map(([id,def])=>({id:+id,def}));if(!L.length||v<=v0+.05&&G.frc!==G.turns&&!A.some(a=>mustAtk(a)))return false;declare(p,L);return true}
 // ---- blocking, also with several creatures
 function kiBlock(d){
-  const at=G.cb.atks.filter(a=>a.def===d.i).map(a=>byId(a.id)).filter(Boolean),B=d.bf.filter(i=>card(i).cr&&!i.tap).sort((a,b)=>pow(b)-pow(a)).slice(0,9);if(!at.length||!B.length)return;frist(450);
+  const at=G.cb.atks.filter(a=>a.def===d.i).map(a=>byId(a.id)).filter(Boolean),B=d.bf.filter(i=>card(i).cr&&!i.tap).sort((a,b)=>pow(b)-pow(a)).slice(0,9);if(!at.length||!B.length)return;frist(450,d);
   const can={};for(const b of B)can[b.id]=at.filter(a=>canBlock(b,a)).map(a=>a.id);const seen=new Map();let n=0;
   const ev=s=>{const bl={};for(const b in s)(bl[s[b]]??=[]).push(+b);for(const a of at)if(bl[a.id]?.length===1&&has(a,'M')||bl[a.id]?.length>1&&has(a,'O'))return-999;const k=B.map(b=>s[b.id]??'-').join();if(seen.has(k))return seen.get(k);n++;
     const v=sim(d,q=>{for(const a of at)delete G.cb.bl[a.id];for(const a in bl)G.cb.bl[a]=bl[a];for(const e of new Set(G.cb.atks.map(a=>a.def)))if(e!==d.i&&!G.players[e].dead&&!G.cb.atks.some(a=>a.def===e&&G.cb.bl[a.id]?.length))aiBlock(G.players[e]);if(Object.values(G.cb.bl).some(b=>b.length)){blocked();flush()}if(G.cb)combatDmg();flush();return evalS(q)})??-999;seen.set(k,v);return v};
@@ -130,4 +132,5 @@ function kiTutor(p,C,z){
   const l=lands(p);if((z==='hand'||z==='t')&&l<4&&!p.hand.some(h=>card(h).land)){const L=C.filter(i=>card(i).land);if(L.length)return bestLand(p,L)}
   const seen=new Set(),U=C.filter(i=>!card(i).land&&!seen.has(i.k)&&seen.add(i.k));if(!U.length)return C[0];const h=i=>{const c=card(i);return spellScore(p,i)-(Math.max(0,c.cmc-l-2))*1.5};U.sort((a,b)=>h(b)-h(a));if(G.sim||z!=='hand'&&z!=='t')return U[0];
   let b=U[0],bv=-999;for(const i of U.slice(0,10)){const v=sim(p,q=>{const w=where(i.id);if(!w)return null;if(card(w.c).cmc>l+3)return-500+card(w.c).cmc*.1;q.pool={WUBRG:card(w.c).cmc+1};cast(q,w.c,{pay:{},x:0});flush();return evalS(q)-card(i).cmc*.35});if(v!=null&&v>bv){bv=v;b=i}}return b}
-const kiMull=h=>{const l=h.filter(c=>card(c).land).length,r=h.filter(c=>card(c).mana&&!card(c).land&&card(c).cmc<3).length,s=h.filter(c=>!card(c).land&&card(c).cmc<=4).length;return l>=2&&l<=5&&l+r>=3&&s>=1||l===2&&r>=1};
+// keep a hand with 2 to 5 mana sources and at least one early spell that its lands can actually pay for
+const kiMull=(h,p)=>{if(OLD(p)){const l=h.filter(c=>card(c).land).length,r=h.filter(c=>card(c).mana&&!card(c).land&&card(c).cmc<3).length,s=h.filter(c=>!card(c).land&&card(c).cmc<=4).length;return l>=2&&l<=5&&l+r>=3&&s>=1||l===2&&r>=1}const C=h.map(card),src=C.filter(c=>c.land||c.mana&&c.cmc<3).map(c=>c.mana?.c??'WUBRG').join(''),pay=c=>c.c.pips.every(s=>[...s].some(x=>!'WUBRG'.includes(x)||src.includes(x))),l=C.filter(c=>c.land).length,r=C.filter(c=>c.mana&&!c.land&&c.cmc<3).length,s=C.filter(c=>!c.land&&c.cmc<=4&&pay(c)).length;return l>=2&&l<=5&&l+r>=3&&s>=1||l===2&&r>=1};
