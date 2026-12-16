@@ -251,4 +251,14 @@ T('player hexproof, ward costs from the text',()=>{
   const it={id:9999,p:1,c:{id:s.id,k:s.k,o:1,c:1},x:0,fx:[{...E.find('Lightning Bolt').fx[0],tf:0}],from:'hand'};g.stack.push(it);const l0=P.life;E.resolve();
   A('a bolt aimed at me does nothing',P.life===l0,P.life+' '+l0);
 },2);
+T('clones and the draw at the next upkeep',()=>{
+  A('Clone copies any creature',fx('Clone','cln').some(f=>f.tr==='e'&&f.a[0]==='Creature'));
+  A('Mirror Image: only my creatures',fx('Mirror Image','cln').some(f=>f.a[0]==='Creature.mine'));
+  A('Phantasmal Image: copy plus a prompt for the exception',fx('Phantasmal Image','cln').length===1&&fx('Phantasmal Image','?').length===1);
+  const big=put('Serra Angel',0),c=put('Clone',1);E.etb(c);E.sba();A('the computer\'s Clone copies the angel',on(c)&&E.card(b(c)).n==='Serra Angel',JSON.stringify(b(c)));
+  const m=put('Clone',0);E.etb(m);A('my Clone waits for my choice',P.tr.some(t=>t.s===m.id&&t.f.op==='cln'));E.sba();A('and does not die as a 0/0 meanwhile',on(m));
+  P.tr=P.tr.filter(t=>t.s!==m.id);E.sba();A('declined: it dies',!on(m));
+  Q.bf=Q.bf.filter(i=>i.id!==c.id);P.bf=[];const z=put('Clone',1);E.etb(z);E.sba();A('nothing to copy: it dies',!on(z));
+  A('Carrier Pigeons: draw at the next upkeep',fx('Carrier Pigeons','nu').some(f=>f.tr==='e'&&f.a[0]==='D'));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

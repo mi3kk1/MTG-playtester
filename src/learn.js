@@ -96,6 +96,7 @@ function lcl(s,X){
   const N=v=>{const k=ln(v);if(k==null)return null;if(!cnt)return k;return k==='1'||k==='x'?cnt:cnt+'*'+k};
   const R=re=>m=s.match(new RegExp('^(?:'+re.replace(/#/g,LNR)+')$','i'));
   if(R("~ deals # damage to (.+)")||R('it deals # damage to (.+)')||R('this creature deals # damage to (.+)'))return(n=N(m[1]))&&ldmg(n,m[2]);
+  if(R("(?:you )?draw # cards? at the beginning of the next turn's upkeep"))return(n=N(m[1]))&&[`nu,D,${n},Y`];
   if(R('draw # (?:additional )?cards?')||R('you draw # cards?'))return(n=N(m[1]))&&[`D,${n},Y`];
   if(R('draw # cards?,? (?:and|then) discard # cards?'))return[`D,${N(m[1])},Y`,`Q,${ln(m[2])},Y`];
   if(R('discard # cards?,? then draw # cards?'))return[`Q,${ln(m[1])},Y`,`D,${N(m[2])},Y`];
@@ -272,6 +273,8 @@ function learn(d){
     if(m=l.match(/^((?:I|II|III|IV|V|VI)(?:, (?:I|II|III|IV|V|VI))*) — (.+)$/)){const e=leff(m[2]);add(m[1].split(', ').map(x=>'C'+({I:1,II:2,III:3,IV:4,V:5,VI:6})[x]),e,l);continue}
     if(m=l.match(/^\[?([+−-]?)(\d+|X)\]?: (.+)$/)){const e=leff(m[3]);add(['L'+(m[1]==='−'||m[1]==='-'?'-':'+')+m[2]],e,l);continue}
     if(/^At the beginning of your upkeep, sacrifice ~ unless you pay /.test(l)){const st=lstat(l,d);if(st){fx.push(...st.fx);ab.push({tr:['N'],fx:st.fx,ok:1,txt:l});continue}}
+    // clones: "You may have ~ enter as a copy of any creature on the battlefield[, except …]." The exception stays a prompt.
+    if(m=l.match(/^You may have ~ enter as a copy of (any creature on the battlefield|(?:a|any) creature you control|(?:a|any) creature an opponent controls|any ([A-Z][a-z]+) creature on the battlefield|a creature you control with power (\d+) or greater)(?:,? except (.+?))?\."?$/)){const F='Creature'+(m[2]?'.'+m[2]:/you control/.test(m[1])?'.mine':/opponent/.test(m[1])?'.opp':'')+(m[3]?'.pw'+m[3]:''),L=['e:cln,'+F];if(m[4])L.push('e:?,Except '+m[4].replace(/,/g,'‚')+(/"$/.test(l)?'."':'.'));fx.push(...L);ab.push({tr:['e'],fx:L,ok:m[4]?0:1,txt:l});if(m[4])un.push(l);continue}
     // triggers
     if(m=l.match(/^(?:When|Whenever|At) (.+?), (.+)$/)){let cut=m[1],rest=m[2],tr=ltrig(cut);if(!tr){const k=l.replace(/^(When|Whenever|At) /,'');for(let p=k.indexOf(', ',cut.length+2);p>0&&p<160&&!tr;p=k.indexOf(', ',p+1)){tr=ltrig(k.slice(0,p));if(tr)rest=k.slice(p+2)}}
       if(tr)add(tr,leff(rest),l);else un.push(l);continue}
