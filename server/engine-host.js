@@ -76,7 +76,7 @@ const HOST=(()=>{
     let top=typeof pk==='number'?pk:0;
     if(me&&t0?.f.op==='fof')top=Math.max(top,+t0.f.a[0]||5);
     if(me&&t0?.f.op==='dg')top=Math.max(top,num(t0.f.a[0],me,{...t0.it,x:t0.x,id:t0.s})||0); // look at the top N, take some
-    if(me&&stat(me,'tp').length)top=Math.max(top,1);
+    if(me&&(stat(me,'tp').length||stat(me,'ltop').length))top=Math.max(top,1); // play from the top, or look at it any time
     // cards in a library that the seat's current choice offers (e.g. search for two cards): shown, in name order
     const R=new Set();
     if(me&&t0&&t0.f.op!=='dg'){const h=HU;HU=seat;try{const sp=multi(t0);for(const i of[...(sp?.L||[]),...(sp?.all||[])])if(i?.id!=null)R.add(i.id)}catch{}HU=h}

@@ -148,3 +148,13 @@ test('face-down creatures show only to their controller', () => {
   expect(JSON.stringify(theirs)).not.toMatch(/Abzan Guide|Abomination of Gudul/);
   expect(H.card(theirs.players[0].bf.find(i => i.id === c.id)).n).toBe('Face-down creature');
 });
+
+test('"look at the top card of your library any time" shows it only to its controller', () => {
+  const H = table();
+  const G = H.G, a = G.players[0], c = a.hand[0];
+  a.hand.splice(0, 1); c.k = 'Crystal Skull, Isu Spyglass'; c.c = 0; a.bf.push(c);
+  const mine = H.view(0), theirs = H.view(1);
+  expect(mine.players[0].lib[0].k).toBe(a.lib[0].k);
+  expect(mine.players[0].lib.slice(1).every(i => i.k === 'Face-down card')).toBe(true);
+  expect(theirs.players[0].lib.every(i => i.k === 'Face-down card')).toBe(true);
+});
