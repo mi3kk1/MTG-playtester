@@ -91,6 +91,13 @@ function lcl(s,X){
   if(R('exile the top (?:card|# cards) of your library')&&X.imp)return[`im,${m[1]?N(m[1]):1}`];
   if(R('investigate(?: (twice))?'))return[`O,${m[1]?2:1},${tokSpec('Clue')},Y`];if(R('populate'))return['cp,T,Creature.token,,,,'];if(R('proliferate'))return['pr'];
   if(R('(?:~|it|this creature) (?:explores|connives)')||R('(?:it|that creature|~) connives'))return/expl/i.test(s)?['ep']:['D,1,Y','Q,1,Y'];
+  // regeneration and goad
+  if(R('regenerate (?:~|this \\w+)'))return['rg'];if(R('regenerate (?:it|that creature)'))return['rg,Z'];if(R('regenerate (?:enchanted|equipped) creature'))return['rg,X'];
+  if(R('regenerate (another )?(target .+)')){q=lnp(m[2]);return q&&!/[a-z]{3,}\d|#/.test(q.flt)?[`rg,T,${q.flt==='Creature'?'':q.flt}${m[1]?',o':''}`]:null}
+  if(R('regenerate (?:each|all) (.+? you control)')){q=lnp(m[1]);return q&&q.who==='Y'?[`rg,A,${q.flt==='Creature'?'':q.flt}`]:null}
+  if(R('goad (?:it|that creature|them|those creatures)'))return['gd,Z'];
+  if(R('goad (target .+)')){q=lnp(m[1]);return q&&/^(Creature|[A-Z][a-z]+(\.[A-Za-z]+)*)$/.test(q.flt)&&q.who!=='Y'?[`gd,T,${q.flt==='Creature'?'':q.flt}`]:null}
+  if(R("goad (?:each|all) creatures? (?:your opponents control|you don't control)"))return['gd,O'];
   if(R('you become the monarch'))return['m'];if(R('take an extra turn after this one'))return['Z'];if(R('prevent all combat damage that would be dealt this turn(?:.*)'))return['V'];
   if(R('discover (\\d+|x)'))return['dc,'+N(m[1])];
   if(R('amass (?:\\w+ )?(\\d+|x)'))return['O,1,'+tokSpec('Army','0/0','B','','Token Creature Army')+',Y'].map(x=>N(m[1])==='1'?x.replace('0/0','1/1'):x.replace('0/0',N(m[1])+'/'+N(m[1])));
@@ -166,7 +173,7 @@ function leff(t){
   if(X.imp)t=t.replace(/\s*(?:You may (?:play|cast) (?:it|that card|those cards|them)[^.]*\.|Until (?:the )?end of (?:turn|your next turn),? you may (?:play|cast)[^.]*\.)/gi,'');
   const out=[];let whole=lcl(t,X);if(whole)return{fx:whole,ok:1,pay,cnd};
   for(const s of t.split(/(?<=\.)\s+/)){if(!s.trim())continue;if(/^(if|unless|otherwise|for each|choose|each time|until|whenever|when|at the)\b/i.test(s))return{fx:[...out,QT(t)],ok:0,part:out.length,pay,cnd};
-    let r=lcl(s,X);if(!r){const ps=s.split(/, then |,? and then | and (?=(?:you |each |target |draw|gain|lose|create|put|mill|discard|scry|surveil|untap|tap|~|it ))|, (?=(?:draw|create|then|scry|surveil))/i);if(ps.length>1){const a=ps.map(x=>lcl(x,X));if(a.every(Boolean))r=a.flat()}}
+    let r=lcl(s,X);if(!r){const ps=s.split(/, then |,? and then | and (?=(?:you |each |target |draw|gain|lose|create|put|mill|discard|scry|surveil|untap|tap|goad|~|it ))|, (?=(?:draw|create|then|scry|surveil))/i);if(ps.length>1){const a=ps.map(x=>lcl(x,X));if(a.every(Boolean))r=a.flat()}}
     if(!r)return{fx:[QT(t)],ok:0,pay,cnd};out.push(...r)}
   return{fx:out,ok:1,pay,cnd}}
 const lcost=s=>[...s.matchAll(/\{([^}]+)\}/g)].map(x=>x[1].replace(/\//g,'').toUpperCase()).map(x=>x.length===1?x:'('+x+')').join('');
@@ -247,6 +254,9 @@ function learn(d){
   return{kw:[...new Set(kw)].join(''),fx:[...new Set(fx)],mana,un,ab}}
 // static effects
 function lstat(l,d){let m,q,k;const s=l.replace(/\.$/,'');
+  // goad from an Aura or Equipment: flag g on the attached creature
+  if(m=s.match(/^(Enchanted|Equipped) creature is goaded$/i))return{fx:['N:A,0,0,,g']};
+  if(m=s.match(/^(Enchanted|Equipped) creature (gets [+−-]\d+\/[+−-]\d+|has [^,]+?)(?:, (has [^,]+?))?,? and is goaded$/i)){const r=lstat(`${m[1]} creature ${m[2]}${m[3]?' and '+m[3]:''}`,d);const f=r?.fx;return f?.length===1&&/^N:A,[^,]*,[^,]*,[^,]*,[^,]*$/.test(f[0])&&!r.kw?{fx:[f[0]+'g']}:null}
   if(/^~ enters tapped$/.test(s))return{kw:'t'};if(m=s.match(/^~ enters tapped unless you control (?:a|an) (\w+)(?: or (?:a|an) (\w+))?$/))return{fx:['N:t,'+[m[1],m[2]].filter(Boolean).join('/')]};
   if(/^~ enters tapped unless you control two or more other lands$/.test(s))return{fx:['N:t,s2']};if(/^~ enters tapped unless you control two or fewer other lands$/.test(s))return{fx:['N:t,f2']};if(/^As ~ enters, you may pay 2 life\. If you don't, it enters tapped$/.test(s))return{fx:['N:t,$']};
   if(/^~ can't be blocked$/.test(s))return{kw:'0'};if(/^~ can't block$/.test(s))return{kw:'j'};if(/^~ can't be countered$/.test(s))return{kw:'U'};if(/^~ can be your commander$/.test(s))return{kw:'!'};if(/^You have no maximum hand size$/.test(s))return{fx:['N:M']};
