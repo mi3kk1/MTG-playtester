@@ -13,6 +13,8 @@ function sflt(t){ // "basic Plains, Island, or Swamp" → filter, null if unclea
   const A=t.split(/,? (?:and\/or|or|and) |, /).map(x=>x.trim()).filter(Boolean),last=A.at(-1).split(' ');const R=[];
   for(let a of A){const w=a.split(' ');if(A.length>1&&w.length<last.length&&/^(creature|perm)$/.test(last.at(-1)))w.push(last.at(-1));const q=w.map(x=>TY[x.toLowerCase()]||(x==='perm'?'perm':/^[A-Z][a-z'-]+$/.test(x)?x:null));if(q.includes(null))return null;R.push((basic?'Basic.':'')+q.join('.')+tail)}
   return R.join('/')}
+// the text reader wins over the database for commands it reads exactly and the database only approximates
+const PREF=(L,old)=>L.length&&L.every(x=>/^[^:]*:(dg,|rg|gd,|vt,|nbl,1$|[pbB],0,0,[0j]$)/.test(x));
 const NW={a:1,an:1,one:1,two:2,three:3,four:4,five:5,six:6,seven:7},gs={};
 function fein(f,o,reg){
   const T=o.replace(/\\n/g,'\n').replace(/\([^)]*\)/g,''),name=f[0].replace(/^>/,''),me='(?:'+name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'|[Tt]his (?:land|artifact|creature|permanent|enchantment)|[Ii]t)';let m,un=0,hit=k=>gs[k]=(gs[k]||0)+1;
@@ -89,7 +91,7 @@ for(const l of A.split('\n')){
     if(a.tr[0]==='N'){if(a.ok&&a.fx.length){const op=a.fx[0].split(',')[0];if(N.some(x=>x.split(',')[0]===op)){nUsed++;cov++;for(const g of a.fx)if(/^N:A,[^,]*,[^,]*,[^,]*,[^,]*g$/.test(g)){const k=fx.findIndex(x=>/^N:A,/.test(x)&&!(x.split(',')[4]||'').includes('g'));if(k>=0){const z=fx[k].split(',');while(z.length<5)z.push('');z[4]+='g';fx[k]=z.join(',');gs.goad=(gs.goad||0)+1}}}else{fx.push(...a.fx);added++;cov++}}else if(a.ok)cov++;else if(N.length+(/[0jUzZt]/.test(f[5])?1:0)>nUsed){nUsed++;cov++}else un++;continue}
     const tr=a.tr.filter(t=>!(have.has(t)||/^[aL]/.test(t)&&nA>=lA||t==='S'&&[...have.keys()].some(k=>k[0]==='o')&&have.has('S')));
     if(tr.length<a.tr.length){cov++;tr.length<a.tr.length&&a.tr.filter(t=>have.has(t)).forEach(t=>seen.add(t));
-      if(a.ok&&a.tr.length===1&&have.has(a.tr[0])&&r.ab.filter(z=>z.tr[0]===a.tr[0]).length===1){const h=have.get(a.tr[0]),z=a.fx.map(x=>x.replace(/O,(\w+),\{([^~}]*)[^,]*/,(_,n,t)=>'O,'+n+','+t));const g=h.map(x=>x.replace(/:O,([^,]+),(\d+)/,(_,n,k)=>':O,'+n+','+X.TOK[+k].n));const nrm=L=>L.map(x=>x.replace(/,+$/,'').replace(/\?o1/,'').replace(/,Y$/,'')).sort().join(' ; ');if(nrm(z)===nrm(g))agree.ja++;else{agree.nein++;const k=nrm(z).replace(/\d+/g,'#').slice(0,70)+'  ≠ DB  '+nrm(g).replace(/\d+/g,'#').slice(0,70);(mis[k]??=[]).push(name)}}
+      if(a.ok&&a.tr.length===1&&have.has(a.tr[0])&&r.ab.filter(z=>z.tr[0]===a.tr[0]).length===1){const h=have.get(a.tr[0]),z=a.fx.map(x=>x.replace(/O,(\w+),\{([^~}]*)[^,]*/,(_,n,t)=>'O,'+n+','+t));const g=h.map(x=>x.replace(/:O,([^,]+),(\d+)/,(_,n,k)=>':O,'+n+','+X.TOK[+k].n));const nrm=L=>L.map(x=>x.replace(/,+$/,'').replace(/\?o1/,'').replace(/,Y$/,'')).sort().join(' ; ');if(nrm(z)===nrm(g))agree.ja++;else if(PREF(a.fx,h)){const k=fx.indexOf(h[0]);for(const x of h)fx.splice(fx.indexOf(x),1);fx.splice(k,0,...a.fx);have.set(a.tr[0],a.fx);gs['text reader preferred']=(gs['text reader preferred']||0)+1}else{agree.nein++;const k=nrm(z).replace(/\d+/g,'#').slice(0,70)+'  ≠ DB  '+nrm(g).replace(/\d+/g,'#').slice(0,70);(mis[k]??=[]).push(name)}}
       if(!tr.length)continue}
     const add=a.fx.filter(x=>tr.includes(base(x)));fx.push(...add);added++;if(a.ok)cov++;else{un++;hint++;addQ++}}
   // lines without a recognized trigger

@@ -100,4 +100,26 @@ T('computer players vote alone',()=>{
   E.apply(fx("Tyrant's Choice",'vt')[0],Q,s,undefined,{});A('no prompt',!g.prompts.some(x=>x.t==='vote'));
   A('an outcome happened',R.life===l-4||!R.bf.some(i=>E.card(i).n==='Grizzly Bears'),R.life+' '+R.bf.length);
 },3);
+
+// ---------- text reader batch 1 ----------
+T('learned: planeswalker targets, blockers, unblockable, look at the top',()=>{
+  const has1=(k,re)=>E.find(k).fx.some(f=>re.test(f.op+','+f.a.join(',')));
+  A('Jaya\'s Firenado hits creature or planeswalker',has1("Jaya's Firenado",/^K,cp,#5/));
+  A('Aven Archer: attacking or blocking',has1('Aven Archer',/^K,c,#2,1,,.*atkr.*blkr|^K,c,#2,1,,.*blkr.*atkr/));
+  A('Artful Dodge: unblockable this turn',has1('Artful Dodge',/^p,0,0,0/));
+  A('Blood Hypnotist: target can\'t block',has1('Blood Hypnotist',/^nbl,1/));
+  A('Brightwood Tracker digs for a creature',has1('Brightwood Tracker',/^dg,4,1,hand,bot,Creature/));
+  A('Ancestral Memories: 2 of 7, rest to the graveyard',has1('Ancestral Memories',/^dg,7,2,hand,gy/));
+  A('Belbe\'s Armor keeps its database rule',E.find("Belbe's Armor").fx.length>0);
+});
+T('unblockable this turn works',()=>{
+  const c=put('Grizzly Bears'),s=put('Artful Dodge');E.apply({...fx('Artful Dodge','p')[0],tg:c.id},P,s,undefined,{});A('has the keyword',E.has(b(c),'0'));
+});
+
+// ---------- text reader batch 2 ----------
+T('as long as you control: conditional bonus',()=>{
+  const c=put('Arctic Aven');A('1/2 without a Plains',E.pow(b(c))===2&&E.tou(b(c))===1||E.pow(b(c))===E.find('Arctic Aven').p*1,E.pow(b(c))+'/'+E.tou(b(c)));const p0=E.pow(b(c));
+  put('Plains');A('+1/+1 with a Plains',E.pow(b(c))===p0+1,String(E.pow(b(c))));
+});
+T('heroic is read',()=>{A('Setessan Oathsworn',E.find('Setessan Oathsworn').fx.some(f=>f.tr==='hr'&&f.op==='P'))});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
