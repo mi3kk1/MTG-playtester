@@ -464,7 +464,7 @@ const altJ=i=>altOf(card(i),ME(),i).findIndex((f,n)=>payFor(i,null,0,{aw:n}).ok)
 const respond=i=>{const c=card(i),t=G.stack.at(-1);if(!(c.inst||c.kw.includes('f')||stat(ME(),'fls').some(({f})=>fit(i,f.a[0],ME()))))return false;if(K(c,'C','S').length&&!(t&&t.p!==HU&&!t.trig))return false;return kann(i)};
 const pickOk=(i,P)=>i.id!==P.no&&matches(i,P.t==='bra'?P.ty:P.ts)&&(!P.flt||fit(i,P.flt,ME()));
 function mine(){
-  const p=ME();if(!p.bf.length)return'<p class="dim">Your battlefield is still empty.</p>';
+  const p=ME();if(!p.bf.length)return'<p class="dim">Your battlefield is still empty. Drag a land or a spell from your hand here.</p>';
   const C=p.bf.filter(i=>card(i).cr),L=p.bf.filter(i=>card(i).land&&!card(i).cr),Z=[...(L.length?[{k:'l',n:'lands',s:'lands',L}]:[]),...zones(p)];
   return`<div class="r1">${groups(C).map(bfCard).join('')}</div><div class="r2">${Z.map(z=>`<section class="zn z-${z.k}"><h3 title="${z.n}"><b>${z.n}</b><i>${z.s}</i></h3><div>${groups(z.L).map(bfCard).join('')}</div></section>`).join('')}</div>`}
 const hOk=i=>{const f=U.mode.f,p=ME();return f.op==='pa'?fit(i,f.a[1],p)&&card(i).perm:f.op==='pl'&&card(i).land&&fit(i,f.a[1],p)};
@@ -545,7 +545,7 @@ function render(){
   const s=step(),p=pop(),k=(x,m)=>`<button class="b ${m?'mb '+(x[3]==='r'?'r':x[3]==='n'?'':'p'):''}" data-a="${x[0]}" ${x[2]||''}>${x[1]}</button>`,nt=U.note;U.note=null;
   const top=G.stack.at(-1);{const o=x=>x!=null&&x!==HU&&G.players[x]?x:null;U.ft=U.ftm??(o(top?.p)??o(G.cb?.p)??o(G.active)??o(U.ft)??F[0]?.i)}if(G.players[U.ft]?.dead||U.ft==null||U.ft===HU)U.ft=foes(ME())[0]?.i??F[0]?.i;
   const ZL=new Set(U.mode?.k==='tgt'||PBF()?F.filter(q=>q.bf.some(i=>U.mode?.k==='tgt'?okT(i):PBF().sp.L.includes(i))).map(q=>q.i):[]);if(ZL.size&&U.mode&&!U.mode.ftd){U.mode.ftd=1;if(!ZL.has(U.ft))U.ft=[...ZL][0]}
-  app.innerHTML=`<div class="game${s.big?' must':''}"><header><h1>Round ${G.round||1}</h1>${phases()}<div class="row">${imgState==='off'?'<span class="bad s">No card images</span>':''}<button class="b" data-a="showlog">Log</button>${B('undo','Undo',undo.length?'':'disabled')}<button class="b" id="menu" data-a="more">Menu</button></div></header>
+  app.innerHTML=`<div class="game${s.big?' must':''}"><header><h1>Round ${G.round||1}</h1>${phases()}<div class="row">${imgState==='off'?'<span class="bad s">No card images</span>':''}<button class="b" data-a="showlog" title="Log (L)">Log</button>${B('undo','Undo',(undo.length?'':'disabled ')+'title="Undo the last step (U or Ctrl+Z)"')}<button class="b hhelp" data-a="pHelp" title="Shortcuts and help (?)" aria-label="Shortcuts and help">?</button><button class="b" id="menu" data-a="more" title="Menu (M)">Menu</button></div></header>
   <nav class="tabs" aria-label="Opponents">${F.map(q=>`<button class="${U.ft===q.i?'on':''}${ZL.has(q.i)?' ziel':''}${G.stack.at(-1)?.p===q.i?' cast':''}" data-a="ft" data-p="${q.i}" data-pl="${q.i}"><b>${q.dead?'†':q.life}</b> ${esc(q.name)}</button>`).join('')}</nav>
   <div class="foes">${F.map(foe).join('')}</div>
   <div class="mid"><div class="fld">${mine()}</div><aside class="det${hits1(top||{})?' bd':''}" aria-live="polite">${nt?`<p class="bad">${esc(nt)}</p>`:''}${s.h}<div id="hov"></div></aside><div class="piles">${pile('lib','Library')}${pile('gy','Graveyard')}${pile('ex','Exile')}</div></div>
@@ -925,7 +925,8 @@ function onPage(){
   if(!ON.avail)return onNoServer();
   const R=ON.room,N=esc(onName()),st=ON.st==='conn'?'Connecting …':ON.st==='lost'?'Connection lost, reconnecting …':'';
   const msg=`<p class="dim s" aria-live="polite">${ON.err?`<b class="bad">${esc(ON.err)}</b> `:''}${st}</p>`;
-  if(!R)return`<section id="onl" class="onl"><p>Everyone plays in their own browser. One of you opens a table and sends the link, the others join.</p>
+  const last=!R&&LS.get('onlast',null),back=last&&last.tok!==ON.tok&&Date.now()-last.at<3*3600e3&&/^[A-Z0-9]{6}$/.test(last.code)?last:null;
+  if(!R)return`<section id="onl" class="onl">${back?`<div class="oncard onback"><h2>Back to table ${esc(back.code)}?</h2><p class="dim s">You were at this table in another window. If the game is still running, you get your seat back.</p><div class="row"><button class="b p" data-a="onback">Return to the table</button><button class="b" data-a="onforget">No, thanks</button></div></div>`:''}<p>Everyone plays in their own browser. One of you opens a table and sends the link, the others join.</p>
   <label class="onn">Your name<input id="onn" data-c="onn" maxlength="24" autocomplete="nickname" value="${N}" placeholder="Name"></label>
   <div class="onchoice"><div class="oncard"><h2>New table</h2><p class="dim s">You become the host: you can add computer opponents and you start the game.</p><button class="b p" data-a="onnew"${ON.st==='conn'?' disabled':''}>Open a table</button></div>
   <div class="oncard"><h2>Join a table</h2><label>Code from the invitation<input id="onc" data-c="onc" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(ON.code)}" placeholder="ABC234"></label><button class="b p" data-a="onjoin"${ON.st==='conn'?' disabled':''}>Join</button></div></div>${msg}</section>`;
@@ -997,20 +998,20 @@ function onMsg(m){
     ON.me=m.id;ON.tok=m.token;onSS.set(m.token);ON.st='ok';ON.try=0;
     clearInterval(ON.ping);ON.ping=setInterval(()=>onSend({t:'ping'}),45000);
     onPend();return onDraw()}
-  if(m.t==='room'){const was=ON.room;ON.room=m;ON.err='';ON.code='';if(!was)LS.set('ontab',ON.tab='online');
+  if(m.t==='room'){const was=ON.room;ON.room=m;ON.err='';ON.code='';if(ON.tok)LS.set('onlast',{tok:ON.tok,code:m.code,at:Date.now()});if(!was)LS.set('ontab',ON.tab='online');
     if(!was||was.code!==m.code){ON.dk='';ON.chat=[];ON.unread=0}
     if(!m.playing&&G?.net&&U.view==='game'){netOff();U.view='setup';ON.tab='online';U.dlg=null;U.mode=null;scrollTo(0,0);ON.busy=false;return render()} // the host went back to the table
     if(!m.playing)ON.busy=false;
     if(G?.net&&U.view==='game')netBar();
     return onDraw()}
-  if(m.t==='left'){ON.room=null;onClose();return onDraw()}
+  if(m.t==='left'){ON.room=null;LS.del('onlast');onClose();return onDraw()}
   if(m.t==='decks')return netDeal(m);
   if(m.t==='view')return netGot(m);
   if(m.t==='chat'||m.t==='chatlog'){const L=m.t==='chat'?[m]:Array.isArray(m.lines)?m.lines:[];ON.chat=(m.t==='chat'?ON.chat||[]:[]).concat(L.filter(x=>x&&typeof x.text==='string').map(x=>({from:String(x.from||'?'),me:x.id===ON.me,text:x.text}))).slice(-30);
     if(m.t==='chat'&&m.id!==ON.me&&!ON.chOpen)ON.unread=(ON.unread||0)+1;return chatDraw()}
   if(m.t==='error'){
     if(m.code==='resume'){const lost=!!ON.room;ON.room=null;ON.tok=ON.fresh;ON.me=null;onSS.set(ON.fresh);ON.st='ok';ON.try=0;
-      if(lost)ON.err='Your seat was given up after a minute without a connection.';
+      LS.del('onlast');ON.err=lost?'Your seat at the table was given up.':'That table no longer keeps a seat for you.';
       if(ON.pend)onPend();else onClose();
       return onDraw()}
     if(m.code==='act'&&NET.srv&&G?.net){NET.wait=false;U.note=m.msg;return netGo()} // the server refused an action
@@ -1097,6 +1098,8 @@ Object.assign(H,{
   onnew(){onGo({t:'create'})},
   onjoin(){const c=ON.code.trim().toUpperCase();if(!/^[A-Z0-9]{6}$/.test(c)){ON.err='The code has 6 letters and digits.';onDraw();return $('#onc')?.focus()}onGo({t:'join',code:c})},
   onleave(){onSend({t:'leave'})},
+  onback(){const l=LS.get('onlast',null);if(!l?.tok)return;onSS.set(l.tok);ON.fresh=null;const w=ON.ws;ON.ws=null;w?.close(1000);ON.st='off';onConnect()},
+  onforget(){LS.del('onlast');onDraw()},
   onready(){const me=onMeSeat();onDeckSync();onSend({t:'ready',on:!me?.ready})},
   onaddai(){const k=$('#onaik')?.value;if(!onDeckOk(k)){ON.err='This deck has fewer than 40 cards.';return onDraw()}onSend({t:'addai',name:dname(k).split(',')[0].slice(0,24),label:dname(k).slice(0,80),text:deckText(k),c:S.lists[k]?.c||null})},
   ondelai(d){onSend({t:'delai',i:+d.i})},
