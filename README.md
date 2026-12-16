@@ -4,6 +4,10 @@ A playtester for Magic: The Gathering (Commander) in a single HTML file. Play yo
 
 Once GitHub Pages is enabled (branch `main`, folder `/docs`), the game runs as a website. The version number is shown on the start page and in the menu; every version change appears in the history as "Version NN".
 
+## Playing
+
+The page opens on a main menu: **Continue** (the last game, saved automatically), **Play solo** (your deck against one to three computer opponents), **Play online** (a table with friends over the server, see Self-hosting), **Decks** (library, editor, import and export), **Simulate** (many automatic games with win rate), **Tutorial** (a guided practice game) and **Settings** (look, playmat, table behaviour, names, backups). At the table, cards can be dragged or clicked; press `?` for all shortcuts.
+
 ## Structure
 
 | Folder | Content |
@@ -64,7 +68,7 @@ Your own decks come from files: on the start page, "Import deck files" or the de
 The built-in decks are files in `decks/`. To add one, put its file there (the file name is its key) and build. Text files may start with `// name: …`, `// player: 1` and `// archidekt: 123`.
 
 
-A GitHub Action fetches the decks in `decks.config.json` from Archidekt every day and stores them in `docs/decks.json`. The "Update decklists" button on the start page loads them from there. To add a deck, add a line to `decks.config.json` with the number from its Archidekt address. `group` is the player number used to sort the deck menu. Please don't put personal names into this repository: names can be entered on the start page and stay in the browser. To run it by hand: "Actions" tab, "Fetch decklists", "Run workflow".
+A GitHub Action fetches the decks in `decks.config.json` from Archidekt every day and stores them in `docs/decks.json`. The "Update decklists" button under Settings, Sample decks loads them from there. To add a deck, add a line to `decks.config.json` with the number from its Archidekt address. `group` is the player number used to sort the deck menu. Please don't put personal names into this repository: names can be entered under Settings, Names and stay in the browser. To run it by hand: "Actions" tab, "Fetch decklists", "Run workflow".
 
 ## Legal
 
