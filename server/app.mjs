@@ -1,7 +1,7 @@
-// HTTP server for the Commander Playtester.
-// Serves a fixed set of files that are held in memory (no file system access per request, so no path traversal),
-// precompressed with Brotli and gzip, with security headers on every response.
-import { createServer } from 'node:http';
+// Request handling for the Commander Playtester server (runs on Bun, see server/index.mjs).
+// handle(Request) → Response is plain web-standard code: it serves a fixed set of files held in memory
+// (no file system access per request, so no path traversal), precompressed with Brotli and gzip,
+// with security headers on every response.
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -32,18 +32,19 @@ export const SECURITY_HEADERS = {
   'Cross-Origin-Resource-Policy': 'same-origin',
 };
 
-// A response body with its compressed variants and ETag.
+// A response body with its compressed variants; each variant has its own ETag.
 export function asset(body, type, cache) {
-  const buf = Buffer.isBuffer(body) ? body : Buffer.from(body);
+  const raw = Buffer.isBuffer(body) ? body : Buffer.from(body);
+  const tag = createHash('sha256').update(raw).digest('base64url').slice(0, 27);
   return {
-    type, cache, raw: buf,
-    br: brotliCompressSync(buf, { params: { [Z.BROTLI_PARAM_QUALITY]: 11, [Z.BROTLI_PARAM_SIZE_HINT]: buf.length } }),
-    gz: gzipSync(buf, { level: 9 }),
-    etag: '"' + createHash('sha256').update(buf).digest('base64url').slice(0, 27) + '"',
+    type, cache,
+    raw: { body: raw, etag: `"${tag}"` },
+    br: { body: brotliCompressSync(raw, { params: { [Z.BROTLI_PARAM_QUALITY]: 11, [Z.BROTLI_PARAM_SIZE_HINT]: raw.length } }), etag: `"${tag}-br"` },
+    gzip: { body: gzipSync(raw, { level: 9 }), etag: `"${tag}-gz"` },
   };
 }
 
-function pickEncoding(header = '') {
+export function pickEncoding(header = '') {
   const acc = new Map();
   for (const part of String(header).toLowerCase().split(',')) {
     const [name, ...params] = part.trim().split(';');
@@ -54,7 +55,7 @@ function pickEncoding(header = '') {
   return ok('br') ? 'br' : ok('gzip') ? 'gzip' : null;
 }
 
-// Loads the files the server offers. decks.json is taken from dataDir if a refreshed copy exists there.
+// Loads the files the server offers.
 export function loadAssets(cfg) {
   const index = readFileSync(join(cfg.publicDir, 'index.html'));
   const assets = new Map();
@@ -71,9 +72,14 @@ export function loadDecks(cfg) {
   return f ? asset(readFileSync(f), 'application/json; charset=utf-8', 'no-cache') : null;
 }
 
+// The newer of the refreshed copy in dataDir and the copy bundled with the image (by its "stand" date),
+// so a new image with newer lists wins over an old copy in the volume.
 export function decksFile(cfg) {
-  const fresh = cfg.dataDir && join(cfg.dataDir, 'decks.json'), bundled = join(cfg.publicDir, 'decks.json');
-  return fresh && existsSync(fresh) ? fresh : existsSync(bundled) ? bundled : null;
+  const stand = f => { try { return String(JSON.parse(readFileSync(f, 'utf8')).stand || ''); } catch { return null; } };
+  const files = [cfg.dataDir && join(cfg.dataDir, 'decks.json'), join(cfg.publicDir, 'decks.json')]
+    .filter(f => f && existsSync(f)).map(f => ({ f, s: stand(f) })).filter(x => x.s !== null);
+  files.sort((a, b) => (a.s < b.s ? 1 : a.s > b.s ? -1 : 0));
+  return files[0]?.f ?? null;
 }
 
 export function readVersion(cfg) {
@@ -83,43 +89,47 @@ export function readVersion(cfg) {
 export function createApp(cfg, { assets = loadAssets(cfg), log = console.log } = {}) {
   const state = { assets, info: readVersion(cfg) };
 
-  const server = createServer({ maxHeaderSize: 16 * 1024, requestTimeout: 30_000, headersTimeout: 10_000 }, (req, res) => {
-    for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.setHeader(k, v);
-    if (cfg.noIndex) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
-    if (cfg.logRequests) res.on('finish', () => log(`${req.method} ${req.url} ${res.statusCode}`));
+  const reply = (req, status, body, headers = {}) => {
+    const h = new Headers({ ...SECURITY_HEADERS, ...headers });
+    if (cfg.noIndex) h.set('X-Robots-Tag', 'noindex, nofollow');
+    return new Response(req.method === 'HEAD' || status === 304 ? null : body, { status, headers: h });
+  };
+  const text = (req, status, body, extra = {}) =>
+    reply(req, status, body, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', ...extra });
 
-    const send = (code, body, type = 'text/plain; charset=utf-8', extra = {}) => {
-      res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store', ...extra });
-      res.end(req.method === 'HEAD' ? undefined : body);
-    };
+  function route(req) {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return text(req, 405, 'Method not allowed\n', { Allow: 'GET, HEAD' });
+    // No WebSocket or other upgrades yet (planned for online play).
+    if (req.headers.get('upgrade')) return text(req, 400, 'Upgrade not supported\n');
+    // exact match against a fixed list: only the listed paths can ever match
+    const path = new URL(req.url).pathname;
 
-    if (req.method !== 'GET' && req.method !== 'HEAD') return send(405, 'Method not allowed\n', undefined, { Allow: 'GET, HEAD' });
-    // exact match on the raw path: nothing is decoded or resolved, so only the listed paths can ever match
-    const path = String(req.url).split(/[?#]/)[0];
-    if (!path.startsWith('/')) return send(400, 'Bad request\n');
-
-    if (path === '/healthz') return send(200, JSON.stringify({ status: 'ok', ...state.info }) + '\n', 'application/json; charset=utf-8');
+    if (path === '/healthz') return reply(req, 200, JSON.stringify({ status: 'ok', ...state.info }) + '\n', { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
 
     const a = state.assets.get(path);
-    if (!a) return send(404, 'Not found\n');
+    if (!a) return text(req, 404, 'Not found\n');
 
-    const headers = { 'Content-Type': a.type, 'Cache-Control': a.cache, ETag: a.etag, Vary: 'Accept-Encoding' };
-    const inm = req.headers['if-none-match'];
-    if (inm && inm.split(',').some(t => t.trim().replace(/^W\//, '') === a.etag)) { res.writeHead(304, headers); return res.end(); }
-    const enc = pickEncoding(req.headers['accept-encoding']);
-    const body = enc === 'br' ? a.br : enc === 'gzip' ? a.gz : a.raw;
+    const enc = pickEncoding(req.headers.get('accept-encoding') || '');
+    const v = enc ? a[enc] : a.raw;
+    const headers = { 'Content-Type': a.type, 'Cache-Control': a.cache, ETag: v.etag, Vary: 'Accept-Encoding' };
+    const inm = req.headers.get('if-none-match');
+    if (inm && inm.split(',').some(t => t.trim().replace(/^W\//, '') === v.etag)) return reply(req, 304, null, headers);
     if (enc) headers['Content-Encoding'] = enc;
-    headers['Content-Length'] = body.length;
-    res.writeHead(200, headers);
-    res.end(req.method === 'HEAD' ? undefined : body);
-  });
-  server.keepAliveTimeout = 5_000;
-  // No WebSocket or other upgrades yet (planned for online play); close such connections right away.
-  server.on('upgrade', (req, socket) => socket.destroy());
-  server.on('clientError', (err, socket) => { if (socket.writable) socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n'); else socket.destroy(); });
+    headers['Content-Length'] = String(v.body.length);
+    return reply(req, 200, v.body, headers);
+  }
 
   return {
-    server,
+    fetch(req) {
+      const res = route(req);
+      if (cfg.logRequests) log(`${req.method} ${new URL(req.url).pathname} ${res.status}`);
+      return res;
+    },
+    // for errors thrown while handling a request
+    error(err) {
+      log('error:', err?.stack || err);
+      return new Response('Internal error\n', { status: 500, headers: { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' } });
+    },
     // serve a refreshed decks.json without a restart (the page itself is not compressed again)
     reloadDecks() {
       const d = loadDecks(cfg), next = new Map(state.assets);

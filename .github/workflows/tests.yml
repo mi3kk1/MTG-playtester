@@ -2,7 +2,7 @@ name: Tests
 on:
   push:
     branches: [main]
-    paths: ['src/**', 'tests/**', 'server/**', 'tools/**', 'build.sh', 'package.json', 'Dockerfile', '.github/workflows/tests.yml']
+    paths: ['src/**', 'tests/**', 'server/**', 'tools/**', 'docs/**', 'build.sh', 'package.json', 'decks.config.json', 'Dockerfile', '.dockerignore', 'docker-compose.yml', '.github/workflows/tests.yml']
   pull_request:
 permissions:
   contents: read
@@ -15,22 +15,24 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: bash tests/run.sh
+  # The server runs on Bun.
   server:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - run: npm run test:server
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: 1.4.5 }
+      - run: bun test tests/server
   # The build must reproduce the committed files exactly; otherwise docs/index.html (the website) is out of date.
+  # Node 24, the version the byte-identical output was checked with (the Docker build stage uses it too).
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+        with: { node-version: 24 }
       - run: node tools/build.mjs
       - name: Committed build is up to date
         run: git diff --exit-code --stat -- docs/index.html src/cards.gz src/engine.js
@@ -47,7 +49,9 @@ jobs:
         run: for i in $(seq 1 40); do s=$(docker inspect -f '{{.State.Health.Status}}' ctt); echo "$s"; [ "$s" = healthy ] && exit 0; sleep 3; done; docker logs ctt; exit 1
       - name: Serves the built page and the decklists
         run: |
+          set -euo pipefail
           curl -fsS http://127.0.0.1:8080/healthz
           curl -fsS http://127.0.0.1:8080/ -o page.html && cmp page.html docs/index.html
-          curl -fsS http://127.0.0.1:8080/decks.json | head -c 100
+          curl -fsS http://127.0.0.1:8080/decks.json -o decks.json && head -c 100 decks.json
           curl -fsSI --compressed http://127.0.0.1:8080/ | grep -i content-security-policy
+          docker logs ctt

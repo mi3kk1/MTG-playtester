@@ -1,18 +1,28 @@
-// Entry point of the self-hosted server: node server/index.mjs   (or: npm start)
+// Entry point of the self-hosted server, runs on Bun: bun server/index.mjs   (or: npm start / bun run start)
 // Settings come from environment variables, see server/config.mjs and deploy/README.md.
 import { join } from 'node:path';
 import { loadConfig } from './config.mjs';
 import { createApp, decksFile } from './app.mjs';
 import { updateDecks } from '../tools/fetch-decks.mjs';
 
+if (typeof Bun === 'undefined') {
+  console.error('The server runs on Bun (https://bun.sh): bun server/index.mjs');
+  process.exit(1);
+}
+
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 const cfg = loadConfig();
 const app = createApp(cfg, { log });
 
-app.server.listen(cfg.port, cfg.host, () => {
-  const { port } = app.server.address();
-  log(`Commander Playtester listening on http://${cfg.host}:${port} (files from ${cfg.publicDir})`);
+const server = Bun.serve({
+  hostname: cfg.host,
+  port: cfg.port,
+  fetch: app.fetch,
+  error: app.error,
+  idleTimeout: 30,                  // seconds; closes slow or idle connections
+  maxRequestBodySize: 16 * 1024,    // only GET and HEAD are accepted, bodies are never needed
 });
+log(`Commander Playtester listening on http://${server.hostname}:${server.port} (Bun ${Bun.version}, files from ${cfg.publicDir})`);
 
 // ---- refresh the decklists from Archidekt now and then (only with a writable DATA_DIR)
 let timer = null, running = false;
@@ -20,8 +30,7 @@ async function refreshDecks() {
   if (running) return;
   running = true;
   try {
-    const before = decksFile(cfg);
-    const r = await updateDecks({ configFile: cfg.decksConfig, target: join(cfg.dataDir, 'decks.json'), previousFile: before ?? undefined, log: m => log('decks:', m) });
+    const r = await updateDecks({ configFile: cfg.decksConfig, target: join(cfg.dataDir, 'decks.json'), previousFile: decksFile(cfg) ?? undefined, log: m => log('decks:', m) });
     if (r.written) app.reloadDecks();
     log(`decks: refreshed, ${r.total - r.failed}/${r.total} reachable`);
   } catch (e) {
@@ -38,9 +47,8 @@ if (cfg.dataDir && cfg.decksRefreshHours > 0) {
 function shutdown(sig) {
   log(`${sig} received, shutting down`);
   clearInterval(timer);
-  app.server.close(() => process.exit(0));
-  app.server.closeIdleConnections?.();
-  setTimeout(() => process.exit(0), 5_000).unref();
+  server.stop();
+  process.exit(0);
 }
 process.on('SIGTERM', shutdown);
 process.on('SIGINT', shutdown);

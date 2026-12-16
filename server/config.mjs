@@ -7,7 +7,7 @@ export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const int = (v, d, min, max) => {
   if (v === undefined || v === '') return d;
   const n = Number(v);
-  if (!Number.isFinite(n) || n < min || n > max) throw new Error(`invalid number: ${v} (allowed ${min}–${max})`);
+  if (!Number.isInteger(n) || n < min || n > max) throw new Error(`invalid number: ${v} (whole number ${min}–${max})`);
   return n;
 };
 
