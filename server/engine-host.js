@@ -4,115 +4,257 @@
 // as face-down cards (HIDK), except the top cards of your own library while an effect or you look at them.
 // Players change the game only through the commands in CM (ui.js), and only when owner() says it is their decision.
 // Not a module: the last statement returns the host object to game.mjs.
-const HOST=(()=>{
-  const VIS=new Map(); // seat → ids of the cards that seat's last view showed (commands may only name those)
-  const FREE=new Set(['unpeek']); // commands allowed when it is not your decision
-  const clean=(v,d=0)=>d>6?null:Array.isArray(v)?v.slice(0,200).map(x=>clean(x,d+1)):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).slice(0,40).map(([k,x])=>[k,clean(x,d+1)])):v;
+const HOST = (() => {
+  const VIS = new Map();            // seat → ids of the cards that seat's last view showed (commands may only name those)
+  const FREE = new Set(['unpeek']); // commands allowed when it is not your decision
+  const ID_KEYS = ['id', 'ids', 'S', 'D', 'tgs', 'tg', 'me']; // command arguments that name cards
+  let CLK = null;                   // the clock of the deciding seat: {s: seat, end: time in ms}
 
-  function start(m){
-    for(const e of m.learned||[])try{if(e&&typeof e==='object')teach(e,1)}catch{}
-    const mk=d=>{const x=parseDeck(String(d.text||''));if(d.c&&x.can.includes(d.c)&&x.cmd[0]!==d.c)setCmd(x,d.c);return x};
-    const ds=m.players.map(p=>({name:p.name,ai:!!p.ai,deck:mk(p.deck)})),seen={};
-    for(const d of ds){seen[d.name]=(seen[d.name]||0)+1;if(seen[d.name]>1)d.name+=' '+seen[d.name]}
-    const o=m.opts||{};HU=Math.max(0,m.players.findIndex(p=>!p.ai));
-    newGame(ds,{lvl:[0,1,2].includes(+o.lvl)?+o.lvl:1,stop:'smart',start:'rnd',mull:o.mull==='free'?'free':'cmd',net:{v:2,code:m.code||'',ids:m.players.map(p=>p.id??null)}});
-    G.ich=null;
+  // ---- starting and running the game
+
+  function start(m) {
+    for (const e of m.learned || []) try { if (e && typeof e === 'object') teach(e, 1); } catch {}
+    const deck = d => {
+      const x = parseDeck(String(d.text || ''));
+      if (d.c && x.can.includes(d.c) && x.cmd[0] !== d.c) setCmd(x, d.c);
+      return x;
+    };
+    const ds = m.players.map(p => ({ name: p.name, ai: !!p.ai, deck: deck(p.deck) }));
+    // two players with the same name: "Ann", "Ann 2"
+    const seen = {};
+    for (const d of ds) { seen[d.name] = (seen[d.name] || 0) + 1; if (seen[d.name] > 1) d.name += ' ' + seen[d.name]; }
+    const o = m.opts || {};
+    HU = Math.max(0, m.players.findIndex(p => !p.ai));
+    newGame(ds, {
+      lvl: [0, 1, 2].includes(+o.lvl) ? +o.lvl : 1, stop: 'smart', start: 'rnd', mull: o.mull === 'free' ? 'free' : 'cmd',
+      net: { v: 2, code: m.code || '', ids: m.players.map(p => p.id ?? null) },
+    });
+    G.ich = null;
     return drive();
   }
 
   // runs the game until a human has to decide; at most `ms` milliseconds per call (then 'more': call again)
-  function drive(ms=1e9){
-    const t0=performance.now();
-    for(let n=0;n<20000;n++){
-      if(G.over)return'over';
-      if(performance.now()-t0>ms)return'more';
-      // nobody can decide for a seat that is out or played by the computer now
-      if(G.mine&&(G.players[G.mine-1]?.dead||G.players[G.mine-1]?.ai)){G.players[G.mine-1].tr=[];G.mine=0}
-      if(G.prompts.length){const q=G.players[G.prompts[0].h??0];if(q?.dead||q?.ai){const P=G.prompts.shift();if(P.t==='block'&&G.cb&&!q.dead)aiBlock(q);continue}}
-      if(G.prompts.length&&!(G.prompts[0].t==='block'&&G.stack.length)){const r=advance(1);if(r!=='limit')return r;continue}
-      const N=G.players.length,a=Math.max(0,G.active);let h=null;
-      for(let k=0;k<N&&!h;k++){const q=G.players[(a+k)%N];if(!q.ai&&!q.dead&&q.tr.length)h=q}
-      if(h){ // a human's own effects: the ones without a decision run here, as the browser does in solo play
-        HU=h.i;const t=h.tr[0],k=ask(t);
-        if(k==='-'){h.tr=h.tr.filter(x=>x!==t&&!(t.f.pay&&x.g&&x.g===t.g));if(!t.f.pay&&t.f.op!=='?'&&!t.f.cnd)log(HU,`${t.n}: nothing suitable for “${fxT(t.f)}”.`,'q');continue}
-        if(k)return'ask';
-        if(t.f.op==='Q'&&t.f.a[1]==='Y'&&t.f.a[2]!=='r'){h.tr.shift();G.prompts.push({t:'disc',h:h.i,n:Math.min(h.hand.length,tnum(t)||1),s:t.n})}
-        else{try{doTr(t)}catch(e){h.tr=h.tr.filter(x=>x!==t);log(HU,`${t.n} could not be carried out. Please do it by hand.`,'q')}sba()}
-        continue}
-      let r;try{r=advance(1)}catch(e){const x=G.stack.pop();log(-1,`An effect${x?' of '+card(x.c).n:''} could not be carried out and was skipped.`,'q');r='limit'}
-      if(r!=='limit')return r;
+  function drive(ms = 1e9) {
+    const t0 = performance.now();
+    for (let n = 0; n < 20000; n++) {
+      if (G.over) return 'over';
+      if (performance.now() - t0 > ms) return 'more';
+      dropDecisionsOfAbsentSeats();
+      if (G.prompts.length && !(G.prompts[0].t === 'block' && G.stack.length)) {
+        const r = advance(1);
+        if (r !== 'limit') return r;
+        continue;
+      }
+      const h = humanWithEffects();
+      if (h) { // a human's own effects: the ones without a decision run here, as the browser does in solo play
+        if (runEffect(h) === 'ask') return 'ask';
+        continue;
+      }
+      let r;
+      try { r = advance(1); } catch (e) {
+        const x = G.stack.pop();
+        log(-1, `An effect${x ? ' of ' + card(x.c).n : ''} could not be carried out and was skipped.`, 'q');
+        r = 'limit';
+      }
+      if (r !== 'limit') return r;
     }
-    return'limit';
+    return 'limit';
   }
+
+  // nobody can decide for a seat that is out or played by the computer now
+  function dropDecisionsOfAbsentSeats() {
+    const m = G.mine && G.players[G.mine - 1];
+    if (m && (m.dead || m.ai)) { m.tr = []; G.mine = 0; }
+    while (G.prompts.length) {
+      const q = G.players[G.prompts[0].h ?? 0];
+      if (!q?.dead && !q?.ai) break;
+      const P = G.prompts.shift();
+      if (P.t === 'block' && G.cb && !q.dead) aiBlock(q);
+    }
+  }
+
+  // the first human, in turn order from the active player, with effects waiting
+  function humanWithEffects() {
+    const N = G.players.length, a = Math.max(0, G.active);
+    for (let k = 0; k < N; k++) {
+      const q = G.players[(a + k) % N];
+      if (!q.ai && !q.dead && q.tr.length) return q;
+    }
+    return null;
+  }
+
+  // the first waiting effect of a human: carried out unless it needs a choice ('ask')
+  function runEffect(h) {
+    HU = h.i;
+    const t = h.tr[0], k = ask(t);
+    if (k === '-') { // nothing to choose from: the effect does nothing
+      h.tr = h.tr.filter(x => x !== t && !(t.f.pay && x.g && x.g === t.g));
+      if (!t.f.pay && t.f.op !== '?' && !t.f.cnd) log(HU, `${t.n}: nothing suitable for “${fxT(t.f)}”.`, 'q');
+      return '';
+    }
+    if (k) return 'ask';
+    if (t.f.op === 'Q' && t.f.a[1] === 'Y' && t.f.a[2] !== 'r') { // discard: the player picks the cards
+      h.tr.shift();
+      G.prompts.push({ t: 'disc', h: h.i, n: Math.min(h.hand.length, tnum(t) || 1), s: t.n });
+      return '';
+    }
+    try { doTr(t); } catch (e) {
+      h.tr = h.tr.filter(x => x !== t);
+      log(HU, `${t.n} could not be carried out. Please do it by hand.`, 'q');
+    }
+    sba();
+    return '';
+  }
+
+  // ---- commands from the players
+
+  // recursive copy of a command's arguments with limits on depth and size
+  const clean = (v, d = 0) => d > 6 ? null
+    : Array.isArray(v) ? v.slice(0, 200).map(x => clean(x, d + 1))
+    : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).slice(0, 40).map(([k, x]) => [k, clean(x, d + 1)]))
+    : v;
 
   // the ids a command names must be cards the player can see; effect ids (t) are looked up in their own effects
-  function idsOk(seat,v,k=''){
-    if(typeof v==='number')return!['id','ids','S','D','tgs','tg','me'].includes(k)||VIS.get(seat)?.has(v)||v<0&&k==='me';
-    if(Array.isArray(v))return v.every(x=>idsOk(seat,x,k));
-    if(v&&typeof v==='object')return Object.entries(v).every(([j,x])=>k==='bl'?VIS.get(seat)?.has(+j)&&idsOk(seat,x,'ids'):idsOk(seat,x,j));
+  function idsOk(seat, v, k = '') {
+    const seen = VIS.get(seat);
+    if (typeof v === 'number') return !ID_KEYS.includes(k) || seen?.has(v) || (v < 0 && k === 'me');
+    if (Array.isArray(v)) return v.every(x => idsOk(seat, x, k));
+    if (v && typeof v === 'object') // blocks: {attacker id: [blocker ids]}
+      return Object.entries(v).every(([j, x]) => k === 'bl' ? seen?.has(+j) && idsOk(seat, x, 'ids') : idsOk(seat, x, j));
     return true;
   }
-  // a command from a player; returns an error text or ''
-  function act(seat,n,a){
-    if(!G||!G.players[seat])return'There is no game.';
-    if(n==='back')return back(seat);
-    if(typeof n!=='string'||!Object.hasOwn(CM,n))return'Unknown action.';
-    if(G.over&&!FREE.has(n))return'The game is over.';
-    if(G.players[seat].ai||G.players[seat].dead)return'You are no longer in this game.';
-    if(owner()!==seat&&!FREE.has(n))return'It is not your decision right now.';
-    a=clean(a&&typeof a==='object'&&!Array.isArray(a)?a:{});
-    if(!idsOk(seat,a))return'That card is not visible to you.';
-    HU=seat;
-    try{CM[n](a)}catch(e){log(-1,'An action could not be carried out.','q')}
-    sba();return'';
-  }
-  // a player left the table for good: the computer plays on for them
-  function leave(seat){const p=G?.players[seat];if(!p||p.dead||p.ai&&!p.away)return;delete p.away;p.sm=false;handOver(p);log(-1,`${p.name} has left the table, the computer plays on for them.`,'q')}
-  // the computer takes over a seat: effects that waited for the player's choices are put on the stack the computer's way
-  function handOver(p){const T=p.tr;p.tr=[];p.ai=true;if(G.pk)delete G.pk[p.i];if(G.mine===p.i+1)G.mine=0;
-    const L=[];for(const t of T){const l=L.at(-1);if(l&&l.s===t.s&&l.g===t.g)l.fs.push(t.f);else L.push({s:t.s,g:t.g,src:t.src,it:{...t.it,x:t.x,ctl:t.ctl},fs:[t.f]})}
-    for(const v of L)try{if(!v.fs.some(f=>f.pay))queue(p,v.src,v.fs,v.it)}catch{}}
-  // time per decision (server/game-worker.mjs keeps the clock): when it runs out the computer plays for the seat
-  // until the player takes it back with the command 'back'
-  let CLK=null;
-  function clock(seat,end){CLK=seat==null?null:{s:seat,end}}
-  function away(seat,why){const p=G?.players[seat];if(!p||p.ai||p.dead||G.over)return false;p.away=why==='conn'?2:1;handOver(p);log(-1,`${p.name} ${why==='conn'?'lost the connection':'ran out of time'}. The computer plays for them until they take their seat back.`,'q');return true}
-  function back(seat){const p=G?.players[seat];if(!p?.away||p.dead)return'You are no longer in this game.';delete p.away;p.ai=false;log(-1,`${p.name} takes their seat back.`,'q');return''}
 
-  // what one seat may see
-  function view(seat){
-    const g=JSON.parse(JSON.stringify(G)),S=new Set();let k=0;
-    const hid=i=>({id:-100000-(++k),k:HIDK,o:i.o,c:i.c});
-    const me=G.players[seat],pk=G.pk?.[seat],t0=me?.tr[0];
-    let top=typeof pk==='number'?pk:0;
-    if(me&&t0?.f.op==='fof')top=Math.max(top,+t0.f.a[0]||5);
-    if(me&&t0?.f.op==='dg')top=Math.max(top,num(t0.f.a[0],me,{...t0.it,x:t0.x,id:t0.s})||0); // look at the top N, take some
-    if(me&&(stat(me,'tp').length||stat(me,'ltop').length))top=Math.max(top,1); // play from the top, or look at it any time
-    // cards in a library that the seat's current choice offers (e.g. search for two cards): shown, in name order
-    const R=new Set();
-    if(me&&t0&&t0.f.op!=='dg'){const h=HU;HU=seat;try{const sp=multi(t0);for(const i of[...(sp?.L||[]),...(sp?.all||[])])if(i?.id!=null)R.add(i.id)}catch{}HU=h}
-    const byName=L=>[...L].sort((x,y)=>card(x).n.localeCompare(card(y).n)||x.id-y.id);
-    for(const q of g.players){
-      const open=q.lib.filter(i=>R.has(i.id));
-      if(q.i!==seat){q.hand=q.hand.map(hid);q.tr=q.tr.map(t=>({id:t.id,n:t.n,s:t.s,f:{tr:t.f.tr,op:t.f.op,a:[]},it:{}}))}
-      if(q.i===seat&&pk==='all')q.lib=byName(q.lib);
-      else if(open.length)q.lib=[...byName(open),...q.lib.filter(i=>!R.has(i.id)).map(hid)];
-      else q.lib=q.lib.map((i,j)=>q.i===seat&&j<top?i:hid(i));
-      // face-down creatures (morph, disguise): only their controller knows what they are
-      for(const i of q.bf)if(i.vr==='fd'&&(i.c??q.i)!==seat)i.k=HIDK;
-      for(const i of q.ex)if(i.fdx!=null&&i.fdx!==seat)i.k=HIDK; // exiled face down: only the player who exiled it may look
-      for(const z of['lib','hand','bf','gy','ex','cmd'])for(const i of q[z])if(i.id>0)S.add(i.id);
+  // a command from a player; returns an error text or ''
+  function act(seat, n, a) {
+    if (!G || !G.players[seat]) return 'There is no game.';
+    if (n === 'back') return back(seat);
+    if (typeof n !== 'string' || !Object.hasOwn(CM, n)) return 'Unknown action.';
+    if (G.over && !FREE.has(n)) return 'The game is over.';
+    if (G.players[seat].ai || G.players[seat].dead) return 'You are no longer in this game.';
+    if (owner() !== seat && !FREE.has(n)) return 'It is not your decision right now.';
+    a = clean(a && typeof a === 'object' && !Array.isArray(a) ? a : {});
+    if (!idsOk(seat, a)) return 'That card is not visible to you.';
+    HU = seat;
+    try { CM[n](a); } catch (e) { log(-1, 'An action could not be carried out.', 'q'); }
+    sba();
+    return '';
+  }
+
+  // ---- seats the computer plays
+
+  // a player left the table for good: the computer plays on for them
+  function leave(seat) {
+    const p = G?.players[seat];
+    if (!p || p.dead || (p.ai && !p.away)) return;
+    delete p.away;
+    p.sm = false;
+    handOver(p);
+    log(-1, `${p.name} has left the table, the computer plays on for them.`, 'q');
+  }
+
+  // the computer takes over a seat: effects that waited for the player's choices are put on the stack the computer's way
+  function handOver(p) {
+    const T = p.tr;
+    p.tr = []; p.ai = true;
+    if (G.pk) delete G.pk[p.i];
+    if (G.mine === p.i + 1) G.mine = 0;
+    const L = []; // consecutive effects of the same source and group trigger together
+    for (const t of T) {
+      const l = L.at(-1);
+      if (l && l.s === t.s && l.g === t.g) l.fs.push(t.f);
+      else L.push({ s: t.s, g: t.g, src: t.src, it: { ...t.it, x: t.x, ctl: t.ctl }, fs: [t.f] });
     }
-    for(const s of g.stack){if(s.c?.vr==='fd'&&s.p!==seat)s.c.k=HIDK;if(s.c?.id>0)S.add(s.c.id)}
+    for (const v of L) try { if (!v.fs.some(f => f.pay)) queue(p, v.src, v.fs, v.it); } catch {}
+  }
+
+  // time per decision (server/game-worker.mjs keeps the clock); when it runs out, or the connection is lost for
+  // longer than the grace time (why 'conn'), the computer plays for the seat until the player sends 'back'
+  function clock(seat, end) { CLK = seat == null ? null : { s: seat, end }; }
+  function away(seat, why) {
+    const p = G?.players[seat];
+    if (!p || p.ai || p.dead || G.over) return false;
+    p.away = why === 'conn' ? 2 : 1;
+    handOver(p);
+    log(-1, `${p.name} ${why === 'conn' ? 'lost the connection' : 'ran out of time'}. The computer plays for them until they take their seat back.`, 'q');
+    return true;
+  }
+  function back(seat) {
+    const p = G?.players[seat];
+    if (!p?.away || p.dead) return 'You are no longer in this game.';
+    delete p.away;
+    p.ai = false;
+    log(-1, `${p.name} takes their seat back.`, 'q');
+    return '';
+  }
+
+  // ---- what one seat may see
+
+  function view(seat) {
+    const g = JSON.parse(JSON.stringify(G)), shown = new Set(), me = G.players[seat], pk = G.pk?.[seat];
+    let k = 0;
+    const hid = i => ({ id: -100000 - (++k), k: HIDK, o: i.o, c: i.c });
+    const byName = L => [...L].sort((x, y) => card(x).n.localeCompare(card(y).n) || x.id - y.id);
+    const top = topCardsSeen(me, pk), offered = libraryCardsOffered(me, seat);
+    for (const q of g.players) {
+      if (q.i !== seat) {
+        q.hand = q.hand.map(hid);
+        q.tr = q.tr.map(t => ({ id: t.id, n: t.n, s: t.s, f: { tr: t.f.tr, op: t.f.op, a: [] }, it: {} }));
+      }
+      const open = q.lib.filter(i => offered.has(i.id));
+      if (q.i === seat && pk === 'all') q.lib = byName(q.lib); // searching: every card, but not their order
+      else if (open.length) q.lib = [...byName(open), ...q.lib.filter(i => !offered.has(i.id)).map(hid)];
+      else q.lib = q.lib.map((i, j) => q.i === seat && j < top ? i : hid(i));
+      for (const i of q.bf) if (i.vr === 'fd' && (i.c ?? q.i) !== seat) i.k = HIDK;  // face-down creatures (morph, disguise)
+      for (const i of q.ex) if (i.fdx != null && i.fdx !== seat) i.k = HIDK;        // exiled face down: only who exiled it
+      for (const z of ['lib', 'hand', 'bf', 'gy', 'ex', 'cmd']) for (const i of q[z]) if (i.id > 0) shown.add(i.id);
+    }
+    for (const s of g.stack) {
+      if (s.c?.vr === 'fd' && s.p !== seat) s.c.k = HIDK;
+      if (s.c?.id > 0) shown.add(s.c.id);
+    }
     // effect memory (G.cx) only for this seat's own effects and what is on the stack: it can name cards found in a library
-    if(g.cx){const K=new Set();for(const t of me?.tr||[])K.add(t.it?.g).add(t.g);for(const x of g.stack)K.add(x.g).add(x.it?.g);
-      for(const k of Object.keys(g.cx))if(!K.has(+k))delete g.cx[k]}
+    if (g.cx) {
+      const K = new Set();
+      for (const t of me?.tr || []) K.add(t.it?.g).add(t.g);
+      for (const x of g.stack) K.add(x.g).add(x.it?.g);
+      for (const key of Object.keys(g.cx)) if (!K.has(+key)) delete g.cx[key];
+    }
     // log lines that name a card only their player may know: the others read the short version
-    for(const e of g.log)if(e.x!=null){if(e.p!==seat)e.s=e.x;delete e.x}
-    if(CLK&&CLK.s===owner())g.clock={s:CLK.s,left:Math.max(0,CLK.end-Date.now())};
-    VIS.set(seat,S);
+    for (const e of g.log) if (e.x != null) { if (e.p !== seat) e.s = e.x; delete e.x; }
+    if (CLK && CLK.s === owner()) g.clock = { s: CLK.s, left: Math.max(0, CLK.end - Date.now()) };
+    VIS.set(seat, shown);
     return g;
   }
-  return{start,drive,act,leave,away,clock,view,owner:()=>owner(),card:i=>card(i),get over(){return G?.over||null},get G(){return G}};
+
+  // how many cards from the top of their own library a seat may see right now
+  function topCardsSeen(me, pk) {
+    if (!me) return 0;
+    const t0 = me.tr[0];
+    let top = typeof pk === 'number' ? pk : 0;
+    if (t0?.f.op === 'fof') top = Math.max(top, +t0.f.a[0] || 5);
+    if (t0?.f.op === 'dg') top = Math.max(top, num(t0.f.a[0], me, { ...t0.it, x: t0.x, id: t0.s }) || 0); // look at the top N, take some
+    if (stat(me, 'tp').length || stat(me, 'ltop').length) top = Math.max(top, 1); // play from the top, or look at it any time
+    return top;
+  }
+
+  // cards in a library that the seat's current choice offers (e.g. search for two cards): shown, in name order
+  function libraryCardsOffered(me, seat) {
+    const R = new Set(), t0 = me?.tr[0];
+    if (!t0 || t0.f.op === 'dg') return R;
+    const h = HU;
+    HU = seat;
+    try {
+      const sp = multi(t0);
+      for (const i of [...(sp?.L || []), ...(sp?.all || [])]) if (i?.id != null) R.add(i.id);
+    } catch {}
+    HU = h;
+    return R;
+  }
+
+  return {
+    start, drive, act, leave, away, clock, view,
+    owner: () => owner(), card: i => card(i),
+    get over() { return G?.over || null; }, get G() { return G; },
+  };
 })();
 return HOST;
