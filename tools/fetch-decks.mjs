@@ -1,13 +1,9 @@
 // Fetches the decklists in decks.config.json from Archidekt and writes docs/decks.json.
 // Usage: node tools/fetch-decks.mjs   (also runs daily as a GitHub Action)
 // If one deck fails, its last list is kept. If all of them fail, the script exits with an error.
+// The self-hosted server (server/) imports updateDecks() to refresh its own copy.
 import { readFileSync, writeFileSync } from 'node:fs';
-
-const TARGET = 'docs/decks.json';
-const { decks: WANTED } = JSON.parse(readFileSync('decks.config.json', 'utf8'));
-let old = { decks: [] };
-try { old = JSON.parse(readFileSync(TARGET, 'utf8')); } catch {}
-const previous = new Map(old.decks.map(d => [+d.id, d]));
+import { pathToFileURL } from 'node:url';
 
 export function decklist(j) {
   const cats = new Map((j.categories || []).map(c => [c.name, c]));
@@ -27,28 +23,42 @@ export function decklist(j) {
   return { t: `Commander\n${cmd.join('\n')}\n\nDeck\n${deck.join('\n')}`, count, cmd: cmd.length };
 }
 
-const next = [];
-let failed = 0;
-for (const w of WANTED) {
-  try {
-    const r = await fetch(`https://archidekt.com/api/decks/${w.id}/`, {
-      headers: { accept: 'application/json', 'user-agent': 'MTG-playtester' },
-      signal: AbortSignal.timeout(30000),
-    });
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    const j = await r.json(), l = decklist(j);
-    if (l.count < 40 || !l.cmd) throw new Error(`incomplete: ${l.count} cards, ${l.cmd} Commander`);
-    next.push({ id: w.id, name: w.name, group: w.group, updated: String(j.updatedAt || '').slice(0, 10), t: l.t });
-    console.log(`${l.count === 100 ? 'ok     ' : 'CHECK  '} ${w.name}: ${l.count} cards`);
-  } catch (e) {
-    failed++;
-    if (previous.has(w.id)) next.push(previous.get(w.id));
-    console.log(`ERROR   ${w.name} (${w.id}): ${e.message}`);
+// Fetches all decks in configFile and writes target. previousFile (default: target) supplies the lists kept for decks that fail.
+// Returns { failed, total, written }. Throws if no deck could be reached; target then stays unchanged.
+export async function updateDecks({ configFile = 'decks.config.json', target = 'docs/decks.json', previousFile = target, log = console.log, pause = 2000 } = {}) {
+  const { decks: WANTED } = JSON.parse(readFileSync(configFile, 'utf8'));
+  let old = { decks: [] };
+  try { old = JSON.parse(readFileSync(previousFile, 'utf8')); } catch {}
+  const previous = new Map(old.decks.map(d => [+d.id, d]));
+  const next = [];
+  let failed = 0;
+  for (const w of WANTED) {
+    try {
+      const r = await fetch(`https://archidekt.com/api/decks/${w.id}/`, {
+        headers: { accept: 'application/json', 'user-agent': 'MTG-playtester' },
+        signal: AbortSignal.timeout(30000),
+      });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const j = await r.json(), l = decklist(j);
+      if (l.count < 40 || !l.cmd) throw new Error(`incomplete: ${l.count} cards, ${l.cmd} Commander`);
+      next.push({ id: w.id, name: w.name, group: w.group, updated: String(j.updatedAt || '').slice(0, 10), t: l.t });
+      log(`${l.count === 100 ? 'ok     ' : 'CHECK  '} ${w.name}: ${l.count} cards`);
+    } catch (e) {
+      failed++;
+      if (previous.has(w.id)) next.push(previous.get(w.id));
+      log(`ERROR   ${w.name} (${w.id}): ${e.message}`);
+    }
+    await new Promise(r => setTimeout(r, pause)); // go easy on Archidekt
   }
-  await new Promise(r => setTimeout(r, 2000)); // go easy on Archidekt
+  if (failed === WANTED.length) throw new Error('No deck could be reached, decks.json stays unchanged.');
+  const stand = new Date().toISOString().slice(0, 16);
+  const same = JSON.stringify(next) === JSON.stringify(old.decks), days = (Date.now() - Date.parse(old.stand || 0)) / 864e5;
+  if (same && days < 7 && previousFile === target) { log('No changes.'); return { failed, total: WANTED.length, written: false }; }
+  writeFileSync(target, JSON.stringify({ stand, decks: next }, null, 1) + '\n');
+  log(same ? 'Only the date was renewed.' : 'decks.json updated.');
+  return { failed, total: WANTED.length, written: true };
 }
-if (failed === WANTED.length) { console.error('No deck could be reached, decks.json stays unchanged.'); process.exit(1); }
-const stand = new Date().toISOString().slice(0, 16);
-const same = JSON.stringify(next) === JSON.stringify(old.decks), days = (Date.now() - Date.parse(old.stand || 0)) / 864e5;
-if (same && days < 7) console.log('No changes.');
-else { writeFileSync(TARGET, JSON.stringify({ stand, decks: next }, null, 1) + '\n'); console.log(same ? 'Only the date was renewed.' : 'decks.json updated.'); }
+
+if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
+  try { await updateDecks(); } catch (e) { console.error(e.message); process.exit(1); }
+}
