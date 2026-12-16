@@ -303,4 +303,9 @@ T('overnight batch C: channel, tutors, clones',()=>{
   A('Phyrexian Metamorph copies artifacts or creatures',E.find('Phyrexian Metamorph').fx.some(f=>f.op==='cln'&&f.a[0]==='Artifact/Creature'));
   const o=put('Sheoldred, the Apocalypse',0);const l=Q.life;E.apply({tr:'wO',op:'L',a:['2','X']},P,o,undefined,{xc:1});A('Sheoldred: the drawing opponent loses 2',Q.life===l-2);
 },2);
+T('overnight batch D: mana value filters, mana amounts, cast triggers',()=>{
+  const big=put('Serra Angel',0),sm=put('Grizzly Bears',0);const w=E.find('Austere Command').fx.find(f=>f.a[3]==='Creature.mv4');E.apply(w,P,{id:-7,k:'Austere Command',c:0,o:0},undefined,{});A('"mana value 4 or greater" means 4 or more',!on(big)&&on(sm));
+  A('Marwyn adds G equal to its power',E.find('Marwyn, the Nurturer').fx.some(f=>f.op==='M'&&f.a[1]==='op'));
+  A('Jhoira: historic spells draw',E.find('Jhoira, Weatherlight Captain').fx.some(f=>f.tr==='c'&&f.flt==='hist'));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
