@@ -16,6 +16,7 @@ Commander table (Magic: The Gathering) in a single HTML file: one human against 
 bash build.sh                        # card data, AI block, docs/index.html, src/out/ (same as node tools/build.mjs)
 bash tests/run.sh                    # rule tests, every FAIL line is an error
 bun test tests/server                # server and lobby tests (npm test runs rule and server tests)
+bun tests/server/soak.mjs 120         # two minutes of online games on the server without browsers (crashes, stalls, leaks)
 node tools/coverage.js               # how many cards run automatically, and what blocks the rest
 cd src && python3 ../tests/u.py ../tests/u1.json   # interface tests, u1 to u8 (add a card name to run one case)
 cd src && python3 ../tests/u-plus.py               # interface tests for deck files, library, editor, drag and drop, shortcuts

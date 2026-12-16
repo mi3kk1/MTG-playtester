@@ -35,7 +35,8 @@ function lnp(s){
       if(/^permanents?$/.test(w)){noun=1;tk='caepl'}
       else if(w==='tokens'||w==='token'){mods.push('token');noun=1}
       else if(w==='nontoken')mods.push('nontoken');
-      else if(/^(attacking|tapped|untapped|blocking|chosen|enchanted|equipped|modified|historic)$/.test(w)){if(w==='attacking')mods.push('atkr');else if(w==='blocking')mods.push('blkr');else if(w==='tapped')mods.push('tapped');else if(w==='modified')mods.push('mod');else return null}
+      else if(/^(attacking|tapped|untapped|blocking|chosen|enchanted|equipped|modified|historic)$/.test(w)){if(w==='attacking')mods.push('atkr');else if(w==='blocking')mods.push('blkr');else if(w==='tapped')mods.push('tapped');else if(w==='modified')mods.push('mod');else if(w==='historic')mods.push('hist');else return null}
+      else if(w==='multicolored')mods.push('multi');else if(w==='monocolored')mods.push('mono');
       else if(lcol[w])mods.push(lcol[w]);
       else if(/^non/.test(w)&&(x=lcol[w.slice(3)]||sing(w.slice(3))))mods.push('non'+x);
       else if(w==='legendary')mods.push('Legendary');else if(w==='basic')mods.push('Basic');
@@ -51,7 +52,7 @@ const lkw=s=>{let o='';for(const k of s.toLowerCase().split(/,? and |, /)){const
 // amount: "X, where X is …", "for each …", "equal to …"
 function lcount(s){s=s.toLowerCase().trim().replace(/[.]$/,'');let m;
   if(m=s.match(/^(?:the number of )?(.+?) in your graveyard$/)){const q=lnp(m[1]);return q&&'g'+q.flt}
-  if(/^(the number of )?cards in your hand$/.test(s))return'hn';if(/^(the number of )?(your )?opponents?( you have)?$/.test(s))return'fo';
+  if(/^(the number of )?cards in your hand$/.test(s))return'hn';if(/^creatures? in your party$/.test(s))return'pty';if(m=s.match(/^your devotion to (white|blue|black|red|green)$/))return'v'+({white:'W',blue:'U',black:'B',red:'R',green:'G'})[m[1]];if(/^(the number of )?(your )?opponents?( you have)?$/.test(s))return'fo';
   if(/^creatures? that died this turn$|^the number of creatures that died this turn$/.test(s))return'dn';
   if(/^(its|that creature's) power$/.test(s))return'tp';if(/^(its|that creature's) toughness$/.test(s))return'tt';if(/^~'s power$/.test(s))return'op';if(/^(its|that (?:card|spell|creature)'s) mana value$/.test(s))return'tm';if(/^the sacrificed creature's power$/.test(s))return'sp';if(/^the sacrificed creature's toughness$/.test(s))return'st';
   {const q=s.match(/^(?:the number of )?(\+1\/\+1|[a-z]+)? ?counters? on (~|it|this \w+)$/);if(q){const k=q[1]&&lck(q[1]);return!q[1]?'cs':k==='p1'?'c1':k&&CTG.test(k)?'c:'+k:k?'qc':null}}
@@ -94,6 +95,8 @@ function lcl(s,X){
   if(m=s.match(/^(?:(?:will of the council|council's dilemma) — )?starting with you, each player votes for ([a-z][a-z' ]*?) or ([a-z][a-z' ]*?)\. (.+)$/is)){const r=lvote(m[1].toLowerCase(),m[2].toLowerCase(),m[3]);return r&&[r]}
   // Eldrazi Spawn (0/1) and Scion (1/1) tokens with "Sacrifice this: Add {C}"
   if(m=s.match(/^create (a|an|one|two|three|four|five|x) (0\/1|1\/1) colorless eldrazi (spawn|scion) creature tokens?(?: with "sacrifice (?:~|this (?:token|creature)): add \{c\}\.")?(?:\. (?:it has|they have) "sacrifice (?:~|this (?:token|creature)): add \{c\}\.")?"?(?:\.? (.+))?$/i)){if((m[2]==='0/1')!==(m[3].toLowerCase()==='spawn'))return null;const n=ln(m[1]);if(!n)return null;const O=`O,${n},${m[3].toLowerCase()==='spawn'?9:16},Y`;if(!m[4])return[O];const r=lcl(m[4],X);return r&&[O,...r]}
+  // "Add an amount of {G} equal to …" (Marwyn, Karametra's Acolyte)
+  if(m=s.match(/^add an amount of \{([wubrgc])\} equal to (.+)$/i)){const k=lcount(m[2]);return k?[`M,${m[1].toUpperCase()},${k}`]:null}
   // bite: one creature deals damage equal to its power to another
   if(/^target creature you control deals damage equal to its power to (?:target|up to one target) creature(?: or planeswalker)?(?: you don't control| an opponent controls)$/i.test(s))return['F,C,,1'];
   // amount suffix
@@ -247,7 +250,7 @@ function ltrig(s){const t=s.trim().replace(/ (?:the|onto the) battlefield( under
   if(R('(?:a|an|another|one or more|one or more other) (.+?) you control (?:dies?|(?:is|are) put into (?:a|your) graveyards? from)')){q=lnp(m[1]);return q&&['dY='+(q.flt||'Creature')+o]}
   if(R('(?:a|an|another) (.+?) an opponent controls dies')){q=lnp(m[1]);return q&&['dO='+(q.flt||'Creature')+o]}
   if(R('(?:a|an|another|one or more|one or more other) (.+?) (?:dies?)')){q=lnp(m[1]);return q&&['dA='+(q.flt||'Creature')+o]}
-  if(R('you cast (?:a|an|your) (.+?) spells?')){const w=m[1].toLowerCase();if(/^second$/.test(w)&&/each turn/.test(s))return['c2='];if(/first|second|third|from|with x/.test(w))return null;return f('c',m[1]+' card')}if(R('you cast a spell'))return['c='+o];if(R('you cast your second spell each turn'))return['c2='];
+  if(R('you cast (?:a|an|your) (.+?) spells?')){const w=m[1].toLowerCase();if(/^second$/.test(w)&&/each turn/.test(s))return['c2='];if(/first|second|third|from|with x/.test(w))return null;return f('c',m[1]+' card')}if(R('you cast a spell with mana value (\\d+) or greater'))return['c=mv'+m[1]];if(R('you cast a spell'))return['c='+o];if(R('you cast your second spell each turn'))return['c2='];
   if(R('an opponent casts (?:a|an) (.+?) spell'))return f('C',m[1]+' card');if(R('an opponent casts a spell'))return['C='];if(R('a player casts a spell'))return['cA='];if(R('a player casts (?:a|an) (.+?) spell'))return f('cA',m[1]+' card');
   if(R('you attack(?: with one or more creatures)?'))return['k2'];if(R('(?:a|an|another|one or more|one or more other) (.+?) you control attacks?')){q=lnp(m[1]);return q&&[/one or more/i.test(t)&&q.flt==='Creature'?'k2':'k='+q.flt+o]}
   if(R('(?:a|one or more) (.+?) you control deals? combat damage to a player')){q=lnp(m[1]);return q&&['H='+q.flt]}
@@ -306,7 +309,7 @@ function learn(d){
   return{kw:[...new Set(kw)].join(''),fx:[...new Set(fx)],mana,un,ab}}
 // static effects
 // "as long as …" → condition code, or null
-function lasl(w){w=w.toLowerCase().trim();let m,q;if(/^it's your turn$/.test(w))return'my';if(/^(?:it's|~ is) attacking$/.test(w))return'iatk';if(/^it's not your turn$/.test(w))return'^my';if(m=w.match(/^you have (\d+) or more life$/))return'lfe!'+m[1];if(/^(?:there are )?seven or more cards (?:are )?in your graveyard$/.test(w))return'gy7';if(/^there are four or more card types among cards in your graveyard$/.test(w))return'del';if(m=w.match(/^an opponent has (\w+) or more cards in their graveyard$/)){const n=ln(m[1]);return/^\d+$/.test(n)?'ogy!'+n:null}if(m=w.match(/^you have (\d+) or less life$/))return'^lfe!'+(+m[1]+1);
+function lasl(w){w=w.toLowerCase().trim();let m,q;if(/^it's your turn$/.test(w))return'my';if(/^(?:it's|~ is) attacking$/.test(w))return'iatk';if(/^it's not your turn$/.test(w))return'^my';if(/^a creature died this turn$/.test(w))return'die';if(m=w.match(/^you have (\d+) or more life$/))return'lfe!'+m[1];if(/^(?:there are )?seven or more cards (?:are )?in your graveyard$/.test(w))return'gy7';if(/^there are four or more card types among cards in your graveyard$/.test(w))return'del';if(m=w.match(/^an opponent has (\w+) or more cards in their graveyard$/)){const n=ln(m[1]);return/^\d+$/.test(n)?'ogy!'+n:null}if(m=w.match(/^you have (\d+) or less life$/))return'^lfe!'+(+m[1]+1);
   if(m=w.match(/^you control (a|an|two|three|four|five|seven|\d+)(?: or more)? (.+)$/)){if(/^another|other /.test(m[2]))return null;const n=ln(m[1]);q=lnp(m[2]);return n&&/^\d+$/.test(n)&&q&&q.who==='A'&&!/[!:;]/.test(q.flt)?`ctl!${q.flt||'Permanent'}!${n}`:null}
   return null}
 function lstat(l,d){let m,q,k;let s=l.replace(/\.$/,'');if(m=s.match(/^As long as ([^,]+), (~ (?:gets|has) .+)$/))s=m[2]+' as long as '+m[1];

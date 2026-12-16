@@ -1,0 +1,78 @@
+// Long run of online games on the server, without browsers: two to four seats, humans played through commands
+// (they play lands, cast what they can, attack with everything), some computer seats. Reports crashes, refused
+// commands, games that stall, and views that show hidden cards.   bun tests/server/soak.mjs [seconds]
+import { makeHost } from '../../server/game.mjs';
+import decks from '../../src/decks.js';
+
+const SECS = +process.argv[2] || 60, HID = 'Face-down card';
+const keys = Object.keys(decks.PRE);
+const pick = L => L[Math.floor(Math.random() * L.length)];
+const stats = { games: 0, over: 0, stalled: 0, errors: [], refused: {}, leaks: 0, rounds: 0, cmds: 0 };
+
+function leak(H, s) {
+  const v = H.view(s);
+  for (const q of v.players) if (q.i !== s && q.hand.some(i => i.k !== HID)) return 'hand';
+  for (const q of v.players) if (q.i !== s && q.lib.some(i => i.k !== HID)) return 'library';
+  return '';
+}
+
+function decide(H, s, tried) {
+  const G = H.G, p = G.players[s], P = G.prompts[0];
+  H.view(s);
+  if (P && (P.h ?? 0) === s && !(P.t === 'block' && G.stack.length)) {
+    if (P.t === 'mull') return ['keep', {}];
+    if (P.t === 'block') return ['blk', { bl: {} }];
+    if (['disc', 'bottom', 'top'].includes(P.t)) return ['picked', { ids: p.hand.slice(0, P.n).map(i => i.id) }];
+    if (P.t === 'tax' || P.t === 'w2') return [P.t === 'tax' ? 'taxno' : 'w2', { b: 0 }];
+    if (P.t === 'due' || P.t === 'shock') return ['dueno', {}];
+    if (P.t === 'bra') return ['braok', {}];
+    if (P.t === 'vote') return ['vote', { b: Math.random() < .5 ? 0 : 1 }];
+    return ['skip', {}];
+  }
+  if (p.tr.length) return ['trdrop', { t: p.tr[0].id }];
+  const it = G.stack.at(-1);
+  if (it && !it.ok) return ['ok', {}];
+  if (G.mine === s + 1) {
+    const land = p.hand.find(i => H.card(i).land);
+    if (land && !p.land) return ['land', { id: land.id }];
+    const c = p.hand.find(i => !H.card(i).land && !tried.has(i.id));
+    if (c) { tried.add(c.id); return ['cast', { id: c.id }]; }
+    if (G.atkd !== G.turns && !tried.has('atk')) {
+      tried.add('atk');
+      const def = G.players.find(q => q.i !== s && !q.dead);
+      const A = p.bf.filter(i => H.card(i).cr && !i.tap && !i.sick).map(i => ({ id: i.id, def: def.i }));
+      if (A.length && def) return ['atk', { A }];
+    }
+    return ['end', {}];
+  }
+  return ['skip', {}];
+}
+
+const t0 = Date.now();
+while (Date.now() - t0 < SECS * 1000) {
+  const n = 2 + Math.floor(Math.random() * 3), humans = 1 + Math.floor(Math.random() * (n - 1)) + (Math.random() < .3 ? 1 : 0);
+  const players = Array.from({ length: n }, (_, k) => k < Math.min(humans, n)
+    ? { id: 'p' + k, name: 'P' + (k + 1), deck: { text: decks.preList(pick(keys)) } }
+    : { id: null, name: 'C' + (k + 1), ai: true, deck: { text: decks.preList(pick(keys)) } });
+  const H = makeHost();
+  stats.games++;
+  let tried = new Set(), turn = -1, steps = 0;
+  try {
+    H.start({ code: 'SOAK00', opts: { lvl: String(Math.floor(Math.random() * 2)) }, players });
+    for (; steps < 6000 && !H.over && H.G.round <= 25; steps++) {
+      H.drive();
+      const s = H.owner();
+      if (s == null) continue;
+      if (H.G.turns !== turn) { turn = H.G.turns; tried = new Set(); }
+      if (steps % 25 === 0) for (let k = 0; k < n; k++) if (!players[k].ai) { const l = leak(H, k); if (l) stats.leaks++; }
+      const [c, a] = decide(H, s, tried), e = H.act(s, c, a);
+      stats.cmds++;
+      if (e) { stats.refused[c + ': ' + e] = (stats.refused[c + ': ' + e] || 0) + 1; if (!/not your decision/.test(e)) H.act(s, 'skip', {}); }
+    }
+    if (H.over) stats.over++; else if (steps >= 6000) stats.stalled++;
+    stats.rounds += H.G.round;
+  } catch (x) {
+    stats.errors.push(`${x.message} (${players.map(p => p.ai ? 'C' : 'H').join('')}, round ${H.G?.round})`);
+  }
+}
+console.log(JSON.stringify({ ...stats, avgRounds: +(stats.rounds / stats.games).toFixed(1), errors: stats.errors.slice(0, 10) }, null, 1));
