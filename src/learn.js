@@ -87,6 +87,8 @@ function lcl(s,X){
   if(m=s.match(/^gain control of target (creature|artifact or creature|creature or artifact) until end of turn\. untap (?:that creature|it|that permanent)\. (?:it|that creature|that permanent) gains haste until end of turn$/i))return[`S,${/artifact/i.test(m[1])?'ca':'c'},e`];
   // voting (will of the council, council's dilemma)
   if(m=s.match(/^(?:(?:will of the council|council's dilemma) — )?starting with you, each player votes for ([a-z][a-z' ]*?) or ([a-z][a-z' ]*?)\. (.+)$/is)){const r=lvote(m[1].toLowerCase(),m[2].toLowerCase(),m[3]);return r&&[r]}
+  // bite: one creature deals damage equal to its power to another
+  if(/^target creature you control deals damage equal to its power to (?:target|up to one target) creature(?: or planeswalker)?(?: you don't control| an opponent controls)$/i.test(s))return['F,C,,1'];
   // amount suffix
   let cnt=null;if(m=s.match(/^(.*?),? (?:where x is|for each) (.+)$/i)){cnt=lcount(m[2]);if(!cnt)return null;s=m[1]}
   else if(m=s.match(/^(.*?) (?:cards |life |damage )?equal to (.+?)( to .+)?$/i)){cnt=lcount(m[2]);if(!cnt)return null;const h=m[1],w=m[3]||'';
@@ -96,6 +98,7 @@ function lcl(s,X){
   const N=v=>{const k=ln(v);if(k==null)return null;if(!cnt)return k;return k==='1'||k==='x'?cnt:cnt+'*'+k};
   const R=re=>m=s.match(new RegExp('^(?:'+re.replace(/#/g,LNR)+')$','i'));
   if(R("~ deals # damage to (.+)")||R('it deals # damage to (.+)')||R('this creature deals # damage to (.+)'))return(n=N(m[1]))&&ldmg(n,m[2]);
+  if(R('prevent the next # damage that would be dealt to (any target|target creature or player|target creature|target player|you|~) this turn')){n=N(m[1]);const w=m[2].toLowerCase();return n&&[`pvn,${/any|or player/.test(w)?'cpf':w==='target creature'?'c':w==='target player'?'f':w==='you'?'Y':'S'},${n}`]}
   if(R("(?:you )?draw # cards? at the beginning of the next turn's upkeep"))return(n=N(m[1]))&&[`nu,D,${n},Y`];
   if(R('draw # (?:additional )?cards?')||R('you draw # cards?'))return(n=N(m[1]))&&[`D,${n},Y`];
   if(R('draw # cards?,? (?:and|then) discard # cards?'))return[`D,${N(m[1])},Y`,`Q,${ln(m[2])},Y`];
@@ -166,7 +169,7 @@ function lcl(s,X){
   if(m=s.match(/^tap (?:up to one )?(target .+?) and put (a|two|three) stun counters? on (?:it|that creature)$/i)){q=lnp(m[1]);return q&&q.who!=='Y'?[`t,${q.ts}`,`ct,stun,${ln(m[2])},Z`]:null}
   if(R('tap (up to (?:one|two) )?(target .+)')){q=lnp(m[2]);return q&&q.who!=='Y'?[`t,${q.ts}`]:null}
   if(R('add (.+)')){const a=[...m[1].matchAll(/\{(.)\}/g)].map(x=>x[1]);if(a.length&&!/ or |any/.test(m[1])&&new Set(a).size===1)return[`M,${a[0]},${a.length}`];if(/^one mana of any color$/i.test(m[1]))return['M,WUBRG,1'];if(/^(two|three) mana (?:of any one color|in any combination of colors)$/i.test(m[1]))return[`M,WUBRG,${/two/i.test(m[1])?2:3}`];return null}
-  if(R('(?:~|it|this creature) fights (?:up to one )?(?:other |another )?target creature(?: you don\'t control| an opponent controls)?'))return['F,S'];if(R("target creature you control fights (?:another )?target creature(?: you don't control| an opponent controls)?")||R("target creature you control deals damage equal to its power to target creature(?: or planeswalker)? you don't control"))return['F,C'];
+  if(R('(?:~|it|this creature) fights (?:up to one )?(?:other |another )?target creature(?: you don\'t control| an opponent controls)?'))return['F,S'];if(R("target creature you control fights (?:another )?target creature(?: you don't control| an opponent controls)?"))return['F,C'];
   // make someone sacrifice
   if(R('(.+?) sacrifices? # (.+)')){const w=lwho(m[1]);q=lnp(m[3].replace(/ of (?:their|his or her) choice$/,''));return w&&q?[`E,${q.ts},${N(m[2])},${w},${/^(Creature|Artifact|Enchantment|Planeswalker|Land|\/)*$/.test(q.flt)?'':q.flt}`]:null}
   // search the library

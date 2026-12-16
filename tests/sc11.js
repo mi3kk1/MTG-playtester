@@ -270,4 +270,13 @@ T('life gain replacements and life thresholds',()=>{
   put('Rhox Faithmender',0);put('Angel of Vitality',0);const l=P.life;E.gain(P,3);A('3 life becomes (3+1)*2',P.life===l+8,P.life-l);
   const s=put('Serra Ascendant',0);P.life=29;A('below 30 life a 1/1',E.pow(b(s))===1&&!E.has(b(s),'F'));P.life=30;A('at 30 life a 6/6 flier',E.pow(b(s))===6&&E.has(b(s),'F'));
 },2);
+T('prevention shields and bite',()=>{
+  A('Alabaster Wall: shield on any target',E.find('Alabaster Wall').fx.some(f=>f.op==='pvn'&&f.a[0]==='cpf'&&f.a[1]==='1'));
+  A('Rabid Bite bites, it does not fight',E.find('Rabid Bite').fx.some(f=>f.op==='F'&&f.a[2]==='1'));
+  const c=put('Grizzly Bears',0),s=put('Alabaster Wall',0);E.apply({...fx('Alabaster Wall','pvn')[0],tg:c.id},P,s,undefined,{});
+  E.strike(b(c),'#2',Q,{},'Shock');A('a 2/2 with a 1-point shield survives 2 damage',on(c)&&b(c).dmg===1,JSON.stringify(b(c)));
+  E.apply({...fx('Alabaster Wall','pvn')[0],tf:0},P,s,undefined,{});const l=P.life;E.apply({tr:"S",op:"K",a:["cpf","#3","1"],tf:0},Q,{id:-6,k:"Lightning Bolt",c:1,o:1},undefined,{});A("my shield takes 1 of 3",P.life===l-2,l-P.life);
+  const m=put('Hill Giant',0),o=put('Grizzly Bears',1);E.apply({...fx('Rabid Bite','F')[0],me:m.id,tg:o.id},P,{id:-5,k:'Rabid Bite',c:0,o:0},undefined,{});
+  A('bite kills the bear, the giant takes nothing',!on(o)&&!b(m).dmg);
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
