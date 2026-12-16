@@ -594,7 +594,9 @@ function go(){
   render();
 }
 function finish(){if(G.done)return;G.done=1;const r=LS.get('rec',{}),k=S.seats[0];r[k]??={w:0,l:0};(G.net?G.over.w===HU:G.over.win)?r[k].w++:r[k].l++;LS.set('rec',r)}
-function act(f){ksOff();clearTimeout(timer);snap();U.seen=G.lc;U.hold=false;U.mo=0;U.ftm=null;f();sba();go()}
+// cmd: a change without its own undo step; act: one player action (undo step, then the game goes on)
+function cmd(n,a={}){if(typeof n==='function'){n();return true}if(NET.srv)return netSend(n,a),false;CM[n](a);return true} // a function: only for tests
+function act(n,a){ksOff();clearTimeout(timer);if(!NET.srv)snap();U.seen=G.lc;U.hold=false;U.mo=0;U.ftm=null;if(cmd(n,a))sba();go()}
 function start(){
   const ds=S.seats.map((k,j)=>k&&{name:j?nam(j,k):'You',ai:j>0,deck:getDeck(k)}).filter((d,j)=>d&&(d.deck.n>=40));
   const seen={};for(const d of ds){seen[d.name]=(seen[d.name]||0)+1;if(seen[d.name]>1)d.name+=' '+seen[d.name]}
@@ -634,8 +636,8 @@ function loadImg(){
   want([...new Set([...first,...P.flatMap(p=>nm([...p.hand,...p.lib,...p.gy,...p.ex]))])]);
 }
 const ME=()=>G.players[HU],p2=ME;
-function doTr(t,x={}){
-  const p=ME(),n=tnum(t),el=$('#t'+t.id),v=el?Math.max(0,+el.value||0):n===false?undefined:n??(t.f.op==='wld'?t.it.amt:1);
+function doTr(t,x={},nv){
+  const p=ME(),n=tnum(t),el=nv==null&&$('#t'+t.id),v=nv!=null?Math.max(0,+nv||0):el?Math.max(0,+el.value||0):n===false?undefined:n??(t.f.op==='wld'?t.it.amt:1);
   const src=byId(t.s)||t.src;p.tr=p.tr.filter(y=>y!==t);const h={...t.it,ctl:x.ctl??t.ctl,id:t.s};
   for(const id of x.tgs||[x.tg]){const i=typeof id==='number'&&byId(id);if(!i)continue;if(i.c!==HU&&!wardPay(p,id)){log(HU,`You can’t pay the ward cost of ${card(i).n}.`,'q');return}
     if(t.f.tr==='S'&&i.c===HU&&!t.it.hr){for(const o of p.tr)if(o.s===t.s)o.it.hr=1;queue(p,i,fl(i,'hr'))}}
@@ -650,13 +652,98 @@ function askCost(ex,self,txt,go){
     if(q.z==='gy')U.mode.L=p.gy.filter(i=>fit(i,q.flt,p)&&i.id!==self);
     if(q.z==='bf'){const L=p.bf.filter(okC);if(L.length&&L.every(i=>isTok(i)&&!i.p1&&card(i)===card(L[0]))&&q.n<=L.length)return U.mode.done(L.sort((a,b)=>(b.tap||0)-(a.tap||0)||(b.sick||0)-(a.sick||0)).slice(0,q.n).map(i=>i.id))}render()};nx();
 }
-function castMe(i,o={}){
+function castMe(i,o={},xv){
   const p=ME(),c=o.f?card(i).back:card(i),top=G.stack.at(-1);let pay=null,x=0;
   if(!o.free){const q=payFor(i,o.alt,o.f,o);if(!q.ok)return;pay=q.pay;x=q.x;if(pay.pl?.tap.length)log(HU,`Automatically tapped: ${names(pay.pl.tap)}.`,'q')}
-  else x=+($('#xv')?.value||0);U.adj=0;U.x=null;
+  else x=+(xv??$('#xv')?.value??0)||0;U.adj=0;U.x=null;
   cast(p,i,{pay:pay||{},x,alt:o.alt,f:o.f,kick:o.kick,sacs:o.ch?.S,discs:o.ch?.D,ch:o.ch,ctr:K(c,'C','S').length&&top&&top.p!==HU?top.id:undefined});
 }
 const setCx=(it,v)=>{const X=cxo(it);Object.assign(X,v)};
+// ---------- Commands ----------
+// Every change a player makes to the game goes through one of these, with plain arguments (ids, numbers, strings).
+// Solo play runs them here; in an online game the server runs them on its own copy of the game (server/game.mjs),
+// with HU set to the seat of the player who sent them, and sends everyone back only what they may see.
+const trOf=id=>ME().tr.find(x=>x.id===id),dropTr=(t,g)=>{if(t)ME().tr=ME().tr.filter(x=>x!==t&&!(g&&t.f.pay&&x.g&&x.g===t.g))};
+const CM={
+  trdrop(a){dropTr(trOf(a.t),a.g);if(a.peek!=null)CM.peek({n:a.peek})},
+  // online: which of your own library cards your browser may see right now (top n, or 'all' while you search it)
+  peek(a){if(G.net)(G.pk??={})[HU]=a.n==='all'?'all':Math.max(0,Math.min(+a.n||0,99))},
+  unpeek(){if(G.pk)delete G.pk[HU]},
+  trfirst(a){const T=ME().tr,k=T.findIndex(x=>x.id===a.t);if(k>0)T.unshift(...T.splice(k,1))},
+  tr(a){const t=trOf(a.t);if(t)doTr(t,{},a.n)},
+  trq(a){const t=trOf(a.t);if(!t)return;dropTr(t);const n=Math.min(ME().hand.length,tnum(t)||1);if(n)G.prompts.push({t:'disc',n,s:t.n})},
+  pk(a){const t=trOf(a.t);if(!t)return;const n=a.ids.length;if(!n&&!['dg','pk','eva','brw','kpa','dar'].includes(t.f.op))return dropTr(t);
+    if(a.one&&typeof a.ids[0]==='number')doTr(t,{tg:a.ids[0],ctl:byId(a.ids[0])?.c});else doTr(t,{tgs:a.ids,ctl:byId(a.ids[0])?.c})},
+  tg(a){const t=trOf(a.t);if(!t)return;if(a.me!=null)t.f.me=a.me;doTr(t,{tg:a.id,...(a.ctl?{ctl:byId(a.id)?.c}:{})})},
+  mo(a){const t=trOf(a.t);if(!t)return;const s=byId(t.s);if(s&&card(s).fx.some(f=>f.op==='mxu')){const O=a.ids.map(n=>t.opts[n][0].op);for(const o of O)muAdd(s,o);for(const y of ME().tr)if(y!==t&&y.s===t.s&&y.opts)y.opts=y.opts.filter(x=>!O.includes(x[0].op));ME().tr=ME().tr.filter(y=>y===t||!y.opts||y.opts.length)}
+    const T=ME().tr,k=T.indexOf(t);T.splice(k,1,...[...a.ids].sort().flatMap(n=>t.opts[n]).map(f=>({...t,id:G.nid++,f:{...f},it:{...t.it},opts:undefined,g:0})))},
+  fof(a){const t=trOf(a.t);if(t)doTr(t,{pile:a.pile})},
+  tp(a){const t=trOf(a.t);if(!t)return;if(t.f.op==='at'){dropTr(t);const i=byId(t.s);if(i)attach(i,{pl:a.p})}else doTr(t,{tf:a.p})},
+  tc(a){const t=trOf(a.t),i=where(a.id);if(!t||!i)return;if(t.f.op==='G'){dropTr(t);setCx(t.it,{tg:info(i.c)});log(HU,`${card(i.c).n} is exiled from the graveyard.`,'q');move(i.c,'ex')}else doTr(t,{tg:a.id})},
+  trpay(a){const t=trOf(a.t);if(!t)return;if(a.tgs)for(const o of ME().tr)if(o===t||o.g&&o.g===t.g)o.f={...o.f,tgs:a.tgs};const p=ME(),q=payable(p,t.f,byId(t.s)||t.src);if(!q)return dropTr(t,1);
+    doPay(p,q.pl);const e=exPay(p,q.ex,t.s,a.g||{});setCx(t.it,{did:1,...(e.dc?{dc:e.dc}:{})});
+    const g0=t.g;for(const o of ME().tr)if(o===t||g0&&o.g===g0){o.f={...o.f,pay:null};o.it={...o.it,...(e.sac?{sac:e.sac}:{})};o.g=0}},
+  w2(a){const P=G.prompts.shift();apply(a.b?P.B:P.A,G.players[P.p],P.src,undefined,{g:G.nid++})},
+  taxyes(){const P=G.prompts.shift(),pl=planPay(ME(),{g:P.n,pips:[],x:0});if(pl){doPay(ME(),pl);log(HU,`You pay ${P.n} for ${P.s}.`,'q')}},
+  taxno(){const P=G.prompts.shift();apply(P.f,G.players[P.p],P.src,undefined,P.it)},
+  dueyes(){const P=G.prompts.shift(),pl=planPay(ME(),P.c);if(pl){doPay(ME(),pl);log(HU,`You pay for ${P.s}.`,'q')}},
+  shyes(){const P=G.prompts.shift(),i=byId(P.id);if(i){hurt(ME(),P.n,P.s);i.tap=0}},
+  dueno(){const P=G.prompts.shift(),i=byId(P.id);if(i&&P.t==='due'){log(HU,`${P.s} is sacrificed.`,'q');sacr(i)}},
+  braok(a){const P=G.prompts.shift(),i=a.id!=null&&byId(a.id);if(i){log(HU,`You sacrifice ${card(i).n}.`);sacr(i)}else{hurt(ME(),2,P.s);draw(G.players[P.p],1);log(HU,'You lose 2 life.','bad')}},
+  blk(a){if(!G.cb)return;if(a.bl)G.cb.bl=blkMerge(a.bl);for(const x of G.cb.atks){const i=byId(x.id),L=G.cb.bl[x.id];if(i&&L?.length===1&&has(i,'M'))G.cb.bl[x.id]=[]}G.prompts.shift()},
+  fog(){G.fog=1;G.prompts.shift()},
+  keep(){G.prompts.shift();const n=G.opts.mull==='free'?0:ME().mull-1;if(n>0)G.prompts.unshift({t:'bottom',n,...(G.net?{h:HU}:{})})},
+  mull(){const p=ME();p.mull++;p.lib.push(...p.hand);shuffle(p.lib);p.hand=p.lib.splice(0,7)},
+  picked(a){const P=G.prompts.shift(),ids=a.ids||[];if(P.t==='keep'){const L=ME().bf.filter(i=>matches(i,P.ts)&&!ids.includes(i.id));for(const i of L)if(byId(i.id)){if(P.m==='opf')sacr(i);else strike(i,P.m,ME(),{},null)}log(HU,`You keep ${group(ids.map(byId).filter(Boolean).map(i=>card(i).n))}.`);return}
+    for(const id of ids){const w=where(id);if(!w)continue;const i=w.c;if(P.t==='bottom')move(i,'lib');else if(P.t==='top')move(i,'top',{force:1});else{if(P.cn!=null&&!card(i).land){const j=byId(P.cn);if(j)put(j,'p1',1)}log(HU,`You ${P.t==='sac'?'sacrifice':'discard'} ${card(i).n}.`);if(P.t==='sac')sacr(i);else move(i,'gy')}}},
+  skip(){G.prompts.shift()},
+  ok(){const it=G.stack.at(-1);if(!it)return;if(G.net){it.okh={...it.okh,[HU]:1};if(!G.players.some(q=>needMe(it,q.i)))it.ok=1}else it.ok=1},
+  deny(){const it=G.stack.pop();log(HU,`You prevent ${card(it.c).n}.`);if(!it.trig)toZone(it.c,'gy')},
+  payun(){const it=G.stack.pop();doPay(ME(),planPay(ME(),{g:it.un,pips:[],x:0}));log(HU,`You pay ${it.un}, ${card(it.c).n} fizzles.`);toZone(it.c,'gy')},
+  bc(){G.bc=1;evp('bc',ME())},
+  atk(a){G.mine=0;if(G.atkd===G.turns&&G.xc)G.xc--;G.atkd=G.turns;declare(ME(),a.A)},
+  end(){if(G.m2!==G.turns){const n=ME().tr.length;main2(ME());if(ME().tr.length>n)return}G.mine=0;ME().tr=[]},
+  cast(a){const w=where(a.id);if(!w)return;if(a.wsp){const q=stat(ME(),'wsp').find(({s})=>s.wst!==G.turns);if(q)q.s.wst=G.turns}U.adj=a.adj||0;U.x=a.x??null;castMe(w.c,a.o||{},a.xv)},
+  land(a){const w=where(a.id);if(w)playLand(ME(),w.c,a.b?1:0,!!a.pay)},
+  put(a){const w=where(a.id);if(!w)return;const r=move(w.c,'bf',{c:HU});if(r){log(HU,a.r?`You put ${card(r).n} onto the battlefield.`:`${card(r).n} goes straight onto the battlefield.`);etb(r)}},
+  mv(a){const w=where(a.id);if(!w)return;const i=w.c;if(a.z==='gyf')return move(i,'gy',{force:1});log(HU,`${card(i).n} → ${{gy:'Graveyard',sac:'sacrificed',ex:'Exile',hand:'Hand',top:'to the top of the library',lib:'to the bottom of the library'}[a.z]}.`,'q');if(a.z==='sac')sacr(i);else move(i,a.z)},
+  tap(a){const i=byId(a.id);if(!i)return;if(i.c===HU&&(card(i).mana||sources(ME()).some(s=>s.i===i)))tapMana(ME(),i,{pl:a.pl});else i.tap=i.tap?0:1},
+  ctr(a){const i=byId(a.id),k=a.k;if(!i)return;if(a.n>0){const z=put(i,k,1);log(HU,`${card(i).n}: added ${z}× ${ctN(k)} by hand.`,'q')}else if(cnt(i,k)>0){take(i,k,1);log(HU,`${card(i).n}: removed 1× ${ctN(k)} by hand.`,'q')}},
+  tmp(a){const i=byId(a.id);if(i){i.mp=(i.mp||0)+1;i.mq=(i.mq||0)+1}},
+  dmg(a){const i=byId(a.id);if(!i)return;if(card(i).loy!=null)i.loy-=a.n;else i.dmg=(i.dmg||0)+a.n},
+  steal(a){const w=where(a.id);if(!w||w.z!=='bf')return;w.p.bf.splice(w.i,1);w.c.c=HU;w.c.sick=1;ME().bf.push(w.c)},
+  cpy(a){const i=byId(a.id);if(!i)return;const c=card(i),n={id:G.nid++,o:HU,c:HU,sick:1};if(i.t!=null)n.t=i.t;else if(i.cu)n.cu=i.cu;else{n.k=i.k;n.tk=1;if(i.f)n.f=1}ME().bf.push(n);log(HU,`Created a copy of ${c.n}.`);etb(n)},
+  abil(a){const p=ME(),j=where(a.id)?.c;if(!j)return;const F=(where(j.id).z==='gy'?gyAb(j):abils(j)).filter(f=>f.tr===a.tr),g=a.g||{};if(!F.length)return;const c=card(j);
+    if(F[0].op==='at'){const b=abil(p,j,F[0]);if(!b)return;payAbil(p,j,Object.assign(b,g),g.S,g.D);p.tr.push({id:G.nid++,s:j.id,n:c.n,src:{...j},f:{tr:'q',op:'at',a:F[0].a},it:{}});return}
+    const b=abil(p,j,F[0],{x:a.x??undefined});if(!b)return;const src={...j};log(HU,`You activate ${c.n}.`);const u=payAbil(p,j,Object.assign(b,g),g.S,g.D),it={sac:u,g:G.nid++,x:b.x};if(b.dc)setCx(it,{dc:b.dc});
+    if(F.every(f=>['M','cw','et','sr','cs','rg','stn'].includes(f.op))){for(const f of F)apply(f,p,src,undefined,it);if(G.ett){G.mine=0;p.tr=[]}return}
+    const n=p.tr.length;queue(p,src,F,it);if(n)p.tr.unshift(...p.tr.splice(n));if(b.oth)log(HU,'Please pay the remaining costs by hand.','q')},
+  gyc(a){const w=where(a.id),g=a.g||{},q=w&&gyCast(ME(),w.c);if(!q)return;
+    if(q.gk==='Un')return unearth(ME(),w.c,q.pl);if(['Em','Et'].includes(q.gk)){doPay(ME(),q.pl);const c=card(w.c);move(w.c,'ex');const n={id:G.nid++,k:w.c.k,o:HU,c:HU,tk:1,sick:1};if(q.gk==='Et'){n.bp=4;n.bq=4}ME().bf.push(n);log(HU,`${c.n}: token copy created.`);etb(n);return}
+    cast(ME(),w.c,{pay:q,x:q.x||0,sacs:g.S||[],discs:g.D,ch:g})},
+  cycle(a){const p=ME(),w=where(a.id);if(!w)return;const f=card(w.c).fx.find(f=>f.tr===a.tr);if(!f)return;const[m]=f.tr.slice(1).split('|'),C=parseCost(m),x=C.x?a.x??Math.max(0,avail(p)-C.cmc):0,pl=planPay(p,C,0,x);if(!pl)return;doPay(p,pl);if(x)w.c.cx=x;cyc(p,w.c,f)},
+  emerge(a){const w=where(a.id),v=byId(a.g?.S?.[0]);if(!w||!v)return;const was=v.tap;v.tap=1;const pl=planPay(ME(),card(w.c).c,-card(v).cmc);v.tap=was;if(pl)cast(ME(),w.c,{pay:{pl},x:0,sacs:a.g.S,em:1})},
+  altl(a){const w=where(a.id),c=w&&card(w.c).fx.find(f=>f.op==='al');if(!c)return;hurt(ME(),+c.a[0],'alternative cost');cast(ME(),w.c,{pay:{},x:0})},
+  flip(a){const i=byId(a.id);if(!i)return;i.f=i.f?0:1;const c=card(i);if(c.loy!=null&&i.loy==null)i.loy=c.loy;log(HU,`Transformed: ${c.n}.`)},
+  srch(a){const w=where(a.id),f=a.f,p=ME();if(!w||w.p!==p||w.z!=='lib')return;const i=w.c;if(f.a[0]==='t'){CM.unpeek();shuffle(p.lib);move(i,'top',{force:1});log(HU,`${a.n}: ${card(i).n} is on top of the library.`);return}
+    const c=card(i),z=f.op==='R'?(f.a[1]==='b'?'bf':'hand'):{b:'bf',g:'gy',x:'ex'}[f.a[0]]||'hand';log(HU,`${a.n}: ${c.n} ${{bf:'enters the battlefield',hand:'to hand',gy:'to the graveyard',ex:'to exile'}[z]}.`);const r=move(i,z,z==='bf'?{c:HU,tap:f.op==='R'&&f.a[3]!=='u'?1:0}:{force:1});const fr=r&&f.op==='R'&&f.a[3]==='q';if(f.a[0]==='x'){const x=where(i.id);if(x)x.c.av=a.s}if(r)etb(r);if(fr)fractal(r);if(a.last){CM.unpeek();shuffle(p.lib)}},
+  pm(a){const p=G.players[a.p];if(!p)return;if(a.n>0)putP(p,a.k,1);else p.pm[a.k]=Math.max(0,(p.pm[a.k]||0)-1)},
+  life(a){const p=G.players[a.p];if(!p)return;p.life+=a.n;if(p.life<=0)lose(p,'0 life')},
+  pool(a){const p=ME();if(a.k==='*')p.pool={};else p.pool[a.k]=Math.max(0,(p.pool[a.k]||0)+a.n)},
+  mill(a){const p=G.players[a.p];if(p?.lib[0])move(p.lib[0],'gy',{force:1})},
+  odisc(a){const p=G.players[a.p],i=p?.hand.length&&pick(p.hand);if(i)move(i,'gy')},
+  odraw(a){const p=G.players[a.p];if(p)draw(p,1)},
+  draw1(){draw(ME(),1)},
+  mymill(){const i=ME().lib[0];if(i){log(HU,`Milled: ${card(i).n}.`);move(i,'gy',{force:1})}},
+  shuf(a){CM.unpeek();shuffle(ME().lib);if(!a?.q)log(HU,'Library shuffled.','q')},
+  die(){log(HU,`W20: ${1+Math.floor(rnd()*20)}`)},
+  untapall(){ME().bf.forEach(i=>i.tap=0)},
+  tok(a){const v=a.v,q=a.q;if(a.e!=null)token(ME(),a.e,q);else{const m=v.match(/^(.*?)\s*(\d+)\/(\d+)\s*$/);for(let k=0;k<Math.min(q,40);k++)ME().bf.push({id:G.nid++,o:HU,c:HU,sick:1,cu:{n:(m?m[1]:v)||'token',pt:m?m[2]+'/'+m[3]:'1/1'}})}log(HU,`Created ${q}× ${v}.`)},
+};
+// blocks sent by a defender: only their own creatures change, the other defenders' blocks stay
+function blkMerge(bl){const R={};for(const[k,L]of Object.entries(G.cb.bl))R[k]=L.filter(id=>byId(id)?.c!==HU);
+  if(bl&&typeof bl==='object')for(const[k,L]of Object.entries(bl)){const a=byId(+k);if(!a||!G.cb.atks.some(x=>x.id===a.id)||!Array.isArray(L))continue;for(const id of L){const b=byId(id);if(b&&b.c===HU&&!Object.values(R).some(x=>x.includes(id))&&canBlock(b,a))(R[k]??=[]).push(id)}}
+  return R}
 const H={
   noop(){},start,resume(){const g=LS.get('game3');if(!g)return;G=g.G;HU=0;S.seats=g.seats;undo=[];U=U0();loadImg();go()},
   ark(){arkLaden()},again(){if(G?.net)return H.onend();start()},setup(){if(G?.net)return H.onquit();clearTimeout(timer);U.more=0;U.view='setup';scrollTo(0,0);render()},
@@ -671,19 +758,19 @@ const H={
   fast(){ksOff();U.fast=true;U.hold=false;if(U.run)U.done=U.run.id;U.seen=G.lc;go()},lw(d){U.dlg.w=+d.p;render()},
   pkok(){const M=U.mode;if(M?.k!=='pk')return;const n=M.ids.length,sp=M.sp,t=M.t;if(n<sp.min||n>sp.max)return;U.mode=null;U.dlg=null;U.sel=null;
     if(sp.first){for(const o of ME().tr)if(o===t||o.g&&o.g===t.g)o.f={...o.f,tgs:M.ids};return H.tr({id:t.id})}
-    act(()=>{if(!n&&!['dg','pk','eva','brw','kpa','dar'].includes(t.f.op)){ME().tr=ME().tr.filter(x=>x!==t);return}if(sp.max===1&&typeof M.ids[0]==='number')doTr(t,{tg:M.ids[0],ctl:byId(M.ids[0])?.c});else doTr(t,{tgs:M.ids,ctl:byId(M.ids[0])?.c})})},
+    act('pk',{t:t.id,ids:M.ids,one:sp.max===1})},
   pkp(d){const M=U.mode,k='P'+d.p;M.ids=M.ids.includes(k)?M.ids.filter(x=>x!==k):[...M.ids,k].slice(-M.sp.max);render()},
   mopt(d){const M=U.mode,k=+d.n;if(M.t.pw){const W=M.t.pw,s=M.ids.reduce((a,j)=>a+W[j+1],0);if(s+W[k+1]<=W[0])M.ids=[...M.ids,k];return render()}if(M.mx<2){M.ids=[k];return H.mook()}M.ids=M.ids.includes(k)?M.ids.filter(x=>x!==k):[...M.ids,k].slice(-M.mx);render()},
   mozr(){U.mode.ids=[];render()},
-  mook(){const M=U.mode,t=M.t;if(!M.spr){const s=byId(t.s);if(s&&card(s).fx.some(f=>f.op==='mxu')){const O=M.ids.map(n=>t.opts[n][0].op);for(const o of O)muAdd(s,o);for(const y of ME().tr)if(y!==t&&y.s===t.s&&y.opts)y.opts=y.opts.filter(x=>!O.includes(x[0].op));ME().tr=ME().tr.filter(y=>y===t||!y.opts||y.opts.length)}}if(M.spr){const md=[...M.ids].sort();if(!payFor(where(M.i).c,null,0,{md}).ok)return;U.mode=null;return H.cast({id:M.i,md})}U.mode=null;act(()=>{const T=ME().tr,k=T.indexOf(t);T.splice(k,1,...M.ids.sort().flatMap(n=>t.opts[n]).map(f=>({...t,id:G.nid++,f:{...f},it:{...t.it},opts:undefined,g:0})))})},
-  fof(d){const t=ME().tr[0];act(()=>doTr(t,{pile:+d.n}))},
-  w2a(){act(()=>{const P=G.prompts.shift();apply(P.A,G.players[P.p],P.src,undefined,{g:G.nid++})})},w2b(){act(()=>{const P=G.prompts.shift();apply(P.B,G.players[P.p],P.src,undefined,{g:G.nid++})})},
-  taxyes(){act(()=>{const P=G.prompts.shift(),pl=planPay(ME(),{g:P.n,pips:[],x:0});if(pl){doPay(ME(),pl);log(HU,`You pay ${P.n} for ${P.s}.`,'q')}})},taxno(){act(()=>{const P=G.prompts.shift();apply(P.f,G.players[P.p],P.src,undefined,P.it)})},
-  dueyes(){act(()=>{const P=G.prompts.shift(),pl=planPay(ME(),P.c);if(pl){doPay(ME(),pl);log(HU,`You pay for ${P.s}.`,'q')}})},shyes(){act(()=>{const P=G.prompts.shift(),i=byId(P.id);if(i){hurt(ME(),P.n,P.s);i.tap=0}})},dueno(){act(()=>{const P=G.prompts.shift(),i=byId(P.id);if(i&&P.t==='due'){log(HU,`${P.s} is sacrificed.`,'q');sacr(i)}})},
-  braok(){act(()=>{const P=G.prompts.shift(),i=byId(U.picks[0]);U.picks=[];if(i){log(HU,`You sacrifice ${card(i).n}.`);sacr(i)}else{hurt(ME(),2,P.s);draw(G.players[P.p],1);log(HU,'You lose 2 life.','bad')}})},mute(d){const t=ME().tr.find(x=>x.id===+d.id);if(t)(U.mute||=[]).push(t.n);go()},hold(){clearTimeout(timer);U.hold=true;render()},go(){ksOff();U.hold=false;U.seen=G.lc;if(U.wait==='step'&&U.run){snap();U.done=U.run.id}go()},
+  mook(){const M=U.mode,t=M.t;if(M.spr){const md=[...M.ids].sort();if(!payFor(where(M.i).c,null,0,{md}).ok)return;U.mode=null;return H.cast({id:M.i,md})}U.mode=null;act('mo',{t:t.id,ids:M.ids})},
+  fof(d){act('fof',{t:ME().tr[0].id,pile:+d.n})},
+  w2a(){act('w2',{b:0})},w2b(){act('w2',{b:1})},
+  taxyes(){act('taxyes')},taxno(){act('taxno')},
+  dueyes(){act('dueyes')},shyes(){act('shyes')},dueno(){act('dueno')},
+  braok(){const id=U.picks[0];U.picks=[];act('braok',{id})},mute(d){const t=ME().tr.find(x=>x.id===+d.id);if(t)(U.mute||=[]).push(t.n);go()},hold(){clearTimeout(timer);U.hold=true;render()},go(){ksOff();U.hold=false;U.seen=G.lc;if(U.wait==='step'&&U.run){snap();U.done=U.run.id}go()},
   sel(d){const id=+d.id,w=where(id);if(!w)return;const i=w.c,P=G.prompts[0],M=U.mode;U.pl=null;U.more=0;U.mo=0;if(M?.k==='pk'){if(!M.sp.L.includes(i)&&!M.sp.L.some(x=>x.id===id))return;M.ids=M.ids.includes(id)?M.ids.filter(x=>x!==id):[...M.ids,id].slice(-M.sp.max);if(M.sp.own)M.ids=M.ids.filter((x,k,A)=>A.findLastIndex(y=>where(y).c.o===where(x).c.o)===k);if(M.sp.dc)M.ids=M.ids.filter((x,k,A)=>typeof x!=='number'||A.findLastIndex(y=>typeof y==='number'&&byId(y).c===byId(x).c)===k);if(M.sp.dn)M.ids=M.ids.filter((x,k,A)=>A.findLastIndex(y=>card(where(y).c).n===card(where(x).c).n)===k);if(M.sp.sum!=null)while(M.ids.reduce((a,x)=>a+card(where(x).c).cmc,0)>M.sp.sum)M.ids.shift();return render()}if(U.dlg?.fx)return H.srch(d);
     if(M?.k==='cost'){if(M.z==='bf'?!okC(i)||w.z!=='bf':M.z==='gy'?!M.L.some(x=>x.id===id):w.z!=='hand'||w.p.i!==HU||id===M.self||M.flt&&!fit(i,M.flt,ME()))return;M.ids=M.ids.includes(id)?M.ids.filter(x=>x!==id):[...M.ids,id].slice(-M.n);if(M.n===1)return H.costok();return render()}
-    if(M?.k==='tgt'){if(w.z==='bf'){if(!okT(i))return;const t=M.t;if(M.st==='me'){M.f.me=id;t.f.me=id;M.st=null;return render()}U.mode=null;return act(()=>doTr(t,{tg:id,ctl:i.c}))}if(w.z==='hand'&&w.p.i===HU){if(!hOk(i))return;const t=M.t;U.mode=null;return act(()=>doTr(t,{tg:id}))}if(w.z==='gy'&&cand(M.f,M.t).some(x=>x.id===id))return H.tc({id});return}
+    if(M?.k==='tgt'){if(w.z==='bf'){if(!okT(i))return;const t=M.t;if(M.st==='me'){M.f.me=id;t.f.me=id;M.st=null;return render()}U.mode=null;return act('tg',{t:t.id,id,ctl:1,me:t.f.me})}if(w.z==='hand'&&w.p.i===HU){if(!hOk(i))return;const t=M.t;U.mode=null;return act('tg',{t:t.id,id})}if(w.z==='gy'&&cand(M.f,M.t).some(x=>x.id===id))return H.tc({id});return}
     if(M?.k==='atk'&&w.p.i===HU&&w.z==='bf'){if(!canAtk(i))return;M.atk[id]!=null?delete M.atk[id]:M.atk[id]=U.def;return render()}
     if(M?.k==='atk'&&w.p.ai&&!w.p.dead){U.def=w.p.i;return render()}
     if(P&&((['disc','bottom','top'].includes(P.t)&&w.z==='hand'&&w.p.i===HU)||(['sac','keep','bra'].includes(P.t)&&w.z==='bf'&&w.p.i===HU&&pickOk(i,P)))){U.picks=U.picks.includes(id)?U.picks.filter(x=>x!==id):[...U.picks,id].slice(-(P.n||1));return render()}
@@ -692,79 +779,71 @@ const H={
   blk(d){const b=U.blk&&byId(U.blk),a=byId(+d.id);if(!b){U.sel=+d.id;return render()}if(!canBlock(b,a)){U.blk=null;return render()}
     for(const k in G.cb.bl)G.cb.bl[k]=G.cb.bl[k].filter(x=>x!==b.id);(G.cb.bl[a.id]??=[]).push(b.id);U.blk=null;render()},
   blkno(){G.cb.bl={};U.blk=null;render()},
-  blkgo(){act(()=>{for(const a of G.cb.atks){const i=byId(a.id),L=G.cb.bl[a.id];if(i&&L?.length===1&&has(i,'M'))G.cb.bl[a.id]=[]}G.prompts.shift();U.blk=null;U.sel=null})},
-  fog(){act(()=>{G.fog=1;G.prompts.shift();U.blk=null})},
+  blkgo(){U.blk=null;U.sel=null;act('blk',G.net?{bl:G.cb.bl}:{})},
+  fog(){U.blk=null;act('fog')},
   pl(d){const p=G.players[+d.p];if(U.mode?.k==='atk'&&p.ai){if(!p.dead)U.def=p.i;return render()}if(U.mode?.k==='tgt')return H.tp(d);U.sel=null;U.more=0;U.mo=0;U.pl=U.pl===p.i?null:p.i;render()},
-  tp(d){const M=U.mode;if(!(isPl(M.f)||(M.f.op==='K'&&M.f.a[0].includes('f'))))return;const t=M.t;U.mode=null;act(()=>{if(t.f.op==='at'){ME().tr=ME().tr.filter(x=>x!==t);const i=byId(t.s);if(i)attach(i,{pl:+d.p})}else doTr(t,{tf:+d.p})})},
-  tc(d){const t=U.mode.t;U.mode=null;U.dlg=null;U.sel=null;const i=where(+d.id);act(()=>{if(t.f.op==='G'){ME().tr=ME().tr.filter(y=>y!==t);setCx(t.it,{tg:info(i.c)});log(HU,`${card(i.c).n} is exiled from the graveyard.`,'q');move(i.c,'ex')}else doTr(t,{tg:+d.id})})},
+  tp(d){const M=U.mode;if(!(isPl(M.f)||(M.f.op==='K'&&M.f.a[0].includes('f'))))return;const t=M.t;U.mode=null;act('tp',{t:t.id,p:+d.p})},
+  tc(d){const t=U.mode.t;U.mode=null;U.dlg=null;U.sel=null;act('tc',{t:t.id,id:+d.id})},
   costok(){const M=U.mode;if(M?.ids.length===M.n)M.done(M.ids)},
-  cancel(){const M=U.mode;U.mode=null;U.dlg=null;if(M?.k==='pk'&&!M.sp.first)return H.trx({id:M.t.id});if(M?.k==='mo'&&!M.spr)return H.trx({id:M.t.id});if(M?.k==='tgt'&&M.f.op==='k'&&M.f.a[2]==='!')return act(()=>doTr(M.t));if(M?.k==='tgt'){ME().tr=ME().tr.filter(x=>x!==M.t);return go()}if(M?.k==='cost'&&ME().tr.length)return go();render()},lands(d){U.lands=U.lands===+d.p?null:+d.p;render()},
-  keep(){act(()=>{G.prompts.shift();const n=G.opts.mull==='free'?0:ME().mull-1;if(n>0)G.prompts.unshift({t:'bottom',n})})},
-  mull(){act(()=>{const p=ME();p.mull++;p.lib.push(...p.hand);shuffle(p.lib);p.hand=p.lib.splice(0,7);U.sel=null})},
-  picked(){act(()=>{const P=G.prompts.shift();if(P.t==='keep'){const L=ME().bf.filter(i=>matches(i,P.ts)&&!U.picks.includes(i.id));for(const i of L)if(byId(i.id)){if(P.m==='opf')sacr(i);else strike(i,P.m,ME(),{},null)}log(HU,`You keep ${group(U.picks.map(byId).filter(Boolean).map(i=>card(i).n))}.`);U.picks=[];return}
-    for(const id of U.picks){const i=where(id).c;if(P.t==='bottom')move(i,'lib');else if(P.t==='top')move(i,'top',{force:1});else{if(P.cn!=null&&!card(i).land){const j=byId(P.cn);if(j)put(j,'p1',1)}log(HU,`You ${P.t==='sac'?'sacrifice':'discard'} ${card(i).n}.`);if(P.t==='sac')sacr(i);else move(i,'gy')}}U.picks=[]})},
-  skip(){act(()=>{G.prompts.shift();U.picks=[]})},
-  ok(){act(()=>{const it=G.stack.at(-1);if(G.net){it.okh={...it.okh,[HU]:1};if(!G.players.some(q=>needMe(it,q.i)))it.ok=1}else it.ok=1;U.sel=null})},
-  deny(){act(()=>{const it=G.stack.pop();log(HU,`You prevent ${card(it.c).n}.`);if(!it.trig)toZone(it.c,'gy')})},
-  payun(){act(()=>{const it=G.stack.pop();doPay(ME(),planPay(ME(),{g:it.un,pips:[],x:0}));log(HU,`You pay ${it.un}, ${card(it.c).n} fizzles.`);toZone(it.c,'gy')})},
-  atk(){U.seen=G.lc;if(!G.bc&&ME().bf.some(i=>card(i).fx.some(f=>f.tr==='bc'))){U.sel=null;return act(()=>{G.bc=1;evp('bc',ME())})}
+  cancel(){const M=U.mode;U.mode=null;U.dlg=null;if(M?.k==='pk'&&!M.sp.first)return H.trx({id:M.t.id});if(M?.k==='mo'&&!M.spr)return H.trx({id:M.t.id});if(M?.k==='tgt'&&M.f.op==='k'&&M.f.a[2]==='!')return act('tr',{t:M.t.id});if(M?.k==='tgt'){cmd('trdrop',{t:M.t.id});return go()}if(M?.k==='cost'&&ME().tr.length)return go();render()},lands(d){U.lands=U.lands===+d.p?null:+d.p;render()},
+  keep(){act('keep')},
+  mull(){U.sel=null;act('mull')},
+  picked(){const ids=U.picks;U.picks=[];act('picked',{ids})},
+  skip(){U.picks=[];act('skip')},
+  ok(){U.sel=null;act('ok')},
+  deny(){act('deny')},
+  payun(){act('payun')},
+  atk(){U.seen=G.lc;if(!G.bc&&ME().bf.some(i=>card(i).fx.some(f=>f.tr==='bc'))){U.sel=null;return act('bc')}
     U.mode={k:'atk',atk:{}};U.sel=null;if(G.players[U.def]?.dead||!G.players[U.def]?.ai)U.def=foes(ME())[0].i;render()},
   atkall(){for(const i of ME().bf){if(canAtk(i)&&pow(i)>0)U.mode.atk[i.id]=U.def}render()},
-  atkgo(){const A=Object.entries(U.mode.atk).map(([id,def])=>({id:+id,def}));for(const a of A)if(stat(G.players[a.def],'er').length&&atts(byId(a.id)).some(s=>card(s).aura&&s.c===a.def)){U.note=`${card(byId(a.id)).n} can’t attack ${G.players[a.def].name} because of Eriette.`;return render()}U.mode=null;act(()=>{G.mine=0;if(G.atkd===G.turns&&G.xc)G.xc--;G.atkd=G.turns;declare(ME(),A)})},
-  end(){U.sel=null;if(G.m2!==G.turns){const n=ME().tr.length;snap();main2(ME());if(ME().tr.length>n){U.seen=G.lc;return go()}}act(()=>{G.mine=0;ME().tr=[]})},
+  atkgo(){const A=Object.entries(U.mode.atk).map(([id,def])=>({id:+id,def}));for(const a of A)if(stat(G.players[a.def],'er').length&&atts(byId(a.id)).some(s=>card(s).aura&&s.c===a.def)){U.note=`${card(byId(a.id)).n} can’t attack ${G.players[a.def].name} because of Eriette.`;return render()}U.mode=null;act('atk',{A})},
+  end(){U.sel=null;act('end')},
   cast(d){const i=where(+d.id).c,o={alt:d.alt,md:d.md,kick:+d.kick||0,ac:d.ac!=null?+d.ac:undefined,aw:d.aw!=null?+d.aw:undefined},q=payFor(i,o.alt,0,o);if(!q.ok)return;{const s=spr(card(i));if(s&&!o.md&&!o.alt){const op=mdL(card(i));U.sel=null;U.mode={k:'mo',spr:s,ids:[],mx:s.t?1:op.length,t:{id:-1,n:card(i).n,src:{...i},f:{tr:'S',op:'mo',a:[]},it:{},opts:op},i:i.id};return render()}}
-    askCost(q.pay.ex||{},i.id,`Additional cost for ${card(i).n}`,g=>{U.sel=null;U.dlg=null;act(()=>castMe(where(i.id).c,{...o,ch:g}))})},
-  castb(d){const i=where(+d.id).c;U.sel=null;act(()=>castMe(i,{f:1}))},
-  wsp(d){const i=where(+d.id).c;U.sel=null;act(()=>{const q=stat(ME(),'wsp').find(({s})=>s.wst!==G.turns);if(q)q.s.wst=G.turns;castMe(i,{free:1})})},
-  free(d){const i=where(+d.id).c;U.sel=null;U.dlg=null;act(()=>castMe(i,{free:1}))},
-  land(d){const i=where(+d.id).c;U.sel=null;U.dlg=null;act(()=>playLand(ME(),i,0,!!d.pay))},
-  landb(d){const i=where(+d.id).c;U.sel=null;act(()=>playLand(ME(),i,1))},
-  put(d){const i=where(+d.id).c;U.sel=null;act(()=>{const r=move(i,'bf',{c:0});if(r){log(HU,`${card(r).n} goes straight onto the battlefield.`);etb(r)}})},
-  reap(d){const i=where(+d.id).c;U.sel=null;act(()=>{const r=move(i,'bf',{c:0});if(r){log(HU,`You put ${card(r).n} onto the battlefield.`);etb(r)}})},
-  mv(d){const i=where(+d.id).c;U.sel=null;act(()=>{log(HU,`${card(i).n} → ${{gy:'Graveyard',sac:'sacrificed',ex:'Exile',hand:'Hand',top:'to the top of the library',lib:'to the bottom of the library'}[d.z]}.`,'q');if(d.z==='sac')sacr(i);else move(i,d.z);if(U.dlg?.sv&&--U.dlg.top<1)U.dlg=null;})},
-  mvf(d){const i=where(+d.id).c;U.sel=null;act(()=>move(i,'gy',{force:1}))},
-  tap(d){const i=byId(+d.id);U.sel=null;act(()=>{if(i.c===HU&&(card(i).mana||sources(ME()).some(s=>s.i===i)))tapMana(ME(),i,{pl:d.pl});else i.tap=i.tap?0:1})},
+    askCost(q.pay.ex||{},i.id,`Additional cost for ${card(i).n}`,g=>{U.sel=null;U.dlg=null;act('cast',{id:i.id,o:{...o,ch:g},adj:U.adj,x:U.x})})},
+  castb(d){U.sel=null;act('cast',{id:+d.id,o:{f:1},adj:U.adj,x:U.x})},
+  wsp(d){U.sel=null;act('cast',{id:+d.id,o:{free:1},wsp:1,xv:$('#xv')?.value})},
+  free(d){const xv=$('#xv')?.value;U.sel=null;U.dlg=null;act('cast',{id:+d.id,o:{free:1},xv})},
+  land(d){U.sel=null;U.dlg=null;act('land',{id:+d.id,pay:!!d.pay})},
+  landb(d){U.sel=null;act('land',{id:+d.id,b:1})},
+  put(d){U.sel=null;act('put',{id:+d.id})},
+  reap(d){U.sel=null;act('put',{id:+d.id,r:1})},
+  mv(d){U.sel=null;if(U.dlg?.sv&&--U.dlg.top<1)U.dlg=null;act('mv',{id:+d.id,z:d.z})},
+  mvf(d){U.sel=null;act('mv',{id:+d.id,z:'gyf'})},
+  tap(d){U.sel=null;act('tap',{id:+d.id,pl:d.pl})},
   adj(d){U.adj=(U.adj||0)+ +d.n;render()},
-  ctr(d){const i=byId(+d.id),k=$('#mk')?.value||'p1',n=+d.n;act(()=>{U.mk=k;U.sel=i.id;U.mo=1;if(n>0){const z=put(i,k,1);log(HU,`${card(i).n}: added ${z}× ${ctN(k)} by hand.`,'q')}else if(cnt(i,k)>0){take(i,k,1);log(HU,`${card(i).n}: removed 1× ${ctN(k)} by hand.`,'q')}})},
-  tmp(d){const i=byId(+d.id);act(()=>{i.mp=(i.mp||0)+1;i.mq=(i.mq||0)+1})},
-  dmg(d){const i=byId(+d.id);act(()=>{if(card(i).loy!=null)i.loy-=+d.n;else i.dmg=(i.dmg||0)+ +d.n})},
-  steal(d){const w=where(+d.id);U.sel=null;act(()=>{w.p.bf.splice(w.i,1);w.c.c=0;w.c.sick=1;ME().bf.push(w.c)})},
-  cpy(d){const i=byId(+d.id);act(()=>{const c=card(i),n={id:G.nid++,o:0,c:0,sick:1};if(i.t!=null)n.t=i.t;else if(i.cu)n.cu=i.cu;else{n.k=i.k;n.tk=1;if(i.f)n.f=1}ME().bf.push(n);log(HU,`Created a copy of ${c.n}.`);etb(n)})},
+  ctr(d){const k=$('#mk')?.value||'p1';act('ctr',{id:+d.id,k,n:+d.n});U.mk=k;U.sel=+d.id;U.mo=1;render()},
+  tmp(d){act('tmp',{id:+d.id})},
+  dmg(d){act('dmg',{id:+d.id,n:+d.n})},
+  steal(d){U.sel=null;act('steal',{id:+d.id})},
+  cpy(d){act('cpy',{id:+d.id})},
   abil(d){const w0=where(+d.id),i=w0.c,p=ME(),of=j=>where(j.id)?.z==='gy'?gyAb(j):abils(j),F=of(i).filter(f=>f.tr===d.tr),X={x:U.x??undefined},a=abil(p,i,F[0],X);if(!a)return;const c=card(i);
-    askCost(a.ex||{},i.id,c.n+': '+F.map(fxT).join(', '),g=>{
-      if(F[0].op==='at'){U.sel=null;return act(()=>{const j=byId(i.id),b=abil(p2(),j,F[0]);if(!b)return;payAbil(p2(),j,Object.assign(b,g),g.S,g.D);ME().tr.push({id:G.nid++,s:i.id,n:c.n,src:{...i},f:{tr:'q',op:'at',a:F[0].a},it:{}})})}
-      U.sel=null;act(()=>{const p=ME(),j=where(i.id)?.c,a=j&&abil(p,j,F[0],X);U.x=null;if(!a)return;const src={...j};log(HU,`You activate ${c.n}.`);const u=payAbil(p,j,Object.assign(a,g),g.S,g.D),it={sac:u,g:G.nid++,x:a.x};if(a.dc)setCx(it,{dc:a.dc});
-        if(F.every(f=>['M','cw','et','sr','cs','rg','stn'].includes(f.op))){for(const f of F)apply(f,p,src,undefined,it);if(G.ett){G.mine=0;p.tr=[]}return}
-        const n=p.tr.length;queue(p,src,F,it);if(n)p.tr.unshift(...p.tr.splice(n));if(a.oth)log(HU,'Please pay the remaining costs by hand.','q')})})},
-  gyc(d){const i=where(+d.id).c,q=gyCast(ME(),i);if(!q)return;askCost(q.ex||{},null,'Cast '+card(i).n+' from the graveyard',g=>{U.sel=null;U.dlg=null;act(()=>{const w=where(i.id),q=gyCast(ME(),w.c);if(!q)return;
-    if(q.gk==='Un')return unearth(ME(),w.c,q.pl);if(['Em','Et'].includes(q.gk)){doPay(ME(),q.pl);const c=card(w.c);{move(w.c,'ex');const n={id:G.nid++,k:w.c.k,o:0,c:0,tk:1,sick:1};if(q.gk==='Et'){n.bp=4;n.bq=4}ME().bf.push(n);log(HU,`${c.n}: token copy created.`);etb(n)}return}
-    cast(ME(),w.c,{pay:q,x:q.x||0,sacs:g.S||[],discs:g.D,ch:g})})})},
-  cycle(d){const i=where(+d.id).c,f=card(i).fx.find(f=>f.tr===d.tr),[m,e]=f.tr.slice(1).split('|');askCost(extras(e),i.id,'Cycling',()=>{U.sel=null;act(()=>{const p=ME(),w=where(i.id),C=parseCost(m),x=C.x?U.x??Math.max(0,avail(p)-C.cmc):0,pl=planPay(p,C,0,x);if(!pl)return;doPay(p,pl);if(x)w.c.cx=x;U.x=null;cyc(p,w.c,f)})})},
-  emerge(d){const i=where(+d.id).c;askCost({sac:{flt:'Creature',n:1}},null,`Emerge: sacrifice a creature, ${card(i).n} then costs less by its mana value`,g=>{const v=byId(g.S[0]),c=card(i);const was=v.tap;v.tap=1;const pl=planPay(ME(),c.c,-card(v).cmc);v.tap=was;if(!pl){U.note=`Even after sacrificing ${card(v).n} there isn’t enough mana.`;return render()}act(()=>{cast(ME(),where(i.id).c,{pay:{pl},x:0,sacs:g.S,em:1})})})},
-  altl(d){const i=where(+d.id).c;U.sel=null;act(()=>{hurt(ME(),+d.n,'alternative cost');cast(ME(),i,{pay:{},x:0})})},
-  flip(d){const i=byId(+d.id);act(()=>{i.f=i.f?0:1;const c=card(i);if(c.loy!=null&&i.loy==null)i.loy=c.loy;log(HU,`Transformed: ${c.n}.`)})},
+    askCost(a.ex||{},i.id,c.n+': '+F.map(fxT).join(', '),g=>{U.sel=null;const x=U.x??undefined;U.x=null;act('abil',{id:i.id,tr:d.tr,g,x})})},
+  gyc(d){const i=where(+d.id).c,q=gyCast(ME(),i);if(!q)return;askCost(q.ex||{},null,'Cast '+card(i).n+' from the graveyard',g=>{U.sel=null;U.dlg=null;act('gyc',{id:i.id,g})})},
+  cycle(d){const i=where(+d.id).c,f=card(i).fx.find(f=>f.tr===d.tr),[m,e]=f.tr.slice(1).split('|');askCost(extras(e),i.id,'Cycling',()=>{U.sel=null;const x=U.x??undefined;U.x=null;act('cycle',{id:i.id,tr:d.tr,x})})},
+  emerge(d){const i=where(+d.id).c;askCost({sac:{flt:'Creature',n:1}},null,`Emerge: sacrifice a creature, ${card(i).n} then costs less by its mana value`,g=>{const v=byId(g.S[0]),c=card(i);const was=v.tap;v.tap=1;const pl=planPay(ME(),c.c,-card(v).cmc);v.tap=was;if(!pl){U.note=`Even after sacrificing ${card(v).n} there isn’t enough mana.`;return render()}act('emerge',{id:i.id,g})})},
+  altl(d){U.sel=null;act('altl',{id:+d.id})},
+  flip(d){act('flip',{id:+d.id})},
   tr(d){const t=ME().tr.find(x=>x.id===+d.id);if(!t)return;
     if(t.f.pay){const src=byId(t.s)||t.src;if(t.f.pay[0]==='^'&&!t.f.tgs){U.mode={k:'pk',t,f:t.f,n:t.n,ids:[],sp:multi(t)};U.sel=null;return render()}
-      const q=payable(ME(),t.f,src);if(!q){ME().tr=ME().tr.filter(x=>x!==t&&!(x.g&&x.g===t.g));return go()}
-      return askCost(q.ex,t.s,t.n+': '+costT(...t.f.pay.split('|')),g=>act(()=>{const p=ME();doPay(p,q.pl);const e=exPay(p,q.ex,t.s,g);setCx(t.it,{did:1,...(e.dc?{dc:e.dc}:{})});
-        const g0=t.g;for(const o of ME().tr)if(o===t||g0&&o.g===g0){o.f={...o.f,pay:null};o.it={...o.it,...(e.sac?{sac:e.sac}:{})};o.g=0}}))}
-    if(t.f.op==='?'){return act(()=>{ME().tr=ME().tr.filter(x=>x!==t)})}
-    if('vw'.includes(t.f.op)){const n=tnum(t)||1;ME().tr=ME().tr.filter(x=>x!==t);U.dlg={p:0,z:'lib',top:n,sv:t.f.op};return render()}
-    if('RU'.includes(t.f.op)){ME().tr=ME().tr.filter(x=>x!==t);const q=num(t.f.a[t.f.op==='R'?0:1]||'1',ME(),{...t.it,id:t.s})||1;U.dlg={p:0,z:'lib',fx:t.f,n:t.n,s:t.s,it:{...t.it,id:t.s},q,q0:q};return render()}
-    if(t.f.op==='Q'&&t.f.a[1]==='Y'){return act(()=>{ME().tr=ME().tr.filter(x=>x!==t);const n=Math.min(ME().hand.length,tnum(t)||1);if(n)G.prompts.push({t:'disc',n,s:t.n})})}
-    if(needT(t.f)){U.mode={k:'tgt',t,f:t.f,n:t.n};U.sel=null;return render()}act(()=>doTr(t))},
-  trx(d){const t0=ME().tr.find(x=>x.id===+d.id);U.mode=null;U.seen=G.lc;ME().tr=ME().tr.filter(x=>x!==t0&&!(t0?.f.pay&&x.g&&x.g===t0.g));U.hold=false;go()},trf(d){const T=ME().tr,k=T.findIndex(x=>x.id===+d.id);T.unshift(...T.splice(k,1));U.done=null;go()},
-  srch(d){const D=U.dlg,f=D.fx,i=where(+d.id)?.c;if(!i)return;if(f.a[0]==='t'){U.dlg=null;return act(()=>{shuffle(ME().lib);move(i,'top',{force:1});log(HU,`${D.n}: ${card(i).n} is on top of the library.`)})}if(--D.q<1)U.dlg=null;act(()=>{const c=card(i),z=f.op==='R'?(f.a[1]==='b'?'bf':'hand'):{b:'bf',g:'gy',x:'ex'}[f.a[0]]||'hand';log(HU,`${D.n}: ${c.n} ${{bf:'enters the battlefield',hand:'to hand',gy:'to the graveyard',ex:'to exile'}[z]}.`);const r=move(i,z,z==='bf'?{c:0,tap:f.op==='R'&&f.a[3]!=='u'?1:0}:{force:1});const fr=r&&f.op==='R'&&f.a[3]==='q';if(f.a[0]==='x'){const w=where(i.id);if(w)w.c.av=D.s}if(r)etb(r);if(fr)fractal(r);if(!U.dlg)shuffle(ME().lib)})},
-  pm(d){const p=G.players[U.pl];act(()=>{if(+d.n>0)putP(p,d.k,1);else p.pm[d.k]=Math.max(0,(p.pm[d.k]||0)-1)})},
-  life(d){const p=G.players[U.pl];act(()=>{p.life+=+d.n;if(p.life<=0)lose(p,'0 life')})},
-  pool(d){const a=U.pl;act(()=>{const p=ME();if(d.k==='*')p.pool={};else p.pool[d.k]=Math.max(0,(p.pool[d.k]||0)+ +d.n);U.pl=a})},
-  mill(){const p=G.players[U.pl];act(()=>{if(p.lib[0])move(p.lib[0],'gy',{force:1})})},odisc(){const p=G.players[U.pl];act(()=>{const i=p.hand.length&&pick(p.hand);if(i)move(i,'gy')})},odraw(){const p=G.players[U.pl];act(()=>draw(p,1))},
+      const q=payable(ME(),t.f,src);if(!q){cmd('trdrop',{t:t.id,g:1});return go()}
+      return askCost(q.ex,t.s,t.n+': '+costT(...t.f.pay.split('|')),g=>act('trpay',{t:t.id,g,tgs:t.f.tgs}))}
+    if(t.f.op==='?')return act('trdrop',{t:t.id});
+    if('vw'.includes(t.f.op)){const n=tnum(t)||1;U.dlg={p:HU,z:'lib',top:n,sv:t.f.op};cmd('trdrop',{t:t.id,peek:n});return render()}
+    if('RU'.includes(t.f.op)){const q=num(t.f.a[t.f.op==='R'?0:1]||'1',ME(),{...t.it,id:t.s})||1;U.dlg={p:HU,z:'lib',fx:t.f,n:t.n,s:t.s,it:{...t.it,id:t.s},q,q0:q};cmd('trdrop',{t:t.id,peek:'all'});return render()}
+    if(t.f.op==='Q'&&t.f.a[1]==='Y')return act('trq',{t:t.id});
+    if(needT(t.f)){U.mode={k:'tgt',t,f:t.f,n:t.n};U.sel=null;return render()}act('tr',{t:t.id,n:$('#t'+t.id)?.value})},
+  trx(d){U.mode=null;U.seen=G.lc;cmd('trdrop',{t:+d.id,g:1});U.hold=false;go()},trf(d){cmd('trfirst',{t:+d.id});U.done=null;go()},
+  srch(d){const D=U.dlg,f=D.fx,i=where(+d.id)?.c;if(!i)return;const a={id:i.id,f,n:D.n,s:D.s};if(f.a[0]==='t')U.dlg=null;else if(--D.q<1){U.dlg=null;a.last=1}act('srch',a)},
+  pm(d){act('pm',{p:U.pl,k:d.k,n:+d.n})},
+  life(d){act('life',{p:U.pl,n:+d.n})},
+  pool(d){const a=U.pl;act('pool',{k:d.k,n:+d.n});U.pl=a;render()},
+  mill(){act('mill',{p:U.pl})},odisc(){act('odisc',{p:U.pl})},odraw(){act('odraw',{p:U.pl})},
   zone(d){U.pl=null;U.more=0;U.sel=null;U.dlg={p:+d.p,z:d.z};render()},
-  dclose(){const x=U.dlg;if(x?.z==='pick')return H.cancel();U.dlg=null;U.sel=null;if(x?.z==='lib'&&!x.top)shuffle(ME().lib);if(x?.fx||x?.sv)return go();render()},
+  dclose(){const x=U.dlg;if(x?.z==='pick')return H.cancel();U.dlg=null;U.sel=null;if(x?.z==='lib'&&x.p===HU&&(!x.top||G.net))cmd(x.top?'unpeek':'shuf',{q:1});if(x?.fx||x?.sv)return go();render()},
   more(){U.more=U.more?0:1;U.sel=U.pl=null;U.mo=0;render()},showlog(){U.more=0;U.dlg={z:'log'};render()},
-  draw1(){act(()=>draw(ME(),1))},mymill(){act(()=>{const i=ME().lib[0];if(i){log(HU,`Milled: ${card(i).n}.`);move(i,'gy',{force:1})}})},shuf(){act(()=>{shuffle(ME().lib);log(HU,'Library shuffled.','q')})},
-  scry(){U.more=0;U.dlg={p:0,z:'lib',top:(U.dlg?.top||0)+1};render()},die(){act(()=>log(HU,`W20: ${1+Math.floor(rnd()*20)}`))},untapall(){act(()=>ME().bf.forEach(i=>i.tap=0))},
-  tok(){const v=$('#tokn').value.trim(),q=Math.max(1,+$('#tokq').value||1);if(!v)return;const e=U.tl.find(x=>x[0].toLowerCase()===v.toLowerCase());act(()=>{if(e)token(ME(),e[1],q);else{const m=v.match(/^(.*?)\s*(\d+)\/(\d+)\s*$/);for(let k=0;k<Math.min(q,40);k++)ME().bf.push({id:G.nid++,o:0,c:0,sick:1,cu:{n:(m?m[1]:v)||'token',pt:m?m[2]+'/'+m[3]:'1/1'}})}log(HU,`Created ${q}× ${v}.`)})}
+  draw1(){act('draw1')},mymill(){act('mymill')},shuf(){act('shuf')},
+  scry(){U.more=0;U.dlg={p:HU,z:'lib',top:(U.dlg?.top||0)+1};cmd('peek',{n:U.dlg.top});render()},die(){act('die')},untapall(){act('untapall')},
+  tok(){const v=$('#tokn').value.trim(),q=Math.max(1,+$('#tokq').value||1);if(!v)return;const e=U.tl.find(x=>x[0].toLowerCase()===v.toLowerCase());act('tok',{v,q,e:e?e[1]:null})}
 };
 const pv=$('#pv');
 // large view: in the detail area, floating in dialogs, by long press on a phone
@@ -811,7 +890,7 @@ app.addEventListener('change',e=>{const t=e.target,c=t.dataset.c,j=t.dataset.j;i
 // last one who did while computer opponents play. It shows the game from its own seat (HU) and sends every new state to
 // the server, numbered; when someone else has to decide, it sends the state and waits. The others only watch.
 const ON={avail:false,tab:LS.get('ontab','solo'),ws:null,st:'off',me:null,tok:null,fresh:null,room:null,err:'',pend:null,code:'',name:'',try:0,ping:null,again:null,dk:'',ai:'',busy:false};
-const NET={hold:false,seq:0,last:'',from:null,push:null};
+const NET={hold:false,seq:0,last:'',from:null,push:null,srv:false};
 const onSS={get(){try{return sessionStorage.getItem('ctt.ontok')}catch{return null}},set(v){try{v?sessionStorage.setItem('ctt.ontok',v):sessionStorage.removeItem('ctt.ontok')}catch{}}};
 const onName=()=>(ON.name||LS.get('onname','')||S.names?.[0]||'').trim();
 const onLink=c=>location.origin+location.pathname+'?table='+c;
