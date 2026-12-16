@@ -1,0 +1,4 @@
+- Build with `bash build.sh`; it writes `docs/index.html` and `src/out/`.
+- Run rule tests with `bash tests/run.sh`.
+- Make opponent changes in `src/ai.js`, not `engine.js`; the build copies them in.
+- Edit `reference/commands.md` only by running `tools/command-reference.py`; it is generated.
