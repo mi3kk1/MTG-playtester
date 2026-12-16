@@ -237,4 +237,37 @@ T('flanking, bloodthirst, living weapon, buyback, dash, soulshift',()=>{
   const w={id:id++,k:'Sprinting Warbrute',o:0,c:0};P.hand.push(w);E.cast(P,w,{pay:{dash:1}});E.resolve();A('dashed: haste, back to hand at end of turn',E.has(b(w),'H')&&b(w).eot==='h');
   A('Kami of the Honored Dead: soulshift 6',E.find('Kami of the Honored Dead').fx.some(f=>f.tr==='dS'&&f.a[1]==='Spirit.lt7'));
 },2);
+T('batch 18: enters tapped unless, freeze, attacking first strike, day as it enters',()=>{
+  A('Cinder Glade: two basic lands',E.find('Cinder Glade').fx.some(f=>f.op==='t'&&f.a[0]==='b2'));
+  A('Bountiful Promenade: two opponents',E.find('Bountiful Promenade').fx.some(f=>f.op==='t'&&f.a[0]==='o2'));
+  A('Spire Patrol taps and freezes',E.find('Spire Patrol').fx.some(f=>f.tr==='e'&&f.op==='fz'));
+  const v=put('Spirit of the Night',0);A('no first strike at rest',!E.has(b(v),'1'));g.cb={p:0,atks:[{id:v.id,def:1}],bl:{}};A('first strike while attacking',E.has(b(v),'1'));g.cb=null;
+  g.dn=undefined;const o=put('Obsessive Astronomer',0);E.etb(o);A('it becomes day',g.dn==='day');
+  const w=put('Aura Gnarlid',0),s=put('Llanowar Elves',1),h=put('Hill Giant',1);A('Aura Gnarlid: weaker creatures can not block',!E.canBlock(b(s),b(w))&&E.canBlock(b(h),b(w)));
+},2);
+T('player hexproof, ward costs from the text',()=>{
+  A('Leyline of Sanctity: you have hexproof',E.find('Leyline of Sanctity').fx.some(f=>f.op==='phx'));
+  put('Leyline of Sanctity',0);const s={id:id++,k:'Lightning Bolt',o:1,c:1};Q.hand.push(s);Q.pool={R:1};
+  const it={id:9999,p:1,c:{id:s.id,k:s.k,o:1,c:1},x:0,fx:[{...E.find('Lightning Bolt').fx[0],tf:0}],from:'hand'};g.stack.push(it);const l0=P.life;E.resolve();
+  A('a bolt aimed at me does nothing',P.life===l0,P.life+' '+l0);
+},2);
+T('clones and the draw at the next upkeep',()=>{
+  A('Clone copies any creature',fx('Clone','cln').some(f=>f.tr==='e'&&f.a[0]==='Creature'));
+  A('Mirror Image: only my creatures',fx('Mirror Image','cln').some(f=>f.a[0]==='Creature.mine'));
+  A('Phantasmal Image: copy plus a prompt for the exception',fx('Phantasmal Image','cln').length===1&&fx('Phantasmal Image','?').length===1);
+  const big=put('Serra Angel',0),c=put('Clone',1);E.etb(c);E.sba();A('the computer\'s Clone copies the angel',on(c)&&E.card(b(c)).n==='Serra Angel',JSON.stringify(b(c)));
+  const m=put('Clone',0);E.etb(m);A('my Clone waits for my choice',P.tr.some(t=>t.s===m.id&&t.f.op==='cln'));E.sba();A('and does not die as a 0/0 meanwhile',on(m));
+  P.tr=P.tr.filter(t=>t.s!==m.id);E.sba();A('declined: it dies',!on(m));
+  Q.bf=Q.bf.filter(i=>i.id!==c.id);P.bf=[];const z=put('Clone',1);E.etb(z);E.sba();A('nothing to copy: it dies',!on(z));
+  A('Carrier Pigeons: draw at the next upkeep',fx('Carrier Pigeons','nu').some(f=>f.tr==='e'&&f.a[0]==='D'));
+},2);
+T('return itself from the graveyard',()=>{
+  A('Advanced Stitchwing: from the graveyard, tapped',fx('Advanced Stitchwing','bre').some(f=>f.tr[0]==='g'&&f.a[1]==='t'));
+  const i={id:id++,k:'Cauldron Familiar',o:0,c:0};P.gy.push(i);const f=fx('Cauldron Familiar','bre')[0];E.apply(f,P,i,undefined,{});
+  A('Cauldron Familiar is back on the battlefield',P.bf.some(x=>x.id===i.id)&&!P.gy.length);
+},2);
+T('life gain replacements and life thresholds',()=>{
+  put('Rhox Faithmender',0);put('Angel of Vitality',0);const l=P.life;E.gain(P,3);A('3 life becomes (3+1)*2',P.life===l+8,P.life-l);
+  const s=put('Serra Ascendant',0);P.life=29;A('below 30 life a 1/1',E.pow(b(s))===1&&!E.has(b(s),'F'));P.life=30;A('at 30 life a 6/6 flier',E.pow(b(s))===6&&E.has(b(s),'F'));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

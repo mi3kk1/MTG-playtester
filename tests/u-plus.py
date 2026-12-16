@@ -34,6 +34,8 @@ with sync_playwright() as p:
   pg.click('.dt >> nth=0 >> [data-a=pEd]');pg.wait_for_timeout(200)
   pg.fill('#edq','dark rit');pg.wait_for_timeout(300);pg.drag_and_drop('#edr .er >> nth=0','#edd');pg.wait_for_timeout(200)
   pg.fill('#edq','lightning bolt');pg.wait_for_timeout(300);A('color filter hides off-color cards',pg.locator('#edr .er').count()==0)
+  pg.evaluate("()=>{TT.E(\"U.ed.cards=U.ed.cards.filter(x=>x[0]!=='Swamp')\");TT.E('render()')}");pg.click('[data-a=edFill]');pg.wait_for_timeout(200)
+  A('fill up with basic lands',pg.evaluate("()=>TT.E('U.ed.cards.reduce((a,x)=>a+x[1],0)+U.ed.cmd.length')")==100 and pg.evaluate("()=>TT.E('U.ed.cards.find(x=>x[0]===\"Swamp\")?.[1]')")>=20)
   pg.click('[data-a=edTest]');A('test hand shows 7 cards',pg.locator('.ethg .c').count()==7)
   pg.click('[data-a=edSave]');pg.wait_for_timeout(200)
   A('editor saves the added card',pg.evaluate("()=>Object.values(TT.E('S.lists')).some(l=>/\\d+ Dark Ritual/.test(l.t))"))
@@ -57,6 +59,11 @@ with sync_playwright() as p:
   # shortcuts
   pg.keyboard.press('?');A('? opens the shortcut help',pg.locator('#khelp').count()==1);pg.keyboard.press('Escape')
   pg.keyboard.press('l');A('L opens the log',pg.locator('.dlg .logs').count()==1);pg.keyboard.press('l')
+  # phase bar and concede
+  pg.evaluate("()=>{TT.neu();TT.put('Grizzly Bears');TT.go()}");pg.wait_for_timeout(200)
+  pg.click('.ph button:has-text("Combat")');A('phase bar: Combat starts the attack',pg.evaluate("()=>TT.U.mode?.k")=='atk')
+  pg.keyboard.press('Escape');pg.click('[data-a=more]');pg.click('[data-a=pConc]');pg.click('[data-a=pConc]');pg.wait_for_timeout(300)
+  A('concede ends the game for you',pg.evaluate("()=>TT.G.players[0].dead"))
   A('no script errors',not er,er[:2])
   b.close()
 print('ok',ok,'failed',bad)
