@@ -112,8 +112,8 @@ docker compose down                # stop (the deck volume stays)
 
 - The server serves only a fixed list of files from memory and accepts only GET and HEAD.
 - It sends a Content Security Policy and other security headers. Caddy adds HSTS.
-- The WebSocket (`/ws`, online play) only accepts pages from the same site, lobby messages up to 64 KB (a pasted decklist) and game states up to 400 KB, a limited message rate per connection and a capped number of connections and tables. Caddy and the frp tunnel pass WebSockets through without extra settings.
-- In an online game every browser receives the whole game state, so a player with developer tools could look at other hands. Fine among friends; see `MULTIPLAYER.md`. Keep the Caddy password on while there are no accounts, so only people who know it reach the tables.
+- The WebSocket (`/ws`, online play) only accepts pages from the same site, lobby messages up to 64 KB (a pasted decklist), game actions up to 16 KB and the host's looked-up cards up to 400 KB, a limited message rate per connection and a capped number of connections and tables. Caddy and the frp tunnel pass WebSockets through without extra settings.
+- Online games run on the server, one worker thread per table. Each browser only receives its own view: other players' hands and every library stay face down, even in the developer tools (see `MULTIPLAYER.md`). A game worker needs about 100 MB of memory while it runs. Keep the Caddy password on while there are no accounts, so only people who know it reach the tables.
 - The container runs as an unprivileged user with a read-only file system, no Linux capabilities and memory and process limits.
 - TLS ends at Caddy on the VServer. The frp connection between the servers is encrypted by frp itself (TLS is on by default since frp 0.50).
 - Recommended on both machines: `ufw` (allow only the ports above plus SSH) and regular `apt upgrade`.

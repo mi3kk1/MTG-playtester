@@ -667,4 +667,5 @@ module.exports={
 "Repurposing Bay":`a2|T&S!Artifact!1!o:U,b,1,Artifact.mv#sm+1`,
 "Birthing Pod":`a1(GP)|T&S!Creature!1:U,b,1,Creature.mv#sm+1`,
 "Prime Speaker Vannifar":`a|T&S!Creature!1!o:U,b,1,Creature.mv#sm+1`,
+"Brutal Cathar":`e:K,c,x,1,,Creature,O,U;tfi:K,c,x,1,,Creature,O,U;N:dbd`,
 };

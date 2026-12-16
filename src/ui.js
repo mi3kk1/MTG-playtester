@@ -58,7 +58,7 @@ pk:a=>`put ${a[0]==='ex'?'a card exiled with it':`${nn(a[2])==='1'?'one':nn(a[2]
   dg:a=>`look at the top ${nn(a[0])} ${nn(a[0])==='1'?'card':'cards'}, ${nn(a[1])==='1'?'one':'up to '+nn(a[1])}${a[4]?' ('+flT(a[4])+')':''} ${{hand:'to hand',bf:'onto the battlefield',hx:'exiled face down',cast:'cast for free',xp:'playable from exile this turn',gy:'to the graveyard',top:'on top'}[a[2]]}, ${rst[a[3]]||'the rest to the bottom of the library'}`,
   fg:a=>`cast ${a[1]?flT(a[1]):'spells'} from ${a[0]==='Y'?'your graveyard':a[0]==='X'?'their graveyard':'each opponent’s graveyard'} for free`,fc:a=>`cast ${flT(a[0])||'a card'} from hand for free`,zx:()=>'exile an instant from your graveyard for each kick',zc:()=>'cast copies of the instants exiled this way for free',
   cpg:a=>`exile ${flT(a[0])} from the graveyard and create it as ${a[1]||'a copy'}`,gsh:()=>'shuffle any cards from your graveyard into your library',hw:()=>'play the hidden card for free',lx:()=>'reveal the exiled card, if it is a creature you lose life equal to its mana value',rx:()=>'cards exiled with it return',mld:a=>`meld with ${a[0].replace(/‚/g,',')}`,
-  cn:a=>`${a[1]==='T'?'a creature you control':'this creature'} connives ${nn(a[0])} (draw, discard, a +1/+1 counter for each nonland)`,kp:()=>'each opponent keeps only one permanent of each type',kb:a=>`each player keeps ${tys(a[0])}, the rest is ${a[1]==='q'?'sacrificed':'destroyed'}`,vt:a=>voteT(a),vx:()=>'you get an additional vote',fu:()=>'turn it face up',mph:a=>`${a[1]==='m'?'Megamorph':a[1]==='d'?'Disguise':'Morph'} ${symbols(a[0]).join(' ')}`,rx:a=>`return the exiled card${a[0]==='h'?' to its owner’s hand':' to the battlefield'}`,ltop:()=>'you may look at the top card of your library any time',up:a=>`at the beginning of your upkeep, sacrifice it unless you pay ${symbols(a[0]).join(" ")}`,tpx:()=>'tap the enchanted creature',ub:a=>`can’t be blocked by ${a[0]==='>'?'creatures with greater power':flP(a[0])||'those creatures'}`,rg:a=>`regenerate ${({T:'target '+(flT(a[1])||'creature'),Z:'that creature',X:'the attached creature',A:'each of your '+(flP(a[1])||'creatures')})[a[0]]||'this card'}`,gd:a=>`goad ${({T:'target '+(flT(a[1])||'creature'),Z:'that creature',O:'each creature your opponents control'})[a[0]]||'a creature'} (it attacks each combat, not you)`,shc:()=>'a shield counter on a creature',lk:()=>'your life total can’t change this turn',
+  cn:a=>`${a[1]==='T'?'a creature you control':'this creature'} connives ${nn(a[0])} (draw, discard, a +1/+1 counter for each nonland)`,kp:()=>'each opponent keeps only one permanent of each type',kb:a=>`each player keeps ${tys(a[0])}, the rest is ${a[1]==='q'?'sacrificed':'destroyed'}`,vt:a=>voteT(a),vx:()=>'you get an additional vote',dbd:()=>'daybound: it becomes night if a player casts no spells during their own turn',nbd:()=>'nightbound: it becomes day if a player casts two spells during their own turn',fu:()=>'turn it face up',mph:a=>`${a[1]==='m'?'Megamorph':a[1]==='d'?'Disguise':'Morph'} ${symbols(a[0]).join(' ')}`,rx:a=>`return the exiled card${a[0]==='h'?' to its owner’s hand':' to the battlefield'}`,ltop:()=>'you may look at the top card of your library any time',up:a=>`at the beginning of your upkeep, sacrifice it unless you pay ${symbols(a[0]).join(" ")}`,tpx:()=>'tap the enchanted creature',ub:a=>`can’t be blocked by ${a[0]==='>'?'creatures with greater power':flP(a[0])||'those creatures'}`,rg:a=>`regenerate ${({T:'target '+(flT(a[1])||'creature'),Z:'that creature',X:'the attached creature',A:'each of your '+(flP(a[1])||'creatures')})[a[0]]||'this card'}`,gd:a=>`goad ${({T:'target '+(flT(a[1])||'creature'),Z:'that creature',O:'each creature your opponents control'})[a[0]]||'a creature'} (it attacks each combat, not you)`,shc:()=>'a shield counter on a creature',lk:()=>'your life total can’t change this turn',
   tx:a=>`${fxT({tr:'S',op:a[1],a:a.slice(2)})}, unless the player pays ${a[0]==='op'?'mana equal to the power':nn(a[0])}`,dm:()=>'demonstrate: you and an opponent each get a copy',brd:()=>'search for two cards, an opponent gives you one of them, the other goes to the graveyard',bra:()=>'each opponent sacrifices a card of the same type, otherwise they lose 2 life and you draw',
   ox:a=>{const c=TOK[+a[1]];return`create ${c.n} ${nn(a[2])}/${nn(a[3])}${a[6]==='a'?', tapped and attacking':''}${a[5]==='s'?', sacrifice it at end of turn':''}`},bru:()=>'all your tokens become copies of one of them',crf:a=>`craft with ${flT(a[0])} and transform`,atl:()=>'attach',wc:()=>'exile a random card from your graveyard and cast a copy for free',
   cpa:a=>`a copy of each ${flT(a[0])} until end of turn`,nx:()=>'your next spell costs 1 less per artifact',xt:()=>'exile the top card of your library',xi:a=>`${wn(a[1])} exiles the top ${nn(a[0])} cards`,tsh:()=>'each opponent exiles cards with total mana value 20',sr:()=>'copy your waiting effect',cs:a=>a[0]==='p'?'copy your permanent spell on the stack':'copy an instant or sorcery on the stack',cq:()=>'copy this spell for each earlier spell this turn',
@@ -104,7 +104,7 @@ const glatt=s=>s.replace(/\b([Yy]ou) (sacrifice|mill|discard|lose|gain|draw|exil
 const sgn=x=>x[0]==='-'?'−'+nn(x.slice(1)):'+'+nn(x);
 const costT=(m,e)=>{const x=extras(e);m=(m||'').replace('^','');return glatt([m==='T'?'mana equal to the mana value':m&&symbols(m).map(y=>y.length>1&&!/\d/.test(y)?y[0]+'/'+y[1]:y).join(' ')+' mana',x.fl.includes('T')&&'tap',x.fl.includes('s')&&'sacrifice this card',x.sac&&`sacrifice ${x.sac.n}× ${x.sac.flt==='Permanent'?'permanent':flT(x.sac.flt)}`,x.disc&&`discard ${x.disc}× ${flT(x.dfl)||'card'}`,x.each&&`remove a +1/+1 counter from each of ${x.each} creatures`,x.anyo&&'remove a counter from another creature',x.tapc&&`tap ${x.tapc.n}× ${flT(x.tapc.flt)}`,x.ret&&`return ${x.ret.n}× ${flT(x.ret.flt)} to hand`,x.hx&&`exile ${x.hx.n}× ${flT(x.hx.flt)||'card'} from hand`,x.zx&&`exile ${x.zx.n}× ${flT(x.zx.flt)} from the battlefield`,x.gyx&&`exile ${x.gyx.n}× ${flT(x.gyx.flt)||'other card'} from the graveyard`,x.fl.includes('X')&&'exile this card from the graveyard',x.fl.includes('E')&&'exile this card',(x.fl.match(/Q(\d+)/)||0)&&'remove '+x.fl.match(/Q(\d+)/)[1]+' counters',x.ctr&&`remove ${x.ctr.n}× ${x.ctr.k==='p1'?'+1/+1':ctN(x.ctr.k)} counter`,x.any&&`remove ${x.any===1?'a counter':x.any+' counters'} from a permanent you control`,x.en&&`${x.en} energy`,x.life&&`${x.life} life`,x.fl.includes('x')&&'additional cost'].filter(Boolean).join(', ')||'free')};
 function trT(f){const t=f.tr;if(t==='S'||t==='N')return'';if(t[0]==='o')return'Overload: ';if(t[0]==='L')return t.slice(1).replace(/[a-z]$/,'').replace('-','−')+(f.pay?', '+costT(...f.pay.split('|')):'')+': ';if(/^g[^l]/.test(t))return'From the graveyard, '+costT(...t.slice(1).split('|'))+': ';if(/^[aqG]/.test(t)||(t[0]==='y'&&t.length>1)){const[c,e]=(t[0]==='G'?t.slice(2):t.slice(1)).split('|');return({q:'Equip ',y:f.op==='sus'?'Suspend ':f.op==='U'?'Transmute ':f.op==='D'||f.op==='R'?'Cycling ':'From hand ',G:'Equipped creature ',a:''}[t[0]])+costT(c,e)+': '}
-  const w=flT(f.flt),k=({cr:'When it crews a Vehicle',cwd:'When it is crewed',kA:'When a player attacks',Hc:`When ${w||'your creature'} deals combat damage`,dp:`When ${w||'a source'} you control deals damage to a player`,dp1:`When ${w||'sources'} you control deal damage to a player`,dpS:'Deals damage to a player',ic:'When your spell deals damage to a single creature',mg:'When you cast or copy an instant or sorcery',ig:`When ${w||'cards'} are put into your graveyard`,XA:`When a player sacrifices${w?' ('+w+')':''}`,zs:'Becomes the target of a spell',tm:'Tapped for mana',ul:'When this room is unlocked',pc:`When +1/+1 counters are put on ${w||'a permanent you control'}`,pco:`When +1/+1 counters are put on ${w?'another: '+w:'another permanent you control'}`,zi:`When an opponent targets ${w||'your permanent'}`,mo:'Becomes monstrous',f1:'At the beginning of your first main phase',bl:f.flt!=null?`When ${w||'your creature'} becomes blocked`:'Becomes blocked',xb:'Enchanted creature blocks',bk:'When it blocks',xdd:'Enchanted creature is dealt damage',xlv:'Enchanted creature leaves the battlefield',xt:'Enchanted land is tapped',ka:'Enchanted player is attacked',hr:'When you target it with a spell',d5:'When one of your sources deals 5 or more damage',bt:'Becomes tapped',cw:'When you win a clash',gl:`When ${w||'cards'} leave your graveyard`,rb:'When a noncreature permanent returns to hand',mq:`When ${w||'something'} enters under an opponent’s control without being played`,lb:`When ${w||'something'} you control leaves the battlefield`,e:'Enters the battlefield',u:'At the beginning of your turn',uO:'At the beginning of each opponent’s turn',uA:'At the beginning of each turn',z:'At the end of your turn',zO:'At the end of each opponent’s turn',zA:'At the end of each turn',k2:'When you attack',h:'Deals combat damage',n:`When ${w||'something'} enters under your control`,nA:`When ${w||'something'} enters the battlefield`,m:`When ${w||'something'} enters under an opponent’s control`,dS:'Dies',dY:`When this dies on your side: ${w}`,dA:`When this dies anywhere: ${w}`,dO:`When this dies on an opponent’s side: ${w}`,k:f.flt!=null?`When ${w} attacks`:'Attacks',H:'When your creatures deal combat damage',lg:'When you gain life',ll:'When you lose life',X:`When you sacrifice${w?' ('+w+')':''}`,tc:'When you create a token',cs:'When cast',y:'When cycled',M:'After combat',bc:'At the beginning of combat',dd:f.flt!=null?`When ${w||'your creature'} is dealt damage`:'Enrage (is dealt damage)',ne:'When cast with emerge',xk:'Equipped creature attacks',xd:'Equipped creature dies',xh:'Equipped creature deals damage',xu:'At the beginning of its controller’s turn',xz:'At the end of its controller’s turn',wd:'When you draw a card',w2:'When you draw your second card in a turn',wO:'When an opponent draws',wx:'When you discard',lv:'Leaves the battlefield'}[t])||(/^C\d/.test(t)?'Chapter '+t[1]:/^cA/.test(t)?`When anyone casts${t==='cA2'?' their second spell in a turn':''}${w?' ('+w+')':''}`:t==='c2'?`When you cast your second spell in a turn${w?' ('+w+')':''}`:/^c$/.test(t)?`When you cast${w?' ('+w+')':''}`:/^C/.test(t)?`When an opponent casts${w?' ('+w+')':''}`:t);
+  const w=flT(f.flt),k=({cr:'When it crews a Vehicle',cwd:'When it is crewed',kA:'When a player attacks',Hc:`When ${w||'your creature'} deals combat damage`,dp:`When ${w||'a source'} you control deals damage to a player`,dp1:`When ${w||'sources'} you control deal damage to a player`,dpS:'Deals damage to a player',ic:'When your spell deals damage to a single creature',mg:'When you cast or copy an instant or sorcery',ig:`When ${w||'cards'} are put into your graveyard`,XA:`When a player sacrifices${w?' ('+w+')':''}`,zs:'Becomes the target of a spell',tm:'Tapped for mana',ul:'When this room is unlocked',pc:`When +1/+1 counters are put on ${w||'a permanent you control'}`,pco:`When +1/+1 counters are put on ${w?'another: '+w:'another permanent you control'}`,zi:`When an opponent targets ${w||'your permanent'}`,mo:'Becomes monstrous',f1:'At the beginning of your first main phase',bl:f.flt!=null?`When ${w||'your creature'} becomes blocked`:'Becomes blocked',xb:'Enchanted creature blocks',bk:'When it blocks',tfi:'When it transforms into this face',tu:'When it is turned face up',xdd:'Enchanted creature is dealt damage',xlv:'Enchanted creature leaves the battlefield',xt:'Enchanted land is tapped',ka:'Enchanted player is attacked',hr:'When you target it with a spell',d5:'When one of your sources deals 5 or more damage',bt:'Becomes tapped',cw:'When you win a clash',gl:`When ${w||'cards'} leave your graveyard`,rb:'When a noncreature permanent returns to hand',mq:`When ${w||'something'} enters under an opponent’s control without being played`,lb:`When ${w||'something'} you control leaves the battlefield`,e:'Enters the battlefield',u:'At the beginning of your turn',uO:'At the beginning of each opponent’s turn',uA:'At the beginning of each turn',z:'At the end of your turn',zO:'At the end of each opponent’s turn',zA:'At the end of each turn',k2:'When you attack',h:'Deals combat damage',n:`When ${w||'something'} enters under your control`,nA:`When ${w||'something'} enters the battlefield`,m:`When ${w||'something'} enters under an opponent’s control`,dS:'Dies',dY:`When this dies on your side: ${w}`,dA:`When this dies anywhere: ${w}`,dO:`When this dies on an opponent’s side: ${w}`,k:f.flt!=null?`When ${w} attacks`:'Attacks',H:'When your creatures deal combat damage',lg:'When you gain life',ll:'When you lose life',X:`When you sacrifice${w?' ('+w+')':''}`,tc:'When you create a token',cs:'When cast',y:'When cycled',M:'After combat',bc:'At the beginning of combat',dd:f.flt!=null?`When ${w||'your creature'} is dealt damage`:'Enrage (is dealt damage)',ne:'When cast with emerge',xk:'Equipped creature attacks',xd:'Equipped creature dies',xh:'Equipped creature deals damage',xu:'At the beginning of its controller’s turn',xz:'At the end of its controller’s turn',wd:'When you draw a card',w2:'When you draw your second card in a turn',wO:'When an opponent draws',wx:'When you discard',lv:'Leaves the battlefield'}[t])||(/^C\d/.test(t)?'Chapter '+t[1]:/^cA/.test(t)?`When anyone casts${t==='cA2'?' their second spell in a turn':''}${w?' ('+w+')':''}`:t==='c2'?`When you cast your second spell in a turn${w?' ('+w+')':''}`:/^c$/.test(t)?`When you cast${w?' ('+w+')':''}`:/^C/.test(t)?`When an opponent casts${w?' ('+w+')':''}`:t);
   return k+(f.pay==='|'?', if you want':f.pay?`, pay ${costT(...f.pay.split('|'))}`:'')+': '}
 const CDT={fgy:'it came from the graveyard',mat:'both halves attack',dml:'the defender has more lands',cov:'three creatures have different powers',sp0:'you haven’t cast a spell yet this turn',dsc:'a permanent card was put into your graveyard this turn',fex:'it was cast from exile',tpa:'this land helped pay for it',d7:'an opponent lost 7 life this turn',oll:'an opponent lost life this turn',cbl:'you had 10 permanents',tct:'the top card matches',ev:'it was cast with evoke',fh:'it was cast from hand',sad:'it is saddled',hc:'it had counters',hp1:'it had +1/+1 counters',pf:'~for the first time this turn',trn:'a stronger creature attacks with it',evo:'the new creature is bigger',ut:'it is untapped',al:'it attacks alone',mon:'you are the monarch',nmon:'you are not the monarch',gy7:'there are 7 cards in the graveyard',ngy7:'there are fewer than 7 cards in the graveyard',l47:'you have at least 47 life',lt:'an opponent has more lands',nl:'you lost no life this turn',did:'you did that',del:'there are 4 card types in the graveyard',g3:'you gained 3 life this turn',dh:'the player has the most cards in hand',dl:'the player has the most lands',df:'the player has the most life',dth:'the player has the most life or is tied for it',noc:'there are no creatures on the battlefield',kik:'the additional cost was paid',cst:'it was cast',nh:'it wasn’t cast from hand',mp:'~during your main phase',fn:'~their first noncreature spell this turn',my:'~on your turn',o1:'~once per turn',die:'a creature died this turn',exd:'an opponent’s creature took excess damage',cmd:'your commander is on the battlefield',slv:'the case is solved',att:'it is attached',hl:'the creature is legendary',hh:'it is a Human',hu:'it is untapped',tcr:'the top card is a creature',zh:'a Zombie dealt combat damage this turn',xl:'the player has more lands than you'};
 const cdT=f=>{if(!f.cnd)return'';const g=c=>{const no=c[0]==='^';if(no)c=c.slice(1);const a=c.split('!');const t=CDT[a[0]]||({amt:()=>`it is at least ${a[1]}`,atm:()=>`you attack with at least ${a[1]}`,atf:()=>`this attacks too: ${flT(a[1])}`,tgf:()=>`the target is ${flT(a[1])}`,tgt:()=>`it was ${flT(a[1])}`,gyc:()=>`there are ${a[2]}× ${flT(a[1])} in the graveyard`,hle:()=>`you have at most ${a[1]} cards in hand`,c1:()=>`it has ${a[1]} +1/+1 counters`,cs:()=>`it has ${a[1]||1} counters`,cn:()=>`it has ${ctN(a[1])}`,x:()=>`X is at least ${a[1]}`,ctl:()=>`you have ${a[2]}× ${flT(a[1])}`,ml:()=>`${flT(a[1])||'a card'} was among them`,dz:()=>`it was a ${flT(a[1])}`,gyn:()=>`there are ${a[1]} cards in the graveyard`,qc:()=>`it has ${a[1]} counters`,lv:()=>`~from level ${a[1]}`,isc:()=>`you cast ${a[1]} instants or sorceries`,mld:()=>`you also own and control ${a[1].replace(/‚/g,',')}`})[a[0]]?.();return t?t[0]==='~'?(no?'not ':'')+t.slice(1):(no?'unless ':'if ')+t:''};const t=f.cnd.replace(/^>/,'').split('&').map(g).filter(Boolean).join(' and ');return t?cap(t)+': ':''};
@@ -246,7 +246,9 @@ const okT=(i,f=U.mode?.f,t=U.mode?.t)=>{const p=G.players[HU];if(!f)return false
   case'k':return(f.a[1]?fit(i,f.a[1],p):card(i).land)&&i.c===HU;case'e':return!card(i).land&&i.c===HU&&(!f.a[2]||fit(i,f.a[2],p));case'mc':return i.id!==f.me;case'rfc':return i.c!==HU&&!!G.cb?.atks.some(a=>a.id===i.id);case'cln':return card(i).cr&&i.id!==t?.s&&(!f.a[0]||fit(i,f.a[0],p));case'rt':{const g=rtOf();return!!g&&matches(i,g.a[0])&&(!g.a[4]||fit(i,g.a[4],p))&&i.id!==g.tg}}return false};
 const cand=(f,t=U.mode?.t)=>{const p=G.players[HU],own=p.gy,it={...t?.it,id:t?.s};return(f.op==='G'?G.players.flatMap(q=>q.gy):f.op==='J'?(f.a[1]==='A'?G.players.flatMap(q=>q.gy):own).filter(i=>f.a[2]?fit(i,dynF(f.a[2],p,it),p)&&card(i).perm:card(i).cr):f.op==='h'?own.filter(i=>fit(i,dynF(f.a[1],p,it),p)&&(f.a[3]!=='<'||card(i).cmc<(it.subj?.mv??99))):own.filter(i=>fit(i,f.a[0],p))).filter(i=>i.id!==t?.s||f.tr[0]==='a')};
 // choosing several cards: {z:'bf'|'dlg', L:candidates, all:cards shown, max, min, pl:players allowed}
-function multi(t){const f=t.f,p=G.players[HU],it={...t.it,x:t.x,id:t.s},N=s=>num(s||'1',p,it)??1,all1=()=>all();
+// online, face-down cards are never offered as a choice
+function multi(t){const r=multi0(t);if(r&&G.net)for(const k of['L','all'])if(r[k])r[k]=r[k].filter(i=>i?.k!==HIDK||i.vr==='fd');return r}
+function multi0(t){const f=t.f,p=G.players[HU],it={...t.it,x:t.x,id:t.s},N=s=>num(s||'1',p,it)??1,all1=()=>all();
   if(f.pay?.[0]==='^'&&!f.tgs){const n=N(f.a[0]),L=reanL(p,f,it).filter(i=>i.id!==t.s);return{z:'dlg',L,max:n,min:n,first:1}}
   switch(f.op){case'pk':return{z:'dlg',L:pool(f,p,it),max:N(f.a[2]),min:0,all:f.a[0]==='ex'?null:(cxo(it).ml||[]).map(id=>where(id)).filter(w=>w?.z==='gy').map(w=>w.c)};
     case'dg':{const L=pool(f,p,it),a=p.lib.slice(0,num(f.a[0],p,it)||0),m=N(f.a[1]);return{z:'dlg',L,all:a,max:Math.min(m,L.length),min:!f.a[4]?Math.min(m,L.length):0,sum:f.a[6]?num(f.a[6],p,it):null}}
@@ -420,7 +422,7 @@ function step(){
   const me=ME(),P=G.prompts[0],it=G.stack.at(-1),M=U.mode,t=me.tr[0],big=1;
   if(G.over){const o=G.over,s=G.st;return{big,h:`<h2>${(G.net?o.w===HU:o.win)?'Won':'Lost'} in round ${G.round}</h2><p>${(G.net?o.w===HU:o.win)?'':esc(o.why)+'. '}Against you: ${s.ctr} spells countered, ${s.rem} cards removed, ${s.wipe} board wipes, ${s.dmg} damage.</p>`+logs(30),main:['again','Play again'],alt:[['setup','Change decks']]}}
   if(netWatch()){const o=owner(),off=o!=null&&!onlineIds().has(G.net.ids[o]); // online: someone else decides, this browser only shows the table
-    return{h:`<h2>${o===HU?'Your turn is coming …':o!=null?'Waiting for '+esc(G.players[o].name):esc(G.players[Math.max(0,G.active)].name)+'’s turn'}</h2><p class="dim">${off?'The connection is lost. The seat is kept for a minute, then the computer plays on.':'You can look at every card meanwhile. When it is your turn to decide, the table switches over by itself.'}</p>`+logs(12),main:['noop','Waiting …','disabled','n'],alt:[]}}
+    return{h:`<h2>${o===HU||NET.wait?'One moment …':o!=null?'Waiting for '+esc(G.players[o].name):esc(G.players[Math.max(0,G.active)].name)+'’s turn'}</h2><p class="dim">${off?'The connection is lost. The seat is kept for a minute, then the computer plays on.':NET.wait?'Your action is on its way to the table.':'You can look around the table meanwhile. When it is your turn to decide, the buttons come back by themselves.'}</p>`+logs(12),main:['noop','Waiting …','disabled','n'],alt:[]}}
   if(M?.k==='pk'){const sp=M.sp,n=M.ids.length;return{big,h:`<h2>${sp.max<90?`Choose ${sp.min===sp.max?'':'up to '}${sp.max}`:'Choose any number'}</h2>`+row(`data-tr="${M.t.id}"`,'on',cardEl({...M.t.src,id:-9},{a:'noop'}),esc(M.n),esc(cap(fxT(M.f))))+(sp.pl?`<div class="row">${(sp.po?foes(ME()):alive()).map(q=>`<button class="b${M.ids.includes('P'+q.i)?' p':''}" data-a="pkp" data-p="${q.i}">${q.i!==HU?esc(q.name):'You'}</button>`).join('')}</div>`:'')+(sp.z==='bf'&&!sp.po?'<p class="dim">Possible targets have a green border.</p>':''),main:['pkok',n?`Confirm (${n})`:'Continue without a choice',n>=sp.min?'':'disabled'],alt:[]}}
   if(M?.k==='mo'&&M.spr){const i=where(M.i).c,q=M.ids.length?payFor(i,null,0,{md:[...M.ids].sort()}):null;return{big,h:`<h2>${M.spr.t?'Choose a tier':'Choose one or more modes'}</h2>`+row('','on',cardEl({...i,id:-9},{a:'noop'}),esc(M.t.n),q?`Costs ${q.n} mana in total.`:'Each mode costs extra.')+`<div class="opt">${M.t.opts.map((o,k)=>{const F=o[0],z=payFor(i,null,0,{md:M.spr.t||M.ids.includes(k)?[k]:[...M.ids,k].sort()}),dead=ask({...M.t,f:{...F,m:0},opts:null})==='-';return`<button class="b${M.ids.includes(k)?' p':''}" data-a="mopt" data-n="${k}"${dead||!z.ok?' disabled':''}>+${M.spr.L[k].cmc} mana: ${esc(cap(o.map(fxT).join(' and ')))}${dead?' (no target)':!z.ok?' (too expensive)':''}</button>`}).join('')}</div>`,main:M.mx>1?['mook',q?`Cast for ${q.n} mana`:'Cast',q?.ok?'':'disabled']:['cancel','Cancel','','n'],alt:M.mx>1?[['cancel','Cancel','']]:[]}}
   if(M?.k==='mo'&&M.t.pw){const W=M.t.pw,sm=M.ids.reduce((a,j)=>a+W[j+1],0);return{big,h:`<h2>Distribute up to ${W[0]} pawprints</h2>`+row(`data-tr="${M.t.id}"`,'on',cardEl({...M.t.src,id:-9},{a:'noop'}),esc(M.t.n),`Distributed: ${sm} of ${W[0]}. You can choose the same mode more than once.`)+`<div class="opt">${M.t.opts.map((o,k)=>{const n=M.ids.filter(j=>j===k).length,dead=ask({...M.t,f:o[0],opts:null})==='-',zu=sm+W[k+1]>W[0];return`<button class="b${n?' p':''}" data-a="mopt" data-n="${k}"${dead||zu?' disabled':''}>${n?n+'× ':''}${W[k+1]} pawprint${W[k+1]>1?'s':''}: ${esc(cap(o.map(fxT).join(' and ')))}${dead?' (no target)':''}</button>`}).join('')}</div>`,main:['mook',`Confirm (${sm}/${W[0]})`,sm?'':'disabled'],alt:[['mozr','Clear',sm?'':'disabled'],['trx','None of these',`data-id="${M.t.id}"`]]}}
@@ -557,11 +559,11 @@ const TEMPO=[['k','On click'],['3200','Automatic, relaxed'],['2000','Automatic, 
 function snap(){undo.push(JSON.stringify(G));if(undo.length>40)undo.shift()}
 // runs step by step until you have to decide something
 function go(){
+  if(NET.srv)return netGo();
   clearTimeout(timer);const KL=S.tempo==='k'&&!U.fast,T=U.fast||S.tempo==='k'?0:+S.tempo;U.wait=null;U.run=null;U.hv=null;U.seen??=G.lc||0;
-  const show=ms=>{render();if(!U.hold)timer=setTimeout(go,ms)},halt=w=>{if(netYield())return;U.wait=w;U.fast=false;U.done=null;if(!G.net)LS.set('game3',{G,seats:S.seats});render()};
+  const show=ms=>{render();if(!U.hold)timer=setTimeout(go,ms)},halt=w=>{U.wait=w;U.fast=false;U.done=null;if(!G.net)LS.set('game3',{G,seats:S.seats});render()};
   const hot=b=>KL&&G.log.some(l=>l.n>b&&(l.k==='bad'||l.k==='dead'||l.k==='good'&&l.p>0||/ aktiviert /.test(l.s)));
   for(let n=0;n<20000;n++){
-    if(netYield())return;
     if(G.over){finish();return halt('over')}
     const p=ME(),t=p.tr[0];
     if(t&&G.prompts.length&&G.prompts[0].t!=='block'&&!U.mode&&!U.dlg?.fx&&!U.dlg?.sv){const q=advance(1);if(q==='prompt'||q==='over')return halt(q);continue}
@@ -600,6 +602,7 @@ function finish(){if(G.done)return;G.done=1;const r=LS.get('rec',{}),k=S.seats[0
 function cmd(n,a={}){if(typeof n==='function'){n();return true}if(NET.srv)return netSend(n,a),false;CM[n](a);return true} // a function: only for tests
 function act(n,a){ksOff();clearTimeout(timer);if(!NET.srv)snap();U.seen=G.lc;U.hold=false;U.mo=0;U.ftm=null;if(cmd(n,a))sba();go()}
 function start(){
+  netOff();
   const ds=S.seats.map((k,j)=>k&&{name:j?nam(j,k):'You',ai:j>0,deck:getDeck(k)}).filter((d,j)=>d&&(d.deck.n>=40));
   const seen={};for(const d of ds){seen[d.name]=(seen[d.name]||0)+1;if(seen[d.name]>1)d.name+=' '+seen[d.name]}
   newGame(ds,{lvl:+S.lvl,stop:S.stop,start:S.start,mull:S.mull});G.ich=nam(0);undo=[];U=U0();scrollTo(0,0);loadImg();go();
@@ -609,7 +612,7 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms)),API='https://api.scryfall.com/c
 let qImg=[],busy=false,soon;
 const redraw=()=>{clearTimeout(soon);soon=setTimeout(()=>{if(!U.imp&&!document.activeElement?.matches('input,textarea,select'))render()},250)};
 const noI=new Set();
-function want(L){for(const n of L)if(!IMG[n]&&!noI.has(n)&&!qImg.includes(n))qImg.push(n);pump()}
+function want(L){for(const n of L)if(n!==HIDK&&!IMG[n]&&!noI.has(n)&&!qImg.includes(n))qImg.push(n);pump()}
 async function pump(){ // load original images: in batches first, otherwise one by one
   if(busy||qst.sf==='aus')return;busy=true;
   while(qImg.length&&qst.sf!=='aus'){
@@ -667,9 +670,9 @@ const setCx=(it,v)=>{const X=cxo(it);Object.assign(X,v)};
 // with HU set to the seat of the player who sent them, and sends everyone back only what they may see.
 const trOf=id=>ME().tr.find(x=>x.id===id),dropTr=(t,g)=>{if(t)ME().tr=ME().tr.filter(x=>x!==t&&!(g&&t.f.pay&&x.g&&x.g===t.g))};
 const CM={
-  trdrop(a){dropTr(trOf(a.t),a.g);if(a.peek!=null)CM.peek({n:a.peek})},
+  trdrop(a){dropTr(trOf(a.t),a.g);if(a.peek!=null)CM.peek({n:a.peek,fx:1})},
   // online: which of your own library cards your browser may see right now (top n, or 'all' while you search it)
-  peek(a){if(G.net)(G.pk??={})[HU]=a.n==='all'?'all':Math.max(0,Math.min(+a.n||0,99))},
+  peek(a){if(!G.net)return;const n=a.n==='all'?'all':Math.max(0,Math.min(+a.n||0,99));(G.pk??={})[HU]=n;if(!a.fx)log(HU,n==='all'?'You look through your library.':`You look at the top ${n} card${n>1?'s':''} of your library.`,'q')},
   unpeek(){if(G.pk)delete G.pk[HU]},
   trfirst(a){const T=ME().tr,k=T.findIndex(x=>x.id===a.t);if(k>0)T.unshift(...T.splice(k,1))},
   tr(a){const t=trOf(a.t);if(t)doTr(t,{},a.n)},
@@ -748,7 +751,7 @@ function blkMerge(bl){const R={};for(const[k,L]of Object.entries(G.cb.bl))R[k]=L
   if(bl&&typeof bl==='object')for(const[k,L]of Object.entries(bl)){const a=byId(+k);if(!a||!G.cb.atks.some(x=>x.id===a.id)||!Array.isArray(L))continue;for(const id of L){const b=byId(id);if(b&&b.c===HU&&!Object.values(R).some(x=>x.includes(id))&&canBlock(b,a))(R[k]??=[]).push(id)}}
   return R}
 const H={
-  noop(){},start,resume(){const g=LS.get('game3');if(!g)return;G=g.G;HU=0;S.seats=g.seats;undo=[];U=U0();loadImg();go()},
+  noop(){},start,resume(){const g=LS.get('game3');if(!g)return;netOff();G=g.G;HU=0;S.seats=g.seats;undo=[];U=U0();loadImg();go()},
   ark(){arkLaden()},again(){if(G?.net)return H.onend();start()},setup(){if(G?.net)return H.onquit();clearTimeout(timer);U.more=0;U.view='setup';scrollTo(0,0);render()},
   imp(d){U.imp={j:d.j,n:'',t:''};render();$('#impt').focus()},
   edit(d){const k=S.seats[d.j],l=S.lists[k];U.imp={j:d.j,id:l?k:null,n:l?l.n:dname(k)+' (customized)',t:deckText(k),c:l?.c};render()},
@@ -844,8 +847,8 @@ const H={
   life(d){act('life',{p:U.pl,n:+d.n})},
   pool(d){const a=U.pl;act('pool',{k:d.k,n:+d.n});U.pl=a;render()},
   mill(){act('mill',{p:U.pl})},odisc(){act('odisc',{p:U.pl})},odraw(){act('odraw',{p:U.pl})},
-  zone(d){U.pl=null;U.more=0;U.sel=null;U.dlg={p:+d.p,z:d.z};render()},
-  dclose(){const x=U.dlg;if(x?.z==='pick')return H.cancel();U.dlg=null;U.sel=null;if(x?.z==='lib'&&x.p===HU&&(!x.top||G.net))cmd(x.top?'unpeek':'shuf',{q:1});if(x?.fx||x?.sv)return go();render()},
+  zone(d){U.pl=null;U.more=0;U.sel=null;U.dlg={p:+d.p,z:d.z};if(NET.srv&&d.z==='lib'&&+d.p===HU&&!netWatch())return cmd('peek',{n:'all'});render()},
+  dclose(){const x=U.dlg;if(x?.z==='pick')return H.cancel();U.dlg=null;U.sel=null;if(x?.z==='lib'&&x.p===HU){if(!NET.srv){if(!x.top)cmd('shuf',{q:1})}else if(G.pk?.[HU]!=null)cmd(G.pk[HU]==='all'?'shuf':'unpeek',{q:1})}if(x?.fx||x?.sv)return go();render()},
   more(){U.more=U.more?0:1;U.sel=U.pl=null;U.mo=0;render()},showlog(){U.more=0;U.dlg={z:'log'};render()},
   draw1(){act('draw1')},mymill(){act('mymill')},shuf(){act('shuf')},
   scry(){U.more=0;U.dlg={p:HU,z:'lib',top:(U.dlg?.top||0)+1};cmd('peek',{n:U.dlg.top});render()},die(){act('die')},untapall(){act('untapall')},
@@ -892,11 +895,11 @@ app.addEventListener('change',e=>{const t=e.target,c=t.dataset.c,j=t.dataset.j;i
 // ---------- Online play: only when the page comes from the self-hosted server (server/, /ws) ----------
 // Lobby: a table with a 6-letter code and up to 4 seats; everyone picks a deck and says they are ready, the host may add
 // computer opponents and starts the game. The token from 'welcome' stays in sessionStorage, so a reload takes the seat back.
-// Game: one browser at a time "holds" the game and runs the engine: the one whose player has to decide (owner()), or the
-// last one who did while computer opponents play. It shows the game from its own seat (HU) and sends every new state to
-// the server, numbered; when someone else has to decide, it sends the state and waits. The others only watch.
+// Game: the server runs it (server/game.mjs). This browser gets its own view of the game ('view': other hands and the
+// libraries face down), draws it from its own seat (HU), and sends what its player does as commands (CM, 'act').
+// Only the player whose decision it is (owner()) can act; everyone else watches.
 const ON={avail:false,tab:LS.get('ontab','solo'),ws:null,st:'off',me:null,tok:null,fresh:null,room:null,err:'',pend:null,code:'',name:'',try:0,ping:null,again:null,dk:'',ai:'',busy:false};
-const NET={hold:false,seq:0,last:'',from:null,push:null,srv:false};
+const NET={srv:false,wait:false,seq:0,fin:false};
 const onSS={get(){try{return sessionStorage.getItem('ctt.ontok')}catch{return null}},set(v){try{v?sessionStorage.setItem('ctt.ontok',v):sessionStorage.removeItem('ctt.ontok')}catch{}}};
 const onName=()=>(ON.name||LS.get('onname','')||S.names?.[0]||'').trim();
 const onLink=c=>location.origin+location.pathname+'?table='+c;
@@ -969,18 +972,19 @@ function onMsg(m){
     onPend();return onDraw()}
   if(m.t==='room'){const was=ON.room;ON.room=m;ON.err='';ON.code='';if(!was)LS.set('ontab',ON.tab='online');
     if(!was||was.code!==m.code)ON.dk='';
-    if(!m.playing&&G?.net&&U.view==='game'){NET.hold=false;clearTimeout(timer);clearInterval(NET.push);U.view='setup';ON.tab='online';U.dlg=null;U.mode=null;scrollTo(0,0);if(!m.playing)ON.busy=false;return render()} // the host went back to the table
+    if(!m.playing&&G?.net&&U.view==='game'){netOff();U.view='setup';ON.tab='online';U.dlg=null;U.mode=null;scrollTo(0,0);ON.busy=false;return render()} // the host went back to the table
     if(!m.playing)ON.busy=false;
-    if(m.playing&&G?.net)netCheck();
+    if(G?.net&&U.view==='game')netBar();
     return onDraw()}
   if(m.t==='left'){ON.room=null;onClose();return onDraw()}
   if(m.t==='decks')return netDeal(m);
-  if(m.t==='state')return netGot(m);
+  if(m.t==='view')return netGot(m);
   if(m.t==='error'){
     if(m.code==='resume'){const lost=!!ON.room;ON.room=null;ON.tok=ON.fresh;ON.me=null;onSS.set(ON.fresh);ON.st='ok';ON.try=0;
       if(lost)ON.err='Your seat was given up after a minute without a connection.';
       if(ON.pend)onPend();else onClose();
       return onDraw()}
+    if(m.code==='act'&&NET.srv&&G?.net){NET.wait=false;U.note=m.msg;return netGo()} // the server refused an action
     ON.busy=false;ON.err=m.msg||'Something went wrong.';if(!ON.room&&ON.ws)onClose();return onDraw()}}
 function onGo(p){
   const n=onName();if(!n){ON.err='Enter your name first.';onDraw();return $('#onn')?.focus()}
@@ -997,61 +1001,62 @@ function owner(){
   if(G.mine)return G.mine-1;
   return null}
 const onlineIds=()=>new Set((ON.room?.seats||[]).filter(s=>s.online).map(s=>s.id));
-// called by the game loop: true = stop here, someone else decides (their browser takes over, or we wait for them)
-function netYield(){
-  if(!G?.net||!NET.hold)return false;const o=owner();if(o==null||o===HU)return false;
-  clearTimeout(timer);U.sel=null;U.mode=null;U.dlg=null;U.wait=null;
-  if(onlineIds().has(G.net.ids[o])){NET.hold=false;clearInterval(NET.push)}
-  netPush();render();return true}
-// the holder sends the state whenever it changed (checked twice a second, and at once when handing over)
-function netPush(){
-  if(!G?.net||!ON.ws)return;const g=JSON.stringify(G);if(g===NET.last)return;
-  NET.last=g;NET.seq++;NET.from=ON.me;ON.ws.send('{"t":"state","seq":'+NET.seq+',"g":'+g+'}')}
-function netHold(){NET.hold=true;NET.from=ON.me;clearInterval(NET.push);NET.push=setInterval(netPush,500)}
-// the host deals: every deck is built in this browser, the first state goes to the table
+// a command to the server; the next view shows its result (or an error explains why it was refused)
+function netSend(n,a){if(ON.ws?.readyState!==1){U.note='No connection to the server right now.';return render()}NET.wait=true;ON.ws.send(JSON.stringify({t:'act',n,a}));render()}
+const netOff=()=>{NET.srv=false;NET.wait=false;NET.seq=0;NET.fin=false;clearTimeout(timer)};
+// the host deals: the server builds the game from the decks at the table; this browser only looks up unknown cards first
 async function netDeal(m){
-  const P=m.players,mk=d=>{const x=parseDeck(d.text);if(d.c&&x.can.includes(d.c)&&x.cmd[0]!==d.c)setCmd(x,d.c);return x};
-  let D=P.map(p=>mk(p.deck));const miss=D.flatMap(d=>d.unknown.map(u=>u.n));
-  if(miss.length){await learnNew(miss);D=P.map(p=>mk(p.deck))}
-  const ds=P.map((p,j)=>({name:p.name,ai:p.ai,deck:D[j]})),seen={};for(const d of ds){seen[d.name]=(seen[d.name]||0)+1;if(seen[d.name]>1)d.name+=' '+seen[d.name]}
-  const o=m.opts||{};HU=Math.max(0,P.findIndex(p=>p.id===ON.me));
-  newGame(ds,{lvl:+(o.lvl??1),stop:o.stop==='all'?'all':'smart',start:'rnd',mull:o.mull==='free'?'free':'cmd',net:{v:1,code:ON.room?.code,ids:P.map(p=>p.id)}});
-  G.ich=null;undo=[];U=U0();ON.busy=false;NET.seq=0;NET.last='';netHold();scrollTo(0,0);loadImg();netPush();go()}
-// a state from the table: show it from our own seat, and take over if it is our decision now
+  const mk=d=>{const x=parseDeck(d.text);if(d.c&&x.can.includes(d.c)&&x.cmd[0]!==d.c)setCmd(x,d.c);return x};
+  const miss=[...new Set(m.players.flatMap(p=>mk(p.deck).unknown.map(u=>u.n)))];
+  if(miss.length)await learnNew(miss);
+  const want=new Set(miss.map(norm)),nm=e=>e.n??e.j?.f?.[0]?.name??'';
+  onSend({t:'deal',learned:LV.filter(e=>want.has(norm(nm(e))))})}
+// a view from the server: show it from our own seat; keep what the player is doing unless the view makes it moot
 async function netGot(m){
-  const g=m.g;if(!g?.players||!g.net)return;
+  const g=m.g;if(!g?.players||!g.net||!Number.isInteger(m.seat))return;
   const miss=[...new Set(g.players.flatMap(p=>[...p.lib,...p.hand,...p.bf,...p.gy,...p.ex,...p.cmd]).concat(g.stack.map(s=>s.c)).map(i=>i?.k).filter(k=>k&&!find(k)))];
   if(miss.length){for(let n=0;lst.busy&&n<50;n++)await pause(200);await learnNew(miss)}
-  if(m.seq<NET.seq&&m.from)return; // an older state that crossed ours
-  NET.seq=m.seq;NET.last=JSON.stringify(g);NET.from=m.from||NET.from;NET.hold=false;clearInterval(NET.push);clearTimeout(timer);
-  G=g;HU=Math.max(0,g.net.ids.indexOf(ON.me));undo=[];
-  if(U.view!=='game'){U=U0();scrollTo(0,0);loadImg()}else{U.sel=null;U.mode=null;U.dlg=null;U.wait=null}
-  const o=owner();if(o===HU&&!G.over){netHold();return go()}
-  render();netCheck()}
-// after a change at the table: who holds the game now? players who left for good are played by the computer
-function netCheck(){
-  if(!G?.net||!ON.room?.playing||G.over)return;
-  const ids=G.net.ids,on=onlineIds(),sat=new Set(ON.room.seats.map(s=>s.id));
-  if(!NET.hold){
-    const o=owner(),oid=o!=null?ids[o]:null,lead=ids.find(id=>id&&on.has(id));
-    const should=oid&&on.has(oid)?oid:NET.from&&on.has(NET.from)?NET.from:lead;
-    if(should!==ON.me)return;
-    netHold()}
-  let ch=0;ids.forEach((id,j)=>{const p=G.players[j];if(id&&!sat.has(id)&&!p.ai&&!p.dead){p.ai=true;p.sm=false;log(-1,`${p.name} has left the table, the computer plays on for them.`,'q');ch=1}});
-  if(ch||!timer){clearTimeout(timer);go()}}
+  if(m.seq<=NET.seq&&NET.srv)return; // an older view that arrived late
+  const mine=NET.wait;NET.seq=m.seq;NET.wait=false;NET.srv=true;ON.busy=false;clearTimeout(timer);
+  G=g;HU=m.seat;undo=[];
+  if(U.view!=='game'){U=U0();scrollTo(0,0);loadImg()}
+  else{const D=U.dlg,M=U.mode;
+    if(D&&!(D.z==='log'||D.z==='lib'&&D.p===HU&&G.pk?.[HU]!=null||!mine&&!D.fx&&!D.sv&&D.z!=='pick'))U.dlg=null;
+    if(U.sel!=null&&(mine||!where(U.sel)))U.sel=null;
+    if(M){const t=M.t&&M.t.id>=0&&ME().tr.find(x=>x.id===M.t.id);if(mine||M.k==='cost'||M.t&&M.t.id>=0&&!t)U.mode=null;else if(t){M.t=t;M.f=t.f;if(M.k==='pk')M.sp=multi(t)}}}
+  netGo()}
+// what this browser shows now: the player's own decision, or the table while others decide
+function netGo(){
+  clearTimeout(timer);U.hv=null;if(!G)return;
+  if(G.over){if(!NET.fin){NET.fin=true;finish()}U.wait='over';return render()}
+  if(NET.wait||owner()!==HU){U.wait=null;U.run=null;return render()}
+  const p=ME(),t=p.tr[0],P=G.prompts[0];
+  if(P&&!(P.t==='block'&&G.stack.length)){U.wait='prompt';return render()}
+  if(t){
+    if(U.mode||U.dlg?.sv||U.dlg?.fx){U.wait='ask';return render()}
+    const k=ask(t);U.ask=k;U.run={id:t.id};
+    if(k==='-')return cmd('trdrop',{t:t.id,g:1});
+    if(!k)return cmd('tr',{t:t.id}); // the server leaves these to us only when it sees a choice we don't (e.g. muted prompts)
+    if(k==='tgt'){U.mode={k:'tgt',t,f:t.f,n:t.n};U.sel=null;if(isGy(t.f))U.dlg={z:'pick'};
+      if((t.f.op==='F'&&t.f.a[0]==='C'||t.f.op==='mc')&&t.f.me==null){U.mode.st='me';if(!p.bf.some(i=>okT(i))){U.mode=null;return cmd('trdrop',{t:t.id})}}}
+    if(k==='multi'){U.mode={k:'pk',t,f:t.f,n:t.n,ids:[],sp:multi(t)};U.sel=null}
+    if(k==='mo'){const x=t.f.a[0];U.mode={k:'mo',t,ids:[],mx:Math.min(+x||1,t.opts.length)};U.sel=null}
+    U.wait='ask';return render()}
+  U.run=null;const it=G.stack.at(-1);
+  U.wait=it&&!it.ok&&needMe(it)?'stack':G.mine?'main':null;render()}
 // the bar above the table: whose turn, and leaving the game
 function netBar(){
-  let b=$('#netbar');if(!G?.net||U.view!=='game'){if(b)b.remove();return}
+  let b=$('#netbar');const de=document.documentElement.style;if(!G?.net||U.view!=='game'){if(b){b.remove();de.removeProperty('--nbh')}return}
   if(!b){b=document.createElement('div');b.id='netbar';b.setAttribute('aria-live','polite');document.body.prepend(b);b.addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(a&&H[a])H[a]()})}
   const o=owner(),nm=k=>esc(G.players[k]?.name||'?'),off=o!=null&&!onlineIds().has(G.net.ids[o]);
   const t=G.over?(onHost()?'The game is over.':`The game is over. ${esc(ON.room?.seats.find(s=>s.id===ON.room.host)?.name||'The host')} can open the table again.`)
-    :o===HU?'<b>Your decision</b>':o!=null?`Waiting for <b>${nm(o)}</b>${off?' (connection lost, the seat is kept for a minute)':''} …`:NET.hold?'The computer opponents are playing …':`Watching ${nm(G.active>=0?G.active:0)}’s turn …`;
+    :NET.wait?'Sending …':o===HU?'<b>Your decision</b>':o!=null?`Waiting for <b>${nm(o)}</b>${off?' (connection lost, the seat is kept for a minute)':''} …`:'The computer opponents are playing …';
   b.className=o===HU?'me':'';
-  b.innerHTML=`<span>Online · table ${esc(G.net.code||ON.room?.code||'')}</span><span class="nt">${t}</span>${onHost()?(G.over?'<button class="b s p" data-a="onend">Back to the table</button>':'<button class="b s" data-a="onstop">End game</button>'):''}<button class="b s" data-a="onquit">Leave</button>`}
+  b.innerHTML=`<span>Online · table ${esc(G.net.code||ON.room?.code||'')}</span><span class="nt">${t}</span>${onHost()?(G.over?'<button class="b s p" data-a="onend">Back to the table</button>':'<button class="b s" data-a="onstop">End game</button>'):''}<button class="b s" data-a="onquit">Leave</button>`;de.setProperty('--nbh',b.offsetHeight+'px')}
 // what someone who is only watching may click: look at cards, zones, the log and the menu
 const NETVIEW=new Set(['onstop','ft','sel','zone','dclose','pl','more','close','showlog','noop','onend','onquit','lands','setup']);
-// the holder keeps control while the computer opponents play (it paces them, e.g. 'On click'); everyone else watches
-const netWatch=()=>{if(!G?.net||U.view!=='game')return false;if(!NET.hold)return true;const o=owner();return o!=null&&o!==HU};
+// only the player whose decision it is can act; everyone else (and that player while a command is on its way) watches
+const netWatch=()=>!!(G?.net&&U.view==='game'&&(!NET.srv||NET.wait||G.over||owner()!==HU));
 
 Object.assign(H,{
   ontab(d){ON.tab=d.k;LS.set('ontab',d.k);render()},
@@ -1064,7 +1069,7 @@ Object.assign(H,{
   onstart(){if(onWhy())return;onDeckSync();ON.busy=true;ON.err='';onSend({t:'start',opts:{lvl:S.lvl||'1',mull:S.mull||'cmd',stop:S.stop||'smart'}});onDraw()},
   onend(){onSend({t:'end'})},
   onstop(){if(confirm('End this game for everyone and go back to the table?'))onSend({t:'end'})},
-  onquit(){if(!confirm('Leave this online game? Your seat is played by the computer from then on.'))return;NET.hold=false;clearInterval(NET.push);clearTimeout(timer);onSend({t:'leave'});G=null;U.view='setup';ON.tab='online';netBar();render()},
+  onquit(){if(!confirm('Leave this online game? Your seat is played by the computer from then on.'))return;netOff();onSend({t:'leave'});G=null;U.view='setup';ON.tab='online';netBar();render()},
   async oncopy(){const l=$('#onlink');if(!l)return;try{await navigator.clipboard.writeText(l.value);const b=$('[data-a=oncopy]');if(b)b.textContent='Copied'}catch{l.focus();l.select()}}});
 app.addEventListener('input',e=>{const t=e.target;if(t.id==='onc'){const v=t.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);if(v!==t.value)t.value=v;ON.code=v}else if(t.id==='onn')ON.name=t.value});
 app.addEventListener('change',e=>{const t=e.target;if(t.id==='onaik'){ON.ai=t.value;return}if(t.id!=='onn')return;const n=t.value.replace(/\s+/g,' ').trim().slice(0,24);ON.name=n;LS.set('onname',n);if(ON.room&&n)onSend({t:'hello',name:n})});
@@ -1079,7 +1084,7 @@ app.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='o
 /*PLUS*/
 let soon2;
 app.addEventListener('input',e=>{const t=e.target;if(t.dataset.c==='flt'){if(U.mode?.k==='pk')U.mode.flt2=t.value;else U.dlg.f=t.value;render()}if(t.dataset.c==='impt'){U.imp.t=t.value;clearTimeout(soon2);soon2=setTimeout(()=>U.imp&&impUpd(),200)}if(t.dataset.c==='clt'){U.chk.txt=t.value;clearTimeout(soon2);soon2=setTimeout(()=>{if(U.chk)$('#clr').innerHTML=clRes()},250)}if(t.dataset.c==='impn')U.imp.n=t.value});
-(async()=>{
+if(window.CARDS)(async()=>{
   try{
     const b=Uint8Array.from(atob(window.CARDS),c=>c.charCodeAt(0));
     loadDB(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text());window.CARDS=null;{const B=atob(window.IDS),hx=n=>{let s='';for(let j=0;j<16;j++)s+=B.charCodeAt(n+j).toString(16).padStart(2,'0');return s.replace(/^(.{8})(.{4})(.{4})(.{4})(.+)$/,'$1-$2-$3-$4-$5')};UID.get=n=>{const i=NIX.get(n);if(i==null)return;const s=hx(i*16);return/^0{8}-/.test(s)?undefined:s};const NIX=new Map(NAMES.map((n,i)=>[n,i]))}for(const e of LV)try{teach(e)}catch(x){console.warn('Skipped learned card',x)}
