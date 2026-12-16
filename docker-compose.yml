@@ -1,0 +1,32 @@
+# Commander Playtester on the home server (mini PC). Start: docker compose up -d --build
+# The game is reachable only on this machine (127.0.0.1); the frp tunnel carries it to the VServer, see deploy/README.md.
+services:
+  playtester:
+    build: .
+    image: commander-playtester:latest
+    container_name: commander-playtester
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${PLAYTESTER_PORT:-8080}:8080"
+    environment:
+      TZ: Europe/Berlin
+      # hours between decklist refreshes from Archidekt, 0 = off
+      DECKS_REFRESH_HOURS: "24"
+      LOG_REQUESTS: "0"
+    volumes:
+      - playtester-data:/data
+    # hardening: read-only file system, no Linux capabilities, no privilege escalation, resource limits
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    cpus: 1.0
+    pids_limit: 64
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+volumes:
+  playtester-data:

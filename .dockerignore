@@ -1,0 +1,14 @@
+.git
+.github
+.claude
+node_modules
+**/__pycache__
+src/out
+src/cards.txt
+docs/index.html
+tests
+reference
+*.md
+*.png
+.env
+deploy

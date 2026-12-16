@@ -34,3 +34,20 @@ jobs:
       - run: node tools/build.mjs
       - name: Committed build is up to date
         run: git diff --exit-code --stat -- docs/index.html src/cards.gz src/engine.js
+  # The image builds, starts healthy and serves the same page as docs/index.html.
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t commander-playtester:ci .
+      - name: Start the container like docker-compose.yml does
+        run: docker run -d --name ctt -p 127.0.0.1:8080:8080 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true -e DECKS_REFRESH_HOURS=0 commander-playtester:ci
+      - name: Wait until healthy
+        run: for i in $(seq 1 40); do s=$(docker inspect -f '{{.State.Health.Status}}' ctt); echo "$s"; [ "$s" = healthy ] && exit 0; sleep 3; done; docker logs ctt; exit 1
+      - name: Serves the built page and the decklists
+        run: |
+          curl -fsS http://127.0.0.1:8080/healthz
+          curl -fsS http://127.0.0.1:8080/ -o page.html && cmp page.html docs/index.html
+          curl -fsS http://127.0.0.1:8080/decks.json | head -c 100
+          curl -fsSI --compressed http://127.0.0.1:8080/ | grep -i content-security-policy
