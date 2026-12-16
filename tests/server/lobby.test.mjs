@@ -41,18 +41,18 @@ test('two players meet at one table, host passes on when the host leaves', () =>
   a.say({ t: 'hello', name: 'Ann' });
   a.say({ t: 'create' });
   const code = a.last().code;
-  expect(a.last()).toEqual({ t: 'room', code, host: a.id, seats: [{ id: a.id, name: 'Ann', online: true }] });
+  expect(a.last()).toEqual({ t: 'room', code, host: a.id, playing: false, seats: [{ id: a.id, name: 'Ann', online: true, ready: false, deck: null }], ai: [] });
   b.say({ t: 'hello', name: 'Ben' });
   b.say({ t: 'join', code: code.toLowerCase() });
-  const room = { t: 'room', code, host: a.id, seats: [{ id: a.id, name: 'Ann', online: true }, { id: b.id, name: 'Ben', online: true }] };
+  const room = { t: 'room', code, host: a.id, playing: false, seats: [{ id: a.id, name: 'Ann', online: true, ready: false, deck: null }, { id: b.id, name: 'Ben', online: true, ready: false, deck: null }], ai: [] };
   expect(a.last()).toEqual(room);
   expect(b.last()).toEqual(room);
   a.say({ t: 'leave' });
   expect(a.last()).toEqual({ t: 'left' });
-  expect(b.last()).toEqual({ t: 'room', code, host: b.id, seats: [{ id: b.id, name: 'Ben', online: true }] });
+  expect(b.last()).toEqual({ t: 'room', code, host: b.id, playing: false, seats: [{ id: b.id, name: 'Ben', online: true, ready: false, deck: null }], ai: [] });
   b.say({ t: 'leave' });
   b.drop();
-  expect(lobby.stats()).toEqual({ clients: 1, rooms: 0 });
+  expect(lobby.stats()).toEqual({ clients: 1, rooms: 0, games: 0 });
 });
 
 test('a player who loses the connection keeps the seat and can take it back', () => {
@@ -65,8 +65,8 @@ test('a player who loses the connection keeps the seat and can take it back', ()
   b.say({ t: 'hello', name: 'Ben' });
   b.say({ t: 'join', code });
   a.drop(); // connection lost: seat stays, marked offline, host passes to Ben
-  expect(b.last()).toEqual({ t: 'room', code, host: b.id, seats: [{ id: a.id, name: 'Ann', online: false }, { id: b.id, name: 'Ben', online: true }] });
-  expect(lobby.stats()).toEqual({ clients: 1, rooms: 1 });
+  expect(b.last()).toEqual({ t: 'room', code, host: b.id, playing: false, seats: [{ id: a.id, name: 'Ann', online: false, ready: false, deck: null }, { id: b.id, name: 'Ben', online: true, ready: false, deck: null }], ai: [] });
+  expect(lobby.stats()).toEqual({ clients: 1, rooms: 1, games: 0 });
   const a2 = fake(lobby); // reload: new connection, same token
   a2.say({ t: 'resume', token: 'wrong' });
   expect(a2.last()).toMatchObject({ t: 'error', code: 'resume' });
@@ -74,7 +74,7 @@ test('a player who loses the connection keeps the seat and can take it back', ()
   expect(a2.id).toBe(a.id);
   expect(a2.got.at(-2)).toEqual({ t: 'welcome', v: PROTOCOL, id: a.id, token: a.token });
   expect(a2.last().seats.map(s => s.online)).toEqual([true, true]);
-  expect(lobby.stats()).toEqual({ clients: 2, rooms: 1 });
+  expect(lobby.stats()).toEqual({ clients: 2, rooms: 1, games: 0 });
   a.drop(); // a late close event of the old connection changes nothing
   expect(b.last().seats.map(s => s.online)).toEqual([true, true]);
   // a reload while the old connection still looks alive replaces it
@@ -91,6 +91,82 @@ test('a player who loses the connection keeps the seat and can take it back', ()
   const b2 = fake(lobby);
   b2.say({ t: 'resume', token: b.token });
   expect(b2.last()).toMatchObject({ t: 'error', code: 'resume' });
+});
+
+test('a game: decks, ready, a computer opponent, start, states passed on in order', () => {
+  const lobby = createLobby();
+  const a = fake(lobby), b = fake(lobby), c = fake(lobby);
+  a.say({ t: 'hello', name: 'Ann' }); a.say({ t: 'create' });
+  const code = a.last().code;
+  b.say({ t: 'hello', name: 'Ben' }); b.say({ t: 'join', code });
+  const deck = { label: 'Krenko, Goblins', text: '1 Krenko, Mob Boss\n99 Mountain' };
+  a.say({ t: 'start' });
+  expect(a.last()).toMatchObject({ t: 'error', code: 'deck' });
+  b.say({ t: 'ready', on: true });
+  expect(b.last()).toMatchObject({ t: 'error', code: 'deck' });
+  b.say({ t: 'deck', ...deck }); b.say({ t: 'ready', on: true });
+  expect(b.last().seats[1]).toMatchObject({ name: 'Ben', ready: true, deck: 'Krenko, Goblins' });
+  b.say({ t: 'addai', name: 'Bot', ...deck });
+  expect(b.last()).toMatchObject({ t: 'error', code: 'host' });
+  a.say({ t: 'addai', name: 'Talrand', label: 'Talrand, Control', text: '1 Talrand, Sky Summoner\n99 Island' });
+  expect(a.last().ai).toEqual([{ name: 'Talrand', deck: 'Talrand, Control' }]);
+  a.say({ t: 'addai', name: 'Bot2', ...deck }); a.say({ t: 'delai', i: 1 });
+  expect(a.last().ai.length).toBe(1);
+  a.say({ t: 'start' });
+  expect(a.last()).toMatchObject({ t: 'error', code: 'deck' }); // the host needs a deck too
+  a.say({ t: 'deck', label: 'Zul Ashur', text: '1 Zul Ashur, Lich Lord\n99 Swamp', c: 'Zul Ashur, Lich Lord' });
+  b.say({ t: 'deck', ...deck }); // changing the deck takes back 'ready'
+  a.say({ t: 'start' });
+  expect(a.last()).toMatchObject({ t: 'error', code: 'ready' });
+  b.say({ t: 'ready', on: true });
+  a.say({ t: 'start', opts: { lvl: '1', mull: 'cmd', evil: { x: 1 } } });
+  const decks = a.got.at(-2);
+  expect(decks.t).toBe('decks');
+  expect(decks.opts).toEqual({ lvl: '1', mull: 'cmd' });
+  expect(decks.players.map(p => [p.name, p.ai, p.deck.label])).toEqual([['Ann', false, 'Zul Ashur'], ['Ben', false, 'Krenko, Goblins'], ['Talrand', true, 'Talrand, Control']]);
+  expect(decks.players[0].deck.c).toBe('Zul Ashur, Lich Lord');
+  expect(b.last()).toMatchObject({ t: 'room', playing: true });
+  c.say({ t: 'hello', name: 'Cy' }); c.say({ t: 'join', code });
+  expect(c.last()).toMatchObject({ t: 'error', code: 'playing' });
+  b.say({ t: 'deck', ...deck });
+  expect(b.last()).toMatchObject({ t: 'error', code: 'playing' });
+  // states: numbered, passed on to the others, a late one gets the current state back
+  a.say({ t: 'state', seq: 1, g: { round: 1 } });
+  expect(b.last()).toEqual({ t: 'state', seq: 1, g: { round: 1 }, from: a.id });
+  b.say({ t: 'state', seq: 2, g: { round: 2 } });
+  expect(a.last()).toEqual({ t: 'state', seq: 2, g: { round: 2 }, from: b.id });
+  a.say({ t: 'state', seq: 2, g: { round: 99 } });
+  expect(a.last()).toEqual({ t: 'state', seq: 2, g: { round: 2 }, from: null });
+  for (const bad of [{ seq: 3 }, { seq: 3, g: [] }, { seq: 'x', g: {} }]) { a.say({ t: 'state', ...bad }); expect(a.last()).toMatchObject({ t: 'error', code: 'state' }); }
+  expect(lobby.stats().games).toBe(1);
+  // a player who comes back during the game gets the current state
+  b.drop();
+  const b2 = fake(lobby); b2.say({ t: 'resume', token: b.token });
+  expect(b2.last()).toEqual({ t: 'state', seq: 2, g: { round: 2 }, from: null });
+  b2.say({ t: 'end' });
+  expect(b2.last()).toMatchObject({ t: 'error', code: 'host' });
+  a.say({ t: 'end' });
+  expect(a.last()).toMatchObject({ t: 'room', playing: false });
+  expect(a.last().seats.map(s => s.ready)).toEqual([false, false]);
+  a.say({ t: 'state', seq: 3, g: {} });
+  expect(a.last()).toMatchObject({ t: 'error', code: 'room' });
+});
+
+test('a game needs two players, and a full table takes no computer opponents', () => {
+  const lobby = createLobby({ maxSeats: 2 });
+  const a = fake(lobby), b = fake(lobby);
+  const deck = { label: 'D', text: '1 Sol Ring' };
+  a.say({ t: 'hello', name: 'Ann' }); a.say({ t: 'create' }); a.say({ t: 'deck', ...deck });
+  a.say({ t: 'start' });
+  expect(a.last()).toMatchObject({ t: 'error', code: 'few' });
+  a.say({ t: 'addai', name: 'Bot', ...deck });
+  a.say({ t: 'addai', name: 'Bot2', ...deck });
+  expect(a.last()).toMatchObject({ t: 'error', code: 'full' });
+  b.say({ t: 'hello', name: 'Ben' }); b.say({ t: 'join', code: a.got.find(m => m.t === 'room').code });
+  expect(b.last()).toMatchObject({ t: 'error', code: 'full' });
+  for (const bad of [{ label: '', text: 'x' }, { label: 'x', text: '' }, { label: 'x', text: 'y'.repeat(50_000) }]) { a.say({ t: 'deck', ...bad }); expect(a.last()).toMatchObject({ t: 'error', code: 'deck' }); }
+  a.say({ t: 'start' });
+  expect(a.got.at(-2)).toMatchObject({ t: 'decks' });
 });
 
 test('full tables, unknown codes, double seats and bad messages are refused', () => {
@@ -208,6 +284,6 @@ test('oversized messages close the connection', async () => {
   const c = client();
   await c.open;
   await c.next();
-  c.ws.send('x'.repeat(8 * 1024));
+  c.ws.send('x'.repeat(70 * 1024)); // lobby messages are small; only game states may be larger
   expect(await c.closed).not.toBe(1000);
 });

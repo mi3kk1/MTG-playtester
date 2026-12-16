@@ -6,7 +6,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { brotliCompressSync, gzipSync, constants as Z } from 'node:zlib';
-import { createLobby } from './lobby.mjs';
+import { createLobby, LIMITS } from './lobby.mjs';
 
 // The page is one HTML file with inline scripts and styles; it loads fonts from Google, card data and images
 // from Scryfall and its fallbacks, and decklists from this server or GitHub.
@@ -146,7 +146,7 @@ export function createApp(cfg, { assets = loadAssets(cfg), log = console.log, lo
     },
     // Bun.serve websocket handlers: connections are handed to the lobby
     websocket: {
-      maxPayloadLength: 4 * 1024,   // lobby messages are tiny; bigger frames close the connection
+      maxPayloadLength: LIMITS.state, // game states are the largest messages (a few dozen KB); bigger frames close the connection
       idleTimeout: 120,             // seconds; Bun pings idle connections and closes dead ones
       open(ws) {
         ws.data.out = m => ws.send(m);

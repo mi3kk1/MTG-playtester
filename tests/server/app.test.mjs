@@ -96,7 +96,7 @@ test('reloadDecks serves the newer of the refreshed and the bundled decks.json',
 test('health check reports the version', async () => {
   const r = await get('/healthz');
   expect(r.status).toBe(200);
-  expect(await r.json()).toEqual({ status: 'ok', version: '17', date: '2026-12-16', clients: 0, rooms: 0 });
+  expect(await r.json()).toEqual({ status: 'ok', version: '17', date: '2026-12-16', clients: 0, rooms: 0, games: 0 });
 });
 
 test('robots.txt keeps search engines out', async () => {
