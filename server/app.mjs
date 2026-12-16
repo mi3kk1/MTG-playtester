@@ -98,6 +98,8 @@ export function originAllowed(req, cfg) {
 
 export function createApp(cfg, { assets = loadAssets(cfg), log = console.log, lobby = createLobby({ maxRooms: cfg.maxRooms }) } = {}) {
   const state = { assets, info: readVersion(cfg) };
+  // free the seats of players who did not come back in time
+  setInterval(() => lobby.sweep(), 5_000).unref?.();
 
   const reply = (req, status, body, headers = {}) => {
     const h = new Headers({ ...SECURITY_HEADERS, ...headers });
@@ -147,11 +149,13 @@ export function createApp(cfg, { assets = loadAssets(cfg), log = console.log, lo
       maxPayloadLength: 4 * 1024,   // lobby messages are tiny; bigger frames close the connection
       idleTimeout: 120,             // seconds; Bun pings idle connections and closes dead ones
       open(ws) {
-        ws.data.id = lobby.connect(m => ws.send(m), (code, reason) => ws.close(code, reason));
+        ws.data.out = m => ws.send(m);
+        ws.data.id = lobby.connect(ws.data.out, (code, reason) => ws.close(code, reason));
         if (!ws.data.id) ws.close(1013, 'server full');
       },
-      message(ws, msg) { lobby.message(ws.data.id, msg); },
-      close(ws) { lobby.disconnect(ws.data.id); },
+      // a resume moves the connection to the player's old id
+      message(ws, msg) { ws.data.id = lobby.message(ws.data.id, msg); },
+      close(ws) { lobby.disconnect(ws.data.id, ws.data.out); },
     },
     // for errors thrown while handling a request
     error(err) {

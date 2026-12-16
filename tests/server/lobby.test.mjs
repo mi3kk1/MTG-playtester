@@ -10,8 +10,11 @@ import { loadConfig } from '../../server/config.mjs';
 // ---- pure logic: fake clients that collect what they are sent
 function fake(lobby) {
   const c = { got: [], closed: null };
-  c.id = lobby.connect(m => c.got.push(JSON.parse(m)), (code) => { c.closed = code; });
-  c.say = m => lobby.message(c.id, JSON.stringify(m));
+  c.out = m => c.got.push(JSON.parse(m));
+  c.id = lobby.connect(c.out, (code) => { c.closed = code; });
+  c.token = c.got[0]?.token;
+  c.say = m => { c.id = lobby.message(c.id, JSON.stringify(m)); };
+  c.drop = () => lobby.disconnect(c.id, c.out);
   c.last = () => c.got.at(-1);
   return c;
 }
@@ -31,23 +34,63 @@ test('names are cleaned and limited', () => {
 test('two players meet at one table, host passes on when the host leaves', () => {
   const lobby = createLobby();
   const a = fake(lobby), b = fake(lobby);
-  expect(a.got[0]).toEqual({ t: 'welcome', v: PROTOCOL, id: a.id });
+  expect(a.got[0]).toEqual({ t: 'welcome', v: PROTOCOL, id: a.id, token: a.token });
+  expect(a.token).toMatch(/^[A-Za-z0-9_-]{32}$/);
   a.say({ t: 'create' });
   expect(a.last()).toMatchObject({ t: 'error', code: 'name' });
   a.say({ t: 'hello', name: 'Ann' });
   a.say({ t: 'create' });
   const code = a.last().code;
-  expect(a.last()).toEqual({ t: 'room', code, host: a.id, seats: [{ id: a.id, name: 'Ann' }] });
+  expect(a.last()).toEqual({ t: 'room', code, host: a.id, seats: [{ id: a.id, name: 'Ann', online: true }] });
   b.say({ t: 'hello', name: 'Ben' });
   b.say({ t: 'join', code: code.toLowerCase() });
-  const room = { t: 'room', code, host: a.id, seats: [{ id: a.id, name: 'Ann' }, { id: b.id, name: 'Ben' }] };
+  const room = { t: 'room', code, host: a.id, seats: [{ id: a.id, name: 'Ann', online: true }, { id: b.id, name: 'Ben', online: true }] };
   expect(a.last()).toEqual(room);
   expect(b.last()).toEqual(room);
   a.say({ t: 'leave' });
   expect(a.last()).toEqual({ t: 'left' });
-  expect(b.last()).toEqual({ t: 'room', code, host: b.id, seats: [{ id: b.id, name: 'Ben' }] });
-  lobby.disconnect(b.id);
+  expect(b.last()).toEqual({ t: 'room', code, host: b.id, seats: [{ id: b.id, name: 'Ben', online: true }] });
+  b.say({ t: 'leave' });
+  b.drop();
   expect(lobby.stats()).toEqual({ clients: 1, rooms: 0 });
+});
+
+test('a player who loses the connection keeps the seat and can take it back', () => {
+  let t = 0;
+  const lobby = createLobby({ grace: 60_000, now: () => t });
+  const a = fake(lobby), b = fake(lobby);
+  a.say({ t: 'hello', name: 'Ann' });
+  a.say({ t: 'create' });
+  const code = a.last().code;
+  b.say({ t: 'hello', name: 'Ben' });
+  b.say({ t: 'join', code });
+  a.drop(); // connection lost: seat stays, marked offline, host passes to Ben
+  expect(b.last()).toEqual({ t: 'room', code, host: b.id, seats: [{ id: a.id, name: 'Ann', online: false }, { id: b.id, name: 'Ben', online: true }] });
+  expect(lobby.stats()).toEqual({ clients: 1, rooms: 1 });
+  const a2 = fake(lobby); // reload: new connection, same token
+  a2.say({ t: 'resume', token: 'wrong' });
+  expect(a2.last()).toMatchObject({ t: 'error', code: 'resume' });
+  a2.say({ t: 'resume', token: a.token });
+  expect(a2.id).toBe(a.id);
+  expect(a2.got.at(-2)).toEqual({ t: 'welcome', v: PROTOCOL, id: a.id, token: a.token });
+  expect(a2.last().seats.map(s => s.online)).toEqual([true, true]);
+  expect(lobby.stats()).toEqual({ clients: 2, rooms: 1 });
+  a.drop(); // a late close event of the old connection changes nothing
+  expect(b.last().seats.map(s => s.online)).toEqual([true, true]);
+  // a reload while the old connection still looks alive replaces it
+  const a3 = fake(lobby);
+  a3.say({ t: 'resume', token: a.token });
+  expect(a3.id).toBe(a.id);
+  // after the grace time the seat is freed
+  b.drop();
+  t = 59_000; lobby.sweep();
+  expect(a3.last().seats.map(s => s.online)).toEqual([true, false]);
+  t = 61_000; lobby.sweep();
+  expect(a3.last().seats.map(s => s.name)).toEqual(['Ann']);
+  expect(a3.last().host).toBe(a.id);
+  const b2 = fake(lobby);
+  b2.say({ t: 'resume', token: b.token });
+  expect(b2.last()).toMatchObject({ t: 'error', code: 'resume' });
 });
 
 test('full tables, unknown codes, double seats and bad messages are refused', () => {
@@ -118,10 +161,11 @@ function client(origin = `http://${base}`) {
   };
 }
 
-test('two browsers meet at a table over WebSocket', async () => {
+test('two browsers meet at a table over WebSocket, and one comes back after a reload', async () => {
   const a = client(), b = client();
   await Promise.all([a.open, b.open]);
-  expect((await a.next()).t).toBe('welcome');
+  const wa = await a.next();
+  expect(wa.t).toBe('welcome');
   expect((await b.next()).t).toBe('welcome');
   a.say({ t: 'hello', name: 'Ann' });
   a.say({ t: 'create' });
@@ -134,8 +178,16 @@ test('two browsers meet at a table over WebSocket', async () => {
   expect(ra.seats.map(s => s.name)).toEqual(['Ann', 'Ben']);
   const health = await (await fetch(`http://${base}/healthz`)).json();
   expect(health).toMatchObject({ status: 'ok', clients: 2, rooms: 1 });
-  a.ws.close();
-  expect((await b.next()).seats.map(s => s.name)).toEqual(['Ben']);
+  a.ws.close(); // Ann keeps her seat for a while ...
+  expect((await b.next()).seats.map(s => [s.name, s.online])).toEqual([['Ann', false], ['Ben', true]]);
+  const a2 = client(); // ... and takes it back with her token
+  await a2.open;
+  await a2.next();
+  a2.say({ t: 'resume', token: wa.token });
+  expect(await a2.next()).toEqual({ t: 'welcome', v: PROTOCOL, id: wa.id, token: wa.token });
+  expect((await a2.next()).seats.map(s => [s.name, s.online])).toEqual([['Ann', true], ['Ben', true]]);
+  expect((await b.next()).seats.map(s => s.online)).toEqual([true, true]);
+  a2.ws.close();
   b.ws.close();
 });
 
