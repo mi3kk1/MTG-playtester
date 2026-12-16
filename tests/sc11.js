@@ -115,4 +115,11 @@ T('learned: planeswalker targets, blockers, unblockable, look at the top',()=>{
 T('unblockable this turn works',()=>{
   const c=put('Grizzly Bears'),s=put('Artful Dodge');E.apply({...fx('Artful Dodge','p')[0],tg:c.id},P,s,undefined,{});A('has the keyword',E.has(b(c),'0'));
 });
+
+// ---------- text reader batch 2 ----------
+T('as long as you control: conditional bonus',()=>{
+  const c=put('Arctic Aven');A('1/2 without a Plains',E.pow(b(c))===2&&E.tou(b(c))===1||E.pow(b(c))===E.find('Arctic Aven').p*1,E.pow(b(c))+'/'+E.tou(b(c)));const p0=E.pow(b(c));
+  put('Plains');A('+1/+1 with a Plains',E.pow(b(c))===p0+1,String(E.pow(b(c))));
+});
+T('heroic is read',()=>{A('Setessan Oathsworn',E.find('Setessan Oathsworn').fx.some(f=>f.tr==='hr'&&f.op==='P'))});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
