@@ -676,5 +676,8 @@ module.exports={
 "Panharmonicon":`N:db,,e,Artifact/Creature;N:db,,n,Artifact/Creature`,
 "Sylvan Library":`u:?,You may draw two additional cards. If you do‚ choose two cards in your hand drawn this turn. For each of those cards‚ pay 4 life or put the card on top of your library.`,
 "Elesh Norn, Grand Cenobite":`N:N,,2,2,,o;N:N,Creature,-2,-2,,,O`,
+"Sheoldred, the Apocalypse":`wd:H,2;wO:L,2,X`,
+"Ophiomancer":`uA?^ctl!Snake!1:O,1,{Snake~1/1~B~D~Token Creature Snake,Y`,
+"Mana Vault":`u~4|:us;u?^ut:L,1,Y`,
 "Brutal Cathar":`e:K,c,x,1,,Creature,O,U;tfi:K,c,x,1,,Creature,O,U;N:dbd`,
 };
