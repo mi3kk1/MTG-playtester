@@ -213,4 +213,15 @@ T('day and night',()=>{
   const c=put('Grizzly Bears',1),bc={id:id++,k:'Brutal Cathar',o:0,c:0};P.bf.push(bc);const f=E.find('Brutal Cathar').fx.find(f=>f.tr==='e'&&f.op==='K');E.apply({...f,tg:c.id},P,bc,undefined,{});E.sba();
   A('Brutal Cathar exiles until it leaves',Q.ex.some(i=>i.id===c.id));E.strike(b(bc),'d',Q,{},'Murder');E.sba();A('and the creature returns',Q.bf.some(i=>i.id===c.id));
 },2);
+T('dungeons and the initiative',()=>{
+  const v=put('Veteran Dungeoneer',1),f=E.find('Veteran Dungeoneer').fx.find(f=>f.op==='vd');
+  for(let k=0;k<4;k++){E.apply(f,Q,v,undefined,{});for(let n=0;n<6&&g.stack.length;n++)E.resolve()}
+  A('the computer completes Lost Mine of Phandelver in four ventures',(Q.dgc||[]).includes('lmp')&&!Q.dg,JSON.stringify([Q.dg,Q.dgc,g.log.slice(-3).map(l=>l.s)]));
+  const s=put('Seasoned Dungeoneer',0),fi=E.find('Seasoned Dungeoneer').fx.find(f=>f.op==='ini');g.prompts=[];P.tr=[];E.apply(fi,P,s,undefined,{});
+  A('I take the initiative and enter the Undercity',g.ini===P.i&&P.dg?.d==='und'&&P.dg.r===0,JSON.stringify(P.dg));
+  A('Secret Entrance: a basic land search waits',P.tr.some(t=>t.f.op==='R'));P.tr=[];
+  E.startTurn(P);A('my upkeep: I choose the next room',g.prompts.some(x=>x.t==='dgr'&&x.o.join()==='1,2'),JSON.stringify(g.prompts));
+  g.prompts=[];const a=put('Grizzly Bears',1);E.dmgEv(Q,a,P,2,1);
+  A('combat damage to me takes the initiative into the Undercity',g.ini===Q.i&&Q.dg?.d==='und',JSON.stringify([g.ini,Q.dg]));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
