@@ -145,8 +145,11 @@ small,.s{font-size:14px}
 .onme{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}@media(max-width:760px){.onme{grid-template-columns:1fr}.onp li{grid-template-columns:1fr auto}.onp .ond{grid-column:1/-1;grid-row:2}}.seats.one{grid-template-columns:1fr}
 .ongo{background:var(--pan);border-radius:14px;padding:16px;display:grid;gap:10px;align-content:start}.ongo label{display:grid;gap:4px}.b.big{min-height:52px;font-size:18px}
 .chat{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--pan)}.chat .chl{max-height:180px;overflow:auto;display:flex;flex-direction:column;gap:2px;font-size:14px}.chat .chl p{margin:0}.chat .chl p.me b{color:var(--gop,inherit)}.chat .chr{display:flex;gap:6px}.chat .chin{flex:1;min-width:0}#chatp{position:fixed;right:12px;top:calc(var(--nbh,0px) + 8px);z-index:61;width:min(340px,calc(100vw - 24px));box-shadow:0 10px 30px #0007;border-radius:12px}#chatp .chat{background:var(--deep)}
-body:has(#netbar){overflow:hidden;height:100dvh}
+html:has(#netbar),body:has(#netbar){overflow:hidden;height:100dvh}
 #netbar{position:sticky;top:0;z-index:60;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:6px 12px;background:var(--deep);border-bottom:1px solid var(--line);font-size:14px}#netbar .nt{flex:1;min-width:180px}#netbar.me{background:var(--gop);color:#fff}#netbar.me .b:not(.p){background:transparent;color:#fff;border-color:#fff8}
+#netbar{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+@media(max-width:640px){#netbar{flex-wrap:nowrap;gap:6px;padding:4px 8px;font-size:13px}#netbar>span:first-child{display:none}#netbar .nt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#netbar .b{min-height:34px;padding:2px 9px;font-size:13px}#netbar .nt .b{white-space:nowrap}}
+@media(max-width:640px){#netbar:has(.nt .b){flex-wrap:wrap}#netbar:has(.nt .b) .nt{white-space:normal}}
 </style>
 <style>
 /* Deck library, deck editor, drag and drop, shortcuts (ui-plus.js) */
@@ -4761,7 +4764,7 @@ function netBar(){
     :NET.wait?'Sending …':o===HU?'<b>Your decision</b>':o!=null?`Waiting for <b>${nm(o)}</b>${off?' (connection lost, the seat is kept for a while)':''} …`:'The computer opponents are playing …';
   const ck=NET.clk&&NET.clk.s===o&&!G.over&&!NET.wait&&!G.players[HU]?.away?Math.max(0,Math.ceil((NET.clk.end-Date.now())/1000)):null;clearTimeout(NET.tk);if(ck!=null&&ck>0)NET.tk=setTimeout(netBar,1000);
   b.className=o===HU?'me':'';
-  b.innerHTML=`<span>Online · table ${esc(G.net.code||ON.room?.code||'')}</span><span class="nt">${t}${ck!=null?` <span class="${ck<=20?'bad':'dim'}" title="Time for this decision; after that the computer plays for ${o===HU?'you':nm(o)}">${Math.floor(ck/60)}:${String(ck%60).padStart(2,'0')}</span>`:''}</span>${onHost()?(G.over?'<button class="b s p" data-a="onend">Back to the table</button>':'<button class="b s" data-a="onstop">End game</button>'):''}<button class="b s${ON.chOpen?' p':''}" data-a="chtoggle" aria-expanded="${!!ON.chOpen}">Chat${ON.unread?` <span class="tag">${ON.unread}</span>`:''}</button><button class="b s" data-a="onquit">Leave</button>`;de.setProperty('--nbh',b.offsetHeight+'px');chatPanel()}
+  b.innerHTML=`<span>Online · table ${esc(G.net.code||ON.room?.code||'')}</span><span class="nt">${t}${ck!=null?` <span class="${ck<=20?'bad':'dim'}" title="Time for this decision; after that the computer plays for ${o===HU?'you':nm(o)}">${Math.floor(ck/60)}:${String(ck%60).padStart(2,'0')}</span>`:''}</span>${onHost()?(G.over?'<button class="b s p" data-a="onend">Back to the table</button>':'<button class="b s" data-a="onstop">End game</button>'):''}<button class="b s${ON.chOpen?' p':''}" data-a="chtoggle" aria-expanded="${!!ON.chOpen}">Chat${ON.unread?` <span class="tag">${ON.unread}</span>`:''}</button><button class="b s" data-a="onquit">Leave</button>`;de.setProperty('--nbh',b.offsetHeight+'px');if(scrollY)scrollTo(0,0);chatPanel()}
 // what someone who is only watching may click: look at cards, zones, the log and the menu
 const NETVIEW=new Set(['onstop','ft','sel','zone','dclose','pl','more','close','showlog','noop','onend','onquit','lands','setup']);
 // only the player whose decision it is can act; everyone else (and that player while a command is on its way) watches
