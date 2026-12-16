@@ -2,7 +2,7 @@ name: Tests
 on:
   push:
     branches: [main]
-    paths: ['src/**', 'tests/**']
+    paths: ['src/**', 'tests/**', 'server/**', 'tools/**', 'build.sh', 'package.json', 'Dockerfile', '.github/workflows/tests.yml']
   pull_request:
 permissions:
   contents: read
@@ -15,3 +15,22 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: bash tests/run.sh
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm run test:server
+  # The build must reproduce the committed files exactly; otherwise docs/index.html (the website) is out of date.
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node tools/build.mjs
+      - name: Committed build is up to date
+        run: git diff --exit-code --stat -- docs/index.html src/cards.gz src/engine.js

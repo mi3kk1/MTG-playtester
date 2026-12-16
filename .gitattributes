@@ -5,3 +5,6 @@ src/raw.txt -text
 src/ora.json -text
 *.gz binary
 *.bin binary
+
+# Shell scripts must keep LF line ends, also in a Windows checkout (bash and Docker run them)
+*.sh text eol=lf

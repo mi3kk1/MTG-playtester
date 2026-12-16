@@ -1,0 +1,17 @@
+{
+  "name": "commander-playtester",
+  "private": true,
+  "description": "Playtester for Magic: The Gathering Commander in a single HTML file, with an optional self-hosted server",
+  "license": "GPL-3.0-only",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "start": "node server/index.mjs",
+    "decks": "node tools/fetch-decks.mjs",
+    "test": "npm run test:rules && npm run test:server",
+    "test:rules": "bash tests/run.sh",
+    "test:server": "node --test \"tests/server/*.test.mjs\""
+  }
+}
