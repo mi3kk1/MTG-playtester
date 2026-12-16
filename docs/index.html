@@ -3378,6 +3378,14 @@ const PLUS=(()=>{
     const M=[];if(R.add.length)M.push(`Imported ${R.add.length===1?R.add[0]:R.add.length+' decks'}.`);if(R.upd.length)M.push(`Updated ${R.upd.length===1?R.upd[0]:R.upd.length+' decks'}.`);if(R.same)M.push(`${R.same===1?'1 deck was':R.same+' decks were'} already up to date.`);
     if(R.restored)M.push('Backup restored.');if(R.bad.length)M.push(`Not recognized: ${R.bad.slice(0,4).join(', ')}${R.bad.length>4?' …':''}`);
     toast(M.join('\n')||'Nothing imported.',!R.add.length&&!R.upd.length&&!R.same&&!R.restored);if(o.edit&&first){openEditor(first)}else render()}
+  // ---- a linked deck folder (Chromium browsers): read again with one click, like Cockatrice's deck folder
+  const FS='showDirectoryPicker' in window;let dirH=null;
+  const idb=(mode,f)=>new Promise((ok,no)=>{const q=indexedDB.open('ctt-files',1);q.onupgradeneeded=()=>q.result.createObjectStore('h');q.onerror=()=>no(q.error);q.onsuccess=()=>{try{const t=q.result.transaction('h',mode),st=t.objectStore('h'),x=f(st);t.oncomplete=()=>ok(x?.result);t.onerror=()=>no(t.error)}catch(e){no(e)}}});
+  if(FS)idb('readonly',st=>st.get('decks')).then(h=>{if(h){dirH=h;if(U.view==='setup'&&U.lib)render()}}).catch(()=>{});
+  async function readDir(h,p=h.name+'/'){const F=[];for await(const e of h.values()){if(e.kind==='file'){if(!/\.(txt|dec|dek|cod|dck|csv|json|mwdeck|deck)$/i.test(e.name))continue;const f=await e.getFile();try{Object.defineProperty(f,'webkitRelativePath',{value:p+f.name})}catch{}F.push(f)}else if(e.kind==='directory'&&F.length<2000)F.push(...await readDir(e,p+e.name+'/'))}return F}
+  async function syncDir(pick){try{if(pick||!dirH){dirH=await showDirectoryPicker({id:'decks',mode:'read'});try{await idb('readwrite',st=>st.put(dirH,'decks'))}catch{}}
+      if((await dirH.queryPermission?.({mode:'read'}))!=='granted'&&(await dirH.requestPermission?.({mode:'read'}))!=='granted')return toast('No permission to read the folder.',1);
+      importFiles(await readDir(dirH),{})}catch(e){if(e?.name!=='AbortError')toast('The folder could not be read: '+(e?.message||e),1)}}
   // ---- deck links (Archidekt, Moxfield): only the self-hosted server can read them (server/app.mjs, /api/deck)
   const LINK=/^\s*https?:\/\/(www\.)?(archidekt|moxfield)\.com\/decks\/\S+\s*$/i;
   async function fetchLink(url){if(!ON.avail)throw new Error('Deck links only work when the game runs on its own server. On Archidekt or Moxfield, use Export and import the file here.');
@@ -3412,9 +3420,9 @@ const PLUS=(()=>{
     const L=U.lib;if(!L)return'';const q=norm(L.q||''),G0=deckGroups().map(([g,K])=>[g,K.filter(k=>!q||norm(dname(k)+' '+(getDeck(k).cmd[0]||'')).includes(q))]).filter(([,K])=>K.length);
     want(G0.flatMap(([,K])=>K.map(k=>getDeck(k).cmd[0]).filter(Boolean)));
     return`<div class="dlg lib" role="dialog" aria-modal="true" aria-label="Deck library"><div class="in">
-    <div class="row lbh"><h2>Deck library</h2><span class="grow"></span>${B('pImp','Import files','',1)}${B('pDir','Import folder')}${B('pNew','New deck')}${B('pLibx','Close')}</div>
+    <div class="row lbh"><h2>Deck library</h2><span class="grow"></span>${B('pImp','Import files','',1)}${FS?(dirH?B('pSync',`Reload folder “${esc(dirH.name)}”`)+B('pDirL','Link another folder'):B('pDirL','Link deck folder')):B('pDir','Import folder')}${B('pNew','New deck')}${B('pLibx','Close')}</div>
     <div class="row lbt"><input id="plq" data-c="plq" placeholder="Search by deck or commander" aria-label="Search decks" value="${esc(L.q||'')}" autocomplete="off"><label class="row chk"><input type="checkbox" data-c="pnopre"${S.noPre?'':' checked'}> Show sample decks</label><span class="grow"></span>${ON.avail?`<input id="plink" placeholder="Archidekt or Moxfield link" aria-label="Deck link" autocomplete="off">${B('pLink','Load link')}`:''}${B('pBak','Back up everything')}${B('pRes','Restore backup')}</div>
-    <p class="dim s">Drop deck files anywhere on this page, or a whole folder, like Cockatrice’s deck folder. Reads Cockatrice (.cod), text lists from Moxfield, Archidekt, Arena and MTGO, CSV, Forge and XMage (.dck), MTGO (.dek) and JSON from Moxfield, Archidekt and MTGJSON. Importing a file again updates its deck.</p>
+    <p class="dim s">Drop deck files anywhere on this page, or a whole folder.${FS?' A linked folder works like Cockatrice’s deck folder: keep your decks there and reload it after changes.':''} Reads Cockatrice (.cod), text lists from Moxfield, Archidekt, Arena and MTGO, CSV, Forge and XMage (.dck), MTGO (.dek) and JSON from Moxfield, Archidekt and MTGJSON. Importing a file again updates its deck.</p>
     ${G0.map(([g,K])=>`<section class="lbg"><h3>${esc(g)} <span class="dim">${K.length}</span></h3><div class="dtg">${K.map(tile).join('')}</div></section>`).join('')||'<p>No deck matches.</p>'}</div></div>`}
 
   // ---------- Deck editor ----------
@@ -3537,6 +3545,7 @@ const PLUS=(()=>{
     pNew(){openEditor(null)},pEd(d){openEditor(d.k??S.seats[+d.j])},
     pSeat(d){useSeat(d.k,+d.j)},pExp(d){exportDeck(d.k,d.f)},pDup(d){dup(d.k)},
     pDel(d){if(U.lib?.del===d.k){U.lib.del=null;return del(d.k)}U.lib.del=d.k;render()},
+    pSync(){syncDir(false)},pDirL(){syncDir(true)},
     pLink(){const v=$('#plink')?.value||'';if(!LINK.test(v))return toast('Paste the address of an Archidekt or Moxfield deck.',1);importLink(v)},
     pHelp(){U.more=0;render();help()},pBak(){backup()},pRes(){picker({})},
     edAdd(d){add(d.n)},edDec(d){dec(d.n)},edRm(d){rm(d.n)},edCmd(d){mkCmd(d.n)},edUncmd(d){uncmd(d.n)},edPv(d){edPv(d.n)},
