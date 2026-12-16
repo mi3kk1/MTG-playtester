@@ -121,6 +121,7 @@ const PLUS=(()=>{
     <div class="ecl">${Object.entries(col).filter(([,n])=>n).map(([k,n])=>`<span style="flex:${n}" class="p${k}" title="${n} ${k} symbols">${Math.round(100*n/cs)}%</span>`).join('')}</div>
     <p class="s">${Object.entries(ty).map(([g,n])=>`${g} ${n}`).join(' · ')}</p>
     ${tot?`<div class="lv"><i style="width:${100*r.v/tot}%"></i><i class="h" style="width:${100*r.h.length/tot}%"></i></div><p class="s">${r.v} of ${tot} cards run fully automatically.</p>`:''}
+    ${E.cmd.length&&cnt<100?`<button class="b s" data-a="edFill">Fill up with ${100-cnt} basic land${100-cnt>1?'s':''}</button>`:''}
     ${!E.cmd.length&&cnt?'<p class="s bad">No commander chosen.</p>':''}${out?`<p class="s bad">${out} card${out>1?'s':''} outside the commander’s colors.</p>`:''}${dup?`<p class="s bad">${dup} card${dup>1?'s':''} with more than one copy.</p>`:''}</div>`}
   // sample opening hand: 7 random cards of the deck, draw more one by one
   function testHand(){const E=U.ed,L=E.cards.flatMap(([n,q])=>Array(q).fill(n));for(let i=L.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[L[i],L[j]]=[L[j],L[i]]}E.th={L,n:Math.min(7,L.length)};want(L.slice(0,12))}
@@ -143,6 +144,15 @@ const PLUS=(()=>{
     <aside class="edx"><div id="edpv">${preview()}</div><div id="edst">${stats()}</div></aside></div></div>`}
   const edUp=(r)=>{const E=U.ed;if(!E)return;E.dirty=true;E.conf=0;const a=$('#edd'),s=a?.scrollTop;if(a){a.innerHTML=deckRows();a.scrollTop=s}const t=$('#edst');if(t)t.innerHTML=stats();if(r!==false){const x=$('#edr');if(x){const y=x.scrollTop;x.innerHTML=resRows();x.scrollTop=y}}const c=$('[data-c=edci]');if(c)c.disabled=!E.cmd.length};
   const edPv=n=>{if(n!==U.ed.pv)U.ed.th=null;U.ed.pv=n;const e=$('#edpv');if(e)e.innerHTML=preview();for(const r of document.querySelectorAll('.edd .er'))r.classList.toggle('on',r.dataset.n===n)};
+  // fill the deck to 100 with basic lands, split by the colored mana symbols within the commander's colors
+  function fill(){const E=U.ed,cnt=E.cards.reduce((a,x)=>a+x[1],0)+E.cmd.length,k=100-cnt;if(k<=0||!E.cmd.length)return;
+    const ci=[...cmdCI(E.cmd)].filter(x=>'WUBRG'.includes(x)),pip={};for(const x of ci)pip[x]=0;
+    for(const[n,q]of E.cards){const c=find(n);if(c&&!c.land)for(const x of c.cost.replace(/[^WUBRG]/g,''))if(x in pip)pip[x]+=q}
+    const BN={W:'Plains',U:'Island',B:'Swamp',R:'Mountain',G:'Forest'};
+    if(!ci.length){add('Wastes',k);return toast(`Added ${k} Wastes.`)}
+    const tot=ci.reduce((a,x)=>a+(pip[x]||1),0),sh=ci.map(x=>[x,k*(pip[x]||1)/tot]),n=sh.map(([x,v])=>[x,Math.floor(v),v%1]);
+    let left=k-n.reduce((a,x)=>a+x[1],0);for(const x of[...n].sort((a,b)=>b[2]-a[2])){if(left<=0)break;x[1]++;left--}
+    for(const[x,q]of n)if(q)add(BN[x],q);toast('Added '+n.filter(x=>x[1]).map(([x,q])=>`${q} ${BN[x]}`).join(', ')+'.')}
   function add(n,q=1){const E=U.ed,c=find(n);if(!c)return;n=c.n;const x=inDeck(n);if(x)x[1]+=q;else E.cards.push([n,q]);E.pv=n;edUp();edPv(n)}
   function dec(n){const E=U.ed,x=inDeck(n);if(!x)return;if(--x[1]<1)E.cards.splice(E.cards.indexOf(x),1);edUp()}
   function rm(n){const E=U.ed;E.cards=E.cards.filter(x=>x[0]!==n);E.cmd=E.cmd.filter(x=>x!==n);edUp()}
@@ -226,8 +236,8 @@ const PLUS=(()=>{
     pSim(){U.sim={n:U.sim?.n||20};render()},pSimx(){if(U.sim)U.sim.stopNow=true;U.sim=null;render()},pSimGo(){simRun()},pSimStop(){U.sim.stopNow=true},
     pSync(){syncDir(false)},pDirL(){syncDir(true)},
     pLink(){const v=$('#plink')?.value||'';if(!LINK.test(v))return toast('Paste the address of an Archidekt or Moxfield deck.',1);importLink(v)},
-    pHelp(){U.more=0;render();help()},pBak(){backup()},pRes(){picker({})},
-    edAdd(d){add(d.n)},edDec(d){dec(d.n)},edRm(d){rm(d.n)},edCmd(d){mkCmd(d.n)},edUncmd(d){uncmd(d.n)},edPv(d){edPv(d.n)},
+    pHelp(){U.more=0;render();help()},pFull(){fullTog()},pConc(){if(!U.cc){U.cc=1;render();return}U.cc=0;U.more=0;act('concede')},pBak(){backup()},pRes(){picker({})},
+    edAdd(d){add(d.n)},edFill(){fill()},edDec(d){dec(d.n)},edRm(d){rm(d.n)},edCmd(d){mkCmd(d.n)},edUncmd(d){uncmd(d.n)},edPv(d){edPv(d.n)},
     edTest(){if(!U.ed.cards.length)return toast('The deck is empty.',1);testHand();edPv(U.ed.pv)},edHand(){testHand();edPv(U.ed.pv)},edDraw(){const T=U.ed.th;if(T&&T.n<T.L.length){T.n++;want([T.L[T.n-1]]);edPv(U.ed.pv)}},edHandx(){U.ed.th=null;edPv(U.ed.pv)},
     edSave(){edSave(0)},edPlay(){edSave(1)},edClose,
     edExp(d){const E=U.ed,n=(E.n||'').trim()||E.cmd[0]||'deck';download(DIO.fileName(n,d.f),DIO.write(edDeck(),n,d.f),DIO.FMT[d.f].m);toast(`Saved as ${DIO.fileName(n,d.f)}.`)},
@@ -281,16 +291,21 @@ const PLUS=(()=>{
   const boxOf=e=>e.closest('.slot')||e;
   function spots(){const M=new Map();for(const e of document.querySelectorAll('.game .c[data-id]')){const id=+e.dataset.id;if(id<0||e.closest('.dlg,#pop,.det')||M.has(id))continue;M.set(id,boxOf(e).getBoundingClientRect())}return M}
   const render0=render;
-  render=function(){if(U.view==='game'&&G&&!S.tip1&&!G.net){S.tip1=1;save();setTimeout(()=>toast('Tip: drag cards from your hand onto the battlefield, onto the graveyard, or a creature onto an opponent to attack. Press ? for all shortcuts.'),600)}const on=U.view==='game'&&!calm.matches&&!D?.on&&!!$('.game');const A=on?spots():null;render0();if(!A||!A.size)return;
+  const LV={};let turnSeen=null;
+  function lifeFx(){if(U.view!=='game'||!G)return;for(const p of G.players){const o=LV[p.i];LV[p.i]=p.life;if(o==null||o===p.life||p.i===HU)continue;const d=p.life-o;
+      for(const el of document.querySelectorAll(`.foe[data-pl="${p.i}"] .hd,.tabs [data-pl="${p.i}"]`)){const f=document.createElement('i');f.className='lfx '+(d<0?'bad':'gd');f.textContent=(d>0?'+':'−')+Math.abs(d);el.append(f);setTimeout(()=>f.remove(),1600)}}
+    const t=G.active===HU&&G.mine&&!G.over&&!G.prompts.length?G.turns:null;if(t!=null&&turnSeen!==t&&turnSeen!==null&&!calm.matches){const b=document.createElement('div');b.className='tbn';b.textContent='Your turn';document.body.append(b);setTimeout(()=>b.remove(),1300)}if(t!=null)turnSeen=t;else if(turnSeen===null)turnSeen=-1}
+  render=function(){if(U.view==='game'&&G&&!S.tip1&&!G.net&&G.prompts[0]?.t!=='mull'&&!G.over){S.tip1=1;save();setTimeout(()=>toast('Tip: drag cards from your hand onto the battlefield, onto the graveyard, or a creature onto an opponent to attack. Press ? for all shortcuts.'),600)}const on=U.view==='game'&&!calm.matches&&!D?.on&&!!$('.game');const A=on?spots():null;render0();try{lifeFx()}catch(e){console.error(e)}if(!A||!A.size)return;
     let n=0;for(const e of document.querySelectorAll('.game .c[data-id]')){const id=+e.dataset.id;if(id<0||e.closest('.dlg,#pop,.det'))continue;const a=A.get(id),b=boxOf(e),r=b.getBoundingClientRect();
       if(!a){if(e.closest('.hand,.fld')&&n++<12)b.animate([{opacity:0,transform:'scale(.85)'},{opacity:1,transform:'none'}],{duration:220,easing:'ease-out'});continue}
       const dx=a.left-r.left,dy=a.top-r.top;if(Math.abs(dx)+Math.abs(dy)>6&&n++<40)b.animate([{translate:`${dx}px ${dy}px`},{translate:'0 0'}],{duration:260,easing:'cubic-bezier(.2,.7,.3,1)'})}};
   // ---------- Keyboard shortcuts ----------
-  const KEYS=[['Space or Enter','Main button (continue, resolve, end turn …)'],['1 – 9','Select a card in your hand'],['Shift + 1 – 9','Play that card right away'],['A','Attack, or in attack mode: all creatures'],['U or Ctrl+Z','Undo'],['L','Log'],['G / X / B','Graveyard / exile / library'],['M','Menu'],['Esc','Close, cancel'],['?','This help']];
+  const KEYS=[['Space or Enter','Main button (continue, resolve, end turn …)'],['1 – 9','Select a card in your hand'],['Shift + 1 – 9','Play that card right away'],['A','Attack, or in attack mode: all creatures'],['U or Ctrl+Z','Undo'],['L','Log'],['G / X / B','Graveyard / exile / library'],['M','Menu'],['F','Full screen'],['Esc','Close, cancel'],['?','This help']];
   const MOUSE=[['Drag a hand card onto your battlefield','Play it'],['Drag a card onto the graveyard, exile or library','Move it there'],['Drag a creature onto an opponent','Attack that opponent'],['Drag your creature onto an attacker','Block it'],['Drag a card out of the graveyard, exile or library window','Put it onto the battlefield, into your hand or another pile'],['Double click','Play a card or tap a permanent'],['Right click','All actions of a card'],['Hover or long press','Large view']];
   function help(){let e=$('#khelp');if(e){e.remove();return}e=document.createElement('div');e.id='khelp';e.className='full';e.setAttribute('role','dialog');e.setAttribute('aria-label','Shortcuts');
     e.innerHTML=`<div class="khb"><h2>Shortcuts</h2><dl>${KEYS.map(([k,t])=>`<dt><kbd>${esc(k)}</kbd></dt><dd>${esc(t)}</dd>`).join('')}</dl><h2>Mouse and touch</h2><dl>${MOUSE.map(([k,t])=>`<dt>${esc(k)}</dt><dd>${esc(t)}</dd>`).join('')}</dl><button class="b p" data-k="x">Close</button></div>`;
     e.onclick=x=>{if(x.target===e||x.target.dataset.k)e.remove()};document.body.append(e);e.querySelector('button').focus()}
+  const fullTog=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch{}};
   const press=a=>{const b=$(`.game [data-a="${a}"]:not([disabled])`);if(b){b.click();return true}return false};
   document.addEventListener('keydown',e=>{const t=e.target;if(t.matches?.('input,textarea,select')||e.altKey||e.metaKey)return;
     if(e.key==='?'){e.preventDefault();return help()}if($('#khelp')){if(e.key==='Escape')$('#khelp').remove();return}
@@ -301,7 +316,7 @@ const PLUS=(()=>{
     if(/^Digit[1-9]$/.test(e.code)&&!U.dlg){const i=sortH(ME().hand)[+e.code.slice(5)-1];if(!i)return;e.preventDefault();if(e.shiftKey&&quick(i.id))return;H.sel({id:i.id});return}
     if(k==='a'){if(U.mode?.k==='atk')H.atkall();else press('atk');return}
     if(k==='l'){if(U.dlg?.z==='log')H.dclose();else H.showlog();return}
-    if(k==='m'){H.more();return}
+    if(k==='m'){H.more();return}if(k==='f'){fullTog();return}
     if(k==='g'||k==='x'||k==='b'){if(U.dlg&&!U.dlg.z)return;U.dlg?.z===({g:'gy',x:'ex',b:'lib'})[k]?H.dclose():(!U.mode&&!G.prompts.length&&H.zone({p:HU,z:({g:'gy',x:'ex',b:'lib'})[k]}))}});
   // hand order, only for the display: lands first, then by mana value, or grouped by card type
   const HSORT=[['','As drawn'],['mv','Lands, then mana value'],['ty','By card type']],TYO=c=>c.land?0:c.cr?1:/Instant/.test(c.t)?3:/Sorcery/.test(c.t)?4:2;
