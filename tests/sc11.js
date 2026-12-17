@@ -774,4 +774,9 @@ T('loses all abilities and becomes a small creature',()=>{
   A('it is a 1/1 blue Frog without flying',E.card(i).t.includes('Frog')&&E.pow(i)===1&&E.tou(i)===1&&!E.has(i,'F')&&E.card(i).col==='U',JSON.stringify([E.card(i).t,E.pow(i),E.card(i).col,E.card(i).kw]));
   E.move(b(a),'gy');E.sba();A('back to an Angel when the Aura leaves',E.card(b(c)).n==='Serra Angel'&&E.has(b(c),'F')&&E.pow(b(c))===4);
 });
+T('abilities granted by an Aura or Equipment',()=>{
+  const c=put('Grizzly Bears',0),w=put('Viridian Longbow',0);g.at=1;A('without equipment nothing',!E.abils(b(c)).some(f=>f.op==='K'));w.at=c.id;
+  A('equipped creature can ping',E.abils(b(c)).some(f=>f.op==='K'&&f.a[1]==='#1'),JSON.stringify(E.abils(b(c))));
+  const o=put('Hill Giant',1);A('not for another creature',!E.abils(b(o)).some(f=>f.op==='K'));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

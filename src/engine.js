@@ -905,7 +905,8 @@ const NOLOOP=new Set(['pk','dg','dev','kd','e','mo','fof','fg','fc','zx','cpg','
 const landMax=p=>1+all().reduce((a,s)=>a+card(s).fx.filter(f=>f.tr==='N'&&f.op==='xl'&&(f.a[1]==='A'||s.c===p.i)).reduce((b,f)=>b+ +f.a[0],0),0);
 const stat=(p,op)=>p.bf.flatMap(s=>card(s).fx.filter(f=>f.tr==='N'&&f.op===op&&(!f.cnd||cond(f.cnd,p,s))).map(f=>({s,f})));
 const sh2=s=>s.replace(/@/g,',');
-const grants=i=>{const r=[];const P=G.players[i.c];for(const s of P.bf)for(const f of card(s).fx)if(f.op==='ga'&&f.tr==='N'&&fit(i,f.a[0],P)&&!(f.a[2]&&s.id===i.id))r.push(pfx(sh2(f.a[1])));for(const g of i.gx||[])r.push(pfx(g));return r};
+const grants=i=>{const r=[];const P=G.players[i.c];for(const s of P.bf)for(const f of card(s).fx)if(f.op==='ga'&&f.tr==='N'&&f.a[0]!=='X'&&fit(i,f.a[0],P)&&!(f.a[2]&&s.id===i.id))r.push(pfx(sh2(f.a[1])));for(const s of atts(i))for(const f of card(s).fx)if(f.op==='ga'&&f.tr==='N'&&f.a[0]==='X')r.push(pfx(sh2(f.a[1]))); // X: the enchanted or equipped creature
+  for(const g of i.gx||[])r.push(pfx(g));return r};
 // ward: additional cost for opponents' targets
 function wardOf(i){const c=card(i);let f=c.fx.find(f=>f.op==='wd'&&f.tr==='N');if(f)return f.a[0];const P=G.players[i.c];for(const s of P.bf)for(const g of card(s).fx)if(g.op==='wa'&&fit(i,g.a[0],P)&&!(g.a[2]&&s.id===i.id))return g.a[1];return null}
 function wardPay(p,id,dry){const i=id!=null&&byId(id);if(!i||i.c===p.i)return true;const w=wardOf(i);if(!w)return true;const[m,e]=w.split('|'),x=extras(e),pl=planPay(p,parseCost(m));if(!pl||!exOk(p,x,null))return false;if(!dry){doPay(p,pl);exPay(p,x,null);log(p.i,`${vai(p)?p.name+' pays':'You pay'} the ward cost of ${card(i).n}.`,'q')}return true}

@@ -155,6 +155,8 @@ for(const l of A.split('\n')){
     const y=r.fx.find(y=>{const j=y.indexOf(':');if(y.slice(0,j)!==tr)return false;const b=y.slice(j+1).split(',');if(b[0]!==a[0])return false;const D=[];for(let q=0;q<Math.max(a.length,b.length);q++)if((a[q]||'')!==(b[q]||''))D.push(q);
       return D.length===1&&J.includes(D[0])&&!a[D[0]]&&!!b[D[0]]&&!/atkr|blkr/.test(b[D[0]])});
     if(y){fx[k]=y;gs['empty argument from text']=(gs['empty argument from text']||0)+1}}}
+  // the text reader understood the whole Aura or Equipment and found its grant (N:ga,X …): the database's empty Aura bonus goes
+  if(!r.un.length&&!un&&r.fx.some(x=>/^N:ga,X,/.test(x))&&!r.fx.includes('N:A,0,0,,')){for(let k;(k=fx.indexOf('N:A,0,0,,'))>=0;)fx.splice(k,1);for(const y of r.fx)if(/^N:ga,X,/.test(y)&&!fx.includes(y))fx.push(y);gs['granted ability from text']=(gs['granted ability from text']||0)+1}
   // an empty pump or Aura bonus that the database left where it could not express an effect: the card is not automatic; the text reader's prompt takes its place when it has one
   if(!un&&r){const PH=x=>/^[^:]*:!*[pbB],0,0,$/.test(x)||x==='N:A,0,0,,'&&fx.filter(y=>/^N:A,/.test(y)).length===1,L=fx.filter(PH);
     if(L.length){un=L.length;gs['empty effect is not automatic']=(gs['empty effect is not automatic']||0)+1;for(const x of L){const t=x.slice(0,x.indexOf(':')),q=r.fx.find(y=>y.startsWith(t.replace(/!+$/,'')+':?,'));if(q&&!t.includes('!')&&t!=='N')fx[fx.indexOf(x)]=q}}}
