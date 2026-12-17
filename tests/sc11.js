@@ -950,4 +950,11 @@ T('prevent damage to it and remove a counter',()=>{
   E.strike(b(k),'#1',Q,{},'Shock');A('without counters it takes damage',b(k).dmg===1||!on(k));
   const h=put('Ugin\'s Conjurant',0,{p1:5});E.strike(b(h),'#3',Q,{},'Shock');A('Ugin\'s Conjurant loses that many counters',b(h).p1===2&&!b(h).dmg);
 });
+T('conditions: what entered this turn, coven, more cards in hand',()=>{
+  const m=put('Saddled Rimestag',0);A('nothing else entered: 2/2 base',E.pow(b(m))===E.find('Saddled Rimestag').p*1);
+  const x=put('Grizzly Bears',0);P.etl={t:g.turns,L:[{id:m.id,k:m.k,c:0,o:0},{id:x.id,k:x.k,c:0,o:0}]};A('another creature entered: +2/+2',E.pow(b(m))===E.find('Saddled Rimestag').p*1+2);
+  g.turns++;A('next turn: gone',E.pow(b(m))===E.find('Saddled Rimestag').p*1);
+  A('coven condition learned',E.find('Candlegrove Witch').fx.some(f=>f.cnd==='cov'));
+  const o=put('Okina Nightwatch',0);P.hand=[{id:id++,k:'Island',o:0,c:0}];Q.hand=[];A('more cards than each opponent: +3/+3',E.pow(b(o))===E.find('Okina Nightwatch').p*1+3);Q.hand=[{id:id++,k:'Island',o:1,c:1}];A('a tie: no bonus',E.pow(b(o))===E.find('Okina Nightwatch').p*1);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
