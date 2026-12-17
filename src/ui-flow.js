@@ -373,6 +373,7 @@ function doTr(t, x = {}, nv) {
       log(HU, `You can’t pay the ward cost of ${card(i).n}.`, 'q');
       return;
     }
+    zielA(p, i);
     if (t.f.tr === 'S' && i.c === HU && !t.it.hr) {
       for (const o of p.tr) if (o.s === t.s) o.it.hr = 1;
       queue(p, i, fl(i, 'hr'));

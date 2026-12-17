@@ -385,4 +385,20 @@ T('overnight batch L: madness, plot, foretell, blitz, retrace, rampage, umbra ar
   const zv=E.find("Zurgo's Vanguard").fx.find(f=>f.op==='O');A('mobilize: attacking tokens sacrificed at end step',zv&&zv.a[3]==='as',JSON.stringify(zv));
   const mv=put("Zurgo's Vanguard",0);g.active=0;g.cb={p:0,atks:[{id:mv.id,def:1}],bl:{},s:0};E.apply(zv,P,mv,undefined,{def:1});const tk=P.bf.filter(i=>E.card(i).n==='Warrior');A('the token attacks and is marked for sacrifice',tk.length===1&&tk[0].tap&&tk[0].eot==='s'&&g.cb.atks.some(x=>x.id===tk[0].id));g.cb=null;
 },2);
+T('overnight batch M: graveyard keywords, untap and targeting triggers, damage-tracking deaths',()=>{
+  A("Chemister's Insight: jump-start",E.find("Chemister's Insight").gy?.k==='Js');
+  A('Dimir House Guard: transmute 4',E.find('Dimir House Guard').fx.some(f=>f.op==='U'&&f.a[2]==='eq4'));
+  A('Dreg Mangler: scavenge',E.find('Dreg Mangler').fx.some(f=>f.tr[0]==='g'&&f.op==='P'&&f.a[0]==='3'));
+  A('Sphinx\'s Disciple: becomes untapped',E.find("Sphinx's Disciple").fx.some(f=>f.tr==='bu'&&f.op==='D'));
+  const sd=put("Sphinx's Disciple",0,{tap:1});const n0=P.tr.length+g.stack.length;E.apply({tr:'S',op:'us',a:[]},P,b(sd),undefined,{});A('untapping queues the trigger',!b(sd).tap&&P.tr.length+g.stack.length>n0);
+  A('Frost Walker: sacrifice when targeted by a spell or ability',E.find('Frost Walker').fx.some(f=>f.tr==='zsa'&&f.op==='ss'));
+  A('Crested Sunmare keeps its end step trigger',E.find('Crested Sunmare').fx.some(f=>f.tr==='zA'));
+  const sg=put('Sengir Vampire',0),v=put('Grizzly Bears',1);A('Sengir Vampire: creature it damaged dies',E.find('Sengir Vampire').fx.some(f=>f.tr==='dbd'));
+  E.apply({tr:'S',op:'K',a:['c','#3','1'],tg:v.id},P,b(sg),undefined,{});E.sba();const q0=P.tr.length+g.stack.length;A('the damaged creature died and the trigger is queued',!on(v)&&q0>0,q0);
+  A('Dandân: sacrificed without Islands',E.find('Dandân').fx.some(f=>f.op==='nos'));const dd=put('Dandân',0);E.sba();A('…and it is',!on(dd));
+  const wl=put('Wall of One Thousand Cuts',0);A('defender cannot attack',!E.canAtk(b(wl)));E.apply({tr:'S',op:'adf',a:[]},P,b(wl),undefined,{});A('…until its ability is used',E.canAtk(b(wl)));
+  A('Centaur Peacemaker: each player gains 4',E.find('Centaur Peacemaker').fx.some(f=>f.op==='H'&&f.a[1]==='A'));
+  A('-N/-0 is not read as -N/-N',!E.find('Bone Flute').fx.some(f=>f.op==='W'&&f.a[1]==='-0'));
+  A('during your turn becomes a condition',E.find('Attuned Hunter').fx.some(f=>f.tr==='gl'&&f.cnd==='my'));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
