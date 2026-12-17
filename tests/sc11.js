@@ -861,4 +861,13 @@ T('enchanted, not in combat, most common color',()=>{
   put('Grizzly Bears',1);put('Grizzly Bears',1);const d=put('Zanam Djinn',1),p1=E.pow(b(d));A('full size while green leads',p1===5,p1);put('Merfolk of the Pearl Trident',1);put('Merfolk of the Pearl Trident',1);put('Merfolk of the Pearl Trident',1);A('Zanam Djinn shrinks when blue is most common',E.pow(b(d))===p1-2,p1+' '+E.pow(b(d)));
   A('Flaring Flame-Kin is not automatic',E.find('Flaring Flame-Kin').un>0);
 });
+T('conditional anthems',()=>{
+  const j=put('Jetmir, Nexus of Revels',0),c=put('Grizzly Bears',0);A('two creatures: no vigilance',!E.has(b(c),'V'));put('Grizzly Bears',0);A('three: vigilance',E.has(b(c),'V')&&!E.has(b(c),'T'));
+  for(let k=0;k<3;k++)put('Grizzly Bears',0);A('six: trample',E.has(b(c),'T')&&!E.has(b(c),'2'));
+  const m=put('Angelic Field Marshal',1),x=put('Grizzly Bears',1);A('Field Marshal without commander',!E.has(b(x),'V')&&E.pow(b(m))===E.find('Angelic Field Marshal').p*1);
+  b(m).cmd=1;A('with the commander out',E.has(b(x),'V')&&E.pow(b(m))===E.find('Angelic Field Marshal').p*1+2);
+  A('Wild Nacatl keeps both lines',E.find('Wild Nacatl').fx.filter(f=>f.op==='B').length===2);
+  A('Beastmaster Ascension has one bonus',E.find('Beastmaster Ascension').fx.filter(f=>f.op==='N').length===1);
+  A('Target creature can\'t attack or block',fx("Alchemist's Vial",'nbl')[0]?.a[1]==='a');
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

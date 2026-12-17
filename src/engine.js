@@ -1064,7 +1064,7 @@ function apply1(f,p,src,n,it){ // true = done
     case'palm':p.palm=1;log(p.i,`${sn}: the next damage to ${vai(p)?p.name:'you'} is thrown back.`,p.i!==HU?'bad':'good');break;
     case'kz':{const i=byId(X.tg?.id);if(i)strike(i,a[0],p,it||src,sn);break}
     case'dpw':{const i=t||(p.ai?ctAim(p,{op:'P',a:['1','T']},it)[0]:null);if(i){X.tg=info(i);i.mp=(i.mp||0)+pow(i);log(p.i,`${card(i).n} now has power ${pow(i)}.`,'q')}break}
-    case'nbl':for(const i of(f.tgs?f.tgs.map(byId):[t]).filter(Boolean)){i.kw=(i.kw||'')+'j';log(p.i,`${card(i).n} can’t block this turn.`,'q')}break;
+    case'nbl':for(const i of(f.tgs?f.tgs.map(byId):[t]).filter(Boolean)){i.kw=(i.kw||'')+(f.a[1]==='a'?'7j':'j');log(p.i,`${card(i).n} can’t ${f.a[1]==='a'?'attack or ':''}block this turn.`,'q')}break;
     case'rkc':for(const q of alive()){const k=q.bf.filter(i=>card(i).cr).length;if(k)for(const i of q.bf.filter(i=>card(i).cr))if(!q.dead)dmgP(q,1,q,i,sn);if(k)log(p.i,`${sn}: ${k} damage to ${nm(q)}.`,q.i?'':'bad')}break;
     case'thl':for(const q of alive())hurt(q,Math.ceil(q.life/3),sn);log(p.i,`${sn}: each player loses a third of their life.`,p.i!==HU?'bad':'');break;
     case'ash':{const i=byId(src.id);if(!i)break;if(i.mgt!==G.turns){i.mgt=G.turns;i.mgn=0}i.mgn++;if(i.mgn===2){for(const q of foes(p)){dmgP(q,2,p,src,sn)}for(const i of foes(p).flatMap(q=>q.bf).filter(i=>card(i).cr))if(byId(i.id))strike(i,'#2',p,it,null);log(p.i,`${sn}: 2 damage to each opponent and their creatures.`,p.i!==HU?'bad':'')}if(i.mgn===3){p.pool.R=(p.pool.R||0)+4;log(p.i,`${sn}: 4 red mana.`)}break}
