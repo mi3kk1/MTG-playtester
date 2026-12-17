@@ -320,4 +320,12 @@ T('overnight batch E: trigger conditions, block triggers, prevention, untap',()=
   A('Seedborn Muse untaps',E.find('Seedborn Muse').fx.some(f=>f.op==='sdu'));
   A('Concordant Crossroads: all creatures have haste',E.find('Concordant Crossroads').fx.some(f=>f.op==='N'&&f.a[5]==='A'&&f.a[3]==='H'));
 },2);
+T('overnight batch F: "it" pumps the right creature, attacks alone, more conditions',()=>{
+  const ob=E.find('Ogre Battledriver').fx.find(f=>f.op==='b');A('Ogre Battledriver pumps the entering creature',ob&&ob.a[3]==='J',JSON.stringify(ob));
+  const s=put('Ogre Battledriver',0),c=put('Grizzly Bears',0);E.apply(ob,P,s,undefined,{subj:E.info(b(c))});A('entering creature gets +2/+0',E.pow(b(c))===4&&E.pow(b(s))===3,E.pow(b(c))+' '+E.pow(b(s)));
+  const ts=E.find('Take Up the Shield').fx;A('Take Up the Shield: counter and keywords on the same target',ts.some(f=>f.op==='b'&&f.a[3]==='Z'));
+  A('Rafiq: attacks alone',E.find('Rafiq of the Many').fx.some(f=>f.tr==='k'&&f.cnd==='al'));
+  A('Dragonlord Ojutai: hexproof while untapped',E.find('Dragonlord Ojutai').fx.some(f=>f.op==='B'&&f.cnd==='ut'));
+  A("Yawgmoth's Will is not silently empty",E.find("Yawgmoth's Will").fx.length>0);
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

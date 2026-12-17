@@ -171,7 +171,7 @@ const locked=(i,k)=>!!G.at&&(anthems(i).f||'').includes(k);
 function cond(c,p,s,it){
   if(c[0]==='>')c=c.slice(1);if(c.includes('&'))return c.split('&').every(x=>cond(x,p,s,it));if(c[0]==='^')return!cond(c.slice(1),p,s,it);const more=(f)=>{const d=G.players[it?.def??it?.xc??-1];return!!d&&alive().every(q=>q===d||f(d)>f(q))};
   const a=c.split('!');switch(a[0]){
-    case'ctl':return p.bf.filter(i=>(a[3]!=='o'||i.id!==s?.id)&&fit(i,a[1],p)).length>=+a[2];case'gl':return(p.gained||0)>=+(a[1]||1);case'dw':return(p.dw||0)>=+a[1];case'h0':return!p.hand.length;case'na':return(G.cb?.atks?.length||0)>=+a[1];
+    case'ctl':return p.bf.filter(i=>(a[3]!=='o'||i.id!==s?.id)&&fit(i,a[1],p)).length>=+a[2];case'gl':return(p.gained||0)>=+(a[1]||1);case'dw':return(p.dw||0)>=+a[1];case'h0':return!p.hand.length;case'octl':return foes(p).some(q=>q.bf.some(i=>fit(i,a[1],q)));case'na':return(G.cb?.atks?.length||0)>=+a[1];
     case'evo':{const u=it?.subj;return!!u&&(u.p>pow(s)||u.q>tou(s))}case'o1':if(s.oc===G.turns)return false;{const b=byId(s.id);if(b)b.oc=G.turns;s.oc=G.turns}return true;
     case'lt':return foes(p).some(q=>lands(q)>lands(p));case'nl':return!p.lost;case'mon':return G.mon===p.i;case'nmon':return G.mon!==p.i;
     case'gy7':return p.gy.length>=7;case'ngy7':return p.gy.length<7;case'l47':return p.life>=47;case'lfe':return p.life>=+a[1];case'ogy':return foes(p).some(q=>q.gy.length>=+a[1]);case'ml':return(cxo(it).ml||[]).map(id=>where(id)?.c).filter(i=>i&&fit(i,a[1],p)).length>=+(a[2]||1);case'did':return!!cxo(it).did;case'dz':return(cxo(it).dc||[]).some(d=>d.t.includes(a[1]));case'gyn':return p.gy.length>=+a[1];case'del':return new Set(p.gy.flatMap(i=>card(i).t.split(' ').filter(x=>/^(Artifact|Battle|Creature|Enchantment|Instant|Kindred|Land|Planeswalker|Sorcery)$/.test(x)))).size>=4;
@@ -644,7 +644,7 @@ function apply0(f,p,src,n,it){
     case'tpx':{const me=byId(src?.id),i=me&&byId(me.at);if(me&&!i)me.tpx=1;if(i&&!i.tap){i.tap=1;log(p.i,`${sn} taps ${card(i).n}.`,'q')}break}
     case't':{const i=t||foes(p).flatMap(q=>q.bf).filter(i=>matches(i,a[0])&&!i.tap&&!has(i,'X')).sort((x,y)=>val(y)-val(x))[0];if(i){i.tap=1;log(p.i,`${sn} taps ${card(i).n}.`,i.c===HU&&p.i!==HU?'bad':'q')}break}
     case'n':for(const i of p.bf)if(fit(i,a[0],p)&&!(a[1]==='o'&&i.id===src.id))unt(i);break;
-    case'b':{const i=byId(src.id);if(i){i.mp=(i.mp||0)+N(a[0]);i.mq=(i.mq||0)+(n??numAI(a[1],p,it));i.kw=(i.kw||'')+(a[2]||'')}break}
+    case'b':{const i=a[3]==='J'?byId(it?.subj?.id):a[3]==='Z'?byId(X.tg?.id):byId(src.id);if(i){i.mp=(i.mp||0)+N(a[0]);i.mq=(i.mq||0)+(n??numAI(a[1],p,it));i.kw=(i.kw||'')+(a[2]||'')}break}
     case'p':{if(p.ai&&!t&&!a[3]&&a[4]){const c=p.bf.filter(i=>card(i).cr&&fit(i,a[4],p)).sort((x,y)=>val(y)-val(x))[0];if(!c)break;f={...f,tg:c.id};return apply0(f,p,src,n,it)}const i=a[3]==='Z'?byId(X.tg?.id):a[3]==='J'?byId(it.subj?.id):t||p.bf.filter(i=>card(i).cr).sort((x,y)=>val(y)-val(x))[0];if(i){i.mp=(i.mp||0)+N(a[0]);i.mq=(i.mq||0)+(n??numAI(a[1],p,it));i.kw=(i.kw||'')+(a[2]||'')}break}
     case'e':{if(a[2]&&!t&&!f.tgs)break;const L=f.tgs?f.tgs.map(byId).filter(Boolean):a[0]==='A'?p.bf.filter(i=>card(i).cr):[t||p.bf.filter(i=>!card(i).land&&i.id!==src.id&&fl(i,'e').length).sort((x,y)=>val(y)-val(x))[0]].filter(Boolean);if(!L.length)break;
       log(p.i,`${sn}: ${L.length===1?card(L[0]).n+' is flickered':L.length+' creatures are exiled until end of turn'}.`);

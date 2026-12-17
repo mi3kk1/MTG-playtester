@@ -14,7 +14,7 @@ function sflt(t){ // "basic Plains, Island, or Swamp" → filter, null if unclea
   for(let a of A){const w=a.split(' ');if(A.length>1&&w.length<last.length&&/^(creature|perm)$/.test(last.at(-1)))w.push(last.at(-1));const q=w.map(x=>TY[x.toLowerCase()]||(x==='perm'?'perm':/^[A-Z][a-z'-]+$/.test(x)?x:null));if(q.includes(null))return null;R.push((basic?'Basic.':'')+q.join('.')+tail)}
   return R.join('/')}
 // the text reader wins over the database for commands it reads exactly and the database only approximates
-const PREF=(L,old)=>L.length&&L.every(x=>/^[^:]*:!{0,2}(Q,\d+,T,c,|dg,|rg|gd,|vt,|nbl,1$|[pbB],0,0,[0j]$|K(,[^,]*){6},[XU]$|fz$|F,C,,1$|pvn,|K,[^,]*,[^,]*,[^,]*,,[^,]*\.pl\d|dg,|N,[^,]*,[^,]*,[^,]*,,,O$)/.test(x)||/^N\?(rd|oll|die):e,/.test(x)||/^(bk|bb)=|:sj,/.test(x))||L.length&&!!old&&old.every(x=>!/^[^:]*\?/.test(x))&&L.every(x=>/^[^:?]*\?\^?(rd|oll|die|gl|dw|h0|mon|ctl|lfe|del|na)\b[^:]*:/.test(x));
+const PREF=(L,old)=>L.length&&L.every(x=>/^[^:]*:!{0,2}(Q,\d+,T,c,|dg,|rg|gd,|vt,|nbl,1$|[pbB],0,0,[0j]$|K(,[^,]*){6},[XU]$|fz$|F,C,,1$|pvn,|K,[^,]*,[^,]*,[^,]*,,[^,]*\.pl\d|dg,|N,[^,]*,[^,]*,[^,]*,,,O$)/.test(x)||/^N\?(rd|oll|die):e,/.test(x)||/^(bk|bb)=|:sj,|:b,[^,]*,[^,]*,[^,]*,J$|^k=[^:]*\?al:/.test(x))||L.length&&!!old&&old.every(x=>!/^[^:]*\?/.test(x))&&L.every(x=>/^[^:?]*\?\^?(rd|oll|die|gl|dw|h0|mon|ctl|lfe|del|na)\b[^:]*:/.test(x));
 const NW={a:1,an:1,one:1,two:2,three:3,four:4,five:5,six:6,seven:7},gs={};
 function fein(f,o,reg){
   const T=o.replace(/\\n/g,'\n').replace(/\([^)]*\)/g,''),name=f[0].replace(/^>/,''),me='(?:'+name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'|[Tt]his (?:land|artifact|creature|permanent|enchantment)|[Ii]t)';let m,un=0,hit=k=>gs[k]=(gs[k]||0)+1;
