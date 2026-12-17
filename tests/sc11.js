@@ -924,4 +924,9 @@ T('prevent combat damage dealt by target creature',()=>{
 T('untap up to N lands',()=>{
   for(let k=0;k<6;k++)put('Island',0,{tap:1});const d=put('Peregrine Drake',0);E.apply(fx('Peregrine Drake','utl')[0],P,d,undefined,{});A('five untapped',P.bf.filter(i=>i.k==='Island'&&!i.tap).length===5);
 });
+T('base power and toughness until end of turn',()=>{
+  const h=put('Hill Giant',1);E.apply({...fx('Diminish','bpt')[0],tg:h.id},P,put('Grizzly Bears',0),undefined,{});A('Diminish: 1/1',E.pow(b(h))===1&&E.tou(b(h))===1,E.pow(b(h))+'/'+E.tou(b(h)));
+  g.turns++;A('back to 3/3 next turn',E.pow(b(h))===3&&E.tou(b(h))===3);
+  const f=put('Bramblefort Fink',0);E.apply(fx('Bramblefort Fink','bpt')[0],P,f,undefined,{});A('Fink becomes 10/10',E.pow(b(f))===10&&E.tou(b(f))===10);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
