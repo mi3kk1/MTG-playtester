@@ -15,7 +15,7 @@ const tys=s=>{const t=s.replace('f','');return t.length>=4?'a permanent':[...t].
 const tyP=s=>s.length>=4?'all permanents':'all '+[...s].map(x=>({c:'creatures',a:'artifacts',e:'enchantments',p:'planeswalkers',l:'lands'}[x])).filter(Boolean).join(', ');
 const ktn=(F,one)=>{const t=flT(F);return/^[a-z]+$/.test(t)&&!/^(white|blue|black|red|green|colorless|legendary)$/.test(t)||/^[A-Z][a-z]+$/.test(t)?t+' card'+(one?'':'s'):t?`card${one?'':'s'} (${t})`:'card'+(one?'':'s')};
 const TRIV=/^(Creature|Artifact|Enchantment|Planeswalker|nonLand|perm)(\/(Creature|Artifact|Enchantment|Planeswalker))*$/,zus=F=>F&&!TRIV.test(F)?(t=>t?` (${t})`:'')(flT(F).replace(/\bcreature\b ?/g,'').trim()):'';
-const VB={d:'destroy #',x:'exile #',h:'return # to hand',s:'shuffle # into the library',q:'sacrifice #'};
+const VB={d:'destroy #',x:'exile #',h:'return # to hand',s:'shuffle # into the library',t:'put # on top of the library',q:'sacrifice #'};
 const wn=w=>({O:'each opponent',T:'a player of your choice',A:'each player',U:'that player',Y:'you',P:'the active player',X:'the affected player',F:'the defending player'}[w]||'');
 const cwN={White:'white',Blue:'blue',Black:'black',Red:'red',Green:'green'},rst={gy:'the rest to the graveyard',top:'the rest stays on top'};
 const wardT=c=>{const[m,e]=(c||'').split('|');return costT(m,e).replace(' mana',' mana')};

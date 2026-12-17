@@ -825,8 +825,8 @@ function strike(i,m,p,it,sn,n){
   if(m==='d'&&c.cr&&umbra(i))return;
   if(m==='d'&&(i.rg||cnt(i,'shield'))){const sh=cnt(i,'shield');if(sh)take(i,'shield',1);else{i.rg--;i.tap=1;i.dmg=0}log(i.c,`${c.n} survives (${sh?'shield counter':'regeneration'}).`);return}
   if(sn&&(G.net?i.c!==p.i:me))stOf(i.c).rem++;
-  if(sn)log(p.i,`${sn} ${{d:'destroys',x:'exiles',h:'returns to hand:',s:'shuffles away:',q:'sacrifices'}[m]} ${c.n}.`,me?'bad':'');
-  if(m==='q')sacr(i);else move(i,{d:'gy',x:'ex',h:'hand',s:'lib'}[m]);
+  if(sn)log(p.i,`${sn} ${{d:'destroys',x:'exiles',h:'returns to hand:',s:'shuffles away:',t:'puts on top of the library:',q:'sacrifices'}[m]} ${c.n}.`,me?'bad':'');
+  if(m==='q')sacr(i);else move(i,{d:'gy',x:'ex',h:'hand',s:'lib',t:'top'}[m]);
 }
 function edict(q,ts,n,sn,flt,g,xid){
   let L=q.bf.filter(i=>matches(i,ts)&&!(g==='o'&&i.id===xid)&&(!flt||fit(i,flt,q)));if(g==='g'&&L.length){const m=Math.max(...L.map(i=>card(i).cmc));L=L.filter(i=>card(i).cmc===m);flt='mv'+m}if(!L.length)return;

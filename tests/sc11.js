@@ -957,4 +957,8 @@ T('conditions: what entered this turn, coven, more cards in hand',()=>{
   A('coven condition learned',E.find('Candlegrove Witch').fx.some(f=>f.cnd==='cov'));
   const o=put('Okina Nightwatch',0);P.hand=[{id:id++,k:'Island',o:0,c:0}];Q.hand=[];A('more cards than each opponent: +3/+3',E.pow(b(o))===E.find('Okina Nightwatch').p*1+3);Q.hand=[{id:id++,k:'Island',o:1,c:1}];A('a tie: no bonus',E.pow(b(o))===E.find('Okina Nightwatch').p*1);
 });
+T('top of the library, and targets an opponent controls',()=>{
+  const x=put('Grizzly Bears',1);E.apply({...E.find('Griptide').fx[0],tg:x.id},P,{id:id++,k:'Griptide',o:0,c:0},undefined,{});A('Griptide puts it on top',Q.lib[0]?.id===x.id,JSON.stringify(Q.lib.slice(0,1)));
+  const f=E.find('Banisher Priest').fx.find(f=>f.op==='K');A('Banisher Priest: only an opponent\'s creature',f.a[5]==='O'&&f.a[6]==='U');
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
