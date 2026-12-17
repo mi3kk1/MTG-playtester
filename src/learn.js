@@ -134,7 +134,7 @@ function lcl(s,X){
   if(R('you draw # cards? and you lose # life')||R('you draw # cards? and lose # life'))return[`D,${N(m[1])},Y`,`L,${ln(m[2])},Y`];
   if(R('(?:you )?lose # life'))return(n=N(m[1]))&&[`L,${n},Y`];
   if(R('(?:you )?mill # cards?')||R('put the top # cards? of your library into your graveyard')||R('(?:you )?mill a card'))return[`I,${N(m[1]||'1')},Y`];
-  if(R('surveil (\\d+|x)'))return['v,'+N(m[1])];if(R('scry (\\d+|x)'))return['w,'+N(m[1])];
+  if(R('surveil (\\d+|x)'))return['v,'+N(m[1])];if(R('scry (\\d+|x)'))return['w,'+N(m[1])];if(R('look at the top (two|three|four|five|six|seven|\\d+|x) cards of your library, then put them back in any order'))return['w,'+N(m[1])+',o'];
   if(R('exile the top (?:card|# cards) of your library')&&X.imp)return[`im,${m[1]?N(m[1]):1}`+(X.imf||X.imn?`,${X.imf||''}${X.imn?',n':''}`:'')];
   if(R('investigate(?: (twice))?'))return[`O,${m[1]?2:1},${tokSpec('Clue')},Y`];if(R('populate'))return['cp,T,Creature.token,,,,'];if(R('proliferate'))return['pr'];
   if(R('(?:~|it|this creature) (?:explores|connives)')||R('(?:it|that creature|~) connives'))return/expl/i.test(s)?['ep']:['D,1,Y','Q,1,Y'];

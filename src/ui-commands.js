@@ -12,7 +12,8 @@ const trOf = id => ME().tr.find(x => x.id === id),
 const CM = {
   trdrop(a) {
     const t0 = trOf(a.t);
-    if (a.peek != null && t0 && 'vw'.includes(t0.f.op) && t0.f.a[1] !== 'n') evp(t0.f.op === 'w' ? 'scr' : 'svl', ME());
+    if (a.peek != null && t0 && 'vw'.includes(t0.f.op) && t0.f.a[1] !== 'n' && t0.f.a[1] !== 'o')
+      evp(t0.f.op === 'w' ? 'scr' : 'svl', ME());
     dropTr(t0, a.g);
     if (a.peek != null) CM.peek({ n: a.peek, fx: 1 });
   },
@@ -142,7 +143,7 @@ const CM = {
     if (P?.t !== 'cty') return;
     G.prompts.shift();
     if (CTY.has(a.ty)) {
-      const st = P.st != null && G.stack.find((x) => x.id === P.st);
+      const st = P.st != null && G.stack.find(x => x.id === P.st);
       if (st) st.ty = a.ty;
       else if (P.st == null) G.players[P.h].typ = a.ty;
       log(P.h, `${P.s}: you choose ${a.ty}.`, 'q');
@@ -1255,7 +1256,7 @@ const H = {
   },
   mv(d) {
     U.sel = null;
-    if (U.dlg?.sv && --U.dlg.top < 1) U.dlg = null;
+    if (U.dlg?.sv && U.dlg.sv !== 'o' && --U.dlg.top < 1) U.dlg = null;
     act('mv', { id: +d.id, z: d.z });
   },
   mvf(d) {
@@ -1379,7 +1380,7 @@ const H = {
     if (t.f.op === '?') return act('trdrop', { t: t.id });
     if ('vw'.includes(t.f.op)) {
       const n = tnum(t) || 1;
-      U.dlg = { p: HU, z: 'lib', top: n, sv: t.f.op };
+      U.dlg = { p: HU, z: 'lib', top: n, sv: t.f.op === 'w' && t.f.a[1] === 'o' ? 'o' : t.f.op };
       cmd('trdrop', { t: t.id, peek: n });
       return render();
     }
@@ -1689,7 +1690,12 @@ document.addEventListener('keydown', e => {
     const t = e.target;
     if (t.matches('input,select,textarea,summary,a') || t.matches('button:focus-visible:not(.mb)')) return;
     const b = $('.mb');
-    if (!b || b.disabled || ['end', 'again', 'keep', 'dueyes', 'dueno', 'madyes', 'unlyes', 'taxno', 'deny'].includes(b.dataset.a)) return;
+    if (
+      !b ||
+      b.disabled ||
+      ['end', 'again', 'keep', 'dueyes', 'dueno', 'madyes', 'unlyes', 'taxno', 'deny'].includes(b.dataset.a)
+    )
+      return;
     e.preventDefault();
     b.click();
     return;
