@@ -819,4 +819,8 @@ T('sacrifice it unless you pay when it enters',()=>{
   const a=put('Archway Commons',1,{tap:1});E.apply(fx('Archway Commons','su')[0],Q,a,undefined,{});A('the computer without mana sacrifices it',!on(a));
   const m=put('Archway Commons',0);g.prompts=[];E.apply(fx('Archway Commons','su')[0],P,m,undefined,{});A('I am asked',g.prompts[0]?.t==='due'&&g.prompts[0].id===m.id);
 });
+T('karoo lands that need an untapped land of a type',()=>{
+  const c=put('Coral Atoll',1),i=put('Island',1,{tap:1});E.apply(fx('Coral Atoll','k')[0],Q,c,undefined,{});A('only a tapped Island: sacrificed',!on(c)&&on(i));
+  const c2=put('Coral Atoll',1),j=put('Island',1);E.apply(fx('Coral Atoll','k')[0],Q,c2,undefined,{});A('an untapped Island goes back',on(c2)&&!on(j)&&Q.hand.some(h=>h.id===j.id));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
