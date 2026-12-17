@@ -18,7 +18,7 @@ with sync_playwright() as p:
       for step in range(70):
         pg.mouse.move(5,5)
         if q and q[0].startswith('sel:'):
-          n=q[0][4:];c=pg.locator(f'.hand [title="{n}"], .fld [title="{n}"], .cz [title="{n}"]');c.first.click(timeout=2000,position={'x':9,'y':7});q.pop(0);tr.append('sel '+n);continue
+          n=q[0][4:];c=pg.locator(f'.hand [title="{n}"], .fld [title="{n}"], .cz [title="{n}"], .piles .ptopw [aria-label="{n}"]');c.first.click(timeout=2000,position={'x':9,'y':7});q.pop(0);tr.append('sel '+n);continue
         if q and q[0].startswith('x:'):
           pg.fill('#xv',q[0][2:]);pg.press('#xv','Tab');q.pop(0);tr.append('X');continue
         if q and q[0].startswith('btn:'):
