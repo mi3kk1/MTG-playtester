@@ -483,4 +483,10 @@ T('deck cards 3: impulse draw with a filter and until your next turn',()=>{
   P.lib.unshift({id:id++,k:'Island',o:0,c:0});const isl=P.lib[0];E.apply(f,P,{id:-1,k:'Rundvelt Hordemaster',c:0},undefined,{});A('a land is exiled but not playable',P.ex.some(i=>i.id===isl.id)&&!E.xpL(P).some(i=>i.id===isl.id));
   P.lib.unshift({id:id++,k:'Goblin Guide',o:0,c:0});const gg=P.lib[0];E.apply(f,P,{id:-1,k:'Rundvelt Hordemaster',c:0},undefined,{});A('a Goblin is playable',E.xpL(P).some(i=>i.id===gg.id));g.turns+=1;A('…also on the next turn',E.xpL(P).some(i=>i.id===gg.id));g.turns+=5;A('…but not later',!E.xpL(P).some(i=>i.id===gg.id));
 },2);
+T('deck cards 4: Linvala, Baral',()=>{
+  const ps=put('Prodigal Sorcerer',1),el=put('Llanowar Elves',1);A('without Linvala the computer can use its creatures',E.abils(b(ps)).length>0&&E.sources(Q).some(s=>s.i.id===el.id));
+  put('Linvala, Keeper of Silence',0);A("with Linvala it can't activate creature abilities",E.abils(b(ps)).length===0);A('…nor tap creatures for mana',!E.sources(Q).some(s=>s.i.id===el.id));
+  A('Baral: loot when you counter a spell',E.find('Baral, Chief of Compliance').fx.filter(f=>f.tr==='ctr').length===2);
+  put('Baral, Chief of Compliance',1);Q.hand=[{id:id++,k:'Island',o:1,c:1}];const gy=Q.gy.length;E.evp('ctr',Q);while(g.stack.length)E.resolve();A('…which happens',Q.gy.length===gy+1&&Q.hand.length===1,Q.gy.length+' '+gy);
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
