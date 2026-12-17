@@ -401,4 +401,14 @@ T('overnight batch M: graveyard keywords, untap and targeting triggers, damage-t
   A('-N/-0 is not read as -N/-N',!E.find('Bone Flute').fx.some(f=>f.op==='W'&&f.a[1]==='-0'));
   A('during your turn becomes a condition',E.find('Attuned Hunter').fx.some(f=>f.tr==='gl'&&f.cnd==='my'));
 },2);
+T('overnight batch N: miracle, unleash, dredge, ingest',()=>{
+  A('Blessings of Nature: miracle {G}',E.find('Blessings of Nature').fx.some(f=>f.op==='mir'&&f.a[0]==='G'));
+  P.lib.unshift({id:id++,k:'Blessings of Nature',o:0,c:0});const mc=P.lib[0];P.dw=0;E.draw(P,1);A('my first draw: miracle prompt',g.prompts.some(x=>x.t==='mad'&&x.mir&&x.id===mc.id));g.prompts=[];
+  P.lib.unshift({id:id++,k:'Blessings of Nature',o:0,c:0});E.draw(P,1);A('second draw: no prompt',!g.prompts.length);
+  put('Forest',1);put('Grizzly Bears',1);Q.lib.unshift({id:id++,k:'Blessings of Nature',o:1,c:1});const qm=Q.lib[0];Q.dw=0;E.draw(Q,1);A('the computer casts its miracle',g.stack.some(s=>s.c.id===qm.id),JSON.stringify(g.stack.map(s=>s.c.k)));
+  const ub={id:id++,k:'Bloodfray Giant',o:1,c:1};Q.hand.push(ub);const U1=E.move(ub,'bf',{c:1});A('the computer unleashes',U1&&U1.p1===1);const at=put('Grizzly Bears',0);A('an unleashed creature cannot block',!E.canBlock(b(U1),b(at)));
+  const mb={id:id++,k:'Bloodfray Giant',o:0,c:0};P.hand.push(mb);E.move(mb,'bf',{c:0});A('I am asked about unleash',g.prompts.some(x=>x.t==='unl'&&x.id===mb.id));
+  A('Golgari Brownscale: dredge 2',E.find('Golgari Brownscale').fx.some(f=>f.op==='drg'&&f.a[0]==='2'));
+  const cd=put('Culling Drone',0),f=E.find('Culling Drone').fx.find(f=>f.tr==='h');const n=Q.lib.length;E.apply(f,P,b(cd),undefined,{xc:1});A('ingest exiles the top card',Q.lib.length===n-1&&Q.ex.length>=1);
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

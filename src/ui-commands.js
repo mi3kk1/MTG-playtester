@@ -169,14 +169,25 @@ const CM = {
       w = where(P.id),
       q = G.players[P.h],
       pl = planPay(q, P.c);
-    if (w?.z === 'ex' && pl) {
-      log(P.h, `You cast ${P.s} for its madness cost.`, 'q');
+    if (w?.z === (P.mir ? 'hand' : 'ex') && pl) {
+      log(P.h, `You cast ${P.s} for its ${P.mir ? 'miracle' : 'madness'} cost.`, 'q');
       cast(q, w.c, { pay: { pl }, x: 0 });
-    } else madGy(w?.c || { id: P.id });
+    } else if (!P.mir) madGy(w?.c || { id: P.id });
   },
   madno() {
     const P = G.prompts.shift();
-    madGy({ id: P.id });
+    if (!P.mir) madGy({ id: P.id });
+  },
+  unlyes() {
+    const P = G.prompts.shift(),
+      i = byId(P.id);
+    if (i) {
+      rawC(i, 'p1', 1);
+      log(P.h, `${P.s} is unleashed.`, 'q');
+    }
+  },
+  unlno() {
+    G.prompts.shift();
   },
   shyes() {
     const P = G.prompts.shift(),
@@ -853,6 +864,12 @@ const H = {
   },
   madyes() {
     act('madyes');
+  },
+  unlyes() {
+    act('unlyes');
+  },
+  unlno() {
+    act('unlno');
   },
   madno() {
     act('madno');
@@ -1629,7 +1646,7 @@ document.addEventListener('keydown', e => {
     const t = e.target;
     if (t.matches('input,select,textarea,summary,a') || t.matches('button:focus-visible:not(.mb)')) return;
     const b = $('.mb');
-    if (!b || b.disabled || ['end', 'again', 'keep', 'dueyes', 'dueno', 'madyes', 'taxno', 'deny'].includes(b.dataset.a)) return;
+    if (!b || b.disabled || ['end', 'again', 'keep', 'dueyes', 'dueno', 'madyes', 'unlyes', 'taxno', 'deny'].includes(b.dataset.a)) return;
     e.preventDefault();
     b.click();
     return;
