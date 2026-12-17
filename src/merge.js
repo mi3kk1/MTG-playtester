@@ -129,6 +129,8 @@ for(const l of A.split('\n')){
   for(let k=0;k<fx.length;k++){const z=fx[k].match(/^([^:]*:!*[KEW],)c(,[^,]*,[^,]*,[^,]*,)(Equipment|Artifact|Vehicle|Aura|Enchantment|Land|Planeswalker)$/);if(z){fx[k]=z[1]+{Equipment:'a',Artifact:'a',Vehicle:'a',Aura:'e',Enchantment:'e',Land:'l',Planeswalker:'p'}[z[3]]+z[2]+z[3];gs['target type from filter']=(gs['target type from filter']||0)+1}}
   // "+1/+1 counter on each other Human you control", "on target attacking creature": the database dropped the filter
   for(const y of r.fx){const q=y.match(/^([^:]*):P,([^,]+),([AOT]),([^,]+)$/);if(!q)continue;const k=fx.findIndex(x=>new RegExp('^'+q[1].replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+':P,'+q[2].replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+','+(q[3]==='T'?'T':'[AO]')+'$').test(x));if(k>=0&&!fx.includes(y)){fx[k]=y;gs['counter filter from text']=(gs['counter filter from text']||0)+1}}
+  // "target creature or Vehicle": add the type letters the filter's alternatives need
+  for(let k=0;k<fx.length;k++){const z=fx[k].match(/^([^:]*:!*K,)([a-z]+)(,[^,]*,[^,]*,[^,]*,)([A-Za-z\/.]+)$/);if(!z)continue;let L=z[2];for(const alt of z[4].split('/')){if(/Creature/.test(alt))continue;const t=alt.split('.')[0],c={Vehicle:'a',Equipment:'a',Artifact:'a',Aura:'e',Enchantment:'e',Land:'l',Planeswalker:'p'}[t];if(c&&!L.includes(c))L+=c}if(L!==z[2]){fx[k]=z[1]+L+z[3]+z[4];gs['target type from filter']=(gs['target type from filter']||0)+1}}
   // "can't attack or block unless …": the database sometimes made it unconditional
   for(const y of r.fx){const q=y.match(/^N\?\^?[^:]*:B,0,0,([7j]+)$/);if(q)for(const k of q[1])if(!r.kw.includes(k))f[5]=f[5].replace(k,'')}
   // "Whenever another … dies" must not trigger on its own death
