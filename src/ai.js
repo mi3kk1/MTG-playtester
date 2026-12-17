@@ -13,7 +13,7 @@ function sim(p,f,base){
   const g=G,ad=AD;NS++;AC=ATC=ANC=null;const L=g.log;g.log=[];G=cl(base||g);g.log=L;
   if(!G.sim){G.sim=1;G.mi=0;G.me=p.i;G.sm=p.sm;G.prompts=[];G.kn=null;for(const q of G.players){q.ai=true;q.tr=[];shuffle(q.lib)}for(const it of G.stack)if(!it.fx){const c=card(it.c);it.fx=c.perm?[]:aim(G.players[it.p],c.fx.filter(f=>(it.alt?f.tr==='o'+it.alt:f.tr==='S')&&f.op!=='C'),it)}for(const h of G.players[p.i].hand)h.kn=1}
   try{return f(G.players[p.i])}catch(e){if(globalThis.KIERR)throw e;return null}finally{G=g;AD=ad;AC=ATC=ANC=null}}
-const flush=()=>{for(let n=0;n<40&&G.stack.length&&!G.over;n++)resolve();G.prompts=[]};
+const flush=()=>{for(let n=0;n<200&&G.stack.length&&!G.over;n++)resolve();G.prompts=[]};
 // ---- position value
 const lifeV=l=>l<=0?0:KQ().life*Math.sqrt(l);
 function sval(i){const c=card(i);let v;

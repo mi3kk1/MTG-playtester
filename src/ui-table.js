@@ -53,7 +53,7 @@ const TABLE=(()=>{
   // ---- the stack: spells, copies and triggered abilities on it (top first), then your own effects that wait to be done
   function stackPanel(){
     const T=ME().tr||[],S0=[...G.stack].reverse();if(!S0.length&&!T.length)return'';
-    const kind=it=>it.trig?'Triggered ability':it.copy?'Copy':card(it.c).perm?'Permanent spell':'Spell';
+    const kind=it=>it.trig?(it.ab?'Activated ability':'Triggered ability'):it.copy?'Copy':card(it.c).perm?'Permanent spell':'Spell';
     const R=S0.map(it=>{const r=stRow(it);return`<div class="tsr${r.mine?' me':hits1(it)?' bd':''}${r.lost?' lost':''}"><span class="tth">${cardEl(it.c,{a:'noop'})}</span><span><b>${esc(r.c.n)}</b><small>${kind(it)} · ${r.mine?'You':esc(r.p?.name||'')}</small><i>${esc(r.w)}</i></span></div>`});
     const W=T.map(t=>`<div class="tsr me wt"><span class="tth">${cardEl({...t.src,id:-9-t.id},{a:'noop'})}</span><span><b>${esc(t.n)}${t.k>1?' ×'+t.k:''}</b><small>Your ability, waiting</small><i>${esc(cap(fxTn(t.f,tnum(t))||'Effect'))}</i></span></div>`);
     const n=S0.length+T.length;

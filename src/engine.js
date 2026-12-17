@@ -780,6 +780,7 @@ function evp(tr,p,it={}){if(tr==='bc'&&G.bk2?.length)lgiB();if((G.ed||0)>7)retur
 function ev(tr,p,i,u,it={}){if((G.ed||0)>7)return;G.ed=(G.ed||0)+1;for(const s of[...p.bf]){if(where(s.id)?.z!=='bf')continue;queue(p,s,fl(s,tr).filter(f=>fit(i,f.flt,p)&&!(s.atp!=null&&s.atp!==i.c)),{...it,subj:u})}G.ed--}
 const payable=(p,f,src)=>{if(f.pay[0]==='^'&&!f.tgs)return reanL(p,f,{...src}).some(i=>i.id!==src.id)&&exOk(p,extras(f.pay.split('|')[1]),src.id)?{first:1}:null;const x=extras(f.pay.split('|')[1]),pl=planPay(p,parseCost(payStr(p,f)));if(!pl||!exOk(p,x,src.id)||x.fl.includes('x'))return null;return{pl,ex:x}};
 function aiSac(p,s,self){return sacPool(p,s,self).sort((a,b)=>val(a)-val(b)).slice(0,s.n)}
+const isAb=f=>/^[aqgGL]/.test(f.tr),onStk=f=>!/^[SNo]/.test(f.tr)&&!['M','cln','ben','mlm'].includes(f.op);
 function queue(p,src,fs,it={}){
   if(fs.some(f=>f.cnd)){const C={};fs=fs.filter(f=>!f.cnd||f.cnd[0]==='>'||(C[f.cnd]??=cond(f.cnd,p,src,it)))}
   if(!fs.length||p.dead)return;
@@ -795,7 +796,8 @@ function queue(p,src,fs,it={}){
       p.tr.push({id:G.nid++,s:src.id,n:card(src).n,src:{...src},f:{...f},it:{...it},x:it.x,ctl:it.ctl,g})}return}
   if(fs[0].pay){const F=fs.filter(f=>f.pay===fs[0].pay),q=payAI(p,src,F,it);if(q){if(q.sac)it.sac=q.sac;Object.assign(cxo(it),{did:1,dc:q.dc});for(const f of F)if(F[0].tgs)f.tgs=F[0].tgs}else{fs=fs.filter(f=>f.pay!==F[0].pay);if(!fs.length)return}fs=fs.map(f=>f.pay===F[0].pay?{...f,pay:null}:f)}
   const c0={...src,...it,id:src.id},tf=aim(p,fs,c0);if(G.fix?.id===src.id){const f=tf.find(f=>'KS'.includes(f.op));if(f){f.tg=G.fix.tg;f.tf=G.fix.tf;if(f.tgs)f.tgs=null}}for(const f of tf){if(f.tg!=null&&!wardPay(p,f.tg))f.tg=f.tgs=null;for(const id of f.tgs||(f.tg!=null?[f.tg]:[]))if(typeof id==='number')zielA(p,byId(id))}
-  if(tf.some(f=>hits0(f,{p:p.i,it})))G.stack.push({id:G.nid++,p:p.i,c:{...src},trig:1,fx:tf,ai:1,it});
+  // triggered and activated abilities go on the stack (spell effects, statics and mana abilities don't), so players can respond
+  if(onStk(tf[0])||tf.some(f=>hits0(f,{p:p.i,it})))G.stack.push({id:G.nid++,p:p.i,c:{...src},trig:1,ab:isAb(tf[0])?1:0,fx:tf,ai:0,it});
   else runFx(p,src,tf,{...it,id:src.id})
 }
 const needT2=f=>f.a.includes('T')||f.op==='cp';
@@ -1143,14 +1145,17 @@ function needMe(it,k=HU){
   if(it.p===k)return!it.trig&&!it.copy&&!card(it.c).perm&&!csNur(card(it.c))&&me.hand.some(h=>{const c=card(h);return(c.inst||c.kw.includes('f'))&&c.fx.some(f=>f.op==='cs')&&!!canCast(me,h)});
   if(it.ctr!=null&&G.stack.find(s=>s.id===it.ctr)?.p===k)return true;
   if((it.fx||[]).some(f=>hits0(f,it,k)))return true;
-  if(it.trig)return false;
+  if(it.trig)return G.opts.stop==='all'&&it.p!==k&&me.hand.some(h=>{const c=card(h);return(c.inst||c.kw.includes('f'))&&!!canCast(me,h)});
   if(G.opts.stop==='all')return true;
   return imp(it)>=3&&!!canCounter(me,it);
 }
 function resolve(){
+  for(const s of G.stack)if(s.hb)delete s.hb;
   const it=G.stack.pop();if(!it)return;if(it.fx?.some(f=>f.tf!=null&&f.tf!==it.p&&pHx(G.players[f.tf]))){it.fx=it.fx.filter(f=>!(f.tf!=null&&f.tf!==it.p&&pHx(G.players[f.tf])));log(it.p,'A player with hexproof can’t be targeted.','q')}if(G.players[it.p].ai)for(const f of it.fx||[])if(f.tg!=null){const t=byId(f.tg);if(t&&t.c!==it.p&&has(t,'X')){log(it.p,`${card(t).n} has hexproof, ${card(it.c).n} loses this target.`,'q');f.tg=-1;f.tgs=null}}
   const p=G.players[it.p],c=card(it.c);
-  if(it.trig){const src=byId(it.c.id)||it.c,h={...it.it,id:it.c.id};runFx(p,src,it.fx,h);return}
+  if(it.trig){const src=byId(it.c.id)||it.c,h={...it.it,id:it.c.id};
+    if(it.hum){for(let k=it.k||1;k-->0;)for(const f of it.fx)apply(f,p,src,it.v,h);if(it.fx[0]?.op==='L')G.drain=h.drain??it.v;
+      if(it.rest){if(p.ai){for(const t of it.rest)for(let k=t.k||1;k-->0;)apply({...t.f,pay:null},p,byId(t.s)||t.src,undefined,{...t.it,id:t.s})}else p.tr.unshift(...it.rest)}}else runFx(p,src,it.fx,h);return}
   if(it.ctr!=null){
     const k=G.stack.findIndex(s=>s.id===it.ctr);
     if(k>=0){const t=G.stack[k],q=G.players[t.p];
@@ -1432,7 +1437,7 @@ function sim(p,f,base){
   const g=G,ad=AD;NS++;AC=ATC=ANC=null;const L=g.log;g.log=[];G=cl(base||g);g.log=L;
   if(!G.sim){G.sim=1;G.mi=0;G.me=p.i;G.sm=p.sm;G.prompts=[];G.kn=null;for(const q of G.players){q.ai=true;q.tr=[];shuffle(q.lib)}for(const it of G.stack)if(!it.fx){const c=card(it.c);it.fx=c.perm?[]:aim(G.players[it.p],c.fx.filter(f=>(it.alt?f.tr==='o'+it.alt:f.tr==='S')&&f.op!=='C'),it)}for(const h of G.players[p.i].hand)h.kn=1}
   try{return f(G.players[p.i])}catch(e){if(globalThis.KIERR)throw e;return null}finally{G=g;AD=ad;AC=ATC=ANC=null}}
-const flush=()=>{for(let n=0;n<40&&G.stack.length&&!G.over;n++)resolve();G.prompts=[]};
+const flush=()=>{for(let n=0;n<200&&G.stack.length&&!G.over;n++)resolve();G.prompts=[]};
 // ---- position value
 const lifeV=l=>l<=0?0:KQ().life*Math.sqrt(l);
 function sval(i){const c=card(i);let v;
@@ -1617,7 +1622,8 @@ function advance(max=1e5){
     if(it){
       if(!it.ai){it.ai=1;if(aiCounter(it)||aiKopie(it))continue}
       if(!it.ok&&G.players.some(q=>needMe(it,q.i)))return'stack';
-      resolve();continue;
+      if(it.trig&&(G.tch=(G.tch||0)+1)>400){G.stack=G.stack.filter(s=>!s.trig);G.tch=0;log(-1,'An endless chain of triggered abilities was stopped.','q');continue}
+      resolve();if(!G.stack.length)G.tch=0;continue;
     }
     if(G.mine)return'main';
     const t=G.tasks.shift();
