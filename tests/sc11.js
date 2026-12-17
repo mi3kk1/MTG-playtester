@@ -944,4 +944,10 @@ T('return from the graveyard on a trigger',()=>{
   const gh2={id:id++,k:'Bloodghast',o:1,c:1};Q.bf.push(gh2);const n0=Q.bf.length;const f2=put('Swamp',1);E.etb(b(f2));run();A('on the battlefield nothing happens',Q.bf.length===n0+1);
   A('Fleshless Gladiator is activated from the graveyard',E.find('Fleshless Gladiator').fx.every(f=>f.tr[0]==='g'));
 });
+T('prevent damage to it and remove a counter',()=>{
+  const c=put('Phantom Centaur',0,{p1:3});E.strike(b(c),'#5',Q,{},'Lava Axe');A('Phantom Centaur: damage prevented, one counter less',on(c)&&!b(c).dmg&&b(c).p1===2,JSON.stringify(b(c)));
+  const k=put('Oathsworn Knight',0,{p1:1});E.strike(b(k),'#2',Q,{},'Shock');A('Oathsworn Knight: prevented while it has a counter',!b(k).dmg&&!b(k).p1);
+  E.strike(b(k),'#1',Q,{},'Shock');A('without counters it takes damage',b(k).dmg===1||!on(k));
+  const h=put('Ugin\'s Conjurant',0,{p1:5});E.strike(b(h),'#3',Q,{},'Shock');A('Ugin\'s Conjurant loses that many counters',b(h).p1===2&&!b(h).dmg);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
