@@ -787,4 +787,10 @@ T('Ward Auras give protection',()=>{
   A('Black Ward learned',E.find('Black Ward').fx.some(f=>f.op==='xp'&&f.a[0]==='Black')&&!E.find('Black Ward').un);
   const c=put('Grizzly Bears',0),a=put('Black Ward',0);E.attach(a,b(c));const z=put('Dread Shade',1);A('a black creature can\'t block it',!E.canBlock(b(z),b(c)));
 });
+T('backup',()=>{
+  const f=fx('Archpriest of Shadows','bku')[0];A('Archpriest learned',!!f&&f.a[1]==='D'&&f.a[2].startsWith('h:J'),JSON.stringify(f));
+  const c=put('Grizzly Bears',0),v=put('Archpriest of Shadows',0);E.apply({...f,tg:c.id},P,v,undefined,{});
+  A('a counter on the other creature',b(c).p1===1);A('it gains deathtouch',E.has(b(c),'D'));A('and the combat damage trigger',(b(c).gx||[]).some(x=>x.startsWith('h:J')));
+  E.apply({...f,tg:v.id},P,v,undefined,{});A('on itself only the counter',b(v).p1===1&&!(b(v).gx||[]).length);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

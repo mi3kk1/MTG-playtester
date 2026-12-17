@@ -312,6 +312,8 @@ function learn(d){
   o=o.replace(/(gains? flashback until end of turn)\. The flashback cost is equal to (?:its|that card's) mana cost\./g,'$1.').replace(/\. This effect doesn't remove ~\./g,'.'); // granted flashback: always the card's mana cost (zg …,fb / fba)
   o=o.replace(/\([^)]*\)/g,'').replace(/[’]/g,"'").replace(/CARDNAME|NICKNAME/g,'~').replace(/this (creature|artifact|enchantment|land|spell|card|permanent|Equipment|Aura|Vehicle|token|planeswalker|Saga)\b/gi,'~');
   const lines=o.split('\n').map(x=>x.trim()).filter(Boolean),fx=[],ab=[];let kw='',un=[],mana='';const spell=SPL.test(d.t);
+  // backup N: an enters trigger with N +1/+1 counters on a target creature; another creature also gains the abilities below it until end of turn (bku)
+  const BK=lines.findIndex(l=>/^Backup \d+$/.test(l)),BKN=BK>=0?+lines[BK].split(' ')[1]:0,BKL=BK>=0?lines.splice(BK).slice(1):null;if(BKL)lines.push(...BKL);
   // level up: "LEVEL a-b" / "LEVEL a+" blocks with power/toughness and abilities that need that many level counters
   if(lines.some(l=>/^LEVEL \d+(?:-\d+|\+)$/.test(l))){const LP=(f,txt)=>{fx.push(f);ab.push({tr:[/^[aLoqG]/.test(f)?f.slice(0,f.indexOf(':')):f.split(':')[0].replace(/[=?~].*$/,'')],fx:[f],ok:1,txt})},bp=(d.pt||'').split('/').map(Number),keep=[],LV=[];let cur=null;
     for(const l of lines){let q;if(q=l.match(/^Level up ((?:\{[^}]+\})+)$/i)){keep.push(q[1]+': Put a level counter on ~.');o+='\nlevel counter';continue}if(q=l.match(/^LEVEL (\d+)(?:-(\d+)|\+)$/)){cur={c:'lvl!'+q[1]+(q[2]?'!'+q[2]:''),pt:null,L:[]};LV.push(cur);continue}if(cur&&!cur.pt&&/^\d+\/\d+$/.test(l)){cur.pt=l;continue}(cur?cur.L:keep).push(l)}
@@ -375,6 +377,8 @@ function learn(d){
   }
   for(const[a,b]of[['Plains','W'],['Island','U'],['Swamp','B'],['Mountain','R'],['Forest','G']])if(/\bLand\b/.test(d.t)&&d.t.split(' ').includes(a)){const q=mana?mana.split(':'):['','1',''];if(!q[0].includes(b))mana=q[0]+b+':'+q[1]+':'+q[2]}
   if(fx.some(x=>/:!{0,2}qc|^N[^:]*:e,[^,]+,qc|^a[^:]*Q\d/.test(x))){const K=[...new Set([...o.matchAll(/\b([a-z]+) counters?\b/g)].map(x=>x[1]).filter(x=>!/^(a|one|two|three|four|five|six|more|of|x|those|the|these|additional|all|that|many|no|any|another|loyalty|each|poison)$/.test(x)&&!CTG.test(lck(x)||'x')))];if(K[0]&&!fx.some(x=>x.startsWith('N:qn')))fx.push('N:qn,'+K[0])}
+  if(BKL){let k='',g=[],ok=true;for(const l of BKL){const w=l.split(/, /).map(x=>LK[x.toLowerCase()]);if(w.every(Boolean)){k+=w.join('');continue}const a=ab.filter(x=>x.txt.trim()===l&&x.ok);if(!a.length||un.includes(l)){ok=false;break}for(const x of a)g.push(...x.fx)}
+    if(ok&&!g.some(x=>/[@^]/.test(x))){const F=`e:bku,${BKN},${k},${g.map(x=>x.replace(/,/g,'@')).join('^')}`;fx.push(F);ab.push({tr:['e'],fx:[F],ok:1,txt:'Backup '+BKN})}else un.push('Backup '+BKN)}
   return{kw:[...new Set(kw)].join(''),fx:[...new Set(fx)],mana,un,ab}}
 // static effects
 // "as long as …" → condition code, or null

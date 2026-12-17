@@ -162,7 +162,12 @@ for(const l of A.split('\n')){
   // an empty pump or Aura bonus that the database left where it could not express an effect: the card is not automatic; the text reader's prompt takes its place when it has one
   if(!un&&r){const PH=x=>/^[^:]*:!*[pbB],0,0,$/.test(x)||x==='N:A,0,0,,'&&fx.filter(y=>/^N:A,/.test(y)).length===1,L=fx.filter(PH);
     if(L.length){un=L.length;gs['empty effect is not automatic']=(gs['empty effect is not automatic']||0)+1;for(const x of L){const t=x.slice(0,x.indexOf(':')),q=r.fx.find(y=>y.startsWith(t.replace(/!+$/,'')+':?,'));if(q&&!t.includes('!')&&t!=='N')fx[fx.indexOf(x)]=q}}}
-  f[7]=[...new Set(fx)].join(';');un=Math.max(0,un-fein(f,o[0]));f[9]=un||'';if(!f[0].startsWith('>')){if(!o[0])st.ohne++;else if(!un)st.voll++;else if(hint&&hint>=un)st.hinweis++;else if(cov||fx.length)st.teil++;else st.nichts++}
+  f[7]=[...new Set(fx)].join(';');un=Math.max(0,un-fein(f,o[0]));
+  // backup: the abilities it hands on are the card's final ones (after fein fills the database's filters)
+  {const fx=f[7]?f[7].split(';'):[];for(let k=0;k<fx.length;k++){const z=fx[k].match(/^e:bku,(\d+),([^,]*),(.*)$/);if(!z)continue;const own=fx.filter((x,j)=>j!==k),G=[];let bad=0;
+    for(const g0 of z[3].split('^').filter(Boolean)){const g=g0.replace(/@/g,',');if(own.includes(g)){G.push(g0);continue}const t=g.slice(0,g.indexOf(':')),c=own.filter(x=>x.slice(0,x.indexOf(':'))===t);if(c.length===1&&!/[@^]/.test(c[0]))G.push(c[0].replace(/,/g,'@'));else bad=1}
+    if(bad){fx.splice(k,1);un++;k--}else fx[k]=`e:bku,${z[1]},${z[2]},${G.join('^')}`}f[7]=fx.join(';')}
+  f[9]=un||'';if(!f[0].startsWith('>')){if(!o[0])st.ohne++;else if(!un)st.voll++;else if(hint&&hint>=un)st.hinweis++;else if(cov||fx.length)st.teil++;else st.nichts++}
   out.push(f.join('\t').replace(/\t+$/,''))}
 // append new tokens and resolve references
 // token specs follow a comma and contain no closing brace; prompt texts with {X} and ~ are left alone
