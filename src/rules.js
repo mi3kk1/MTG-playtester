@@ -513,6 +513,10 @@ module.exports={
 "Forgotten Cellar":`ul:fcl`,
 "Windgrace's Judgment":`S:K,caep,d,fo,,nonLand,O,D`,
 // ---------- Iroas ----------
+"Divine Visitation":`N:trp,313`,
+"Angelic Arbiter":`N:arb`,
+"Giada, Font of Hope":{fx:`N:xe,Angel.Creature,nx.Angel`,un:1},
+"Goblin Rabblemaster":`bc:O,1,76,Y;k:b,oat.Goblin,0,;N:N,Goblin,0,0,A,o`,
 "Iroas, God of Victory":`N:god,RW,7;N:N,,0,0,M,;N:sd,0,A,Y,,,Creature.atkr`,
 "Akroan Hoplite":`k:b,atn,0,`,
 "Altar of the Pantheon":`N:dvp;tm?ctl!God/Demigod/Legendary.Enchantment!1:H,1`,

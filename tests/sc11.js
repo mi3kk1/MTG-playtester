@@ -462,4 +462,14 @@ T('batch U: another creature dies, put into a graveyard from the battlefield',()
   A('…not for itself',!E.cond('oth',P,b(h),{subj:{id:h.id}})&&E.cond('oth',P,b(h),{subj:{id:-5}}));
   A('Pawn of Ulamog keeps "or another"',E.find('Pawn of Ulamog').fx.some(f=>f.tr==='dY'&&!f.cnd));
 },2);
+T('deck cards: gods, Rabblemaster, Herald of War, Divine Visitation, Angelic Arbiter, Giada, mana for each',()=>{
+  A('Purphoros needs devotion',E.find('Purphoros, God of the Forge').fx.some(f=>f.op==='god'&&f.a[0]==='R'&&f.a[1]==='5'));
+  const r=put('Goblin Rabblemaster',0),g1=put('Goblin Guide',0),g2=put('Grizzly Bears',0);g.cb={p:0,atks:[r,g1,g2].map(x=>({id:x.id,def:1})),bl:{}};A('Rabblemaster counts other attacking Goblins',E.num('oat.Goblin',P,{id:r.id})===1);g.cb=null;
+  A('…and other Goblins must attack',E.has(b(g1),'A')&&!E.has(b(r),'A'));
+  const h=put('Herald of War',0,{p1:2}),an={id:id++,k:'Serra Angel',o:0,c:0};P.hand.push(an);A('Herald of War: Angels cost 1 less per counter',E.costOf(P,an).extra===-2,E.costOf(P,an).extra);
+  put('Divine Visitation',0);const t=E.token(P,E.TOK.findIndex(x=>x.n==='Goblin'),1)[0];A('Divine Visitation turns creature tokens into 4/4 Angels',E.card(t).n==='Angel'&&E.pow(t)===4&&E.has(t,'V'));
+  put('Angelic Arbiter',1);const at=put('Grizzly Bears',0);P.sp=1;A("after casting a spell you can't attack",!E.canAtk(b(at)));P.sp=0;A('…without one you can',E.canAtk(b(at)));
+  const gi=put('Giada, Font of Hope',0),na=P.bf.filter(i=>/Angel/.test(E.card(i).t)).length;const a2={id:id++,k:'Serra Angel',o:0,c:0};P.hand.push(a2);const a3=E.move(a2,'bf',{c:0});A('Giada: the new Angel gets a counter for each Angel already there',(a3.p1||0)===na,a3.p1+' '+na);
+  A("Gaea's Cradle style mana counts",E.find('Circle of Dreams Druid').fx.some(f=>f.op==='M'&&f.a[1]==='nCreature'));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
