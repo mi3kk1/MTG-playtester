@@ -13,6 +13,8 @@ function parseCost(c){
 }
 function parseFx(s){const i=s.indexOf(':');let b=s.slice(i+1),m=0;if(b.startsWith('!!')){m=2;b=b.slice(2)}else if(b[0]==='!'){m=1;b=b.slice(1)}const [op,...a]=b.split(',');let t=s.slice(0,i);const o={tr:t,op,a,m};if(!/^[aLoyqG]/.test(t)&&!/^g[^l]/.test(t)||t==='y'){const q=t.match(/^([^=?~]*)(?:=([^?~]*))?(?:\?([^~]*))?(?:~(.*))?$/);o.tr=q[1];if(q[2]!=null)o.flt=q[2];if(q[3])o.cnd=q[3];if(q[4])o.pay=q[4]}else{const q=t.match(/^([^?~]*)(?:\?([^~]*))?(?:~(.*))?$/);o.tr=q[1];if(q[2])o.cnd=q[2];if(q[3])o.pay=q[3]}for(const k of[0,1])if((op==='O'||op==='ox')&&a[1]?.[0]==='{')a[1]=String(tokIx(a[1]));return o}
 const pfxC=new Map(),pfx=s=>{if(!pfxC.has(s))pfxC.set(s,parseFx(s));return pfxC.get(s)};
+// every creature type seen in the card data, so a changeling counts as each of them
+const CTY=new Set();
 function mkCard(l){
   const [n,cost='',t='',pt='',ci='',kw='',mana='',fx='',mode='',un='']=l.split('\t');
   const c={n:n.replace(/^>/,''),cost,t,ci,kw,mode,un:+un||0,c:parseCost(cost)};
@@ -21,7 +23,7 @@ function mkCard(l){
   else if(pt){const [a,b]=pt.split('/');c.p=a;c.q=b}
   if(mana){const [a,b,f]=mana.split(':');c.mana={c:a,n:b,f:f||''}}
   c.fx=fx?fx.split(';').map(parseFx):[];
-  c.cr=t.includes('Creature');c.land=/\bLand\b/.test(t);c.inst=t.includes('Instant');c.sorc=t.includes('Sorcery');
+  c.cr=t.includes('Creature');if(c.cr)for(const x of(t.split('Creature ')[1]||'').replace(/^— /,'').split(' '))if(x)CTY.add(x);c.chg=c.fx.some(f=>f.tr==='N'&&f.op==='chg');c.land=/\bLand\b/.test(t);c.inst=t.includes('Instant');c.sorc=t.includes('Sorcery');
   c.perm=!c.inst&&!c.sorc;c.qn=c.fx.find(f=>f.op==='qn')?.a[0];c.aT=c.fx.some(f=>f.op==='tdb');c.aP=c.fx.some(f=>f.tr==='pc'||f.tr==='pco');c.aM=c.fx.some(f=>f.op==='cm');c.aH=c.fx.some(f=>f.tr==='H'||f.tr==='Hc');c.aD=c.fx.some(f=>f.op==='sd');c.aL=c.fx.find(f=>f.op==='los')?.a[0];c.gd=c.fx.find(f=>f.op==='god')?.a;c.aN=c.fx.some(f=>f.tr==='N'&&(f.op==='N'||f.op==='bs'||f.op==='coa'));c.aura=/\bAura\b/.test(t);c.eq=c.fx.some(f=>f.op==='at');
   for(const f of c.fx)if(f.tr==='N'&&f.op==='nos')c.nos=f.a[0];if(c.fx.some(f=>f.tr==='N'&&f.op==='unl'))c.unl=1;for(const f of c.fx)if(f.tr==='N'&&f.op==='f')c.gy={k:f.a[0],cost:f.a[1],flt:f.a[2],cnt:+f.a[3]||1};
   c.sl=+(c.fx.find(f=>f.tr==='N'&&f.op==='z')?.a[0]||0);if(c.sl){c.z=Object.assign(Object.create(Object.getPrototypeOf(c)),c,{cr:false,land:true,t:t.replace('Creature','Land')})}c.leg=t.includes('Legendary');
@@ -154,7 +156,7 @@ let AC=null,ATC=null,ANC=null; // cache, valid while the battlefield doesn't cha
 function pure(f){if(AC)return f();const A=all();AC=A.filter(i=>card(i).aN);ANC=new Map();if(G.at){ATC=new Map();for(const s of A)if(s.at!=null)ATC.has(s.at)?ATC.get(s.at).push(s):ATC.set(s.at,[s])}try{return f()}finally{AC=ATC=ANC=null}}
 function where(id){for(const p of G.players)for(const z of['bf','hand','gy','ex','lib','cmd']){const i=p[z].findIndex(c=>c.id===id);if(i>=0)return{p,z,i,c:p[z][i]}}return null}
 const CW={White:'W',Blue:'U',Black:'B',Red:'R',Green:'G'};
-const isT=(c,w)=>CW[w]?c.col.includes(CW[w]):w==='Legendary'?c.leg:w==='Creature'?c.cr:w==='Permanent'?true:c.t.split(' ').includes(w)||(w[0]==='C'&&c.t.includes(w));
+const isT=(c,w)=>c.chg&&CTY.has(w)?true:CW[w]?c.col.includes(CW[w]):w==='Legendary'?c.leg:w==='Creature'?c.cr:w==='Permanent'?true:c.t.split(' ').includes(w)||(w[0]==='C'&&c.t.includes(w));
 function atts(i){return ATC?ATC.get(i.id)||[]:G.at?all().filter(s=>s.at===i.id):[]}
 function anthems(i){if(ANC){let r=ANC.get(i.id);if(!r)ANC.set(i.id,r=anthems0(i));return r}return anthems0(i)}
 // Coat of Arms: other creatures that share a creature type; counted once per battlefield state (per type set)

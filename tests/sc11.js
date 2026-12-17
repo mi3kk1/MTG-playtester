@@ -617,4 +617,7 @@ T('restricted mana: Giada only pays for Angels',()=>{
   A('Giada + 2 Plains: Resplendent Angel (3 mana) can be cast',!!E.canCast(Q,{id:id++,k:'Resplendent Angel',o:1,c:1}));
   A('… but not Mentor of the Meek (3 mana, no Angel)',!E.canCast(Q,{id:id++,k:'Mentor of the Meek',o:1,c:1}));
 },2);
+T('changeling counts as every creature type',()=>{
+  const ch=put('Changeling Outcast',1);put('Goblin Guide',1);A('a changeling is a Goblin',E.num('nGoblin',Q,{})===2);A('… and an Elf',E.num('nElf',Q,{})===1);A('but not an Artifact',E.num('nArtifact',Q,{})===0);void ch;
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
