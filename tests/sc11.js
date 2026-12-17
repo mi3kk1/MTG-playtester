@@ -717,4 +717,10 @@ T('protection from the color of your choice',()=>{
   E.apply({...fx('Mother of Runes','pc')[0],tg:c.id},Q,m,undefined,{});A('the computer picks the color I play',(b(c).gx||[]).includes('N:pr2,Red'),JSON.stringify(b(c).gx));
   const k=put('Knight of Dawn',0);g.prompts=[];E.apply(fx('Knight of Dawn','pc')[0],P,k,undefined,{});A('I am asked for the color',g.prompts[0]?.t==='pcol'&&g.prompts[0].id===k.id,JSON.stringify(g.prompts));
 });
+T('cast triggers with power or mana value, restricted mana of the chosen type',()=>{
+  const gw=E.find('Gwenna, Eyes of Gaea').fx;A('Gwenna grows and untaps',gw.some(f=>f.op==='P'&&f.tr==='c')&&gw.some(f=>f.op==='us'&&f.tr==='c'&&f.flt==='Creature.pw5'),JSON.stringify(gw));
+  A('Kalemne gets experience for big creatures',E.find('Kalemne, Disciple of Iroas').fx.some(f=>f.op==='spm'&&f.flt==='Creature.mv5'));
+  A('Kozilek\'s Return keeps only its graveyard trigger',!E.find("Kozilek's Return").fx.some(f=>f.op==='?'));
+  const sc=E.find('Secluded Courtyard').fx;A('Secluded Courtyard: colored mana for the chosen type',sc.some(f=>f.op==='mrs'&&f.a[0]==='@.Creature'&&f.a[1]==='@.Creature'),JSON.stringify(sc));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
