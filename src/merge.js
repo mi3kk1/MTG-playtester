@@ -125,6 +125,8 @@ for(const l of A.split('\n')){
   // the same for "~ gets -1/-1" and "target creature gets -1/+1" ({0}: shrink abilities and the like)
   {const t=(o[0]||'').replace(/−/g,'-').split(f[0]).join('~');for(const m of t.matchAll(/(?:~|this creature|(?:up to one |another )?target [a-z ]*?creature(?: an opponent controls| you don't control)?) gets ([+-])(\d+)\/([+-])(\d+)(?=(?: and [^.]*?)? until end of turn|[^.]*\.)/gi)){if(m[1]==='+'&&m[3]==='+')continue;if(t.includes('+'+m[2]+'/+'+m[4]))continue;const sg=(s,n)=>(s==='-'&&n!=='0'?'-':'')+n;
     for(let k=0;k<fx.length;k++){const z=fx[k].match(new RegExp('^([^:]*:!*)([pb]),'+m[2]+','+m[4]+'(,|$)'));if(z){fx[k]=z[1]+z[2]+','+sg(m[1],m[2])+','+sg(m[3],m[4])+fx[k].slice(z[0].length-z[3].length);gs['minus sign from text']=(gs['minus sign from text']||0)+1}}}}
+  // "destroy target Equipment/Aura/Vehicle": the database kept the creature type letter, so nothing could be targeted
+  for(let k=0;k<fx.length;k++){const z=fx[k].match(/^([^:]*:!*[KEW],)c(,[^,]*,[^,]*,[^,]*,)(Equipment|Artifact|Vehicle|Aura|Enchantment|Land|Planeswalker)$/);if(z){fx[k]=z[1]+{Equipment:'a',Artifact:'a',Vehicle:'a',Aura:'e',Enchantment:'e',Land:'l',Planeswalker:'p'}[z[3]]+z[2]+z[3];gs['target type from filter']=(gs['target type from filter']||0)+1}}
   // "can't attack or block unless …": the database sometimes made it unconditional
   for(const y of r.fx){const q=y.match(/^N\?\^?[^:]*:B,0,0,([7j]+)$/);if(q)for(const k of q[1])if(!r.kw.includes(k))f[5]=f[5].replace(k,'')}
   // "Whenever another … dies" must not trigger on its own death

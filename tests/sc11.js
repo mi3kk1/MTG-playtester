@@ -883,4 +883,7 @@ T('minus signs the database lost',()=>{
   A('Schismotivate keeps its +4/+0',fx('Schismotivate','p').some(f=>f.a[0]==='4')&&fx('Schismotivate','p').some(f=>f.a[0]==='-4'));
   const c=put('Grizzly Bears',1),s=put('Saltfield Recluse',0);E.apply({...fx('Saltfield Recluse','p')[0],tg:c.id},P,s,undefined,{});A('Saltfield Recluse: -2/-0',E.pow(b(c))===0,E.pow(b(c)));
 });
+T('destroy target Equipment uses the artifact type',()=>{
+  A('Turn to Dust',fx('Turn to Dust','K')[0]?.a[0]==='a');A('Setessan Starbreaker',fx('Setessan Starbreaker','K')[0]?.a[0]==='e');
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
