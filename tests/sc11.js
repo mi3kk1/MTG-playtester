@@ -358,4 +358,12 @@ T('overnight batch J: saddled, suspend, copy with haste',()=>{
   const av=E.find('Ancestral Vision').fx.find(f=>f.op==='sus');A('Ancestral Vision: suspend 4 for {U}',av&&av.a[0]==='4'&&/^y/.test(av.tr),JSON.stringify(av));
   A('Kiki-style copy: haste, sacrificed at end of turn',E.find('Kindle the Inner Flame').fx.some(f=>f.op==='cp'&&f.a[2]==='s'&&f.a[3]==='H'));
 },2);
+T('overnight batch K: graveyard counts, hand size, conditional spell lines',()=>{
+  A('Curious Homunculus: three instants/sorceries',E.find('Curious Homunculus').fx.some(f=>f.cnd==='gyc!Instant/Sorcery!3'));
+  A('Thresher Lizard: one or fewer cards in hand',E.find('Thresher Lizard').fx.some(f=>f.cnd==='hle!1'));
+  A('Unholy Hunger: spell mastery gain',E.find('Unholy Hunger').fx.some(f=>f.op==='H'&&f.cnd==='gyc!Instant/Sorcery!2'));
+  A('Cleansing Meditation keeps its threshold prompt',E.find('Cleansing Meditation').fx.some(f=>f.op==='?'));
+  P.gy=[];const k=put('Curious Homunculus',0);A('condition false with an empty graveyard',!E.cond('gyc!Instant/Sorcery!3',P,k,{}));
+  P.gy=['Opt','Opt','Shock'].map(n=>({id:id++,k:n,o:0,c:0}));A('condition true with three',E.cond('gyc!Instant/Sorcery!3',P,k,{}));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
