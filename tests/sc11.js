@@ -723,4 +723,13 @@ T('cast triggers with power or mana value, restricted mana of the chosen type',(
   A('Kozilek\'s Return keeps only its graveyard trigger',!E.find("Kozilek's Return").fx.some(f=>f.op==='?'));
   const sc=E.find('Secluded Courtyard').fx;A('Secluded Courtyard: colored mana for the chosen type',sc.some(f=>f.op==='mrs'&&f.a[0]==='@.Creature'&&f.a[1]==='@.Creature'),JSON.stringify(sc));
 });
+T('lure and must be blocked if able',()=>{
+  A('Breaker of Armies has lure',E.find('Breaker of Armies').kw.includes('Y'));A('Lure grants it',E.find('Lure').fx.some(f=>f.op==='A'&&f.a[2]==='Y'));A('Irresistible Prey: must be blocked',E.find('Irresistible Prey').fx.some(f=>f.op==='p'&&f.a[2]==='k'));
+  A('auras: enchanted creature gains hexproof on entering',E.find('Cradle of Safety').fx.some(f=>f.tr==='e'&&f.op==='b'&&f.a[2]==='X'&&f.a[3]==='X'));
+  const br=put('Breaker of Armies',0),x=put('Grizzly Bears',0),b1=put('Llanowar Elves',1),b2=put('Grizzly Bears',1),t1=put('Elvish Mystic',1);t1.tap=1;
+  g.cb={p:0,atks:[{id:br.id,def:1},{id:x.id,def:1}],bl:{[x.id]:[b2.id]},s:0};E.blReq();
+  A('every untapped creature blocks the lure',(g.cb.bl[br.id]||[]).length===2&&!(g.cb.bl[x.id]||[]).length,JSON.stringify(g.cb.bl));
+  const cs=put('Gaea\'s Protector',0);g.cb={p:0,atks:[{id:cs.id,def:1},{id:x.id,def:1}],bl:{[x.id]:[b2.id]},s:0};E.blReq();
+  A('one free creature blocks the must-be-blocked one',(g.cb.bl[cs.id]||[]).length===1&&g.cb.bl[cs.id][0]===b1.id&&g.cb.bl[x.id].length===1,JSON.stringify(g.cb.bl));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

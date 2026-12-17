@@ -115,7 +115,7 @@ for(const l of A.split('\n')){
   // lines without a recognized trigger
   const ab=new Set(r.ab.map(a=>a.txt));let loose=r.un.filter(u=>!ab.has(u)).length;const extra=[...have.keys()].filter(k=>k!=='N'&&!r.ab.some(a=>a.tr.includes(k))).length;loose=Math.max(0,loose-extra);un+=loose;
   for(const u of r.un)if(!ab.has(u)){const k=u.replace(/~/g,'~').split(/[,.:]/)[0].replace(/\d+/g,'#').slice(0,60);unT[k]=(unT[k]||0)+1}
-  {const q=r.fx.find(x=>x.startsWith('N:qn'));if(q)fx.push(q);for(const k of'nowsKQPAEeOhL')if(r.kw.includes(k)&&!f[5].includes(k))f[5]+=k}
+  {const q=r.fx.find(x=>x.startsWith('N:qn'));if(q)fx.push(q);for(const k of'nowsKQPAEeOhLYk')if(r.kw.includes(k)&&!f[5].includes(k))f[5]+=k}
   // "Whenever another … dies" must not trigger on its own death
   if(/Whenever another [^,.]*? (?:dies|is put into (?:a|your) graveyard)/.test(o[0]||'')&&!/Whenever [^,.]*? (?:dies|is put into (?:a|your) graveyard)/.test((o[0]||'').replace(/Whenever another [^,.]*?,/g,'')))for(let k=0;k<fx.length;k++)if(/^d[AYO]=[^:]*:/.test(fx[k])&&!/^[^:]*oth/.test(fx[k]))fx[k]=fx[k].replace(/^([^:?]*)(\?([^:]*))?:/,(_,t,q,c)=>t+'?'+(c?c+'&':'')+'oth:');
   // corrections from the text, after all lines are in place
@@ -128,6 +128,8 @@ for(const l of A.split('\n')){
      const tr=y.slice(0,i).replace(/[?~].*$/,''),op=opOf(y),same=fx0.filter(x=>x.slice(0,x.indexOf(':')).replace(/[?~].*$/,'')===tr);
       if(!same.length&&fx.length)continue;const ok=ADD.test(op)&&!same.some(x=>opOf(x)===op)||op==='L'&&/^[^:]*:!*L,[^,]+,Y(,d)?$/.test(y)&&!same.some(x=>opOf(x)==='L');
       if(ok&&!fx.includes(y)){const ph=fx.indexOf(y.slice(0,i)+':p,0,0,');if(ph>=0&&op==='nbl')fx.splice(ph,1);fx.push(y);gs['effect added from text']=(gs['effect added from text']||0)+1}}}
+  // lure ("all creatures able to block it do so", kw Y) and "must be blocked if able" (kw k): the database leaves an empty pump or Aura bonus in their place
+  for(const y of r.fx){const q=y.match(/^([^:]*):(p|N:A|A),0,0,([^,]*[Yk][^,]*)(,?)$/)||y.match(/^(N):A,0,0,([^,]*[Yk][^,]*),$/);if(!q)continue;const ph=y.startsWith('N:A')?'N:A,0,0,,':y.slice(0,y.indexOf(':'))+':p,0,0,';const k=fx.indexOf(ph);if(k>=0&&!fx.includes(y)){fx[k]=y;gs['lure from text']=(gs['lure from text']||0)+1}}
   // "reveals their hand, you choose a … card, that player discards it": the database often lets the player choose (Q,1,T); take the text's choice by you (c) and its filter
   for(let k=0;k<fx.length;k++){const z=fx[k].match(/^([^:]*):Q,([^,]+),([TO])$/);if(!z)continue;const y=r.fx.find(y=>y.startsWith(`${z[1]}:Q,${z[2]},${z[3]},c,`));if(y){fx[k]=y;gs['you choose the discard']=(gs['you choose the discard']||0)+1}}
   // a removal or damage line without the target's filter (Abrupt Decay hitting lands, Royal Assassin any creature): take the text's filter when all else agrees
