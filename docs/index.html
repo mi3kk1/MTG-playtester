@@ -137,7 +137,7 @@ small,.s{font-size:14px}
 #arr path{stroke-width:3}#arr>span{font-size:13px;padding:2px 8px}.dlg .g .c{--w:100px}}
 .nm{display:flex;align-items:center;gap:8px}.nm input{flex:1;min-width:0;min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--mat);color:var(--ink);padding:4px 10px;font:inherit}.grpb{margin:0 0 18px}
 .ontabs{display:flex;gap:4px;margin:0 0 18px;border-bottom:2px solid var(--line)}.ontab{font:inherit;font-weight:700;color:var(--dim);background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;padding:10px 16px;min-height:44px;cursor:pointer}.ontab.on{color:var(--ink);border-color:var(--gop)}.ontab:hover{color:var(--ink)}
-.onl{display:grid;gap:14px;margin:0 0 18px}.onl h2{font-size:24px}.onl h3{font-size:18px;margin:6px 0 0}.onl p{margin:0}.onn{display:grid;gap:4px;max-width:340px}
+.onl{display:grid;gap:14px;margin:0 0 18px}.onl h2{font-size:24px}.onl h3{font-size:18px;margin:6px 0 0}.onl p{margin:0}.onn{display:grid;gap:4px;max-width:340px}.onacct{margin:0}.onacct a{color:inherit}
 .onchoice{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}.oncard{background:var(--pan);border-radius:14px;padding:16px;display:grid;gap:10px;align-content:start}.oncard label{display:grid;gap:4px}
 .onhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.onhead h2{flex:1}.onrow{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.onrow .grow{display:grid;gap:4px;flex:1 1 260px}.onrow .b{flex:none}
 .onp{list-style:none;margin:0;padding:0;display:grid;gap:6px}.onp li{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.5fr) auto;gap:10px;align-items:center;background:var(--pan);border-radius:10px;padding:8px 12px;min-height:48px}.onp li.free{background:none;border:1px dashed var(--line)}.onp .ond{color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.onp .ons{text-align:right}
@@ -7174,7 +7174,10 @@ app.addEventListener('change', e => {
 const ON={avail:false,tab:LS.get('ontab','solo'),ws:null,st:'off',me:null,tok:null,fresh:null,room:null,err:'',pend:null,code:'',name:'',try:0,ping:null,again:null,dk:'',ai:'',busy:false};
 const NET={srv:false,wait:false,seq:0,fin:false};
 const onSS={get(){try{return sessionStorage.getItem('ctt.ontok')}catch{return null}},set(v){try{v?sessionStorage.setItem('ctt.ontok',v):sessionStorage.removeItem('ctt.ontok')}catch{}}};
-const onName=()=>(ON.name||LS.get('onname','')||S.names?.[0]||'').trim();
+// with accounts (ON.acct, from /healthz) the name is the account name and can't be changed here
+const onName=()=>(ON.acct?.name||ON.name||LS.get('onname','')||S.names?.[0]||'').trim();
+const onNameBox=(N,ph)=>ON.acct?`<p class="onacct">Playing as <b>${esc(ON.acct.name)}</b> · <a href="/account">Account</a>${ON.acct.admin?' · <a href="/admin">Admin</a>':''} · <a href="#" data-a="onlogout">Log out</a></p>`
+  :`<label class="onn">Your name<input id="onn" data-c="onn" maxlength="24" autocomplete="nickname" value="${N}"${ph?' placeholder="Name"':''}></label>`;
 // invite link; a host who opened the page as localhost gets the computer's network address instead, which friends can open
 const onLink=c=>{const l=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&ON.lan?.[0];return(l?`${location.protocol}//${ON.lan[0]}${location.port?':'+location.port:''}`:location.origin)+location.pathname+'?table='+c};
 const onMeSeat=()=>ON.room?.seats.find(s=>s.id===ON.me);
@@ -7194,7 +7197,7 @@ function onPage(){
   const msg=`<p class="dim s" aria-live="polite">${ON.err?`<b class="bad">${esc(ON.err)}</b> `:''}${st}</p>`;
   const last=!R&&LS.get('onlast',null),back=last&&last.tok!==ON.tok&&Date.now()-last.at<3*3600e3&&/^[A-Z0-9]{6}$/.test(last.code)?last:null;
   if(!R)return`<section id="onl" class="onl">${back?`<div class="oncard onback"><h2>Back to table ${esc(back.code)}?</h2><p class="dim s">You were at this table in another window. If the game is still running, you get your seat back.</p><div class="row"><button class="b p" data-a="onback">Return to the table</button><button class="b" data-a="onforget">No, thanks</button></div></div>`:''}<p>Everyone plays in their own browser. One of you opens a table and sends the link, the others join.</p>
-  <label class="onn">Your name<input id="onn" data-c="onn" maxlength="24" autocomplete="nickname" value="${N}" placeholder="Name"></label>
+  ${onNameBox(N,1)}
   <div class="onchoice"><div class="oncard"><h2>New table</h2><p class="dim s">You become the host: you can add computer opponents and you start the game.</p><button class="b p" data-a="onnew"${ON.st==='conn'?' disabled':''}>Open a table</button></div>
   <div class="oncard"><h2>Join a table</h2><label>Code from the invitation<input id="onc" data-c="onc" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(ON.code)}" placeholder="ABC234"></label><button class="b p" data-a="onjoin"${ON.st==='conn'?' disabled':''}>Join</button></div></div>${msg}</section>`;
   const me=onMeSeat(),host=onHost(),free=4-R.seats.length-R.ai.length,mine=S.seats[0],ok=onDeckOk(mine);
@@ -7218,7 +7221,7 @@ function onPage(){
     <button class="b p big" data-a="onstart"${why||ON.busy?' disabled':''}>${ON.busy?'Dealing …':'Start game'}</button><p class="dim s">${why||'Everyone is ready.'}</p>`
     :`<h3>Ready?</h3><p class="dim s">${ok?'When you are happy with your deck, say so. The host starts the game once everyone is ready.':'Choose a deck with at least 40 cards first.'}</p>
     <button class="b ${me?.ready?'':'p '}big" data-a="onready"${ok?'':' disabled'}>${me?.ready?'Not ready after all':'I’m ready'}</button><p class="dim s">${me?.ready?`Waiting for ${esc(R.seats.find(s=>s.id===R.host)?.name||'the host')} to start the game.`:''}</p>`}
-  <label class="onn">Your name<input id="onn" data-c="onn" maxlength="24" autocomplete="nickname" value="${N}"></label></div></div>${msg}</section>`}
+  ${onNameBox(N)}</div></div>${msg}</section>`}
 // the page did not come from the game server (GitHub Pages, a file from disk): explain how to get there
 function onNoServer(){const file=location.protocol==='file:';
   return`<section id="onl" class="onl"><p>Online games run on a small server that one of you starts on their computer. ${file?'This page was opened as a file':'This page comes from a site without that server'}, so it cannot open a table itself: open the page from the server instead.</p>
@@ -7254,6 +7257,7 @@ function onConnect(){
   w.onmessage=e=>{if(ON.ws===w){let m;try{m=JSON.parse(e.data)}catch{return}onMsg(m)}};
   w.onclose=e=>{if(ON.ws!==w)return;ON.ws=null;clearInterval(ON.ping);
     if(e.code===4000){ON.st='off';ON.room=null;ON.err='This seat was taken over in another tab or window.';return onDraw()}
+    if(e.code===4001||e.code===1006&&ON.acct&&ON.try>2){fetch(new URL('healthz',location.href),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(!j.user)location.replace('/login')}).catch(()=>{})} // logged out elsewhere
     if(ON.room||ON.pend){ON.st='lost';ON.try++;ON.again=setTimeout(onConnect,Math.min(15000,1000*2**Math.min(ON.try,4)))}
     else ON.st='off';
     onDraw()}}
@@ -7376,6 +7380,7 @@ Object.assign(H,{
   ondelai(d){onSend({t:'delai',i:+d.i})},
   onstart(){if(onWhy())return;onDeckSync();ON.busy=true;ON.err='';onSend({t:'start',opts:{lvl:S.lvl||'1',mull:S.mull||'cmd',stop:S.stop||'smart',clock:S.clock||'180'}});onDraw()},
   onend(){onSend({t:'end'})},
+  async onlogout(){if(G?.net&&!G.over&&!confirm('Log out? Your seat is played by the computer from then on.'))return;onClose();try{await fetch('/api/logout',{method:'POST',headers:{'content-type':'application/json'},body:'{}'})}catch{}location.replace('/login')},
   onstop(){if(confirm('End this game for everyone and go back to the table?'))onSend({t:'end'})},
   netback(){netSend('back',{})},
   chtoggle(){ON.chOpen=!ON.chOpen;if(ON.chOpen)ON.unread=0;netBar()},
@@ -7388,7 +7393,7 @@ app.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.classLi
 // the online tab is offered only if this page's server answers /healthz (GitHub Pages and a file opened from disk do not)
 (async()=>{if(!/^https?:$/.test(location.protocol))return;
   let j;try{const r=await fetch(new URL('healthz',location.href),{cache:'no-store'});j=r.ok&&await r.json();if(j?.status!=='ok')return}catch{return}
-  ON.avail=true;ON.lan=Array.isArray(j.lan)?j.lan.filter(x=>typeof x==='string'&&/^[\d.]+$/.test(x)):null;const sp=new URLSearchParams(location.search),q=sp.get('table');if(sp.has('online'))ON.tab='online';
+  ON.avail=true;if(j.user&&typeof j.user.name==='string')ON.acct={name:j.user.name,admin:!!j.user.admin};ON.lan=Array.isArray(j.lan)?j.lan.filter(x=>typeof x==='string'&&/^[\d.]+$/.test(x)):null;const sp=new URLSearchParams(location.search),q=sp.get('table');if(sp.has('online'))ON.tab='online';
   if(q&&/^[A-Za-z0-9]{6}$/.test(q)){ON.code=q.toUpperCase();ON.tab='online'}if(q||sp.has('online'))history.replaceState(null,'',location.pathname);
   if(onSS.get()){ON.tab='online';onConnect()}if(U.view==='setup'&&$('.setup'))render()})();
 // ---------- Learning ----------
