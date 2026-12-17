@@ -663,6 +663,8 @@ function apply0(f,p,src,n,it){
     case'ini':takeIni(p);break;
     case'rx':xBack(src.id,a[0]==='h'?'h':'',sn);break;
     case'enx':{const me=byId(src?.id)||src,i=me?.at!=null&&byId(me.at);if(!i)break;if(a[0]==='u'){if(i.tap){i.tap=0;log(p.i,`${sn} untaps ${card(i).n}.`,'q')}}else strike(i,a[0],p,it,sn);break}
+    case'skm':{const me=byId(src?.id),t=cxo(it).tg;if(me&&t){me.skm=t.mv||0;me.sko=t.o??t.c}break}
+    case'skx':{if(src?.skm==null)break;const q=G.players[src.sko??p.i];if(q&&!q.dead){const i=tokEx(q,tokIx('{Illusion~0/0~U~~Token Creature Illusion'),src.skm,src.skm);if(i)log(p.i,`${sn}: ${vai(q)?q.name+' gets':'you get'} a ${src.skm}/${src.skm} Illusion.`,'q')}break}
     case'chs':{const u=it?.subj;if(u?.id!=null)(G.hst??={})[u.id]=G.turns;break}
     case'tpx':{const me=byId(src?.id),i=me&&byId(me.at);if(me&&!i)me.tpx=1;if(i&&!i.tap){i.tap=1;log(p.i,`${sn} taps ${card(i).n}.`,'q')}break}
     case'tou':{const i=t||foes(p).flatMap(q=>q.bf).filter(i=>matches(i,a[0])&&!i.tap&&!has(i,'X')).sort((x,y)=>val(y)-val(x))[0];if(i){if(i.tap){unt(i);log(p.i,`${sn} untaps ${card(i).n}.`,'q')}else{i.tap=1;btEv(G.players[i.c],i);log(p.i,`${sn} taps ${card(i).n}.`,i.c===HU&&p.i!==HU?'bad':'q')}}break}

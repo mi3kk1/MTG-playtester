@@ -516,4 +516,9 @@ T('cast an instant from the graveyard for free (Torrential Gearhulk)',()=>{
   Q.gy=[{id:id++,k:'Lightning Bolt',o:1,c:1},{id:id++,k:'Divination',o:1,c:1}];const tg=put('Torrential Gearhulk',1);g.stack=[];E.apply(f,Q,b(tg),undefined,{});A('the computer casts the instant, not the sorcery',g.stack.some(s=>s.c.k==='Lightning Bolt')&&!g.stack.some(s=>s.c.k==='Divination'));
   while(g.stack.length)E.resolve();A('…and it is exiled afterwards',Q.ex.some(i=>i.k==='Lightning Bolt')&&!Q.gy.some(i=>i.k==='Lightning Bolt'));
 },2);
+T('Skyclave Apparition: the exiled card returns as an Illusion of its mana value',()=>{
+  const sk=put('Skyclave Apparition',1),sr=put('Rhystic Study',0),F=E.find('Skyclave Apparition').fx;const it={g:777};
+  E.apply({...F.find(f=>f.op==='K'),tg:sr.id},Q,b(sk),undefined,it);E.apply(F.find(f=>f.op==='skm'),Q,b(sk),undefined,it);A('it exiles and remembers mana value 3',!on(sr)&&b(sk).skm===3&&b(sk).sko===0,b(sk).skm);
+  E.apply(F.find(f=>f.op==='skx'),Q,{...b(sk)},undefined,{});const il=P.bf.find(i=>E.card(i).n==='Illusion');A('…and its owner gets a 3/3 Illusion',il&&E.pow(il)===3&&E.tou(il)===3);
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
