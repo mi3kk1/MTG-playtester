@@ -620,4 +620,8 @@ T('restricted mana: Giada only pays for Angels',()=>{
 T('changeling counts as every creature type',()=>{
   const ch=put('Changeling Outcast',1);put('Goblin Guide',1);A('a changeling is a Goblin',E.num('nGoblin',Q,{})===2);A('… and an Elf',E.num('nElf',Q,{})===1);A('but not an Artifact',E.num('nArtifact',Q,{})===0);void ch;
 },2);
+T('Conspicuous Snoop has the abilities of a Goblin on top',()=>{
+  const sn=put('Conspicuous Snoop',1);Q.lib.unshift({id:id++,k:'Krenko, Mob Boss',o:1,c:1});A('Krenko on top: Snoop can make Goblins',E.abils(b(sn)).some(f=>f.op==='O'&&f.a[0]==='nGoblin'));
+  Q.lib.unshift({id:id++,k:'Island',o:1,c:1});A('a land on top: no extra abilities',!E.abils(b(sn)).some(f=>f.op==='O'));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

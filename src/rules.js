@@ -522,7 +522,7 @@ module.exports={
 "Joraga Treespeaker":{fx:`N?lvl!1!4:B,0,1,;N?lvl!5:B,0,3,;a1G|:qc,1;N:qn,level;N:mq,lvl!1;N?lvl!5:gm,Elf,G,2`,mana:'G:2:'},
 "Tyvar Kell":`N:gm,Elf,B;L+1:P,1,T,Elf;L+1:us,Z;L+1:b,0,0,D,Z;L+0:O,1,54,Y;L-6:emb,{Emblem Tyvar~~~~Emblem`,
 "Coat of Arms":`N:coa`,
-"Conspicuous Snoop":{fx:`N:tp,Goblin`,un:1},
+"Conspicuous Snoop":`N:ltop;N:tp,Goblin;N:snp,Goblin`,
 "Realmwalker":{fx:`N:chg;N:ltop;N:tp,Creature.@`,un:1},
 "Skyclave Apparition":`e:K,caep,x,1,,nonLand.nontoken.lt5,O;e:skm;lv:skx`,
 "Skullmulcher":`e:D,dvk,Y;N:dvr,1`,
