@@ -333,3 +333,19 @@ test('the server refuses to run without accounts on a network address', async ()
   expect(await p.exited).toBe(1);
   expect(await new Response(p.stderr).text()).toContain('ACCOUNTS=off is only allowed');
 });
+
+test('wrong passwords lock only the address they came from, the whole account only after very many', async () => {
+  let t2 = Date.parse('2026-12-17T12:00:00Z');
+  const a = openAccounts(':memory:', { now: () => t2, hash, verify });
+  const inv = a.createInvite('user');
+  expect((await a.redeem(inv.token, 'Target', 'my secret deck list', '1.1.1.1')).error).toBeUndefined();
+  for (let i = 0; i < 5; i++) await a.login('Target', 'guessing guessing', '6.6.6.6');
+  expect((await a.login('Target', 'my secret deck list', '6.6.6.6')).locked).toBe(true); // the guesser's address is locked
+  expect((await a.login('Target', 'my secret deck list', '1.1.1.1')).user?.name).toBe('Target'); // the owner is not
+  // guesses from many addresses: the account itself is locked after 50 in a row, for 15 minutes
+  for (let i = 0; i < 50; i++) await a.login('Target', 'guessing guessing', '7.7.' + (i >> 2) + '.' + i);
+  expect((await a.login('Target', 'my secret deck list', '1.1.1.1')).locked).toBe(true);
+  t2 += 16 * 60_000;
+  expect((await a.login('Target', 'my secret deck list', '1.1.1.1')).user?.name).toBe('Target');
+  a.close();
+});

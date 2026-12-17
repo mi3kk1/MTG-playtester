@@ -13,9 +13,11 @@ import { createAuth, safeNext } from './auth.mjs';
 
 // The page is one HTML file with inline scripts and styles; it loads fonts from Google, card data and images
 // from Scryfall and its fallbacks, and decklists from this server or GitHub.
-export const CSP = [
+// Scripts: only the page's own inline scripts run, named by their SHA-256 hash (gameCsp). Anything else that ever got
+// into the page as HTML (an inline handler, an injected <script>) is refused by the browser.
+const cspWith = scripts => [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
+  `script-src 'self'${scripts.map(h => ` 'sha256-${h}'`).join('')}`,
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
@@ -25,6 +27,14 @@ export const CSP = [
   "form-action 'none'",
   "frame-ancestors 'none'",
 ].join('; ');
+// every other response (errors, JSON, robots.txt) runs no script at all
+export const CSP = cspWith([]);
+// the hashes of the inline <script> blocks of an HTML page, as the browser computes them
+export function scriptHashes(html) {
+  const s = Buffer.isBuffer(html) ? html.toString('utf8') : String(html);
+  return [...s.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].map(m => createHash('sha256').update(m[1], 'utf8').digest('base64'));
+}
+export const gameCsp = html => cspWith(scriptHashes(html));
 
 export const SECURITY_HEADERS = {
   'Content-Security-Policy': CSP,
@@ -63,7 +73,7 @@ export function pickEncoding(header = '') {
 export function loadAssets(cfg) {
   const index = readFileSync(join(cfg.publicDir, 'index.html'));
   const assets = new Map();
-  assets.set('/', asset(index, 'text/html; charset=utf-8', 'no-cache'));
+  assets.set('/', { ...asset(index, 'text/html; charset=utf-8', 'no-cache'), csp: gameCsp(index) });
   assets.set('/index.html', assets.get('/'));
   assets.set('/robots.txt', asset(cfg.noIndex ? 'User-agent: *\nDisallow: /\n' : 'User-agent: *\nAllow: /\n', 'text/plain; charset=utf-8', 'public, max-age=86400'));
   const decks = loadDecks(cfg);
@@ -213,7 +223,7 @@ export function createApp(cfg, { assets = loadAssets(cfg), log = console.log, lo
     const enc = pickEncoding(req.headers.get('accept-encoding') || '');
     const v = enc ? a[enc] : a.raw;
     // behind a login nothing may land in a shared cache
-    const headers = { 'Content-Type': a.type, 'Cache-Control': auth && a.cache.startsWith('public') ? a.cache.replace('public', 'private') : auth ? 'private, ' + a.cache : a.cache, ETag: v.etag, Vary: auth ? 'Accept-Encoding, Cookie' : 'Accept-Encoding' };
+    const headers = { ...(a.csp ? { 'Content-Security-Policy': a.csp } : {}), 'Content-Type': a.type, 'Cache-Control': auth && a.cache.startsWith('public') ? a.cache.replace('public', 'private') : auth ? 'private, ' + a.cache : a.cache, ETag: v.etag, Vary: auth ? 'Accept-Encoding, Cookie' : 'Accept-Encoding' };
     const inm = req.headers.get('if-none-match');
     if (inm && inm.split(',').some(t => t.trim().replace(/^W\//, '') === v.etag)) return reply(req, 304, null, headers);
     if (enc) headers['Content-Encoding'] = enc;

@@ -192,3 +192,27 @@ test('the clock: when a decision takes too long the computer plays the seat unti
     expect(v2.log.some(e => /Ann takes their seat back/.test(e.s))).toBe(true);
   } finally { g.stop(); }
 }, 40_000);
+
+test('a change by hand to another player is written into the log for everyone', () => {
+  const H = table(), s = H.owner(), o = s === 0 ? 1 : 0, other = H.G.players[o].name, life = H.G.players[o].life;
+  expect(H.act(s, 'life', { p: o, n: -3 })).toBe('');
+  expect(H.G.players[o].life).toBe(life - 3);
+  expect(H.G.log.at(-1).s).toBe(`${H.G.players[s].name} by hand: changes the life of ${other} by -3.`);
+  const n = H.G.log.length;
+  H.act(s, 'life', { p: s, n: 1 }); // your own life: no extra line
+  expect(H.G.log.slice(n).some(e => e.s.includes('by hand'))).toBe(false);
+});
+
+test('cards looked up by the host: only for unknown names in the decks, only in the looked-up form', () => {
+  const H = makeHost(), fake = 'Zzyzx Test Familiar', other = 'Qwerty Not In Any Deck';
+  const sf = (name, o = {}) => ({ t: 'sf', j: { ci: ['U'], m: '', f: [{ name, mana_cost: '{1}{U}', type_line: 'Creature — Bird', oracle_text: 'Flying', power: '1', toughness: '1', ...o }] } });
+  const solRing = H.card({ k: 'Sol Ring' });
+  H.start({
+    code: 'TEST24', opts: { lvl: 0 },
+    players: [{ id: 'a', name: 'Ann', deck: { text: decks.preList('zul') + '\n1 ' + fake } }, { id: null, name: 'Tal', ai: true, deck: deck('talrand') }],
+    learned: [sf(fake), sf(other), { t: 'cl', n: 'Sol Ring', fx: 'S:M,C,9' }, sf(fake + ' 2', { power: { evil: 1 } })],
+  });
+  expect(H.card({ k: fake })?.n).toBe(fake);        // the unknown card from the deck was learned
+  expect(H.card({ k: other })?.n).not.toBe(other);  // a card nobody plays was not
+  expect(H.card({ k: 'Sol Ring' })).toEqual(solRing); // a known card keeps its rules
+});

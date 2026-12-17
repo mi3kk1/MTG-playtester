@@ -13,7 +13,11 @@ const HOST = (() => {
   // ---- starting and running the game
 
   function start(m) {
-    for (const e of m.learned || []) try { if (e && typeof e === 'object') teach(e, 1); } catch {}
+    // cards the host's browser looked up: only for names in the decks at this table that the card data doesn't know,
+    // and only in the form the lookup produces (no rule changes for known cards)
+    const want = new Set();
+    for (const p of m.players) try { for (const u of parseDeck(String(p.deck?.text || '')).unknown) want.add(norm(u.n)); } catch {}
+    for (const e of m.learned || []) try { const x = learnedOk(e, want); if (x) { teach(x, 1); want.delete(norm(x.j.f[0].name)); } } catch {}
     const deck = d => {
       const x = parseDeck(String(d.text || ''));
       if (d.c && x.can.includes(d.c) && x.cmd[0] !== d.c) setCmd(x, d.c);
@@ -31,6 +35,23 @@ const HOST = (() => {
     });
     G.ich = null;
     return drive();
+  }
+
+  // a looked-up card from the host as a fresh object with only the expected fields, or null
+  function learnedOk(e, want) {
+    const str = (v, n) => (typeof v === 'string' && v.length <= n ? v : null);
+    const opt = (v, n) => (v == null ? undefined : typeof v === 'string' && v.length <= n ? v : null);
+    if (!e || e.t !== 'sf' || !e.j || typeof e.j !== 'object' || !Array.isArray(e.j.f) || e.j.f.length < 1 || e.j.f.length > 2) return null;
+    const ci = Array.isArray(e.j.ci) && e.j.ci.length <= 5 && e.j.ci.every(c => ['W', 'U', 'B', 'R', 'G'].includes(c)) ? [...e.j.ci] : null;
+    const md = ['', 'Mod', 'Dou', 'Spl'].includes(e.j.m ?? '') ? e.j.m ?? '' : null;
+    if (!ci || md == null) return null;
+    const f = e.j.f.map(x => x && typeof x === 'object' && {
+      name: str(x.name, 150), mana_cost: str(x.mana_cost ?? '', 80), type_line: str(x.type_line, 200), oracle_text: str(x.oracle_text ?? '', 4000),
+      power: opt(x.power, 8), toughness: opt(x.toughness, 8), loyalty: opt(x.loyalty, 8),
+    });
+    if (f.some(x => !x || !x.name?.trim() || x.mana_cost == null || x.type_line == null || x.oracle_text == null || x.power === null || x.toughness === null || x.loyalty === null)) return null;
+    if (!want.has(norm(f[0].name)) || find(f[0].name)) return null;
+    return { t: 'sf', j: { ci, m: md, f } };
   }
 
   // runs the game until a human has to decide; at most `ms` milliseconds per call (then 'more': call again)
@@ -136,8 +157,30 @@ const HOST = (() => {
     a = clean(a && typeof a === 'object' && !Array.isArray(a) ? a : {});
     if (!idsOk(seat, a)) return 'That card is not visible to you.';
     HU = seat;
+    const note = handNote(seat, n, a);
     try { CM[n](a); } catch (e) { log(-1, 'An action could not be carried out.', 'q'); }
+    if (note) log(-1, `${G.players[seat].name} by hand: ${note}.`, 'q');
     sba();
+    return '';
+  }
+
+  // A sandbox command done by hand to another player's card or to another player is written into the log for everyone,
+  // so nothing changes at the table unnoticed. (Commands that write their own log line, like moving a card, are not listed.)
+  function handNote(seat, n, a) {
+    const w = a.id != null ? where(a.id) : null, c = w && card(w.c), q = G.players[a.p];
+    const theirs = w && (w.z === 'bf' ? (w.c.c ?? w.p.i) : w.p.i) !== seat, other = q && q.i !== seat;
+    const k = String(a.k ?? '').slice(0, 20);
+    switch (n) {
+      case 'tap': return theirs && `${w.c.tap ? 'untaps' : 'taps'} ${c.n}`;
+      case 'tmp': return theirs && `gives ${c.n} +1/+1 until end of turn`;
+      case 'dmg': return theirs && `marks ${Number(a.n) || 0} damage on ${c.n}`;
+      case 'steal': return theirs && w.z === 'bf' && `takes control of ${c.n}`;
+      case 'pm': return other && `${a.n > 0 ? 'adds a ' + k + ' counter to' : 'removes a ' + k + ' counter from'} ${q.name}`;
+      case 'life': return other && `changes the life of ${q.name} by ${Number(a.n) > 0 ? '+' : ''}${Number(a.n) || 0}`;
+      case 'mill': return other && `mills the top card of ${q.name}'s library`;
+      case 'odisc': return other && `makes ${q.name} discard a card at random`;
+      case 'odraw': return other && `makes ${q.name} draw a card`;
+    }
     return '';
   }
 
