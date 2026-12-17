@@ -611,4 +611,10 @@ T('deck cards: Hobgoblin Bandit Lord, Goblin Piledriver, Mana Echoes, spell targ
   const me=put('Mana Echoes',0);put('Goblin Guide',0);const nw=put('Goblin Piledriver',0);A('Mana Echoes: creatures sharing a type',E.num('sct',P,{subj:{id:nw.id}})===2);
   const t=put('Serra Angel',1),l0=P.life;for(const f of E.find('Chastise').fx){E.apply(f.op==='K'?{...f,tg:t.id}:f,P,{id:id++,k:'Chastise',o:0,c:0},undefined,{g:4242})}A('Chastise: life equal to the target\'s power',P.life===l0+4,P.life-l0);void me;
 },2);
+T('restricted mana: Giada only pays for Angels',()=>{
+  A('Pillar of the Paruns: multicolored spells only',fx('Pillar of the Paruns','mrs')[0]?.a[0]==='multi');
+  Q.bf.length=0;put('Giada, Font of Hope',1);for(let k=0;k<2;k++)put('Plains',1);
+  A('Giada + 2 Plains: Resplendent Angel (3 mana) can be cast',!!E.canCast(Q,{id:id++,k:'Resplendent Angel',o:1,c:1}));
+  A('… but not Mentor of the Meek (3 mana, no Angel)',!E.canCast(Q,{id:id++,k:'Mentor of the Meek',o:1,c:1}));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

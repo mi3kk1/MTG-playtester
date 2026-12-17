@@ -514,7 +514,7 @@ module.exports={
 // ---------- Iroas ----------
 "Divine Visitation":`N:trp,313`,
 "Angelic Arbiter":`N:arb`,
-"Giada, Font of Hope":{fx:`N:xe,Angel.Creature,nx.Angel`,un:1},
+"Giada, Font of Hope":`N:xe,Angel.Creature,nx.Angel;N:mrs,Angel`,
 "Goblin Rabblemaster":`bc:O,1,76,Y;k:b,oat.Goblin,0,;N:N,Goblin,0,0,A,o`,
 "In Oketra's Name":`S:B,2,1,,Zombie;S:B,1,1,,nonZombie`,
 "Hamlet Captain":`k:B,1,1,,Human,o;bk:B,1,1,,Human,o`,
