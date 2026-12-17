@@ -1007,6 +1007,11 @@ body.dpeek .dlg {
 .game.tw .slot{position:relative}
 .game .tdef{position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);z-index:3;max-width:140%;padding:1px 6px;border-radius:7px;background:#1d2b29e6;border:1px solid #a9bcb680;color:#e8f0ee;font:600 11px/1.3 system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 .game .tdef.you{border-color:#ff8a66;color:#ffb39c}
+/* a top library card you may play lies on the library pile itself and is clicked there */
+.game.tw .piles{position:relative}
+.game.tw .ptopw{position:absolute;z-index:2;display:grid;place-items:center;pointer-events:none}
+.game.tw .ptopw>.c{pointer-events:auto}
+.game.tw .ptopw>.ptc{position:absolute;z-index:1;right:-6px;bottom:-6px;min-width:26px;height:26px;padding:0 6px;border-radius:13px;display:grid;place-items:center;color:#fff;font:700 17px/1 var(--disp);background:var(--gop);zoom:var(--tz,1);pointer-events:none}
 .menu {
   max-width: 1080px;
 }
@@ -7668,7 +7673,7 @@ const TABLE=(()=>{
     $('.game .det #ev')?.remove();
     $('.game .det .neu')?.remove();
     // top card of the library: only to look at -> it lies face up on the library pile; playable from there -> it shares the commander column
-    {const cz=$('.game .cz'),t=me.lib[0],c=t&&cz?.querySelector(`.c[data-id="${t.id}"]`);if(c){c.nextElementSibling?.tagName==='SPAN'&&c.nextElementSibling.remove();if(stat(me,'tp').length&&topOk(me,t)){cz.style.setProperty('--czn',2);c.title+=' (top of your library, you may play it)'}else c.remove()}}
+    {const cz=$('.game .cz'),t=me.lib[0],c=t&&cz?.querySelector(`.c[data-id="${t.id}"]`);if(c){c.nextElementSibling?.tagName==='SPAN'&&c.nextElementSibling.remove();if(stat(me,'tp').length&&topOk(me,t)){const pl=$('.game .piles .pile.zlib');if(pl){const w=document.createElement('div');w.className='ptopw';const lb=pl.querySelector('span')?.offsetHeight||19,hh=pl.offsetHeight-lb-2;w.style.cssText=`left:${pl.offsetLeft}px;top:${pl.offsetTop}px;width:${pl.offsetWidth}px;height:${hh}px`;c.style.setProperty('--w',Math.min(pl.offsetWidth,hh/1.3934)+'px');w.insertAdjacentHTML('beforeend',`<b class="ptc">${me.lib.length}</b>`);c.title+=' (top of your library, you may play it)';w.append(c);pl.after(w)}else c.remove()}else c.remove()}}
     {const L=[...document.querySelectorAll('.game .det .sr[data-st]')];if(L.length>1){for(const e of L.slice(1))e.remove();const h=$('.game .det h2');if(h&&h.textContent==='Order')h.textContent='Top of the stack'}}
     fitAll();fieldSize();fan();foeSize();arrows();place();matMenu();
     if(zp!=null)zoom()}
