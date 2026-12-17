@@ -840,4 +840,12 @@ T('block additional creatures',()=>{
   A('blocked attackers deal 4 to the Avatar',on(w)&&b(w).dmg===4,JSON.stringify(b(w)));A('only the unblocked one hits me',P.life===l-2,P.life);
   A('its 4 damage kills both blockers\' targets',!on(x)&&!on(y)&&on(z));
 });
+T('can\'t attack or block unless',()=>{
+  const z=put('Blind-Spot Giant',0),x=put('Grizzly Bears',1);g.at=1;
+  A('alone it can\'t attack',!E.canAtk(b(z)));A('nor block',!E.canBlock(b(z),b(x)));
+  put('Hill Giant',0);A('with another Giant it attacks',E.canAtk(b(z)));A('and blocks',E.canBlock(b(z),b(x)));
+  A('Patchwork Beastie lost the unconditional keyword',!E.find('Patchwork Beastie').kw.includes('j'));
+  const w=put('Wirecat',1);A('Wirecat attacks without enchantments',E.canAtk(b(w)));put('Pacifism',0);A('not with one',!E.canAtk(b(w)));
+  A('Grakk can\'t attack',(()=>{const k=put('Grakk the Pacifist',0);return!E.canAtk(b(k))})());
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
