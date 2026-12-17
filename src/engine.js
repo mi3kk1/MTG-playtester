@@ -1385,7 +1385,7 @@ function pickAtk(p){
 }
 const darf=(i,d)=>!!i&&atuOk(i,d)&&!(i.agz?.[0]===G.turns&&i.agz.includes('d'+d))&&!(G.mwc?.t===G.turns&&G.mwc.p===d);
 function declare(p,atks){
-  const N0=atks.length;atks=atks.filter(a=>darf(byId(a.id),a.def));if(N0>atks.length&&!p.ai)log(HU,'An attack was not allowed and is cancelled.','q');if(!atks.length)return;
+  const N0=atks.length;atks=atks.filter(a=>darf(byId(a.id),a.def));if(N0>atks.length&&!p.ai)log(HU,'An attack was not allowed and is cancelled.','q');if(!atks.length)return;if(atks.length===1&&has(byId(atks[0].id),'J')){log(p.i,`${card(byId(atks[0].id)).n} can’t attack alone.`,'q');return}
   {const AE=atxE(),D={},ok=[];let tot=0,nd=0;for(const a of atks){const t=atxOf(byId(a.id),a.def,AE,D);if(t&&!planPay(p,gCost(tot+t))){nd++;continue}tot+=t;ok.push(a)}
    if(nd)log(p.i,`${vai(p)?p.name+' cannot':'You cannot'} pay the attack tax for ${nd} creature${nd>1?'s':''}; ${nd>1?'they stay':'it stays'} home.`,'q');atks=ok;if(!atks.length)return;if(tot){doPay(p,planPay(p,gCost(tot)));log(p.i,`${vai(p)?p.name+' pays':'You pay'} {${tot}} to attack.`,'q')}}
   for(const a of atks){const i=byId(a.id);if(card(i).fx.some(f=>f.op==='noag')){if(i.agz?.[0]!==G.turns)i.agz=[G.turns];i.agz.push('d'+a.def)}const J=G.players[a.def];if(J.jc>=G.turns)i.mp=(i.mp||0)-1}
@@ -1408,7 +1408,8 @@ function blReq(){if(!G.cb)return;const bl=G.cb.bl,on=b=>Object.keys(bl).find(k=>
   for(let pass=0;pass<2;pass++){for(const a of G.cb.atks){const A=byId(a.id),d=G.players[a.def];if(!A||!d||d.dead||!(has(A,'Y')||has(A,'k')))continue;const able=d.bf.filter(b=>card(b).cr&&!b.tap&&!has(b,'j')&&canBlock(b,A));
     if(has(A,'Y')){for(const b of able){const k=on(b);if(k!=null&&(+k===A.id||(byId(+k)&&has(byId(+k),'Y'))))continue;off(b);(bl[A.id]??=[]).push(b.id);log(d.i,`${card(b).n} has to block ${card(A).n}.`,'q')}}
     else if(!(bl[A.id]||[]).length&&able.length){const b=able.find(b=>on(b)==null)||[...able].sort((x,y)=>val(x)-val(y))[0];off(b);(bl[A.id]??=[]).push(b.id);log(d.i,`${card(b).n} has to block ${card(A).n}.`,'q')}}
-   for(const k in bl)if(bl[k].length===1&&byId(+k)&&has(byId(+k),'M'))bl[k]=[]}} // menace: one blocker alone is not allowed
+   for(const k in bl)if(bl[k].length===1&&byId(+k)&&has(byId(+k),'M'))bl[k]=[]} // menace: one blocker alone is not allowed
+  for(const d of new Set(G.cb.atks.map(a=>a.def))){const L=Object.values(bl).flat().map(byId).filter(b=>b&&b.c===d);if(L.length===1&&has(L[0],'N')){off(L[0]);log(d,`${card(L[0]).n} can’t block alone.`,'q')}}} // "can't block alone" (kw N)
 function aiBlock(d){if(smart(d))return kiBlock(d);return pure(()=>aiBlock0(d))}
 function aiBlock0(d){
   const A=G.cb.atks.filter(a=>a.def===d.i).map(a=>byId(a.id)).filter(Boolean).sort((a,b)=>pow(b)-pow(a));
@@ -1727,4 +1728,4 @@ function advance(max=1e5){
   }
   return'limit';
 }
-if(typeof module!=='undefined')module.exports={HIDK,CTY,blReq,fit,withPay,vtpRun,vtpAI,devour,devoured,mirPay,njOpts,ninja,aiNinja,unbl,num,draw,darf,cyc,madGy,umbra,dmgEv,venture,takeIni,blocked,voteCast,voteRun,goaders,mustAtk,goadDefs,aiAttack,pickAtk,startTurn,strike,sba,playLand,altOf,xpL,tapMana,avail,feePlan,cnt,allC,put,take,rawC,putP,ctN,sim:(...a)=>sim(...a),evalS:p=>evalS(p),moves:(...a)=>moves(...a),get NS(){return NS},KV,get KP(){return KP},gyAb,gyLand,topOk,main2,addL,cond,pool,canBlock,exOk,wardOf,landMax,parseFx,hurtCr2:hurtCr,addc,mkCard,loadTok,tokIx,parseCost,norm,loadDB,DB,TOK,NAMES,find,parseDeck,setCmd,suggest,newGame,advance,get G(){return G},set G(x){G=x},set RND(f){RND=f},get HU(){return HU},set HU(x){HU=x},needMe,card,pow,tou,has,tapMana,planPay,costOf,total,sources,cast,canCast,board,threat,resolve,imp,val,where,byId,etb,move,declare,apply,abil,abils,payAbil,queue,gyCast,attach,gain,hurt,sacr,info,token,evp,hurtCr,unearth,canAtk,gyInfo};
+if(typeof module!=='undefined')module.exports={HIDK,CTY,blReq,declare,fit,withPay,vtpRun,vtpAI,devour,devoured,mirPay,njOpts,ninja,aiNinja,unbl,num,draw,darf,cyc,madGy,umbra,dmgEv,venture,takeIni,blocked,voteCast,voteRun,goaders,mustAtk,goadDefs,aiAttack,pickAtk,startTurn,strike,sba,playLand,altOf,xpL,tapMana,avail,feePlan,cnt,allC,put,take,rawC,putP,ctN,sim:(...a)=>sim(...a),evalS:p=>evalS(p),moves:(...a)=>moves(...a),get NS(){return NS},KV,get KP(){return KP},gyAb,gyLand,topOk,main2,addL,cond,pool,canBlock,exOk,wardOf,landMax,parseFx,hurtCr2:hurtCr,addc,mkCard,loadTok,tokIx,parseCost,norm,loadDB,DB,TOK,NAMES,find,parseDeck,setCmd,suggest,newGame,advance,get G(){return G},set G(x){G=x},set RND(f){RND=f},get HU(){return HU},set HU(x){HU=x},needMe,card,pow,tou,has,tapMana,planPay,costOf,total,sources,cast,canCast,board,threat,resolve,imp,val,where,byId,etb,move,declare,apply,abil,abils,payAbil,queue,gyCast,attach,gain,hurt,sacr,info,token,evp,hurtCr,unearth,canAtk,gyInfo};

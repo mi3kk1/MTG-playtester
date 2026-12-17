@@ -732,4 +732,11 @@ T('lure and must be blocked if able',()=>{
   const cs=put('Gaea\'s Protector',0);g.cb={p:0,atks:[{id:cs.id,def:1},{id:x.id,def:1}],bl:{[x.id]:[b2.id]},s:0};E.blReq();
   A('one free creature blocks the must-be-blocked one',(g.cb.bl[cs.id]||[]).length===1&&g.cb.bl[cs.id][0]===b1.id&&g.cb.bl[x.id].length===1,JSON.stringify(g.cb.bl));
 });
+T('can\'t attack or block alone',()=>{
+  A('Ember Beast learned',E.find('Ember Beast').kw.includes('J')&&E.find('Ember Beast').kw.includes('N'));
+  const e=put('Ember Beast',0),x=put('Grizzly Bears',0),y=put('Ember Beast',1),z=put('Grizzly Bears',1);
+  g.cb={p:0,atks:[{id:x.id,def:1}],bl:{[x.id]:[y.id]},s:0};E.blReq();A('a lone blocker is taken back',!(g.cb.bl[x.id]||[]).length,JSON.stringify(g.cb.bl));
+  g.cb={p:0,atks:[{id:x.id,def:1},{id:e.id,def:1}],bl:{[x.id]:[y.id],[e.id]:[z.id]},s:0};E.blReq();A('with another blocker it may block',g.cb.bl[x.id].length===1);
+  if(E.declare){g.cb=null;E.declare(P,[{id:e.id,def:1}]);A('alone it does not attack',!g.cb&&!b(e).tap);E.declare(P,[{id:e.id,def:1},{id:x.id,def:1}]);A('together it attacks',g.cb?.atks.length===2)}
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
