@@ -489,4 +489,9 @@ T('deck cards 4: Linvala, Baral',()=>{
   A('Baral: loot when you counter a spell',E.find('Baral, Chief of Compliance').fx.filter(f=>f.tr==='ctr').length===2);
   put('Baral, Chief of Compliance',1);Q.hand=[{id:id++,k:'Island',o:1,c:1}];const gy=Q.gy.length;E.evp('ctr',Q);while(g.stack.length)E.resolve();A('…which happens',Q.gy.length===gy+1&&Q.hand.length===1,Q.gy.length+' '+gy);
 },2);
+T('level up',()=>{
+  const s0=put('Student of Warfare',0);A('level 0: printed 1/1',E.pow(b(s0))===1&&!E.has(b(s0),'1'));b(s0).qc=2;A('level 2: 3/3 first strike',E.pow(b(s0))===3&&E.tou(b(s0))===3&&E.has(b(s0),'1'));b(s0).qc=7;A('level 7: 4/4 double strike',E.pow(b(s0))===4&&E.has(b(s0),'2'));
+  const lv=E.find('Student of Warfare').fx.find(f=>f.op==='qc');A('level up puts a level counter',lv&&E.find('Student of Warfare').fx.some(f=>f.op==='qn'&&f.a[0]==='level'));
+  const gd=put('Guul Draz Assassin',0);A('level abilities need the level',!E.abils(b(gd)).some(f=>f.op==='K'&&E.abil(P,b(gd),f)));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
