@@ -139,6 +139,7 @@ function lcl(s,X){
   if(R('investigate(?: (twice))?'))return[`O,${m[1]?2:1},${tokSpec('Clue')},Y`];if(R('populate'))return['cp,T,Creature.token,,,,'];if(R('proliferate'))return['pr'];
   if(R('(?:~|it|this creature) (?:explores|connives)')||R('(?:it|that creature|~) connives'))return/expl/i.test(s)?['ep']:['D,1,Y','Q,1,Y'];
   // can't be blocked / can't block this turn: keyword 0 or j until end of turn
+  if(R("target (instant or sorcery|sorcery|instant) card in your graveyard gains flashback until end of turn"))return[`zg,${m[1]==='instant or sorcery'?'Instant/Sorcery':m[1][0].toUpperCase()+m[1].slice(1)},fb`];if(R("each instant and sorcery card in your graveyard gains flashback until end of turn"))return['fba,Instant/Sorcery'];
   if(R("all creatures able to block (target creature|~|it) this turn do so"))return[m[1]==='target creature'?'p,0,0,Y':m[1]==='~'?'b,0,0,Y':null].filter(Boolean);if(R("(target creature|~) must be blocked this turn if able"))return[m[1]==='~'?'b,0,0,k':'p,0,0,k'];
   if(R("(?:enchanted|equipped) creature gains (.+?) until end of turn")){let k='';for(const w of m[1].toLowerCase().split(/,? and |, /)){if(!LK[w]||w==='flash'||w==='shroud')return null;k+=LK[w]}return[`b,0,0,${k},X`]}
   if(R("put an? (\\+1/\\+1|\\w+) counter on ~ and untap it"))return[`P,1,S${m[1]==='+1/+1'?'':','+m[1]}`,'us'];
@@ -305,6 +306,7 @@ const SPL=/\b(Instant|Sorcery)\b/;
 function learn(d){
   const sh=d.n.split(',')[0].replace(/ (?:of|the) .*/,m=>d.t.includes('Legendary')&&d.n.includes(',')?m:m),esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');let o=(d.o||'').replace(/\r/g,'').replace(/\\n/g,'\n');
   o=o.split(d.n).join('~');o=o.replace(/\b([Cc]reature) (spells?|cards?)( you cast)? of the chosen type/g,(m,a,b,c)=>`chosentype ${a.toLowerCase()} ${b}${c||''}`);if(d.n.includes(',')&&sh.length>3)o=o.replace(new RegExp('\\b'+esc(sh)+'\\b','g'),'~');else if(d.t.includes('Legendary')){const f=d.n.split(' ')[0];if(f.length>3&&!/^(The|When|Each|This)$/.test(f))o=o.replace(new RegExp('\\b'+esc(f)+'\\b','g'),'~')}
+  o=o.replace(/(gains? flashback until end of turn)\. The flashback cost is equal to (?:its|that card's) mana cost\./g,'$1.'); // granted flashback: always the card's mana cost (zg …,fb / fba)
   o=o.replace(/\([^)]*\)/g,'').replace(/[’]/g,"'").replace(/CARDNAME|NICKNAME/g,'~').replace(/this (creature|artifact|enchantment|land|spell|card|permanent|Equipment|Aura|Vehicle|token|planeswalker|Saga)\b/gi,'~');
   const lines=o.split('\n').map(x=>x.trim()).filter(Boolean),fx=[],ab=[];let kw='',un=[],mana='';const spell=SPL.test(d.t);
   // level up: "LEVEL a-b" / "LEVEL a+" blocks with power/toughness and abilities that need that many level counters

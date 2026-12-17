@@ -739,4 +739,12 @@ T('can\'t attack or block alone',()=>{
   g.cb={p:0,atks:[{id:x.id,def:1},{id:e.id,def:1}],bl:{[x.id]:[y.id],[e.id]:[z.id]},s:0};E.blReq();A('with another blocker it may block',g.cb.bl[x.id].length===1);
   if(E.declare){g.cb=null;E.declare(P,[{id:e.id,def:1}]);A('alone it does not attack',!g.cb&&!b(e).tap);E.declare(P,[{id:e.id,def:1},{id:x.id,def:1}]);A('together it attacks',g.cb?.atks.length===2)}
 });
+T('granted flashback (Snapcaster Mage, Past in Flames)',()=>{
+  A('Snapcaster learned',fx('Snapcaster Mage','zg').some(f=>f.a[1]==='fb'&&f.tr==='e'));A('Past in Flames',fx('Past in Flames','fba').length===1);A('Katilda and Lier',fx('Katilda and Lier','zg').length===1);
+  const s=put('Snapcaster Mage',0);for(let k=0;k<3;k++)put('Island',0);const bo={id:id++,k:'Opt',o:0,c:0};P.gy.push(bo);
+  A('no flashback before',!E.gyCast(P,bo));E.apply({...fx('Snapcaster Mage','zg')[0],tg:bo.id},P,s,undefined,{});
+  A('flashback this turn',E.gyInfo(P,bo)?.k==='Fl',JSON.stringify(E.gyInfo(P,bo)));const q=E.gyCast(P,bo);A('can be cast for its mana cost',!!q,JSON.stringify(q));
+  if(q){E.cast(P,bo,{pay:q});A('exiled afterwards',g.stack.at(-1)?.fb===1)}
+  const o2={id:id++,k:'Opt',o:1,c:1},s2=put('Snapcaster Mage',1);Q.gy.push(o2);for(let k=0;k<3;k++)put('Island',1);E.apply(fx('Snapcaster Mage','zg')[0],Q,s2,undefined,{});A('the computer casts it at once',!Q.gy.includes(o2)&&g.stack.some(x=>x.c.id===o2.id&&x.fb),JSON.stringify(g.stack.map(x=>x.c.k)));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

@@ -250,6 +250,8 @@ module.exports={
 "Luminous Wake":`N:K,+;xk:H,4;xb:H,4`,
 "Soul Link":`N:K,+;N:A,0,0,L,;xdd:H,@`,
 "Trespasser's Curse":`N:K,P;m=Creature:L,1,X;m=Creature:H,1`,
+"Snapcaster Mage":{fx:`e:zg,Instant/Sorcery,fb`,kw:"f"},
+"Past in Flames":{fx:`S:fba,Instant/Sorcery;N:f,Fl,4R|`},
 "Accursed Witch":{fx:`dS:rwt`,un:1},
 "Infectious Curse":{fx:`N:K,P;xu:L,1,X;xu:H,1`,un:1},
 "Hero of Iroas":`N:c,Aura,-1,Y;hr:P,1,S`,
