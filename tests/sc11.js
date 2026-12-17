@@ -617,6 +617,14 @@ T('restricted mana: Giada only pays for Angels',()=>{
   A('Giada + 2 Plains: Resplendent Angel (3 mana) can be cast',!!E.canCast(Q,{id:id++,k:'Resplendent Angel',o:1,c:1}));
   A('… but not Mentor of the Meek (3 mana, no Angel)',!E.canCast(Q,{id:id++,k:'Mentor of the Meek',o:1,c:1}));
 },2);
+T('restricted mana that also pays for abilities',()=>{
+  A('Vedalken Engineer: artifact spells and abilities of artifacts',JSON.stringify(fx('Vedalken Engineer','mrs')[0]?.a)==='["Artifact","Artifact"]');
+  A('Guidelight Optimizer: artifact spells and any ability',JSON.stringify(fx('Guidelight Optimizer','mrs')[0]?.a)==='["Artifact","*"]');
+  Q.bf.length=0;put('Vedalken Engineer',1);
+  A('Engineer pays for Mind Stone',!!E.canCast(Q,{id:id++,k:'Mind Stone',o:1,c:1}));A('… not for Grizzly Bears',!E.canCast(Q,{id:id++,k:'Grizzly Bears',o:1,c:1}));
+  const ms=put('Mind Stone',1),sd=put('Shivan Dragon',1);
+  A('Engineer pays for the Mind Stone ability',!!E.abil(Q,ms,E.find('Mind Stone').fx[0]));A('… not for Shivan Dragon\'s',!E.abil(Q,sd,E.find('Shivan Dragon').fx[0]));
+},2);
 T('changeling counts as every creature type',()=>{
   const ch=put('Changeling Outcast',1);put('Goblin Guide',1);A('a changeling is a Goblin',E.num('nGoblin',Q,{})===2);A('… and an Elf',E.num('nElf',Q,{})===1);A('but not an Artifact',E.num('nArtifact',Q,{})===0);void ch;
 },2);
