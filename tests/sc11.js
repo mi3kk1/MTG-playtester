@@ -643,6 +643,18 @@ T('a spell that chooses a creature type: Pact of the Serpent',()=>{
   const s2=g.stack.at(-1);s2.ty='Elf';s2.fx=pf.filter(f=>f.tr==='S').map(f=>f.tf!=null?{...f,tf:1}:f);const n0=Q.hand.length,l0=Q.life;E.resolve();
   A('computer: draws 2 (two Elves) and loses 2',Q.hand.length-n0===2&&l0-Q.life===2,[Q.hand.length-n0,l0-Q.life]);A('its own type stays',Q.typ==='Goblin');
 },2);
+T('Aurelia\'s Vindicator exiles X creatures when turned face up, returns them to hand when it leaves',()=>{
+  const v=put('Aurelia\'s Vindicator',0),a1=put('Grizzly Bears',1),a2=put('Hill Giant',1);const f=fx('Aurelia\'s Vindicator','K')[0];
+  E.apply({...f,tgs:[a1.id,a2.id]},P,b(v),undefined,{x:2,id:v.id});A('both exiled',!on(a1)&&!on(a2));
+  E.move(b(v),'gy');E.sba();for(let n=0;n<6&&g.stack.length;n++)E.resolve();for(let n=0;n<4&&P.tr?.length;n++){const t=P.tr.shift();E.apply(t.f,P,b(v)||t.src,undefined,t.it)}
+  A('both back in their owner\'s hand',Q.hand.some(i=>i.k==='Grizzly Bears')&&Q.hand.some(i=>i.k==='Hill Giant'),JSON.stringify(Q.hand.map(i=>i.k)));
+},2);
+T('werewolves transform when no spells were cast last turn, and back after two spells',()=>{
+  const w=put('Afflicted Deserter',1);b(w).tap=1;g.players.forEach(q=>q.sp=0);E.startTurn&&0;
+  g.spl={n:0,mx:0};const f=E.find('Afflicted Deserter').fx.find(f=>f.op==='tf');A('condition: no spells last turn',f?.cnd==='nsl');
+  E.apply(f,Q,b(w),undefined,{});A('transformed',b(w).f===1&&E.card(b(w)).n!=='Afflicted Deserter',E.card(b(w)).n);A('still tapped',b(w).tap===1);
+  const bk=E.card(b(w)).fx.find(f=>f.op==='tf');A('back face: two or more spells by one player',bk?.cnd==='tsl');
+},2);
 T('changeling counts as every creature type',()=>{
   const ch=put('Changeling Outcast',1);put('Goblin Guide',1);A('a changeling is a Goblin',E.num('nGoblin',Q,{})===2);A('… and an Elf',E.num('nElf',Q,{})===1);A('but not an Artifact',E.num('nArtifact',Q,{})===0);void ch;
 },2);

@@ -536,6 +536,7 @@ module.exports={
 "Overwhelming Stampede":`S:B,gp,gp,T`,
 "Noxious Gearhulk":`e:K,c,d,1,,Creature;e:H,tt`,
 "Pact of the Serpent":`S:cty;S:D,tn.Creature.@,T;S:L,tn.Creature.@,T`,
+"Aurelia's Vindicator":{fx:`N:wd,2;N:mph,X3W,d;tu:K,c,x,x,,Creature;lv:rx,h`,un:1},
 "Iroas, God of Victory":`N:god,RW,7;N:N,,0,0,M,;N:sd,0,A,Y,,,Creature.atkr`,
 "Akroan Hoplite":`k:b,atn,0,`,
 "Altar of the Pantheon":`N:dvp;tm?ctl!God/Demigod/Legendary.Enchantment!1:H,1`,
