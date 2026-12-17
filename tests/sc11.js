@@ -667,6 +667,12 @@ T('removal keeps the target restriction from the text',()=>{
   const f=(k,F,x={})=>E.fit(put(k,1,x),F,Q);
   A('filters work',f('Grizzly Bears','mono.Creature')&&!f('Boros Reckoner','mono.Creature')&&f('Boros Reckoner','multi.Creature')&&f('Serra Angel','Creature.fly')&&!f('Grizzly Bears','Creature.fly')&&f('Grizzly Bears','tapped.Creature',{tap:1})&&!f('Grizzly Bears','tapped.Creature')&&f('Sol Ring','nonLand.lt4')&&!f('Forest','nonLand.lt4'));
 },2);
+T('lords for all players, "other creatures", wipes of a kind',()=>{
+  put('Muscle Sliver',1);const my=put('Muscle Sliver',0);A('Muscle Sliver boosts every Sliver: mine is 3/3',E.pow(b(my))===3,E.pow(b(my)));
+  const cs=E.find('Culling Sun').fx.find(f=>f.op==='W');A('Culling Sun: creatures with mana value 3 or less',cs.a[3]==='Creature.lt4');
+  const sm=put('Serra Angel',1),bb=put('Grizzly Bears',1);E.apply(cs,P,{id:id++,k:'Culling Sun',o:0,c:0},undefined,{});A('Bears die, Serra Angel stays',on(sm)&&!on(bb));
+  const bh=put('Bolt Hound',0),gb=put('Grizzly Bears',0);E.apply(E.find('Bolt Hound').fx.find(f=>f.op==='B'),P,b(bh),undefined,{id:bh.id});A('Bolt Hound: only the others get +1/+0',E.pow(b(gb))===3&&E.pow(b(bh))===2,[E.pow(b(gb)),E.pow(b(bh))]);
+},2);
 T('changeling counts as every creature type',()=>{
   const ch=put('Changeling Outcast',1);put('Goblin Guide',1);A('a changeling is a Goblin',E.num('nGoblin',Q,{})===2);A('… and an Elf',E.num('nElf',Q,{})===1);A('but not an Artifact',E.num('nArtifact',Q,{})===0);void ch;
 },2);

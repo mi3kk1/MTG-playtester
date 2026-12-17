@@ -91,12 +91,6 @@ for(const l of A.split('\n')){
   // "for each opponent, exile up to one target … that player controls": one target per opponent (count eo)
   {const q=(o[0]||'').match(/[Ff]or each opponent, (?:exile|destroy|return|tap) up to one target [^.]*? (?:that player|they) controls?([^.]*)\./);const L=q&&!/ and /.test(q[1])?fx.filter(x=>/^[^:]*:K,[^,]*,[^,]*,\?,/.test(x)):[];if(L.length===1){const k=fx.indexOf(L[0]);fx[k]=fx[k].replace(/^([^:]*:K,[^,]*,[^,]*,)\?,/,'$1eo,');
     if(/until [^.]*leaves the battlefield/.test(q[1])&&!fx.some(x=>/^lv:rx/.test(x))){const z=fx[k].split(',');while(z.length<8)z.push('');if(!z[7])z[7]='U';fx[k]=z.join(',')}gs['one per opponent']=(gs['one per opponent']||0)+1}}
-  // "reveals their hand, you choose a … card, that player discards it": the database often lets the player choose (Q,1,T); take the text's choice by you (c) and its filter
-  for(let k=0;k<fx.length;k++){const z=fx[k].match(/^([^:]*):Q,([^,]+),([TO])$/);if(!z)continue;const y=r.fx.find(y=>y.startsWith(`${z[1]}:Q,${z[2]},${z[3]},c,`));if(y){fx[k]=y;gs['you choose the discard']=(gs['you choose the discard']||0)+1}}
-  // a removal or damage line without the target's filter (Abrupt Decay hitting lands, Royal Assassin any creature): take the text's filter when all else agrees
-  for(let k=0;k<fx.length;k++){const i=fx[k].indexOf(':');if(i<0)continue;const tr=fx[k].slice(0,i),a=fx[k].slice(i+1).split(',');if(!/^!?K$/.test(a[0])||a[5])continue;
-    const y=r.fx.find(y=>{const j=y.indexOf(':');if(y.slice(0,j)!==tr)return false;const b=y.slice(j+1).split(',');if(b[0]!==a[0]||!b[5]||/atkr|blkr/.test(b[5]))return false;for(let q=0;q<Math.max(a.length,b.length);q++)if(q!==5&&(a[q]||'')!==(b[q]||''))return false;return true});
-    if(y){fx[k]=y;gs['target filter from text']=(gs['target filter from text']||0)+1}}
   // an attack or block tax on an Aura replaces the database's plain "can't attack/block"
   if(r.fx.some(x=>/^N:atxe,/.test(x))){const z=x=>/^N:A,0,0,,[ab]+$/.test(x);for(let k=fx.length;k--;)if(z(fx[k]))fx.splice(k,1);if(have.has('N'))have.set('N',have.get('N').filter(x=>!z(x)))}
   // "as ~ enters, choose a creature type": the choice is asked even when the database already handles what the type does
@@ -124,6 +118,20 @@ for(const l of A.split('\n')){
   {const q=r.fx.find(x=>x.startsWith('N:qn'));if(q)fx.push(q);for(const k of'nowsKQPAEeOhL')if(r.kw.includes(k)&&!f[5].includes(k))f[5]+=k}
   // "Whenever another … dies" must not trigger on its own death
   if(/Whenever another [^,.]*? (?:dies|is put into (?:a|your) graveyard)/.test(o[0]||'')&&!/Whenever [^,.]*? (?:dies|is put into (?:a|your) graveyard)/.test((o[0]||'').replace(/Whenever another [^,.]*?,/g,'')))for(let k=0;k<fx.length;k++)if(/^d[AYO]=[^:]*:/.test(fx[k])&&!/^[^:]*oth/.test(fx[k]))fx[k]=fx[k].replace(/^([^:?]*)(\?([^:]*))?:/,(_,t,q,c)=>t+'?'+(c?c+'&':'')+'oth:');
+  // corrections from the text, after all lines are in place
+  // "reveals their hand, you choose a … card, that player discards it": the database often lets the player choose (Q,1,T); take the text's choice by you (c) and its filter
+  for(let k=0;k<fx.length;k++){const z=fx[k].match(/^([^:]*):Q,([^,]+),([TO])$/);if(!z)continue;const y=r.fx.find(y=>y.startsWith(`${z[1]}:Q,${z[2]},${z[3]},c,`));if(y){fx[k]=y;gs['you choose the discard']=(gs['you choose the discard']||0)+1}}
+  // a removal or damage line without the target's filter (Abrupt Decay hitting lands, Royal Assassin any creature): take the text's filter when all else agrees
+  for(let k=0;k<fx.length;k++){const i=fx[k].indexOf(':');if(i<0)continue;const tr=fx[k].slice(0,i),a=fx[k].slice(i+1).split(',');if(!/^!?K$/.test(a[0])||a[5])continue;
+    const y=r.fx.find(y=>{const j=y.indexOf(':');if(y.slice(0,j)!==tr)return false;const b=y.slice(j+1).split(',');if(b[0]!==a[0]||!b[5]||/atkr|blkr/.test(b[5]))return false;for(let q=0;q<Math.max(a.length,b.length);q++)if(q!==5&&(a[q]||'')!==(b[q]||''))return false;return true});
+    if(y){fx[k]=y;gs['target filter from text']=(gs['target filter from text']||0)+1}}
+  // more arguments the database left empty while the text reader fills them and agrees on all else: counters on a target of a type (P), "other" creatures (B),
+  // all players' creatures for lords (N … A), "up to N targets", which land a karoo returns (k), wipes of a kind (W), "until ~ leaves" exile (K … U)
+  {const OK={P:[3,4],'!P':[3],B:[4,5],N:[6],k:[2],W:[4],'!W':[4],E:[4],K:[7],'!K':[7]};
+  for(let k=0;k<fx.length;k++){const i=fx[k].indexOf(':');if(i<0)continue;const tr=fx[k].slice(0,i),a=fx[k].slice(i+1).split(','),J=OK[a[0]];if(!J)continue;
+    const y=r.fx.find(y=>{const j=y.indexOf(':');if(y.slice(0,j)!==tr)return false;const b=y.slice(j+1).split(',');if(b[0]!==a[0])return false;const D=[];for(let q=0;q<Math.max(a.length,b.length);q++)if((a[q]||'')!==(b[q]||''))D.push(q);
+      return D.length===1&&J.includes(D[0])&&!a[D[0]]&&!!b[D[0]]&&!/atkr|blkr/.test(b[D[0]])});
+    if(y){fx[k]=y;gs['empty argument from text']=(gs['empty argument from text']||0)+1}}}
   f[7]=[...new Set(fx)].join(';');un=Math.max(0,un-fein(f,o[0]));f[9]=un||'';if(!f[0].startsWith('>')){if(!o[0])st.ohne++;else if(!un)st.voll++;else if(hint&&hint>=un)st.hinweis++;else if(cov||fx.length)st.teil++;else st.nichts++}
   out.push(f.join('\t').replace(/\t+$/,''))}
 // append new tokens and resolve references
