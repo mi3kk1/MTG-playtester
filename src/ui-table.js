@@ -89,31 +89,37 @@ const TABLE=(()=>{
     const n=e.target.closest?.('.tcn[data-id],.tlr[data-id]'),i=n&&cOf(+n.dataset.id);if(!i)return;U.hc=-2;h.innerHTML=cinfo(i);h.className='on'});
 
   // ---- turn order, starting with the player taking the turn; room for each player's stops later (yours: the Stop button)
-  function order(){const n=G.players.length,a=Math.max(0,G.active??0),L=[],net=!!NET.srv,sel=U.tsel??0;
+  function order(){const n=G.players.length,a=Math.max(0,G.active??0),L=[],net=!!(NET.srv&&NET.spec),sel=U.tsel??0;
     for(let k=0;k<n;k++){const p=G.players[(a+k)%n];if(!p||p.dead)continue;const me=p.i===HU,t=p.i===G.active,w=rs(p),ns=net?0:stops(w).length,nm=me?'You':esc(p.name);
       const tt=`${nm}${t?': taking turn':''}${ns?` · ${ns} stop${ns>1?'s':''} set`:''}${me&&U.hold?' · paused':''}`,inner=`${sym(p)}<span>${nm}</span>${ns||(me&&U.hold)?'<i class="tstop" role="img" aria-label="Stop set"></i>':''}`;
       L.push(net?`<span class="tps${t?' on':''}" style="--sc:${colOf(p)[1]}" title="${tt}">${inner}</span>`:`<button type="button" class="tps${t?' on':''}${w===sel?' pick':''}" style="--sc:${colOf(p)[1]}" data-a="tsel" data-r="${w}" aria-pressed="${w===sel}" title="${tt}. Click to show this player’s stops">${inner}</button>`)}
     return(net?'':stopStrip())+`<div class="tprio" aria-label="Turn order">${L.join('')}</div>`}
 
-  // ---- stops: phases where the game halts once (solo play), chosen for your own turn and for the opponents' turns
-  // per seat (counted from you, like the seat colours) and per phase of that player's turn. The engine checks at these
-  // points: Untap and Upkeep at the start of the turn (before the draw), Draw and Main 1 right after the draw,
-  // Combat (beginning of combat, before attackers), Main 2 and End. On your own turn the game waits in your main phases anyway, so there only Untap, Upkeep and End.
-  const PH7=['Untap','Upkeep','Draw','Main 1','Combat','Main 2','End'],okK=(w,k)=>w===0?[0,1,6].includes(k):k>=0&&k<7,HIT={1:[0,1],3:[2,3]};
-  function phaseNow(){const a=G.players[G.active],T=G.tasks;if(!a)return-1;if(T.some(t=>t.t==='t2'&&t.p===a.i))return 1;if(G.cb)return 4;
+  // ---- stops: phases where the game halts for you (solo and online), chosen for your own turn and for the opponents' turns
+  // per seat (counted from you, like the seat colours) and per phase of that player's turn. They are kept in this browser
+  // (S.tstop7) and sent to the game as the command 'stops' (G.stops[you] = bits per seat), so the engine halts there:
+  // Untap/Upkeep after the untap and the upkeep triggers, Draw after the draw, Main 1 at its end (before combat), Combat after
+  // attackers are declared, Main 2 at its end, End in the end step. On your own turn the game waits in your main phases anyway,
+  // so there only Untap, Upkeep and End. "Moment!" (S.tmom seconds): a window to halt someone else's triggered ability.
+  const PH7=['Untap','Upkeep','Draw','Main 1','Combat','Main 2','End'],okK=(w,k)=>w===0?[0,1,6].includes(k):k>=0&&k<7,HIT={1:[0,1]},MOM=[0,2,3,5,8];
+  function phaseNow(){const a=G.players[G.active],T=G.tasks;if(!a)return-1;const st=stopNow();if(st)return st.k;if(T.some(t=>t.t==='t2'&&t.p===a.i))return 1;if(G.cb)return 4;
     if(!a.ai)return G.mine?(G.atkd===G.turns?5:3):G.stack.length?3:6;if(T[0]?.t==='attack'||T[0]?.t==='attack2')return 4;return T.findIndex(t=>t.t==='attack'||t.t==='attack2')>=0?3:T[0]?.t==='main'?5:6}
   const stops=w=>{const L=S.tstop7?.[w];return Array.isArray(L)?L.filter(k=>okK(w,k)):[]};
-  function stopHere(){if(!G||G.over||NET.srv)return false;const a=G.players[G.active];if(!a||a.dead)return false;
-    const k=phaseNow(),L=stops(rs(a));if(!(HIT[k]||[k]).some(j=>L.includes(j)))return false;
-    const key=G.turns+':'+G.active+':'+k;if(U.tsk===key)return false;U.tsk=key;return true}
+  const momS=()=>MOM.includes(+S.tmom)?+S.tmom:0;
+  // the game learns your stops and Moment! seconds whenever they differ from what it has
+  function syncStops(){if(!G||G.over||G.net&&(!NET.srv||NET.spec||NET.wait)||U.view!=='game')return;const me=ME();if(!me||me.dead||me.ai)return;
+    const b={};for(const p of G.players){const v=stops(rs(p)).reduce((s,k)=>s|1<<k,0);if(v)b[p.i]=v}
+    const m=momS(),key=JSON.stringify([b,m]);if(JSON.stringify([G.stops?.[HU]||{},+G.mom?.[HU]||0])===key||U.tstk===key&&G.net)return;
+    U.tstk=key;cmd('stops',{b,m})}
   // one strip of 7 phases above the player tiles; it shows and changes the stops of the tile picked below it
-  function stopStrip(){const w=U.tsel??0,p=G.players.find(q=>rs(q)===w)||ME(),a=G.players[G.active],k0=a&&rs(a)===w?phaseNow():-1,L=stops(w),me=p.i===HU;
+  function stopStrip(){const w=U.tsel??0,p=G.players.find(q=>rs(q)===w)||ME(),a=G.players[G.active],k0=a&&rs(a)===w?phaseNow():-1,L=stops(w),me=p.i===HU,m=momS();
     return`<div class="tsst"><span>Stops in <b style="color:${colOf(p)[1]}">${me?'your turn':esc(p.name)+'’s turn'}</b></span><div class="tseg" role="group" aria-label="Stops">${PH7.map((n,k)=>{const ok=okK(w,k),on=L.includes(k),now=(HIT[k0]||[k0]).includes(k);
-      return`<button type="button" class="${on?'on':''}${now?' now':''}" style="--sc:${colOf(p)[1]}" data-a="tstg" data-k="${k}"${ok?'':' disabled'} aria-pressed="${on}" title="${n}${ok?on?': stop set (click to remove)':': click to set a stop':': not needed, the game waits for you here'}${now?' · now':''}"></button>`}).join('')}</div></div>`}
+      return`<button type="button" class="${on?'on':''}${now?' now':''}" style="--sc:${colOf(p)[1]}" data-a="tstg" data-k="${k}"${ok?'':' disabled'} aria-pressed="${on}" title="${n}${ok?on?': stop set (click to remove)':': click to set a stop':': not needed, the game waits for you here'}${now?' · now':''}"></button>`}).join('')}</div><button type="button" class="tmom${m?' on':''}" data-a="tmom" aria-pressed="${!!m}" title="Moment!: when someone else’s triggered ability goes on the stack, you get ${m||'a few'} seconds to halt it and respond.${m?'':' Off.'} Click to change.">Moment! ${m?m+' s':'off'}</button></div>`}
   const autoBtn=()=>`<button type="button" class="b tauto${U.tauto?' on':''}" data-a="tauto" aria-pressed="${!!U.tauto}" title="Pass automatically whenever you need not decide anything; stops still halt">${U.tauto?'Auto-pass on':'Auto-pass'}</button>`;
   H.tsel=d=>{const r=+d.r;if(r>=0&&r<8){U.tsel=r;render()}};
   H.tstg=d=>{const w=U.tsel??0,k=+d.k;if(!okK(w,k))return;const o=S.tstop7&&typeof S.tstop7==='object'&&!Array.isArray(S.tstop7)?{...S.tstop7}:{},L=new Set(stops(w));L.has(k)?L.delete(k):L.add(k);o[w]=[...L].sort();S.tstop7=o;save();render()};
-  H.tauto=()=>{U.tauto=!U.tauto;render();if(U.tauto&&!U.wait)return;if(U.tauto&&['step','stack'].includes(U.wait))go()};
+  H.tmom=()=>{S.tmom=MOM[(MOM.indexOf(momS())+1)%MOM.length];save();render()};
+  H.tauto=()=>{U.tauto=!U.tauto;render();if(U.tauto&&!U.wait)return;if(U.tauto&&['step','stack','moment'].includes(U.wait))go()};
 
 
   // ---- the stack: spells, copies and triggered abilities on it (top first), then your own effects that wait to be done
@@ -232,8 +238,10 @@ const TABLE=(()=>{
     if(G!==lastG){lastG=G;zp=null}
     const g=$('.game'),me=ME();g.classList.add('tw');g.classList.toggle('myturn',G.active===HU);
     foeExtras();
-    if(!NET.srv){const ph=$('.game>header .ph'),a=G.players[G.active];if(ph&&a){const L=stops(rs(a)),M=[[0,1,2],[3],[4],[5],[6]];ph.querySelectorAll('li').forEach((li,j)=>{if(M[j]?.some(k=>L.includes(k))){li.classList.add('tstop1');li.insertAdjacentHTML('beforeend','<i class="tstop" role="img" aria-label="Stop set"></i>')}})}
+    if(!NET.spec){const ph=$('.game>header .ph'),a=G.players[G.active];if(ph&&a){const L=stops(rs(a)),M=[[0,1,2],[3],[4],[5],[6]];ph.querySelectorAll('li').forEach((li,j)=>{if(M[j]?.some(k=>L.includes(k))){li.classList.add('tstop1');li.insertAdjacentHTML('beforeend','<i class="tstop" role="img" aria-label="Stop set"></i>')}})}
       $('.game .band>.act>.alt')?.insertAdjacentHTML('beforeend',autoBtn())}
+    // "Moment!" window: the bar that runs out sits right above the button
+    if(U.wait==='moment'&&!$('.game .band>.act .mwbar')){const ms=Math.max(0,(U.mwEnd||0)-Date.now());$('.game .band>.act>.mb')?.insertAdjacentHTML('beforebegin',`<div class="mwbar" role="timer" aria-label="Time to say Moment"><i style="animation-duration:${ms}ms"></i></div>`)}
     {const a=G.players[G.active],h=$('.game>header h1');if(a&&h)h.insertAdjacentHTML('afterend',`<span class="tturn" style="--sc:${colOf(a)[1]}">${sym(a)}${a.i===HU?'Your turn':esc(a.name)+'’s turn'}</span>`)}
     // your battlefield: quiet headings with the number of cards
     for(const z of document.querySelectorAll('.game .fld .zn')){const n=[...z.querySelectorAll(':scope>div .c')].reduce((t,c)=>t+(+(c.querySelector('.q')?.textContent.slice(1))||1),0),b=z.querySelector('h3 b');if(b)b.textContent+=` · ${n}`}
@@ -278,8 +286,8 @@ const TABLE=(()=>{
     if(me.length){const c=me[0].c;l.style.setProperty('--hc',isDark()?{[RED]:'#ff8a66',[GRN]:'#5fd3bd',[GLD]:'#f0c04a',[GRY]:'#a9bcb6'}[c]||c:c);
       l.insertAdjacentHTML('beforeend',`<span class="thl">${esc([...new Set(me.map(r=>r.l).filter(Boolean))].join(' · ')||'targets you')}</span>`)}else l.style.removeProperty('--hc')};
   const render1=render;
-  render=function(){try{look()}catch(e){console.error(e)}render1();try{if(on())deco();else{zp=null}}catch(e){console.error(e)}};
+  render=function(){try{look()}catch(e){console.error(e)}try{syncStops()}catch(e){console.error(e)}render1();try{if(on())deco();else{zp=null}}catch(e){console.error(e)}};
   WQ.addEventListener('change',()=>render());
   let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{look();if(on())ovPos()},100)});look();
-  return{on,matControls,stopHere}
+  return{on,matControls}
 })();

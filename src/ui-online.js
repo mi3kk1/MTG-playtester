@@ -127,6 +127,8 @@ function onGo(p){
   ON.err='';ON.pend=p;if(ON.ws?.readyState===1&&ON.st==='ok')onPend();else onConnect();onDraw()}
 
 // ---- the game over the network
+// the "Moment!" window that is open for this player now (someone else's triggered ability on the stack)
+const momentMine=()=>{const it=G?.stack.at(-1);return it&&!it.ok&&!G.over&&it.mw?.includes(HU)&&!it.okh?.[HU]&&momentOpen(it)?it:null};
 // whose decision is it? null: nobody's, the holder lets the computer opponents play on
 function owner(){
   if(!G||G.over)return null;
@@ -134,6 +136,7 @@ function owner(){
   const n=G.players.length,a=Math.max(0,G.active);
   for(let k=0;k<n;k++){const q=G.players[(a+k)%n];if(!q.ai&&!q.dead&&q.tr.length)return q.i}
   const it=G.stack.at(-1);if(it&&!it.ok)for(let k=1;k<=n;k++){const j=(it.p+k)%n;if(needMe(it,j))return j}
+  const st=stopNow();if(st)return st.w[0]; // a player's stop at this phase
   if(G.mine)return G.mine-1;
   return null}
 const onlineIds=()=>new Set((ON.room?.seats||[]).filter(s=>s.online).map(s=>s.id));
@@ -156,6 +159,7 @@ async function netGot(m){
   const mine=NET.wait;NET.seq=m.seq;NET.wait=false;NET.srv=true;ON.busy=false;clearTimeout(timer);
   G=g;NET.spec=m.seat<0;HU=NET.spec?0:m.seat;undo=[]; // a spectator sees the table from the first seat, without its hand
 NET.clk=g.clock?{s:g.clock.s,end:Date.now()+g.clock.left}:null;
+  const mw=g.stack.at(-1);U.mwEnd=mw?.mwl!=null?Date.now()+mw.mwl:null;
   if(U.view!=='game'){U=U0();scrollTo(0,0);loadImg()}
   else{const D=U.dlg,M=U.mode;
     if(D&&!(D.z==='log'||D.z==='lib'&&D.p===HU&&G.pk?.[HU]!=null||!mine&&!D.fx&&!D.sv&&D.z!=='pick'))U.dlg=null;
@@ -166,6 +170,7 @@ NET.clk=g.clock?{s:g.clock.s,end:Date.now()+g.clock.left}:null;
 function netGo(){
   clearTimeout(timer);U.hv=null;if(!G)return;
   if(G.over){if(!NET.fin){NET.fin=true;finish()}U.wait='over';return render()}
+  if(!NET.spec&&!NET.wait&&momentMine()){U.wait='moment';U.run=null;return render()}
   if(NET.spec||NET.wait||owner()!==HU){U.wait=null;U.run=null;return render()}
   const p=ME(),t=p.tr[0],P=G.prompts[0];
   if(P&&!(P.t==='block'&&G.stack.length)){U.wait='prompt';return render()}
@@ -180,7 +185,7 @@ function netGo(){
     if(k==='mo'){const x=t.f.a[0];U.mode={k:'mo',t,ids:[],mx:Math.min(+x||1,t.opts.length)};U.sel=null}
     U.wait='ask';return render()}
   U.run=null;const it=G.stack.at(-1);
-  U.wait=it&&!it.ok&&needMe(it)?'stack':G.mine?'main':null;render()}
+  U.wait=it&&!it.ok&&needMe(it)?'stack':stopNow()?.w[0]===HU?'stop':G.mine?'main':null;render()}
 // the bar above the table: whose turn, and leaving the game
 function netBar(){
   let b=$('#netbar');const de=document.documentElement.style;if(!G?.net||U.view!=='game'){if(b){b.remove();de.removeProperty('--nbh')}chatPanel();return}
@@ -196,7 +201,7 @@ function netBar(){
 // what someone who is only watching may click: look at cards, zones, the log and the menu
 const NETVIEW=new Set(['onstop','ft','sel','zone','dclose','pl','more','close','showlog','noop','onend','onquit','lands','setup','again','onagain','netback','chtoggle']);
 // only the player whose decision it is can act; everyone else (and that player while a command is on its way) watches
-const netWatch=()=>!!(G?.net&&U.view==='game'&&(NET.spec||!NET.srv||NET.wait||G.over||owner()!==HU));
+const netWatch=()=>!!(G?.net&&U.view==='game'&&(NET.spec||!NET.srv||NET.wait||G.over||owner()!==HU&&!momentMine()));
 
 Object.assign(H,{
   ontab(d){ON.tab=d.k;LS.set('ontab',d.k);ON.err='';render()},
