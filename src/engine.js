@@ -251,7 +251,7 @@ function sources(p){
   const gmL=stat(p,'gm'),nca=ncaOn(p.i);for(const i of p.bf){const c=card(i);if(nca&&c.cr)continue;let m=c.mana;if(gmL.length&&c.cr&&(!m||/^\d+$/.test(m.n))){const g=gmL.find(({f})=>fit(i,f.a[0],p));if(g&&(!m||+(g.f.a[2]||1)>+m.n))m={c:g.f.a[1],n:g.f.a[2]||'1',f:''}}const add=c.land?[...new Set(st.map(f=>f.a[0]))]:[];
     if(ln&&c.land)m={c:'WUBRG',n:m?.n||'1',f:m?.f||''};if(atts(i).some(s=>card(s).fx.some(f=>f.op==='isw')))m={c:'B',n:m?.n||'1',f:''};if(add.length)m={c:[...new Set((m?.c||'')+add.map(t=>LC[t]).join(''))].join(''),n:m?.n||'1',f:m?.f||''};
     if(!m||i.tap||(c.cr&&i.sick&&!has(i,'H')))continue;
-    {const rs=c.fx.find(f=>f.tr==='N'&&f.op==='mrs');if(rs&&!(PAYC&&(PAYC.ab?rs.a[1]&&(rs.a[1]==='*'||fit(PAYC.ab,rs.a[1],p)):fit(PAYC,rs.a[0],p))))continue} // mana that may only be spent on some spells
+    {const rs=c.fx.find(f=>f.tr==='N'&&f.op==='mrs');if(rs&&!(PAYC&&(PAYC.ab?rs.a[1]&&(rs.a[1]==='*'||fit(PAYC.ab,rs.a[1],p)):fit(PAYC,rs.a[0],p)))){if(!rs.a[2])continue;m={...m,c:rs.a[2]}}} // mana that may only be spent on some spells (a[2]: what it adds for anything else) // mana that may only be spent on some spells
     const mq=c.fx.find(f=>f.op==='mq');if(mq&&!cond(mq.a[0],p,i)){if(!mq.a[1])continue;m={...m,c:mq.a[1]}}
     let n;const x=m.n.match(/^(.*?)-(\d+)$/);let bon=0,fee=0,full=0,pl='';
     if(m.f.includes('h'))m={...m,c:p.mcol};if(c.t.includes('Treasure')&&stat(p,'gsp').length)m={...m,n:'2'};

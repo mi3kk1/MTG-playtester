@@ -625,6 +625,13 @@ T('restricted mana that also pays for abilities',()=>{
   const ms=put('Mind Stone',1),sd=put('Shivan Dragon',1);
   A('Engineer pays for the Mind Stone ability',!!E.abil(Q,ms,E.find('Mind Stone').fx[0]));A('… not for Shivan Dragon\'s',!E.abil(Q,sd,E.find('Shivan Dragon').fx[0]));
 },2);
+T('lands with {C} and colored mana for some spells only',()=>{
+  A('Haven of the Spirit Dragon: colored only for Dragons, {C} otherwise',JSON.stringify(fx('Haven of the Spirit Dragon','mrs')[0]?.a)==='["Dragon.Creature","","C"]');
+  Q.bf.length=0;put('Haven of the Spirit Dragon',1);put('Island',1);
+  A('Haven + Island: Dragon Hatchling ({1}{R})',!!E.canCast(Q,{id:id++,k:'Dragon Hatchling',o:1,c:1}));
+  A('… but not Grizzly Bears ({1}{G})',!E.canCast(Q,{id:id++,k:'Grizzly Bears',o:1,c:1}));
+  A('… and Mind Stone ({2}) with the {C}',!!E.canCast(Q,{id:id++,k:'Mind Stone',o:1,c:1}));
+},2);
 T('changeling counts as every creature type',()=>{
   const ch=put('Changeling Outcast',1);put('Goblin Guide',1);A('a changeling is a Goblin',E.num('nGoblin',Q,{})===2);A('… and an Elf',E.num('nElf',Q,{})===1);A('but not an Artifact',E.num('nArtifact',Q,{})===0);void ch;
 },2);

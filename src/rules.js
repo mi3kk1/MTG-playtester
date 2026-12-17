@@ -458,7 +458,7 @@ module.exports={
 "Knight Paladin":`e:L,4,O,d;a|:cw,1`,
 "Kotori, Pilot Prodigy":`N:cwn,2;bc:p,0,0,LV,,Artifact.Creature`,
 "Lightwheel Enhancements":`N:K,+;N:spd;N:A,1,1,V,;N:f,gc,,maxs`,
-"Mech Hangar":`a3|T:anv,T,Vehicle`,
+"Mech Hangar":`a3|T:anv,T,Vehicle;N:mrs,Pilot/Vehicle,,C`,
 "Mechtitan Core":`a5|E&Z!Artifact.Creature/Vehicle!4:O,1,{Mechtitan~,Y;a5|E&Z!Artifact.Creature/Vehicle!4:mtv;a|:cw,2`,
 "Mindlink Mech":`cwd:mlm;a|:cw,1`,
 "Mobilizer Mech":`cwd:anv,T,Vehicle;a|:cw,3`,
@@ -609,7 +609,7 @@ module.exports={
 "Merchant Raiders":`e:fz,s;n=Pirate:fz,s`,
 "Prismari Command":`N:mx,2;S:!K,cpf,#2,1,;S:!D,2,T;S:!!Q,2,U;S:!O,1,${T},Y;S:!K,a,d,1,,Artifact`,
 "Ramirez DePietro, Pillager":`e:L,2,Y;e:O,2,${T},Y;H=Pirate:xp,1,X,*`,
-"Secluded Courtyard":``,"Unclaimed Territory":``,
+
 "Siren Stormtamer":`aU|s:ctx`,
 "Skeleton Crew":`N:N,Skeleton,1,1,,o;N:N,Pirate.nonSkeleton,1,1,,o;gl=Creature:O,1,{Skeleton Pirate~2/2~B~,Y;g5B|:bre,0,t`,
 "Storm Fleet Negotiator":`k:par,{Map~`,
