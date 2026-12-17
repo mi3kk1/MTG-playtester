@@ -901,4 +901,10 @@ T('target creature loses flying until end of turn',()=>{
   E.apply({...fx('Radjan Spirit','lkw')[0],tg:a.id},P,r,undefined,{});A('no flying now',!E.has(b(a),'F'));A('the bear can block it',E.canBlock(b(x),b(a)));A('vigilance stays',E.has(b(a),'V'));
   g.turns++;A('flying is back next turn',E.has(b(a),'F'));
 });
+T('target creature can\'t block it / blocks it if able',()=>{
+  const d=put('Duct Crawler',0),x=put('Grizzly Bears',1);E.apply({...fx('Duct Crawler','nbs')[0],tg:x.id},P,d,undefined,{});A('the bear can\'t block Duct Crawler',!E.canBlock(b(x),b(d)));
+  const o=put('Raging Goblin',0);A('but another attacker',E.canBlock(b(x),b(o)));
+  const r=put('Rampant Elephant',0),y=put('Llanowar Elves',1);E.apply({...fx('Rampant Elephant','mbk')[0],tg:y.id},P,r,undefined,{});
+  g.cb={p:0,atks:[{id:r.id,def:1},{id:o.id,def:1}],bl:{[o.id]:[y.id]}};E.blReq();A('the elf must block the elephant',g.cb.bl[r.id]?.includes(y.id)&&!g.cb.bl[o.id].includes(y.id),JSON.stringify(g.cb.bl));g.cb=null;
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

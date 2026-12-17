@@ -148,6 +148,8 @@ function lcl(s,X){
   if(R("put an? (\\+1/\\+1|\\w+) counter on ~ and untap it"))return[`P,1,S${m[1]==='+1/+1'?'':','+m[1]}`,'us'];
   if(R("(.+?) gains? protection from (the color of your choice|white|blue|black|red|green) until end of turn")){const w=m[1].toLowerCase(),c=m[2]==='the color of your choice'?'*':m[2][0].toUpperCase()+m[2].slice(1);if(/^(~|this creature)$/.test(w))return[`pc,${c},S`];if(w==='target creature you control')return[`pc,${c}`];return null}
   if(R("target creature can't attack or block this turn"))return['nbl,1,a'];
+  if(R("target creature can't block ~ this turn"))return['nbs'];
+  if(R("target creature blocks ~ this turn if able"))return['mbk'];
   if(R("target creature loses ([a-z ,]+?) until end of turn")){let k='';for(const w of m[1].split(/,? and |, /)){const x=LK[w];if(!x||!'FRTDL12IXMVH'.includes(x)||w==='shroud')return null;k+=x}return k?['lkw,'+k]:null}
   if(R("(.+?) can't (be blocked|block) this turn")){const k=m[2]==='block'?'j':'0',w=m[1].toLowerCase();if(/^(~|this creature)$/.test(w))return[`b,0,0,${k}`];q=lnp(w);if(!q||!/^c$/.test(q.ts))return null;if(/^target /.test(w)&&q.flt==='Creature')return k==='0'?[`p,0,0,0`]:q.who!=='Y'?['nbl,1']:null;if(/^target /.test(w)&&k==='0'&&q.who!=='O'&&!/[!:;,]/.test(q.flt))return[`p,0,0,0,${q.flt}`];if(/^creatures you control$/.test(w)&&k==='0')return['B,0,0,0'];return null}
   // "Target opponent reveals their hand. You choose a … card from it. That player discards that card." → Q,1,T,c,FILTER
