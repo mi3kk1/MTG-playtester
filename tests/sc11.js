@@ -799,4 +799,7 @@ T('graft',()=>{
   E.apply(fx('Simic Initiate','grf')[0],P,s,undefined,{subj:{id:c.id}});A('the counter moves',b(s).p1===1&&b(c).p1===1);
   const s2=put('Simic Initiate',1,{p1:1});E.apply(fx('Simic Initiate','grf')[0],Q,s2,undefined,{subj:{id:c.id}});A('the computer does not give it to an opponent',b(s2).p1===1);
 });
+T('cumulative upkeep with colored mana',()=>{
+  const f=E.find("Arnjlot's Ascent").fx.find(f=>f.op==='cu');A('learned',f?.a[0]==='U');
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
