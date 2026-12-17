@@ -470,7 +470,11 @@ function hurt(p,n,src,dmg){
 function xBack(id,m,sn){for(const q of G.players)for(const x of[...q.ex]){if(m==='u'?!(x.xu&&x.xw===id):x.xw!==id&&x.av!==id)continue;delete x.xw;delete x.xu;const n=card(x).n;if(m==='h'){move(x,'hand');log(x.o,`${n} returns to its owner's hand.`,'q')}else{const r=move(x,'bf',{c:x.o});if(r){log(x.o,`${n} returns to the battlefield.`,'q');etb(r)}}}}
 // a clone whose "enter as a copy" choice is still waiting is not a 0/0 yet
 const cpW=i=>i.k0==null&&card(i).fx.some(f=>f.op==='cln'&&f.tr==='e')&&(G.players.some(q=>q.tr.some(t=>t.s===i.id&&t.f.op==='cln'))||G.stack.some(s=>s.c?.id===i.id&&s.fx?.some(f=>f.op==='cln')));
-function sba(){
+// "You control enchanted permanent" (N:cta on an Aura): its controller controls the permanent while the Aura is attached; then it goes back (i.cts source, i.cto old controller)
+function ctlSync(){const mv=(i,q)=>{const w=where(i.id);if(!w||w.z!=='bf'||i.c===q.i)return;w.p.bf.splice(w.i,1);i.c=q.i;i.sick=1;q.bf.push(i);log(q.i,`${vai(q)?q.name+' takes':'You take'} ${card(i).n}.`,w.p.i===HU?'bad':'')};
+  for(const s of all())if(s.at!=null&&card(s).fx.some(f=>f.op==='cta')){const i=byId(s.at),q=G.players[s.c];if(i&&q&&!q.dead&&i.c!==s.c){if(i.cts==null)i.cto=i.c;i.cts=s.id;mv(i,q)}}
+  for(const i of all())if(i.cts!=null){const s=byId(i.cts);if(s&&s.at===i.id)continue;const q=G.players[i.cto]||G.players[i.o];delete i.cts;delete i.cto;if(q&&!q.dead)mv(i,q)}}
+function sba(){ctlSync();
   if(G.xq?.length){const L=G.xq;G.xq=[];for(const id of L)xBack(id,'u')}
   {let L=null;for(const i of all()){const c=i.k?dbk(i.k):null;
       if(i.vr==='m'&&!atts(i).some(s=>card(s).fx.some(f=>f.op==='moon')))i.vr=i.vr0||null;
@@ -871,8 +875,8 @@ function etb(i,it={}){
   hint(p,i,c);arrive(i);sba();
 }
 function chapter(i){const p=G.players[i.c],c=card(i),mx=Math.max(...c.fx.map(f=>+(f.tr.match(/^C(\d)$/)||[])[1]||0));log(p.i,`${c.n}: chapter ${i.lo}.`,'q');queue(p,i,fl(i,'C'+i.lo));if(i.lo>=mx&&byId(i.id))i.end=1}
-function hostile(c){const k=c.fx.find(f=>f.op==='K'&&f.tr==='N');return k?.a[0]==='-'||c.fx.some(f=>f.op==='A'&&(/^-/.test(f.a[0])||/[ab]/.test(f.a[3]||'')))||c.fx.some(f=>/^x[ukz]/.test(f.tr)&&f.op==='L')}
-function auraHost(p,i){const c=card(i),k=c.fx.find(f=>f.op==='K'&&f.tr==='N')?.a[0];if(k==='P')return{pl:top(p).i};if(k==='l')return p.bf.filter(x=>card(x).land&&(!/Forest/.test('')||1)).sort((a,b)=>atts(a).length-atts(b).length||(card(b).t.includes('Forest')?1:0)-(card(a).t.includes('Forest')?1:0))[0];if(k==='L')return foes(p).flatMap(q=>q.bf).filter(x=>card(x).land)[0];
+function hostile(c){const k=c.fx.find(f=>f.op==='K'&&f.tr==='N');return k?.a[0]==='-'||c.fx.some(f=>f.op==='cta')||c.fx.some(f=>f.op==='A'&&(/^-/.test(f.a[0])||/[ab]/.test(f.a[3]||'')))||c.fx.some(f=>/^x[ukz]/.test(f.tr)&&f.op==='L')}
+function auraHost(p,i){const c=card(i),k=c.fx.find(f=>f.op==='K'&&f.tr==='N')?.a[0];if(k==='P')return{pl:top(p).i};if(k==='l'&&c.fx.some(f=>f.op==='cta'))return foes(p).flatMap(q=>q.bf).filter(x=>card(x).land).sort((a,b)=>val(b)-val(a))[0];if(k==='l')return p.bf.filter(x=>card(x).land&&(!/Forest/.test('')||1)).sort((a,b)=>atts(a).length-atts(b).length||(card(b).t.includes('Forest')?1:0)-(card(a).t.includes('Forest')?1:0))[0];if(k==='L')return foes(p).flatMap(q=>q.bf).filter(x=>card(x).land)[0];
   const D=c.fx.find(f=>f.op==='A'),dq=D&&/^-\d/.test(D.a[1])?-D.a[1]:0;
   if(hostile(c)){const L=foes(p).flatMap(q=>q.bf).filter(x=>card(x).cr&&!has(x,'X')&&!locked(x,'a'));return L.sort((a,b)=>val(b)+(dq&&tou(b)<=dq?2:0)-val(a)-(dq&&tou(a)<=dq?2:0))[0]}
   return p.bf.filter(x=>card(x).cr).sort((a,b)=>val(b)-val(a))[0]}
@@ -1736,4 +1740,4 @@ function advance(max=1e5){
   }
   return'limit';
 }
-if(typeof module!=='undefined')module.exports={HIDK,CTY,blReq,declare,fit,withPay,vtpRun,vtpAI,devour,devoured,mirPay,njOpts,ninja,aiNinja,unbl,num,draw,darf,cyc,madGy,umbra,dmgEv,venture,takeIni,blocked,voteCast,voteRun,goaders,mustAtk,goadDefs,aiAttack,pickAtk,startTurn,strike,sba,playLand,altOf,xpL,tapMana,avail,feePlan,cnt,allC,put,take,rawC,putP,ctN,sim:(...a)=>sim(...a),evalS:p=>evalS(p),moves:(...a)=>moves(...a),get NS(){return NS},KV,get KP(){return KP},gyAb,gyLand,topOk,main2,addL,cond,pool,canBlock,exOk,wardOf,landMax,parseFx,hurtCr2:hurtCr,addc,mkCard,loadTok,tokIx,parseCost,norm,loadDB,DB,TOK,NAMES,find,parseDeck,setCmd,suggest,newGame,advance,get G(){return G},set G(x){G=x},set RND(f){RND=f},get HU(){return HU},set HU(x){HU=x},needMe,card,pow,tou,has,tapMana,planPay,costOf,total,sources,cast,canCast,board,threat,resolve,imp,val,where,byId,etb,move,declare,apply,abil,abils,payAbil,queue,gyCast,attach,gain,hurt,sacr,info,token,evp,hurtCr,unearth,canAtk,gyInfo};
+if(typeof module!=='undefined')module.exports={HIDK,CTY,blReq,declare,auraHost,fit,withPay,vtpRun,vtpAI,devour,devoured,mirPay,njOpts,ninja,aiNinja,unbl,num,draw,darf,cyc,madGy,umbra,dmgEv,venture,takeIni,blocked,voteCast,voteRun,goaders,mustAtk,goadDefs,aiAttack,pickAtk,startTurn,strike,sba,playLand,altOf,xpL,tapMana,avail,feePlan,cnt,allC,put,take,rawC,putP,ctN,sim:(...a)=>sim(...a),evalS:p=>evalS(p),moves:(...a)=>moves(...a),get NS(){return NS},KV,get KP(){return KP},gyAb,gyLand,topOk,main2,addL,cond,pool,canBlock,exOk,wardOf,landMax,parseFx,hurtCr2:hurtCr,addc,mkCard,loadTok,tokIx,parseCost,norm,loadDB,DB,TOK,NAMES,find,parseDeck,setCmd,suggest,newGame,advance,get G(){return G},set G(x){G=x},set RND(f){RND=f},get HU(){return HU},set HU(x){HU=x},needMe,card,pow,tou,has,tapMana,planPay,costOf,total,sources,cast,canCast,board,threat,resolve,imp,val,where,byId,etb,move,declare,apply,abil,abils,payAbil,queue,gyCast,attach,gain,hurt,sacr,info,token,evp,hurtCr,unearth,canAtk,gyInfo};

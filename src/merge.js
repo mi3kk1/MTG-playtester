@@ -130,6 +130,8 @@ for(const l of A.split('\n')){
       if(ok&&!fx.includes(y)){const ph=fx.indexOf(y.slice(0,i)+':p,0,0,');if(ph>=0&&op==='nbl')fx.splice(ph,1);fx.push(y);gs['effect added from text']=(gs['effect added from text']||0)+1}}}
   // lure ("all creatures able to block it do so", kw Y) and "must be blocked if able" (kw k): the database leaves an empty pump or Aura bonus in their place
   for(const y of r.fx){const q=y.match(/^([^:]*):(p|N:A|A),0,0,([^,]*[Yk][^,]*)(,?)$/)||y.match(/^(N):A,0,0,([^,]*[Yk][^,]*),$/);if(!q)continue;const ph=y.startsWith('N:A')?'N:A,0,0,,':y.slice(0,y.indexOf(':'))+':p,0,0,';const k=fx.indexOf(ph);if(k>=0&&!fx.includes(y)){fx[k]=y;gs['lure from text']=(gs['lure from text']||0)+1}}
+  // "You control enchanted permanent" (N:cta): the database leaves an empty Aura bonus in its place
+  if(r.fx.includes('N:cta')){const k=fx.indexOf('N:A,0,0,,');if(k>=0&&fx.filter(y=>/^N:A,/.test(y)).length===1){if(fx.includes('N:cta'))fx.splice(k,1);else fx[k]='N:cta';gs['control Aura from text']=(gs['control Aura from text']||0)+1}else if(!fx.includes('N:cta'))fx.push('N:cta')}
   // granted flashback (zg …,fb / fba) and switched power and toughness (swp): the database leaves an empty pump in its place
   for(const y of r.fx){const q=y.match(/^([^:]*):!?(zg,[^,]*,fb|fba,.*|swp,[ST]|fz,[mn]|nbl,[2-5])$/);if(!q||fx.includes(y))continue;const k=fx.findIndex(x=>new RegExp('^'+q[1].replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+':!?[pbB],0,0,$').test(x));if(k>=0){fx[k]=fx[k].includes(':!')?q[1]+':!'+q[2]:y;gs['granted flashback from text']=(gs['granted flashback from text']||0)+1}}
   // "reveals their hand, you choose a … card, that player discards it": the database often lets the player choose (Q,1,T); take the text's choice by you (c) and its filter

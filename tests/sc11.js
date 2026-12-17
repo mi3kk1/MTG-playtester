@@ -758,4 +758,10 @@ T('up to N creatures can\'t block',()=>{
   const x=put('Grizzly Bears',1),y=put('Hill Giant',1),z=put('Llanowar Elves',1),pa=put('Panic Attack',0);
   E.apply({...fx('Panic Attack','nbl')[0],tgs:[x.id,y.id]},P,pa,undefined,{});A('both chosen can\'t block',b(x).kw.includes('j')&&b(y).kw.includes('j')&&!(b(z).kw||'').includes('j'));
 });
+T('control Auras (Control Magic, Mind Control)',()=>{
+  A('Control Magic learned',E.find('Control Magic').fx.some(f=>f.op==='cta')&&!E.find('Control Magic').un);
+  const c=put('Hill Giant',1),m=put('Control Magic',0);m.at=c.id;E.sba();A('I control the giant',b(c).c===0&&P.bf.includes(b(c)),String(b(c).c));
+  E.move(b(m),'gy');E.sba();A('it goes back when the Aura leaves',b(c).c===1&&Q.bf.includes(b(c)),String(b(c).c));
+  put('Grizzly Bears',0);A('the computer aims it at an opposing creature',E.auraHost(Q,{k:'Mind Control',id:1})?.c===0);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
