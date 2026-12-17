@@ -917,4 +917,8 @@ T('put it on top of its owner\'s library, shuffle it in',()=>{
   const f=put('Fencer Clique',0);E.apply(fx('Fencer Clique','tlb')[0],P,f,undefined,{});A('from the battlefield too',P.lib[0]?.id===f.id&&!on(f));
   const z=put('Fblthp, the Lost',0),L=P.lib.length;E.apply(fx('Fblthp, the Lost','shs')[0],P,z,undefined,{});A('Fblthp is shuffled in',!on(z)&&P.lib.length===L+1);
 });
+T('prevent combat damage dealt by target creature',()=>{
+  const a=put('Hill Giant',1),l=P.life;E.apply({...fx('Safeguard','nby')[0],tg:a.id},P,put('Safeguard',0),undefined,{});
+  g.cb={p:1,atks:[{id:a.id,def:0}],bl:{}};E.combatDmg();A('no damage from the Giant',P.life===l,P.life);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
