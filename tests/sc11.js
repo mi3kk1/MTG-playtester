@@ -353,4 +353,9 @@ T('overnight batch I: costs and split damage',()=>{
   const hs=E.find('Hail Storm').fx.find(f=>f.op==='W'&&f.a[3]==='mine');A('Hail Storm hits only my creatures for 1',!!hs);
   const m=put('Grizzly Bears',0),o=put('Grizzly Bears',1);E.apply({...hs,a:['c','#2','A','mine']},P,{id:-9,k:'Hail Storm',c:0,o:0},undefined,{});A('my creature dies, theirs lives',!on(m)&&on(o));
 },2);
+T('overnight batch J: saddled, suspend, copy with haste',()=>{
+  A('Drover Grizzly: attacks while saddled',E.find('Drover Grizzly').fx.some(f=>f.tr==='k'&&f.cnd==='sdl'));
+  const av=E.find('Ancestral Vision').fx.find(f=>f.op==='sus');A('Ancestral Vision: suspend 4 for {U}',av&&av.a[0]==='4'&&/^y/.test(av.tr),JSON.stringify(av));
+  A('Kiki-style copy: haste, sacrificed at end of turn',E.find('Kindle the Inner Flame').fx.some(f=>f.op==='cp'&&f.a[2]==='s'&&f.a[3]==='H'));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
