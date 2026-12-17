@@ -564,4 +564,13 @@ T('ninjutsu',()=>{
   A('the Bears went back to hand',Q.hand.some(h=>h.k==='Grizzly Bears')&&!g.cb.atks.some(a=>a.id===at.id));
   A('both Islands paid',Q.bf.filter(i=>i.k==='Island'&&i.tap).length===2);
 },2);
+T('devour',()=>{
+  A('Mycoloth: devour 2',fx('Mycoloth','dvr')[0]?.a[0]==='2');A('Caprichrome: devour artifact 1',fx('Caprichrome','dvr')[0]?.a[1]==='Artifact');
+  const t1=put('Llanowar Elves',1,{tk:1}),t2=put('Llanowar Elves',1,{tk:1}),keep=put('Serra Angel',1);Q.lib.unshift({id:id++,k:'Forest',o:1,c:1},{id:id++,k:'Forest',o:1,c:1});
+  const h={id:id++,k:'Skullmulcher',o:1,c:1};Q.hand.push(h);const r=E.move(h,'bf',{c:1});E.etb(r);
+  A('the computer devours both tokens, not the Angel',!on(t1)&&!on(t2)&&on(keep));A('two +1/+1 counters',E.cnt(b(r),'p1')===2&&b(r).dvk===2);
+  const m={id:id++,k:'Marrow Chomper',o:0,c:0},v1=put('Grizzly Bears',0),v2=put('Llanowar Elves',0);P.hand.push(m);g.prompts=[];const r2=E.move(m,'bf',{c:0});E.etb(r2);
+  const pr=g.prompts.find(x=>x.dv===r2.id);A('I am asked which creatures to devour',pr&&pr.any&&pr.t==='sac');
+  E.devoured(P,b(r2),2,[v1.id]);A('one devoured: two counters',E.cnt(b(r2),'p1')===2&&!on(v1)&&on(v2));A('it remembers how many',E.num('dvk',P,{id:r2.id})===1);
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

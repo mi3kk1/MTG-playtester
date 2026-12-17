@@ -261,6 +261,12 @@ const CM = {
   picked(a) {
     const P = G.prompts.shift(),
       ids = a.ids || [];
+    if (P.dv != null) {
+      const q = G.players[P.h ?? HU],
+        i = byId(P.dv);
+      if (i) devoured(q, i, P.dvn, ids);
+      return;
+    }
     if (P.t === 'keep') {
       const L = ME().bf.filter(i => matches(i, P.ts) && !ids.includes(i.id));
       for (const i of L)
