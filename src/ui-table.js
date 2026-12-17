@@ -50,9 +50,14 @@ const TABLE=(()=>{
     const B0=blocks(G.log.slice(-80)).slice(-3).reverse();
     const line=l=>{const i=cardIn(l.s);return`<div class="tl ${bad(l.k)}">${i?`<span class="tth">${cardEl(i,{a:'noop'})}</span>`:'<span class="tth tno" aria-hidden="true"></span>'}<span>${esc(l.s)}</span></div>`};
     return`<section class="tlog" aria-label="Log"><div class="tlh"><b>Log</b>${TB('showlog','All turns','aria-label="Open the whole log"')}</div><div class="tlb">${B0.map((b,k)=>`<details${k?'':' open'}><summary>${esc(b.t)}</summary>${b.S.map(x=>`<div class="tlp">${esc(pn(x.p))}</div>`+x.L.map(line).join('')).join('')||'<p class="dim">Nothing happened.</p>'}</details>`).join('')||'<p class="dim">No turn yet.</p>'}</div></section>`}
+  // ---- the stack: spells, copies and triggered abilities on it (top first), then your own effects that wait to be done
   function stackPanel(){
-    if(!G.stack.length)return'';const S0=[...G.stack].reverse();
-    return`<section class="tstk" aria-label="Stack"><div class="tlh"><b>Stack</b><span class="dim">top first</span></div>${S0.slice(0,5).map(it=>{const p=G.players[it.p];return`<div class="tsr${it.p===HU?' me':''}"><span class="tth">${cardEl(it.c,{a:'noop'})}</span><span><b>${esc(card(it.c).n)}</b><small>${it.p===HU?'You':esc(p?.name||'')}</small></span></div>`}).join('')}${S0.length>5?`<p class="dim">and ${S0.length-5} more</p>`:''}</section>`}
+    const T=ME().tr||[],S0=[...G.stack].reverse();if(!S0.length&&!T.length)return'';
+    const kind=it=>it.trig?'Triggered ability':it.copy?'Copy':card(it.c).perm?'Permanent spell':'Spell';
+    const R=S0.map(it=>{const r=stRow(it);return`<div class="tsr${r.mine?' me':hits1(it)?' bd':''}${r.lost?' lost':''}"><span class="tth">${cardEl(it.c,{a:'noop'})}</span><span><b>${esc(r.c.n)}</b><small>${kind(it)} · ${r.mine?'You':esc(r.p?.name||'')}</small><i>${esc(r.w)}</i></span></div>`});
+    const W=T.map(t=>`<div class="tsr me wt"><span class="tth">${cardEl({...t.src,id:-9-t.id},{a:'noop'})}</span><span><b>${esc(t.n)}${t.k>1?' ×'+t.k:''}</b><small>Your ability, waiting</small><i>${esc(cap(fxTn(t.f,tnum(t))||'Effect'))}</i></span></div>`);
+    const n=S0.length+T.length;
+    return`<section class="tstk${n>2?' big':''}" aria-label="Stack"><div class="tlh"><b>Stack${S0.length>1?' · '+S0.length:''}</b><span class="dim">top resolves first</span></div>${R.join('')}${W.length?`<p class="tlp">Waiting for you</p>${W.join('')}`:''}</section>`}
 
   // ---- mana pool and player markers (both open the existing stats pop-up, where they can be changed)
   function mana(p){const K=[...new Set(['W','U','B','R','G','C',...Object.keys(p.pool).filter(k=>p.pool[k]>0)])],t=K.reduce((a,k)=>a+(p.pool[k]||0),0);

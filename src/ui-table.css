@@ -45,8 +45,11 @@
 .game.tw #hov.on{background:#0d1916}
 .tside{grid-column:4/6;grid-row:3;display:flex;flex-direction:column;gap:10px;min-height:0}
 .tstk,.tlog{background:var(--glass);border:1px solid var(--gl);border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;min-height:0}
-.tstk{flex:none;max-height:45%;overflow:auto}
-.tlog{flex:1}
+.tstk{flex:none;max-height:45%;overflow:auto}.tstk>*{flex:none}
+.tstk.big{max-height:calc(100% - 150px)}
+.tlog{flex:1 1 0;min-height:110px}
+.tsr i{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-style:normal;font-size:12px;color:var(--ink,inherit);opacity:.85}
+.tsr.bd{box-shadow:inset 2px 0 0 var(--red)}.tsr.lost{opacity:.6}.tsr.wt{background:#5fd3bd0c}
 .tlh{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}
 .tlb{overflow:auto;min-height:0;display:flex;flex-direction:column;gap:6px;scrollbar-width:thin}
 .tlb summary{cursor:pointer;font-size:12px;font-weight:700;color:#99f6e4;padding:4px 2px;border-bottom:1px solid var(--gl);list-style:none}
