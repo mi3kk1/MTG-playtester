@@ -134,19 +134,21 @@ function pop() {
           m.push(
             B(
               'cast',
-              (f.a[1] === 'fd'
-                ? 'Face down (2/2): '
-                : f.a[1] === 'dash'
-                  ? 'Dash (haste, back to hand at end of turn): '
-                  : f.a[1] === 'ev'
-                    ? 'Evoke: '
-                    : f.a[1] === 'warp'
-                      ? 'Warp (until end of turn): '
-                      : f.a[1] === 'off'
-                        ? 'Offering: '
-                        : f.a[1]
-                          ? `As ${f.a[1]}: `
-                          : 'Instead: ') + costT(...f.a[0].split('|')),
+              (f.a[1] === 'bw'
+                ? 'Bestow (as an Aura): '
+                : f.a[1] === 'fd'
+                  ? 'Face down (2/2): '
+                  : f.a[1] === 'dash'
+                    ? 'Dash (haste, back to hand at end of turn): '
+                    : f.a[1] === 'ev'
+                      ? 'Evoke: '
+                      : f.a[1] === 'warp'
+                        ? 'Warp (until end of turn): '
+                        : f.a[1] === 'off'
+                          ? 'Offering: '
+                          : f.a[1]
+                            ? `As ${f.a[1]}: `
+                            : 'Instead: ') + costT(...f.a[0].split('|')),
               `${id} data-aw="${n}"${z.ok ? '' : ' disabled'}`
             )
           );
@@ -388,14 +390,16 @@ function shrinkFit(e, v, a, b, s, unit = '') {
     set = k => e.style.setProperty(v, at(k) + unit),
     fits = k => (set(k), e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1);
   // the same area with the same number of cards at the same window size mostly keeps its size: try that first
-  const key = v + '|' + e.className + '|' + e.querySelectorAll('.c').length + '|' + innerWidth + 'x' + innerHeight + '|' + a,
+  const key =
+      v + '|' + e.className + '|' + e.querySelectorAll('.c').length + '|' + innerWidth + 'x' + innerHeight + '|' + a,
     k0 = FIT.get(key);
   if (k0 != null && k0 <= K && (k0 === K || fits(k0)) && (k0 === 0 || !fits(k0 - 1))) {
     set(k0);
     return at(k0);
   }
-  if (fits(0)) return FIT.set(key, 0), at(0);
-  let lo = 0, hi = K; // fits(lo) is false; hi is the answer when nothing fits
+  if (fits(0)) return (FIT.set(key, 0), at(0));
+  let lo = 0,
+    hi = K; // fits(lo) is false; hi is the answer when nothing fits
   while (hi - lo > 1) {
     const m = (lo + hi) >> 1;
     if (fits(m)) hi = m;

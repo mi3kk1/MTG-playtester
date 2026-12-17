@@ -106,6 +106,7 @@ function cardV(i){if(i.vr==='m')return MOON();const b=card0({...i,vr:null}),k=i.
   if(i.vr==='fd'){const m=morphOf(b),d=m?.a[1]==='d';c=mkCard(['Face-down creature','3','Creature','2/2','',d?'W':'','',[...(m?[`a${m.a[0]}|:fu`]:[]),...(d?['N:wd,2']:[])].join(';')].join('\t'))}
   else if(i.vr==='b'){const o=b.back||b.front;c=Object.assign({},b,{n:(b.back?b.n+' // '+o.n:o.n+' // '+b.n),fx:b.back?[...b.fx,...o.fx]:[...o.fx,...b.fx]})}
   else if(i.vr==='g')c=Object.assign({},b,{cr:false,t:b.t.replace('Creature ','')});
+  else if(i.vr==='bw')c=Object.assign({},b,{cr:false,aura:true,p:null,q:null,t:b.t.replace(/Creature ?/,'').replace(/—.*$/,'').trim()+' — Aura',fx:[parseFx('N:K,+'),...b.fx.filter(f=>!(f.tr==='N'&&f.op==='aw'&&f.a[1]==='bw'))]});
   else c=Object.assign({},b,{cr:false,leg:b.leg,t:(b.leg?'Legendary ':'')+'Artifact Vehicle',fx:[...b.fx,parseFx('a|:cw,3')]});
   c.av=null;c.src=b;vrC.set(k,c);return c}
 // morph, megamorph, disguise: N:mph,COST[,m|d]; a face-down permanent has vr 'fd'
@@ -348,7 +349,7 @@ function sprPay(p,i,c,s,co,md){const M=mdL(c),go=K=>{let C=co.cost;for(const k o
   if(!p.ai){for(let k=0;k<M.length;k++){const r=go([k]);if(r)return r}return null}
   const v=M.map(F=>F.reduce((a,f)=>a+fxScore(p,{...f,m:0},{self:i}),0)),O=M.map((_,k)=>k).filter(k=>v[k]>.2).sort((a,b)=>v[b]-v[a]);if(!O.length)return null;if(s.t){for(const k of O){const r=go([k]);if(r)return r}return null}
   let R=[],b=null;for(const k of O){const r=go([...R,k].sort());if(r){R=r.md;b=r}}return b}
-const altX=f=>f.a[1]==='fd'?{fd:1}:f.a[1]==='dash'?{dash:1}:f.a[1]==='ev'?{ev:1}:f.a[1]==='warp'?{warp:1}:f.a[1]==='blitz'?{blz:1}:f.a[1]==='off'?{}:{pt:f.a[1]};
+const altX=f=>f.a[1]==='bw'?{bw:1}:f.a[1]==='fd'?{fd:1}:f.a[1]==='dash'?{dash:1}:f.a[1]==='ev'?{ev:1}:f.a[1]==='warp'?{warp:1}:f.a[1]==='blitz'?{blz:1}:f.a[1]==='off'?{}:{pt:f.a[1]};
 const altOf=(c,p,i)=>{const L=c.fx.filter(f=>f.tr==='N'&&f.op==='aw');if(morphOf(c))L.push({tr:'N',op:'aw',a:['3|','fd']});if(!p||!i)return L;for(let k=L.length;k--;)if(L[k].cnd&&!cond(L[k].cnd,p,i)||L[k].a[1]==='warp'&&!p.hand.includes(i))L.splice(k,1);
   if(p.hand.includes(i))for(const{f}of stat(p,'warp'))if(fit(i,f.a[0],p)){L.push({tr:'N',op:'aw',a:[f.a[1]+'|','warp']});break}
   const o=c.fx.find(f=>f.op==='off');if(o){const C=c.c,seen=new Set();for(const s of p.bf.filter(x=>fit(x,o.a[0],p)).sort((a,b)=>card(b).cmc-card(a).cmc)){const k=card(s).n;if(seen.has(k)||seen.size>5)continue;seen.add(k);const g=Math.max(0,C.g-card(s).cmc);L.push({tr:'N',op:'aw',a:[(g?'('+g+')':'')+C.pips.map(x=>x.length>1?`(${x})`:x).join('')+`|&S!id:${s.id}!1`,'off']})}}
@@ -468,7 +469,7 @@ function sba(){
   for(const i of all()){const n=card(i).nos;if(n&&!i.tk){const P=G.players[i.c];if(!P.bf.some(x=>x!==i&&fit(x,n,P))){log(i.c,`${card(i).n} is sacrificed (no ${n} under your control).`,'q');sacr(i)}}}
   for(let k=0;k<20;k++){
     const d=pure(()=>all().filter(i=>{const c=card(i);if(c.cr){const q=tou(i);if(q<=0&&cpW(i))return false;return q<=0||((i.dmg||0)>=q&&!has(i,'I'))}return c.loy!=null&&i.loy<=0}));
-    for(const s of G.at?all():[])if(s.at!=null&&(!byId(s.at)||(card(s).aura?false:!card(byId(s.at)).cr))){s.lat=s.at;s.at=null;if(card(s).aura)move(s,'gy')}
+    for(const s of G.at?all():[])if(s.at!=null&&(!byId(s.at)||(card(s).aura?false:!card(byId(s.at)).cr))){s.lat=s.at;s.at=null;if(s.vr==='bw'){delete s.vr;log(s.c,`${card(s).n} is no longer attached and becomes a creature again.`,'q')}else if(card(s).aura)move(s,'gy')}
     if(!d.length)break;
     for(const i of d){if(where(i.id)){if(card(i).cr&&tou(i)>0&&umbra(i))continue;if(card(i).cr&&tou(i)>0&&i.rg){i.rg--;i.tap=1;i.dmg=0;log(i.c,`${card(i).n} regenerates.`);continue}log(i.c,`${card(i).n} dies.`);move(i,'gy')}}
   }
@@ -832,6 +833,7 @@ function devour(p,i,n,F){const L=p.bf.filter(x=>x.id!==i.id&&(F?fit(x,F,p):card(
 function devoured(p,i,n,ids){let k=0;for(const id of ids){const x=byId(id);if(!x||x.id===i.id||x.c!==p.i)continue;sacr(x);k++}const j=byId(i.id);if(j)j.dvk=k;if(k&&j){put(j,'p1',k*n);log(p.i,`${card(j).n} devours ${k} creature${k>1?'s':''} and gets ${k*n} +1/+1 counter${k*n>1?'s':''}.`,'q')}}
 function etb(i,it={}){
   if(dnB(i)){if(!G.dn)dnSet('day');else i.f=G.dn==='night'?1:0}else if(!G.dn&&card(i).fx.some(f=>f.tr==='N'&&f.op==='mkd'))dnSet('day');
+  if(i.vr==='bw'&&!all().some(x=>x.id!==i.id&&card(x).cr))delete i.vr; // bestow without a creature to enchant: it enters as a creature
   const p=G.players[i.c],c=card(i);if(!where(i.id))return;it={...it,g:null};
   {const f=c.fx.find(f=>f.tr==='N'&&f.op==='dvr');if(f&&!i.dvd){i.dvd=1;devour(p,i,+f.a[0]||1,f.a[1])}}
   if(c.aura&&c.fx.some(f=>f.op==='J'&&(f.a[3]||'').includes('a')));else if(c.aura&&!p.ai)p.tr.push({id:G.nid++,s:i.id,n:c.n,src:{...i},f:{tr:'e',op:'at',a:[(k=>k==='L'?'l':k==='P'||k==='l'?k:'')(c.fx.find(f=>f.op==='K'&&f.tr==='N')?.a[0])]},it:{}});
@@ -1111,7 +1113,7 @@ function cast(p,i,o={}){
   for(const id of o.pay?.tp||[]){const h=byId(id);if(h)h.tap=1}if(o.pay?.tp?.length)log(p.i,`Tapped to help: ${group(o.pay.tp.map(id=>card(byId(id)).n))}.`,'q');
   for(const id of o.pay?.dv||[]){const h=where(id);if(h?.z==='gy'){move(h.c,'ex',{force:1});const y=where(id);if(y)y.c.av=i.id}}
   if(o.pay?.pitch){const h=p.hand.find(x=>x.id===o.pay.pitch);if(h){move(h,'ex');p.life--}}
-  const it={id:G.nid++,p:p.i,c:{id:i.id,k:i.k,o:i.o,c:p.i,cmd:i.cmd,t:i.t},x:o.x||0,from:w.z};if(i.vr==='fd'){it.c.vr='fd';delete i.vr}if(ms!=null)it.ms=ms;if(o.pay?.pt)it.c.pt=o.pay.pt;if(o.pay?.ev)it.evk=1;if(o.pay?.warp)it.warp=1;if(o.pay?.dash)it.dash=1;if(o.pay?.blz)it.blz=1;if(o.pay?.tp)it.cvo=o.pay.tp;if((c.inst||c.sorc)&&p.ovm){it.nc=1;p.ovm=0}it.g=it.id;if(ep.sac)it.sac=ep.sac;if(o.kick||o.pay?.kick)it.kick=o.kick||o.pay.kick;if(o.copy)it.copy=1;if(o.pay?.md)it.md=o.pay.md;if(o.ex)it.fb=1;if(o.pay?.gk==='sp')it.spx=stat(p,'sp').some(({f})=>f.a[1])?1:0;if(!c.cr)p.ns=(p.ns||0)+1;if(c.inst||c.sorc)p.isc=(p.isc||0)+1;
+  const it={id:G.nid++,p:p.i,c:{id:i.id,k:i.k,o:i.o,c:p.i,cmd:i.cmd,t:i.t},x:o.x||0,from:w.z};if(i.vr==='fd'){it.c.vr='fd';delete i.vr}if(o.pay?.bw)it.c.vr='bw';if(ms!=null)it.ms=ms;if(o.pay?.pt)it.c.pt=o.pay.pt;if(o.pay?.ev)it.evk=1;if(o.pay?.warp)it.warp=1;if(o.pay?.dash)it.dash=1;if(o.pay?.blz)it.blz=1;if(o.pay?.tp)it.cvo=o.pay.tp;if((c.inst||c.sorc)&&p.ovm){it.nc=1;p.ovm=0}it.g=it.id;if(ep.sac)it.sac=ep.sac;if(o.kick||o.pay?.kick)it.kick=o.kick||o.pay.kick;if(o.copy)it.copy=1;if(o.pay?.md)it.md=o.pay.md;if(o.ex)it.fb=1;if(o.pay?.gk==='sp')it.spx=stat(p,'sp').some(({f})=>f.a[1])?1:0;if(!c.cr)p.ns=(p.ns||0)+1;if(c.inst||c.sorc)p.isc=(p.isc||0)+1;
   if(o.pay?.gk==='Fl'||o.pay?.gk==='Ha'||o.pay?.gk==='Js'||(w.z==='gy'&&!c.perm&&!i.gc&&o.pay?.gk!=='Es'&&o.pay?.gk!=='Rt')||i.xp?.ex||c.fx.some(f=>f.op==='fbx'))it.fb=1;if(o.em)it.em=1;p.sp=(p.sp||0)+1;
   if(o.f)it.c.f=1;if(it.x)it.c.x=it.x;
   if(p.ai){const fs=c.fx.filter(f=>o.alt?f.tr==='o'+o.alt:f.tr==='S');it.fx=aim(p,mdFx(c,it.md,fs.filter(f=>f.op!=='C')),it);if(o.fx)it.fx=o.fx;for(const f of it.fx){if(f.tg!=null&&!wardPay(p,f.tg))f.tg=f.tgs=null;const t=f.tg!=null&&byId(f.tg);if(t&&t.c===p.i)queue(p,t,fl(t,'hr'));if(t)zielt(p,t)}}
@@ -1183,7 +1185,7 @@ function resolve(){
       if(!paid){G.stack.splice(k,1);log(it.p,`${c.n} counters ${card(t.c).n}.`,t.p===HU?'bad':'good');if(!t.trig)evp('ctr',p);if(G.net?t.p!==it.p:t.p===HU)stOf(t.p).ctr++;if(!t.copy)toZone(t.c,t.fb?'ex':'gy')}}
   }
   if(c.perm){
-    const i={id:it.c.id,k:it.c.k,o:it.c.o,c:p.i,sick:1};if(G.hst?.[i.id]===G.turns)i.kw=(i.kw||'')+'H';if(it.c.cmd&&!it.copy)i.cmd=1;if(it.copy)i.tk=1;if(it.c.vr==='fd')i.vr='fd';if(it.spx)i.spx=1;if(it.c.f)i.f=1;
+    const i={id:it.c.id,k:it.c.k,o:it.c.o,c:p.i,sick:1};if(G.hst?.[i.id]===G.turns)i.kw=(i.kw||'')+'H';if(it.c.cmd&&!it.copy)i.cmd=1;if(it.copy)i.tk=1;if(it.c.vr==='fd'||it.c.vr==='bw')i.vr=it.c.vr;if(it.spx)i.spx=1;if(it.c.f)i.f=1;
     if(it.c.pt)[i.bp,i.bq]=it.c.pt.split('/').map(Number);if(it.c.pt)i.prt=1;if(it.warp)i.eot='w';if(it.dash){i.eot='h';i.kw=(i.kw||'')+'H'}if(it.blz){i.eot='s';i.kw=(i.kw||'')+'H';(i.gx??=[]).push('dS:D,1,Y')}enter(i,it.x,{cast:{from:it.from,kick:it.kick,ms:it.ms}});p.bf.push(i);etb(i,it);
     if(byId(i.id)&&!c.land)aiInstants('perm',i);
   }else{

@@ -573,4 +573,14 @@ T('devour',()=>{
   const pr=g.prompts.find(x=>x.dv===r2.id);A('I am asked which creatures to devour',pr&&pr.any&&pr.t==='sac');
   E.devoured(P,b(r2),2,[v1.id]);A('one devoured: two counters',E.cnt(b(r2),'p1')===2&&!on(v1)&&on(v2));A('it remembers how many',E.num('dvk',P,{id:r2.id})===1);
 },2);
+T('bestow',()=>{
+  A('Boon Satyr: bestow {3}{G}{G}',fx('Boon Satyr','aw').some(f=>f.a[0]==='3GG|'&&f.a[1]==='bw'));
+  const bear=put('Grizzly Bears',1),h={id:id++,k:'Boon Satyr',o:1,c:1};Q.hand.push(h);E.cast(Q,h,{pay:{bw:1}});
+  A('the spell is an Aura',E.card(g.stack.at(-1).c).aura&&!E.card(g.stack.at(-1).c).cr);E.resolve();
+  const s=Q.bf.find(i=>i.k==='Boon Satyr');A('it enchants the Bears: 6/4',s&&s.at===bear.id&&E.pow(b(bear))===6&&E.tou(b(bear))===4,JSON.stringify(s));
+  A('it is not a creature while attached',s&&!E.card(s).cr);
+  E.move(b(bear),'gy');E.sba();const s2=Q.bf.find(i=>i.k==='Boon Satyr');A('the host dies: it stays as a 4/2 creature',s2&&E.card(s2).cr&&E.pow(s2)===4&&s2.at==null);
+  const h2={id:id++,k:'Boon Satyr',o:1,c:1};Q.bf=Q.bf.filter(i=>!E.card(i).cr);P.bf=[];Q.hand.push(h2);E.cast(Q,h2,{pay:{bw:1}});E.resolve();const s3=Q.bf.find(i=>i.id===h2.id||i.k==='Boon Satyr');
+  A('no creature to enchant: it enters as a creature',s3&&E.card(s3).cr);
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
