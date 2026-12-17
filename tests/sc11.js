@@ -530,4 +530,21 @@ T('miracle with X: Entreat the Angels',()=>{
   P.lib.unshift({id:id++,k:'Entreat the Angels',o:0,c:0});const mc=P.lib[0];P.dw=0;E.draw(P,1);const pr=g.prompts.find(x=>x.t==='mad'&&x.mir);
   const m=pr&&E.mirPay(P,pr.c);A('my miracle prompt pays X=2',m&&m.x===2,JSON.stringify(m&&m.x));g.prompts=[];g.stack=[];
 },2);
+T('attack and block taxes: Propaganda, Sphere of Safety, Cowed by Wisdom',()=>{
+  A('Propaganda: {2} per attacker',E.find('Propaganda').fx.some(f=>f.op==='atx'&&f.a[0]==='2'));
+  A('Sphere of Safety: X = enchantments',E.find('Sphere of Safety').fx.some(f=>f.op==='atx'&&f.a[0]==='nEnchantment'));
+  A('Cowed by Wisdom: attack or block, X = cards in hand',E.find('Cowed by Wisdom').fx.some(f=>f.op==='atxe'&&f.a[0]==='hn'&&f.a[1]==='b'));
+  A('Brainwash no longer simply forbids attacking',!E.find('Brainwash').fx.some(f=>f.op==='A'));
+  g.active=1;put('Propaganda',0);const L=[put('Forest',1),put('Forest',1),put('Forest',1)],c1=put('Grizzly Bears',1),c2=put('Grizzly Bears',1);
+  E.declare(Q,[{id:c1.id,def:0},{id:c2.id,def:0}]);A('only one attacker can be paid for',g.cb&&g.cb.atks.length===1,JSON.stringify(g.cb?.atks));A('two lands tapped for the tax',L.filter(l=>l.tap).length===2);
+  g.cb=null;L.forEach(l=>l.tap=0);c1.tap=c2.tap=0;Q.bf=Q.bf.filter(i=>i.k!=='Propaganda');P.bf=[];
+  const cw=put('Cowed by Wisdom',0,{at:c1.id});P.hand=[{id:id++,k:'Forest',o:0,c:0},{id:id++,k:'Forest',o:0,c:0}];
+  E.declare(Q,[{id:c1.id,def:0},{id:c2.id,def:0}]);A('the enchanted creature attacks after paying 2',g.cb&&g.cb.atks.length===2&&L.filter(l=>l.tap).length===2);
+  g.cb=null;L.forEach(l=>l.tap=0);c1.tap=c2.tap=0;P.hand.push({id:id++,k:'Forest',o:0,c:0},{id:id++,k:'Forest',o:0,c:0});
+  E.declare(Q,[{id:c1.id,def:0}]);A('4 cards in hand: it cannot pay 4 with 3 lands',!g.cb||!g.cb.atks.length);
+  g.cb=null;L.forEach(l=>l.tap=0);c1.tap=0;g.active=0;const at=put('Grizzly Bears',0);g.cb={p:0,atks:[{id:at.id,def:1}],bl:{[at.id]:[c1.id]},s:0};E.blocked();
+  A('the enchanted creature pays 4 to block? no, only 3 lands: block removed',!g.cb.bl[at.id].length);
+  P.hand=P.hand.slice(0,1);g.cb={p:0,atks:[{id:at.id,def:1}],bl:{[at.id]:[c1.id]},s:0};E.blocked();A('1 card in hand: pays 1 and blocks',g.cb.bl[at.id].length===1&&L.filter(l=>l.tap).length===1);
+  void cw;
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

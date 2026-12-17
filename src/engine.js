@@ -1351,6 +1351,8 @@ function pickAtk(p){
 const darf=(i,d)=>!!i&&atuOk(i,d)&&!(i.agz?.[0]===G.turns&&i.agz.includes('d'+d))&&!(G.mwc?.t===G.turns&&G.mwc.p===d);
 function declare(p,atks){
   const N0=atks.length;atks=atks.filter(a=>darf(byId(a.id),a.def));if(N0>atks.length&&!p.ai)log(HU,'An attack was not allowed and is cancelled.','q');if(!atks.length)return;
+  {const AE=atxE(),D={},ok=[];let tot=0,nd=0;for(const a of atks){const t=atxOf(byId(a.id),a.def,AE,D);if(t&&!planPay(p,gCost(tot+t))){nd++;continue}tot+=t;ok.push(a)}
+   if(nd)log(p.i,`${vai(p)?p.name+' cannot':'You cannot'} pay the attack tax for ${nd} creature${nd>1?'s':''}; ${nd>1?'they stay':'it stays'} home.`,'q');atks=ok;if(!atks.length)return;if(tot){doPay(p,planPay(p,gCost(tot)));log(p.i,`${vai(p)?p.name+' pays':'You pay'} {${tot}} to attack.`,'q')}}
   for(const a of atks){const i=byId(a.id);if(card(i).fx.some(f=>f.op==='noag')){if(i.agz?.[0]!==G.turns)i.agz=[G.turns];i.agz.push('d'+a.def)}const J=G.players[a.def];if(J.jc>=G.turns)i.mp=(i.mp||0)-1}
   G.cb={p:p.i,atks,bl:{},s:0};p.rd=G.turns;
   for(const a of atks){const i=byId(a.id);if(!has(i,'V')){i.tap=1;btEv(p,i)}}
@@ -1380,9 +1382,18 @@ function aiBlock0(d){
   }
 }
 const main2=p=>{if(!p||p.dead||G.m2===G.turns)return;G.m2=G.turns;evp('M',p)}; // second main phase
+// attack and block taxes: Ghostly Prison and Propaganda (N:atx,amount[,attacker filter]) on the defender's permanents; Auras like Brainwash and Cowed by Wisdom (N:atxe,amount[,b]) count for the creature they enchant, the amount from the Aura's controller
+const gCost=n=>({g:n,pips:[],x:0,cmc:n});
+const atxE=b=>alive().flatMap(q=>stat(q,'atxe').filter(({f})=>!b||f.a[1]==='b').map(x=>({...x,q})));
+function atxOf(i,d,AE,D={}){if(!i)return 0;let n=0;const P=G.players[d];if(P){const L=D[d]??=stat(P,'atx');for(const{s,f}of L)if(!f.a[1]||fit(i,f.a[1],P))n+=num(f.a[0],P,s)||0}for(const{s,f,q}of AE)if(s.at===i.id)n+=num(f.a[0],q,s)||0;return n}
+function blTax(){if(!G.cb||G.cb.btx)return;G.cb.btx=1;const AE=atxE(1);if(!AE.length)return;const paid=new Set(),no=new Set();
+  for(const k in G.cb.bl)for(const b of G.cb.bl[k]){if(paid.has(b)||no.has(b))continue;const i=byId(b),t=i?atxOf(i,null,AE):0;if(!t){paid.add(b);continue}const P=G.players[i.c],pl=planPay(P,gCost(t));if(pl){doPay(P,pl);paid.add(b);log(P.i,`${vai(P)?P.name+' pays':'You pay'} {${t}} so ${card(i).n} can block.`,'q')}else{no.add(b);log(P.i,`${card(i).n} cannot block: ${vai(P)?P.name+' cannot':'you cannot'} pay {${t}}.`,'q')}}
+  if(no.size)for(const k in G.cb.bl)G.cb.bl[k]=G.cb.bl[k].filter(b=>!no.has(b))}
 function unbl(){ // "attacks and isn't blocked" triggers; returns how many were queued
+  blTax();
   const cb=G.cb,p=G.players[cb.p];let n=0;for(const x of cb.atks){if(cb.bl[x.id]?.length)continue;const a=byId(x.id),F=a?fl(a,'ubk'):[];if(!F.length)continue;n+=F.length;queue(p,a,F,{subj:info(a),def:x.def,xc:p.i})}return n}
 function blocked(){ // triggers on blocking
+  blTax();
   const cb=G.cb,p=G.players[cb.p];for(const k in cb.bl){const a=byId(+k),B=cb.bl[k].map(byId).filter(Boolean);if(!a||!B.length)continue;const d=cb.atks.find(x=>x.id===a.id)?.def,it={subj:info(a),def:d,xc:p.i};
     queue(p,a,fl(a,'bl').filter(f=>f.flt==null),it);for(const s of[...p.bf])queue(p,s,fl(s,'bl').filter(f=>f.flt!=null&&fit(a,f.flt,p)),it);
     if(has(a,'h'))for(const b of B)if(!has(b,'h')){b.mp=(b.mp||0)-1;b.mq=(b.mq||0)-1;log(p.i,`Flanking: ${card(b).n} gets -1/-1.`,'q')}

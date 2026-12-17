@@ -80,6 +80,8 @@ for(const l of A.split('\n')){
   {const R=REG[name];if(R!=null){const q=typeof R==='string'?{fx:R}:R;f[7]=q.fx;if(q.kw!=null)f[5]=q.kw+(f[5].includes('!')?'!':'');if(q.mana!=null)f[6]=q.mana;fein(f,o[0],1);f[9]=q.un||'';if(q.un)st.teil++;else st.voll++;out.push(f.join('\t').replace(/\t+$/,''));continue}}
   // a grant of nothing (+0/+0, no keyword) stands for a keyword the database could not convert: drop it so the line counts as missing
   const fx=f[7]?f[7].split(';').filter(x=>!/^N:N,[^,]*,0,0,,o?$/.test(x)):[],base=s=>{const t=s.slice(0,s.indexOf(':'));return/^[aLoqG]/.test(t)||/^y./.test(t)?t:t.replace(/[=?~].*$/,'')},have=new Map();for(const x of fx){const b=base(x);have.set(b,(have.get(b)||[]).concat(x))}
+  // an attack or block tax on an Aura replaces the database's plain "can't attack/block"
+  if(r.fx.some(x=>/^N:atxe,/.test(x))){const z=x=>/^N:A,0,0,,[ab]+$/.test(x);for(let k=fx.length;k--;)if(z(fx[k]))fx.splice(k,1);if(have.has('N'))have.set('N',have.get('N').filter(x=>!z(x)))}
   const nA=[...have.keys()].filter(k=>/^[aL]/.test(k)).length,lA=r.ab.filter(a=>/^[aL]/.test(a.tr[0])).length;let un=0,hint=0,cov=0;const seen=new Set(),N=(have.get('N')||[]);let nUsed=0;
   {const L=r.ab.filter(a=>a.ok&&a.tr[0]==='N').flatMap(a=>a.fx).filter(x=>/^N\?[^:]*:e,/.test(x));if(L.length&&!r.ab.some(a=>a.fx?.some(x=>/^N:e,/.test(x)))){for(let k=fx.length;k--;)if(/^N:e,/.test(fx[k]))fx.splice(k,1);const N2=have.get('N');if(N2)for(let k=N2.length;k--;)if(/^N:e,/.test(N2[k]))N2.splice(k,1)}}
   const CO=/:!{0,2}(ct,|dbc|bol|adp|mons|ren|spm|pr\b|qc|rmc|P,-|P,)/;

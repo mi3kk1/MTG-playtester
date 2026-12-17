@@ -261,7 +261,6 @@ module.exports={
 "Cage of Hands":`N:K,-;N:A,0,0,,ab;a1W|:i`,
 "Captured by the Consulate":`N:K,-;N:A,0,0,,a;C=:cbc`,
 "Clawing Torment":`N:K,-,ac;N:A,-1,-1,,b;xu:L,1,X`,
-"Cowed by Wisdom":{fx:`N:K,-;N:A,0,0,,ab`,un:1},
 "Ghoulish Impetus":`N:K,+;N:A,1,1,D,g;xd:bre`,
 "Hold for Ransom":`N:K,-;N:A,0,0,,ab;Ga7|:hfr`,
 "Inevitable End":`N:K,-;xu:E,c,1,X,Creature`,
