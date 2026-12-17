@@ -591,4 +591,10 @@ T('voting for permanents: Council\'s Judgment',()=>{
   const tt=put('Serra Angel',0);E.vtpRun(Q,src,['stun','Creature'],'Trap the Trespassers');const tr2=P.tr.find(t=>t.f.op==='vtc'&&t!==tr);E.apply({...tr2.f,tg:tt.id},P,src,undefined,{});
   A('Trap the Trespassers: three stun counters and tapped',E.cnt(b(tt),'stun')===3&&b(tt).tap,JSON.stringify(b(tt)));
 },3);
+T('open amounts taken from the text',()=>{
+  A('Chastise: life equal to its power',fx('Chastise','H')[0]?.a[0]==='tp');A('Apex Hawks: a counter per kick',fx('Apex Hawks','e')[0]?.a[0]==='kk');
+  A('Garruk, Primal Hunter: draw by greatest power',E.find('Garruk, Primal Hunter').fx.some(f=>f.op==='D'&&f.a[0]==='gp'));
+  A('Krovikan Whispers keeps its open amount (counters are gone once it died)',!E.find('Krovikan Whispers').fx.some(f=>/qc/.test(f.a.join())));
+  A('Rupture keeps its open amount (sacrificed, not targeted)',!E.find('Rupture').fx.some(f=>f.a.includes('tp')));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
