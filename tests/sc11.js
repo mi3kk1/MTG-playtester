@@ -366,4 +366,23 @@ T('overnight batch K: graveyard counts, hand size, conditional spell lines',()=>
   P.gy=[];const k=put('Curious Homunculus',0);A('condition false with an empty graveyard',!E.cond('gyc!Instant/Sorcery!3',P,k,{}));
   P.gy=['Opt','Opt','Shock'].map(n=>({id:id++,k:n,o:0,c:0}));A('condition true with three',E.cond('gyc!Instant/Sorcery!3',P,k,{}));
 },2);
+T('overnight batch L: madness, plot, foretell, blitz, retrace, rampage, umbra armor',()=>{
+  const ft=E.find('Fiery Temper').fx.find(f=>f.op==='mad');A('Fiery Temper: madness {R}',ft&&ft.a[0]==='R',JSON.stringify(ft));
+  for(let k=0;k<2;k++)put('Mountain',1);const h={id:id++,k:'Fiery Temper',o:1,c:1};Q.hand.push(h);E.move(h,'gy');A('the computer casts it for its madness cost',g.stack.some(s=>s.c.id===h.id),JSON.stringify(g.stack.map(s=>s.c.k)));
+  const m={id:id++,k:'Fiery Temper',o:0,c:0};P.hand.push(m);E.move(m,'gy');A('my madness card waits in exile with a prompt',P.ex.some(i=>i.id===m.id)&&g.prompts.some(x=>x.t==='mad'&&x.id===m.id));
+  g.prompts=[];E.madGy({id:m.id});A('declined: it goes to the graveyard',P.gy.some(i=>i.id===m.id));
+  const pf=E.find('Beastbond Outcaster').fx.find(f=>f.op==='plt'),pc={id:id++,k:'Beastbond Outcaster',o:0,c:0};P.hand.push(pc);E.cyc(P,pc,pf);E.apply(pf,P,pc,undefined,{});const px=P.ex.find(i=>i.id===pc.id);
+  A('plot: exiled, not castable this turn',px&&!E.xpL(P).includes(px));g.turns++;g.active=0;g.stack=[];A('plot: castable for free on a later turn',E.xpL(P).includes(px)&&E.costOf(P,px).cost.g===0&&!E.costOf(P,px).cost.pips.length);
+  const ff=E.find('Augury Raven').fx.find(f=>f.op==='fts'),fc={id:id++,k:'Augury Raven',o:0,c:0};P.hand.push(fc);E.cyc(P,fc,ff);E.apply(ff,P,fc,undefined,{});const fxx=P.ex.find(i=>i.id===fc.id);g.turns++;A('foretell: cast later for its foretell cost',fxx&&E.xpL(P).includes(fxx)&&E.costOf(P,fxx).cost.cmc===2,JSON.stringify(fxx&&E.costOf(P,fxx).cost));
+  A('Caldaia Strongarm: blitz',E.find('Caldaia Strongarm').fx.some(f=>f.op==='aw'&&f.a[1]==='blitz'));
+  A("Cenn's Enlistment: retrace",E.find("Cenn's Enlistment").gy?.k==='Rt');
+  const w=put('Wolverine Pack',0);g.cb={p:0,atks:[{id:w.id,def:1}],bl:{[w.id]:[1,2,3]},s:0};A('rampage counts blockers beyond the first',E.num('nbx*2',P,{id:w.id})===4);g.cb=null;
+  const c=put('Grizzly Bears',0),u=put('Boar Umbra',0,{at:c.id});g.at=1;E.strike(b(c),'d',Q,{},'Murder');A('umbra armor: the creature survives, the aura is gone',on(c)&&!on(u));
+  const s=put('Deep-Sea Serpent',0);A('Deep-Sea Serpent cannot attack without an opposing Island',!E.canAtk(b(s)));put('Island',1);A('…and can with one',E.canAtk(b(s))&&E.darf(b(s),1));
+  const l={id:id++,k:'Bleeding Woods',o:0,c:0};P.hand.push(l);const L1=E.move(l,'bf',{c:0});A('Bleeding Woods enters tapped at high life',L1&&L1.tap);Q.life=10;const l2={id:id++,k:'Bleeding Woods',o:0,c:0};P.hand.push(l2);const L2=E.move(l2,'bf',{c:0});A('…untapped when a player has 13 or less',L2&&!L2.tap);
+  A('Exalted Angel has lifelink',E.find('Exalted Angel').kw.includes('L'));
+  A('Glory-Bound Initiate: exert as it attacks',E.find('Glory-Bound Initiate').fx.some(f=>f.op==='exr'&&f.tr==='k'&&f.pay));
+  const zv=E.find("Zurgo's Vanguard").fx.find(f=>f.op==='O');A('mobilize: attacking tokens sacrificed at end step',zv&&zv.a[3]==='as',JSON.stringify(zv));
+  const mv=put("Zurgo's Vanguard",0);g.active=0;g.cb={p:0,atks:[{id:mv.id,def:1}],bl:{},s:0};E.apply(zv,P,mv,undefined,{def:1});const tk=P.bf.filter(i=>E.card(i).n==='Warrior');A('the token attacks and is marked for sacrifice',tk.length===1&&tk[0].tap&&tk[0].eot==='s'&&g.cb.atks.some(x=>x.id===tk[0].id));g.cb=null;
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

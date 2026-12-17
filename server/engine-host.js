@@ -70,6 +70,7 @@ const HOST = (() => {
       if (!q?.dead && !q?.ai) break;
       const P = G.prompts.shift();
       if (P.t === 'block' && G.cb && !q.dead) aiBlock(q);
+      if (P.t === 'mad') madGy({ id: P.id });
     }
   }
 

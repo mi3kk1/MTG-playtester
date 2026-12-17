@@ -164,6 +164,20 @@ const CM = {
       log(HU, `You pay for ${P.s}.`, 'q');
     }
   },
+  madyes() {
+    const P = G.prompts.shift(),
+      w = where(P.id),
+      q = G.players[P.h],
+      pl = planPay(q, P.c);
+    if (w?.z === 'ex' && pl) {
+      log(P.h, `You cast ${P.s} for its madness cost.`, 'q');
+      cast(q, w.c, { pay: { pl }, x: 0 });
+    } else madGy(w?.c || { id: P.id });
+  },
+  madno() {
+    const P = G.prompts.shift();
+    madGy({ id: P.id });
+  },
   shyes() {
     const P = G.prompts.shift(),
       i = byId(P.id);
@@ -836,6 +850,12 @@ const H = {
   },
   dueyes() {
     act('dueyes');
+  },
+  madyes() {
+    act('madyes');
+  },
+  madno() {
+    act('madno');
   },
   shyes() {
     act('shyes');
@@ -1609,7 +1629,7 @@ document.addEventListener('keydown', e => {
     const t = e.target;
     if (t.matches('input,select,textarea,summary,a') || t.matches('button:focus-visible:not(.mb)')) return;
     const b = $('.mb');
-    if (!b || b.disabled || ['end', 'again', 'keep', 'dueyes', 'dueno', 'taxno', 'deny'].includes(b.dataset.a)) return;
+    if (!b || b.disabled || ['end', 'again', 'keep', 'dueyes', 'dueno', 'madyes', 'taxno', 'deny'].includes(b.dataset.a)) return;
     e.preventDefault();
     b.click();
     return;

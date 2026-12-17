@@ -307,6 +307,7 @@ function pop() {
             Et: 'Eternalize',
             Es: 'Escape',
             Js: 'Jump-start',
+            Rt: 'Retrace',
             Di: 'Disturb'
           }[g.k] || 'Cast from graveyard') + (g.cost ? ' (' + esc(costT(...g.cost.split('|'))) + ')' : ''),
           id + (gyCast(p, i) ? '' : ' disabled'),
