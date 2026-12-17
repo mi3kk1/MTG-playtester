@@ -119,6 +119,13 @@ for(const l of A.split('\n')){
   // "Whenever another … dies" must not trigger on its own death
   if(/Whenever another [^,.]*? (?:dies|is put into (?:a|your) graveyard)/.test(o[0]||'')&&!/Whenever [^,.]*? (?:dies|is put into (?:a|your) graveyard)/.test((o[0]||'').replace(/Whenever another [^,.]*?,/g,'')))for(let k=0;k<fx.length;k++)if(/^d[AYO]=[^:]*:/.test(fx[k])&&!/^[^:]*oth/.test(fx[k]))fx[k]=fx[k].replace(/^([^:?]*)(\?([^:]*))?:/,(_,t,q,c)=>t+'?'+(c?c+'&':'')+'oth:');
   // corrections from the text, after all lines are in place
+  // an effect the database left out although the text reader understands the whole card: a delayed draw (nu), flicker (e), regeneration (rg), the spell exiling itself (xs),
+  // damage prevention (pvn), sacrificing itself (ss), exile-and-play (im), "can't block" (nbl), losing life or taking damage yourself (L … Y)
+  if(!r.un.length&&!un){const fx0=[...fx],ADD=/^(nu|e|rg|xs|pvn|ss|im|nbl)$/;const opOf=x=>x.slice(x.indexOf(':')+1).split(',')[0].replace(/^!+/,'');
+    for(const y of r.fx){const i=y.indexOf(':');if(i<1||y[i+1]==='!'||/^a/.test(y)&&r.ab.filter(a=>a.tr.includes(y.slice(0,i))).length>1)continue; // not for modes, nor two abilities with the same cost
+     const tr=y.slice(0,i).replace(/[?~].*$/,''),op=opOf(y),same=fx0.filter(x=>x.slice(0,x.indexOf(':')).replace(/[?~].*$/,'')===tr);
+      if(!same.length&&fx.length)continue;const ok=ADD.test(op)&&!same.some(x=>opOf(x)===op)||op==='L'&&/^[^:]*:!*L,[^,]+,Y(,d)?$/.test(y)&&!same.some(x=>opOf(x)==='L');
+      if(ok&&!fx.includes(y)){const ph=fx.indexOf(y.slice(0,i)+':p,0,0,');if(ph>=0&&op==='nbl')fx.splice(ph,1);fx.push(y);gs['effect added from text']=(gs['effect added from text']||0)+1}}}
   // "reveals their hand, you choose a … card, that player discards it": the database often lets the player choose (Q,1,T); take the text's choice by you (c) and its filter
   for(let k=0;k<fx.length;k++){const z=fx[k].match(/^([^:]*):Q,([^,]+),([TO])$/);if(!z)continue;const y=r.fx.find(y=>y.startsWith(`${z[1]}:Q,${z[2]},${z[3]},c,`));if(y){fx[k]=y;gs['you choose the discard']=(gs['you choose the discard']||0)+1}}
   // a removal or damage line without the target's filter (Abrupt Decay hitting lands, Royal Assassin any creature): take the text's filter when all else agrees

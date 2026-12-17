@@ -687,6 +687,11 @@ T('equipment that attaches itself when it enters: Coral Sword',()=>{
   const c=put('Grizzly Bears',1),sw=put('Coral Sword',1);E.etb(b(sw));for(let n=0;n<6&&(g.stack.length||Q.tr?.length);n++){E.advance();if(g.stack.length)E.resolve()}
   A('attached to my creature',b(sw).at===c.id,JSON.stringify(b(sw)));A('which gains first strike',(b(c).kw||'').includes('1'),JSON.stringify(b(c)));
 },2);
+T('effects the database left out: Aftershock hurts you, Mogg Bombers sacrifices itself',()=>{
+  A('Aftershock: 3 damage to you',E.find('Aftershock').fx.some(f=>f.op==='L'&&f.a.join()==='3,Y'));
+  A('Mogg Bombers: sacrifice',E.find('Mogg Bombers').fx.some(f=>f.op==='ss'));A('Acrobatic Maneuver: flicker',E.find('Acrobatic Maneuver').fx.some(f=>f.op==='e'));
+  A('Stun: can\'t block, no placeholder pump',E.find('Stun').fx.map(f=>f.op).join()==='D,nbl');
+},2);
 T('changeling counts as every creature type',()=>{
   const ch=put('Changeling Outcast',1);put('Goblin Guide',1);A('a changeling is a Goblin',E.num('nGoblin',Q,{})===2);A('… and an Elf',E.num('nElf',Q,{})===1);A('but not an Artifact',E.num('nArtifact',Q,{})===0);void ch;
 },2);
