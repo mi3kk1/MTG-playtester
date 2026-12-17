@@ -245,7 +245,10 @@ function leff(t){
   const out=[];let whole=lcl(t,X);if(whole)return{fx:whole,ok:1,pay,cnd};
   for(const s of t.split(/(?<=\.)\s+/)){if(!s.trim())continue;if(/^(if|unless|otherwise|for each|choose|each time|until|whenever|when|at the)\b/i.test(s))return{fx:[...out,QT(t)],ok:0,part:out.length,pay,cnd};
     let r=lcl(s,X);if(!r){const ps=s.split(/, then |,? and then | and (?=(?:you |each |target |draw|gain|lose|create|put|mill|discard|scry|surveil|untap|tap|goad|~|it ))|, (?=(?:draw|create|then|scry|surveil))/i);if(ps.length>1){const a=ps.map(x=>lcl(x,X));if(a.every(Boolean))r=a.flat()}}
-    if(!r)return{fx:[QT(t)],ok:0,pay,cnd};out.push(...r)}
+    if(!r)return{fx:[QT(t)],ok:0,pay,cnd};
+    // "destroy target creature. Its controller loses 2 life": the controller of that target (Z), not of the source (X)
+    if(/^(?:its|that creature's|that permanent's) controller\b/i.test(s)&&/\btarget (?:creature|permanent|artifact|enchantment|land|nonland permanent|planeswalker)/i.test(t.slice(0,t.indexOf(s))))r=r.map(x=>/^(L|D|Q),[^,]*,X(,|$)/.test(x)?x.replace(/^((?:L|D|Q),[^,]*,)X/,'$1Z'):x);
+    out.push(...r)}
   return{fx:out,ok:1,pay,cnd}}
 const lcost=s=>[...s.matchAll(/\{([^}]+)\}/g)].map(x=>x[1].replace(/\//g,'').toUpperCase()).map(x=>x.length===1?x:'('+x+')').join('');
 // activation cost → 'aCOST|FLAGS'
