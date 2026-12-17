@@ -494,4 +494,8 @@ T('level up',()=>{
   const lv=E.find('Student of Warfare').fx.find(f=>f.op==='qc');A('level up puts a level counter',lv&&E.find('Student of Warfare').fx.some(f=>f.op==='qn'&&f.a[0]==='level'));
   const gd=put('Guul Draz Assassin',0);A('level abilities need the level',!E.abils(b(gd)).some(f=>f.op==='K'&&E.abil(P,b(gd),f)));
 },2);
+T('Joraga Treespeaker: mana by level',()=>{
+  P.bf=[];const j=put('Joraga Treespeaker',0),m=put('Elvish Mystic',0);const S=()=>E.sources(P).map(x=>x.i.k+x.n).sort().join();
+  A('level 0: no mana from it',S()==='Elvish Mystic1');b(j).qc=1;A('level 1: GG',S()==='Elvish Mystic1,Joraga Treespeaker2');b(j).qc=5;A('level 5: Elves tap for GG',S()==='Elvish Mystic2,Joraga Treespeaker2');
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

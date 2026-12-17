@@ -237,7 +237,7 @@ const numAI=(s,p,it)=>num(s,p,it)??2;
 function sources(p){
   const r=[],st=all().flatMap(s=>card(s).fx.filter(f=>f.tr==='N'&&f.op==='l'&&(f.a[1]==='A'||s.c===p.i))),ex=p.bf.flatMap(s=>card(s).fx.filter(f=>f.tr==='N'&&f.op==='g'));
   const ln=p.bf.some(s=>card(s).fx.some(f=>f.op==='ln'));const LC={Plains:'W',Island:'U',Swamp:'B',Mountain:'R',Forest:'G'};
-  const gmL=stat(p,'gm'),nca=ncaOn(p.i);for(const i of p.bf){const c=card(i);if(nca&&c.cr)continue;let m=c.mana;if(!m&&gmL.length&&c.cr){const g=gmL.find(({f})=>fit(i,f.a[0],p));if(g)m={c:g.f.a[1],n:'1',f:''}}const add=c.land?[...new Set(st.map(f=>f.a[0]))]:[];
+  const gmL=stat(p,'gm'),nca=ncaOn(p.i);for(const i of p.bf){const c=card(i);if(nca&&c.cr)continue;let m=c.mana;if(gmL.length&&c.cr&&(!m||/^\d+$/.test(m.n))){const g=gmL.find(({f})=>fit(i,f.a[0],p));if(g&&(!m||+(g.f.a[2]||1)>+m.n))m={c:g.f.a[1],n:g.f.a[2]||'1',f:''}}const add=c.land?[...new Set(st.map(f=>f.a[0]))]:[];
     if(ln&&c.land)m={c:'WUBRG',n:m?.n||'1',f:m?.f||''};if(atts(i).some(s=>card(s).fx.some(f=>f.op==='isw')))m={c:'B',n:m?.n||'1',f:''};if(add.length)m={c:[...new Set((m?.c||'')+add.map(t=>LC[t]).join(''))].join(''),n:m?.n||'1',f:m?.f||''};
     if(!m||i.tap||(c.cr&&i.sick&&!has(i,'H')))continue;
     const mq=c.fx.find(f=>f.op==='mq');if(mq&&!cond(mq.a[0],p,i)){if(!mq.a[1])continue;m={...m,c:mq.a[1]}}
