@@ -877,4 +877,10 @@ T('Aura and Equipment bonuses that depend on the creature',()=>{
   A('Gift of the Deity is not automatic',E.find('Gift of the Deity').un>0);
   const v=put('Guul Draz Vampire',0),v0=E.pow(b(v));Q.life=10;A('Guul Draz Vampire grows when a foe is at 10',E.pow(b(v))===v0+2&&E.has(b(v),'i'));
 });
+T('minus signs the database lost',()=>{
+  A('Agony Warp shrinks',fx('Agony Warp','p')[0]?.a[0]==='-3',JSON.stringify(fx('Agony Warp','p')));
+  A('Hopping Automaton shrinks itself',fx('Hopping Automaton','b')[0]?.a[0]==='-1'&&fx('Hopping Automaton','b')[0]?.a[1]==='-1');
+  A('Schismotivate keeps its +4/+0',fx('Schismotivate','p').some(f=>f.a[0]==='4')&&fx('Schismotivate','p').some(f=>f.a[0]==='-4'));
+  const c=put('Grizzly Bears',1),s=put('Saltfield Recluse',0);E.apply({...fx('Saltfield Recluse','p')[0],tg:c.id},P,s,undefined,{});A('Saltfield Recluse: -2/-0',E.pow(b(c))===0,E.pow(b(c)));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
