@@ -318,6 +318,7 @@ const SPL=/\b(Instant|Sorcery)\b/;
 function learn(d){
   const sh=d.n.split(',')[0].replace(/ (?:of|the) .*/,m=>d.t.includes('Legendary')&&d.n.includes(',')?m:m),esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');let o=(d.o||'').replace(/\r/g,'').replace(/\\n/g,'\n');
   o=o.split(d.n).join('~');o=o.replace(/\b([Cc]reature) (spells?|cards?)( you cast)? of the chosen type/g,(m,a,b,c)=>`chosentype ${a.toLowerCase()} ${b}${c||''}`);if(d.n.includes(',')&&sh.length>3)o=o.replace(new RegExp('\\b'+esc(sh)+'\\b','g'),'~');else if(d.t.includes('Legendary')){const f=d.n.split(' ')[0];if(f.length>3&&!/^(The|When|Each|This)$/.test(f))o=o.replace(new RegExp('\\b'+esc(f)+'\\b','g'),'~')}
+  o=o.replace(/Whenever ~ becomes blocked, it gets ([+-]\d+\/[+-]\d+) until end of turn for each creature blocking it\./g,'Whenever ~ becomes blocked by a creature, ~ gets $1 until end of turn.'); // one trigger per blocker
   o=o.replace(/(When ~ dies, )(put|shuffle) it (on top of|into) its owner's library/g,'$1$2 ~ $3 its owner\'s library'); // "it" is ~ itself here
   o=o.replace(/(gains? flashback until end of turn)\. The flashback cost is equal to (?:its|that card's) mana cost\./g,'$1.').replace(/\. This effect doesn't remove ~\./g,'.'); // granted flashback: always the card's mana cost (zg …,fb / fba)
   o=o.replace(/\([^)]*\)/g,'').replace(/[’]/g,"'").replace(/CARDNAME|NICKNAME/g,'~').replace(/this (creature|artifact|enchantment|land|spell|card|permanent|Equipment|Aura|Vehicle|token|planeswalker|Saga)\b/gi,'~');
