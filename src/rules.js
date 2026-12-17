@@ -522,6 +522,8 @@ module.exports={
 "Linvala, Keeper of Silence":`N:nca`,
 "Joraga Treespeaker":{fx:`N?lvl!1!4:B,0,1,;N?lvl!5:B,0,3,;a1G|:qc,1;N:qn,level;N:mq,lvl!1;N?lvl!5:gm,Elf,G,2`,mana:'G:2:'},
 "Tyvar Kell":`N:gm,Elf,B;L+1:P,1,T,Elf;L+1:us,Z;L+1:b,0,0,D,Z;L+0:O,1,54,Y;L-6:emb,{Emblem Tyvar~~~~Emblem`,
+"Coat of Arms":`N:coa`,
+"Conspicuous Snoop":{fx:`N:tp,Goblin`,un:1},
 "Iroas, God of Victory":`N:god,RW,7;N:N,,0,0,M,;N:sd,0,A,Y,,,Creature.atkr`,
 "Akroan Hoplite":`k:b,atn,0,`,
 "Altar of the Pantheon":`N:dvp;tm?ctl!God/Demigod/Legendary.Enchantment!1:H,1`,

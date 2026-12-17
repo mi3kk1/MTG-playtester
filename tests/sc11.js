@@ -502,4 +502,8 @@ T('Tyvar Kell emblem: Elf spells gain haste and draw two',()=>{
   const ty=E.find('Tyvar Kell').fx.find(f=>f.op==='emb');A('Tyvar Kell: -6 gives an emblem',!!ty);E.apply(ty,P,{id:-1,k:'Tyvar Kell',c:0},undefined,{});A('the emblem is there',(P.em||[]).length===1);
   const eid=id++;E.apply({tr:'c',op:'chs',a:[]},P,{id:-1,k:'Tyvar Kell',c:0},undefined,{subj:{id:eid}});g.stack.push({id:id++,p:0,c:{id:eid,k:'Llanowar Elves',o:0}});E.resolve();A('the Elf enters with haste',E.has(E.byId(eid),'H'));
 },2);
+T('Coat of Arms',()=>{
+  P.bf=[];Q.bf=[];const a=put('Goblin Guide',0),c=put('Goblin Lackey',1),d=put('Grizzly Bears',0);put('Coat of Arms',0);
+  A('Goblins get +1/+1 for the other Goblin',E.pow(b(a))===3&&E.pow(b(c))===2,E.pow(b(a))+' '+E.pow(b(c)));A('the Bear shares nothing',E.pow(b(d))===2);
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
