@@ -17,7 +17,13 @@ const HOST = (() => {
     // and only in the form the lookup produces (no rule changes for known cards)
     const want = new Set();
     for (const p of m.players) try { for (const u of parseDeck(String(p.deck?.text || '')).unknown) want.add(norm(u.n)); } catch {}
-    for (const e of m.learned || []) try { const x = learnedOk(e, want); if (x) { teach(x, 1); want.delete(norm(x.j.f[0].name)); } } catch {}
+    // a translation by hand or by the AI ('cl') only for a card looked up in this same deal, never for a card the data knows
+    const taught = new Set();
+    for (const e of m.learned || []) try {
+      if (e?.t === 'cl') { if (typeof e.n === 'string' && taught.has(norm(e.n)) && typeof e.fx === 'string' && e.fx.length <= 4000) teach({ t: 'cl', n: e.n, fx: e.fx }, 1); continue; }
+      const x = learnedOk(e, want);
+      if (x) { teach(x, 1); want.delete(norm(x.j.f[0].name)); taught.add(norm(x.j.f[0].name)); }
+    } catch {}
     const deck = d => {
       const x = parseDeck(String(d.text || ''));
       if (d.c && x.can.includes(d.c) && x.cmd[0] !== d.c) setCmd(x, d.c);

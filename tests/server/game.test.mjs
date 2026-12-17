@@ -210,9 +210,10 @@ test('cards looked up by the host: only for unknown names in the decks, only in 
   H.start({
     code: 'TEST24', opts: { lvl: 0 },
     players: [{ id: 'a', name: 'Ann', deck: { text: decks.preList('zul') + '\n1 ' + fake } }, { id: null, name: 'Tal', ai: true, deck: deck('talrand') }],
-    learned: [sf(fake), sf(other), { t: 'cl', n: 'Sol Ring', fx: 'S:M,C,9' }, sf(fake + ' 2', { power: { evil: 1 } })],
+    learned: [sf(fake), { t: 'cl', n: fake, fx: 'S:x' }, sf(other), { t: 'cl', n: 'Sol Ring', fx: 'S:M,C,9' }, sf(fake + ' 2', { power: { evil: 1 } })],
   });
   expect(H.card({ k: fake })?.n).toBe(fake);        // the unknown card from the deck was learned
+  expect(H.card({ k: fake }).fx.map(f => f.tr + ':' + f.op)).toContain('S:x'); // with the translation that came with it
   expect(H.card({ k: other })?.n).not.toBe(other);  // a card nobody plays was not
   expect(H.card({ k: 'Sol Ring' })).toEqual(solRing); // a known card keeps its rules
 });
