@@ -590,7 +590,7 @@ function aim(p,fs,it){ // the AI picks targets
     if(f.op==='K'){const t=bestTarget(p,f,it);if(f.a[0].includes('f')&&f.a[1][0]==='#'){const n=numAI(f.a[1].slice(1),p,it),q=foes(p).find(q=>q.life<=n&&!pHx(q));if(q||!t)f.tf=(q||topT(p)).i}if(t&&f.tf==null&&f.a[2]==='eo'){const g={...f,a:[...f.a]};g.a[2]='1';f.tgs=[];for(const q of foes(p)){const y=bestTarget(p,g,it,i=>i.c===q.i);if(y)f.tgs.push(y.i.id)}f.tg=f.tgs[0]??null;if(!f.tgs.length)f.tgs=null}else if(t&&f.tf==null){f.tg=t.i.id;const k=numAI(f.a[2]||'1',p,it);if(k>1){f.tgs=[f.tg];while(f.tgs.length<k){const y=bestTarget(p,{...f,no:f.tgs},it);if(!y)break;f.tgs.push(y.i.id)}}}}
     else if(f.op==='S'){const t=bestTarget(p,{a:[f.a[0],'x','1','',f.a[2]||'']},it);if(t)f.tg=t.i.id;if(t&&f.a[3]){f.tgs=[];for(const q of foes(p)){const y=bestTarget(p,{a:[f.a[0],'x','1','',f.a[2]||'']},it,i=>i.c===q.i);if(y)f.tgs.push(y.i.id)}}}
     else if(['gwk','rsk','cgh'].includes(f.op)||f.op==='xp'&&f.a[1]==='T')f.tf=topT(p).i;
-    else if(f.op==='nbl'){const t=bestTarget(p,{a:['c','x']},it);if(t)f.tg=t.i.id}
+    else if(f.op==='nbl'){const n=numAI(f.a[0]||'1',p,it)||1;if(n>1){f.tgs=foes(p).flatMap(q=>q.bf).filter(i=>card(i).cr&&!i.tap&&!has(i,'X')).sort((x,y)=>pow(y)-pow(x)).slice(0,n).map(i=>i.id);if(f.tgs[0]!=null)f.tg=f.tgs[0]}else{const t=bestTarget(p,{a:['c','x']},it);if(t)f.tg=t.i.id}}
     else if(f.op==='swp'&&f.a[0]==='T'){const t=swpT(p);if(t)f.tg=t.id}
     else if(f.op==='at'&&f.tg==null&&!f.a[0]){const me=it?.id!=null&&byId(it.id);if(me&&card(me).t.includes('Equipment')){const x=p.bf.filter(i=>card(i).cr&&i.id!==me.id).sort((a,b)=>val(b)-val(a))[0];if(x)f.tg=x.id}}
     else if(f.op==='G'&&f.a[0]!=='A'){const q=[...foes(p)].sort((a,b)=>gv(b)-gv(a))[0];if(q)f.tf=q.i}
@@ -1049,7 +1049,7 @@ function apply1(f,p,src,n,it){ // true = done
     case'palm':p.palm=1;log(p.i,`${sn}: the next damage to ${vai(p)?p.name:'you'} is thrown back.`,p.i!==HU?'bad':'good');break;
     case'kz':{const i=byId(X.tg?.id);if(i)strike(i,a[0],p,it||src,sn);break}
     case'dpw':{const i=t||(p.ai?ctAim(p,{op:'P',a:['1','T']},it)[0]:null);if(i){X.tg=info(i);i.mp=(i.mp||0)+pow(i);log(p.i,`${card(i).n} now has power ${pow(i)}.`,'q')}break}
-    case'nbl':for(const i of[t].filter(Boolean)){i.kw=(i.kw||'')+'j';log(p.i,`${card(i).n} can’t block this turn.`,'q')}break;
+    case'nbl':for(const i of(f.tgs?f.tgs.map(byId):[t]).filter(Boolean)){i.kw=(i.kw||'')+'j';log(p.i,`${card(i).n} can’t block this turn.`,'q')}break;
     case'rkc':for(const q of alive()){const k=q.bf.filter(i=>card(i).cr).length;if(k)for(const i of q.bf.filter(i=>card(i).cr))if(!q.dead)dmgP(q,1,q,i,sn);if(k)log(p.i,`${sn}: ${k} damage to ${nm(q)}.`,q.i?'':'bad')}break;
     case'thl':for(const q of alive())hurt(q,Math.ceil(q.life/3),sn);log(p.i,`${sn}: each player loses a third of their life.`,p.i!==HU?'bad':'');break;
     case'ash':{const i=byId(src.id);if(!i)break;if(i.mgt!==G.turns){i.mgt=G.turns;i.mgn=0}i.mgn++;if(i.mgn===2){for(const q of foes(p)){dmgP(q,2,p,src,sn)}for(const i of foes(p).flatMap(q=>q.bf).filter(i=>card(i).cr))if(byId(i.id))strike(i,'#2',p,it,null);log(p.i,`${sn}: 2 damage to each opponent and their creatures.`,p.i!==HU?'bad':'')}if(i.mgn===3){p.pool.R=(p.pool.R||0)+4;log(p.i,`${sn}: 4 red mana.`)}break}

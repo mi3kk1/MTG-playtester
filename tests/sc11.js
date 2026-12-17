@@ -753,4 +753,9 @@ T('switch power and toughness, doesn\'t untap',()=>{
   E.apply({...fx('Twisted Image','swp')[0],tg:w.id},P,tw,undefined,{});E.sba&&E.sba();A('the wall has toughness 0',E.tou(b(w)??w)===0||!on(w),String(E.tou(w)));
   E.apply({...fx('Twisted Image','swp')[0],tg:c.id},P,tw,undefined,{});E.apply({...fx('Twisted Image','swp')[0],tg:c.id},P,tw,undefined,{});A('switched twice is back',E.pow(b(c))===2&&E.tou(b(c))===2);
 });
+T('up to N creatures can\'t block',()=>{
+  A('Panic Attack learned',fx('Panic Attack','nbl').some(f=>f.a[0]==='3'));
+  const x=put('Grizzly Bears',1),y=put('Hill Giant',1),z=put('Llanowar Elves',1),pa=put('Panic Attack',0);
+  E.apply({...fx('Panic Attack','nbl')[0],tgs:[x.id,y.id]},P,pa,undefined,{});A('both chosen can\'t block',b(x).kw.includes('j')&&b(y).kw.includes('j')&&!(b(z).kw||'').includes('j'));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

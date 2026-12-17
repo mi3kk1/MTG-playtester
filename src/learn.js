@@ -139,6 +139,7 @@ function lcl(s,X){
   if(R('investigate(?: (twice))?'))return[`O,${m[1]?2:1},${tokSpec('Clue')},Y`];if(R('populate'))return['cp,T,Creature.token,,,,'];if(R('proliferate'))return['pr'];
   if(R('(?:~|it|this creature) (?:explores|connives)')||R('(?:it|that creature|~) connives'))return/expl/i.test(s)?['ep']:['D,1,Y','Q,1,Y'];
   // can't be blocked / can't block this turn: keyword 0 or j until end of turn
+  if(R("up to (two|three|four|five) target creatures can't block this turn"))return[`nbl,${{two:2,three:3,four:4,five:5}[m[1]]}`];
   if(R("(target creature|~) doesn't untap during its controller's next untap step"))return[m[1]==='~'?'fz,m':'fz,n'];
   if(R("switch (~|target creature)'s power and toughness until end of turn"))return[`swp,${m[1]==='~'?'S':'T'}`];
   if(R("target (instant or sorcery|sorcery|instant) card in your graveyard gains flashback until end of turn"))return[`zg,${m[1]==='instant or sorcery'?'Instant/Sorcery':m[1][0].toUpperCase()+m[1].slice(1)},fb`];if(R("each instant and sorcery card in your graveyard gains flashback until end of turn"))return['fba,Instant/Sorcery'];
