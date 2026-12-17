@@ -149,7 +149,7 @@ export function createApp(cfg, { assets = loadAssets(cfg), log = console.log, lo
   const json = (req, status, o, extra = {}) =>
     reply(req, status, JSON.stringify(o) + '\n', { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...extra });
   const auth = accounts && createAuth(cfg, accounts, {
-    reply, json, origin: req => originAllowed(req, cfg),
+    reply, json,
     kick: uid => kick(d => d.user?.id === uid),
     kickSession: sid => kick(d => d.user?.sid === sid),
     ...(authLimits ? { limits: authLimits } : {}),

@@ -147,7 +147,8 @@ docker compose down                # stop (the deck volume stays)
 - **Passwords** are hashed with argon2id (`Bun.password`), at least 10 characters. After 5 wrong passwords in a row an account is locked for 15 minutes, doubling up to a day; login and sign-up attempts are also limited per address. A wrong name and a wrong password get the same answer.
 - **Sessions:** a random 256-bit token in a cookie that is `HttpOnly`, `Secure`, `SameSite=Lax` with the `__Host-` prefix. The database stores only SHA-256 hashes of session and invitation tokens. A login lasts 30 days (7 without use), the admin's 12 hours. Logging out, a new password or a disabled account ends every session and open connection of that account at once.
 - **Invitation links** are valid once, for 1 to 14 days, and carry the token after `#`, so it never appears in a server log. The admin page can revoke open ones.
-- Every POST must come from a page of this server (`Origin`) and carry JSON, so other websites cannot act in a visitor's name.
+- **CSRF:** every POST must name this server in its `Origin` header (behind Caddy: over https), must not be marked cross-site by the browser (`Sec-Fetch-Site`) and must carry JSON; the cookie is `SameSite=Lax`. Other websites cannot act in a visitor's name.
+- The login, invitation, account and admin pages run no inline scripts and load nothing from other hosts (own, stricter Content Security Policy), so only their own script can read an invitation token. After login the page only follows paths on this server.
 - Logins, failed logins, sign-ups, locks and admin actions go into a security log (admin page, or `admin.mjs events`), kept 180 days.
 - The server serves only a fixed list of files from memory; besides the account requests it accepts only GET and HEAD.
 - It sends a Content Security Policy and other security headers. Caddy adds HSTS.

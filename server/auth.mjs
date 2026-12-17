@@ -2,7 +2,11 @@
 // and the JSON endpoints under /api/. Used by app.mjs when accounts are on.
 //
 // - The session cookie is HttpOnly and SameSite=Lax, and Secure with the __Host- prefix unless COOKIE_SECURE=0.
-// - Every POST must come from a page of this server (Origin header) and carry JSON: other sites cannot send forms here.
+// - CSRF: every POST must name this server in its Origin header (not just any allowed WebSocket origin), must not be
+//   marked cross-site by the browser (Sec-Fetch-Site) and must carry JSON; together with SameSite=Lax other sites
+//   cannot act in a visitor's name.
+// - The account pages run no inline scripts and load nothing from other hosts (PAGE_CSP): the invitation token after
+//   '#' can only be read by the page's own script.
 // - Login and sign-up are limited per address; behind Caddy (TRUST_PROXY=1) the address is the last X-Forwarded-For entry,
 //   which Caddy sets itself.
 // - Invitation and reset links carry their token after '#', so it never reaches a server log or another site.
@@ -12,7 +16,33 @@ import { fileURLToPath } from 'node:url';
 import { INVITE_DAYS } from './accounts.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-export const PAGES = { auth: readFileSync(join(HERE, 'pages', 'auth.html'), 'utf8'), admin: readFileSync(join(HERE, 'pages', 'admin.html'), 'utf8') };
+const page = f => readFileSync(join(HERE, 'pages', f), 'utf8');
+export const PAGES = { auth: page('auth.html'), admin: page('admin.html'), authJs: page('auth.js'), adminJs: page('admin.js') };
+
+// stricter than the game's CSP: no inline scripts, nothing from other hosts, no frames, no forms, no referrer
+export const PAGE_CSP = [
+  "default-src 'none'",
+  "script-src 'self'",
+  "style-src 'unsafe-inline'",
+  "connect-src 'self'",
+  "img-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "frame-ancestors 'none'",
+].join('; ');
+
+// CSRF check for POST: the Origin header must be this very server; behind Caddy with secure cookies it must be https.
+export function sameSite(req, cfg) {
+  const fetchSite = req.headers.get('sec-fetch-site');
+  if (fetchSite && fetchSite !== 'same-origin') return false;
+  const origin = req.headers.get('origin');
+  if (!origin || origin === 'null') return false;
+  let u;
+  try { u = new URL(origin); } catch { return false; }
+  if (u.host !== req.headers.get('host')) return false;
+  if (cfg.trustProxy && cfg.cookieSecure && u.protocol !== 'https:') return false;
+  return u.protocol === 'https:' || u.protocol === 'http:';
+}
 
 export const cookieName = cfg => (cfg.cookieSecure ? '__Host-ctt' : 'ctt');
 export function readCookie(req, name) {
@@ -56,10 +86,11 @@ export function safeNext(v) {
 // per address: login tries per 15 minutes, sign-up tries and link checks per hour, account requests per minute
 export const LIMITS = { login: 10, signup: 10, invite: 20, any: 120 };
 
-export function createAuth(cfg, accounts, { reply, json, origin, kick = () => {}, kickSession = () => {}, limits = LIMITS }) {
+export function createAuth(cfg, accounts, { reply, json, kick = () => {}, kickSession = () => {}, limits = LIMITS }) {
   const loginLimit = limiter(limits.login, 15 * 60_000), signupLimit = limiter(limits.signup, 3600_000), inviteLimit = limiter(limits.invite, 3600_000), anyLimit = limiter(limits.any, 60_000);
-  const sameOrigin = req => origin(req);
-  const html = (req, body, extra = {}) => reply(req, 200, body, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', ...extra });
+  const page = { 'Content-Security-Policy': PAGE_CSP, 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store' };
+  const html = (req, body) => reply(req, 200, body, { 'Content-Type': 'text/html; charset=utf-8', ...page });
+  const script = (req, body) => reply(req, 200, body, { 'Content-Type': 'text/javascript; charset=utf-8', ...page });
   const redirect = (req, to, extra = {}) => reply(req, 303, null, { Location: to, 'Cache-Control': 'no-store', ...extra });
   const withCookie = s => ({ 'Set-Cookie': sessionCookie(cfg, s.token, s.maxAge) });
   const clear = () => ({ 'Set-Cookie': sessionCookie(cfg, '', 0) });
@@ -83,10 +114,12 @@ export function createAuth(cfg, accounts, { reply, json, origin, kick = () => {}
       if (path === '/account') return me ? html(req, PAGES.auth) : redirect(req, '/login?next=/account');
       // the admin page does not exist for anyone else
       if (path === '/admin') return me?.admin && cfg.adminWeb ? html(req, PAGES.admin) : null;
+      if (path === '/auth.js') return script(req, PAGES.authJs);
+      if (path === '/admin.js') return me?.admin && cfg.adminWeb ? script(req, PAGES.adminJs) : null;
       return null;
     }
     if (req.method !== 'POST' || !path.startsWith('/api/')) return null;
-    if (!sameOrigin(req)) return json(req, 403, { error: 'Not allowed from another site.' });
+    if (!sameSite(req, cfg)) return json(req, 403, { error: 'Not allowed from another site.' });
     if (anyLimit.hit(ip)) return json(req, 429, { error: 'Too many requests. Wait a minute.' });
     const b = await body(req);
     if (!b) return json(req, 400, { error: 'Bad request.' });

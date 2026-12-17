@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { createApp } from '../../server/app.mjs';
 import { loadConfig } from '../../server/config.mjs';
 import { openAccounts, cleanAccountName, passwordProblem } from '../../server/accounts.mjs';
-import { safeNext } from '../../server/auth.mjs';
+import { safeNext, PAGE_CSP, PAGES } from '../../server/auth.mjs';
 
 const dir = mkdtempSync(join(tmpdir(), 'ctt-acc-'));
 const pub = join(dir, 'public');
@@ -249,7 +249,7 @@ test('the database keeps only hashes of tokens and passwords', () => {
 
 test('after login only paths on this server are followed', () => {
   expect(safeNext('/?table=ABC234')).toBe('/?table=ABC234');
-  for (const bad of ['//evil.example', 'https://evil.example', '/\\evil.example', 'javascript:alert(1)', '/' + 'a'.repeat(300)]) expect(safeNext(bad)).toBe('/');
+  for (const bad of ['//evil.example', 'https://evil.example', '/\\evil.example', '/\t/evil.example', '/\n/evil.example', 'javascript:alert(1)', '/' + 'a'.repeat(300)]) expect(safeNext(bad)).toBe('/');
 });
 
 test('real passwords are hashed with argon2id', async () => {
@@ -273,6 +273,59 @@ test('login and sign-up tries are limited per address', async () => {
   expect(await codes('/api/register', { token: 'x', name: 'Nobody', password: 'x' }, 3)).toEqual([400, 400, 429]);
   expect(await codes('/api/invite', { token: 'x' }, 3)).toEqual([404, 404, 429]);
   s.stop(true);
+});
+
+test('CSRF: only this very server may post, even when other WebSocket origins are allowed', async () => {
+  const other = createApp(loadConfig({ PUBLIC_DIR: pub, WS_ALLOWED_ORIGINS: 'https://friend.example' }), { log: () => {}, accounts: acc });
+  const s = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: other.fetch });
+  const u = `http://127.0.0.1:${s.port}`;
+  const p = headers => fetch(u + '/api/login', { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: '{"name":"x","password":"y"}' }).then(r => r.status);
+  expect(await p({ origin: 'https://friend.example' })).toBe(403);
+  expect(await p({ origin: 'null' })).toBe(403);
+  expect(await p({ origin: u, 'sec-fetch-site': 'cross-site' })).toBe(403);
+  expect(await p({ origin: u, 'sec-fetch-site': 'same-site' })).toBe(403);
+  expect(await p({ origin: u, 'sec-fetch-site': 'same-origin' })).toBe(401);
+  expect(await p({ origin: u })).toBe(401);
+  s.stop(true);
+  // behind Caddy with secure cookies, the page must have come over https
+  const prox = createApp(loadConfig({ PUBLIC_DIR: pub, TRUST_PROXY: '1' }), { log: () => {}, accounts: acc });
+  const s2 = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: prox.fetch });
+  const h = `127.0.0.1:${s2.port}`;
+  const q = o => fetch(`http://${h}/api/login`, { method: 'POST', headers: { 'content-type': 'application/json', origin: o }, body: '{"name":"x","password":"y"}' }).then(r => r.status);
+  expect(await q(`http://${h}`)).toBe(403);
+  expect(await q(`https://${h}`)).toBe(401);
+  s2.stop(true);
+});
+
+test('account pages run no inline script and load nothing from other hosts', async () => {
+  for (const path of ['/login', '/welcome', '/auth.js']) {
+    const r = await get(path);
+    expect([path, r.status]).toEqual([path, 200]);
+    expect(r.headers.get('content-security-policy')).toBe(PAGE_CSP);
+    expect(r.headers.get('referrer-policy')).toBe('no-referrer');
+  }
+  expect((await get('/admin', admin)).headers.get('content-security-policy')).toBe(PAGE_CSP);
+  expect((await get('/admin.js', admin)).status).toBe(200);
+  expect((await get('/admin.js', friend)).status).toBe(404);
+  expect((await get('/admin.js')).status).toBe(404);
+  for (const h of [PAGES.auth, PAGES.admin]) {
+    expect(h).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>/); // only <script src="…">
+    expect(h).not.toMatch(/\son[a-z]+=/i);              // no inline event handlers
+    expect(h).not.toMatch(/(?:src|href)=["']?(?:https?:)?\/\//i); // nothing from other hosts
+  }
+});
+
+test('after login the page only follows paths on this server', () => {
+  const src = PAGES.authJs.match(/const next=\(\)=>\{[\s\S]*?catch\{return'\/'\}\};/)[0];
+  const next = n => new Function('location', src + ';return next()')({ search: '?next=' + n, origin: 'https://mtg.example.org' });
+  expect(next(encodeURIComponent('/?table=ABC234'))).toBe('/?table=ABC234');
+  expect(next('/account')).toBe('/account');
+  // whatever comes out, the browser resolves it to this server
+  for (const bad of ['//evil.example', '/%09/evil.example', '/%0a/evil.example', '/%0d/evil.example', '/%5C/evil.example', '/\\evil.example', 'https://evil.example', '/%2F/evil.example', 'javascript:alert(1)', '%2F%2Fevil.example', '/' + 'a'.repeat(300)]) {
+    const r = next(bad);
+    expect([bad, new URL(r, 'https://mtg.example.org').origin, /[\u0000-\u001f\\]/.test(r)]).toEqual([bad, 'https://mtg.example.org', false]);
+  }
+  for (const bad of ['//evil.example', '/%09/evil.example', '/%0a/evil.example', 'https://evil.example', 'javascript:alert(1)']) expect(next(bad)).toBe('/');
 });
 
 test('the server refuses to run without accounts on a network address', async () => {
