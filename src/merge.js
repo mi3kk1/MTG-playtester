@@ -142,7 +142,7 @@ for(const l of A.split('\n')){
   for(let k=0;k<fx.length;k++){const z=fx[k].match(/^([^:]*):(L|D|Q),([^,]+),T$/);if(!z)continue;for(const w of['Z','X']){if(w==='X'&&!/^x?h$/.test(z[1]))continue;const y=`${z[1]}:${z[2]},${z[3]},${w}`;if(r.fx.includes(y)){fx[k]=y;gs['its controller']=(gs['its controller']||0)+1;break}}}
   // "each other creature you control": counters for all but the source (P … O instead of A)
   for(let k=0;k<fx.length;k++){const z=fx[k].match(/^([^:]*):P,([^,]+),A(,.*)?$/);if(!z)continue;const y=`${z[1]}:P,${z[2]},O${z[3]||''}`;if(r.fx.includes(y)){fx[k]=y;gs['other counters']=(gs['other counters']||0)+1}}
-  {const OK={P:[3,4],'!P':[3],B:[4,5],N:[6],k:[2],W:[4],'!W':[4],E:[4],K:[7],'!K':[7]};
+  {const OK={P:[3,4],'!P':[3],B:[4,5],N:[6],k:[2],W:[4],'!W':[4],E:[4],K:[6,7],'!K':[6,7]};
   for(let k=0;k<fx.length;k++){const i=fx[k].indexOf(':');if(i<0)continue;const tr=fx[k].slice(0,i),a=fx[k].slice(i+1).split(','),J=OK[a[0]];if(!J)continue;
     const y=r.fx.find(y=>{const j=y.indexOf(':');if(y.slice(0,j)!==tr)return false;const b=y.slice(j+1).split(',');if(b[0]!==a[0])return false;const D=[];for(let q=0;q<Math.max(a.length,b.length);q++)if((a[q]||'')!==(b[q]||''))D.push(q);
       return D.length===1&&J.includes(D[0])&&!a[D[0]]&&!!b[D[0]]&&!/atkr|blkr/.test(b[D[0]])});

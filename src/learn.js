@@ -176,7 +176,7 @@ function lcl(s,X){
     if(/^(?:enchanted|equipped) creature$/.test(w))return a[0]==='-'||b[0]==='-'?null:[`b,${c(a)},${c(b)},${k},X`];
     q=lnp(w)||lnp(m[1]);if(!q)return null;const all=/^(all|each|other|creatures|\w+s you control)/.test(w)&&!/target/.test(w);
     if((b[0]==='-'||a[0]==='-')&&a!==b)return null;
-    if(b[0]==='-'||(a[0]==='-'&&!all))return all?[`W,c,${c(b)},${q.who==='O'?'O':'A'},${q.flt==='Creature'?'':q.flt}`]:b[0]==='-'?[`K,c,${c(b)},1,,${q.flt==='Creature'?'':q.flt}`]:null;
+    if(b[0]==='-'||(a[0]==='-'&&!all))return all?[`W,c,${c(b)},${q.who==='O'?'O':'A'},${q.flt==='Creature'?'':q.flt}`]:b[0]==='-'?[`K,c,${c(b)},1,,${q.flt==='Creature'?'':q.flt}${q.who==='O'?',O':q.who==='Y'?',Y':''}`]:null;
     if(/^attacking creatures(?: you control)?$/.test(w))return[`B,${c(a)},${c(b)},${k},atkr`];
     if(!/target/.test(w)&&!/[!:;]/.test(q.flt)&&(q.who==='Y'||/^(attacking|blocking) /.test(w))&&/creature|s$|s you control$|^each \w+ you control$/.test(w)){const ot=/^(other|each other|all other) /.test(w);const F=q.flt.split('/').map(x=>x==='Creature'?'':x.replace('Creature.','').replace('.Creature','')).join('/'),z=/^attacking /.test(w)?'atkr':/^blocking /.test(w)?'blkr':'';const G2=[...new Set([z,...F.split('.')].filter(Boolean))].join('.');if(!/\//.test(F)||!z)return[`B,${c(a)},${c(b)},${k}${G2||ot?','+G2:''}${ot?',o':''}`]}
     return all?(q.who==='Y'&&q.flt==='Creature'?[`B,${c(a)},${c(b)},${k}${/^other /.test(w)?',,o':''}`]:null):/target/.test(w)?[`p,${c(a)},${c(b)},${k}`]:null}
