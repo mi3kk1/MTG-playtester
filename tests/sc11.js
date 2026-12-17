@@ -848,4 +848,11 @@ T('can\'t attack or block unless',()=>{
   const w=put('Wirecat',1);A('Wirecat attacks without enchantments',E.canAtk(b(w)));put('Pacifism',0);A('not with one',!E.canAtk(b(w)));
   A('Grakk can\'t attack',(()=>{const k=put('Grakk the Pacifist',0);return!E.canAtk(b(k))})());
 });
+T('more conditions: cards in hand, equipped, poison, noncreature spells',()=>{
+  const k=put('Akki Underling',0);A('2/1 with few cards',E.pow(b(k))===2,E.pow(b(k)));P.hand=Array.from({length:7},(_,j)=>({id:id++,k:'Island',o:0,c:0}));A('4/2 and first strike with seven',E.pow(b(k))===4&&E.has(b(k),'1'),E.pow(b(k)));
+  const a=put('Armed Assailant',0);A('Armed Assailant unequipped has no bonus',E.pow(b(a))===E.find('Armed Assailant').p*1&&!E.has(b(a),'M'),E.pow(b(a)));
+  put('Bonesplitter',0,{at:a.id});g.at=1;A('equipped: +2/+0 more and menace',E.has(b(a),'M')&&E.pow(b(a))>=E.find('Armed Assailant').p*1+3,E.pow(b(a)));
+  const v=put('Apostle of Invasion',0);A('no double strike without poison',!E.has(b(v),'2'));Q.pm={poison:3};A('double strike with three poison',E.has(b(v),'2'));
+  const l=put('Lyse Hext',0);A('Lyse: no double strike yet',!E.has(b(l),'2'));P.spn=2;A('after two noncreature spells',E.has(b(l),'2'));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

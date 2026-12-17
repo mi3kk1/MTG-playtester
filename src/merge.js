@@ -116,6 +116,8 @@ for(const l of A.split('\n')){
   const ab=new Set(r.ab.map(a=>a.txt));let loose=r.un.filter(u=>!ab.has(u)).length;const extra=[...have.keys()].filter(k=>k!=='N'&&!r.ab.some(a=>a.tr.includes(k))).length;loose=Math.max(0,loose-extra);un+=loose;
   for(const u of r.un)if(!ab.has(u)){const k=u.replace(/~/g,'~').split(/[,.:]/)[0].replace(/\d+/g,'#').slice(0,60);unT[k]=(unT[k]||0)+1}
   {const q=r.fx.find(x=>x.startsWith('N:qn'));if(q)fx.push(q);for(const k of'nowsKQPAEeOhLYkJN356j7')if(r.kw.includes(k)&&!f[5].includes(k))f[5]+=k}
+  // "as long as …, ~ gets/has …": the database sometimes made the bonus unconditional; keep only the text's conditional version
+  for(const y of r.fx){const q=y.match(/^N\?[^:]+:(B,.*)$/);if(!q||r.fx.includes('N:'+q[1]))continue;const k=fx.indexOf('N:'+q[1]);if(k<0)continue;if(fx.includes(y))fx.splice(k,1);else fx[k]=y;gs['condition from text']=(gs['condition from text']||0)+1}
   // "can't attack or block unless …": the database sometimes made it unconditional
   for(const y of r.fx){const q=y.match(/^N\?\^?[^:]*:B,0,0,([7j]+)$/);if(q)for(const k of q[1])if(!r.kw.includes(k))f[5]=f[5].replace(k,'')}
   // "Whenever another … dies" must not trigger on its own death
