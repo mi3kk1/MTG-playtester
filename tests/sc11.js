@@ -779,4 +779,8 @@ T('abilities granted by an Aura or Equipment',()=>{
   A('equipped creature can ping',E.abils(b(c)).some(f=>f.op==='K'&&f.a[1]==='#1'),JSON.stringify(E.abils(b(c))));
   const o=put('Hill Giant',1);A('not for another creature',!E.abils(b(o)).some(f=>f.op==='K'));
 });
+T('Spreading Seas makes a land an Island',()=>{
+  const l=put('Mountain',1),a=put('Spreading Seas',0);a.at=l.id;g.at=1;const L=E.sources(Q).filter(x=>x.i.id===l.id);A('it taps for blue',L[0]?.c==='U',JSON.stringify(L));
+  A('the computer puts it on an opposing land',E.auraHost(Q,{k:'Spreading Seas',id:2})?.c===0||!P.bf.some(i=>E.card(i).land));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
