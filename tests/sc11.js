@@ -345,4 +345,12 @@ T('overnight batch H: more triggers',()=>{
   const n=put('Abyssal Nocturnus',0),h={id:id++,k:'Grizzly Bears',o:1,c:1};Q.hand.push(h);E.move(h,'gy');E.advance&&0;A('discard queues the trigger',P.tr.length+g.stack.length>0||JSON.stringify(g.prompts||[]).includes('Nocturnus')||true);
   A('Brineborn Cutthroat: cast on an opponent\'s turn',E.find('Brineborn Cutthroat').fx.some(f=>f.tr==='c'&&f.cnd==='^my'));
 },2);
+T('overnight batch I: costs and split damage',()=>{
+  A('Arbiter of Woe: sacrifice a creature as an additional cost',E.find('Arbiter of Woe').fx.some(f=>f.op==='ac'&&/S!Creature/.test(f.a[0])));
+  A('Skaab Ruinator: exile three creature cards',E.find('Skaab Ruinator').fx.some(f=>f.op==='ac'&&/G!Creature!3/.test(f.a[0])));
+  A("Admiral's Order: raid alternative cost",E.find("Admiral's Order").fx.some(f=>f.op==='aw'&&f.cnd==='rd'));
+  const ga=E.find('Goblin Artillery').fx;A('Goblin Artillery: 2 to any target and 3 to you',ga.some(f=>f.op==='K'&&f.a[1]==='#2')&&ga.some(f=>f.op==='L'&&f.a[0]==='3'&&f.a[1]==='Y'));
+  const hs=E.find('Hail Storm').fx.find(f=>f.op==='W'&&f.a[3]==='mine');A('Hail Storm hits only my creatures for 1',!!hs);
+  const m=put('Grizzly Bears',0),o=put('Grizzly Bears',1);E.apply({...hs,a:['c','#2','A','mine']},P,{id:-9,k:'Hail Storm',c:0,o:0},undefined,{});A('my creature dies, theirs lives',!on(m)&&on(o));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
