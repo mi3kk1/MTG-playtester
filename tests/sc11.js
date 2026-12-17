@@ -833,4 +833,11 @@ T('shadow and horsemanship',()=>{
   A('a normal creature can\'t block shadow',!E.canBlock(b(x),b(s)));A('shadow blocks shadow',E.canBlock(b(y),b(s)));A('shadow can\'t block a normal creature',!E.canBlock(b(y),b(h)));
   A('horsemanship: only horsemen block it',!E.canBlock(b(x),b(h)));
 });
+T('block additional creatures',()=>{
+  A('learned an additional creature',fx('Foriysian Brigade','mb')[0]?.a[0]==='1'&&!E.find('Foriysian Brigade').un);A('any number',fx('Palace Guard','mb')[0]?.a[0]==='99');A('seven',fx('Watcher in the Web','mb')[0]?.a[0]==='7');
+  const w=put('Avatar of Hope',0),x=put('Grizzly Bears',1),y=put('Grizzly Bears',1),z=put('Grizzly Bears',1);A('mbN',E.mbN(b(w))===99&&E.mbN(b(x))===0);
+  g.cb={p:1,atks:[x,y,z].map(i=>({id:i.id,def:0})),bl:{[x.id]:[w.id],[y.id]:[w.id]}};const l=P.life;E.combatDmg();
+  A('blocked attackers deal 4 to the Avatar',on(w)&&b(w).dmg===4,JSON.stringify(b(w)));A('only the unblocked one hits me',P.life===l-2,P.life);
+  A('its 4 damage kills both blockers\' targets',!on(x)&&!on(y)&&on(z));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

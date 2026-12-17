@@ -687,7 +687,14 @@ function blkMerge(bl) {
       if (!a || !G.cb.atks.some(x => x.id === a.id) || !Array.isArray(L)) continue;
       for (const id of L) {
         const b = byId(id);
-        if (b && b.c === HU && !Object.values(R).some(x => x.includes(id)) && canBlock(b, a)) (R[k] ??= []).push(id);
+        if (
+          b &&
+          b.c === HU &&
+          !R[k]?.includes(id) &&
+          Object.values(R).filter(x => x.includes(id)).length <= mbN(b) &&
+          canBlock(b, a)
+        )
+          (R[k] ??= []).push(id);
       }
     }
   return R;
@@ -1063,8 +1070,12 @@ const H = {
       U.blk = null;
       return render();
     }
-    for (const k in G.cb.bl) G.cb.bl[k] = G.cb.bl[k].filter(x => x !== b.id);
-    (G.cb.bl[a.id] ??= []).push(b.id);
+    const cur = Object.keys(G.cb.bl).filter(k => G.cb.bl[k].includes(b.id));
+    if (mbN(b) && cur.includes(String(a.id))) G.cb.bl[a.id] = G.cb.bl[a.id].filter(x => x !== b.id);
+    else {
+      if (cur.length > mbN(b)) for (const k in G.cb.bl) G.cb.bl[k] = G.cb.bl[k].filter(x => x !== b.id);
+      (G.cb.bl[a.id] ??= []).push(b.id);
+    }
     U.blk = null;
     render();
   },
