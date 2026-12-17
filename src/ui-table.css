@@ -45,8 +45,11 @@
 .game.tw #hov.on{background:#0d1916}
 .tside{grid-column:4/6;grid-row:3;display:flex;flex-direction:column;gap:10px;min-height:0}
 .tstk,.tlog{background:var(--glass);border:1px solid var(--gl);border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;min-height:0}
-.tstk{flex:none;max-height:45%;overflow:auto}
-.tlog{flex:1}
+.tstk{flex:none;max-height:45%;overflow:auto}.tstk>*{flex:none}
+.tstk.big{max-height:calc(100% - 150px)}
+.tlog{flex:1 1 0;min-height:110px}
+.tsr i{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-style:normal;font-size:12px;color:var(--ink,inherit);opacity:.85}
+.tsr.bd{box-shadow:inset 2px 0 0 var(--red)}.tsr.lost{opacity:.6}.tsr.wt{background:#5fd3bd0c}
 .tlh{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}
 .tlb{overflow:auto;min-height:0;display:flex;flex-direction:column;gap:6px;scrollbar-width:thin}
 .tlb summary{cursor:pointer;font-size:12px;font-weight:700;color:#99f6e4;padding:4px 2px;border-bottom:1px solid var(--gl);list-style:none}
@@ -119,3 +122,9 @@
 :root[data-look=glass] #netbar{background:#0a1412e6}
 /* menus grow with the window like the table */
 @media (min-width:1100px) and (min-height:640px){.setup,.dlg>.in{zoom:var(--tz,1)}}
+.tsr[data-sid]{cursor:default}.tsr[data-sid]:hover{background:#ffffff10}.tsr.top{box-shadow:inset 2px 0 0 var(--gop,#5fd3bd)}.tsr b em{font-style:normal;color:var(--dim);font-weight:600}
+.tstk .tsr i{-webkit-line-clamp:1}.tstk .tsr.top i{-webkit-line-clamp:2}
+.game.tw .det .sr[data-st]>.c{--w:clamp(80px,34%,170px)}
+.game.tw #life.thit{box-shadow:0 0 0 2px var(--hc,#ff8a66);border-radius:10px;position:relative}
+.game.tw #life .thl{position:absolute;right:0;bottom:calc(100% + 6px);white-space:nowrap;font-size:13px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--hc,#ff8a66);color:#10201c}
+.game.tw .c.tsrc{outline:2px solid var(--hc,#f0c04a);outline-offset:2px}

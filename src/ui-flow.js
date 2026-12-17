@@ -135,7 +135,9 @@ function go() {
         if (aiCounter(it)) continue;
       }
       if (!it.ok && needMe(it)) return halt('stack');
-      if (it.p !== HU || G.stack.length > 1) return halt('step');
+      // simple triggered abilities without targets pass by (they are in the log); activated abilities and targeted triggers wait for a click
+      const quiet = it.trig && !it.ab && !(it.fx || []).some(f => f.tg != null || f.tf != null);
+      if (!quiet && (it.p !== HU || G.stack.length > 1)) return halt('step');
     }
     if (it && T) {
       if (!it.sh) {
@@ -351,6 +353,13 @@ function loadImg() {
 }
 const ME = () => G.players[HU],
   p2 = ME;
+// effects chosen while resolving (looking at or picking cards, piles, by hand) are carried out at once
+const trOnStk = (t, x) =>
+  !G.sim &&
+  !t.nst &&
+  onStk(t.f) &&
+  x.pile == null &&
+  !['?', 'at', 'dg', 'pk', 'eva', 'brw', 'kpa', 'dar', 'v', 'w', 'nec', 'wld', 'wmf', 'mo'].includes(t.f.op);
 function doTr(t, x = {}, nv) {
   const p = ME(),
     n = tnum(t),
@@ -383,8 +392,22 @@ function doTr(t, x = {}, nv) {
     const w = where(x.tg);
     if (w) for (const o of p.tr) if (o.s === t.s && o.it.g === t.it.g) o.it = { ...o.it, subj: info(w.c) };
   }
-  for (let k = t.k || 1; k-- > 0;) apply({ ...t.f, ...x, pay: null }, p, src, v, h);
-  if (t.f.op === 'L') G.drain = h.drain ?? v;
+  const f = { ...t.f, ...x, pay: null };
+  if (trOnStk(t, x)) {
+    // triggered and activated abilities go on the stack with their targets; they resolve in the order you handled them
+    // the further steps of the same ability wait until it resolves, so they can use what it did
+    const g = t.it?.g,
+      rest = g != null ? p.tr.filter(y => y.s === t.s && y.it?.g === g) : [];
+    p.tr = p.tr.filter(y => !rest.includes(y));
+    for (const y of rest) y.nst = 1;
+    const it = { id: G.nid++, p: HU, c: { ...src }, trig: 1, hum: 1, hb: 1, ab: isAb(t.f) ? 1 : 0, fx: [f], v, k: t.k || 1, ai: 0, it: h, ...(rest.length ? { rest } : {}) };
+    let k = G.stack.length;
+    while (k > 0 && G.stack[k - 1].hb && G.stack[k - 1].p === HU) k--;
+    G.stack.splice(k, 0, it);
+  } else {
+    for (let k = t.k || 1; k-- > 0;) apply(f, p, src, v, h);
+    if (t.f.op === 'L') G.drain = h.drain ?? v;
+  }
   if (x.ctl != null) for (const o of p.tr) if (o.s === t.s) o.ctl = x.ctl;
 }
 // let the player choose sacrifice and discard costs, then continue

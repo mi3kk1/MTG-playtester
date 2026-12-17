@@ -50,9 +50,21 @@ const TABLE=(()=>{
     const B0=blocks(G.log.slice(-80)).slice(-3).reverse();
     const line=l=>{const i=cardIn(l.s);return`<div class="tl ${bad(l.k)}">${i?`<span class="tth">${cardEl(i,{a:'noop'})}</span>`:'<span class="tth tno" aria-hidden="true"></span>'}<span>${esc(l.s)}</span></div>`};
     return`<section class="tlog" aria-label="Log"><div class="tlh"><b>Log</b>${TB('showlog','All turns','aria-label="Open the whole log"')}</div><div class="tlb">${B0.map((b,k)=>`<details${k?'':' open'}><summary>${esc(b.t)}</summary>${b.S.map(x=>`<div class="tlp">${esc(pn(x.p))}</div>`+x.L.map(line).join('')).join('')||'<p class="dim">Nothing happened.</p>'}</details>`).join('')||'<p class="dim">No turn yet.</p>'}</div></section>`}
+  // ---- the stack: spells, copies and triggered abilities on it (top first), then your own effects that wait to be done
   function stackPanel(){
-    if(!G.stack.length)return'';const S0=[...G.stack].reverse();
-    return`<section class="tstk" aria-label="Stack"><div class="tlh"><b>Stack</b><span class="dim">top first</span></div>${S0.slice(0,5).map(it=>{const p=G.players[it.p];return`<div class="tsr${it.p===HU?' me':''}"><span class="tth">${cardEl(it.c,{a:'noop'})}</span><span><b>${esc(card(it.c).n)}</b><small>${it.p===HU?'You':esc(p?.name||'')}</small></span></div>`}).join('')}${S0.length>5?`<p class="dim">and ${S0.length-5} more</p>`:''}</section>`}
+    const T=ME().tr||[],S0=[...G.stack].reverse();if(!S0.length&&!T.length)return'';
+    // one compact line per entry; equal entries next to each other are counted instead of repeated
+    const G0=[];for(const it of S0){const r=stRow(it),k=[it.p,it.c.k,kind(it),r.w].join('|'),l=G0.at(-1);if(l&&l.k===k)l.n++;else G0.push({k,it,r,n:1})}
+    const R=G0.map(({it,r,n},x)=>`<div class="tsr${x?'':' top'}${r.mine?' me':hits1(it)?' bd':''}${r.lost?' lost':''}" data-sid="${it.id}"><span class="tth">${cardEl(it.c,{a:'noop'})}</span><span><b>${esc(r.c.n)}${n>1?` <em>×${n}</em>`:''}</b><small>${kind(it)} · ${r.mine?'You':esc(r.p?.name||'')}</small><i>${esc(r.w)}</i></span></div>`);
+    const W=T.map(t=>`<div class="tsr me wt"><span class="tth">${cardEl({...t.src,id:-9-t.id},{a:'noop'})}</span><span><b>${esc(t.n)}${t.k>1?' ×'+t.k:''}</b><small>Your ability, waiting</small><i>${esc(cap(fxTn(t.f,tnum(t))||'Effect'))}</i></span></div>`);
+    return`<section class="tstk${S0.length+T.length>2?' big':''}" aria-label="Stack"><div class="tlh"><b>Stack${S0.length>1?' · '+S0.length:''}</b><span class="dim">top resolves first</span></div>${R.join('')}${W.length?`<p class="tlp">Waiting for you</p>${W.join('')}`:''}</section>`}
+  const kind=it=>it.trig?(it.ab?'Activated ability':'Triggered ability'):it.copy?'Copy':card(it.c).perm?'Permanent spell':'Spell';
+  // pointer on a stack entry: the detail area shows that entry large, and only its arrows are drawn
+  function stackInfo(it){const r=stRow(it),i=cOf(it.c.id)||it.c;
+    return`<p class="dim">${kind(it)} · ${r.mine?'yours':esc(r.p?.name||'')}${G.stack.at(-1)===it?' · resolves next':''}</p><p class="big">${esc(r.w)}</p>`+cinfo(i)}
+  app.addEventListener('mouseover',e=>{if(!on()||U.view!=='game')return;const r=e.target.closest?.('.tsr[data-sid]'),sid=r?+r.dataset.sid:null;
+    if(sid!==(U.hst??null)){U.hst=sid;try{AR=rel();arrows()}catch(x){}}
+    if(sid==null)return;const it=G.stack.find(s=>s.id===sid),h=$('#hov');if(!it||!h)return;U.hc=-1;h.innerHTML=stackInfo(it);h.className='on'});
 
   // ---- mana pool and player markers (both open the existing stats pop-up, where they can be changed)
   function mana(p){const K=[...new Set(['W','U','B','R','G','C',...Object.keys(p.pool).filter(k=>p.pool[k]>0)])],t=K.reduce((a,k)=>a+(p.pool[k]||0),0);
@@ -139,8 +151,22 @@ const TABLE=(()=>{
     const st=$('.game .st');st?.insertAdjacentHTML('beforebegin',marks(me)+mana(me));
     // the detail area at rest stays empty: what happened is in the side log
     $('.game .det #ev')?.remove();
+    $('.game .det .neu')?.remove();
+    {const L=[...document.querySelectorAll('.game .det .sr[data-st]')];if(L.length>1){for(const e of L.slice(1))e.remove();const h=$('.game .det h2');if(h&&h.textContent==='Order')h.textContent='Top of the stack'}}
     fitAll();fieldSize();fan();foeSize();arrows();place();matMenu();
     if(zp!=null)zoom()}
+  // arrows on the wide table: none into the detail area or the stack panel (they would cross the side panels);
+  // an effect on you marks your life instead of drawing an arrow down to it
+  const arrows0=arrows;
+  arrows=function(){
+    if(!on())return arrows0();
+    const all=AR.A,me=all.filter(r=>r.b?.pl===HU&&!r.a?.st);AR.A=all.filter(r=>r.b?.st==null&&!(r.b?.pl===HU));
+    try{arrows0()}finally{AR.A=all}
+    // the card the shown stack entry comes from gets a thin outline instead of an arrow into the side panels
+    for(const e of document.querySelectorAll('.c.tsrc'))e.classList.remove('tsrc');
+    {const it=U.hst!=null&&G.stack.find(s=>s.id===U.hst)||G.stack.at(-1);const e=it&&byId(it.c.id)&&elOf({id:it.c.id});if(e&&e.classList.contains('c'))e.classList.add('tsrc')}const l=$('#life');if(!l)return;l.querySelector('.thl')?.remove();l.classList.toggle('thit',me.length>0);
+    if(me.length){const c=me[0].c;l.style.setProperty('--hc',isDark()?{[RED]:'#ff8a66',[GRN]:'#5fd3bd',[GLD]:'#f0c04a',[GRY]:'#a9bcb6'}[c]||c:c);
+      l.insertAdjacentHTML('beforeend',`<span class="thl">${esc([...new Set(me.map(r=>r.l).filter(Boolean))].join(' · ')||'targets you')}</span>`)}else l.style.removeProperty('--hc')};
   const render1=render;
   render=function(){try{look()}catch(e){console.error(e)}render1();try{if(on())deco();else{zp=null}}catch(e){console.error(e)}};
   WQ.addEventListener('change',()=>render());

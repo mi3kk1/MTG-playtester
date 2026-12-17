@@ -12,7 +12,7 @@ N=int(sys.argv[1]) if len(sys.argv)>1 else 120
 K=max(2,min(4,int(os.environ.get('PLAYERS','2'))));RELOAD=int(os.environ.get('RELOAD','0'));NAMES=dict(A='Ann',B='Ben',C='Cal',D='Dee')
 HID='Face-down card'
 s=socket.socket();s.bind(('127.0.0.1',0));port=s.getsockname()[1];s.close()
-srv=subprocess.Popen(['bun','server/index.mjs'],env={**os.environ,**({'PUBLIC_DIR':os.environ['PUB']} if os.environ.get('PUB') else {}),'PORT':str(port),'HOST':'127.0.0.1','DECKS_REFRESH_HOURS':'0'},stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+srv=subprocess.Popen(['bun','server/index.mjs'],env={**os.environ,**({'PUBLIC_DIR':os.environ['PUB']} if os.environ.get('PUB') else {}),'PORT':str(port),'HOST':'127.0.0.1','DECKS_REFRESH_HOURS':'0','ACCOUNTS':'off'},stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
 url=f'http://127.0.0.1:{port}/'
 for _ in range(100):
   try:socket.create_connection(('127.0.0.1',port),timeout=.2).close();break

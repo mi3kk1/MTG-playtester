@@ -33,6 +33,6 @@ neu('zul','erie');const ar=put('Arrest','bf',1),db=put('Death Baron');E.attach(a
 neu('shil','dakk');const dk=put('Dakkon Blackblade','bf',1);L('Island',7,1);A('Dakkon = number of lands',E.pow(dk)===7);
 neu('zek');put('Xeketh, Revenist Faithful');const ik=put('Inkwell Leviathan','hand'),sm=put('Solemn Simulacrum');L('Island',5);const pl=E.planPay(P,E.card(ik).c,-4);A('Emerge: 9 − 4 = 5 Mana',!!pl);E.cast(P,ik,{pay:{pl},x:0,sacs:[sm.id],em:1});go();A('Xeketh draws 2 on emerge',P.tr.some(t=>t.f.op==='D'&&t.f.a[0]==='2'),P.tr.map(t=>t.n+':'+t.f.op).join());
 neu('zek');const tc=put('Treasure Cruise','hand');L('Island',3);for(let j=0;j<6;j++)put('Island','gy');const cc=E.canCast(P,tc);A('delve: 8 mana with 6 graveyard cards for 3',cc?.dv?.length===5,cc&&cc.dv.length);
-neu('shil','rith');put('Utvara Hellkite','bf',1);const la=put('Lathliss, Dragon Queen','bf',1);E.declare(Q,[{id:la.id,def:2}]);A('Utvara: a Dragon per attacking Dragon',tok(Q,'Dragon')===1,tok(Q,'Dragon'));
+neu('shil','rith');put('Utvara Hellkite','bf',1);const la=put('Lathliss, Dragon Queen','bf',1);E.declare(Q,[{id:la.id,def:2}]);while(g.stack.length)E.resolve();A('Utvara: a Dragon per attacking Dragon',tok(Q,'Dragon')===1,tok(Q,'Dragon'));
 neu();const gs=put('Godless Shrine','hand');E.move(gs,'bf');A('shock land tapped without payment',P.bf[0].tap===1);const ic=put('Isolated Chapel','hand');E.move(ic,'bf');A('Isolated Chapel untapped next to Godless Shrine',!P.bf[1].tap);
 console.log(bad?bad+' FEHLER':'all ok');

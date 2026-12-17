@@ -95,7 +95,7 @@ small,.s{font-size:14px}
 .det{position:relative;background:var(--pan);border-radius:14px;padding:14px;overflow:auto;display:flex;flex-direction:column;gap:10px;min-height:0}.det.bd{box-shadow:0 0 0 3px var(--red)}
 .det h2{font-size:24px}.det p{margin:0}.det .big{font-size:18px;line-height:1.35}
 #hov{display:none}#hov.on{position:absolute;inset:0;z-index:1;background:var(--pan);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;overflow:auto}
-.ci{display:flex;gap:14px}.ci>.c{--w:min(186px,52%,22vh);height:auto;aspect-ratio:.7177}.ci>div{flex:1;display:flex;flex-direction:column;gap:5px;overflow-wrap:anywhere}.ci h2{hyphens:auto}.ci .c .n{font-size:15px}
+.ci{display:flex;gap:14px}.ci>.c{--w:min(186px,52%,22vh);height:auto;aspect-ratio:.7177;flex:none;align-self:flex-start}.ci>div{flex:1;display:flex;flex-direction:column;gap:5px;overflow-wrap:anywhere}.ci h2{hyphens:auto}.ci .c .n{font-size:15px}
 .ds{display:flex;flex-direction:column;gap:3px;line-height:1.3}.pay{background:var(--deep);border-radius:8px;padding:7px 10px}
 .sr{display:flex;gap:12px;align-items:center;background:var(--mat);border-radius:12px;padding:10px}.sr>.c{--w:70px}.sr>div{flex:1;display:flex;flex-direction:column;gap:3px;line-height:1.25}.sr.on{background:var(--on)}.sr.me{background:var(--me)}.sr.bd{background:var(--bd)}.sr .b{min-height:36px;padding:2px 10px;font-size:14px}
 .pb{display:block;height:8px;border-radius:4px;background:var(--bar);overflow:hidden;margin-top:4px}.pb i{display:block;height:100%;background:var(--barf);animation:pb linear both}@keyframes pb{from{width:0}to{width:100%}}
@@ -137,7 +137,7 @@ small,.s{font-size:14px}
 #arr path{stroke-width:3}#arr>span{font-size:13px;padding:2px 8px}.dlg .g .c{--w:100px}}
 .nm{display:flex;align-items:center;gap:8px}.nm input{flex:1;min-width:0;min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--mat);color:var(--ink);padding:4px 10px;font:inherit}.grpb{margin:0 0 18px}
 .ontabs{display:flex;gap:4px;margin:0 0 18px;border-bottom:2px solid var(--line)}.ontab{font:inherit;font-weight:700;color:var(--dim);background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;padding:10px 16px;min-height:44px;cursor:pointer}.ontab.on{color:var(--ink);border-color:var(--gop)}.ontab:hover{color:var(--ink)}
-.onl{display:grid;gap:14px;margin:0 0 18px}.onl h2{font-size:24px}.onl h3{font-size:18px;margin:6px 0 0}.onl p{margin:0}.onn{display:grid;gap:4px;max-width:340px}
+.onl{display:grid;gap:14px;margin:0 0 18px}.onl h2{font-size:24px}.onl h3{font-size:18px;margin:6px 0 0}.onl p{margin:0}.onn{display:grid;gap:4px;max-width:340px}.onacct{margin:0}.onacct a{color:inherit}
 .onchoice{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}.oncard{background:var(--pan);border-radius:14px;padding:16px;display:grid;gap:10px;align-content:start}.oncard label{display:grid;gap:4px}
 .onhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.onhead h2{flex:1}.onrow{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.onrow .grow{display:grid;gap:4px;flex:1 1 260px}.onrow .b{flex:none}
 .onp{list-style:none;margin:0;padding:0;display:grid;gap:6px}.onp li{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.5fr) auto;gap:10px;align-items:center;background:var(--pan);border-radius:10px;padding:8px 12px;min-height:48px}.onp li.free{background:none;border:1px dashed var(--line)}.onp .ond{color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.onp .ons{text-align:right}
@@ -920,8 +920,11 @@ body.dpeek .dlg {
 .game.tw #hov.on{background:#0d1916}
 .tside{grid-column:4/6;grid-row:3;display:flex;flex-direction:column;gap:10px;min-height:0}
 .tstk,.tlog{background:var(--glass);border:1px solid var(--gl);border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;min-height:0}
-.tstk{flex:none;max-height:45%;overflow:auto}
-.tlog{flex:1}
+.tstk{flex:none;max-height:45%;overflow:auto}.tstk>*{flex:none}
+.tstk.big{max-height:calc(100% - 150px)}
+.tlog{flex:1 1 0;min-height:110px}
+.tsr i{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-style:normal;font-size:12px;color:var(--ink,inherit);opacity:.85}
+.tsr.bd{box-shadow:inset 2px 0 0 var(--red)}.tsr.lost{opacity:.6}.tsr.wt{background:#5fd3bd0c}
 .tlh{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}
 .tlb{overflow:auto;min-height:0;display:flex;flex-direction:column;gap:6px;scrollbar-width:thin}
 .tlb summary{cursor:pointer;font-size:12px;font-weight:700;color:#99f6e4;padding:4px 2px;border-bottom:1px solid var(--gl);list-style:none}
@@ -994,6 +997,12 @@ body.dpeek .dlg {
 :root[data-look=glass] #netbar{background:#0a1412e6}
 /* menus grow with the window like the table */
 @media (min-width:1100px) and (min-height:640px){.setup,.dlg>.in{zoom:var(--tz,1)}}
+.tsr[data-sid]{cursor:default}.tsr[data-sid]:hover{background:#ffffff10}.tsr.top{box-shadow:inset 2px 0 0 var(--gop,#5fd3bd)}.tsr b em{font-style:normal;color:var(--dim);font-weight:600}
+.tstk .tsr i{-webkit-line-clamp:1}.tstk .tsr.top i{-webkit-line-clamp:2}
+.game.tw .det .sr[data-st]>.c{--w:clamp(80px,34%,170px)}
+.game.tw #life.thit{box-shadow:0 0 0 2px var(--hc,#ff8a66);border-radius:10px;position:relative}
+.game.tw #life .thl{position:absolute;right:0;bottom:calc(100% + 6px);white-space:nowrap;font-size:13px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--hc,#ff8a66);color:#10201c}
+.game.tw .c.tsrc{outline:2px solid var(--hc,#f0c04a);outline-offset:2px}
 .menu {
   max-width: 1080px;
 }
@@ -1888,7 +1897,7 @@ function aim(p,fs,it){ // the AI picks targets
   for(const f of r){
     if(f.op==='K'){const t=bestTarget(p,f,it);if(f.a[0].includes('f')&&f.a[1][0]==='#'){const n=numAI(f.a[1].slice(1),p,it),q=foes(p).find(q=>q.life<=n&&!pHx(q));if(q||!t)f.tf=(q||topT(p)).i}if(t&&f.tf==null){f.tg=t.i.id;const k=numAI(f.a[2]||'1',p,it);if(k>1){f.tgs=[f.tg];while(f.tgs.length<k){const y=bestTarget(p,{...f,no:f.tgs},it);if(!y)break;f.tgs.push(y.i.id)}}}}
     else if(f.op==='S'){const t=bestTarget(p,{a:[f.a[0],'x','1','',f.a[2]||'']},it);if(t)f.tg=t.i.id;if(t&&f.a[3]){f.tgs=[];for(const q of foes(p)){const y=bestTarget(p,{a:[f.a[0],'x','1','',f.a[2]||'']},it,i=>i.c===q.i);if(y)f.tgs.push(y.i.id)}}}
-    else if('gwk rsk cgh'.includes(f.op)||f.op==='xp'&&f.a[1]==='T')f.tf=topT(p).i;
+    else if(['gwk','rsk','cgh'].includes(f.op)||f.op==='xp'&&f.a[1]==='T')f.tf=topT(p).i;
     else if(f.op==='nbl'){const t=bestTarget(p,{a:['c','x']},it);if(t)f.tg=t.i.id}
     else if(f.op==='at'&&f.tg==null&&!f.a[0]){const me=it?.id!=null&&byId(it.id);if(me&&card(me).t.includes('Equipment')){const x=p.bf.filter(i=>card(i).cr&&i.id!==me.id).sort((a,b)=>val(b)-val(a))[0];if(x)f.tg=x.id}}
     else if(f.op==='G'&&f.a[0]!=='A'){const q=[...foes(p)].sort((a,b)=>gv(b)-gv(a))[0];if(q)f.tf=q.i}
@@ -2103,6 +2112,7 @@ function evp(tr,p,it={}){if(tr==='bc'&&G.bk2?.length)lgiB();if((G.ed||0)>7)retur
 function ev(tr,p,i,u,it={}){if((G.ed||0)>7)return;G.ed=(G.ed||0)+1;for(const s of[...p.bf]){if(where(s.id)?.z!=='bf')continue;queue(p,s,fl(s,tr).filter(f=>fit(i,f.flt,p)&&!(s.atp!=null&&s.atp!==i.c)),{...it,subj:u})}G.ed--}
 const payable=(p,f,src)=>{if(f.pay[0]==='^'&&!f.tgs)return reanL(p,f,{...src}).some(i=>i.id!==src.id)&&exOk(p,extras(f.pay.split('|')[1]),src.id)?{first:1}:null;const x=extras(f.pay.split('|')[1]),pl=planPay(p,parseCost(payStr(p,f)));if(!pl||!exOk(p,x,src.id)||x.fl.includes('x'))return null;return{pl,ex:x}};
 function aiSac(p,s,self){return sacPool(p,s,self).sort((a,b)=>val(a)-val(b)).slice(0,s.n)}
+const isAb=f=>/^[aqgGL]/.test(f.tr),onStk=f=>!/^[SNo]/.test(f.tr)&&!['M','cln','ben','mlm'].includes(f.op);
 function queue(p,src,fs,it={}){
   if(fs.some(f=>f.cnd)){const C={};fs=fs.filter(f=>!f.cnd||f.cnd[0]==='>'||(C[f.cnd]??=cond(f.cnd,p,src,it)))}
   if(!fs.length||p.dead)return;
@@ -2118,7 +2128,8 @@ function queue(p,src,fs,it={}){
       p.tr.push({id:G.nid++,s:src.id,n:card(src).n,src:{...src},f:{...f},it:{...it},x:it.x,ctl:it.ctl,g})}return}
   if(fs[0].pay){const F=fs.filter(f=>f.pay===fs[0].pay),q=payAI(p,src,F,it);if(q){if(q.sac)it.sac=q.sac;Object.assign(cxo(it),{did:1,dc:q.dc});for(const f of F)if(F[0].tgs)f.tgs=F[0].tgs}else{fs=fs.filter(f=>f.pay!==F[0].pay);if(!fs.length)return}fs=fs.map(f=>f.pay===F[0].pay?{...f,pay:null}:f)}
   const c0={...src,...it,id:src.id},tf=aim(p,fs,c0);if(G.fix?.id===src.id){const f=tf.find(f=>'KS'.includes(f.op));if(f){f.tg=G.fix.tg;f.tf=G.fix.tf;if(f.tgs)f.tgs=null}}for(const f of tf){if(f.tg!=null&&!wardPay(p,f.tg))f.tg=f.tgs=null;for(const id of f.tgs||(f.tg!=null?[f.tg]:[]))if(typeof id==='number')zielA(p,byId(id))}
-  if(tf.some(f=>hits0(f,{p:p.i,it})))G.stack.push({id:G.nid++,p:p.i,c:{...src},trig:1,fx:tf,ai:1,it});
+  // triggered and activated abilities go on the stack (spell effects, statics and mana abilities don't), so players can respond
+  if(onStk(tf[0])||tf.some(f=>hits0(f,{p:p.i,it})))G.stack.push({id:G.nid++,p:p.i,c:{...src},trig:1,ab:isAb(tf[0])?1:0,fx:tf,ai:0,it});
   else runFx(p,src,tf,{...it,id:src.id})
 }
 const needT2=f=>f.a.includes('T')||f.op==='cp';
@@ -2466,14 +2477,17 @@ function needMe(it,k=HU){
   if(it.p===k)return!it.trig&&!it.copy&&!card(it.c).perm&&!csNur(card(it.c))&&me.hand.some(h=>{const c=card(h);return(c.inst||c.kw.includes('f'))&&c.fx.some(f=>f.op==='cs')&&!!canCast(me,h)});
   if(it.ctr!=null&&G.stack.find(s=>s.id===it.ctr)?.p===k)return true;
   if((it.fx||[]).some(f=>hits0(f,it,k)))return true;
-  if(it.trig)return false;
+  if(it.trig)return G.opts.stop==='all'&&it.p!==k&&me.hand.some(h=>{const c=card(h);return(c.inst||c.kw.includes('f'))&&!!canCast(me,h)});
   if(G.opts.stop==='all')return true;
   return imp(it)>=3&&!!canCounter(me,it);
 }
 function resolve(){
+  for(const s of G.stack)if(s.hb)delete s.hb;
   const it=G.stack.pop();if(!it)return;if(it.fx?.some(f=>f.tf!=null&&f.tf!==it.p&&pHx(G.players[f.tf]))){it.fx=it.fx.filter(f=>!(f.tf!=null&&f.tf!==it.p&&pHx(G.players[f.tf])));log(it.p,'A player with hexproof can’t be targeted.','q')}if(G.players[it.p].ai)for(const f of it.fx||[])if(f.tg!=null){const t=byId(f.tg);if(t&&t.c!==it.p&&has(t,'X')){log(it.p,`${card(t).n} has hexproof, ${card(it.c).n} loses this target.`,'q');f.tg=-1;f.tgs=null}}
   const p=G.players[it.p],c=card(it.c);
-  if(it.trig){const src=byId(it.c.id)||it.c,h={...it.it,id:it.c.id};runFx(p,src,it.fx,h);return}
+  if(it.trig){const src=byId(it.c.id)||it.c,h={...it.it,id:it.c.id};
+    if(it.hum){for(let k=it.k||1;k-->0;)for(const f of it.fx)apply(f,p,src,it.v,h);if(it.fx[0]?.op==='L')G.drain=h.drain??it.v;
+      if(it.rest){if(p.ai){for(const t of it.rest)for(let k=t.k||1;k-->0;)apply({...t.f,pay:null},p,byId(t.s)||t.src,undefined,{...t.it,id:t.s})}else p.tr.unshift(...it.rest)}}else runFx(p,src,it.fx,h);return}
   if(it.ctr!=null){
     const k=G.stack.findIndex(s=>s.id===it.ctr);
     if(k>=0){const t=G.stack[k],q=G.players[t.p];
@@ -2757,7 +2771,7 @@ function sim(p,f,base){
   const g=G,ad=AD;NS++;AC=ATC=ANC=null;const L=g.log;g.log=[];G=cl(base||g);g.log=L;
   if(!G.sim){G.sim=1;G.mi=0;G.me=p.i;G.sm=p.sm;G.prompts=[];G.kn=null;for(const q of G.players){q.ai=true;q.tr=[];shuffle(q.lib)}for(const it of G.stack)if(!it.fx){const c=card(it.c);it.fx=c.perm?[]:aim(G.players[it.p],c.fx.filter(f=>(it.alt?f.tr==='o'+it.alt:f.tr==='S')&&f.op!=='C'),it)}for(const h of G.players[p.i].hand)h.kn=1}
   try{return f(G.players[p.i])}catch(e){if(globalThis.KIERR)throw e;return null}finally{G=g;AD=ad;AC=ATC=ANC=null}}
-const flush=()=>{for(let n=0;n<40&&G.stack.length&&!G.over;n++)resolve();G.prompts=[]};
+const flush=()=>{for(let n=0;n<200&&G.stack.length&&!G.over;n++)resolve();G.prompts=[]};
 // ---- position value
 const lifeV=l=>l<=0?0:KQ().life*Math.sqrt(l);
 function sval(i){const c=card(i);let v;
@@ -2942,7 +2956,8 @@ function advance(max=1e5){
     if(it){
       if(!it.ai){it.ai=1;if(aiCounter(it)||aiKopie(it))continue}
       if(!it.ok&&G.players.some(q=>needMe(it,q.i)))return'stack';
-      resolve();continue;
+      if(it.trig&&(G.tch=(G.tch||0)+1)>400){G.stack=G.stack.filter(s=>!s.trig);G.tch=0;log(-1,'An endless chain of triggered abilities was stopped.','q');continue}
+      resolve();if(!G.stack.length)G.tch=0;continue;
     }
     if(G.mine)return'main';
     const t=G.tasks.shift();
@@ -4271,7 +4286,8 @@ function rel(){
   else if(t){const s=byId(t.s)?{id:t.s}:{tr:t.id},u=t.it.subj;if(u&&u.id!==t.s&&byId(u.id)&&t.f.tr!=='e')add({id:u.id},s,GLD,'triggers');hits(t.f,s,GLD,me,{...t.it,id:t.s},tnum(t))}
   else if(G.stack.length&&!G.mine||G.stack.length&&G.stack.at(-1)){
     const gone=goneBy(G.stack.at(-1));
-    G.stack.forEach((it,k)=>{const p=G.players[it.p],fs=it.fx||card(it.c).fx.filter(f=>f.tr==='S'&&f.op!=='C'),mine=it.p===HU,c=mine?GRN:(it.fx||[]).some(f=>hits0(f,it))||it.ctr!=null&&G.stack.find(s=>s.id===it.ctr)?.p===HU?RED:GRY,from=it.trig&&byId(it.c.id)?{id:it.c.id}:{st:it.id};
+    const one=typeof TABLE!=='undefined'&&TABLE.on(); // wide table: only the arrows of the top entry, or of the one under the pointer
+    G.stack.forEach((it,k)=>{if(one&&(U.hst!=null&&G.stack.some(s=>s.id===U.hst)?it.id!==U.hst:k!==G.stack.length-1))return;const p=G.players[it.p],fs=it.fx||card(it.c).fx.filter(f=>f.tr==='S'&&f.op!=='C'),mine=it.p===HU,c=mine?GRN:(it.fx||[]).some(f=>hits0(f,it))||it.ctr!=null&&G.stack.find(s=>s.id===it.ctr)?.p===HU?RED:GRY,from=it.trig&&byId(it.c.id)?{id:it.c.id}:{st:it.id};
       if(it.ctr!=null&&G.stack.some(s=>s.id===it.ctr))add(from,{st:it.ctr},c,'counters');
       if(!mine&&k===G.stack.length-1&&innerWidth>=900)add({pl:it.p},{st:it.id},c);
       for(const f of fs){if(mine&&needT(f)&&f.tg==null)continue;
@@ -4415,7 +4431,7 @@ function step(){
   if(P){const V=kampfV().filter(r=>r.d===HU),sp=V.reduce((s,r)=>s+r.p,0),st=V.reduce((s,r)=>s+r.t,0),m=new Map();for(const r of V){const a=byId(r.id),k=(G.cb.bl[r.id]||[]).length?r.id:stackKey(a)+r.p;m.has(k)?m.get(k).q++:m.set(k,{r,a,q:1})}
     return{big,h:`<h2>${esc(G.players[G.cb.p].name)} attacks you</h2><p>${U.blk?`Which attacker does ${esc(SHORT(byId(U.blk)))} block?`:'To block, click your creature first, then the attacker.'+(me.hand.some(respond)?' You can respond first with the cards that have a green border.':'')}</p><div class="bls">${[...m.values()].map(({r,a,q})=>{const K=[...new Set(card(a).kw+anthems(a).k)].filter(k=>'FTD1M2LI'.includes(k)).map(k=>KN[k]).join(', '),L=G.cb.bl[a.id]||[];return`<div class="bl">${cardEl(a,{bf:1,a:'blk',atk:1,q})}<div class="kr"><b>${esc(SHORT(a))}</b> <span class="dim">${r.k}${K?', '+K:''}</span>${L.length&&!r.g?`<span class="bad">${esc(SHORT(byId(L[0])))} alone isn’t enough, this takes two blockers</span>`:''}${kTxt(r,1,q)}</div></div>`}).join('')}</div>`,main:['blkgo',sp?`Take ${sp} damage${st?`<small>including ${st} trample</small>`:''}`:'Resolve combat','','r'],alt:[Object.keys(G.cb.bl).length?['blkno','Undo blocks']:['fog','Prevented']]}}
   if(it){const r=stRow(it),wait=U.wait==='stack',one=G.stack.length===1,can=wait&&me.hand.some(h=>respond(h));
-    const stp=U.wait==='step',h=(stp||wait?neu():'')+(one?`<div class="ci one ${r.mine?'me':hits1(it)?'bd':''}" data-st="${it.id}">${cardEl(it.c,{a:'noop'})}<div><span class="dim">${r.mine?'You cast':esc(r.p.name)+(it.trig?' triggers':wait?' responds':' casts')}</span><h2 lang="en">${esc(r.c.n)}</h2></div></div>${r.d?.length?`<div class="ds">${r.d.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:`<p class="big">${esc(r.w)}</p>`}${manual(r.c)&&!it.trig?manBox(r.c,r.mine?0:0):''}${wait?`<p class="dim">${can?'You can respond with the cards that have a green border.':'You have no suitable response in hand right now.'}</p>`:''}`:`<h2>Order</h2>`+list());if(stp)return{big,h,main:['go','Continue'],alt:[['fast','Skip ahead']]};
+    const stp=U.wait==='step',h=(stp||wait?neu():'')+(one?`<div class="ci one ${r.mine?'me':hits1(it)?'bd':''}" data-st="${it.id}">${cardEl(it.c,{a:'noop'})}<div><span class="dim">${r.mine?(it.trig?(it.ab?'You activate':'Your ability triggers'):'You cast'):esc(r.p.name)+(it.trig?(it.ab?' activates':' triggers'):wait?' responds':' casts')}</span><h2 lang="en">${esc(r.c.n)}</h2></div></div>${r.d?.length?`<div class="ds">${r.d.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:`<p class="big">${esc(r.w)}</p>`}${manual(r.c)&&!it.trig?manBox(r.c,r.mine?0:0):''}${wait?`<p class="dim">${can?'You can respond with the cards that have a green border.':'You have no suitable response in hand right now.'}</p>`:''}`:`<h2>Order</h2>`+list());if(stp)return{big,h,main:['go','Continue'],alt:[['fast','Skip ahead']]};
     if(!wait)return{big,h,main:U.hold?['go','Continue']:['fast','Skip','','n'],alt:U.hold?[]:[['hold','Stop']]};
     return{big,h,main:['ok',it.p===HU?'Resolve':'Allow'],alt:it.p===HU?[]:[...(it.un?[['payun',`Pay ${it.un} mana`,planPay(me,{g:it.un,pips:[],x:0})?'':'disabled']]:[]),['deny','Counter it']]}}
   const sel=U.sel!=null&&where(U.sel);
@@ -5132,7 +5148,9 @@ function go() {
         if (aiCounter(it)) continue;
       }
       if (!it.ok && needMe(it)) return halt('stack');
-      if (it.p !== HU || G.stack.length > 1) return halt('step');
+      // simple triggered abilities without targets pass by (they are in the log); activated abilities and targeted triggers wait for a click
+      const quiet = it.trig && !it.ab && !(it.fx || []).some(f => f.tg != null || f.tf != null);
+      if (!quiet && (it.p !== HU || G.stack.length > 1)) return halt('step');
     }
     if (it && T) {
       if (!it.sh) {
@@ -5348,6 +5366,13 @@ function loadImg() {
 }
 const ME = () => G.players[HU],
   p2 = ME;
+// effects chosen while resolving (looking at or picking cards, piles, by hand) are carried out at once
+const trOnStk = (t, x) =>
+  !G.sim &&
+  !t.nst &&
+  onStk(t.f) &&
+  x.pile == null &&
+  !['?', 'at', 'dg', 'pk', 'eva', 'brw', 'kpa', 'dar', 'v', 'w', 'nec', 'wld', 'wmf', 'mo'].includes(t.f.op);
 function doTr(t, x = {}, nv) {
   const p = ME(),
     n = tnum(t),
@@ -5380,8 +5405,22 @@ function doTr(t, x = {}, nv) {
     const w = where(x.tg);
     if (w) for (const o of p.tr) if (o.s === t.s && o.it.g === t.it.g) o.it = { ...o.it, subj: info(w.c) };
   }
-  for (let k = t.k || 1; k-- > 0;) apply({ ...t.f, ...x, pay: null }, p, src, v, h);
-  if (t.f.op === 'L') G.drain = h.drain ?? v;
+  const f = { ...t.f, ...x, pay: null };
+  if (trOnStk(t, x)) {
+    // triggered and activated abilities go on the stack with their targets; they resolve in the order you handled them
+    // the further steps of the same ability wait until it resolves, so they can use what it did
+    const g = t.it?.g,
+      rest = g != null ? p.tr.filter(y => y.s === t.s && y.it?.g === g) : [];
+    p.tr = p.tr.filter(y => !rest.includes(y));
+    for (const y of rest) y.nst = 1;
+    const it = { id: G.nid++, p: HU, c: { ...src }, trig: 1, hum: 1, hb: 1, ab: isAb(t.f) ? 1 : 0, fx: [f], v, k: t.k || 1, ai: 0, it: h, ...(rest.length ? { rest } : {}) };
+    let k = G.stack.length;
+    while (k > 0 && G.stack[k - 1].hb && G.stack[k - 1].p === HU) k--;
+    G.stack.splice(k, 0, it);
+  } else {
+    for (let k = t.k || 1; k-- > 0;) apply(f, p, src, v, h);
+    if (t.f.op === 'L') G.drain = h.drain ?? v;
+  }
   if (x.ctl != null) for (const o of p.tr) if (o.s === t.s) o.ctl = x.ctl;
 }
 // let the player choose sacrifice and discard costs, then continue
@@ -7185,7 +7224,10 @@ app.addEventListener('change', e => {
 const ON={avail:false,tab:LS.get('ontab','solo'),ws:null,st:'off',me:null,tok:null,fresh:null,room:null,err:'',pend:null,code:'',name:'',try:0,ping:null,again:null,dk:'',ai:'',busy:false};
 const NET={srv:false,wait:false,seq:0,fin:false};
 const onSS={get(){try{return sessionStorage.getItem('ctt.ontok')}catch{return null}},set(v){try{v?sessionStorage.setItem('ctt.ontok',v):sessionStorage.removeItem('ctt.ontok')}catch{}}};
-const onName=()=>(ON.name||LS.get('onname','')||S.names?.[0]||'').trim();
+// with accounts (ON.acct, from /healthz) the name is the account name and can't be changed here
+const onName=()=>(ON.acct?.name||ON.name||LS.get('onname','')||S.names?.[0]||'').trim();
+const onNameBox=(N,ph)=>ON.acct?`<p class="onacct">Playing as <b>${esc(ON.acct.name)}</b> · <a href="/account">Account</a>${ON.acct.admin?' · <a href="/admin">Admin</a>':''} · <a href="#" data-a="onlogout">Log out</a></p>`
+  :`<label class="onn">Your name<input id="onn" data-c="onn" maxlength="24" autocomplete="nickname" value="${N}"${ph?' placeholder="Name"':''}></label>`;
 // invite link; a host who opened the page as localhost gets the computer's network address instead, which friends can open
 const onLink=c=>{const l=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)&&ON.lan?.[0];return(l?`${location.protocol}//${ON.lan[0]}${location.port?':'+location.port:''}`:location.origin)+location.pathname+'?table='+c};
 const onMeSeat=()=>ON.room?.seats.find(s=>s.id===ON.me);
@@ -7205,7 +7247,7 @@ function onPage(){
   const msg=`<p class="dim s" aria-live="polite">${ON.err?`<b class="bad">${esc(ON.err)}</b> `:''}${st}</p>`;
   const last=!R&&LS.get('onlast',null),back=last&&last.tok!==ON.tok&&Date.now()-last.at<3*3600e3&&/^[A-Z0-9]{6}$/.test(last.code)?last:null;
   if(!R)return`<section id="onl" class="onl">${back?`<div class="oncard onback"><h2>Back to table ${esc(back.code)}?</h2><p class="dim s">You were at this table in another window. If the game is still running, you get your seat back.</p><div class="row"><button class="b p" data-a="onback">Return to the table</button><button class="b" data-a="onforget">No, thanks</button></div></div>`:''}<p>Everyone plays in their own browser. One of you opens a table and sends the link, the others join.</p>
-  <label class="onn">Your name<input id="onn" data-c="onn" maxlength="24" autocomplete="nickname" value="${N}" placeholder="Name"></label>
+  ${onNameBox(N,1)}
   <div class="onchoice"><div class="oncard"><h2>New table</h2><p class="dim s">You become the host: you can add computer opponents and you start the game.</p><button class="b p" data-a="onnew"${ON.st==='conn'?' disabled':''}>Open a table</button></div>
   <div class="oncard"><h2>Join a table</h2><label>Code from the invitation<input id="onc" data-c="onc" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(ON.code)}" placeholder="ABC234"></label><button class="b p" data-a="onjoin"${ON.st==='conn'?' disabled':''}>Join</button></div></div>${msg}</section>`;
   const me=onMeSeat(),host=onHost(),free=4-R.seats.length-R.ai.length,mine=S.seats[0],ok=onDeckOk(mine);
@@ -7229,7 +7271,7 @@ function onPage(){
     <button class="b p big" data-a="onstart"${why||ON.busy?' disabled':''}>${ON.busy?'Dealing …':'Start game'}</button><p class="dim s">${why||'Everyone is ready.'}</p>`
     :`<h3>Ready?</h3><p class="dim s">${ok?'When you are happy with your deck, say so. The host starts the game once everyone is ready.':'Choose a deck with at least 40 cards first.'}</p>
     <button class="b ${me?.ready?'':'p '}big" data-a="onready"${ok?'':' disabled'}>${me?.ready?'Not ready after all':'I’m ready'}</button><p class="dim s">${me?.ready?`Waiting for ${esc(R.seats.find(s=>s.id===R.host)?.name||'the host')} to start the game.`:''}</p>`}
-  <label class="onn">Your name<input id="onn" data-c="onn" maxlength="24" autocomplete="nickname" value="${N}"></label></div></div>${msg}</section>`}
+  ${onNameBox(N)}</div></div>${msg}</section>`}
 // the page did not come from the game server (GitHub Pages, a file from disk): explain how to get there
 function onNoServer(){const file=location.protocol==='file:';
   return`<section id="onl" class="onl"><p>Online games run on a small server that one of you starts on their computer. ${file?'This page was opened as a file':'This page comes from a site without that server'}, so it cannot open a table itself: open the page from the server instead.</p>
@@ -7265,6 +7307,7 @@ function onConnect(){
   w.onmessage=e=>{if(ON.ws===w){let m;try{m=JSON.parse(e.data)}catch{return}onMsg(m)}};
   w.onclose=e=>{if(ON.ws!==w)return;ON.ws=null;clearInterval(ON.ping);
     if(e.code===4000){ON.st='off';ON.room=null;ON.err='This seat was taken over in another tab or window.';return onDraw()}
+    if(e.code===4001||e.code===1006&&ON.acct&&ON.try>2){fetch(new URL('healthz',location.href),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(!j.user)location.replace('/login')}).catch(()=>{})} // logged out elsewhere
     if(ON.room||ON.pend){ON.st='lost';ON.try++;ON.again=setTimeout(onConnect,Math.min(15000,1000*2**Math.min(ON.try,4)))}
     else ON.st='off';
     onDraw()}}
@@ -7387,6 +7430,7 @@ Object.assign(H,{
   ondelai(d){onSend({t:'delai',i:+d.i})},
   onstart(){if(onWhy())return;onDeckSync();ON.busy=true;ON.err='';onSend({t:'start',opts:{lvl:S.lvl||'1',mull:S.mull||'cmd',stop:S.stop||'smart',clock:S.clock||'180'}});onDraw()},
   onend(){onSend({t:'end'})},
+  async onlogout(){if(G?.net&&!G.over&&!confirm('Log out? Your seat is played by the computer from then on.'))return;onClose();try{await fetch('/api/logout',{method:'POST',headers:{'content-type':'application/json'},body:'{}'})}catch{}location.replace('/login')},
   onstop(){if(confirm('End this game for everyone and go back to the table?'))onSend({t:'end'})},
   netback(){netSend('back',{})},
   chtoggle(){ON.chOpen=!ON.chOpen;if(ON.chOpen)ON.unread=0;netBar()},
@@ -7399,7 +7443,7 @@ app.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.classLi
 // the online tab is offered only if this page's server answers /healthz (GitHub Pages and a file opened from disk do not)
 (async()=>{if(!/^https?:$/.test(location.protocol))return;
   let j;try{const r=await fetch(new URL('healthz',location.href),{cache:'no-store'});j=r.ok&&await r.json();if(j?.status!=='ok')return}catch{return}
-  ON.avail=true;ON.lan=Array.isArray(j.lan)?j.lan.filter(x=>typeof x==='string'&&/^[\d.]+$/.test(x)):null;const sp=new URLSearchParams(location.search),q=sp.get('table');if(sp.has('online'))ON.tab='online';
+  ON.avail=true;if(j.user&&typeof j.user.name==='string')ON.acct={name:j.user.name,admin:!!j.user.admin};ON.lan=Array.isArray(j.lan)?j.lan.filter(x=>typeof x==='string'&&/^[\d.]+$/.test(x)):null;const sp=new URLSearchParams(location.search),q=sp.get('table');if(sp.has('online'))ON.tab='online';
   if(q&&/^[A-Za-z0-9]{6}$/.test(q)){ON.code=q.toUpperCase();ON.tab='online'}if(q||sp.has('online'))history.replaceState(null,'',location.pathname);
   if(onSS.get()){ON.tab='online';onConnect()}if(U.view==='setup'&&$('.setup'))render()})();
 // ---------- Learning ----------
@@ -7522,9 +7566,21 @@ const TABLE=(()=>{
     const B0=blocks(G.log.slice(-80)).slice(-3).reverse();
     const line=l=>{const i=cardIn(l.s);return`<div class="tl ${bad(l.k)}">${i?`<span class="tth">${cardEl(i,{a:'noop'})}</span>`:'<span class="tth tno" aria-hidden="true"></span>'}<span>${esc(l.s)}</span></div>`};
     return`<section class="tlog" aria-label="Log"><div class="tlh"><b>Log</b>${TB('showlog','All turns','aria-label="Open the whole log"')}</div><div class="tlb">${B0.map((b,k)=>`<details${k?'':' open'}><summary>${esc(b.t)}</summary>${b.S.map(x=>`<div class="tlp">${esc(pn(x.p))}</div>`+x.L.map(line).join('')).join('')||'<p class="dim">Nothing happened.</p>'}</details>`).join('')||'<p class="dim">No turn yet.</p>'}</div></section>`}
+  // ---- the stack: spells, copies and triggered abilities on it (top first), then your own effects that wait to be done
   function stackPanel(){
-    if(!G.stack.length)return'';const S0=[...G.stack].reverse();
-    return`<section class="tstk" aria-label="Stack"><div class="tlh"><b>Stack</b><span class="dim">top first</span></div>${S0.slice(0,5).map(it=>{const p=G.players[it.p];return`<div class="tsr${it.p===HU?' me':''}"><span class="tth">${cardEl(it.c,{a:'noop'})}</span><span><b>${esc(card(it.c).n)}</b><small>${it.p===HU?'You':esc(p?.name||'')}</small></span></div>`}).join('')}${S0.length>5?`<p class="dim">and ${S0.length-5} more</p>`:''}</section>`}
+    const T=ME().tr||[],S0=[...G.stack].reverse();if(!S0.length&&!T.length)return'';
+    // one compact line per entry; equal entries next to each other are counted instead of repeated
+    const G0=[];for(const it of S0){const r=stRow(it),k=[it.p,it.c.k,kind(it),r.w].join('|'),l=G0.at(-1);if(l&&l.k===k)l.n++;else G0.push({k,it,r,n:1})}
+    const R=G0.map(({it,r,n},x)=>`<div class="tsr${x?'':' top'}${r.mine?' me':hits1(it)?' bd':''}${r.lost?' lost':''}" data-sid="${it.id}"><span class="tth">${cardEl(it.c,{a:'noop'})}</span><span><b>${esc(r.c.n)}${n>1?` <em>×${n}</em>`:''}</b><small>${kind(it)} · ${r.mine?'You':esc(r.p?.name||'')}</small><i>${esc(r.w)}</i></span></div>`);
+    const W=T.map(t=>`<div class="tsr me wt"><span class="tth">${cardEl({...t.src,id:-9-t.id},{a:'noop'})}</span><span><b>${esc(t.n)}${t.k>1?' ×'+t.k:''}</b><small>Your ability, waiting</small><i>${esc(cap(fxTn(t.f,tnum(t))||'Effect'))}</i></span></div>`);
+    return`<section class="tstk${S0.length+T.length>2?' big':''}" aria-label="Stack"><div class="tlh"><b>Stack${S0.length>1?' · '+S0.length:''}</b><span class="dim">top resolves first</span></div>${R.join('')}${W.length?`<p class="tlp">Waiting for you</p>${W.join('')}`:''}</section>`}
+  const kind=it=>it.trig?(it.ab?'Activated ability':'Triggered ability'):it.copy?'Copy':card(it.c).perm?'Permanent spell':'Spell';
+  // pointer on a stack entry: the detail area shows that entry large, and only its arrows are drawn
+  function stackInfo(it){const r=stRow(it),i=cOf(it.c.id)||it.c;
+    return`<p class="dim">${kind(it)} · ${r.mine?'yours':esc(r.p?.name||'')}${G.stack.at(-1)===it?' · resolves next':''}</p><p class="big">${esc(r.w)}</p>`+cinfo(i)}
+  app.addEventListener('mouseover',e=>{if(!on()||U.view!=='game')return;const r=e.target.closest?.('.tsr[data-sid]'),sid=r?+r.dataset.sid:null;
+    if(sid!==(U.hst??null)){U.hst=sid;try{AR=rel();arrows()}catch(x){}}
+    if(sid==null)return;const it=G.stack.find(s=>s.id===sid),h=$('#hov');if(!it||!h)return;U.hc=-1;h.innerHTML=stackInfo(it);h.className='on'});
 
   // ---- mana pool and player markers (both open the existing stats pop-up, where they can be changed)
   function mana(p){const K=[...new Set(['W','U','B','R','G','C',...Object.keys(p.pool).filter(k=>p.pool[k]>0)])],t=K.reduce((a,k)=>a+(p.pool[k]||0),0);
@@ -7611,8 +7667,22 @@ const TABLE=(()=>{
     const st=$('.game .st');st?.insertAdjacentHTML('beforebegin',marks(me)+mana(me));
     // the detail area at rest stays empty: what happened is in the side log
     $('.game .det #ev')?.remove();
+    $('.game .det .neu')?.remove();
+    {const L=[...document.querySelectorAll('.game .det .sr[data-st]')];if(L.length>1){for(const e of L.slice(1))e.remove();const h=$('.game .det h2');if(h&&h.textContent==='Order')h.textContent='Top of the stack'}}
     fitAll();fieldSize();fan();foeSize();arrows();place();matMenu();
     if(zp!=null)zoom()}
+  // arrows on the wide table: none into the detail area or the stack panel (they would cross the side panels);
+  // an effect on you marks your life instead of drawing an arrow down to it
+  const arrows0=arrows;
+  arrows=function(){
+    if(!on())return arrows0();
+    const all=AR.A,me=all.filter(r=>r.b?.pl===HU&&!r.a?.st);AR.A=all.filter(r=>r.b?.st==null&&!(r.b?.pl===HU));
+    try{arrows0()}finally{AR.A=all}
+    // the card the shown stack entry comes from gets a thin outline instead of an arrow into the side panels
+    for(const e of document.querySelectorAll('.c.tsrc'))e.classList.remove('tsrc');
+    {const it=U.hst!=null&&G.stack.find(s=>s.id===U.hst)||G.stack.at(-1);const e=it&&byId(it.c.id)&&elOf({id:it.c.id});if(e&&e.classList.contains('c'))e.classList.add('tsrc')}const l=$('#life');if(!l)return;l.querySelector('.thl')?.remove();l.classList.toggle('thit',me.length>0);
+    if(me.length){const c=me[0].c;l.style.setProperty('--hc',isDark()?{[RED]:'#ff8a66',[GRN]:'#5fd3bd',[GLD]:'#f0c04a',[GRY]:'#a9bcb6'}[c]||c:c);
+      l.insertAdjacentHTML('beforeend',`<span class="thl">${esc([...new Set(me.map(r=>r.l).filter(Boolean))].join(' · ')||'targets you')}</span>`)}else l.style.removeProperty('--hc')};
   const render1=render;
   render=function(){try{look()}catch(e){console.error(e)}render1();try{if(on())deco();else{zp=null}}catch(e){console.error(e)}};
   WQ.addEventListener('change',()=>render());
