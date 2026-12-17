@@ -521,4 +521,13 @@ T('Skyclave Apparition: the exiled card returns as an Illusion of its mana value
   E.apply({...F.find(f=>f.op==='K'),tg:sr.id},Q,b(sk),undefined,it);E.apply(F.find(f=>f.op==='skm'),Q,b(sk),undefined,it);A('it exiles and remembers mana value 3',!on(sr)&&b(sk).skm===3&&b(sk).sko===0,b(sk).skm);
   E.apply(F.find(f=>f.op==='skx'),Q,{...b(sk)},undefined,{});const il=P.bf.find(i=>E.card(i).n==='Illusion');A('…and its owner gets a 3/3 Illusion',il&&E.pow(il)===3&&E.tou(il)===3);
 },2);
+T('miracle with X: Entreat the Angels',()=>{
+  A('Entreat the Angels: miracle {X}{W}{W}',E.find('Entreat the Angels').fx.some(f=>f.op==='mir'&&f.a[0]==='XWW'));
+  Q.bf=Q.bf.filter(i=>!E.card(i).land);for(let k=0;k<5;k++)put('Plains',1);g.stack=[];
+  Q.lib.unshift({id:id++,k:'Entreat the Angels',o:1,c:1});const qm=Q.lib[0];Q.dw=0;E.draw(Q,1);
+  const s=g.stack.find(s=>s.c.id===qm.id);A('the computer casts it with X=3',s&&s.x===3,JSON.stringify(g.stack.map(s=>[s.c.k,s.x])));
+  P.bf=P.bf.filter(i=>!E.card(i).land);for(let k=0;k<4;k++)put('Plains',0);g.prompts=[];
+  P.lib.unshift({id:id++,k:'Entreat the Angels',o:0,c:0});const mc=P.lib[0];P.dw=0;E.draw(P,1);const pr=g.prompts.find(x=>x.t==='mad'&&x.mir);
+  const m=pr&&E.mirPay(P,pr.c);A('my miracle prompt pays X=2',m&&m.x===2,JSON.stringify(m&&m.x));g.prompts=[];g.stack=[];
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
