@@ -855,4 +855,10 @@ T('more conditions: cards in hand, equipped, poison, noncreature spells',()=>{
   const v=put('Apostle of Invasion',0);A('no double strike without poison',!E.has(b(v),'2'));Q.pm={poison:3};A('double strike with three poison',E.has(b(v),'2'));
   const l=put('Lyse Hext',0);A('Lyse: no double strike yet',!E.has(b(l),'2'));P.spn=2;A('after two noncreature spells',E.has(b(l),'2'));
 });
+T('enchanted, not in combat, most common color',()=>{
+  const t=put('Thran Golem',0);A('Thran Golem plain without Aura',!E.has(b(t),'F'));put('Rancor',0,{at:t.id});g.at=1;A('flying with an Aura',E.has(b(t),'F'));
+  const a=put('Intrepid Ace',0),p0=E.pow(b(a));g.cb={p:0,atks:[{id:a.id,def:1}],bl:{}};A('Intrepid Ace loses +2/+0 when attacking',E.pow(b(a))===p0-2,p0+' '+E.pow(b(a)));g.cb=null;
+  put('Grizzly Bears',1);put('Grizzly Bears',1);const d=put('Zanam Djinn',1),p1=E.pow(b(d));A('full size while green leads',p1===5,p1);put('Merfolk of the Pearl Trident',1);put('Merfolk of the Pearl Trident',1);put('Merfolk of the Pearl Trident',1);A('Zanam Djinn shrinks when blue is most common',E.pow(b(d))===p1-2,p1+' '+E.pow(b(d)));
+  A('Flaring Flame-Kin is not automatic',E.find('Flaring Flame-Kin').un>0);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

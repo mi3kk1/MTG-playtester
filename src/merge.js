@@ -117,7 +117,7 @@ for(const l of A.split('\n')){
   for(const u of r.un)if(!ab.has(u)){const k=u.replace(/~/g,'~').split(/[,.:]/)[0].replace(/\d+/g,'#').slice(0,60);unT[k]=(unT[k]||0)+1}
   {const q=r.fx.find(x=>x.startsWith('N:qn'));if(q)fx.push(q);for(const k of'nowsKQPAEeOhLYkJN356j7')if(r.kw.includes(k)&&!f[5].includes(k))f[5]+=k}
   // "as long as …, ~ gets/has …": the database sometimes made the bonus unconditional; keep only the text's conditional version
-  for(const y of r.fx){const q=y.match(/^N\?[^:]+:(B,.*)$/);if(!q||r.fx.includes('N:'+q[1]))continue;const k=fx.indexOf('N:'+q[1]);if(k<0)continue;if(fx.includes(y))fx.splice(k,1);else fx[k]=y;gs['condition from text']=(gs['condition from text']||0)+1}
+  for(const y of r.fx){const q=y.match(/^N\?[^:]+:(B,.*)$/);if(!q||r.fx.includes('N:'+q[1]))continue;let k=fx.indexOf('N:'+q[1]);if(k<0&&!r.fx.some(x=>/^N:B,/.test(x)))k=fx.findIndex(x=>/^N:B,-?\d+,-?\d+,/.test(x));if(k<0)continue;if(fx.includes(y))fx.splice(k,1);else fx[k]=y;gs['condition from text']=(gs['condition from text']||0)+1}
   // "can't attack or block unless …": the database sometimes made it unconditional
   for(const y of r.fx){const q=y.match(/^N\?\^?[^:]*:B,0,0,([7j]+)$/);if(q)for(const k of q[1])if(!r.kw.includes(k))f[5]=f[5].replace(k,'')}
   // "Whenever another … dies" must not trigger on its own death
@@ -166,6 +166,8 @@ for(const l of A.split('\n')){
   // an empty pump or Aura bonus that the database left where it could not express an effect: the card is not automatic; the text reader's prompt takes its place when it has one
   if(!un&&r){const PH=x=>/^[^:]*:!*[pbB],0,0,$/.test(x)||x==='N:A,0,0,,'&&fx.filter(y=>/^N:A,/.test(y)).length===1,L=fx.filter(PH);
     if(L.length){un=L.length;gs['empty effect is not automatic']=(gs['empty effect is not automatic']||0)+1;for(const x of L){const t=x.slice(0,x.indexOf(':')),q=r.fx.find(y=>y.startsWith(t.replace(/!+$/,'')+':?,'));if(q&&!t.includes('!')&&t!=='N')fx[fx.indexOf(x)]=q}}}
+  // a conditional bonus ("as long as …") the text reader could not read, while the database has an unconditional one: not automatic
+  if(!un&&fx.some(x=>/^N:B,/.test(x))&&[].concat(r.un||[]).some(u=>/^(?:As long as [^,]+, (?:~|it) gets|~ gets [^.]* as long as )/.test(String(u)))){un=1;gs['conditional bonus not read']=(gs['conditional bonus not read']||0)+1}
   f[7]=[...new Set(fx)].join(';');un=Math.max(0,un-fein(f,o[0]));
   // backup: the abilities it hands on are the card's final ones (after fein fills the database's filters)
   {const fx=f[7]?f[7].split(';'):[];for(let k=0;k<fx.length;k++){const z=fx[k].match(/^e:bku,(\d+),([^,]*),(.*)$/);if(!z)continue;const own=fx.filter((x,j)=>j!==k),G=[];let bad=0;
