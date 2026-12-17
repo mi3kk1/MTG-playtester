@@ -122,3 +122,5 @@
 :root[data-look=glass] #netbar{background:#0a1412e6}
 /* menus grow with the window like the table */
 @media (min-width:1100px) and (min-height:640px){.setup,.dlg>.in{zoom:var(--tz,1)}}
+/* arrows pass behind the detail area and the side panels, so they never cover their text */
+.game.tw .det,.game.tw .tside{position:relative;z-index:6}
