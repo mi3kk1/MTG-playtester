@@ -896,4 +896,9 @@ T('sweepers hit only the creatures the text names',()=>{
   E.apply(fx('Swathcutter Giant','W')[0],P,g1,undefined,{def:1,subj:{id:g1.id}});A('defending player\'s Elves die',!on(a));A('mine and the third player\'s live',on(m)&&on(c));
   const z=put('Chaos Maw',0);A('Chaos Maw spares itself',fx('Chaos Maw','W')[0]?.a[4]==='o');
 },3);
+T('target creature loses flying until end of turn',()=>{
+  const r=put('Radjan Spirit',0),a=put('Serra Angel',1),x=put('Grizzly Bears',0);A('learned',fx('Radjan Spirit','lkw')[0]?.a[0]==='F');
+  E.apply({...fx('Radjan Spirit','lkw')[0],tg:a.id},P,r,undefined,{});A('no flying now',!E.has(b(a),'F'));A('the bear can block it',E.canBlock(b(x),b(a)));A('vigilance stays',E.has(b(a),'V'));
+  g.turns++;A('flying is back next turn',E.has(b(a),'F'));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
