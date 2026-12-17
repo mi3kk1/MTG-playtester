@@ -305,3 +305,17 @@
 html[data-look='glass'] {
   background: #0a1513;
 }
+.mnew {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--gop);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+  font-style: normal;
+  vertical-align: middle;
+}
