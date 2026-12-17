@@ -91,6 +91,8 @@ for(const l of A.split('\n')){
   // "for each opponent, exile up to one target … that player controls": one target per opponent (count eo)
   {const q=(o[0]||'').match(/[Ff]or each opponent, (?:exile|destroy|return|tap) up to one target [^.]*? (?:that player|they) controls?([^.]*)\./);const L=q&&!/ and /.test(q[1])?fx.filter(x=>/^[^:]*:K,[^,]*,[^,]*,\?,/.test(x)):[];if(L.length===1){const k=fx.indexOf(L[0]);fx[k]=fx[k].replace(/^([^:]*:K,[^,]*,[^,]*,)\?,/,'$1eo,');
     if(/until [^.]*leaves the battlefield/.test(q[1])&&!fx.some(x=>/^lv:rx/.test(x))){const z=fx[k].split(',');while(z.length<8)z.push('');if(!z[7])z[7]='U';fx[k]=z.join(',')}gs['one per opponent']=(gs['one per opponent']||0)+1}}
+  // "reveals their hand, you choose a … card, that player discards it": the database often lets the player choose (Q,1,T); take the text's choice by you (c) and its filter
+  for(let k=0;k<fx.length;k++){const z=fx[k].match(/^([^:]*):Q,([^,]+),([TO])$/);if(!z)continue;const y=r.fx.find(y=>y.startsWith(`${z[1]}:Q,${z[2]},${z[3]},c,`));if(y){fx[k]=y;gs['you choose the discard']=(gs['you choose the discard']||0)+1}}
   // an attack or block tax on an Aura replaces the database's plain "can't attack/block"
   if(r.fx.some(x=>/^N:atxe,/.test(x))){const z=x=>/^N:A,0,0,,[ab]+$/.test(x);for(let k=fx.length;k--;)if(z(fx[k]))fx.splice(k,1);if(have.has('N'))have.set('N',have.get('N').filter(x=>!z(x)))}
   // "as ~ enters, choose a creature type": the choice is asked even when the database already handles what the type does

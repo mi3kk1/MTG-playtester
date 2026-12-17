@@ -655,6 +655,13 @@ T('werewolves transform when no spells were cast last turn, and back after two s
   E.apply(f,Q,b(w),undefined,{});A('transformed',b(w).f===1&&E.card(b(w)).n!=='Afflicted Deserter',E.card(b(w)).n);A('still tapped',b(w).tap===1);
   const bk=E.card(b(w)).fx.find(f=>f.op==='tf');A('back face: two or more spells by one player',bk?.cnd==='tsl');
 },2);
+T('Thoughtseize-like cards: the caster chooses, with the filter',()=>{
+  A('Inquisition of Kozilek: nonland, mana value 3 or less, you choose',fx('Inquisition of Kozilek','Q')[0]?.a.join()==='1,T,c,nonLand.lt4');
+  A('Brainbite: any card, you choose',fx('Brainbite','Q')[0]?.a.slice(0,3).join()==='1,T,c');
+  Q.hand=[{id:id++,k:'Forest',o:1,c:1},{id:id++,k:'Serra Angel',o:1,c:1},{id:id++,k:'Lightning Bolt',o:1,c:1}];
+  E.apply({...fx('Inquisition of Kozilek','Q')[0],tf:1},P,{id:id++,k:'Inquisition of Kozilek',o:0,c:0},undefined,{});
+  A('Lightning Bolt is discarded (Serra Angel costs 5, Forest is a land)',Q.hand.map(i=>i.k).join()==='Forest,Serra Angel',Q.hand.map(i=>i.k).join());
+},2);
 T('changeling counts as every creature type',()=>{
   const ch=put('Changeling Outcast',1);put('Goblin Guide',1);A('a changeling is a Goblin',E.num('nGoblin',Q,{})===2);A('… and an Elf',E.num('nElf',Q,{})===1);A('but not an Artifact',E.num('nArtifact',Q,{})===0);void ch;
 },2);
