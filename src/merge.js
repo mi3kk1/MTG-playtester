@@ -119,6 +119,8 @@ for(const l of A.split('\n')){
   // "Whenever another … dies" must not trigger on its own death
   if(/Whenever another [^,.]*? (?:dies|is put into (?:a|your) graveyard)/.test(o[0]||'')&&!/Whenever [^,.]*? (?:dies|is put into (?:a|your) graveyard)/.test((o[0]||'').replace(/Whenever another [^,.]*?,/g,'')))for(let k=0;k<fx.length;k++)if(/^d[AYO]=[^:]*:/.test(fx[k])&&!/^[^:]*oth/.test(fx[k]))fx[k]=fx[k].replace(/^([^:?]*)(\?([^:]*))?:/,(_,t,q,c)=>t+'?'+(c?c+'&':'')+'oth:');
   // corrections from the text, after all lines are in place
+  // "look at the top N cards, put one into your hand": the database often simplified it to drawing; take the text's version
+  for(const y of r.fx){const z=y.match(/^([^:]*):(!*)dg,[^,]+,(\d+),hand,/);if(!z)continue;const L=fx.filter(x=>x===`${z[1]}:${z[2]}D,${z[3]},Y`);if(L.length===1&&!fx.includes(y)&&!r.fx.includes(L[0])){fx[fx.indexOf(L[0])]=y;gs['dig instead of draw']=(gs['dig instead of draw']||0)+1}}
   // an effect the database left out although the text reader understands the whole card: a delayed draw (nu), flicker (e), regeneration (rg), the spell exiling itself (xs),
   // damage prevention (pvn), sacrificing itself (ss), exile-and-play (im), "can't block" (nbl), losing life or taking damage yourself (L … Y)
   if(!r.un.length&&!un){const fx0=[...fx],ADD=/^(nu|e|rg|xs|pvn|ss|im|nbl)$/;const opOf=x=>x.slice(x.indexOf(':')+1).split(',')[0].replace(/^!+/,'');
