@@ -646,8 +646,8 @@ function apply0(f,p,src,n,it){
       if(got.length){if(!it.subj)it.subj=info(got[0]);X.tg??=info(got[0]);log(p.i,`${sn}: ${group(got.map(x=>card(x).n))} ${got.length>1?'enter':'enters'} the battlefield from the graveyard.`,p.i!==HU?'bad':'');for(const x of got)if(byId(x.id))etb(x)}break}
     case'h':{let k=n??numAI(a[0],p,it);if(a[4]==='o'){const C=p.gy.filter(i=>fit(i,a[1],p)).sort((x,y)=>hv(p,x)-hv(p,y))[0];if(C){move(C,'hand');log(p.i,`${sn}: ${card(C).n} back to hand.`)}break}if(f.tgs){for(const id of f.tgs){const w=where(id);if(w?.z==='gy'){move(w.c,a[2]==='t'?'top':'hand');log(p.i,`${sn}: ${card(w.c).n} ${a[2]==='t'?'on top of the library':'back to hand'}.`)}}break}while(k-->0){const i=f.tg!=null&&where(f.tg)?.z==='gy'?where(f.tg).c:p.gy.filter(i=>fit(i,a[1],p)&&(a[3]!=='<'||card(i).cmc<(it.subj?.mv??99))).sort((x,y)=>hv(p,y)-hv(p,x))[0];if(!i)break;move(i,a[2]==='t'?'top':'hand');log(p.i,`${sn}: ${card(i).n} ${a[2]==='t'?'on top of the library':'back to hand'}.`);if(f.tg!=null)break}break}
     case'i':{const w=where(src.id);if(w&&w.z!=='hand'&&w.z!=='lib'){move(w.c,'hand');log(p.i,`${sn} returns to hand.`)}break}
-    case'v':for(let k=N(a[0]);k-->0&&p.lib.length;){const c=card(p.lib[0]);if(c.gy||(c.cr&&c.cmc>lands(p)+1)||(c.land&&lands(p)>5))move(p.lib[0],'gy',{force:1});else break}evp('svl',p);break;
-    case'w':{const c=p.lib[0]&&card(p.lib[0]);if(c&&(c.land?lands(p)>5:c.cmc>lands(p)+3))p.lib.push(p.lib.shift());evp('scr',p);break}
+    case'v':for(let k=N(a[0]);k-->0&&p.lib.length;){const c=card(p.lib[0]);if(c.gy||(c.cr&&c.cmc>lands(p)+1)||(c.land&&lands(p)>5))move(p.lib[0],'gy',{force:1});else break}if(a[1]!=='n')evp('svl',p);break;
+    case'w':{const c=p.lib[0]&&card(p.lib[0]);if(c&&(c.land?lands(p)>5:c.cmc>lands(p)+3))p.lib.push(p.lib.shift());if(a[1]!=='n')evp('scr',p);break}
     case'm':G.mon=p.i;log(p.i,vai(p)?`${p.name} becomes the monarch.`:'You become the monarch.');break;
     case'k':{if(a[2]==='!'&&!t&&!p.ai){const i=byId(src.id);if(i)sacr(i);break}const L=p.bf.filter(i=>(a[1]?fit(i,a[1],p):card(i).land)&&i.id!==src.id),i=t||L.sort((x,y)=>(y.tap||0)-(x.tap||0)||(card(x).t.startsWith('Basic')?-1:1))[0];if(i)move(i,'hand');else if(a[2]==='!'){const j=byId(src.id);if(j)sacr(j)}break}
     case'fu':{const me=byId(src.id);if(!me||me.vr!=='fd')break;delete me.vr;const m=morphOf(card(me));log(p.i,`${vai(p)?p.name+' turns':'You turn'} ${card(me).n} face up.`,'q');if(m?.a[1]==='m')put(me,'p1',1);queue(p,me,fl(me,'tu'),{subj:info(me)});break}
@@ -1362,6 +1362,8 @@ function aiBlock0(d){
   }
 }
 const main2=p=>{if(!p||p.dead||G.m2===G.turns)return;G.m2=G.turns;evp('M',p)}; // second main phase
+function unbl(){ // "attacks and isn't blocked" triggers; returns how many were queued
+  const cb=G.cb,p=G.players[cb.p];let n=0;for(const x of cb.atks){if(cb.bl[x.id]?.length)continue;const a=byId(x.id),F=a?fl(a,'ubk'):[];if(!F.length)continue;n+=F.length;queue(p,a,F,{subj:info(a),def:x.def,xc:p.i})}return n}
 function blocked(){ // triggers on blocking
   const cb=G.cb,p=G.players[cb.p];for(const k in cb.bl){const a=byId(+k),B=cb.bl[k].map(byId).filter(Boolean);if(!a||!B.length)continue;const d=cb.atks.find(x=>x.id===a.id)?.def,it={subj:info(a),def:d,xc:p.i};
     queue(p,a,fl(a,'bl').filter(f=>f.flt==null),it);for(const s of[...p.bf])queue(p,s,fl(s,'bl').filter(f=>f.flt!=null&&fit(a,f.flt,p)),it);
@@ -1633,7 +1635,7 @@ function advance(max=1e5){
       case'attack2':aiAttack(p);break;
       case'atkwin':if(G.cb)aiInstants('atk');break;
       case'block':if(!G.cb)break;for(const d of new Set(G.cb.atks.map(a=>a.def))){const q=G.players[d];if(q.ai)aiBlock(q);else if(G.cb.atks.some(a=>a.def===d))G.prompts.push({t:'block',h:d})}break;
-      case'dmg':if(G.cb&&!t.b&&Object.values(G.cb.bl).some(b=>b.length)){blocked();G.tasks.unshift({t:'dmg',b:1});break}combatDmg();if(p&&!p.ai&&!p.dead)G.mine=p.i+1;break;
+      case'dmg':if(G.cb&&!t.b&&!t.u&&unbl()){G.tasks.unshift({t:'dmg',u:1});break}if(G.cb&&!t.b&&Object.values(G.cb.bl).some(b=>b.length)){blocked();G.tasks.unshift({t:'dmg',b:1});break}combatDmg();if(p&&!p.ai&&!p.dead)G.mine=p.i+1;break;
       case'end':G.bc=0;if(p.ai&&p.bf.some(i=>i.eot&&val(i)>1.5))for(const i of[...p.bf]){const f=abils(i).find(f=>f.op==='et'),a=f&&abil(p,i,f);if(a){payAbil(p,i,a);apply(f,p,i);break}}
         if(G.ett){G.ett=0;G.tasks.unshift({t:'end2',p:p.i});break}
         for(const i of all())if(i.eot){if(i.eot==='s')sacr(i);else{const z=i.eot,id=i.id;i.eot=null;move(i,z==='h'?'hand':'ex',{force:1});if(z==='w'){const w=where(id);if(w?.z==='ex'){w.c.xp={p:w.c.o,t:null};log(w.c.o,`${card(w.c).n} goes to exile and can be cast from there (warp).`,'q')}}}}
@@ -1647,4 +1649,4 @@ function advance(max=1e5){
   }
   return'limit';
 }
-if(typeof module!=='undefined')module.exports={HIDK,num,draw,darf,cyc,madGy,umbra,dmgEv,venture,takeIni,blocked,voteCast,voteRun,goaders,mustAtk,goadDefs,aiAttack,pickAtk,startTurn,strike,sba,playLand,altOf,xpL,tapMana,avail,feePlan,cnt,allC,put,take,rawC,putP,ctN,sim:(...a)=>sim(...a),evalS:p=>evalS(p),moves:(...a)=>moves(...a),get NS(){return NS},KV,get KP(){return KP},gyAb,gyLand,topOk,main2,addL,cond,pool,canBlock,exOk,wardOf,landMax,parseFx,hurtCr2:hurtCr,addc,mkCard,loadTok,tokIx,parseCost,norm,loadDB,DB,TOK,NAMES,find,parseDeck,setCmd,suggest,newGame,advance,get G(){return G},set G(x){G=x},set RND(f){RND=f},get HU(){return HU},set HU(x){HU=x},needMe,card,pow,tou,has,tapMana,planPay,costOf,total,sources,cast,canCast,board,threat,resolve,imp,val,where,byId,etb,move,declare,apply,abil,abils,payAbil,queue,gyCast,attach,gain,hurt,sacr,info,token,evp,hurtCr,unearth,canAtk,gyInfo};
+if(typeof module!=='undefined')module.exports={HIDK,unbl,num,draw,darf,cyc,madGy,umbra,dmgEv,venture,takeIni,blocked,voteCast,voteRun,goaders,mustAtk,goadDefs,aiAttack,pickAtk,startTurn,strike,sba,playLand,altOf,xpL,tapMana,avail,feePlan,cnt,allC,put,take,rawC,putP,ctN,sim:(...a)=>sim(...a),evalS:p=>evalS(p),moves:(...a)=>moves(...a),get NS(){return NS},KV,get KP(){return KP},gyAb,gyLand,topOk,main2,addL,cond,pool,canBlock,exOk,wardOf,landMax,parseFx,hurtCr2:hurtCr,addc,mkCard,loadTok,tokIx,parseCost,norm,loadDB,DB,TOK,NAMES,find,parseDeck,setCmd,suggest,newGame,advance,get G(){return G},set G(x){G=x},set RND(f){RND=f},get HU(){return HU},set HU(x){HU=x},needMe,card,pow,tou,has,tapMana,planPay,costOf,total,sources,cast,canCast,board,threat,resolve,imp,val,where,byId,etb,move,declare,apply,abil,abils,payAbil,queue,gyCast,attach,gain,hurt,sacr,info,token,evp,hurtCr,unearth,canAtk,gyInfo};

@@ -453,4 +453,8 @@ T('batch S: melee, dethrone, no life gain, skipped draws, enchanted-creature eff
   const h=put('Grizzly Bears',1),au=put('Cooped Up',0,{at:h.id});E.apply(E.find('Cooped Up').fx.find(f=>f.op==='enx'),P,b(au),undefined,{});A('Cooped Up exiles the enchanted creature',!on(h)&&Q.ex.some(i=>i.k==='Grizzly Bears'));
   A('a grant of nothing is no longer silently automatic',!E.find('Bria, Riptide Rogue').fx.some(f=>f.op==='N'&&f.a[3]===''));
 },2);
+T('batch T: unblocked attackers, attacks or blocks',()=>{
+  A('Abyssal Nightstalker: attacks and isn\'t blocked',E.find('Abyssal Nightstalker').fx.some(f=>f.tr==='ubk'));A('Daemogoth Titan: attacks or blocks',['k','bk'].every(t=>E.find('Daemogoth Titan').fx.some(f=>f.tr===t)));
+  const a=put('Abyssal Nightstalker',0),b1=put('Grizzly Bears',1);g.cb={p:0,atks:[{id:a.id,def:1}],bl:{[a.id]:[b1.id]}};A('a blocked attacker triggers nothing',E.unbl()===0);g.cb.bl={};A('an unblocked one triggers',E.unbl()===1);g.cb=null;
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

@@ -10,7 +10,7 @@ const trOf = id => ME().tr.find(x => x.id === id),
 const CM = {
   trdrop(a) {
     const t0 = trOf(a.t);
-    if (a.peek != null && t0 && 'vw'.includes(t0.f.op)) evp(t0.f.op === 'w' ? 'scr' : 'svl', ME());
+    if (a.peek != null && t0 && 'vw'.includes(t0.f.op) && t0.f.a[1] !== 'n') evp(t0.f.op === 'w' ? 'scr' : 'svl', ME());
     dropTr(t0, a.g);
     if (a.peek != null) CM.peek({ n: a.peek, fx: 1 });
   },
