@@ -16,7 +16,8 @@
 //                    {t:'act', n, a}      a command (CM in ui.js) with its arguments
 //                    {t:'chat', text}     a line for everyone at the table (at most 300 characters)
 //   server → client  {t:'welcome', v, id, token}   {t:'left'}   {t:'pong'}   {t:'error', code, msg}
-//                    {t:'room', code, host, playing, seats:[{id, name, online, ready, deck}], ai:[{name, deck}]}
+//                    {t:'room', code, host, playing, seats:[{id, name, online, ready, deck}], ai:[{name, deck}], watch:[names]}
+//                    joining while a game runs makes you a spectator (view with seat -1: no hands, no libraries)
 //                    {t:'decks', opts, players:[{id, name, ai, deck:{label, text, c}}]}  to the host after 'start'
 //                    {t:'view', seq, seat, g}   the game as this player may see it, after every change
 //                    {t:'chat', from, id, text, at}   {t:'chatlog', lines:[…]}  (the last 30 lines, on joining or coming back)
@@ -58,19 +59,27 @@ export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, gra
     t: 'room', code: r.code, host: r.host, playing: !!r.playing,
     seats: r.seats.map(id => { const c = clients.get(id); return { id, name: c.name, online: !c.gone, ready: !!c.ready, deck: c.deck?.label ?? null }; }),
     ai: r.ai.map(a => ({ name: a.name, deck: a.deck.label })),
+    ...(r.watch?.length ? { watch: r.watch.map(id => clients.get(id)?.name ?? '?') } : {}),
   });
-  const broadcast = r => { const m = JSON.stringify(view(r)); for (const id of r.seats) send(clients.get(id), m); };
+  const everyone = r => [...r.seats, ...(r.watch || [])]; // players and spectators
+  const broadcast = r => { const m = JSON.stringify(view(r)); for (const id of everyone(r)) send(clients.get(id), m); };
   const roomOf = c => c.room && rooms.get(c.room);
   const isHost = (c, r) => r && r.host === c.id;
   const seatOf = (r, c) => r.ids ? r.ids.indexOf(c.id) : -1;
-  const viewMsg = (r, k) => '{"t":"view","seq":' + r.seq + ',"seat":' + k + ',"g":' + r.views[k] + '}';
+  // the game as seat k sees it; k = -1: a spectator, who sees no hand and no library
+  const viewMsg = (r, k) => '{"t":"view","seq":' + r.seq + ',"seat":' + k + ',"g":' + (k < 0 ? r.wview : r.views[k]) + '}';
   // the game of a table: started after 'deal', stopped by 'end' or when the table is empty
-  function stopGame(r) { r.game?.stop(); r.game = null; r.views = null; r.ids = null; r.deal = null; r.seq = 0; }
+  function stopGame(r) { r.game?.stop(); r.game = null; r.views = null; r.wview = null; r.ids = null; r.deal = null; r.seq = 0; }
   function startGame(r, learned) {
     const d = r.deal; r.deal = null; r.ids = d.players.map(p => p.id); r.views = null; r.seq = 0;
     r.game = game({
-      onViews(m) { if (r.game !== g) return; r.seq = m.seq; r.views = m.views; r.ids.forEach((id, k) => { if (id) send(clients.get(id), viewMsg(r, k)); }); },
-      onError(m) { if (r.game !== g) return; const id = m.seat != null ? r.ids[m.seat] : null; for (const x of id ? [id] : r.seats) fail(clients.get(x), 'act', m.msg); },
+      onViews(m) {
+        if (r.game !== g) return;
+        r.seq = m.seq; r.views = m.views; r.wview = m.watch;
+        r.ids.forEach((id, k) => { if (id) send(clients.get(id), viewMsg(r, k)); });
+        if (m.watch) for (const id of r.watch || []) send(clients.get(id), viewMsg(r, -1));
+      },
+      onError(m) { if (r.game !== g) return; const id = m.seat != null ? r.ids[m.seat] : null; for (const x of id ? [id] : everyone(r)) fail(clients.get(x), 'act', m.msg); },
     });
     const g = r.game;
     g.start({ code: r.code, opts: d.opts, learned, players: d.players.map(p => ({ id: p.id, name: p.name, ai: p.ai, deck: { text: p.deck.text, c: p.deck.c } })) });
@@ -80,9 +89,13 @@ export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, gra
     const r = roomOf(c);
     c.room = null; c.ready = false;
     if (!r) return;
+    if (c.watch) { c.watch = false; r.watch = r.watch.filter(id => id !== c.id); broadcast(r); return; }
     r.seats = r.seats.filter(id => id !== c.id);
     if (r.game) { const k = seatOf(r, c); if (k >= 0) r.game.leave(k); }
-    if (!r.seats.length) { stopGame(r); rooms.delete(r.code); return; }
+    if (!r.seats.length) { // the last player left: spectators leave too
+      for (const id of r.watch || []) { const w = clients.get(id); if (w) { w.room = null; w.watch = false; send(w, { t: 'left' }); } }
+      stopGame(r); rooms.delete(r.code); return;
+    }
     if (r.host === c.id) r.host = r.seats.find(id => !clients.get(id).gone) ?? r.seats[0];
     broadcast(r);
   }
@@ -125,7 +138,15 @@ export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, gra
       if (!canSit(c)) return;
       const r = typeof m.code === 'string' && rooms.get(m.code.trim().toUpperCase());
       if (!r) return fail(c, 'code', 'No table with this code.');
-      if (r.playing) return fail(c, 'playing', 'A game is running at this table. Join when it is over.');
+      if (r.playing) { // a game is running: watch it, and take a seat when it is over
+        if ((r.watch ??= []).length >= 8) return fail(c, 'full', 'This table has enough spectators.');
+        r.watch.push(c.id);
+        c.room = r.code; c.ready = false; c.watch = true;
+        broadcast(r);
+        if (r.chat?.length) send(c, { t: 'chatlog', lines: r.chat });
+        if (r.wview) send(c, viewMsg(r, -1));
+        return;
+      }
       if (r.seats.length + r.ai.length >= maxSeats) return fail(c, 'full', 'This table is full.');
       r.seats.push(c.id);
       c.room = r.code; c.ready = false;
@@ -147,7 +168,7 @@ export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, gra
       const line = { from: c.name, id: c.id, text, at: now() };
       (r.chat ??= []).push(line); if (r.chat.length > 30) r.chat.shift();
       const msg = JSON.stringify({ t: 'chat', ...line });
-      for (const id of r.seats) send(clients.get(id), msg);
+      for (const id of everyone(r)) send(clients.get(id), msg);
     },
     deck(c, m) {
       const r = roomOf(c);
@@ -204,6 +225,8 @@ export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, gra
       if (!r?.playing) return;
       if (!isHost(c, r)) return fail(c, 'host', 'Only the host can end the game.');
       r.playing = false; stopGame(r);
+      // spectators take the free seats for the next game
+      while (r.watch?.length && r.seats.length + r.ai.length < maxSeats) { const w = clients.get(r.watch.shift()); if (w) { w.watch = false; r.seats.push(w.id); } }
       broadcast(r);
     },
     // the host's browser has looked up the cards the card data didn't know: the game starts
@@ -231,7 +254,7 @@ export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, gra
       clients.delete(c.id); tokens.delete(c.token);
       send(old, { t: 'welcome', v: PROTOCOL, id: old.id, token: old.token });
       const r = roomOf(old);
-      if (r) { broadcast(r); if (r.chat?.length) send(old, { t: 'chatlog', lines: r.chat }); const k = seatOf(r, old); if (r.views && k >= 0) send(old, viewMsg(r, k)); } else send(old, { t: 'left' });
+      if (r) { broadcast(r); if (r.chat?.length) send(old, { t: 'chatlog', lines: r.chat }); const k = seatOf(r, old); if (r.views && k >= 0) send(old, viewMsg(r, k)); else if (old.watch && r.wview) send(old, viewMsg(r, -1)); } else send(old, { t: 'left' });
       return old.id;
     },
   };

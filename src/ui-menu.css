@@ -71,7 +71,7 @@
   border-color: transparent;
 }
 .mt.p span {
-  color: #fffd;
+  color: #fff;
 }
 .mt.p .mi {
   background: #fff3;
@@ -300,4 +300,22 @@
   .game > header .b {
     padding: 4px 9px;
   }
+}
+/* the page behind a long page keeps the dark color of the glass look */
+html[data-look='glass'] {
+  background: #0a1513;
+}
+.mnew {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--gop);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+  font-style: normal;
+  vertical-align: middle;
 }

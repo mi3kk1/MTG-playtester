@@ -108,7 +108,7 @@ const TABLE=(()=>{
   function fieldSize(){const f=$('.game .fld'),z=+tz();if(!f||z<=1.01)return;const s0=parseFloat(f.style.getPropertyValue('--s'))||1;
     for(let s=Math.min(1.05*z,2);s>s0;s-=.05){f.style.setProperty('--s',s.toFixed(2));if(f.scrollHeight<=f.clientHeight+1&&f.scrollWidth<=f.clientWidth+1)return}f.style.setProperty('--s',s0)}
   function foeSize(){for(const e of document.querySelectorAll('.game .foe .fc')){const H=e.clientHeight;if(!H)continue;
-    for(let w=Math.min(150,Math.floor((H-10)/1.3934));;w-=4){e.style.setProperty('--w0',w+'px');if(w<=36||(e.scrollHeight<=e.clientHeight+1&&e.scrollWidth<=e.clientWidth+1))break}}}
+    shrinkFit(e,'--w0',Math.min(150,Math.floor((H-10)/1.3934)),36,4,'px')}}
   // ---- look of every screen: teal glass on the playmat (default), or the classic light/dark look of the Appearance option
   const LOOKS=[['glass','Teal glass on the playmat'],['classic','Classic']];
   const glass=()=>S.look!=='classic';

@@ -58,6 +58,11 @@ Browser C ─┘   (Caddy, frp)       └─ table 2: …
   `needMe(it, seat)` asks a given seat, `it.okh` records who passed, and the log speaks of players by name in online
   games (`G.net`). An online game ends when only one player is left or no human is left. Rule tests: `tests/sc10.js`.
 - **Undo** stays a solo feature.
+- **Spectators.** Who opens an invite link while a game runs watches it: a view with seat -1 (no hand, no library),
+  sent by the worker next to the players' views. The table page lists them; when the host takes the table back they
+  get the free seats. Spectators can chat but not act.
+- **Another game.** Guests press "Play again with this table" on the end screen and are ready again as soon as the
+  host takes everyone back to the table.
 - **Chat.** Everyone at a table can write short messages, in the lobby and during the game (the "Chat" button in the
   bar). The server keeps the last 30 lines for players who join or come back (`chat`, `chatlog` in `server/lobby.mjs`).
 - **Getting there.** The online tab is always shown. On a page that did not come from the game server (GitHub Pages,

@@ -42,7 +42,7 @@ const MENU = (() => {
       ${tile('ontab', 'Play online', net ? 'Open a table, share the link, and play with up to three friends. Empty seats can be computer opponents.' : 'Play with friends over a server. Shows how to start one or connect to one.', 'net', '', 'data-k="online"')}
       ${tile('mDecks', 'Decks', 'Import decks from files or Archidekt and Moxfield links, build new ones, edit and export them.', 'deck')}
       ${tile('mSim', 'Simulate', 'The computer plays many games with your deck and shows win rate and most-cast cards.', 'sim')}
-      ${tile('mTut', 'Tutorial', 'A guided practice game: play a land, cast a creature, attack. About three minutes.', 'tut')}
+      ${tile('mTut', S.tutSeen ? 'Tutorial' : 'Tutorial <em class="mnew">New here? Start here</em>', 'A guided practice game: play a land, cast a creature, attack. About three minutes.', 'tut')}
       ${tile('mSet', 'Settings', 'Look and playmat, how the table plays, names, backups and shortcuts.', 'set')}
     </nav>
     <p class="dim s mhint">Press <kbd>?</kbd> at the table for all shortcuts.</p>
@@ -62,7 +62,7 @@ const MENU = (() => {
         ['smart', 'When it affects me'],
         ['all', 'On every spell']
       ]
-    )}${sel('hsort', 'Hand order', PLUS.HSORT)}</div></section>
+    )}${sel('hsort', 'Hand order', PLUS.HSORT)}<label>Sound effects<button class="b" data-a="snd" aria-pressed="${!!S.snd}">${S.snd ? 'On' : 'Off'}</button><small class="dim">Short tones for your turn, cards, damage and the end of a game.</small></label></div></section>
     <section class="msec"><h2>Names</h2>${grpBox()}</section>
     <section class="msec"><h2>Your data</h2><p class="dim s">Your decks, settings and learned cards are kept in this browser only. Save a backup file to move them to another browser or computer.</p><div class="row">${B('pBak', 'Back up everything')}${B('pRes', 'Restore a backup')}${B('mDecks', 'Open the deck library')}</div></section>
     <section class="msec"><h2>Sample decks</h2><p class="dim s">The sample decks come with the game. Their newest lists can be loaded from Archidekt.</p>${arkBox()}</section>
@@ -323,6 +323,7 @@ const MENU = (() => {
       if (!x) break;
       p.hand.push(x);
     }
+    S.tutSeen = 1;
     G.mine = 1;
     G.ich = nam(0);
     undo = [];
@@ -435,5 +436,61 @@ const MENU = (() => {
     const q = new URLSearchParams(location.search);
     if (U.view === 'setup' && !q.get('table') && !q.has('online') && !onSS.get()) U.view = 'home';
   }
+  // ---------- Sound effects: short tones made by the browser (no sound files), off until switched on in Settings
+  let AC = null;
+  const tone = (f, d = 0.09, t = 0, type = 'sine', v = 0.06) => {
+    try {
+      AC ??= new AudioContext();
+      const o = AC.createOscillator(),
+        g = AC.createGain(),
+        s0 = AC.currentTime + t;
+      o.type = type;
+      o.frequency.value = f;
+      g.gain.setValueAtTime(v, s0);
+      g.gain.exponentialRampToValueAtTime(0.0001, s0 + d);
+      o.connect(g).connect(AC.destination);
+      o.start(s0);
+      o.stop(s0 + d + 0.02);
+    } catch {}
+  };
+  const SND = {
+    turn: () => (tone(660, 0.12), tone(880, 0.16, 0.11)),
+    play: () => tone(420, 0.07, 0, 'triangle'),
+    draw: () => tone(980, 0.04, 0, 'sine', 0.03),
+    hurt: () => tone(140, 0.18, 0, 'sawtooth', 0.05),
+    heal: () => (tone(520, 0.08), tone(780, 0.1, 0.07)),
+    win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, i * 0.12)),
+    lose: () => [392, 330, 262].forEach((f, i) => tone(f, 0.22, i * 0.16, 'triangle'))
+  };
+  let last = null;
+  function sounds() {
+    if (!S.snd || U.view !== 'game' || !G) return (last = null);
+    const me = G.players[HU],
+      now = { g: G, turn: G.active === HU && G.mine, bf: me.bf.length, hand: me.hand.length, life: G.players.map(p => p.life), over: !!G.over };
+    const o = last;
+    last = now;
+    if (!o || o.g !== G && Math.abs(o.bf - now.bf) > 3) return;
+    if (now.over && !o.over) return (G.net ? G.over.w === HU : G.over.win) ? SND.win() : SND.lose();
+    if (now.turn && !o.turn) return SND.turn();
+    if (now.life.some((l, i) => l < o.life[i])) return SND.hurt();
+    if (now.life.some((l, i) => l > o.life[i])) return SND.heal();
+    if (now.bf > o.bf) return SND.play();
+    if (now.hand > o.hand) SND.draw();
+  }
+  const r1 = render;
+  render = function () {
+    r1.apply(this, arguments);
+    try {
+      sounds();
+    } catch (e) {
+      console.error(e);
+    }
+  };
+  H.snd = d => {
+    S.snd = !S.snd;
+    save();
+    if (S.snd) SND.turn();
+    render();
+  };
   return { home, settings, top, tut: () => T.k };
 })();
