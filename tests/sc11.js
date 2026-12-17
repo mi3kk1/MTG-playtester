@@ -440,4 +440,8 @@ T('overnight batch R: scry triggers, untapped filters, threshold',()=>{
   A('Scoria Cat: untapped lands condition',E.find('Scoria Cat').fx.some(f=>/untapped/.test(f.cnd||'')));
   A("Childhood Horror: can't block with threshold",E.find('Childhood Horror').fx.some(f=>f.a.includes('j')));
 },2);
+T('leylines begin the game on the battlefield',()=>{
+  A('Leyline of Anticipation is read',E.find('Leyline of Anticipation').fx.some(f=>f.op==='ley'));
+  const S=[{name:'You',ai:false,deck:E.parseDeck(preList('mish'))},{name:'Geg',ai:true,sm:false,deck:E.parseDeck(preList('rith'))}];E.newGame(S,{lvl:0,stop:'smart',start:'me'});const g2=E.G,p=g2.players[0];p.hand.push({id:99999,k:'Leyline of Anticipation',o:0,c:0});g2.prompts=[];E.advance();A('it is on the battlefield at the start',p.bf.some(i=>i.k==='Leyline of Anticipation'));neu(3);
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
