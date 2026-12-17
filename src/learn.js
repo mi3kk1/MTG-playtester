@@ -172,7 +172,7 @@ function lcl(s,X){
   // stats and counters
   const G1='([+−-](?:\\d+|x))\\/([+−-](?:\\d+|x))';
   if(R(`(.+?) (?:gets?|get) ${G1}(?: and (?:gains?|have|has) (.+?))?(?: until end of turn)?`)){if(!/until end of turn/i.test(s))return null;const[a,b]=P2(m[2],m[3]),k=m[4]?lkw(m[4]):'';if(k==null)return null;const w=m[1].toLowerCase(),c=x=>cnt&&/^-?(1|x)$/.test(x)?(x[0]==='-'?'-':'')+cnt:x;
-    if(/^(~|it|this creature|that creature)$/.test(w))return a[0]==='-'?null:[`b,${c(a)},${b[0]==='-'?0:c(b)},${k}${w==='it'?',I':w==='that creature'?',C':''}`];
+    if(/^(~|it|this creature|that creature)$/.test(w))return a[0]==='-'?null:[`b,${c(a)},${c(b)},${k}${w==='it'?',I':w==='that creature'?',C':''}`];
     if(/^(?:enchanted|equipped) creature$/.test(w))return a[0]==='-'||b[0]==='-'?null:[`b,${c(a)},${c(b)},${k},X`];
     q=lnp(w)||lnp(m[1]);if(!q)return null;const all=/^(all|each|other|creatures|\w+s you control)/.test(w)&&!/target/.test(w);
     if((b[0]==='-'||a[0]==='-')&&a!==b)return null;

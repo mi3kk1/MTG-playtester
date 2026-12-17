@@ -127,6 +127,8 @@ for(const l of A.split('\n')){
     if(y){fx[k]=y;gs['target filter from text']=(gs['target filter from text']||0)+1}}
   // more arguments the database left empty while the text reader fills them and agrees on all else: counters on a target of a type (P), "other" creatures (B),
   // all players' creatures for lords (N … A), "up to N targets", which land a karoo returns (k), wipes of a kind (W), "until ~ leaves" exile (K … U)
+  // "+1/-1": the database often lost the minus sign of the toughness (Breathstealer, Cavern Crawler)
+  for(let k=0;k<fx.length;k++){const i=fx[k].indexOf(':');if(i<0)continue;const tr=fx[k].slice(0,i),a=fx[k].slice(i+1).split(',');if(a[0]!=='b'||!/^\d+$/.test(a[2]||''))continue;const w=[...a];w[2]='-'+a[2];const y=tr+':'+w.join(',');if(r.fx.includes(y)){fx[k]=y;gs['minus toughness']=(gs['minus toughness']||0)+1}}
   {const OK={P:[3,4],'!P':[3],B:[4,5],N:[6],k:[2],W:[4],'!W':[4],E:[4],K:[7],'!K':[7]};
   for(let k=0;k<fx.length;k++){const i=fx[k].indexOf(':');if(i<0)continue;const tr=fx[k].slice(0,i),a=fx[k].slice(i+1).split(','),J=OK[a[0]];if(!J)continue;
     const y=r.fx.find(y=>{const j=y.indexOf(':');if(y.slice(0,j)!==tr)return false;const b=y.slice(j+1).split(',');if(b[0]!==a[0])return false;const D=[];for(let q=0;q<Math.max(a.length,b.length);q++)if((a[q]||'')!==(b[q]||''))D.push(q);

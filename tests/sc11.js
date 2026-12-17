@@ -673,6 +673,10 @@ T('lords for all players, "other creatures", wipes of a kind',()=>{
   const sm=put('Serra Angel',1),bb=put('Grizzly Bears',1);E.apply(cs,P,{id:id++,k:'Culling Sun',o:0,c:0},undefined,{});A('Bears die, Serra Angel stays',on(sm)&&!on(bb));
   const bh=put('Bolt Hound',0),gb=put('Grizzly Bears',0);E.apply(E.find('Bolt Hound').fx.find(f=>f.op==='B'),P,b(bh),undefined,{id:bh.id});A('Bolt Hound: only the others get +1/+0',E.pow(b(gb))===3&&E.pow(b(bh))===2,[E.pow(b(gb)),E.pow(b(bh))]);
 },2);
+T('+1/-1 pumps keep the minus, and the computer does not pump itself to death',()=>{
+  A('Breathstealer: +1/-1',fx('Breathstealer','b')[0]?.a.slice(0,2).join()==='1,-1');
+  const br=put('Breathstealer',1);for(let k=0;k<2;k++)E.apply(fx('Breathstealer','b')[0],Q,b(br),undefined,{id:br.id});E.sba();A('a 2/2 dies from two +1/-1',!on(br),JSON.stringify(b(br)));
+},2);
 T('changeling counts as every creature type',()=>{
   const ch=put('Changeling Outcast',1);put('Goblin Guide',1);A('a changeling is a Goblin',E.num('nGoblin',Q,{})===2);A('… and an Elf',E.num('nElf',Q,{})===1);A('but not an Artifact',E.num('nArtifact',Q,{})===0);void ch;
 },2);
