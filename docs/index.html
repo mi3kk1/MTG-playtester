@@ -999,6 +999,9 @@ body.dpeek .dlg {
 @media (min-width:1100px) and (min-height:640px){.setup,.dlg>.in{zoom:var(--tz,1)}}
 /* arrows pass behind the detail area and the side panels, so they never cover their text */
 .game.tw .det,.game.tw .tside{position:relative;z-index:6}
+.tsr[data-sid]{cursor:default}.tsr[data-sid]:hover{background:#ffffff10}.tsr.top{box-shadow:inset 2px 0 0 var(--gop,#5fd3bd)}.tsr b em{font-style:normal;color:var(--dim);font-weight:600}
+.tstk .tsr i{-webkit-line-clamp:1}.tstk .tsr.top i{-webkit-line-clamp:2}
+.game.tw .det .sr[data-st]>.c{--w:clamp(80px,34%,170px)}
 .menu {
   max-width: 1080px;
 }
@@ -4271,7 +4274,8 @@ function rel(){
   else if(t){const s=byId(t.s)?{id:t.s}:{tr:t.id},u=t.it.subj;if(u&&u.id!==t.s&&byId(u.id)&&t.f.tr!=='e')add({id:u.id},s,GLD,'triggers');hits(t.f,s,GLD,me,{...t.it,id:t.s},tnum(t))}
   else if(G.stack.length&&!G.mine||G.stack.length&&G.stack.at(-1)){
     const gone=goneBy(G.stack.at(-1));
-    G.stack.forEach((it,k)=>{const p=G.players[it.p],fs=it.fx||card(it.c).fx.filter(f=>f.tr==='S'&&f.op!=='C'),mine=it.p===HU,c=mine?GRN:(it.fx||[]).some(f=>hits0(f,it))||it.ctr!=null&&G.stack.find(s=>s.id===it.ctr)?.p===HU?RED:GRY,from=it.trig&&byId(it.c.id)?{id:it.c.id}:{st:it.id};
+    const one=typeof TABLE!=='undefined'&&TABLE.on(); // wide table: only the arrows of the top entry, or of the one under the pointer
+    G.stack.forEach((it,k)=>{if(one&&(U.hst!=null&&G.stack.some(s=>s.id===U.hst)?it.id!==U.hst:k!==G.stack.length-1))return;const p=G.players[it.p],fs=it.fx||card(it.c).fx.filter(f=>f.tr==='S'&&f.op!=='C'),mine=it.p===HU,c=mine?GRN:(it.fx||[]).some(f=>hits0(f,it))||it.ctr!=null&&G.stack.find(s=>s.id===it.ctr)?.p===HU?RED:GRY,from=it.trig&&byId(it.c.id)?{id:it.c.id}:{st:it.id};
       if(it.ctr!=null&&G.stack.some(s=>s.id===it.ctr))add(from,{st:it.ctr},c,'counters');
       if(!mine&&k===G.stack.length-1&&innerWidth>=900)add({pl:it.p},{st:it.id},c);
       for(const f of fs){if(mine&&needT(f)&&f.tg==null)continue;
@@ -7548,11 +7552,18 @@ const TABLE=(()=>{
   // ---- the stack: spells, copies and triggered abilities on it (top first), then your own effects that wait to be done
   function stackPanel(){
     const T=ME().tr||[],S0=[...G.stack].reverse();if(!S0.length&&!T.length)return'';
-    const kind=it=>it.trig?(it.ab?'Activated ability':'Triggered ability'):it.copy?'Copy':card(it.c).perm?'Permanent spell':'Spell';
-    const R=S0.map(it=>{const r=stRow(it);return`<div class="tsr${r.mine?' me':hits1(it)?' bd':''}${r.lost?' lost':''}"><span class="tth">${cardEl(it.c,{a:'noop'})}</span><span><b>${esc(r.c.n)}</b><small>${kind(it)} · ${r.mine?'You':esc(r.p?.name||'')}</small><i>${esc(r.w)}</i></span></div>`});
+    // one compact line per entry; equal entries next to each other are counted instead of repeated
+    const G0=[];for(const it of S0){const r=stRow(it),k=[it.p,it.c.k,kind(it),r.w].join('|'),l=G0.at(-1);if(l&&l.k===k)l.n++;else G0.push({k,it,r,n:1})}
+    const R=G0.map(({it,r,n},x)=>`<div class="tsr${x?'':' top'}${r.mine?' me':hits1(it)?' bd':''}${r.lost?' lost':''}" data-sid="${it.id}"><span class="tth">${cardEl(it.c,{a:'noop'})}</span><span><b>${esc(r.c.n)}${n>1?` <em>×${n}</em>`:''}</b><small>${kind(it)} · ${r.mine?'You':esc(r.p?.name||'')}</small><i>${esc(r.w)}</i></span></div>`);
     const W=T.map(t=>`<div class="tsr me wt"><span class="tth">${cardEl({...t.src,id:-9-t.id},{a:'noop'})}</span><span><b>${esc(t.n)}${t.k>1?' ×'+t.k:''}</b><small>Your ability, waiting</small><i>${esc(cap(fxTn(t.f,tnum(t))||'Effect'))}</i></span></div>`);
-    const n=S0.length+T.length;
-    return`<section class="tstk${n>2?' big':''}" aria-label="Stack"><div class="tlh"><b>Stack${S0.length>1?' · '+S0.length:''}</b><span class="dim">top resolves first</span></div>${R.join('')}${W.length?`<p class="tlp">Waiting for you</p>${W.join('')}`:''}</section>`}
+    return`<section class="tstk${S0.length+T.length>2?' big':''}" aria-label="Stack"><div class="tlh"><b>Stack${S0.length>1?' · '+S0.length:''}</b><span class="dim">top resolves first</span></div>${R.join('')}${W.length?`<p class="tlp">Waiting for you</p>${W.join('')}`:''}</section>`}
+  const kind=it=>it.trig?(it.ab?'Activated ability':'Triggered ability'):it.copy?'Copy':card(it.c).perm?'Permanent spell':'Spell';
+  // pointer on a stack entry: the detail area shows that entry large, and only its arrows are drawn
+  function stackInfo(it){const r=stRow(it),i=cOf(it.c.id)||it.c;
+    return`<p class="dim">${kind(it)} · ${r.mine?'yours':esc(r.p?.name||'')}${G.stack.at(-1)===it?' · resolves next':''}</p><p class="big">${esc(r.w)}</p>`+cinfo(i)}
+  app.addEventListener('mouseover',e=>{if(!on()||U.view!=='game')return;const r=e.target.closest?.('.tsr[data-sid]'),sid=r?+r.dataset.sid:null;
+    if(sid!==(U.hst??null)){U.hst=sid;try{AR=rel();arrows()}catch(x){}}
+    if(sid==null)return;const it=G.stack.find(s=>s.id===sid),h=$('#hov');if(!it||!h)return;U.hc=-1;h.innerHTML=stackInfo(it);h.className='on'});
 
   // ---- mana pool and player markers (both open the existing stats pop-up, where they can be changed)
   function mana(p){const K=[...new Set(['W','U','B','R','G','C',...Object.keys(p.pool).filter(k=>p.pool[k]>0)])],t=K.reduce((a,k)=>a+(p.pool[k]||0),0);
@@ -7639,6 +7650,8 @@ const TABLE=(()=>{
     const st=$('.game .st');st?.insertAdjacentHTML('beforebegin',marks(me)+mana(me));
     // the detail area at rest stays empty: what happened is in the side log
     $('.game .det #ev')?.remove();
+    $('.game .det .neu')?.remove();
+    {const L=[...document.querySelectorAll('.game .det .sr[data-st]')];if(L.length>1){for(const e of L.slice(1))e.remove();const h=$('.game .det h2');if(h&&h.textContent==='Order')h.textContent='Top of the stack'}}
     fitAll();fieldSize();fan();foeSize();arrows();place();matMenu();
     if(zp!=null)zoom()}
   const render1=render;

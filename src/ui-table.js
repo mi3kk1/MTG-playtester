@@ -53,11 +53,18 @@ const TABLE=(()=>{
   // ---- the stack: spells, copies and triggered abilities on it (top first), then your own effects that wait to be done
   function stackPanel(){
     const T=ME().tr||[],S0=[...G.stack].reverse();if(!S0.length&&!T.length)return'';
-    const kind=it=>it.trig?(it.ab?'Activated ability':'Triggered ability'):it.copy?'Copy':card(it.c).perm?'Permanent spell':'Spell';
-    const R=S0.map(it=>{const r=stRow(it);return`<div class="tsr${r.mine?' me':hits1(it)?' bd':''}${r.lost?' lost':''}"><span class="tth">${cardEl(it.c,{a:'noop'})}</span><span><b>${esc(r.c.n)}</b><small>${kind(it)} · ${r.mine?'You':esc(r.p?.name||'')}</small><i>${esc(r.w)}</i></span></div>`});
+    // one compact line per entry; equal entries next to each other are counted instead of repeated
+    const G0=[];for(const it of S0){const r=stRow(it),k=[it.p,it.c.k,kind(it),r.w].join('|'),l=G0.at(-1);if(l&&l.k===k)l.n++;else G0.push({k,it,r,n:1})}
+    const R=G0.map(({it,r,n},x)=>`<div class="tsr${x?'':' top'}${r.mine?' me':hits1(it)?' bd':''}${r.lost?' lost':''}" data-sid="${it.id}"><span class="tth">${cardEl(it.c,{a:'noop'})}</span><span><b>${esc(r.c.n)}${n>1?` <em>×${n}</em>`:''}</b><small>${kind(it)} · ${r.mine?'You':esc(r.p?.name||'')}</small><i>${esc(r.w)}</i></span></div>`);
     const W=T.map(t=>`<div class="tsr me wt"><span class="tth">${cardEl({...t.src,id:-9-t.id},{a:'noop'})}</span><span><b>${esc(t.n)}${t.k>1?' ×'+t.k:''}</b><small>Your ability, waiting</small><i>${esc(cap(fxTn(t.f,tnum(t))||'Effect'))}</i></span></div>`);
-    const n=S0.length+T.length;
-    return`<section class="tstk${n>2?' big':''}" aria-label="Stack"><div class="tlh"><b>Stack${S0.length>1?' · '+S0.length:''}</b><span class="dim">top resolves first</span></div>${R.join('')}${W.length?`<p class="tlp">Waiting for you</p>${W.join('')}`:''}</section>`}
+    return`<section class="tstk${S0.length+T.length>2?' big':''}" aria-label="Stack"><div class="tlh"><b>Stack${S0.length>1?' · '+S0.length:''}</b><span class="dim">top resolves first</span></div>${R.join('')}${W.length?`<p class="tlp">Waiting for you</p>${W.join('')}`:''}</section>`}
+  const kind=it=>it.trig?(it.ab?'Activated ability':'Triggered ability'):it.copy?'Copy':card(it.c).perm?'Permanent spell':'Spell';
+  // pointer on a stack entry: the detail area shows that entry large, and only its arrows are drawn
+  function stackInfo(it){const r=stRow(it),i=cOf(it.c.id)||it.c;
+    return`<p class="dim">${kind(it)} · ${r.mine?'yours':esc(r.p?.name||'')}${G.stack.at(-1)===it?' · resolves next':''}</p><p class="big">${esc(r.w)}</p>`+cinfo(i)}
+  app.addEventListener('mouseover',e=>{if(!on()||U.view!=='game')return;const r=e.target.closest?.('.tsr[data-sid]'),sid=r?+r.dataset.sid:null;
+    if(sid!==(U.hst??null)){U.hst=sid;try{AR=rel();arrows()}catch(x){}}
+    if(sid==null)return;const it=G.stack.find(s=>s.id===sid),h=$('#hov');if(!it||!h)return;U.hc=-1;h.innerHTML=stackInfo(it);h.className='on'});
 
   // ---- mana pool and player markers (both open the existing stats pop-up, where they can be changed)
   function mana(p){const K=[...new Set(['W','U','B','R','G','C',...Object.keys(p.pool).filter(k=>p.pool[k]>0)])],t=K.reduce((a,k)=>a+(p.pool[k]||0),0);
@@ -144,6 +151,8 @@ const TABLE=(()=>{
     const st=$('.game .st');st?.insertAdjacentHTML('beforebegin',marks(me)+mana(me));
     // the detail area at rest stays empty: what happened is in the side log
     $('.game .det #ev')?.remove();
+    $('.game .det .neu')?.remove();
+    {const L=[...document.querySelectorAll('.game .det .sr[data-st]')];if(L.length>1){for(const e of L.slice(1))e.remove();const h=$('.game .det h2');if(h&&h.textContent==='Order')h.textContent='Top of the stack'}}
     fitAll();fieldSize();fan();foeSize();arrows();place();matMenu();
     if(zp!=null)zoom()}
   const render1=render;

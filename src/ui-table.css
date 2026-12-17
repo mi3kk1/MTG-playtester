@@ -124,3 +124,6 @@
 @media (min-width:1100px) and (min-height:640px){.setup,.dlg>.in{zoom:var(--tz,1)}}
 /* arrows pass behind the detail area and the side panels, so they never cover their text */
 .game.tw .det,.game.tw .tside{position:relative;z-index:6}
+.tsr[data-sid]{cursor:default}.tsr[data-sid]:hover{background:#ffffff10}.tsr.top{box-shadow:inset 2px 0 0 var(--gop,#5fd3bd)}.tsr b em{font-style:normal;color:var(--dim);font-weight:600}
+.tstk .tsr i{-webkit-line-clamp:1}.tstk .tsr.top i{-webkit-line-clamp:2}
+.game.tw .det .sr[data-st]>.c{--w:clamp(80px,34%,170px)}
