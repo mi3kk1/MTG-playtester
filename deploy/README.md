@@ -34,8 +34,9 @@ curl -s http://127.0.0.1:8080/healthz     # {"status":"ok","version":"17",...}
 ```
 
 The image builds the game from source with Node (about a minute) and runs the server on Bun. The container is reachable only from the home server
-itself (`127.0.0.1:8080`). Another port: set `PLAYTESTER_PORT=8090` in a `.env` file next to `docker-compose.yml`
-and use the same port in the frp block.
+itself (`127.0.0.1:8080`). Settings for your own server go into a `.env` file next to `docker-compose.yml`
+(`cp .env.example .env`), never into `docker-compose.yml` itself: that file belongs to the repository, and a local change
+to it makes `git pull` fail. Another port: set `PLAYTESTER_PORT=8090` in `.env` and use the same port in the frp block.
 
 The container refreshes the decklists from Archidekt once a day and keeps them in the volume `playtester-data`.
 Nothing else is stored on disk, so there is nothing to back up: settings stay in each player's browser, and open tables and running online games live only in the server's memory (a restart or update ends them).
@@ -76,8 +77,8 @@ Then open `https://mtg.<DOMAIN>`.
 
 The whole site is behind a login. Nobody can sign up without an invitation, and only you, the server owner, can invite.
 
-1. In `docker-compose.yml` on the home server, set `PUBLIC_URL` to your address (`https://mtg.<DOMAIN>`), then
-   `docker compose up -d`.
+1. In `.env` next to `docker-compose.yml` on the home server, set `PUBLIC_URL` to your address
+   (`PUBLIC_URL=https://mtg.<DOMAIN>`), then `docker compose up -d`.
 2. Create your admin account. The link comes from the server's command line, so only someone with shell access to the
    home server can get it:
    ```bash
@@ -135,7 +136,7 @@ docker compose down                # stop (the deck volume stays)
 | `NO_INDEX` | 1 | ask search engines not to index the site |
 | `MAX_ROOMS` | 50 | most tables open at the same time (online play) |
 | `WS_ALLOWED_ORIGINS` | empty | extra origins allowed to open the WebSocket, comma-separated; empty = only pages from this server |
-| `PUBLIC_URL` | empty | the address friends open; used in the links `server/admin.mjs` prints |
+| `PUBLIC_URL` | empty | the address friends open; used in the links `server/admin.mjs` prints (set it in `.env`) |
 | `TRUST_PROXY` | 0 (compose: 1) | take the visitor's address from `X-Forwarded-For` (set by Caddy); only behind Caddy |
 | `ADMIN_WEB` | 1 | 0 = no admin page in the browser; invitations only on the command line |
 | `COOKIE_SECURE` | 1 | the login cookie is only sent over HTTPS; 0 only for plain http in a home network (start-server scripts) |
@@ -144,10 +145,11 @@ docker compose down                # stop (the deck volume stays)
 ## Security
 
 - **Accounts.** Everything except the login page, `robots.txt` and a bare health check needs a login, the WebSocket and the deck lookup included. Sign-up only with an invitation; invitations only from the one admin account or the server's command line. Exactly one admin: the database refuses a second, and no request can make someone admin.
-- **Passwords** are hashed with argon2id (`Bun.password`), at least 10 characters. After 5 wrong passwords in a row an account is locked for 15 minutes, doubling up to a day; login and sign-up attempts are also limited per address. A wrong name and a wrong password get the same answer.
+- **Passwords** are hashed with argon2id (`Bun.password`), at least 10 characters. After 5 wrong passwords in a row from one address, that address can't log in to the account for 15 minutes, doubling up to a day (the owner elsewhere is not locked out); after 50 in a row from anywhere the whole account is locked the same way; login and sign-up attempts are also limited per address. A wrong name and a wrong password get the same answer.
 - **Sessions:** a random 256-bit token in a cookie that is `HttpOnly`, `Secure`, `SameSite=Lax` with the `__Host-` prefix. The database stores only SHA-256 hashes of session and invitation tokens. A login lasts 30 days (7 without use), the admin's 12 hours. Logging out, a new password or a disabled account ends every session and open connection of that account at once.
 - **Invitation links** are valid once, for 1 to 14 days, and carry the token after `#`, so it never appears in a server log. The admin page can revoke open ones.
-- Every POST must come from a page of this server (`Origin`) and carry JSON, so other websites cannot act in a visitor's name.
+- **CSRF:** every POST must name this server in its `Origin` header (behind Caddy: over https), must not be marked cross-site by the browser (`Sec-Fetch-Site`) and must carry JSON; the cookie is `SameSite=Lax`. Other websites cannot act in a visitor's name.
+- The login, invitation, account and admin pages run no inline scripts and load nothing from other hosts (own, stricter Content Security Policy), so only their own script can read an invitation token. After login the page only follows paths on this server.
 - Logins, failed logins, sign-ups, locks and admin actions go into a security log (admin page, or `admin.mjs events`), kept 180 days.
 - The server serves only a fixed list of files from memory; besides the account requests it accepts only GET and HEAD.
 - It sends a Content Security Policy and other security headers. Caddy adds HSTS.

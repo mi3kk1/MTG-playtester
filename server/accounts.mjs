@@ -18,6 +18,8 @@ export const ADMIN_SESSION_HOURS = 12;   // the admin has to log in again after 
 export const INVITE_DAYS = { def: 3, max: 14 };
 export const RESET_HOURS = 24;
 export const PASSWORD = { min: 10, max: 128 };
+// wrong passwords in a row before a lock: from one address, and for the account from all addresses together
+export const LOCK = { ip: 5, account: 50 };
 const DAY = 86_400_000, HOUR = 3_600_000;
 
 export const sha256 = s => createHash('sha256').update(s).digest('base64url');
@@ -95,6 +97,8 @@ export function openAccounts(file, { now = Date.now, hash = pw => Bun.password.h
     busy++;
     try { return await fn(); } finally { busy--; queue.shift()?.(); }
   }
+  // wrong passwords per account and address: { f: count in a row, until: locked until, at: last try }
+  const tries = new Map();
   // compared against when a name does not exist, so a wrong name takes as long as a wrong password
   let dummy = null;
   const dummyHash = async () => (dummy ??= await hash(newToken()));
@@ -199,19 +203,26 @@ export function openAccounts(file, { now = Date.now, hash = pw => Bun.password.h
       const pw = typeof password === 'string' ? password.slice(0, PASSWORD.max * 4) : '';
       const u = n && q.byName.get(n);
       const t = now();
-      if (u && u.locked_until > t) { log('login blocked', u.name, ip); return { error: 'Too many wrong passwords. Try again later.', locked: true }; }
+      // wrong passwords lock the account only for the address they came from, so nobody can lock a friend out by
+      // guessing at their name; the whole account is locked only after very many wrong passwords from anywhere
+      const key = u ? u.id + '|' + ip : '', mine = u && tries.get(key);
+      if (u && (u.locked_until > t || mine?.until > t)) { log('login blocked', u.name, ip); return { error: 'Too many wrong passwords. Try again later.', locked: true }; }
       const ok = await limited(async () => (u ? verify(pw, u.hash) : (await verify(pw, await dummyHash()), false)));
       if (!ok || !u || u.disabled) {
         if (u && !ok) {
-          const f = u.failed + 1;
-          // after 5 wrong passwords in a row: locked 15 minutes, doubling up to a day
-          const lock = f >= 5 ? t + Math.min(15 * 60_000 * 2 ** Math.min(f - 5, 7), DAY) : 0;
-          db.query('UPDATE users SET failed = ?, locked_until = ? WHERE id = ?').run(f, lock, u.id);
+          const lockAfter = (n, k) => (n >= k ? t + Math.min(15 * 60_000 * 2 ** Math.min(n - k, 7), DAY) : 0);
+          // this address: after 5 wrong passwords in a row locked 15 minutes, doubling up to a day
+          const f = (mine?.f || 0) + 1;
+          if (tries.size >= 10_000) for (const [k2, v] of tries) if (v.until < t && t - v.at > DAY) tries.delete(k2);
+          tries.set(key, { f, until: lockAfter(f, LOCK.ip), at: t });
+          const fa = u.failed + 1;
+          db.query('UPDATE users SET failed = ?, locked_until = ? WHERE id = ?').run(fa, lockAfter(fa, LOCK.account), u.id);
         }
         log(u?.disabled && ok ? 'login disabled' : 'login failed', u ? u.name : '?' + n.slice(0, 20), ip);
         return { error: 'Wrong name or password.' };
       }
       db.query('UPDATE users SET failed = 0, locked_until = 0, last_login = ? WHERE id = ?').run(t, u.id);
+      tries.delete(key);
       // a hash made with older settings is renewed
       if (!u.hash.startsWith('$argon2id$')) db.query('UPDATE users SET hash = ? WHERE id = ?').run(await limited(() => hash(pw)), u.id);
       log('login', u.name, ip);

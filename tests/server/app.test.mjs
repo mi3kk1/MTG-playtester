@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { connect } from 'node:net';
 import { brotliDecompressSync, gunzipSync } from 'node:zlib';
-import { createApp, CSP } from '../../server/app.mjs';
+import { createApp, CSP, gameCsp, scriptHashes } from '../../server/app.mjs';
 import { loadConfig } from '../../server/config.mjs';
 import { decklist } from '../../tools/fetch-decks.mjs';
 
@@ -45,7 +45,8 @@ test('serves the page with security headers', async () => {
   expect(r.status).toBe(200);
   expect(r.headers.get('content-type')).toBe('text/html; charset=utf-8');
   expect(await r.text()).toBe(PAGE);
-  expect(r.headers.get('content-security-policy')).toBe(CSP);
+  expect(r.headers.get('content-security-policy')).toBe(gameCsp(PAGE));
+  expect(r.headers.get('content-security-policy')).not.toMatch(/script-src[^;]*unsafe-inline/);
   expect(r.headers.get('x-content-type-options')).toBe('nosniff');
   expect(r.headers.get('x-frame-options')).toBe('DENY');
   expect(r.headers.get('x-robots-tag')).toBe('noindex, nofollow');
@@ -149,4 +150,16 @@ test('decklist keeps commanders apart and skips sideboard and maybeboard', () =>
   expect(l.cmd).toBe(1);
   expect(l.count).toBe(33);
   expect(l.t).toBe('Commander\n1 Tannuk, Steadfast Second\n\nDeck\n1 Gone\n30 Mountain\n1 Sol Ring');
+});
+
+test('only the page\'s own inline scripts may run', () => {
+  const page = '<html><script>a()</script><p>x</p><script type="module">b()</script></html>';
+  const [h1, h2] = scriptHashes(page);
+  // the same hashes a browser computes for the two blocks
+  expect(h1).toBe(require('node:crypto').createHash('sha256').update('a()').digest('base64'));
+  expect(h2).toBe(require('node:crypto').createHash('sha256').update('b()').digest('base64'));
+  const csp = gameCsp(page);
+  expect(csp).toContain(`script-src 'self' 'sha256-${h1}' 'sha256-${h2}';`);
+  expect(csp).not.toMatch(/script-src[^;]*unsafe-inline/);
+  expect(CSP).toMatch(/script-src 'self';/);
 });

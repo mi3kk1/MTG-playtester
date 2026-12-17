@@ -104,7 +104,7 @@ small,.s{font-size:14px}
 .ev{display:flex;flex-direction:column;gap:3px;line-height:1.3;overflow:auto}.turn{font-weight:700;color:var(--go);margin-top:4px}.q{color:var(--dim)}
 .piles{display:flex;flex-direction:column;gap:10px;justify-content:flex-start;min-height:0}
 .pile{position:relative;flex:0 1 122px;min-height:44px;border:0;background:none;padding:0 0 19px;width:72px}.pile>b{position:absolute;inset:0 0 19px;display:grid;place-items:center;border-radius:7px;color:#fff;font:700 26px/1 var(--disp);background:#7b7f78;box-shadow:2px 3px 0 var(--line)}.pile.zlib>b{background:#3c5953}.pile.zgy>b{background:#6d6478}.pile img{display:none}.pile img+b{inset:-5px auto auto -7px;min-width:26px;height:26px;padding:0 6px;border-radius:13px;font-size:17px;background:var(--gop);box-shadow:none}.pile span{position:absolute;left:0;right:0;bottom:0;font-size:13px;color:var(--dim);text-align:center}
-.pile img{display:block;position:absolute;inset:0 0 19px;width:100%;height:calc(100% - 19px);object-fit:contain;border-radius:5px}
+.pile .ptop{position:absolute;left:3px;right:3px;top:3px;z-index:1;font:600 11px/1.2 var(--body,inherit);font-style:normal;color:#fff;background:#000a;border-radius:4px;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}.pile img{display:block;position:absolute;inset:0 0 19px;width:100%;height:calc(100% - 19px);object-fit:contain;border-radius:5px}
 .band{position:relative;background:var(--deep);display:grid;grid-template-columns:110px minmax(0,1fr) 250px;gap:16px;align-items:end;padding:12px 20px 14px 18px;height:clamp(166px,24vh,214px)}
 .st{position:absolute;left:18px;bottom:calc(100% + 10px);width:110px;background:none;border:0;border-radius:8px;padding:2px 4px;text-align:left;font-size:15px;line-height:1.35}.st div{display:flex;gap:6px;align-items:baseline}.st span{flex:1;color:var(--dim)}.st em{font-style:normal}.st .ich{display:block!important;font-weight:700;font-size:14px;color:var(--go);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}.st i{font-style:normal;font-weight:700;animation:weg 4s forwards}@keyframes weg{80%{opacity:1}to{opacity:0}}
 .cz{align-self:center;text-align:center;font-size:14px;line-height:1.2}.cz .c{--w:min(104px,calc((24vh - 44px)/1.4));margin:auto}
@@ -962,7 +962,7 @@ body.dpeek .dlg {
 .game.tw .piles{grid-column:3/5;grid-row:5;flex-direction:row;align-self:start;gap:8px;height:clamp(84px,13vh,200px)}
 .game.tw .pile{flex:1;width:auto;min-height:0;height:100%}
 .game.tw .cz{grid-column:5;grid-row:5;align-self:start}
-.game.tw .cz .c{--w:min(calc(108px*var(--tz,1)),calc((24vh - 48px)/1.45))}
+.game.tw .cz .c{--w:min(calc(108px*var(--tz,1)),calc((24vh - 48px)/1.45/var(--czn,1)))}
 
 /* large view of an opponent's board, over your battlefield; the card details stay visible */
 .tzm{position:fixed;z-index:6;overflow:auto;background:#0b1714f5;color:var(--ink);border:1px solid #ffffff38;border-radius:16px;padding:12px 14px;box-shadow:0 18px 50px #0009;display:flex;flex-direction:column;gap:8px;scrollbar-width:thin}
@@ -1003,6 +1003,15 @@ body.dpeek .dlg {
 .game.tw #life.thit{box-shadow:0 0 0 2px var(--hc,#ff8a66);border-radius:10px;position:relative}
 .game.tw #life .thl{position:absolute;right:0;bottom:calc(100% + 6px);white-space:nowrap;font-size:13px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--hc,#ff8a66);color:#10201c}
 .game.tw .c.tsrc{outline:2px solid var(--hc,#f0c04a);outline-offset:2px}
+/* whom an attacker attacks: a small label under the card */
+.game.tw .slot{position:relative}
+.game .tdef{position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);z-index:3;max-width:140%;padding:1px 6px;border-radius:7px;background:#1d2b29e6;border:1px solid #a9bcb680;color:#e8f0ee;font:600 11px/1.3 system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.game .tdef.you{border-color:#ff8a66;color:#ffb39c}
+/* a top library card you may play lies on the library pile itself and is clicked there */
+.game.tw .piles{position:relative}
+.game.tw .ptopw{position:absolute;z-index:2;display:grid;place-items:center;pointer-events:none}
+.game.tw .ptopw>.c{pointer-events:auto}
+.game.tw .ptopw>.ptc{position:absolute;z-index:1;right:-6px;bottom:-6px;min-width:26px;height:26px;padding:0 6px;border-radius:13px;display:grid;place-items:center;color:#fff;font:700 17px/1 var(--disp);background:var(--gop);zoom:var(--tz,1);pointer-events:none}
 .menu {
   max-width: 1080px;
 }
@@ -4365,7 +4374,7 @@ const pq=(s)=>document.querySelector(s);
 function elOf(r){
   if(r.id!=null)return pq(`.foes [data-id="${r.id}"],.fld [data-id="${r.id}"],.hand [data-id="${r.id}"],.cz [data-id="${r.id}"]`)||(()=>{const w=where(r.id);const a=w&&w.p.i!==HU?pq(`.foe[data-pl="${w.p.i}"]`):null;return a?a.offsetParent?a:pq(`.tabs [data-pl="${w.p.i}"]`):null})();
   if(r.st!=null)return pq(`.det [data-st="${r.st}"] .c`)||pq(`.det [data-st="${r.st}"]`);if(r.tr!=null)return pq(`.det [data-tr="${r.tr}"]`);
-  if(r.pl===HU)return pq('#life');const fp=k=>{const a=pq(`.foe[data-pl="${k}"]`);return a?.offsetParent?a:pq(`.tabs [data-pl="${k}"]`)};if(r.pl!=null)return fp(r.pl);
+  if(r.me)return pq('.game .fld');if(r.pl===HU)return pq('#life');const fp=k=>{const a=pq(`.foe[data-pl="${k}"]`);return a?.offsetParent?a:pq(`.tabs [data-pl="${k}"]`)};if(r.pl!=null)return fp(r.pl);
   if(r.z)return r.p!=null&&r.p!==HU?fp(r.p):pq(`.piles [data-z="${r.z}"]`)||pq('#life')}
 let AR={A:[],M:new Map()};
 function arrows(){
@@ -4374,7 +4383,11 @@ function arrows(){
     const a=ea.getBoundingClientRect(),b=eb.getBoundingClientRect();if(!a.width||!b.width)continue;
     const cx=q=>q.left+q.width/2,cy=q=>q.top+q.height/2,pan=ea.closest('.det'),dx=cx(b)-cx(a),dy=cy(b)-cy(a);let x1,y1,x2=cx(b),y2,c1,c2;
     if(eb.id==='life'){x2=b.left+b.width*.55;y2=b.top-5}
-    if(pan&&dx<-a.width*.5){x1=a.left+2;y1=a.top+a.height*.35;y2??=b.top>y1-60?b.top-5:b.bottom+5;const up=y2<b.top?-1:1;c1=[x1-Math.min(150,-dx*.3),y1-(up<0?Math.max(46,(y1-y2)*.7+50):0)];c2=[x2+Math.min(90,-dx*.15),y2+up*Math.min(90,40-dx*.07)]}
+    if(r.b.me){x2=Math.max(b.left+30,Math.min(b.right-30,cx(a)));y2=b.top+6}
+    const tb=(r.b.me||r.lo)&&ea.parentElement?.querySelector('.tdef')?.getBoundingClientRect(),y0=(tb?tb.bottom:a.bottom)+2;
+    if(r.b.me){x1=cx(a);y1=y0;c1=[x1,y1+24];c2=[x2,y2-24]}
+    else if(r.lo){x1=cx(a);y1=y0;x2=dx>0?b.left+Math.min(90,b.width*.2):b.right-Math.min(90,b.width*.2);y2=b.bottom+4;const yl=Math.max(y1,y2)+34;c1=[x1,yl];c2=[x2,yl]}
+    else if(pan&&dx<-a.width*.5){x1=a.left+2;y1=a.top+a.height*.35;y2??=b.top>y1-60?b.top-5:b.bottom+5;const up=y2<b.top?-1:1;c1=[x1-Math.min(150,-dx*.3),y1-(up<0?Math.max(46,(y1-y2)*.7+50):0)];c2=[x2+Math.min(90,-dx*.15),y2+up*Math.min(90,40-dx*.07)]}
     else if(Math.abs(dy)<Math.max(40,(a.height+b.height)*.42)&&Math.abs(dx)>a.width*.6){x1=cx(a);y1=a.top+2;y2=b.top-5;const h=Math.min(a.top,b.top)-Math.min(80,22+Math.abs(dx)*.14);c1=[x1+dx*.12,h];c2=[x2-dx*.12,h]}
     else{x1=cx(a);y1=dy>0?a.bottom-2:a.top+2;y2??=dy>0?b.top-5:b.bottom+5;const k=(y2-y1)*.45;c1=[x1,y1+k];c2=[x2,y2-k]}
     const cl=q=>[Math.max(8,Math.min(W-8,q[0])),Math.max(8,Math.min(Hh-8,q[1]))];c1=cl(c1);c2=cl(c2);cs.add(r.c);
@@ -4411,7 +4424,9 @@ function phases(){
   if(!a)k=-1;else if(T.some(t=>t.t==='t2'))k=0;else if(G.cb||U.mode?.k==='atk')k=2;else if(!a.ai)k=G.mine?(G.atkd===G.turns?3:1):G.stack.length?1:4;else k=at>=0?1:T[0]?.t==='main'?3:4;
   const me=a&&a.i===HU&&G.mine&&!U.mode&&!G.stack.length&&!G.prompts.length&&!G.over,go={2:me&&k<2&&ME().bf.some(canAtk)&&(G.atkd!==G.turns||G.xc>0)&&['atk','Attack now'],4:me&&['end','End your turn']};
   return`<ol class="ph" aria-label="Phase">${['Draw','Main phase','Combat','Main phase 2','End'].map((n,j)=>`<li${j===k?' class="on" aria-current="step"':''}>${go[j]&&j!==k?`<button data-a="${go[j][0]}" title="${go[j][1]}">${n}</button>`:n}</li>`).join('')}</ol>`}
-function pile(z,n){const p=ME(),t=z==='lib'?stat(p,'tp').length?p.lib[0]:null:p[z].at(-1),im=t&&imgOf(ik(t));return`<button class="pile z${z}" data-a="zone" data-p="${HU}" data-z="${z}" aria-label="${n}: ${p[z].length} cards">${im?`<img src="${esc(im.u)}" alt="" data-q="${im.q}" data-k="${esc(ik(t))}">`:''}<b>${p[z].length}</b><span>${n}</span></button>`}
+// the top card of your library is shown when you may play it or look at it any time (Mystic Forge, Vizier of the Menagerie)
+const topSeen=p=>(stat(p,'tp').length||stat(p,'ltop').length)&&p.lib[0]&&p.lib[0].k!==HIDK?p.lib[0]:null;
+function pile(z,n){const p=ME(),t=z==='lib'?topSeen(p):p[z].at(-1),im=t&&imgOf(ik(t)),top=z==='lib'&&t;return`<button class="pile z${z}${top?' top':''}" data-a="zone" data-p="${HU}" data-z="${z}"${top?` data-id="${t.id}"`:''} aria-label="${n}: ${p[z].length} cards${top?', top card '+esc(card(t).n):''}">${im?`<img src="${esc(im.u)}" alt="" data-q="${im.q}" data-k="${esc(ik(t))}">`:''}<b>${p[z].length}</b>${top?`<i class="ptop" lang="en">${esc(card(t).n)}</i>`:''}<span>${n}</span></button>`}
 function stats(){
   const p=ME(),cd=cdOf(p),pool=Object.entries(p.pool).filter(x=>x[1]>0),r=(n,v,x='',id='')=>`<div${id?` id="${id}"`:''}><span>${n}</span>${x}<b>${v}</b></div>`;
   if(U.lf!=null&&U.lf!==p.life){U.ld={n:p.life-U.lf+(U.ld&&performance.now()-U.ld.t<2500?U.ld.n:0),t:performance.now()}}U.lf=p.life;
@@ -4442,9 +4457,11 @@ function cinfo(i,o={}){
 // log: one block per turn, with one section per player
 function blocks(L){const R=[];let b=null;for(const l of L){if(l.k==='turn'||!b){const tn=l.k==='turn';b={p:tn?l.p:-1,t:tn?l.s:l.r?`Round ${l.r}`:'Before the first turn',S:[]};R.push(b);if(tn)continue}
     let x=b.S.at(-1);if(!x||x.p!==l.p){x={p:l.p,L:[]};b.S.push(x)}x.L.push(l)}return R}
+// the log shows the newest first everywhere: turns, players within a turn, and lines within a player
+const lnew=b=>({...b,S:[...b.S].reverse().map(x=>({...x,L:[...x.L].reverse()}))});
 const pn=p=>p<0?'General':p?G.players[p].name:'You';
 const blk=(b,o)=>{const[,rn,wer]=b.t.match(/^(Runde \d+)(?:: (.*))?$/)||[,b.t,''];return`<details class="lb p${b.p}"${o?' open':''}><summary><b>${esc(wer||rn)}</b>${wer?`<span>${esc(rn)}</span>`:''}</summary>${b.S.map(x=>`<div class="ls p${x.p}"><b>${esc(pn(x.p))}</b><div>${x.L.map(l=>`<p class="${bad(l.k)}">${esc(l.s)}</p>`).join('')}</div></div>`).join('')||'<p class="dim">Nothing happened.</p>'}</details>`};
-const logs=n=>{const B=blocks(G.log.slice(-Math.max(n,30)));return`<div class="ev" id="ev">${B.slice(-3).map(b=>blk(b,1)).join('')}</div>`};
+const logs=n=>{const B=blocks(G.log.slice(-Math.max(n,30)));return`<div class="ev" id="ev">${B.slice(-3).reverse().map(b=>blk(lnew(b),1)).join('')}</div>`};
 // what happened since the last click
 // combat as a list: per attacker its blockers, damage bars and trample share. v = preview
 const wem=k=>k===HU?'you':esc(G.players[k].name);
@@ -4978,7 +4995,7 @@ function dlg() {
       w = d.w ?? -9;
     return `<div class="dlg"><div class="in"><div class="row"><h2 style="flex:1">Log</h2>${B('dclose', 'Close', '', 1)}</div><div class="row flt" role="group" aria-label="Only turns of">${[[-9, 'All turns'], ...G.players.map(p => [p.i, p.i !== HU ? p.name : 'You'])].map(([v, t]) => `<button class="b s${v === w ? ' p' : ''}" data-a="lw" data-p="${v}" aria-pressed="${v === w}">${esc(t)}</button>`).join('')}</div><input id="flt" data-c="flt" placeholder="Search the log, e.g. a card name" aria-label="Search the log" value="${esc(d.f || '')}" autocomplete="off"><div class="logs">${
       BL.filter(b => w === -9 || b.p === w)
-        .map((b, k) => blk(b, q || k < 4))
+        .map((b, k) => blk(lnew(b), q || k < 4))
         .join('') || '<p class="dim">No turn yet.</p>'
     }</div></div></div>`;
   }
@@ -5063,7 +5080,7 @@ function render() {
   }
   fitAll();
   const e = $('#ev');
-  if (e) e.scrollTop = e.scrollHeight;
+  if (e) e.scrollTop = 0; // newest first
   place();
   arrows();
   if (a === 'flt') {
@@ -7063,7 +7080,7 @@ const cOf = id => {
   return w ? w.c : G?.stack.find(s => s.c.id === id)?.c;
 };
 function hover(e) {
-  const c = e.target.closest?.('.c');
+  const c = e.target.closest?.('.c, .pile[data-id]');
   if (U.view !== 'game' || !matchMedia('(hover:hover)').matches) return;
   if (c && c.closest('.dlg') && c.classList.contains('im')) {
     const r = c.getBoundingClientRect();
@@ -7653,7 +7670,7 @@ const TABLE=(()=>{
   const cardIn=s=>{for(const p of G.players)if(p.name)s=s.replace(new RegExp(reEsc(p.name)+'(?!,)','g'),m=>' '.repeat(m.length));
     let best=null,at=1e9;for(const[n,i]of names()){const k=s.indexOf(n);if(k>=0&&k<at){at=k;best=i}}return best};
   function logPanel(){
-    const B0=blocks(G.log.slice(-80)).slice(-3).reverse();
+    const B0=blocks(G.log.slice(-80)).slice(-3).reverse().map(lnew);
     const line=l=>{const i=cardIn(l.s);return`<div class="tl ${bad(l.k)}">${i?`<span class="tth">${cardEl(i,{a:'noop'})}</span>`:'<span class="tth tno" aria-hidden="true"></span>'}<span>${esc(l.s)}</span></div>`};
     return`<section class="tlog" aria-label="Log"><div class="tlh"><b>Log</b>${TB('showlog','All turns','aria-label="Open the whole log"')}</div><div class="tlb">${B0.map((b,k)=>`<details${k?'':' open'}><summary>${esc(b.t)}</summary>${b.S.map(x=>`<div class="tlp">${esc(pn(x.p))}</div>`+x.L.map(line).join('')).join('')||'<p class="dim">Nothing happened.</p>'}</details>`).join('')||'<p class="dim">No turn yet.</p>'}</div></section>`}
   // ---- the stack: spells, copies and triggered abilities on it (top first), then your own effects that wait to be done
@@ -7758,6 +7775,8 @@ const TABLE=(()=>{
     // the detail area at rest stays empty: what happened is in the side log
     $('.game .det #ev')?.remove();
     $('.game .det .neu')?.remove();
+    // top card of the library: only to look at -> it lies face up on the library pile; playable from there -> it shares the commander column
+    {const cz=$('.game .cz'),t=me.lib[0],c=t&&cz?.querySelector(`.c[data-id="${t.id}"]`);if(c){c.nextElementSibling?.tagName==='SPAN'&&c.nextElementSibling.remove();if(stat(me,'tp').length&&topOk(me,t)){const pl=$('.game .piles .pile.zlib');if(pl){const w=document.createElement('div');w.className='ptopw';const lb=pl.querySelector('span')?.offsetHeight||19,hh=pl.offsetHeight-lb-2;w.style.cssText=`left:${pl.offsetLeft}px;top:${pl.offsetTop}px;width:${pl.offsetWidth}px;height:${hh}px`;c.style.setProperty('--w',Math.min(pl.offsetWidth,hh/1.3934)+'px');w.insertAdjacentHTML('beforeend',`<b class="ptc">${me.lib.length}</b>`);c.title+=' (top of your library, you may play it)';w.append(c);pl.after(w)}else c.remove()}else c.remove()}}
     {const L=[...document.querySelectorAll('.game .det .sr[data-st]')];if(L.length>1){for(const e of L.slice(1))e.remove();const h=$('.game .det h2');if(h&&h.textContent==='Order')h.textContent='Top of the stack'}}
     fitAll();fieldSize();fan();foeSize();arrows();place();matMenu();
     if(zp!=null)zoom()}
@@ -7766,8 +7785,14 @@ const TABLE=(()=>{
   const arrows0=arrows;
   arrows=function(){
     if(!on())return arrows0();
-    const all=AR.A,me=all.filter(r=>r.b?.pl===HU&&!r.a?.st);AR.A=all.filter(r=>r.b?.st==null&&!(r.b?.pl===HU));
+    // a creature attacking you: a short arrow from it down to the top edge of your battlefield
+    const all=AR.A,atk=r=>r.b?.pl===HU&&r.a?.id!=null&&G.cb?.atks.some(a=>a.id===r.a.id),me=all.filter(r=>r.b?.pl===HU&&!r.a?.st&&!atk(r));
+    AR.A=all.filter(r=>r.b?.st==null&&!(r.b?.pl===HU)).map(r=>r.b?.pl!=null&&G.cb?.atks.some(a=>a.id===r.a?.id)?{...r,lo:1}:r).concat(all.filter(atk).map(r=>({...r,b:{me:1}})));
     try{arrows0()}finally{AR.A=all}
+    // every attacker names whom it attacks
+    for(const e of document.querySelectorAll('.game .tdef'))e.remove();
+    for(const a of G.cb?.atks||[]){const c=elOf({id:a.id}),e=c?.classList.contains('c')&&(c.closest('.slot')||c),d=G.players[a.def];if(!e||!d)continue;
+      e.insertAdjacentHTML('beforeend',`<span class="tdef${a.def===HU?' you':''}">→ ${a.def===HU?'You':esc(d.name)}</span>`)}
     // the card the shown stack entry comes from gets a thin outline instead of an arrow into the side panels
     for(const e of document.querySelectorAll('.c.tsrc'))e.classList.remove('tsrc');
     {const it=U.hst!=null&&G.stack.find(s=>s.id===U.hst)||G.stack.at(-1);const e=it&&byId(it.c.id)&&elOf({id:it.c.id});if(e&&e.classList.contains('c'))e.classList.add('tsrc')}const l=$('#life');if(!l)return;l.querySelector('.thl')?.remove();l.classList.toggle('thit',me.length>0);

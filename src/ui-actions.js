@@ -457,7 +457,7 @@ function dlg() {
       w = d.w ?? -9;
     return `<div class="dlg"><div class="in"><div class="row"><h2 style="flex:1">Log</h2>${B('dclose', 'Close', '', 1)}</div><div class="row flt" role="group" aria-label="Only turns of">${[[-9, 'All turns'], ...G.players.map(p => [p.i, p.i !== HU ? p.name : 'You'])].map(([v, t]) => `<button class="b s${v === w ? ' p' : ''}" data-a="lw" data-p="${v}" aria-pressed="${v === w}">${esc(t)}</button>`).join('')}</div><input id="flt" data-c="flt" placeholder="Search the log, e.g. a card name" aria-label="Search the log" value="${esc(d.f || '')}" autocomplete="off"><div class="logs">${
       BL.filter(b => w === -9 || b.p === w)
-        .map((b, k) => blk(b, q || k < 4))
+        .map((b, k) => blk(lnew(b), q || k < 4))
         .join('') || '<p class="dim">No turn yet.</p>'
     }</div></div></div>`;
   }
@@ -542,7 +542,7 @@ function render() {
   }
   fitAll();
   const e = $('#ev');
-  if (e) e.scrollTop = e.scrollHeight;
+  if (e) e.scrollTop = 0; // newest first
   place();
   arrows();
   if (a === 'flt') {
