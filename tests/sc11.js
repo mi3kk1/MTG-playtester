@@ -457,4 +457,9 @@ T('batch T: unblocked attackers, attacks or blocks',()=>{
   A('Abyssal Nightstalker: attacks and isn\'t blocked',E.find('Abyssal Nightstalker').fx.some(f=>f.tr==='ubk'));A('Daemogoth Titan: attacks or blocks',['k','bk'].every(t=>E.find('Daemogoth Titan').fx.some(f=>f.tr===t)));
   const a=put('Abyssal Nightstalker',0),b1=put('Grizzly Bears',1);g.cb={p:0,atks:[{id:a.id,def:1}],bl:{[a.id]:[b1.id]}};A('a blocked attacker triggers nothing',E.unbl()===0);g.cb.bl={};A('an unblocked one triggers',E.unbl()===1);g.cb=null;
 },2);
+T('batch U: another creature dies, put into a graveyard from the battlefield',()=>{
+  const h=put('Harvester of Souls',0);A('Harvester of Souls: only for other creatures',E.find('Harvester of Souls').fx.some(f=>f.tr==='dA'&&f.cnd==='oth'));
+  A('…not for itself',!E.cond('oth',P,b(h),{subj:{id:h.id}})&&E.cond('oth',P,b(h),{subj:{id:-5}}));
+  A('Pawn of Ulamog keeps "or another"',E.find('Pawn of Ulamog').fx.some(f=>f.tr==='dY'&&!f.cnd));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
