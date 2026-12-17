@@ -812,4 +812,7 @@ T('can\'t be blocked except by three or more',()=>{
   g.cb={p:0,atks:[{id:a.id,def:1}],bl:{[a.id]:[x.id,y.id]},s:0};E.blReq();A('two blockers are not enough',!g.cb.bl[a.id].length);
   g.cb={p:0,atks:[{id:a.id,def:1}],bl:{[a.id]:[x.id,y.id,z.id]},s:0};E.blReq();A('three are',g.cb.bl[a.id].length===3);g.cb=null;
 });
+T('combat damage to a creature: tap it, it doesn\'t untap',()=>{
+  const k=put('Kashi-Tribe Warriors',0),c=put('Hill Giant',1);E.apply(fx('Kashi-Tribe Warriors','sj')[0],P,k,undefined,{subj:{id:c.id}});A('tapped and frozen',b(c).tap&&b(c).frz);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

@@ -159,7 +159,7 @@ function lcl(s,X){
   if(R('goad (?:it|that creature|them|those creatures)'))return['gd,Z'];
   if(R('goad (target .+)')){q=lnp(m[1]);return q&&/^(Creature|[A-Z][a-z]+(\.[A-Za-z]+)*)$/.test(q.flt)&&q.who!=='Y'?[`gd,T,${q.flt==='Creature'?'':q.flt}`]:null}
   if(R("goad (?:each|all) creatures? (?:your opponents control|you don't control)"))return['gd,O'];
-  if(R('destroy that creature at end of combat'))return['sj,d,e'];if(R('destroy that creature'))return['sj,d'];
+  if(R('destroy that creature at end of combat'))return['sj,d,e'];if(R("tap that creature(?:\\. it| and it) doesn't untap during its controller's next untap step"))return['sj,z'];if(R('destroy that creature'))return['sj,d'];
   if(R('you become the monarch'))return['m'];if(R('take an extra turn after this one'))return['Z'];if(R('prevent all combat damage that would be dealt this turn(?:.*)'))return['V'];
   if(R('discover (\\d+|x)'))return['dc,'+N(m[1])];
   if(R('amass (?:\\w+ )?(\\d+|x)'))return['O,1,'+tokSpec('Army','0/0','B','','Token Creature Army')+',Y'].map(x=>N(m[1])==='1'?x.replace('0/0','1/1'):x.replace('0/0',N(m[1])+'/'+N(m[1])));
