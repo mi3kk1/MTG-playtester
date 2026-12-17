@@ -9,7 +9,9 @@ const trOf = id => ME().tr.find(x => x.id === id),
   };
 const CM = {
   trdrop(a) {
-    dropTr(trOf(a.t), a.g);
+    const t0 = trOf(a.t);
+    if (a.peek != null && t0 && 'vw'.includes(t0.f.op)) evp(t0.f.op === 'w' ? 'scr' : 'svl', ME());
+    dropTr(t0, a.g);
     if (a.peek != null) CM.peek({ n: a.peek, fx: 1 });
   },
   // online: which of your own library cards your browser may see right now (top n, or 'all' while you search it)

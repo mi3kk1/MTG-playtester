@@ -435,4 +435,9 @@ T('overnight batch Q: cast-from triggers, combined conditions, readable prompts'
   A('enchanted creature is dealt damage',E.find('Binding Agony').fx.some(f=>f.tr==='xdd'&&f.op==='L'));
   A('once each turn and on your turn together',E.find('Interface Ace').fx.some(f=>f.cnd==='my&o1'));
 },2);
+T('overnight batch R: scry triggers, untapped filters, threshold',()=>{
+  A('Arwen: whenever you scry',E.find('Arwen Undómiel').fx.some(f=>f.tr==='scr'&&f.op==='P'));
+  A('Scoria Cat: untapped lands condition',E.find('Scoria Cat').fx.some(f=>/untapped/.test(f.cnd||'')));
+  A("Childhood Horror: can't block with threshold",E.find('Childhood Horror').fx.some(f=>f.a.includes('j')));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
