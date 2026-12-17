@@ -411,4 +411,12 @@ T('overnight batch N: miracle, unleash, dredge, ingest',()=>{
   A('Golgari Brownscale: dredge 2',E.find('Golgari Brownscale').fx.some(f=>f.op==='drg'&&f.a[0]==='2'));
   const cd=put('Culling Drone',0),f=E.find('Culling Drone').fx.find(f=>f.tr==='h');const n=Q.lib.length;E.apply(f,P,b(cd),undefined,{xc:1});A('ingest exiles the top card',Q.lib.length===n-1&&Q.ex.length>=1);
 },2);
+T('overnight batch O: reveal and put all, return from graveyard, cost conditions',()=>{
+  const mx=E.find('Muxus, Goblin Grandee').fx.find(f=>f.op==='dg');A('Muxus: all Goblins with mana value 5 or less',mx&&mx.a[1]==='99'&&mx.a[2]==='bf'&&/Goblin/.test(mx.a[4]),JSON.stringify(mx));
+  Q.lib.unshift(...['Goblin Guide','Island','Goblin Lackey','Siege-Gang Commander','Forest','Krenko, Mob Boss'].map(k=>({id:id++,k,o:1,c:1})));const mu=put('Muxus, Goblin Grandee',1);E.apply(mx,Q,b(mu),undefined,{});
+  A('the computer puts all four cheap Goblins and no lands onto the battlefield',['Goblin Guide','Goblin Lackey','Siege-Gang Commander'].every(k=>Q.bf.some(i=>i.k===k))&&Q.bf.some(i=>i.k==='Krenko, Mob Boss')&&!Q.bf.some(i=>i.k==='Island'||i.k==='Forest'),Q.bf.map(i=>i.k).join());
+  const bc=E.find('Bloodsoaked Champion').fx;A('Bloodsoaked Champion keeps its raid prompt',bc.some(f=>f.op==='?'));
+  const ag=E.find('Death Tyrant');A('graveyard return is a graveyard ability',ag.fx.some(f=>f.tr[0]==='g'&&f.op==='bre'));
+  A('Boulder Salvo: surge after another spell',E.find('Boulder Salvo').fx.some(f=>f.op==='aw'&&f.cnd==='csp'));P.sp=0;A('no surge before a spell',!E.cond('csp',P,null,{}));P.sp=1;A('surge after one',E.cond('csp',P,null,{}));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
