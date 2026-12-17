@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { networkInterfaces } from 'node:os';
 import { loadConfig } from './config.mjs';
 import { createApp, decksFile } from './app.mjs';
+import { openAccounts } from './accounts.mjs';
 import { updateDecks } from '../tools/fetch-decks.mjs';
 
 if (typeof Bun === 'undefined') {
@@ -13,7 +14,20 @@ if (typeof Bun === 'undefined') {
 
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 const cfg = loadConfig();
-const app = createApp(cfg, { log });
+
+// ---- accounts: required unless the server is only reachable from this computer
+let accounts = null;
+if (cfg.accounts) {
+  if (!cfg.dataDir) { console.error('Accounts need a writable folder for their database: set DATA_DIR (the Docker image uses /data).'); process.exit(1); }
+  accounts = openAccounts(join(cfg.dataDir, 'accounts.sqlite'));
+  accounts.cleanup();
+  if (!accounts.hasAdmin()) log('No admin account yet. Create the first invitation on this server with:  bun server/admin.mjs setup   (Docker: docker compose exec playtester bun server/admin.mjs setup)');
+} else if (!/^(127\.0\.0\.1|localhost|::1)$/.test(cfg.host)) {
+  console.error('ACCOUNTS=off is only allowed with HOST=127.0.0.1 (reachable from this computer only). Anything reachable from a network needs accounts.');
+  process.exit(1);
+} else log('Accounts are off: only this computer can open the server.');
+if (cfg.trustProxy) log('TRUST_PROXY=1: client addresses come from X-Forwarded-For (only correct behind Caddy).');
+const app = createApp(cfg, { log, accounts });
 
 const server = Bun.serve({
   hostname: cfg.host,
@@ -22,7 +36,7 @@ const server = Bun.serve({
   websocket: app.websocket,
   error: app.error,
   idleTimeout: 30,                  // seconds; closes slow or idle connections
-  maxRequestBodySize: 16 * 1024,    // only GET and HEAD are accepted, bodies are never needed
+  maxRequestBodySize: 16 * 1024,    // only the small JSON bodies of login and admin requests
 });
 log(`Commander Playtester listening on http://${server.hostname}:${server.port} (Bun ${Bun.version}, files from ${cfg.publicDir})`);
 // where friends in the same network can open it (when listening on all interfaces)
@@ -55,6 +69,7 @@ function shutdown(sig) {
   log(`${sig} received, shutting down`);
   clearInterval(timer);
   server.stop();
+  accounts?.close();
   process.exit(0);
 }
 process.on('SIGTERM', shutdown);

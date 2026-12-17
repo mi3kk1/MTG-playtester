@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin · Commander Playtester</title>
+<style>
+:root{color-scheme:light dark;--ink:#1b2a28;--dim:#56706a;--mat:#eff3f0;--pan:#fff;--line:#b4c5be;--go:#17665c;--goh:#0f4f47;--bad:#a3261b;--good:#1f6e43}
+@media (prefers-color-scheme:dark){:root{--ink:#e4ece8;--dim:#9db3ac;--mat:#14201e;--pan:#1c2b29;--line:#38504a;--go:#2f8f80;--goh:#3aa08f;--bad:#ff8a7d;--good:#7fd6a4}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--mat);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;padding:16px}
+main{max-width:900px;margin:0 auto;display:grid;gap:16px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{font-size:24px;margin:0}h2{font-size:19px;margin:0 0 10px}
+section{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:16px 18px;overflow-x:auto}
+.dim{color:var(--dim);font-size:14px}p{margin:0 0 10px}
+form{display:flex;flex-wrap:wrap;gap:10px;align-items:end}label{display:grid;gap:3px;font-weight:600;font-size:14px}
+input,select{font:inherit;min-height:40px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--mat);color:var(--ink)}
+button{font:inherit;font-weight:600;min-height:40px;padding:0 14px;border:0;border-radius:8px;background:var(--go);color:#fff;cursor:pointer}
+button:hover{background:var(--goh)}button.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}button.warn{background:transparent;color:var(--bad);border:1px solid var(--bad)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:7px 8px;border-top:1px solid var(--line);vertical-align:middle}th{font-size:13px;color:var(--dim);border-top:0}
+td.act{display:flex;gap:6px;flex-wrap:wrap}td.act button{min-height:34px;padding:0 10px;font-size:14px}
+.out{display:flex;gap:8px;margin-top:12px}.out input{flex:1;min-width:0;font-family:ui-monospace,monospace;font-size:14px}
+.tag{font-size:12px;padding:1px 7px;border-radius:9px;border:1px solid var(--line);margin-left:6px}.bad{color:var(--bad)}.good{color:var(--good)}
+a{color:var(--go)}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Admin</h1><nav class="dim"><a href="/">Game</a> · <a href="/account">Your account</a></nav></header>
+  <p id="msg" role="status" aria-live="polite"></p>
+
+  <section>
+    <h2>Invite a friend</h2>
+    <p class="dim">Each link creates one account and then stops working. Send it in a private message only.</p>
+    <form id="inv">
+      <label>For (only you see this)<input id="note" maxlength="60" placeholder="e.g. Player 2"></label>
+      <label>Valid for<select id="days"></select></label>
+      <button>Create link</button>
+    </form>
+    <div class="out" id="outrow" hidden><input id="out" readonly aria-label="New link"><button type="button" class="sec" id="copy">Copy</button></div>
+  </section>
+
+  <section>
+    <h2>Accounts</h2>
+    <table><thead><tr><th>Name</th><th>Status</th><th>Last login</th><th>Sessions</th><th></th></tr></thead><tbody id="users"></tbody></table>
+  </section>
+
+  <section>
+    <h2>Invitations</h2>
+    <table><thead><tr><th>For</th><th>Created</th><th>Status</th><th></th></tr></thead><tbody id="invites"></tbody></table>
+  </section>
+
+  <section>
+    <h2>Security log</h2>
+    <p class="dim">Logins, failed attempts, sign-ups and admin actions of the last 180 days (newest first, at most 100).</p>
+    <table><thead><tr><th>When</th><th>What</th><th>Account</th><th>Address</th></tr></thead><tbody id="events"></tbody></table>
+  </section>
+</main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const when=t=>t?new Date(t).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}):'–';
+const say=(t,ok)=>{const m=$('msg');m.textContent=t||'';m.className=ok?'good':'bad'};
+async function post(path,body={}){
+  try{const r=await fetch(path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),credentials:'same-origin',cache:'no-store'});
+    if(r.status===401||r.status===404){location.replace('/login?next=/admin');return{}}
+    let j={};try{j=await r.json()}catch{}return{ok:r.ok,...j}}
+  catch{return{ok:false,error:'The server cannot be reached.'}}}
+// table rows are built with textContent only: names and notes come from other people
+const cell=(tr,t,cls)=>{const td=document.createElement('td');if(t instanceof Node)td.append(t);else td.textContent=t;if(cls)td.className=cls;tr.append(td);return td};
+const btn=(t,cls,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=t;if(cls)b.className=cls;b.addEventListener('click',fn);return b};
+const span=(t,cls)=>{const s=document.createElement('span');s.textContent=t;if(cls)s.className=cls;return s};
+const showLink=p=>{$('out').value=location.origin+p;$('outrow').hidden=false;$('out').select()};
+
+async function load(){
+  const r=await post('/api/admin/state');if(!r.ok){if(r.error)say(r.error);return}
+  if(!$('days').options.length)for(let d=1;d<=r.inviteDays.max;d++)if([1,2,3,7,14].includes(d))$('days').append(new Option(d+(d===1?' day':' days'),d,d===r.inviteDays.def,d===r.inviteDays.def));
+  const U=$('users');U.replaceChildren();
+  for(const u of r.users){const tr=document.createElement('tr');
+    const n=document.createElement('span');n.append(span(u.name));if(u.admin)n.append(span('admin','tag'));cell(tr,n);
+    cell(tr,u.disabled?'disabled':u.locked?'locked (wrong passwords)':'active',u.disabled||u.locked?'bad':'');
+    cell(tr,when(u.last_login));cell(tr,String(u.sessions));
+    const a=cell(tr,'','act');
+    if(!u.admin){
+      a.append(btn(u.disabled?'Enable':'Disable','sec',async()=>{if(!u.disabled&&!confirm(`Disable ${u.name}? They are logged out at once.`))return;await post('/api/admin/disable',{id:u.id,on:!u.disabled});load()}));
+      a.append(btn('New password link','sec',async()=>{const x=await post('/api/admin/reset',{id:u.id});if(x.path){showLink(x.path);say(`Link for ${u.name} to set a new password, valid 24 hours.`,true)}}));
+      if(u.sessions)a.append(btn('Log out','sec',async()=>{await post('/api/admin/logout',{id:u.id});load()}));
+      a.append(btn('Delete','warn',async()=>{if(!confirm(`Delete the account ${u.name} for good?`))return;await post('/api/admin/delete',{id:u.id});load()}));
+    }
+    U.append(tr)}
+  const I=$('invites');I.replaceChildren();
+  if(!r.invites.length){const tr=document.createElement('tr');cell(tr,'No invitations yet.','dim').colSpan=4;I.append(tr)}
+  for(const i of r.invites){const tr=document.createElement('tr');
+    cell(tr,i.note||'–');cell(tr,when(i.created));
+    cell(tr,i.used_at?`used by ${i.used_by||'a deleted account'}, ${when(i.used_at)}`:i.open?`open until ${when(i.expires)}`:'expired',i.open?'good':'dim');
+    const a=cell(tr,'','act');if(i.open)a.append(btn('Revoke','warn',async()=>{await post('/api/admin/revoke',{id:i.id});load()}));
+    I.append(tr)}
+  const E=$('events');E.replaceChildren();
+  for(const e of r.events){const tr=document.createElement('tr');cell(tr,when(e.at));cell(tr,e.kind,/fail|block|limit|refused/.test(e.kind)?'bad':'');cell(tr,e.user);cell(tr,e.ip,'dim');E.append(tr)}
+}
+$('inv').addEventListener('submit',async e=>{e.preventDefault();
+  const r=await post('/api/admin/invite',{note:$('note').value,days:+$('days').value});
+  if(r.path){showLink(r.path);say('New invitation, valid until '+when(r.expires)+'.',true);$('note').value='';load()}else say(r.error||'That did not work.')});
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('out').value);$('copy').textContent='Copied'}catch{$('out').select()}});
+load();
+})();
+</script>
+</body>
+</html>

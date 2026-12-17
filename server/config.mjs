@@ -32,5 +32,15 @@ export function loadConfig(env = process.env) {
     maxRooms: int(env.MAX_ROOMS, 50, 1, 1000),
     // online play: seconds a player who lost the connection keeps the seat before the computer takes over
     graceSeconds: int(env.GRACE_SECONDS, 60, 5, 3600),
+    // accounts (server/accounts.mjs): on unless ACCOUNTS=off, which index.mjs only allows on 127.0.0.1
+    accounts: (env.ACCOUNTS ?? 'on') !== 'off',
+    // the login cookie is only sent over HTTPS; COOKIE_SECURE=0 only for testing over plain http in a home network
+    cookieSecure: (env.COOKIE_SECURE ?? '1') !== '0',
+    // behind Caddy: the client address is the last X-Forwarded-For entry (never set this without a proxy in front)
+    trustProxy: env.TRUST_PROXY === '1',
+    // ADMIN_WEB=0: no admin page at all, invitations only with server/admin.mjs on the server
+    adminWeb: (env.ADMIN_WEB ?? '1') !== '0',
+    // the address friends open, for the links server/admin.mjs prints (e.g. https://mtg.example.org)
+    publicUrl: (env.PUBLIC_URL || '').replace(/\/+$/, ''),
   };
 }
