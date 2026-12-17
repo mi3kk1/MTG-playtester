@@ -428,4 +428,11 @@ T('overnight batch P: tap or untap, own sacrifice, blocked and damage triggers',
   A('Tattered Ratter pumps the blocked Rat',E.find('Tattered Ratter').fx.some(f=>f.tr==='bl'&&f.flt==='Rat'&&f.a[3]==='J'));
   A("Darien: when you're dealt damage",E.find('Darien, King of Kjeldor').fx.some(f=>f.tr==='pdd'));A('Betrayal: enchanted creature becomes tapped',E.find('Betrayal').fx.some(f=>f.tr==='xbt'));
 },2);
+T('overnight batch Q: cast-from triggers, combined conditions, readable prompts',()=>{
+  A('Graham O\'Brien: spells cast from anywhere but the hand',E.find("Graham O'Brien").fx.some(f=>f.tr==='c'&&f.cnd==='nh'));
+  A('Kami of Celebration: spells cast from exile',E.find('Kami of Celebration').fx.some(f=>f.tr==='c'&&f.cnd==='fex'));
+  A('prompts keep their mana symbols',E.find('Jetfire, Ingenious Scientist').fx.some(f=>f.op==='?'&&/\{C\}/.test(f.a.join(','))));
+  A('enchanted creature is dealt damage',E.find('Binding Agony').fx.some(f=>f.tr==='xdd'&&f.op==='L'));
+  A('once each turn and on your turn together',E.find('Interface Ace').fx.some(f=>f.cnd==='my&o1'));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

@@ -103,7 +103,8 @@ for(const l of A.split('\n')){
   f[7]=[...new Set(fx)].join(';');un=Math.max(0,un-fein(f,o[0]));f[9]=un||'';if(!f[0].startsWith('>')){if(!o[0])st.ohne++;else if(!un)st.voll++;else if(hint&&hint>=un)st.hinweis++;else if(cov||fx.length)st.teil++;else st.nichts++}
   out.push(f.join('\t').replace(/\t+$/,''))}
 // append new tokens and resolve references
-let lines=out.map(l=>l.replace(/\{[^,;@§\t]*~[^,;@§\t]*/g,s=>String(vm.runInContext('tokIx',ctx)(s))));
+// token specs follow a comma and contain no closing brace; prompt texts with {X} and ~ are left alone
+let lines=out.map(l=>l.replace(/(?<=[,@])\{[^,;@§\t}]*~[^,;@§\t}]*/g,s=>String(vm.runInContext('tokIx',ctx)(s))));
 const tk=[...B.split('\n'),...X.TOK.slice(n0).map(c=>[c.n,c.col,c.t,c.p!=null?c.p+'/'+c.q:'',c.kw,c.mana?c.mana.c+':'+c.mana.n+':'+c.mana.f:''].join('\t'))];
 // g[9]=3: gzip header says Unix on every platform, so cards.gz is byte-identical wherever it is built
 const txt=lines.join('\n')+'\n===\n'+tk.join('\n');fs.writeFileSync('cards.txt',txt);const g=zlib.gzipSync(txt,{level:9});g[9]=3;fs.writeFileSync('cards.gz',g);
