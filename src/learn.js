@@ -132,7 +132,7 @@ function lcl(s,X){
   if(R('(?:you )?lose # life'))return(n=N(m[1]))&&[`L,${n},Y`];
   if(R('(?:you )?mill # cards?')||R('put the top # cards? of your library into your graveyard')||R('(?:you )?mill a card'))return[`I,${N(m[1]||'1')},Y`];
   if(R('surveil (\\d+|x)'))return['v,'+N(m[1])];if(R('scry (\\d+|x)'))return['w,'+N(m[1])];
-  if(R('exile the top (?:card|# cards) of your library')&&X.imp)return[`im,${m[1]?N(m[1]):1}`];
+  if(R('exile the top (?:card|# cards) of your library')&&X.imp)return[`im,${m[1]?N(m[1]):1}`+(X.imf||X.imn?`,${X.imf||''}${X.imn?',n':''}`:'')];
   if(R('investigate(?: (twice))?'))return[`O,${m[1]?2:1},${tokSpec('Clue')},Y`];if(R('populate'))return['cp,T,Creature.token,,,,'];if(R('proliferate'))return['pr'];
   if(R('(?:~|it|this creature) (?:explores|connives)')||R('(?:it|that creature|~) connives'))return/expl/i.test(s)?['ep']:['D,1,Y','Q,1,Y'];
   // can't be blocked / can't block this turn: keyword 0 or j until end of turn
@@ -236,7 +236,8 @@ function leff(t){
   else if(m=t.match(/^you may (sacrifice (?:a|an|another) [^.]+|discard a card)\. (?:If|When) you do, (.+)$/is)){const c=lac(m[1]);if(!c)return{fx:[QT(t)],ok:0,cnd};pay='~'+c.slice(1);t=m[2]}
   if(!cnd&&!pay&&(m=t.match(/^if (?:it|~) was kicked, (.+)$/is))){cnd='?kik';t=m[1]}
   if(!cnd&&!pay&&(m=t.match(/^if ([^,]+), ([^.]+\.?)$/is))&&(!/^(?:it|~|that|they|you do|you don't)\b/i.test(m[1])||/^it's (?:not )?your turn$/i.test(m[1]))){const c=lasl(m[1]);if(c){cnd='?'+c;t=m[2]}}
-  t=t.replace(/^you may /i,'');const X={imp:/you may (?:play|cast) (?:it|that card|those cards|them)(?: this turn| until| for)/i.test(t)||/until (?:the )?end of (?:turn|your next turn),? you may (?:play|cast)/i.test(t)};
+  t=t.replace(/^you may /i,'');let imf=null;{const q=t.match(/\s*If it's an? ([^,.]+?) card, you may (?:play|cast) (?:it|that card)(?: this turn| until (?:the )?end of (?:turn|your next turn))?\./i);if(q&&/exile the top card of your library/i.test(t)){const z=lnp(q[1]+' card');if(z&&z.who!=='O'&&!/[!:;#]/.test(z.flt)){imf=z.flt;t=t.replace(q[0],' You may cast that card'+(/next turn/i.test(q[0])?' until the end of your next turn':' this turn')+'.')}}}
+  const X={imf,imn:/(?:play|cast) (?:it|that card|those cards|them) until (?:the )?end of your next turn|until (?:the )?end of your next turn,? you may (?:play|cast)/i.test(t),imp:/you may (?:play|cast) (?:it|that card|those cards|them)(?: this turn| until| for)/i.test(t)||/until (?:the )?end of (?:turn|your next turn),? you may (?:play|cast)/i.test(t)};
   const t0=t;  if(X.imp)t=t.replace(/\s*(?:You may (?:play|cast) (?:it|that card|those cards|them)[^.]*\.|Until (?:the )?end of (?:turn|your next turn),? you may (?:play|cast)[^.]*\.)/gi,'');if(X.imp&&!t.trim())return{fx:[QT(t0)],ok:0,pay,cnd};
   const out=[];let whole=lcl(t,X);if(whole)return{fx:whole,ok:1,pay,cnd};
   for(const s of t.split(/(?<=\.)\s+/)){if(!s.trim())continue;if(/^(if|unless|otherwise|for each|choose|each time|until|whenever|when|at the)\b/i.test(s))return{fx:[...out,QT(t)],ok:0,part:out.length,pay,cnd};

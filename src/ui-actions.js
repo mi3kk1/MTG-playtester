@@ -265,7 +265,7 @@ function pop() {
     else x.push(B('mvf', 'To graveyard', id));
     x.push(B('put', 'Straight onto the battlefield', id));
   } else if (
-    (own && w.z === 'ex' && (i.im === G.turns || i.adv)) ||
+    (own && w.z === 'ex' && (i.im === G.turns || i.imE >= G.turns || i.adv)) ||
     (own && w.z === 'lib' && w.i === 0 && topOk(p, i) && !U.dlg)
   ) {
     castB();

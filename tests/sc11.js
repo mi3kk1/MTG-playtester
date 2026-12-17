@@ -478,4 +478,9 @@ T('deck cards 2: pack tactics, saga chapters, typed team pumps',()=>{
   const f=E.find('Battle Cry Goblin').fx.find(f=>f.op==='B');A('Battle Cry Goblin pumps Goblins only',f&&f.a[3]==='Goblin');
   const z=put('Grizzly Bears',0),zb=put('Gravecrawler',0);const p0=E.pow(b(z)),q0=E.pow(b(zb));for(const f of E.find("In Oketra's Name").fx)E.apply(f,P,{id:-1,k:"In Oketra's Name",c:0},undefined,{});A("In Oketra's Name: Zombies +2, others +1",E.pow(b(zb))===q0+2&&E.pow(b(z))===p0+1);
 },2);
+T('deck cards 3: impulse draw with a filter and until your next turn',()=>{
+  const f=E.find('Rundvelt Hordemaster').fx.find(f=>f.op==='im');A('Rundvelt: Goblin creature cards until your next turn',f&&f.a[1]==='Goblin.Creature'&&f.a[2]==='n');
+  P.lib.unshift({id:id++,k:'Island',o:0,c:0});const isl=P.lib[0];E.apply(f,P,{id:-1,k:'Rundvelt Hordemaster',c:0},undefined,{});A('a land is exiled but not playable',P.ex.some(i=>i.id===isl.id)&&!E.xpL(P).some(i=>i.id===isl.id));
+  P.lib.unshift({id:id++,k:'Goblin Guide',o:0,c:0});const gg=P.lib[0];E.apply(f,P,{id:-1,k:'Rundvelt Hordemaster',c:0},undefined,{});A('a Goblin is playable',E.xpL(P).some(i=>i.id===gg.id));g.turns+=1;A('…also on the next turn',E.xpL(P).some(i=>i.id===gg.id));g.turns+=5;A('…but not later',!E.xpL(P).some(i=>i.id===gg.id));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
