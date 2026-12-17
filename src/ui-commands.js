@@ -947,6 +947,7 @@ const H = {
       if (!M.sp.L.includes(i) && !M.sp.L.some(x => x.id === id)) return;
       M.ids = M.ids.includes(id) ? M.ids.filter(x => x !== id) : [...M.ids, id].slice(-M.sp.max);
       if (M.sp.own) M.ids = M.ids.filter((x, k, A) => A.findLastIndex(y => where(y).c.o === where(x).c.o) === k);
+      if (M.sp.ctl) M.ids = M.ids.filter((x, k, A) => A.findLastIndex(y => where(y).c.c === where(x).c.c) === k);
       if (M.sp.dc)
         M.ids = M.ids.filter(
           (x, k, A) =>

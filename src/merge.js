@@ -88,6 +88,9 @@ for(const l of A.split('\n')){
   {const T=(o[0]||'').replace(/\\n/g,'\n');if(!/\binstead\b/.test(T))for(let k=0;k<fx.length;k++){const z=fx[k].split(','),j=z.indexOf('?');if(j<1||/:\?$/.test(z[0]))continue;
     const y=r.fx.find(y=>{const w=y.split(',');if(w.length<j+1)return false;for(let q=0;q<Math.max(z.length,w.length);q++)if(q!==j&&(w[q]||'')!==(z[q]||''))return false;return true});if(!y)continue;const v=y.split(',')[j];
     if(!v||v==='?'||/^\d+$/.test(v)||['@','x'].includes(v)||/qc|^c:/.test(v)||/^t[ptm]$/.test(v)&&/[Ss]acrifice/.test(T)||/^n/.test(v)&&/\bother\b/.test(T)||v==='tm'&&/[Cc]ounter target/.test(T))continue;z[j]=v;fx[k]=z.join(',');if(process.env.AMT)console.log('AMT',name,fx[k]);gs['amount from text']=(gs['amount from text']||0)+1}}
+  // "for each opponent, exile up to one target … that player controls": one target per opponent (count eo)
+  {const q=(o[0]||'').match(/[Ff]or each opponent, (?:exile|destroy|return|tap) up to one target [^.]*? (?:that player|they) controls?([^.]*)\./);const L=q&&!/ and /.test(q[1])?fx.filter(x=>/^[^:]*:K,[^,]*,[^,]*,\?,/.test(x)):[];if(L.length===1){const k=fx.indexOf(L[0]);fx[k]=fx[k].replace(/^([^:]*:K,[^,]*,[^,]*,)\?,/,'$1eo,');
+    if(/until [^.]*leaves the battlefield/.test(q[1])&&!fx.some(x=>/^lv:rx/.test(x))){const z=fx[k].split(',');while(z.length<8)z.push('');if(!z[7])z[7]='U';fx[k]=z.join(',')}gs['one per opponent']=(gs['one per opponent']||0)+1}}
   // an attack or block tax on an Aura replaces the database's plain "can't attack/block"
   if(r.fx.some(x=>/^N:atxe,/.test(x))){const z=x=>/^N:A,0,0,,[ab]+$/.test(x);for(let k=fx.length;k--;)if(z(fx[k]))fx.splice(k,1);if(have.has('N'))have.set('N',have.get('N').filter(x=>!z(x)))}
   const nA=[...have.keys()].filter(k=>/^[aL]/.test(k)).length,lA=r.ab.filter(a=>/^[aL]/.test(a.tr[0])).length;let un=0,hint=0,cov=0;const seen=new Set(),N=(have.get('N')||[]);let nUsed=0;

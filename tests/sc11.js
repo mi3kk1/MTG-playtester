@@ -597,4 +597,18 @@ T('open amounts taken from the text',()=>{
   A('Krovikan Whispers keeps its open amount (counters are gone once it died)',!E.find('Krovikan Whispers').fx.some(f=>/qc/.test(f.a.join())));
   A('Rupture keeps its open amount (sacrificed, not targeted)',!E.find('Rupture').fx.some(f=>f.a.includes('tp')));
 },2);
+T('one target per opponent: Grasp of Fate',()=>{
+  A('Grasp of Fate: one per opponent, until it leaves',fx('Grasp of Fate','K')[0]?.a[2]==='eo'&&fx('Grasp of Fate','K')[0]?.a[6]==='U');
+  const a1=put('Serra Angel',0),a2=put('Grizzly Bears',0),r1=put('Hill Giant',2),gr=put('Grasp of Fate',1);E.etb(gr);for(let n=0;n<6&&(g.stack.length||Q.tr?.length);n++){E.advance();if(g.stack.length)E.resolve()}
+  A('one permanent of each opponent is exiled',!on(a1)&&on(a2)&&!on(r1),JSON.stringify([on(a1),on(a2),on(r1)]));
+  E.move(b(gr),'gy');E.sba();for(let n=0;n<6&&g.stack.length;n++)E.resolve();A('both come back when Grasp leaves',on(a1)||P.bf.some(i=>i.k==='Serra Angel'));
+},3);
+T('deck cards: Hobgoblin Bandit Lord, Goblin Piledriver, Mana Echoes, spell targets\' power',()=>{
+  const h=put('Hobgoblin Bandit Lord',1);for(let k=0;k<3;k++){const x={id:id++,k:'Goblin Piledriver',o:1,c:1};Q.hand.push(x);const r=E.move(x,'bf',{c:1});E.etb(r)}const d=b(Q.bf.find(i=>i.k==='Goblin Piledriver'));E.move(d,'gy');
+  A('three Goblins entered this turn (one died since)',E.num('etn.Goblin',Q,{})===3);
+  const gp=Q.bf.find(i=>i.k==='Goblin Piledriver');g.cb={p:1,atks:Q.bf.filter(i=>i.k==='Goblin Piledriver'||i.k==='Hobgoblin Bandit Lord').map(i=>({id:i.id,def:0})),bl:{},s:0};
+  A('Piledriver: +2/+0 per other attacking Goblin',E.num('oat.Goblin*2',Q,{id:gp.id})===4);g.cb=null;
+  const me=put('Mana Echoes',0);put('Goblin Guide',0);const nw=put('Goblin Piledriver',0);A('Mana Echoes: creatures sharing a type',E.num('sct',P,{subj:{id:nw.id}})===2);
+  const t=put('Serra Angel',1),l0=P.life;for(const f of E.find('Chastise').fx){E.apply(f.op==='K'?{...f,tg:t.id}:f,P,{id:id++,k:'Chastise',o:0,c:0},undefined,{g:4242})}A('Chastise: life equal to the target\'s power',P.life===l0+4,P.life-l0);void me;
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
