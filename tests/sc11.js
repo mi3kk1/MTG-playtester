@@ -764,4 +764,8 @@ T('control Auras (Control Magic, Mind Control)',()=>{
   E.move(b(m),'gy');E.sba();A('it goes back when the Aura leaves',b(c).c===1&&Q.bf.includes(b(c)),String(b(c).c));
   put('Grizzly Bears',0);A('the computer aims it at an opposing creature',E.auraHost(Q,{k:'Mind Control',id:1})?.c===0);
 });
+T('Auras that give a land a mana ability',()=>{
+  const f=put('Forest',0),a=put('Gift of Paradise',0);a.at=f.id;g.at=1;const L=E.sources(P).filter(x=>(x.i||x).id===f.id||x.id===f.id);
+  A('the land taps for two mana of any color',L[0]?.c==='GWUBR'&&L[0].n==2,JSON.stringify(E.sources(P)).slice(0,300));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
