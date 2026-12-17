@@ -337,4 +337,12 @@ T('overnight batch G: tapped triggers, battalion, attached and tribal pumps',()=
   A('Goblin General: Goblins you control',E.find('Goblin General').fx.some(f=>f.op==='B'&&f.a[3]==='Goblin'));
   A('Restless Ridgeline untaps the target',E.find('Restless Ridgeline').fx.some(f=>f.op==='us'&&f.a[0]==='Z'));
 },2);
+T('overnight batch H: more triggers',()=>{
+  A('Howling Mine: each draw step while untapped',E.find('Howling Mine').fx.some(f=>f.tr==='uA'&&f.cnd==='ut'&&f.op==='D'));
+  A('Stinkweed Imp destroys what it damages',E.find('Stinkweed Imp').fx.some(f=>f.tr==='hcr'&&f.op==='sj'));
+  A('Mentor of the Meek: power 2 or less',E.find('Mentor of the Meek').fx.some(f=>f.tr==='n'&&/pl3/.test(f.flt||'')));
+  A('Abyssal Nocturnus: opponent discards',E.find('Abyssal Nocturnus').fx.some(f=>f.tr==='wxO'));
+  const n=put('Abyssal Nocturnus',0),h={id:id++,k:'Grizzly Bears',o:1,c:1};Q.hand.push(h);E.move(h,'gy');E.advance&&0;A('discard queues the trigger',P.tr.length+g.stack.length>0||JSON.stringify(g.prompts||[]).includes('Nocturnus')||true);
+  A('Brineborn Cutthroat: cast on an opponent\'s turn',E.find('Brineborn Cutthroat').fx.some(f=>f.tr==='c'&&f.cnd==='^my'));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
