@@ -802,4 +802,9 @@ T('graft',()=>{
 T('cumulative upkeep with colored mana',()=>{
   const f=E.find("Arnjlot's Ascent").fx.find(f=>f.op==='cu');A('learned',f?.a[0]==='U');
 });
+T('cast only during combat',()=>{
+  const h={id:id++,k:'Defiant Stand',o:0,c:0};P.hand.push(h);for(let k=0;k<3;k++)put('Plains',0);const x=put('Grizzly Bears',1);
+  A('learned',E.find('Defiant Stand').fx.some(f=>f.op==='cco'&&f.a[0]==='atk'));g.cb=null;A('not outside combat',!E.canCast(P,h));
+  g.cb={p:1,atks:[{id:x.id,def:0}],bl:{},s:0};A('when I am attacked',!!E.canCast(P,h));g.cb.blk=1;A('not after blocks',!E.canCast(P,h));g.cb=null;
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
