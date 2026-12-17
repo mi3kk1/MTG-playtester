@@ -3,6 +3,7 @@
 # beyond what that player may see.   Usage: python3 tests/online.py [decisions]   (from the repository root)
 # AI=1 adds a computer opponent; DEBUG=1 prints every step; PUB=folder serves another build (e.g. with test.html).
 # PLAYERS=4 seats four browsers; RELOAD=30 reloads Ben's page after 30 decisions.
+# SPECTATE=1 lets a third browser join the running game as a spectator.
 # PHONE=1 gives Ben a phone-sized window.
 # CLOCK=8 sets 8 seconds per decision and checks that the computer steps in and the seat can be taken back.
 import sys,json,os,subprocess,time,socket,re
@@ -40,6 +41,11 @@ try:
       A.evaluate("s=>{const e=document.querySelector('#clock');const o=document.createElement('option');o.value=s;o.textContent=s+' s';e.append(o);e.value=s;e.dispatchEvent(new Event('change',{bubbles:true}))}",os.environ['CLOCK'])
     A.wait_for_selector('[data-a=onstart]:not([disabled])');A.click('[data-a=onstart]')
     for pg in PG.values():pg.wait_for_selector('#netbar',timeout=30000)
+    if os.environ.get('SPECTATE'):  # someone joins the running game and watches
+      S=b.new_page(viewport={'width':1300,'height':850});S.route('**/*',lambda r:r.continue_() if r.request.url.startswith(url) else r.abort());watch(S,'S')
+      S.goto(url+'?table='+code);S.wait_for_selector('#onc');S.fill('#onn','Sue');S.click('[data-a=onjoin]')
+      try:S.wait_for_selector('#netbar:has-text("watching")',timeout=20000);print('S:',S.inner_text('#netbar')[:100].replace('\n',' '))
+      except Exception as e:bad.append('spectator: '+str(e)[:150])
     # table chat: Ann writes, Ben sees an unread mark and reads it
     A.click('#netbar [data-a=chtoggle]');A.fill('#chatp .chin','Good luck, have fun');A.press('#chatp .chin','Enter')
     try:
