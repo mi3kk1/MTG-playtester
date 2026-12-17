@@ -719,3 +719,8 @@ body.dpeek .dlg {
     opacity: 0;
   }
 }
+/* "Moment!" window: a bar that runs out, then the triggered ability resolves */
+.mwbar{height:6px;border-radius:3px;background:color-mix(in srgb,currentColor 18%,transparent);overflow:hidden;margin:8px 0 4px}
+.mwbar>i{display:block;height:100%;background:var(--ok,#2a9d8f);transform-origin:left;animation:mwrun linear forwards}
+@keyframes mwrun{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@media (prefers-reduced-motion:reduce){.mwbar>i{animation:none}}

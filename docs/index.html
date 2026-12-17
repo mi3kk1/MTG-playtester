@@ -873,6 +873,11 @@ body.dpeek .dlg {
     opacity: 0;
   }
 }
+/* "Moment!" window: a bar that runs out, then the triggered ability resolves */
+.mwbar{height:6px;border-radius:3px;background:color-mix(in srgb,currentColor 18%,transparent);overflow:hidden;margin:8px 0 4px}
+.mwbar>i{display:block;height:100%;background:var(--ok,#2a9d8f);transform-origin:left;animation:mwrun linear forwards}
+@keyframes mwrun{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@media (prefers-reduced-motion:reduce){.mwbar>i{animation:none}}
 /* Table layout for wide screens (ui-table.js adds the class .tw to .game only when the window is at least 1100 × 640).
    One look in every theme: dark teal glass on a playmat. Narrow screens keep the normal table. */
 .game.tw,.tzm{--mat:#16211f;--deep:#1f2d2acc;--pan:#0d1916d9;--line:#46605a;--ink:#e9efec;--dim:#a9bcb6;--red:#ff8a66;--go:#5fd3bd;--hov:#314540;--gop:#1b7a6d;--goh:#219282;--on:#4a3f1e;--me:#1f443d;--bd:#4e2c22;--halo:#0d1513;--lab:#10201c;--seat:#1d3f39;--ok:#5fd3bd;--wn:#5c4208;--wi:#ffe7b0;--glass:#0c1815cc;--gl:#ffffff1f;color-scheme:dark;color:var(--ink)}
@@ -1113,6 +1118,7 @@ body.dpeek .dlg {
 .tseg>button.now{background:var(--sc);border-color:var(--sc)}
 .tseg>button.on,.tseg>button.on:hover{background:#ff8a66;border-color:#ff8a66}
 .tseg>button:disabled{opacity:.25;cursor:default}
+.tmom{align-self:flex-start;margin-top:2px;padding:1px 8px;font-size:12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--dim);cursor:pointer}.tmom:hover{background:var(--hov)}.tmom.on{border-color:#5fd3bd;color:#99f6e4;background:#2dd4bf1f}
 button.tps{color:inherit;font:inherit;font-size:13px;cursor:pointer}
 .tps.pick{box-shadow:0 0 0 2px #ff8a66}
 .game.tw .band>.act>.alt{display:flex;gap:6px}.game.tw .band>.act>.alt>.b{flex:1}.game.tw .band>.act>.alt>.tauto{flex:0 0 auto;font-size:14px}.b.tauto.on{border-color:#5fd3bd;background:#2dd4bf29;color:#99f6e4;font-weight:700}
@@ -2601,7 +2607,7 @@ function aiCounter(it){
   return false;
 }
 function needMe(it,k=HU){
-  const me=G.players[k];if(me.ai||me.dead||it.okh?.[k])return false;
+  const me=G.players[k];if(me.ai||me.dead||it.okh?.[k])return false;if(it.hold?.[k])return true;
   if(it.p===k)return!it.trig&&!it.copy&&!card(it.c).perm&&!csNur(card(it.c))&&me.hand.some(h=>{const c=card(h);return(c.inst||c.kw.includes('f'))&&c.fx.some(f=>f.op==='cs')&&!!canCast(me,h)});
   if(it.ctr!=null&&G.stack.find(s=>s.id===it.ctr)?.p===k)return true;
   if((it.fx||[]).some(f=>hits0(f,it,k)))return true;
@@ -2809,7 +2815,7 @@ function declare(p,atks){
     if(has(i,'&'))for(let my=card(i).fx.some(f=>f.op==='my2')?2:1;my-->0;)for(const q of foes(p))if(q.i!==a.def&&G.cb){const n={id:G.nid++,k:i.k,o:p.i,c:p.i,tk:1,tap:1,my:1};if(i.t!=null)n.t=i.t;p.bf.push(n);G.cb.atks.push({id:n.id,def:q.i})}}
   for(const i of[...p.bf])queue(p,i,trigs(i,'k2'),{def:atks[0].def});
   for(const q of alive())for(const s of[...q.bf])queue(q,s,fl(s,'kA'),{xc:p.i,def:atks[0].def,amt:atks.length});
-  G.tasks.unshift({t:'atkwin'},{t:'block'},{t:'dmg'});
+  G.tasks.unshift({t:'stp',k:4,p:p.i},{t:'atkwin'},{t:'block'},{t:'dmg'});
 }
 const group=L=>{const m={};for(const n of L)m[n]=(m[n]||0)+1;return Object.entries(m).map(([n,q])=>q>1?`${q}× ${n}`:n).join(', ')};
 function aiBlock(d){if(smart(d))return kiBlock(d);return pure(()=>aiBlock0(d))}
@@ -3071,6 +3077,17 @@ function phase(k,p){ // upkeep and end step with everyone involved
 function cleanup(){for(const i of all().filter(i=>i.rb!=null)){const q=G.players[i.rb],w=where(i.id);delete i.rb;if(!q||q.dead||!w||w.z!=='bf'||i.c===q.i)continue;w.p.bf.splice(w.i,1);i.c=q.i;i.sick=1;q.bf.push(i);log(q.i,`${card(i).n} returns to ${vai(q)?q.name:'you'}.`,'q')}
   for(const i of all()){if(i.cle){if(i.k0)i.k=i.k0;for(const k of['k0','cle','t2','bp','bq','kx','f'])delete i[k]}i.dmg=0;i.mp=0;i.mq=0;i.rg=0;if(i.an){if(i.anp)i.an=i.anp;else delete i.an}if(i.gx)delete i.gx;if(i.ac&&!i.acp)i.ac=0;if(i.kw)i.kw=''}for(const q of G.players)q.lk=0;G.fog=0}
 function nextP(i){for(let k=1;k<=G.players.length;k++){const q=G.players[(i+k)%G.players.length];if(!q.dead)return q.i}return i}
+// stops: G.stops[seat]={active seat: bits of the phases} (1 untap, 2 upkeep, 4 draw, 8 main 1, 16 combat, 32 main 2, 64 end).
+// Each phase of a turn has a task {t:'stp',k,p}; there the game halts for every human with a stop on it, in turn order, until each passes.
+// On your own turn only untap/upkeep and end can stop (you decide in your main phases anyway). G.mom[seat]: seconds of the "Moment!"
+// window that seat gets when someone else's triggered ability is put on the stack (0 or missing: none).
+const STPB=[3,3,4,8,16,32,64];
+function stopSeats(k,a){const n=G.players.length,w=[];if(!G.stops)return w;
+  for(let j=0;j<n;j++){const q=G.players[(a+j)%n];if(q.ai||q.dead||q.i===a&&k!==1&&k!==6)continue;if((G.stops[q.i]?.[a]|0)&STPB[k])w.push(q.i)}return w}
+const stopNow=()=>{const t=G.tasks[0];return!G.mine&&!G.stack.length&&t?.t==='stp'&&t.w?.length?t:null};
+function momentOpen(it){
+  if(!it.mw)it.mw=it.trig&&G.mom?G.players.filter(q=>!q.ai&&!q.dead&&q.i!==it.p&&G.mom[q.i]>0).map(q=>q.i):[];
+  return!it.mwx&&it.mw.some(s=>!it.okh?.[s]&&!G.players[s].ai&&!G.players[s].dead)}
 // runs until it's your turn or you have to decide
 function advance(max=1e5){
   while(max-->0){
@@ -3082,6 +3099,7 @@ function advance(max=1e5){
     if(it){
       if(!it.ai){it.ai=1;if(aiCounter(it)||aiKopie(it))continue}
       if(!it.ok&&G.players.some(q=>needMe(it,q.i)))return'stack';
+      if(!it.ok&&momentOpen(it))return'moment';
       if(it.trig&&(G.tch=(G.tch||0)+1)>400){G.stack=G.stack.filter(s=>!s.trig);G.tch=0;log(-1,'An endless chain of triggered abilities was stopped.','q');continue}
       resolve();if(!G.stack.length)G.tch=0;continue;
     }
@@ -3091,8 +3109,11 @@ function advance(max=1e5){
     const p=G.players[t.p??G.active];
     if(p.dead&&t.t!=='next'){if(t.t==='turn')G.tasks.unshift({t:'turn',p:nextP(t.p)});continue}
     switch(t.t){
-      case'turn':startTurn(p,t.x);if(p.dead)break;G.tasks.unshift({t:'t2',p:p.i});break;
-      case't2':turn2(p);if(p.dead)break;if(p.ai)G.tasks.unshift({t:'main',p:p.i,n:0},{t:'attack',p:p.i},{t:'main',p:p.i,n:0,m2:1},{t:'end',p:p.i});else{G.mine=p.i+1;G.tasks.unshift({t:'end',p:p.i})}break;
+      case'turn':startTurn(p,t.x);if(p.dead)break;G.tasks.unshift({t:'stp',k:1,p:p.i},{t:'t2',p:p.i});break;
+      case'stp':t.w=(t.w??stopSeats(t.k,t.p)).filter(i=>!G.players[i].ai&&!G.players[i].dead);if(t.w.length){G.tasks.unshift(t);return'stop'}break;
+      case'mine':G.mine=p.i+1;break;
+      case'decl':if(G.active===p.i&&!G.cb){const A=(t.A||[]).filter(a=>{const i=byId(a.id);return i&&i.c===p.i&&!i.tap&&G.players[a.def]&&!G.players[a.def].dead});if(A.length)declare(p,A);else G.mine=p.i+1}break;
+      case't2':turn2(p);if(p.dead)break;if(p.ai)G.tasks.unshift({t:'stp',k:2,p:p.i},{t:'main',p:p.i,n:0},{t:'stp',k:3,p:p.i},{t:'attack',p:p.i},{t:'main',p:p.i,n:0,m2:1},{t:'stp',k:5,p:p.i},{t:'end',p:p.i});else G.tasks.unshift({t:'stp',k:2,p:p.i},{t:'mine',p:p.i},{t:'end',p:p.i});break;
       case'main':if(t.m2)main2(p);if(t.n<14&&aiAct(p))G.tasks.unshift({t:'main',p:p.i,n:t.n+1});break;
       case'attack':aiSaddle(p);evp('bc',p);G.tasks.unshift({t:'attack2',p:p.i});break;
       case'attack2':aiAttack(p);break;
@@ -3104,7 +3125,7 @@ function advance(max=1e5){
         for(const i of all())if(i.eot){if(i.eot==='s')sacr(i);else{const z=i.eot,id=i.id;i.eot=null;move(i,z==='h'?'hand':'ex',{force:1});if(z==='w'){const w=where(id);if(w?.z==='ex'){w.c.xp={p:w.c.o,t:null};log(w.c.o,`${card(w.c).n} goes to exile and can be cast from there (warp).`,'q')}}}}
         for(const z of(G.ez||[]).splice(0)){const q=G.players[z.p];if(!q.dead)apply(z.f,q,z.src,undefined,{g:G.nid++})}
         for(const b of(G.blk||[]).splice(0)){const w=where(b.id);if(w?.z==='ex'||w?.z==='gy'){const x=move(w.c,'bf',{c:b.c});if(x)etb(x)}}
-        phase('z',p);if(G.mon===p.i)draw(p,1);if(p.nec){draw(p,p.nec);p.nec=0}G.tasks.unshift({t:'ei',n:0},{t:'end2',p:p.i});break;
+        phase('z',p);if(G.mon===p.i)draw(p,1);if(p.nec){draw(p,p.nec);p.nec=0}G.tasks.unshift({t:'stp',k:6,p:p.i},{t:'ei',n:0},{t:'end2',p:p.i});break;
       case'ei':if(!p.dead&&aiInstants('end')&&t.n<5)G.tasks.unshift({t:'ei',n:t.n+1});break;
       case'end2':if(p.bf.some(i=>card(i).fx.some(f=>f.op==='M'&&f.tr==='N')));else if(p.ai)while(p.hand.length>7)move(worst(p),'gy');else if(p.hand.length>7)G.prompts.push({t:'disc',h:p.i,n:p.hand.length-7,s:'Hand size limit'});cleanup();G.tasks.unshift({t:'turn',p:nextP(p.i)});break;
     }
@@ -4528,6 +4549,7 @@ const ksBox=()=>{U.ksv=G.ks.n;const D=new Map();for(const r of G.ks.R){const x=D
 const ksOff=()=>{if(U.ksv){U.ksd=U.ksv;U.ksv=0}};
 const neu=()=>{const K=ksNeu(),B=K?ksBox():'',L=G.log.filter(l=>l.n>(U.seen??G.lc)&&l.k!=='turn'&&!(K&&l.ks)),it=G.stack.at(-1);if(it&&!it.trig&&L.at(-1)?.s.endsWith(`casts ${card(it.c).n}.`))L.pop();return B+(L.length?`<div class="neu"><b>Just happened</b>${L.slice(-9).map(l=>`<p class="${bad(l.k)}">${esc(l.s)}</p>`).join('')}</div>`:'')};
 // current step: content of the detail area, main button, side buttons
+const PHN=['Untap','Upkeep','Draw','Main 1','Combat','Main 2','End'];
 function step(){
   const me=ME(),P=G.prompts[0],it=G.stack.at(-1),M=U.mode,t=me.tr[0],big=1;
   if(G.over){const o=G.over,s=G.net?G.sts?.[HU]||{ctr:0,rem:0,wipe:0,dmg:0}:G.st;return{big,h:`<h2>${(G.net?o.w===HU:o.win)?'Won':'Lost'} in round ${G.round}</h2><p>${(G.net?o.w===HU:o.win)?'':esc(o.why.charAt(0).toUpperCase()+o.why.slice(1))+'. '}Against you: ${s.ctr} spells countered, ${s.rem} cards removed, ${s.wipe} board wipes, ${s.dmg} damage.</p>`+logs(30),...(G.net?onHost()?{main:['again','Back to the table'],alt:[['setup','Leave the table']]}:{main:ON.rematch?['noop',`Ready again. Waiting for ${esc(ON.room?.seats.find(s=>s.id===ON.room.host)?.name||'the host')} …`]:['onagain','Play again with this table'],alt:[['setup','Leave the table']]}:{main:['again','Play again'],alt:[['setup','Change decks'],['mHome','Main menu']]})}}
@@ -4559,6 +4581,8 @@ function step(){
   if(P&&P.t!=='block')return{big,h:`<h2>${P.t==='disc'?`Discard ${P.n} card${P.n>1?'s':''}`:P.t==='sac'?`Sacrifice ${P.n}`:P.t==='keep'?(P.n>1?`You keep ${P.n}, the rest is sacrificed`:'You keep one'):P.t==='top'?`Put ${P.n} on top of the library`:`Put ${P.n} on the bottom of the library`}</h2><p>${P.s?esc(P.s)+'. ':''}Click the cards ${P.t==='sac'||P.t==='keep'?'on your battlefield':'in your hand'}.${P.t==='top'?' The last one you click ends up on top.':''}</p>`,main:['picked',`Confirm (${U.picks.length}/${P.n})`,U.picks.length===P.n||P.bl&&U.picks.length===1&&(typeof P.bl==='string'?fit(where(U.picks[0]).c,P.bl,ME()):card(where(U.picks[0]).c).t.startsWith('Basic'))?'':'disabled'],alt:P.t==='sac'?[['skip','Prevented']]:[]};
   if(P){const V=kampfV().filter(r=>r.d===HU),sp=V.reduce((s,r)=>s+r.p,0),st=V.reduce((s,r)=>s+r.t,0),m=new Map();for(const r of V){const a=byId(r.id),k=(G.cb.bl[r.id]||[]).length?r.id:stackKey(a)+r.p;m.has(k)?m.get(k).q++:m.set(k,{r,a,q:1})}
     return{big,h:`<h2>${esc(G.players[G.cb.p].name)} attacks you</h2><p>${U.blk?`Which attacker does ${esc(SHORT(byId(U.blk)))} block?`:'To block, click your creature first, then the attacker.'+(me.hand.some(respond)?' You can respond first with the cards that have a green border.':'')}</p><div class="bls">${[...m.values()].map(({r,a,q})=>{const K=[...new Set(card(a).kw+anthems(a).k)].filter(k=>'FTD1M2LI'.includes(k)).map(k=>KN[k]).join(', '),L=G.cb.bl[a.id]||[];return`<div class="bl">${cardEl(a,{bf:1,a:'blk',atk:1,q})}<div class="kr"><b>${esc(SHORT(a))}</b> <span class="dim">${r.k}${K?', '+K:''}</span>${L.length&&!r.g?`<span class="bad">${esc(SHORT(byId(L[0])))} alone isn’t enough, this takes two blockers</span>`:''}${kTxt(r,1,q)}</div></div>`}).join('')}</div>`,main:['blkgo',sp?`Take ${sp} damage${st?`<small>including ${st} trample</small>`:''}`:'Resolve combat','','r'],alt:[Object.keys(G.cb.bl).length?['blkno','Undo blocks']:['fog','Prevented']]}}
+  if(U.wait==='stop'){const st=stopNow(),a=G.players[st?.p??G.active];return{big,h:`<h2>Stop: ${PHN[st?.k??0]} · ${a.i===HU?'your turn':esc(a.name)+'’s turn'}</h2><p>You set a stop here. Cast instants or activate abilities now, or go on.</p>`+(me.hand.some(respond)?'<p class="dim">The cards with a green border can be cast now.</p>':'')+neu()+logs(10),main:['pass','Continue'],alt:[]}}
+  if(it&&U.wait==='moment'){const r=stRow(it),ms=Math.max(0,(U.mwEnd||0)-Date.now());return{big,h:`<div class="ci one bd" data-st="${it.id}">${cardEl(it.c,{a:'noop'})}<div><span class="dim">${esc(r.p?.name||'')} ${it.ab?'activates':'triggers'}</span><h2 lang="en">${esc(r.c.n)}</h2></div></div><p class="big">${esc(r.w)}</p><div class="mwbar" role="timer" aria-label="Time to say Moment"><i style="animation-duration:${ms}ms"></i></div><p class="dim">It resolves when the bar runs out. Say “Moment!” to respond first.</p>`,main:['moment','Moment!'],alt:[['mpass','Let it resolve']]}}
   if(it){const r=stRow(it),wait=U.wait==='stack',one=G.stack.length===1,can=wait&&me.hand.some(h=>respond(h));
     const stp=U.wait==='step',h=(stp||wait?neu():'')+(one?`<div class="ci one ${r.mine?'me':hits1(it)?'bd':''}" data-st="${it.id}">${cardEl(it.c,{a:'noop'})}<div><span class="dim">${r.mine?(it.trig?(it.ab?'You activate':'Your ability triggers'):'You cast'):esc(r.p.name)+(it.trig?(it.ab?' activates':' triggers'):wait?' responds':' casts')}</span><h2 lang="en">${esc(r.c.n)}</h2></div></div>${r.d?.length?`<div class="ds">${r.d.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:`<p class="big">${esc(r.w)}</p>`}${manual(r.c)&&!it.trig?manBox(r.c,r.mine?0:0):''}${wait?`<p class="dim">${can?'You can respond with the cards that have a green border.':'You have no suitable response in hand right now.'}</p>`:''}`:`<h2>Order</h2>`+list());if(stp)return{big,h,main:['go','Continue'],alt:[['fast','Skip ahead']]};
     if(!wait)return{big,h,main:U.hold?['go','Continue']:['fast','Skip','','n'],alt:U.hold?[]:[['hold','Stop']]};
@@ -5280,7 +5304,10 @@ function go() {
       if (!it.ok && needMe(it)) return halt('stack');
       // simple triggered abilities without targets pass by (they are in the log); activated abilities and targeted triggers wait for a click
       const quiet = it.trig && !it.ab && !(it.fx || []).some(f => f.tg != null || f.tf != null);
-      if (!quiet && (it.p !== HU || G.stack.length > 1)) return halt('step');
+      if (!quiet && (it.p !== HU || G.stack.length > 1)) {
+        it.sth = 1; // shown with a step halt: no extra Moment! window for it
+        return halt('step');
+      }
     }
     if (it && T) {
       if (!it.sh) {
@@ -5305,8 +5332,6 @@ function go() {
       G.eiw = G.turns;
       if (p.hand.some(h => !K(card(h), 'C', 'S').length && respond(h))) return halt('step');
     }
-    // a stop the player set on this phase of the turn (wide table: the stop strip above the player tiles)
-    if ((!U.fast || U.tauto) && !G.stack.length && !G.prompts.length && TABLE.stopHere()) return halt('step');
     const b = G.lc,
       cb = G.cb,
       k0 = G.ks?.n;
@@ -5320,6 +5345,28 @@ function go() {
       r = 'limit';
     }
     if (G.players.some(q => !q.ai && !q.dead && q.tr.length)) continue; // a human has triggers to handle (online: maybe someone else)
+    // a stop the player set on this phase (the stop strip): "Skip ahead" passes it, auto-pass halts there
+    if (r === 'stop' && U.fast && !U.tauto) {
+      CM.pass();
+      continue;
+    }
+    if (r === 'moment') {
+      const it = G.stack.at(-1);
+      // "Moment!" window for an opponent's triggered ability: not when skipping ahead or when the step was just shown
+      if (U.fast || it.sth) {
+        it.mwx = 1;
+        continue;
+      }
+      const ms = 1000 * (+G.mom?.[HU] || 0);
+      U.mwEnd = Date.now() + ms;
+      halt('moment');
+      timer = setTimeout(() => {
+        if (U.wait !== 'moment' || G.stack.at(-1) !== it) return;
+        it.mwx = 1;
+        go();
+      }, ms);
+      return;
+    }
     if (r !== 'limit') {
       if (r === 'over') finish();
       if (r === 'main') U.blk = null;
@@ -5935,6 +5982,33 @@ const CM = {
   skip() {
     G.prompts.shift();
   },
+  // stops: pass at a phase where you set a stop; set your stops (bits per seat whose turn it is) and your "Moment!" seconds
+  pass() {
+    const t = stopNow();
+    if (t) t.w = t.w.filter(i => i !== HU);
+  },
+  stops(a) {
+    const b = {},
+      B = a.b && typeof a.b === 'object' ? a.b : {};
+    for (const k in B) {
+      const j = +k,
+        v = B[k] | 0;
+      if (G.players[j] && v > 0 && v < 128) b[j] = v;
+    }
+    (G.stops ??= {})[HU] = b;
+    (G.mom ??= {})[HU] = Math.max(0, Math.min(10, Math.round(+a.m) || 0));
+  },
+  // "Moment!": while the window for someone else's triggered ability is open, halt it to respond (or let it go)
+  moment() {
+    const it = G.stack.at(-1);
+    if (!it || it.ok || !it.mw?.includes(HU) || !momentOpen(it) || it.okh?.[HU]) return;
+    it.hold = { ...it.hold, [HU]: 1 };
+    it.mwx = 1;
+  },
+  mpass() {
+    const it = G.stack.at(-1);
+    if (it?.mw?.includes(HU)) it.okh = { ...it.okh, [HU]: 1 };
+  },
   ok() {
     const it = G.stack.at(-1);
     if (!it) return;
@@ -5961,8 +6035,11 @@ const CM = {
   atk(a) {
     G.mine = 0;
     if (G.atkd === G.turns && G.xc) G.xc--;
+    const first = G.atkd !== G.turns;
     G.atkd = G.turns;
-    declare(ME(), a.A);
+    // someone has a stop at the end of your first main phase: the attack is declared after they pass
+    if (first && stopSeats(3, HU).length) G.tasks.unshift({ t: 'stp', k: 3, p: HU }, { t: 'decl', p: HU, A: a.A });
+    else declare(ME(), a.A);
   },
   end() {
     if (G.m2 !== G.turns) {
@@ -5972,6 +6049,7 @@ const CM = {
     }
     G.mine = 0;
     ME().tr = [];
+    G.tasks.unshift(...(G.atkd !== G.turns ? [{ t: 'stp', k: 3, p: HU }] : []), { t: 'stp', k: 5, p: HU });
   },
   cast(a) {
     const w = where(a.id);
@@ -6544,6 +6622,16 @@ const H = {
     clearTimeout(timer);
     U.hold = true;
     render();
+  },
+  // your stop at this phase: go on; "Moment!": halt someone else's triggered ability to respond, or let it go
+  pass() {
+    act('pass');
+  },
+  moment() {
+    act('moment');
+  },
+  mpass() {
+    act('mpass');
   },
   go() {
     ksOff();
@@ -7489,6 +7577,8 @@ function onGo(p){
   ON.err='';ON.pend=p;if(ON.ws?.readyState===1&&ON.st==='ok')onPend();else onConnect();onDraw()}
 
 // ---- the game over the network
+// the "Moment!" window that is open for this player now (someone else's triggered ability on the stack)
+const momentMine=()=>{const it=G?.stack.at(-1);return it&&!it.ok&&!G.over&&it.mw?.includes(HU)&&!it.okh?.[HU]&&momentOpen(it)?it:null};
 // whose decision is it? null: nobody's, the holder lets the computer opponents play on
 function owner(){
   if(!G||G.over)return null;
@@ -7496,6 +7586,7 @@ function owner(){
   const n=G.players.length,a=Math.max(0,G.active);
   for(let k=0;k<n;k++){const q=G.players[(a+k)%n];if(!q.ai&&!q.dead&&q.tr.length)return q.i}
   const it=G.stack.at(-1);if(it&&!it.ok)for(let k=1;k<=n;k++){const j=(it.p+k)%n;if(needMe(it,j))return j}
+  const st=stopNow();if(st)return st.w[0]; // a player's stop at this phase
   if(G.mine)return G.mine-1;
   return null}
 const onlineIds=()=>new Set((ON.room?.seats||[]).filter(s=>s.online).map(s=>s.id));
@@ -7518,6 +7609,7 @@ async function netGot(m){
   const mine=NET.wait;NET.seq=m.seq;NET.wait=false;NET.srv=true;ON.busy=false;clearTimeout(timer);
   G=g;NET.spec=m.seat<0;HU=NET.spec?0:m.seat;undo=[]; // a spectator sees the table from the first seat, without its hand
 NET.clk=g.clock?{s:g.clock.s,end:Date.now()+g.clock.left}:null;
+  const mw=g.stack.at(-1);U.mwEnd=mw?.mwl!=null?Date.now()+mw.mwl:null;
   if(U.view!=='game'){U=U0();scrollTo(0,0);loadImg()}
   else{const D=U.dlg,M=U.mode;
     if(D&&!(D.z==='log'||D.z==='lib'&&D.p===HU&&G.pk?.[HU]!=null||!mine&&!D.fx&&!D.sv&&D.z!=='pick'))U.dlg=null;
@@ -7528,6 +7620,7 @@ NET.clk=g.clock?{s:g.clock.s,end:Date.now()+g.clock.left}:null;
 function netGo(){
   clearTimeout(timer);U.hv=null;if(!G)return;
   if(G.over){if(!NET.fin){NET.fin=true;finish()}U.wait='over';return render()}
+  if(!NET.spec&&!NET.wait&&momentMine()){U.wait='moment';U.run=null;return render()}
   if(NET.spec||NET.wait||owner()!==HU){U.wait=null;U.run=null;return render()}
   const p=ME(),t=p.tr[0],P=G.prompts[0];
   if(P&&!(P.t==='block'&&G.stack.length)){U.wait='prompt';return render()}
@@ -7542,7 +7635,7 @@ function netGo(){
     if(k==='mo'){const x=t.f.a[0];U.mode={k:'mo',t,ids:[],mx:Math.min(+x||1,t.opts.length)};U.sel=null}
     U.wait='ask';return render()}
   U.run=null;const it=G.stack.at(-1);
-  U.wait=it&&!it.ok&&needMe(it)?'stack':G.mine?'main':null;render()}
+  U.wait=it&&!it.ok&&needMe(it)?'stack':stopNow()?.w[0]===HU?'stop':G.mine?'main':null;render()}
 // the bar above the table: whose turn, and leaving the game
 function netBar(){
   let b=$('#netbar');const de=document.documentElement.style;if(!G?.net||U.view!=='game'){if(b){b.remove();de.removeProperty('--nbh')}chatPanel();return}
@@ -7558,7 +7651,7 @@ function netBar(){
 // what someone who is only watching may click: look at cards, zones, the log and the menu
 const NETVIEW=new Set(['onstop','ft','sel','zone','dclose','pl','more','close','showlog','noop','onend','onquit','lands','setup','again','onagain','netback','chtoggle']);
 // only the player whose decision it is can act; everyone else (and that player while a command is on its way) watches
-const netWatch=()=>!!(G?.net&&U.view==='game'&&(NET.spec||!NET.srv||NET.wait||G.over||owner()!==HU));
+const netWatch=()=>!!(G?.net&&U.view==='game'&&(NET.spec||!NET.srv||NET.wait||G.over||owner()!==HU&&!momentMine()));
 
 Object.assign(H,{
   ontab(d){ON.tab=d.k;LS.set('ontab',d.k);ON.err='';render()},
@@ -7751,31 +7844,37 @@ const TABLE=(()=>{
     const n=e.target.closest?.('.tcn[data-id],.tlr[data-id]'),i=n&&cOf(+n.dataset.id);if(!i)return;U.hc=-2;h.innerHTML=cinfo(i);h.className='on'});
 
   // ---- turn order, starting with the player taking the turn; room for each player's stops later (yours: the Stop button)
-  function order(){const n=G.players.length,a=Math.max(0,G.active??0),L=[],net=!!NET.srv,sel=U.tsel??0;
+  function order(){const n=G.players.length,a=Math.max(0,G.active??0),L=[],net=!!(NET.srv&&NET.spec),sel=U.tsel??0;
     for(let k=0;k<n;k++){const p=G.players[(a+k)%n];if(!p||p.dead)continue;const me=p.i===HU,t=p.i===G.active,w=rs(p),ns=net?0:stops(w).length,nm=me?'You':esc(p.name);
       const tt=`${nm}${t?': taking turn':''}${ns?` · ${ns} stop${ns>1?'s':''} set`:''}${me&&U.hold?' · paused':''}`,inner=`${sym(p)}<span>${nm}</span>${ns||(me&&U.hold)?'<i class="tstop" role="img" aria-label="Stop set"></i>':''}`;
       L.push(net?`<span class="tps${t?' on':''}" style="--sc:${colOf(p)[1]}" title="${tt}">${inner}</span>`:`<button type="button" class="tps${t?' on':''}${w===sel?' pick':''}" style="--sc:${colOf(p)[1]}" data-a="tsel" data-r="${w}" aria-pressed="${w===sel}" title="${tt}. Click to show this player’s stops">${inner}</button>`)}
     return(net?'':stopStrip())+`<div class="tprio" aria-label="Turn order">${L.join('')}</div>`}
 
-  // ---- stops: phases where the game halts once (solo play), chosen for your own turn and for the opponents' turns
-  // per seat (counted from you, like the seat colours) and per phase of that player's turn. The engine checks at these
-  // points: Untap and Upkeep at the start of the turn (before the draw), Draw and Main 1 right after the draw,
-  // Combat (beginning of combat, before attackers), Main 2 and End. On your own turn the game waits in your main phases anyway, so there only Untap, Upkeep and End.
-  const PH7=['Untap','Upkeep','Draw','Main 1','Combat','Main 2','End'],okK=(w,k)=>w===0?[0,1,6].includes(k):k>=0&&k<7,HIT={1:[0,1],3:[2,3]};
-  function phaseNow(){const a=G.players[G.active],T=G.tasks;if(!a)return-1;if(T.some(t=>t.t==='t2'&&t.p===a.i))return 1;if(G.cb)return 4;
+  // ---- stops: phases where the game halts for you (solo and online), chosen for your own turn and for the opponents' turns
+  // per seat (counted from you, like the seat colours) and per phase of that player's turn. They are kept in this browser
+  // (S.tstop7) and sent to the game as the command 'stops' (G.stops[you] = bits per seat), so the engine halts there:
+  // Untap/Upkeep after the untap and the upkeep triggers, Draw after the draw, Main 1 at its end (before combat), Combat after
+  // attackers are declared, Main 2 at its end, End in the end step. On your own turn the game waits in your main phases anyway,
+  // so there only Untap, Upkeep and End. "Moment!" (S.tmom seconds): a window to halt someone else's triggered ability.
+  const PH7=['Untap','Upkeep','Draw','Main 1','Combat','Main 2','End'],okK=(w,k)=>w===0?[0,1,6].includes(k):k>=0&&k<7,HIT={1:[0,1]},MOM=[0,2,3,5,8];
+  function phaseNow(){const a=G.players[G.active],T=G.tasks;if(!a)return-1;const st=stopNow();if(st)return st.k;if(T.some(t=>t.t==='t2'&&t.p===a.i))return 1;if(G.cb)return 4;
     if(!a.ai)return G.mine?(G.atkd===G.turns?5:3):G.stack.length?3:6;if(T[0]?.t==='attack'||T[0]?.t==='attack2')return 4;return T.findIndex(t=>t.t==='attack'||t.t==='attack2')>=0?3:T[0]?.t==='main'?5:6}
   const stops=w=>{const L=S.tstop7?.[w];return Array.isArray(L)?L.filter(k=>okK(w,k)):[]};
-  function stopHere(){if(!G||G.over||NET.srv)return false;const a=G.players[G.active];if(!a||a.dead)return false;
-    const k=phaseNow(),L=stops(rs(a));if(!(HIT[k]||[k]).some(j=>L.includes(j)))return false;
-    const key=G.turns+':'+G.active+':'+k;if(U.tsk===key)return false;U.tsk=key;return true}
+  const momS=()=>MOM.includes(+S.tmom)?+S.tmom:0;
+  // the game learns your stops and Moment! seconds whenever they differ from what it has
+  function syncStops(){if(!G||G.over||G.net&&(!NET.srv||NET.spec||NET.wait)||U.view!=='game')return;const me=ME();if(!me||me.dead||me.ai)return;
+    const b={};for(const p of G.players){const v=stops(rs(p)).reduce((s,k)=>s|1<<k,0);if(v)b[p.i]=v}
+    const m=momS(),key=JSON.stringify([b,m]);if(JSON.stringify([G.stops?.[HU]||{},+G.mom?.[HU]||0])===key||U.tstk===key&&G.net)return;
+    U.tstk=key;cmd('stops',{b,m})}
   // one strip of 7 phases above the player tiles; it shows and changes the stops of the tile picked below it
-  function stopStrip(){const w=U.tsel??0,p=G.players.find(q=>rs(q)===w)||ME(),a=G.players[G.active],k0=a&&rs(a)===w?phaseNow():-1,L=stops(w),me=p.i===HU;
+  function stopStrip(){const w=U.tsel??0,p=G.players.find(q=>rs(q)===w)||ME(),a=G.players[G.active],k0=a&&rs(a)===w?phaseNow():-1,L=stops(w),me=p.i===HU,m=momS();
     return`<div class="tsst"><span>Stops in <b style="color:${colOf(p)[1]}">${me?'your turn':esc(p.name)+'’s turn'}</b></span><div class="tseg" role="group" aria-label="Stops">${PH7.map((n,k)=>{const ok=okK(w,k),on=L.includes(k),now=(HIT[k0]||[k0]).includes(k);
-      return`<button type="button" class="${on?'on':''}${now?' now':''}" style="--sc:${colOf(p)[1]}" data-a="tstg" data-k="${k}"${ok?'':' disabled'} aria-pressed="${on}" title="${n}${ok?on?': stop set (click to remove)':': click to set a stop':': not needed, the game waits for you here'}${now?' · now':''}"></button>`}).join('')}</div></div>`}
+      return`<button type="button" class="${on?'on':''}${now?' now':''}" style="--sc:${colOf(p)[1]}" data-a="tstg" data-k="${k}"${ok?'':' disabled'} aria-pressed="${on}" title="${n}${ok?on?': stop set (click to remove)':': click to set a stop':': not needed, the game waits for you here'}${now?' · now':''}"></button>`}).join('')}</div><button type="button" class="tmom${m?' on':''}" data-a="tmom" aria-pressed="${!!m}" title="Moment!: when someone else’s triggered ability goes on the stack, you get ${m||'a few'} seconds to halt it and respond.${m?'':' Off.'} Click to change.">Moment! ${m?m+' s':'off'}</button></div>`}
   const autoBtn=()=>`<button type="button" class="b tauto${U.tauto?' on':''}" data-a="tauto" aria-pressed="${!!U.tauto}" title="Pass automatically whenever you need not decide anything; stops still halt">${U.tauto?'Auto-pass on':'Auto-pass'}</button>`;
   H.tsel=d=>{const r=+d.r;if(r>=0&&r<8){U.tsel=r;render()}};
   H.tstg=d=>{const w=U.tsel??0,k=+d.k;if(!okK(w,k))return;const o=S.tstop7&&typeof S.tstop7==='object'&&!Array.isArray(S.tstop7)?{...S.tstop7}:{},L=new Set(stops(w));L.has(k)?L.delete(k):L.add(k);o[w]=[...L].sort();S.tstop7=o;save();render()};
-  H.tauto=()=>{U.tauto=!U.tauto;render();if(U.tauto&&!U.wait)return;if(U.tauto&&['step','stack'].includes(U.wait))go()};
+  H.tmom=()=>{S.tmom=MOM[(MOM.indexOf(momS())+1)%MOM.length];save();render()};
+  H.tauto=()=>{U.tauto=!U.tauto;render();if(U.tauto&&!U.wait)return;if(U.tauto&&['step','stack','moment'].includes(U.wait))go()};
 
 
   // ---- the stack: spells, copies and triggered abilities on it (top first), then your own effects that wait to be done
@@ -7894,8 +7993,10 @@ const TABLE=(()=>{
     if(G!==lastG){lastG=G;zp=null}
     const g=$('.game'),me=ME();g.classList.add('tw');g.classList.toggle('myturn',G.active===HU);
     foeExtras();
-    if(!NET.srv){const ph=$('.game>header .ph'),a=G.players[G.active];if(ph&&a){const L=stops(rs(a)),M=[[0,1,2],[3],[4],[5],[6]];ph.querySelectorAll('li').forEach((li,j)=>{if(M[j]?.some(k=>L.includes(k))){li.classList.add('tstop1');li.insertAdjacentHTML('beforeend','<i class="tstop" role="img" aria-label="Stop set"></i>')}})}
+    if(!NET.spec){const ph=$('.game>header .ph'),a=G.players[G.active];if(ph&&a){const L=stops(rs(a)),M=[[0,1,2],[3],[4],[5],[6]];ph.querySelectorAll('li').forEach((li,j)=>{if(M[j]?.some(k=>L.includes(k))){li.classList.add('tstop1');li.insertAdjacentHTML('beforeend','<i class="tstop" role="img" aria-label="Stop set"></i>')}})}
       $('.game .band>.act>.alt')?.insertAdjacentHTML('beforeend',autoBtn())}
+    // "Moment!" window: the bar that runs out sits right above the button
+    if(U.wait==='moment'&&!$('.game .band>.act .mwbar')){const ms=Math.max(0,(U.mwEnd||0)-Date.now());$('.game .band>.act>.mb')?.insertAdjacentHTML('beforebegin',`<div class="mwbar" role="timer" aria-label="Time to say Moment"><i style="animation-duration:${ms}ms"></i></div>`)}
     {const a=G.players[G.active],h=$('.game>header h1');if(a&&h)h.insertAdjacentHTML('afterend',`<span class="tturn" style="--sc:${colOf(a)[1]}">${sym(a)}${a.i===HU?'Your turn':esc(a.name)+'’s turn'}</span>`)}
     // your battlefield: quiet headings with the number of cards
     for(const z of document.querySelectorAll('.game .fld .zn')){const n=[...z.querySelectorAll(':scope>div .c')].reduce((t,c)=>t+(+(c.querySelector('.q')?.textContent.slice(1))||1),0),b=z.querySelector('h3 b');if(b)b.textContent+=` · ${n}`}
@@ -7940,10 +8041,10 @@ const TABLE=(()=>{
     if(me.length){const c=me[0].c;l.style.setProperty('--hc',isDark()?{[RED]:'#ff8a66',[GRN]:'#5fd3bd',[GLD]:'#f0c04a',[GRY]:'#a9bcb6'}[c]||c:c);
       l.insertAdjacentHTML('beforeend',`<span class="thl">${esc([...new Set(me.map(r=>r.l).filter(Boolean))].join(' · ')||'targets you')}</span>`)}else l.style.removeProperty('--hc')};
   const render1=render;
-  render=function(){try{look()}catch(e){console.error(e)}render1();try{if(on())deco();else{zp=null}}catch(e){console.error(e)}};
+  render=function(){try{look()}catch(e){console.error(e)}try{syncStops()}catch(e){console.error(e)}render1();try{if(on())deco();else{zp=null}}catch(e){console.error(e)}};
   WQ.addEventListener('change',()=>render());
   let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{look();if(on())ovPos()},100)});look();
-  return{on,matControls,stopHere}
+  return{on,matControls}
 })();
 
 // ---------- Deck library, deck editor, file import, drag and drop, keyboard shortcuts ----------

@@ -5,6 +5,7 @@
 # PLAYERS=4 seats four browsers; RELOAD=30 reloads Ben's page after 30 decisions.
 # SPECTATE=1 lets a third browser join the running game as a spectator.
 # PHONE=1 gives Ben a phone-sized window.
+# STOPS=1 sets stops and Moment! for every player and counts the halts.
 # CLOCK=8 sets 8 seconds per decision and checks that the computer steps in and the seat can be taken back.
 import sys,json,os,subprocess,time,socket,re
 from playwright.sync_api import sync_playwright
@@ -53,6 +54,13 @@ try:
       B.wait_for_selector('#chatp .chl:has-text("Good luck, have fun")',timeout=5000)
     except Exception as e:bad.append('chat: '+str(e)[:200])
     A.click('#netbar [data-a=chtoggle]');B.click('#netbar [data-a=chtoggle]')
+    if os.environ.get('STOPS'):  # every player sets stops in everyone's upkeep and end step and 2 seconds of "Moment!"
+      for pg in PG.values():
+        for r in range(K+1):
+          if not pg.locator(f'[data-a=tsel][data-r="{r}"]').count():continue
+          pg.click(f'[data-a=tsel][data-r="{r}"]')
+          for k in(1,6):pg.click(f'[data-a=tstg][data-k="{k}"]')
+        pg.click('[data-a=tmom]')
     if os.environ.get('CLOCK'):
       pg=A.wait_for_selector('#netbar [data-a=netback]',timeout=60000) and A
       print('A: time ran out:',A.inner_text('#netbar').replace('\n',' '))
@@ -103,6 +111,9 @@ try:
       else:idle=0
       if 'over' in A.locator('#netbar').inner_text().lower():break
     print('decisions',done,'idle',idle,'|',' '.join(clicks[-12:]))
+    if os.environ.get('STOPS'):
+      n={k:sum(1 for c in clicks if c.endswith(':'+k)) for k in('pass','moment','mpass')};print('stops:',n,'stops sent:',sum(1 for x in sent if '"stops"' in x))
+      if not n['pass']:bad.append('no stop was reached')
     if os.environ.get('DEBUG'):
       for pg in PG.values():print(pg.evaluate("()=>{const U=TT.U,G=TT.G;return JSON.stringify({dlgN:document.querySelectorAll('.dlg').length,mb:document.querySelector('.mb')?.outerHTML,sp:U.mode?.sp&&{z:U.mode.sp.z,L:U.mode.sp.L?.length,max:U.mode.sp.max,min:U.mode.sp.min},cx:G.cx,mode:U.mode&&{k:U.mode.k,t:U.mode.t?.id,f:U.mode.f},dlg:U.dlg,wait:U.wait,tr:G.players[TT.E('HU')].tr.map(t=>[t.id,t.n,t.f.op,t.f.a]),gy:G.players[TT.E('HU')].gy.map(i=>[i.id,i.k])}).slice(0,1500)}"))
     for w,pg in PG.items():print(w,'bar:',pg.locator('#netbar').inner_text()[:120].replace('\n',' '))

@@ -138,7 +138,10 @@ function go() {
       if (!it.ok && needMe(it)) return halt('stack');
       // simple triggered abilities without targets pass by (they are in the log); activated abilities and targeted triggers wait for a click
       const quiet = it.trig && !it.ab && !(it.fx || []).some(f => f.tg != null || f.tf != null);
-      if (!quiet && (it.p !== HU || G.stack.length > 1)) return halt('step');
+      if (!quiet && (it.p !== HU || G.stack.length > 1)) {
+        it.sth = 1; // shown with a step halt: no extra Moment! window for it
+        return halt('step');
+      }
     }
     if (it && T) {
       if (!it.sh) {
@@ -163,8 +166,6 @@ function go() {
       G.eiw = G.turns;
       if (p.hand.some(h => !K(card(h), 'C', 'S').length && respond(h))) return halt('step');
     }
-    // a stop the player set on this phase of the turn (wide table: the stop strip above the player tiles)
-    if ((!U.fast || U.tauto) && !G.stack.length && !G.prompts.length && TABLE.stopHere()) return halt('step');
     const b = G.lc,
       cb = G.cb,
       k0 = G.ks?.n;
@@ -178,6 +179,28 @@ function go() {
       r = 'limit';
     }
     if (G.players.some(q => !q.ai && !q.dead && q.tr.length)) continue; // a human has triggers to handle (online: maybe someone else)
+    // a stop the player set on this phase (the stop strip): "Skip ahead" passes it, auto-pass halts there
+    if (r === 'stop' && U.fast && !U.tauto) {
+      CM.pass();
+      continue;
+    }
+    if (r === 'moment') {
+      const it = G.stack.at(-1);
+      // "Moment!" window for an opponent's triggered ability: not when skipping ahead or when the step was just shown
+      if (U.fast || it.sth) {
+        it.mwx = 1;
+        continue;
+      }
+      const ms = 1000 * (+G.mom?.[HU] || 0);
+      U.mwEnd = Date.now() + ms;
+      halt('moment');
+      timer = setTimeout(() => {
+        if (U.wait !== 'moment' || G.stack.at(-1) !== it) return;
+        it.mwx = 1;
+        go();
+      }, ms);
+      return;
+    }
     if (r !== 'limit') {
       if (r === 'over') finish();
       if (r === 'main') U.blk = null;

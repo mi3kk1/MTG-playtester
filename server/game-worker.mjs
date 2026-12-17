@@ -4,7 +4,7 @@
 // Messages out: views {seq, views:[JSON per seat], over}, error {seat, msg}.
 import { makeHost } from './game.mjs';
 
-let H = null, pace = 500, seq = 0, timer = null, busy = false, limit = 0, clk = null, fresh = false;
+let H = null, pace = 500, seq = 0, timer = null, busy = false, limit = 0, clk = null, fresh = false, mwt = null;
 const queue = [];
 
 function post() {
@@ -19,8 +19,14 @@ function run() {
   let r;
   try { r = H.drive(pace || 1e9); } catch (x) { r = 'error'; postMessage({ t: 'error', seat: null, msg: 'The game ran into an error: ' + x.message }); }
   if (r === 'more' || (pace && r === 'limit')) { if (H.G.lc !== lc) post(); timer = setTimeout(run, pace); return; }
-  busy = false; arm(); post();
+  busy = false; arm(); moment(); post();
   if (queue.length) handle(queue.shift());
+}
+// a "Moment!" window for someone else's triggered ability: when its time is up, the game goes on
+function moment() {
+  clearTimeout(mwt);
+  const ms = H.momentArm();
+  if (ms >= 0) mwt = setTimeout(() => { if (busy) return moment(); if (H.momentEnd()) run(); else moment(); }, ms + 40);
 }
 // starts the clock of the deciding player when the decision passes to someone else or they just acted
 function arm() {
@@ -36,7 +42,7 @@ function stopClock() { if (clk) clearTimeout(clk.t); clk = null; H.clock(null); 
 function expire() {
   if (busy) { clk.t = setTimeout(expire, 200); return; }
   const s = clk?.seat; clk = null; H.clock(null);
-  if (s != null && H.owner() === s && H.away(s)) run(); else { arm(); post(); }
+  if (s != null && H.owner() === s && (H.passStop(s) || H.away(s))) run(); else { arm(); post(); }
 }
 function handle(m) {
   if (busy) return queue.push(m);

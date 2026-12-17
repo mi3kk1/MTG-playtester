@@ -238,6 +238,7 @@
 .tseg>button.now{background:var(--sc);border-color:var(--sc)}
 .tseg>button.on,.tseg>button.on:hover{background:#ff8a66;border-color:#ff8a66}
 .tseg>button:disabled{opacity:.25;cursor:default}
+.tmom{align-self:flex-start;margin-top:2px;padding:1px 8px;font-size:12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--dim);cursor:pointer}.tmom:hover{background:var(--hov)}.tmom.on{border-color:#5fd3bd;color:#99f6e4;background:#2dd4bf1f}
 button.tps{color:inherit;font:inherit;font-size:13px;cursor:pointer}
 .tps.pick{box-shadow:0 0 0 2px #ff8a66}
 .game.tw .band>.act>.alt{display:flex;gap:6px}.game.tw .band>.act>.alt>.b{flex:1}.game.tw .band>.act>.alt>.tauto{flex:0 0 auto;font-size:14px}.b.tauto.on{border-color:#5fd3bd;background:#2dd4bf29;color:#99f6e4;font-weight:700}

@@ -6,7 +6,7 @@
 // Not a module: the last statement returns the host object to game.mjs.
 const HOST = (() => {
   const VIS = new Map();            // seat → ids of the cards that seat's last view showed (commands may only name those)
-  const FREE = new Set(['unpeek']); // commands allowed when it is not your decision
+  const FREE = new Set(['unpeek', 'stops', 'moment', 'mpass']); // commands allowed when it is not your decision (each checks itself when it applies)
   const ID_KEYS = ['id', 'ids', 'S', 'D', 'tgs', 'tg', 'me']; // command arguments that name cards
   let CLK = null;                   // the clock of the deciding seat: {s: seat, end: time in ms}
 
@@ -220,6 +220,25 @@ const HOST = (() => {
   // time per decision (server/game-worker.mjs keeps the clock); when it runs out, or the connection is lost for
   // longer than the grace time (why 'conn'), the computer plays for the seat until the player sends 'back'
   function clock(seat, end) { CLK = seat == null ? null : { s: seat, end }; }
+  // time ran out at a stop of this seat: it passes (the computer does not take the seat for a stop)
+  function passStop(seat) {
+    const t = stopNow();
+    if (!t || t.w[0] !== seat) return false;
+    t.w = t.w.filter(i => i !== seat);
+    return true;
+  }
+  // the "Moment!" window of the top of the stack: ms left (it starts now if new), or -1 if no window is open
+  function momentArm() {
+    const it = G?.stack.at(-1);
+    if (!it || it.ok || !momentOpen(it)) return -1;
+    if (!it.mwe) it.mwe = Date.now() + 1000 * Math.max(0, ...it.mw.map(s => +G.mom?.[s] || 0));
+    return Math.max(0, it.mwe - Date.now());
+  }
+  function momentEnd() {
+    const it = G?.stack.at(-1);
+    if (it?.mwe && !it.mwx && Date.now() >= it.mwe - 30) { it.mwx = 1; return true; }
+    return false;
+  }
   function away(seat, why) {
     const p = G?.players[seat];
     if (!p || p.ai || p.dead || G.over) return false;
@@ -271,6 +290,7 @@ const HOST = (() => {
     }
     // log lines that name a card only their player may know: the others read the short version
     for (const e of g.log) if (e.x != null) { if (e.p !== seat) e.s = e.x; delete e.x; }
+    for (const s of g.stack) if (s.mwe) { s.mwl = Math.max(0, s.mwe - Date.now()); delete s.mwe; } // the Moment! window: time left
     if (CLK && CLK.s === owner()) g.clock = { s: CLK.s, left: Math.max(0, CLK.end - Date.now()) };
     VIS.set(seat, shown);
     return g;
@@ -302,7 +322,7 @@ const HOST = (() => {
   }
 
   return {
-    start, drive, act, leave, away, clock, view,
+    start, drive, act, leave, away, clock, view, passStop, momentArm, momentEnd,
     owner: () => owner(), card: i => card(i),
     get over() { return G?.over || null; }, get G() { return G; },
   };
