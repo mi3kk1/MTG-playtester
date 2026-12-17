@@ -130,8 +130,8 @@ for(const l of A.split('\n')){
       if(ok&&!fx.includes(y)){const ph=fx.indexOf(y.slice(0,i)+':p,0,0,');if(ph>=0&&op==='nbl')fx.splice(ph,1);fx.push(y);gs['effect added from text']=(gs['effect added from text']||0)+1}}}
   // lure ("all creatures able to block it do so", kw Y) and "must be blocked if able" (kw k): the database leaves an empty pump or Aura bonus in their place
   for(const y of r.fx){const q=y.match(/^([^:]*):(p|N:A|A),0,0,([^,]*[Yk][^,]*)(,?)$/)||y.match(/^(N):A,0,0,([^,]*[Yk][^,]*),$/);if(!q)continue;const ph=y.startsWith('N:A')?'N:A,0,0,,':y.slice(0,y.indexOf(':'))+':p,0,0,';const k=fx.indexOf(ph);if(k>=0&&!fx.includes(y)){fx[k]=y;gs['lure from text']=(gs['lure from text']||0)+1}}
-  // granted flashback (zg …,fb / fba): the database leaves an empty pump in its place
-  for(const y of r.fx){const q=y.match(/^([^:]*):!?(zg,[^,]*,fb|fba,.*)$/);if(!q||fx.includes(y))continue;const k=fx.findIndex(x=>new RegExp('^'+q[1].replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+':!?[pbB],0,0,$').test(x));if(k>=0){fx[k]=fx[k].includes(':!')?q[1]+':!'+q[2]:y;gs['granted flashback from text']=(gs['granted flashback from text']||0)+1}}
+  // granted flashback (zg …,fb / fba) and switched power and toughness (swp): the database leaves an empty pump in its place
+  for(const y of r.fx){const q=y.match(/^([^:]*):!?(zg,[^,]*,fb|fba,.*|swp,[ST]|fz,[mn])$/);if(!q||fx.includes(y))continue;const k=fx.findIndex(x=>new RegExp('^'+q[1].replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+':!?[pbB],0,0,$').test(x));if(k>=0){fx[k]=fx[k].includes(':!')?q[1]+':!'+q[2]:y;gs['granted flashback from text']=(gs['granted flashback from text']||0)+1}}
   // "reveals their hand, you choose a … card, that player discards it": the database often lets the player choose (Q,1,T); take the text's choice by you (c) and its filter
   for(let k=0;k<fx.length;k++){const z=fx[k].match(/^([^:]*):Q,([^,]+),([TO])$/);if(!z)continue;const y=r.fx.find(y=>y.startsWith(`${z[1]}:Q,${z[2]},${z[3]},c,`));if(y){fx[k]=y;gs['you choose the discard']=(gs['you choose the discard']||0)+1}}
   // a removal or damage line without the target's filter (Abrupt Decay hitting lands, Royal Assassin any creature): take the text's filter when all else agrees
@@ -151,6 +151,9 @@ for(const l of A.split('\n')){
     const y=r.fx.find(y=>{const j=y.indexOf(':');if(y.slice(0,j)!==tr)return false;const b=y.slice(j+1).split(',');if(b[0]!==a[0])return false;const D=[];for(let q=0;q<Math.max(a.length,b.length);q++)if((a[q]||'')!==(b[q]||''))D.push(q);
       return D.length===1&&J.includes(D[0])&&!a[D[0]]&&!!b[D[0]]&&!/atkr|blkr/.test(b[D[0]])});
     if(y){fx[k]=y;gs['empty argument from text']=(gs['empty argument from text']||0)+1}}}
+  // an empty pump or Aura bonus that the database left where it could not express an effect: the card is not automatic; the text reader's prompt takes its place when it has one
+  if(!un&&r){const PH=x=>/^[^:]*:!*[pbB],0,0,$/.test(x)||x==='N:A,0,0,,'&&fx.filter(y=>/^N:A,/.test(y)).length===1,L=fx.filter(PH);
+    if(L.length){un=L.length;gs['empty effect is not automatic']=(gs['empty effect is not automatic']||0)+1;for(const x of L){const t=x.slice(0,x.indexOf(':')),q=r.fx.find(y=>y.startsWith(t.replace(/!+$/,'')+':?,'));if(q&&!t.includes('!')&&t!=='N')fx[fx.indexOf(x)]=q}}}
   f[7]=[...new Set(fx)].join(';');un=Math.max(0,un-fein(f,o[0]));f[9]=un||'';if(!f[0].startsWith('>')){if(!o[0])st.ohne++;else if(!un)st.voll++;else if(hint&&hint>=un)st.hinweis++;else if(cov||fx.length)st.teil++;else st.nichts++}
   out.push(f.join('\t').replace(/\t+$/,''))}
 // append new tokens and resolve references

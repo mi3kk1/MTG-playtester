@@ -747,4 +747,10 @@ T('granted flashback (Snapcaster Mage, Past in Flames)',()=>{
   if(q){E.cast(P,bo,{pay:q});A('exiled afterwards',g.stack.at(-1)?.fb===1)}
   const o2={id:id++,k:'Opt',o:1,c:1},s2=put('Snapcaster Mage',1);Q.gy.push(o2);for(let k=0;k<3;k++)put('Island',1);E.apply(fx('Snapcaster Mage','zg')[0],Q,s2,undefined,{});A('the computer casts it at once',!Q.gy.includes(o2)&&g.stack.some(x=>x.c.id===o2.id&&x.fb),JSON.stringify(g.stack.map(x=>x.c.k)));
 });
+T('switch power and toughness, doesn\'t untap',()=>{
+  A('Twisted Image learned',fx('Twisted Image','swp').some(f=>f.a[0]==='T'));A('Aeromoeba switches itself',fx('Aeromoeba','swp').some(f=>f.a[0]==='S'));
+  const w=put('Wall of Stone',1),c=put('Grizzly Bears',0),tw=put('Twisted Image',0);
+  E.apply({...fx('Twisted Image','swp')[0],tg:w.id},P,tw,undefined,{});E.sba&&E.sba();A('the wall has toughness 0',E.tou(b(w)??w)===0||!on(w),String(E.tou(w)));
+  E.apply({...fx('Twisted Image','swp')[0],tg:c.id},P,tw,undefined,{});E.apply({...fx('Twisted Image','swp')[0],tg:c.id},P,tw,undefined,{});A('switched twice is back',E.pow(b(c))===2&&E.tou(b(c))===2);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
