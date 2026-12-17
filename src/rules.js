@@ -517,6 +517,8 @@ module.exports={
 "Angelic Arbiter":`N:arb`,
 "Giada, Font of Hope":{fx:`N:xe,Angel.Creature,nx.Angel`,un:1},
 "Goblin Rabblemaster":`bc:O,1,76,Y;k:b,oat.Goblin,0,;N:N,Goblin,0,0,A,o`,
+"In Oketra's Name":`S:B,2,1,,Zombie;S:B,1,1,,nonZombie`,
+"Hamlet Captain":`k:B,1,1,,Human,o;bk:B,1,1,,Human,o`,
 "Iroas, God of Victory":`N:god,RW,7;N:N,,0,0,M,;N:sd,0,A,Y,,,Creature.atkr`,
 "Akroan Hoplite":`k:b,atn,0,`,
 "Altar of the Pantheon":`N:dvp;tm?ctl!God/Demigod/Legendary.Enchantment!1:H,1`,

@@ -472,4 +472,10 @@ T('deck cards: gods, Rabblemaster, Herald of War, Divine Visitation, Angelic Arb
   const gi=put('Giada, Font of Hope',0),na=P.bf.filter(i=>/Angel/.test(E.card(i).t)).length;const a2={id:id++,k:'Serra Angel',o:0,c:0};P.hand.push(a2);const a3=E.move(a2,'bf',{c:0});A('Giada: the new Angel gets a counter for each Angel already there',(a3.p1||0)===na,a3.p1+' '+na);
   A("Gaea's Cradle style mana counts",E.find('Circle of Dreams Druid').fx.some(f=>f.op==='M'&&f.a[1]==='nCreature'));
 },2);
+T('deck cards 2: pack tactics, saga chapters, typed team pumps',()=>{
+  A('Binding the Old Gods: chapter III read',E.find('Binding the Old Gods').fx.some(f=>f.tr==='C3'&&f.op==='B'));
+  const bg=put('Battle Cry Goblin',0),x=put('Grizzly Bears',0);g.cb={p:0,atks:[bg,x].map(i=>({id:i.id,def:1})),bl:{}};A('pack tactics needs power 6',!E.cond('pkt!6',P,b(bg),{}));b(x).p1=3;A('…and is met with 7',E.cond('pkt!6',P,b(bg),{}));g.cb=null;
+  const f=E.find('Battle Cry Goblin').fx.find(f=>f.op==='B');A('Battle Cry Goblin pumps Goblins only',f&&f.a[3]==='Goblin');
+  const z=put('Grizzly Bears',0),zb=put('Gravecrawler',0);const p0=E.pow(b(z)),q0=E.pow(b(zb));for(const f of E.find("In Oketra's Name").fx)E.apply(f,P,{id:-1,k:"In Oketra's Name",c:0},undefined,{});A("In Oketra's Name: Zombies +2, others +1",E.pow(b(zb))===q0+2&&E.pow(b(z))===p0+1);
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
