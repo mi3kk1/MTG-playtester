@@ -104,10 +104,12 @@ const card=i=>i.noc?nocv(card0(i)):i.an?anv(card0(i),i.an):i.ac?crv(card0(i)):ca
 const KC=new Map(),dbk=k=>{let c=KC.get(k);if(!c){c=DB.get(norm(k));if(c)KC.set(k,c)}return c};DB.set=function(k,v){KC.clear();return Map.prototype.set.call(this,k,v)};DB.clear=function(){KC.clear();return Map.prototype.clear.call(this)};
 // special states: m = Imprisoned in the Moon, b = both rooms unlocked, g = God without enough devotion, v = copy as a Vehicle
 const vrC=new Map(),MOON=()=>vrC.get('moon')||(vrC.set('moon',mkCard(['Moon Prison','','Land','','','','C:1:'].join('\t'))),vrC.get('moon'));
-function cardV(i){if(i.vr==='m')return MOON();const b=card0({...i,vr:null}),k=i.vr+'|'+b.n+'|'+(i.f||0);let c=vrC.get(k);if(c&&c.src===b)return c;
+function lzaCard(b,z){const[ty,pt,co,kw]=z.split(','),sup=(b.t.match(/^(Legendary |Snow )+/)||[''])[0];const t=ty?sup+(/ artifact$/i.test(ty)?'Artifact Creature '+ty.replace(/ artifact$/i,''):'Creature '+ty):b.t;const c=mkCard([b.n,b.cost||'',t,pt||(b.p!=null?b.p+'/'+b.q:''),co==='-'?'':co||'',kw||'','',''].join('\t'));c.col=co==='-'?'':co||b.col||'';c.src=b;return c}
+function cardV(i){if(i.vr==='m')return MOON();const b=card0({...i,vr:null}),k=i.vr+'|'+b.n+'|'+(i.f||0);let c=vrC.get(i.vr==='z'?k+'|'+(i.vz||''):k);if(c&&c.src===b)return c;
   if(i.vr==='fd'){const m=morphOf(b),d=m?.a[1]==='d';c=mkCard(['Face-down creature','3','Creature','2/2','',d?'W':'','',[...(m?[`a${m.a[0]}|:fu`]:[]),...(d?['N:wd,2']:[])].join(';')].join('\t'))}
   else if(i.vr==='b'){const o=b.back||b.front;c=Object.assign({},b,{n:(b.back?b.n+' // '+o.n:o.n+' // '+b.n),fx:b.back?[...b.fx,...o.fx]:[...o.fx,...b.fx]})}
   else if(i.vr==='g')c=Object.assign({},b,{cr:false,t:b.t.replace('Creature ','')});
+  else if(i.vr==='z'){c=lzaCard(b,i.vz||'');vrC.set(k+'|'+(i.vz||''),c);return c} // an Aura: "loses all abilities and is a … with base power and toughness …" (N:lza,type,P/Q,colors,keywords)
   else if(i.vr==='bw')c=Object.assign({},b,{cr:false,aura:true,p:null,q:null,t:b.t.replace(/Creature ?/,'').replace(/—.*$/,'').trim()+' — Aura',fx:[parseFx('N:K,+'),...b.fx.filter(f=>!(f.tr==='N'&&f.op==='aw'&&f.a[1]==='bw'))]});
   else c=Object.assign({},b,{cr:false,leg:b.leg,t:(b.leg?'Legendary ':'')+'Artifact Vehicle',fx:[...b.fx,parseFx('a|:cw,3')]});
   c.av=null;c.src=b;vrC.set(k,c);return c}
@@ -478,7 +480,7 @@ function ctlSync(){const mv=(i,q)=>{const w=where(i.id);if(!w||w.z!=='bf'||i.c==
 function sba(){ctlSync();
   if(G.xq?.length){const L=G.xq;G.xq=[];for(const id of L)xBack(id,'u')}
   {let L=null;for(const i of all()){const c=i.k?dbk(i.k):null;
-      if(i.vr==='m'&&!atts(i).some(s=>card(s).fx.some(f=>f.op==='moon')))i.vr=i.vr0||null;
+      if(i.vr==='m'&&!atts(i).some(s=>card(s).fx.some(f=>f.op==='moon')))i.vr=i.vr0||null;if(i.vr==='z'&&!atts(i).some(s=>card(s).fx.some(f=>f.op==='lza'))){i.vr=i.vr0||null;delete i.vz}
       if(c?.gd&&i.vr!=='m'){const q=G.players[i.c],g=(num('v'+c.gd[0],q,i)||0)<+c.gd[1];if(g!==(i.vr==='g'))i.vr=g?'g':null}
       const l=card(i).aL;if(l)((L??={})[l]??=[]).push(i.c)}G.los=L}
   for(const i of all()){const n=card(i).nos;if(n&&!i.tk){const P=G.players[i.c];if(!P.bf.some(x=>x!==i&&fit(x,n,P))){log(i.c,`${card(i).n} is sacrificed (no ${n} under your control).`,'q');sacr(i)}}}
@@ -876,12 +878,12 @@ function etb(i,it={}){
   hint(p,i,c);arrive(i);sba();
 }
 function chapter(i){const p=G.players[i.c],c=card(i),mx=Math.max(...c.fx.map(f=>+(f.tr.match(/^C(\d)$/)||[])[1]||0));log(p.i,`${c.n}: chapter ${i.lo}.`,'q');queue(p,i,fl(i,'C'+i.lo));if(i.lo>=mx&&byId(i.id))i.end=1}
-function hostile(c){const k=c.fx.find(f=>f.op==='K'&&f.tr==='N');return k?.a[0]==='-'||c.fx.some(f=>f.op==='cta')||c.fx.some(f=>f.op==='A'&&(/^-/.test(f.a[0])||/[ab]/.test(f.a[3]||'')))||c.fx.some(f=>/^x[ukz]/.test(f.tr)&&f.op==='L')}
+function hostile(c){const k=c.fx.find(f=>f.op==='K'&&f.tr==='N');return k?.a[0]==='-'||c.fx.some(f=>f.op==='cta'||f.op==='lza')||c.fx.some(f=>f.op==='A'&&(/^-/.test(f.a[0])||/[ab]/.test(f.a[3]||'')))||c.fx.some(f=>/^x[ukz]/.test(f.tr)&&f.op==='L')}
 function auraHost(p,i){const c=card(i),k=c.fx.find(f=>f.op==='K'&&f.tr==='N')?.a[0];if(k==='P')return{pl:top(p).i};if(k==='l'&&c.fx.some(f=>f.op==='cta'))return foes(p).flatMap(q=>q.bf).filter(x=>card(x).land).sort((a,b)=>val(b)-val(a))[0];if(k==='l')return p.bf.filter(x=>card(x).land&&(!/Forest/.test('')||1)).sort((a,b)=>atts(a).length-atts(b).length||(card(b).t.includes('Forest')?1:0)-(card(a).t.includes('Forest')?1:0))[0];if(k==='L')return foes(p).flatMap(q=>q.bf).filter(x=>card(x).land)[0];
   const D=c.fx.find(f=>f.op==='A'),dq=D&&/^-\d/.test(D.a[1])?-D.a[1]:0;
   if(hostile(c)){const L=foes(p).flatMap(q=>q.bf).filter(x=>card(x).cr&&!has(x,'X')&&!locked(x,'a'));return L.sort((a,b)=>val(b)+(dq&&tou(b)<=dq?2:0)-val(a)-(dq&&tou(a)<=dq?2:0))[0]}
   return p.bf.filter(x=>card(x).cr).sort((a,b)=>val(b)-val(a))[0]}
-function attach(i,h){G.at=1;if(!h){if(card(i).aura)move(i,'gy');return}if(h.pl!=null){i.atp=h.pl;log(i.c,`${card(i).n} curses ${nm(G.players[h.pl])}.`,h.pl===HU?'bad':'');return}i.at=h.id;i.ra=0;if(card(i).fx.some(f=>f.op==='moon')&&h.vr!=='m'){h.vr0=h.vr;h.vr='m'}if(card(i).aura&&h.c===i.c)queue(G.players[h.c],h,fl(h,'hr'));log(i.c,`${card(i).n} → ${card(h).n}.`,h.c===HU&&i.c!==HU?'bad':'');sba()}
+function attach(i,h){G.at=1;if(!h){if(card(i).aura)move(i,'gy');return}if(h.pl!=null){i.atp=h.pl;log(i.c,`${card(i).n} curses ${nm(G.players[h.pl])}.`,h.pl===HU?'bad':'');return}i.at=h.id;i.ra=0;if(card(i).fx.some(f=>f.op==='moon')&&h.vr!=='m'){h.vr0=h.vr;h.vr='m'}{const z=card(i).fx.find(f=>f.op==='lza');if(z&&card(h).cr&&h.vr!=='z'){h.vr0=h.vr;h.vr='z';h.vz=z.a.join(',')}}if(card(i).aura&&h.c===i.c)queue(G.players[h.c],h,fl(h,'hr'));log(i.c,`${card(i).n} → ${card(h).n}.`,h.c===HU&&i.c!==HU?'bad':'');sba()}
 function fireDeath(i,p,u,A=[]){
   if((G.dep||0)>6)return;G.dep=(G.dep||0)+1;const it={subj:u,au:A.filter(s=>card(s).aura).map(s=>s.c)};
   for(const s of A)if(where(s.id))queue(G.players[s.c],s,fl(s,'xd'),{...it,xc:p.i});

@@ -768,4 +768,10 @@ T('Auras that give a land a mana ability',()=>{
   const f=put('Forest',0),a=put('Gift of Paradise',0);a.at=f.id;g.at=1;const L=E.sources(P).filter(x=>(x.i||x).id===f.id||x.id===f.id);
   A('the land taps for two mana of any color',L[0]?.c==='GWUBR'&&L[0].n==2,JSON.stringify(E.sources(P)).slice(0,300));
 });
+T('loses all abilities and becomes a small creature',()=>{
+  A('Frogify learned',fx('Frogify','lza').some(f=>f.a.join(',')==='Frog,1/1,U,'));
+  const c=put('Serra Angel',1),a=put('Frogify',0);E.attach(a,b(c));const i=b(c);
+  A('it is a 1/1 blue Frog without flying',E.card(i).t.includes('Frog')&&E.pow(i)===1&&E.tou(i)===1&&!E.has(i,'F')&&E.card(i).col==='U',JSON.stringify([E.card(i).t,E.pow(i),E.card(i).col,E.card(i).kw]));
+  E.move(b(a),'gy');E.sba();A('back to an Angel when the Aura leaves',E.card(b(c)).n==='Serra Angel'&&E.has(b(c),'F')&&E.pow(b(c))===4);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
