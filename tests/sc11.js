@@ -506,4 +506,9 @@ T('Coat of Arms',()=>{
   P.bf=[];Q.bf=[];const a=put('Goblin Guide',0),c=put('Goblin Lackey',1),d=put('Grizzly Bears',0);put('Coat of Arms',0);
   A('Goblins get +1/+1 for the other Goblin',E.pow(b(a))===3&&E.pow(b(c))===2,E.pow(b(a))+' '+E.pow(b(c)));A('the Bear shares nothing',E.pow(b(d))===2);
 },2);
+T('Archangel Avacyn transforms at the next upkeep and deals damage',()=>{
+  P.bf=[];Q.bf=[];g.stack=[];const av=put('Archangel Avacyn',1),bear=put('Grizzly Bears',0),p0=P.life;
+  const f=E.find('Archangel Avacyn').fx.find(f=>f.op==='nu');A('a non-Angel dying sets up the transformation',!!f);
+  E.apply({tr:'S',op:'tf',a:[]},Q,b(av),undefined,{});while(g.stack.length)E.resolve();E.sba();A('Avacyn, the Purifier: 3 to each other creature and each opponent',E.card(b(av)).n==='Avacyn, the Purifier'&&!on(bear)&&P.life===p0-3,P.life+' '+p0);
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
