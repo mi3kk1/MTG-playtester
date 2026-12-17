@@ -52,7 +52,7 @@ bun server/index.mjs             # without Docker: needs Bun, listens on all int
 
 Quickest way to play together tonight: install [Bun](https://bun.sh) on one computer and double-click `start-server.cmd`
 (Windows) or run `./start-server.sh` / `bun start` in the repository folder; no build is needed, the built page is in `docs/`.
-The browser opens on the online tab. The server prints the addresses to open, for example `http://192.168.1.20:8080/` for everyone in the same network. For friends
+The browser opens on the main menu; choose "Play online". After `git pull`, restart the server and reload the page with Ctrl+F5. The server prints the addresses to open, for example `http://192.168.1.20:8080/` for everyone in the same network. For friends
 elsewhere, a temporary tunnel is enough, e.g. `cloudflared tunnel --url http://localhost:8080` prints a public https
 address to send them (see the end of [deploy/README.md](deploy/README.md)). Settings by environment variable: `PORT`,
 `MAX_ROOMS`, `GRACE_SECONDS` (how long a seat waits for a lost connection, default 60).
