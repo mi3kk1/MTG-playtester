@@ -692,6 +692,11 @@ T('effects the database left out: Aftershock hurts you, Mogg Bombers sacrifices 
   A('Mogg Bombers: sacrifice',E.find('Mogg Bombers').fx.some(f=>f.op==='ss'));A('Acrobatic Maneuver: flicker',E.find('Acrobatic Maneuver').fx.some(f=>f.op==='e'));
   A('Stun: can\'t block, no placeholder pump',E.find('Stun').fx.map(f=>f.op).join()==='D,nbl');
 },2);
+T('-N/-0 on a target creature an opponent controls',()=>{
+  const f=fx('Brinebarrow Intruder','p')[0];A('Brinebarrow Intruder: -2/-0, opponents\' creatures only',f?.a.join()==='-2,0,,,Creature.opp',f?.a.join());
+  const t=put('Serra Angel',1);E.apply({...f,tg:t.id},P,put('Brinebarrow Intruder',0),undefined,{});A('Serra Angel has power 2',E.pow(b(t))===2,E.pow(b(t)));
+  const me=put('Grizzly Bears',1);A('the computer only aims at my creatures',(()=>{const x=put('Grizzly Bears',0),src=put('Brinebarrow Intruder',1);E.apply(f,Q,src,undefined,{id:src.id});return E.pow(b(x))===0&&E.pow(b(me))===2})());
+},2);
 T('changeling counts as every creature type',()=>{
   const ch=put('Changeling Outcast',1);put('Goblin Guide',1);A('a changeling is a Goblin',E.num('nGoblin',Q,{})===2);A('… and an Elf',E.num('nElf',Q,{})===1);A('but not an Artifact',E.num('nArtifact',Q,{})===0);void ch;
 },2);
