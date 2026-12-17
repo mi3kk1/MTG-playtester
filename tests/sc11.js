@@ -886,4 +886,9 @@ T('minus signs the database lost',()=>{
 T('destroy target Equipment uses the artifact type',()=>{
   A('Turn to Dust',fx('Turn to Dust','K')[0]?.a[0]==='a');A('Setessan Starbreaker',fx('Setessan Starbreaker','K')[0]?.a[0]==='e');
 });
+T('counters only on the creatures the text names',()=>{
+  const l=put("Thalia's Lieutenant",0),h=put('Elite Vanguard',0),c=put('Grizzly Bears',0);E.apply(fx("Thalia's Lieutenant",'P')[0],P,l,undefined,{});
+  A('the other Human gets one',(b(h).p1||0)===1);A('the Bear does not',!(b(c).p1));A('Lieutenant itself not by this',!(b(l).p1));
+  A('Lifecrafter\'s Gift keeps its target',fx("Lifecrafter's Gift",'P').some(f=>f.a[1]==='T'));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

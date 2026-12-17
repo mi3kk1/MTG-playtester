@@ -127,6 +127,8 @@ for(const l of A.split('\n')){
     for(let k=0;k<fx.length;k++){const z=fx[k].match(new RegExp('^([^:]*:!*)([pb]),'+m[2]+','+m[4]+'(,|$)'));if(z){fx[k]=z[1]+z[2]+','+sg(m[1],m[2])+','+sg(m[3],m[4])+fx[k].slice(z[0].length-z[3].length);gs['minus sign from text']=(gs['minus sign from text']||0)+1}}}}
   // "destroy target Equipment/Aura/Vehicle": the database kept the creature type letter, so nothing could be targeted
   for(let k=0;k<fx.length;k++){const z=fx[k].match(/^([^:]*:!*[KEW],)c(,[^,]*,[^,]*,[^,]*,)(Equipment|Artifact|Vehicle|Aura|Enchantment|Land|Planeswalker)$/);if(z){fx[k]=z[1]+{Equipment:'a',Artifact:'a',Vehicle:'a',Aura:'e',Enchantment:'e',Land:'l',Planeswalker:'p'}[z[3]]+z[2]+z[3];gs['target type from filter']=(gs['target type from filter']||0)+1}}
+  // "+1/+1 counter on each other Human you control", "on target attacking creature": the database dropped the filter
+  for(const y of r.fx){const q=y.match(/^([^:]*):P,([^,]+),([AOT]),([^,]+)$/);if(!q)continue;const k=fx.findIndex(x=>new RegExp('^'+q[1].replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+':P,'+q[2].replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+','+(q[3]==='T'?'T':'[AO]')+'$').test(x));if(k>=0&&!fx.includes(y)){fx[k]=y;gs['counter filter from text']=(gs['counter filter from text']||0)+1}}
   // "can't attack or block unless …": the database sometimes made it unconditional
   for(const y of r.fx){const q=y.match(/^N\?\^?[^:]*:B,0,0,([7j]+)$/);if(q)for(const k of q[1])if(!r.kw.includes(k))f[5]=f[5].replace(k,'')}
   // "Whenever another … dies" must not trigger on its own death
