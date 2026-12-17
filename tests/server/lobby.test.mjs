@@ -141,7 +141,7 @@ test('a game: decks, ready, a computer opponent, start, the game on the server, 
   expect(decks.players[0].deck.c).toBe('Zul Ashur, Lich Lord');
   expect(b.last()).toMatchObject({ t: 'room', playing: true });
   c.say({ t: 'hello', name: 'Cy' }); c.say({ t: 'join', code });
-  expect(c.last()).toMatchObject({ t: 'error', code: 'playing' });
+  expect(c.last()).toMatchObject({ t: 'room', playing: true, watch: ['Cy'] }); // a running game: Cy watches
   b.say({ t: 'deck', ...deck });
   expect(b.last()).toMatchObject({ t: 'error', code: 'playing' });
   // only the host deals; then every player gets their own view
@@ -173,7 +173,7 @@ test('a game: decks, ready, a computer opponent, start, the game on the server, 
   expect(b2.last()).toMatchObject({ t: 'error', code: 'host' });
   a.say({ t: 'end' });
   expect(a.last()).toMatchObject({ t: 'room', playing: false });
-  expect(a.last().seats.map(s => s.ready)).toEqual([false, false]);
+  expect(a.last().seats.map(s => [s.name, s.ready])).toEqual([['Ann', false], ['Ben', false], ['Cy', false]]); // the spectator takes the free seat
   a.say({ t: 'act', n: 'keep', a: {} });
   expect(a.last()).toMatchObject({ t: 'error', code: 'room' });
 });
@@ -336,4 +336,27 @@ test('after the grace time a seat in a running game is played by the computer an
   c.say({ t: 'resume', token: tok });
   expect(c.got.filter(m => m.t === 'welcome').length).toBe(2);
   expect(c.last()).toMatchObject({ t: 'room', playing: true });
+});
+
+test('joining a running game makes you a spectator with its own view, and you take a seat afterwards', () => {
+  const sent = [];
+  const game = h => ({ start() { h.onViews({ seq: 1, views: ['{"p":0}', '{"p":1}'], watch: '{"p":-1}' }); }, act() {}, leave() {}, away() {}, stop() {} });
+  const lobby = createLobby({ game });
+  const a = fake(lobby), b = fake(lobby), c = fake(lobby);
+  a.say({ t: 'hello', name: 'Ann' }); a.say({ t: 'create' });
+  const code = a.last().code;
+  b.say({ t: 'hello', name: 'Ben' }); b.say({ t: 'join', code });
+  const deck = { label: 'Krenko, Goblins', text: '1 Krenko, Mob Boss\n99 Mountain' };
+  a.say({ t: 'deck', ...deck }); b.say({ t: 'deck', ...deck }); b.say({ t: 'ready', on: true });
+  a.say({ t: 'start', opts: {} }); a.say({ t: 'deal', learned: [] });
+  c.say({ t: 'hello', name: 'Cal' }); c.say({ t: 'join', code });
+  expect(c.got.some(m => m.t === 'room' && m.watch?.includes('Cal'))).toBe(true);
+  expect(c.last()).toEqual({ t: 'view', seq: 1, seat: -1, g: { p: -1 } });
+  c.say({ t: 'act', n: 'end', a: {} });
+  expect(c.last()).toMatchObject({ t: 'error', code: 'room' });
+  c.say({ t: 'chat', text: 'nice' });
+  expect(a.last()).toMatchObject({ t: 'chat', from: 'Cal', text: 'nice' });
+  a.say({ t: 'end' });
+  expect(a.last().seats.map(s => s.name)).toEqual(['Ann', 'Ben', 'Cal']);
+  expect(a.last().watch).toBeUndefined();
 });

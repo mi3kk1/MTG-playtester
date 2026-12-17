@@ -10,7 +10,7 @@ const queue = [];
 function post() {
   const n = H.G.players.length, views = [];
   for (let s = 0; s < n; s++) views.push(JSON.stringify(H.view(s)));
-  postMessage({ t: 'views', seq: ++seq, views, over: H.over });
+  postMessage({ t: 'views', seq: ++seq, views, watch: JSON.stringify(H.view(-1)), over: H.over });
 }
 // runs the game on until a human decides; while only the computer plays, others see a step every `pace` ms
 function run() {
