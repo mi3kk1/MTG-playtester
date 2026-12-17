@@ -47,7 +47,7 @@ const TABLE=(()=>{
   const cardIn=s=>{for(const p of G.players)if(p.name)s=s.replace(new RegExp(reEsc(p.name)+'(?!,)','g'),m=>' '.repeat(m.length));
     let best=null,at=1e9;for(const[n,i]of names()){const k=s.indexOf(n);if(k>=0&&k<at){at=k;best=i}}return best};
   function logPanel(){
-    const B0=blocks(G.log.slice(-80)).slice(-3).reverse();
+    const B0=blocks(G.log.slice(-80)).slice(-3).reverse().map(lnew);
     const line=l=>{const i=cardIn(l.s);return`<div class="tl ${bad(l.k)}">${i?`<span class="tth">${cardEl(i,{a:'noop'})}</span>`:'<span class="tth tno" aria-hidden="true"></span>'}<span>${esc(l.s)}</span></div>`};
     return`<section class="tlog" aria-label="Log"><div class="tlh"><b>Log</b>${TB('showlog','All turns','aria-label="Open the whole log"')}</div><div class="tlb">${B0.map((b,k)=>`<details${k?'':' open'}><summary>${esc(b.t)}</summary>${b.S.map(x=>`<div class="tlp">${esc(pn(x.p))}</div>`+x.L.map(line).join('')).join('')||'<p class="dim">Nothing happened.</p>'}</details>`).join('')||'<p class="dim">No turn yet.</p>'}</div></section>`}
   // ---- the stack: spells, copies and triggered abilities on it (top first), then your own effects that wait to be done

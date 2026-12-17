@@ -179,9 +179,11 @@ function cinfo(i,o={}){
 // log: one block per turn, with one section per player
 function blocks(L){const R=[];let b=null;for(const l of L){if(l.k==='turn'||!b){const tn=l.k==='turn';b={p:tn?l.p:-1,t:tn?l.s:l.r?`Round ${l.r}`:'Before the first turn',S:[]};R.push(b);if(tn)continue}
     let x=b.S.at(-1);if(!x||x.p!==l.p){x={p:l.p,L:[]};b.S.push(x)}x.L.push(l)}return R}
+// the log shows the newest first everywhere: turns, players within a turn, and lines within a player
+const lnew=b=>({...b,S:[...b.S].reverse().map(x=>({...x,L:[...x.L].reverse()}))});
 const pn=p=>p<0?'General':p?G.players[p].name:'You';
 const blk=(b,o)=>{const[,rn,wer]=b.t.match(/^(Runde \d+)(?:: (.*))?$/)||[,b.t,''];return`<details class="lb p${b.p}"${o?' open':''}><summary><b>${esc(wer||rn)}</b>${wer?`<span>${esc(rn)}</span>`:''}</summary>${b.S.map(x=>`<div class="ls p${x.p}"><b>${esc(pn(x.p))}</b><div>${x.L.map(l=>`<p class="${bad(l.k)}">${esc(l.s)}</p>`).join('')}</div></div>`).join('')||'<p class="dim">Nothing happened.</p>'}</details>`};
-const logs=n=>{const B=blocks(G.log.slice(-Math.max(n,30)));return`<div class="ev" id="ev">${B.slice(-3).map(b=>blk(b,1)).join('')}</div>`};
+const logs=n=>{const B=blocks(G.log.slice(-Math.max(n,30)));return`<div class="ev" id="ev">${B.slice(-3).reverse().map(b=>blk(lnew(b),1)).join('')}</div>`};
 // what happened since the last click
 // combat as a list: per attacker its blockers, damage bars and trample share. v = preview
 const wem=k=>k===HU?'you':esc(G.players[k].name);

@@ -4387,9 +4387,11 @@ function cinfo(i,o={}){
 // log: one block per turn, with one section per player
 function blocks(L){const R=[];let b=null;for(const l of L){if(l.k==='turn'||!b){const tn=l.k==='turn';b={p:tn?l.p:-1,t:tn?l.s:l.r?`Round ${l.r}`:'Before the first turn',S:[]};R.push(b);if(tn)continue}
     let x=b.S.at(-1);if(!x||x.p!==l.p){x={p:l.p,L:[]};b.S.push(x)}x.L.push(l)}return R}
+// the log shows the newest first everywhere: turns, players within a turn, and lines within a player
+const lnew=b=>({...b,S:[...b.S].reverse().map(x=>({...x,L:[...x.L].reverse()}))});
 const pn=p=>p<0?'General':p?G.players[p].name:'You';
 const blk=(b,o)=>{const[,rn,wer]=b.t.match(/^(Runde \d+)(?:: (.*))?$/)||[,b.t,''];return`<details class="lb p${b.p}"${o?' open':''}><summary><b>${esc(wer||rn)}</b>${wer?`<span>${esc(rn)}</span>`:''}</summary>${b.S.map(x=>`<div class="ls p${x.p}"><b>${esc(pn(x.p))}</b><div>${x.L.map(l=>`<p class="${bad(l.k)}">${esc(l.s)}</p>`).join('')}</div></div>`).join('')||'<p class="dim">Nothing happened.</p>'}</details>`};
-const logs=n=>{const B=blocks(G.log.slice(-Math.max(n,30)));return`<div class="ev" id="ev">${B.slice(-3).map(b=>blk(b,1)).join('')}</div>`};
+const logs=n=>{const B=blocks(G.log.slice(-Math.max(n,30)));return`<div class="ev" id="ev">${B.slice(-3).reverse().map(b=>blk(lnew(b),1)).join('')}</div>`};
 // what happened since the last click
 // combat as a list: per attacker its blockers, damage bars and trample share. v = preview
 const wem=k=>k===HU?'you':esc(G.players[k].name);
@@ -4918,7 +4920,7 @@ function dlg() {
       w = d.w ?? -9;
     return `<div class="dlg"><div class="in"><div class="row"><h2 style="flex:1">Log</h2>${B('dclose', 'Close', '', 1)}</div><div class="row flt" role="group" aria-label="Only turns of">${[[-9, 'All turns'], ...G.players.map(p => [p.i, p.i !== HU ? p.name : 'You'])].map(([v, t]) => `<button class="b s${v === w ? ' p' : ''}" data-a="lw" data-p="${v}" aria-pressed="${v === w}">${esc(t)}</button>`).join('')}</div><input id="flt" data-c="flt" placeholder="Search the log, e.g. a card name" aria-label="Search the log" value="${esc(d.f || '')}" autocomplete="off"><div class="logs">${
       BL.filter(b => w === -9 || b.p === w)
-        .map((b, k) => blk(b, q || k < 4))
+        .map((b, k) => blk(lnew(b), q || k < 4))
         .join('') || '<p class="dim">No turn yet.</p>'
     }</div></div></div>`;
   }
@@ -5003,7 +5005,7 @@ function render() {
   }
   fitAll();
   const e = $('#ev');
-  if (e) e.scrollTop = e.scrollHeight;
+  if (e) e.scrollTop = 0; // newest first
   place();
   arrows();
   if (a === 'flt') {
@@ -7567,7 +7569,7 @@ const TABLE=(()=>{
   const cardIn=s=>{for(const p of G.players)if(p.name)s=s.replace(new RegExp(reEsc(p.name)+'(?!,)','g'),m=>' '.repeat(m.length));
     let best=null,at=1e9;for(const[n,i]of names()){const k=s.indexOf(n);if(k>=0&&k<at){at=k;best=i}}return best};
   function logPanel(){
-    const B0=blocks(G.log.slice(-80)).slice(-3).reverse();
+    const B0=blocks(G.log.slice(-80)).slice(-3).reverse().map(lnew);
     const line=l=>{const i=cardIn(l.s);return`<div class="tl ${bad(l.k)}">${i?`<span class="tth">${cardEl(i,{a:'noop'})}</span>`:'<span class="tth tno" aria-hidden="true"></span>'}<span>${esc(l.s)}</span></div>`};
     return`<section class="tlog" aria-label="Log"><div class="tlh"><b>Log</b>${TB('showlog','All turns','aria-label="Open the whole log"')}</div><div class="tlb">${B0.map((b,k)=>`<details${k?'':' open'}><summary>${esc(b.t)}</summary>${b.S.map(x=>`<div class="tlp">${esc(pn(x.p))}</div>`+x.L.map(line).join('')).join('')||'<p class="dim">Nothing happened.</p>'}</details>`).join('')||'<p class="dim">No turn yet.</p>'}</div></section>`}
   // ---- the stack: spells, copies and triggered abilities on it (top first), then your own effects that wait to be done
