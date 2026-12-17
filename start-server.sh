@@ -7,5 +7,5 @@ if ! command -v bun >/dev/null 2>&1; then
   exit 1
 fi
 PORT="${PORT:-8080}"; export PORT
-( sleep 2; url="http://localhost:$PORT/?online"; command -v xdg-open >/dev/null && xdg-open "$url" >/dev/null 2>&1 || command -v open >/dev/null && open "$url" ) &
+( sleep 2; url="http://localhost:$PORT/"; command -v xdg-open >/dev/null && xdg-open "$url" >/dev/null 2>&1 || command -v open >/dev/null && open "$url" ) &
 exec bun server/index.mjs

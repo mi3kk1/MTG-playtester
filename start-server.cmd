@@ -12,6 +12,6 @@ if errorlevel 1 (
   exit /b 1
 )
 if "%PORT%"=="" set PORT=8080
-start "" cmd /c "timeout /t 2 >nul & start http://localhost:%PORT%/?online"
+start "" cmd /c "timeout /t 2 >nul & start http://localhost:%PORT%/"
 bun server/index.mjs
 pause
