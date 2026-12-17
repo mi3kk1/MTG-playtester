@@ -683,6 +683,10 @@ T('"its controller" is the controller of the target, "that player" the damaged p
   A('Certain Death: the creature\'s controller loses 2, I gain 2',!on(v)&&Q.life===l0-2&&P.life===m0+2,[Q.life-l0,P.life-m0]);
   A('Blazing Specter: that player (damaged) discards',fx('Blazing Specter','Q')[0]?.a[1]==='X');
 },3);
+T('equipment that attaches itself when it enters: Coral Sword',()=>{
+  const c=put('Grizzly Bears',1),sw=put('Coral Sword',1);E.etb(b(sw));for(let n=0;n<6&&(g.stack.length||Q.tr?.length);n++){E.advance();if(g.stack.length)E.resolve()}
+  A('attached to my creature',b(sw).at===c.id,JSON.stringify(b(sw)));A('which gains first strike',(b(c).kw||'').includes('1'),JSON.stringify(b(c)));
+},2);
 T('changeling counts as every creature type',()=>{
   const ch=put('Changeling Outcast',1);put('Goblin Guide',1);A('a changeling is a Goblin',E.num('nGoblin',Q,{})===2);A('… and an Elf',E.num('nElf',Q,{})===1);A('but not an Artifact',E.num('nArtifact',Q,{})===0);void ch;
 },2);

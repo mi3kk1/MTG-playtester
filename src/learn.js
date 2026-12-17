@@ -248,6 +248,8 @@ function leff(t){
     if(!r)return{fx:[QT(t)],ok:0,pay,cnd};
     // "destroy target creature. Its controller loses 2 life": the controller of that target (Z), not of the source (X)
     if(/^(?:its|that creature's|that permanent's) controller\b/i.test(s)&&/\btarget (?:creature|permanent|artifact|enchantment|land|nonland permanent|planeswalker)/i.test(t.slice(0,t.indexOf(s))))r=r.map(x=>/^(L|D|Q),[^,]*,X(,|$)/.test(x)?x.replace(/^((?:L|D|Q),[^,]*,)X/,'$1Z'):x);
+    // "attach it to target creature you control. That creature gains …": the target (Z)
+    if(/^that creature (?:gains?|gets?)\b/i.test(s)&&/\btarget creature\b/i.test(t.slice(0,t.indexOf(s))))r=r.map(x=>/^b,.*,C$/.test(x)?x.replace(/,C$/,',Z'):x);
     out.push(...r)}
   return{fx:out,ok:1,pay,cnd}}
 const lcost=s=>[...s.matchAll(/\{([^}]+)\}/g)].map(x=>x[1].replace(/\//g,'').toUpperCase()).map(x=>x.length===1?x:'('+x+')').join('');
