@@ -118,6 +118,8 @@ for(const l of A.split('\n')){
   {const q=r.fx.find(x=>x.startsWith('N:qn'));if(q)fx.push(q);for(const k of'nowsKQPAEeOhLYkJN356j7')if(r.kw.includes(k)&&!f[5].includes(k))f[5]+=k}
   // "as long as …, ~ gets/has …": the database sometimes made the bonus unconditional; keep only the text's conditional version
   for(const y of r.fx){const q=y.match(/^N\?[^:]+:((B|N|A),.*)$/);if(!q||r.fx.includes('N:'+q[1]))continue;if(fx.some(x=>x!==y&&!r.fx.includes(x)&&x.startsWith('N?')&&x.endsWith(':'+q[1]))){const j=fx.indexOf(y);if(j>=0)fx.splice(j,1);continue}if(q[2]!=='B'&&!fx.includes('N:'+q[1]))continue;let k=fx.indexOf('N:'+q[1]);if(k<0&&!r.fx.some(x=>/^N:B,/.test(x)))k=fx.findIndex(x=>/^N:B,-?\d+,-?\d+,/.test(x));if(k<0)continue;if(fx.includes(y))fx.splice(k,1);else fx[k]=y;gs['condition from text']=(gs['condition from text']||0)+1}
+  // Aura and Equipment bonuses that depend on the creature ("as long as enchanted creature is blue"): when the text reader understood every line, drop the database's unconditional bonuses it doesn't have
+  if(!r.un.length&&r.fx.some(x=>/^N\?hst!/.test(x)))for(let k=fx.length;k--;)if(/^N:A,/.test(fx[k])&&!r.fx.includes(fx[k])&&fx[k]!=='N:A,0,0,,'){fx.splice(k,1);gs['host condition from text']=(gs['host condition from text']||0)+1}
   // "can't attack or block unless …": the database sometimes made it unconditional
   for(const y of r.fx){const q=y.match(/^N\?\^?[^:]*:B,0,0,([7j]+)$/);if(q)for(const k of q[1])if(!r.kw.includes(k))f[5]=f[5].replace(k,'')}
   // "Whenever another … dies" must not trigger on its own death
@@ -167,7 +169,7 @@ for(const l of A.split('\n')){
   if(!un&&r){const PH=x=>/^[^:]*:!*[pbB],0,0,$/.test(x)||x==='N:A,0,0,,'&&fx.filter(y=>/^N:A,/.test(y)).length===1,L=fx.filter(PH);
     if(L.length){un=L.length;gs['empty effect is not automatic']=(gs['empty effect is not automatic']||0)+1;for(const x of L){const t=x.slice(0,x.indexOf(':')),q=r.fx.find(y=>y.startsWith(t.replace(/!+$/,'')+':?,'));if(q&&!t.includes('!')&&t!=='N')fx[fx.indexOf(x)]=q}}}
   // a condition ("as long as …") the text reader could not read, while the database has no condition at all: not automatic
-  if(!un&&!fx.some(x=>/^[^:]*\?/.test(x))&&[].concat(r.un||[]).some(u=>/^(?:(?:Threshold|Metalcraft|Delirium|Hellbent|Ferocious|Spell mastery|Coven|Corrupted|Formidable|Raid|Domain|Max speed) — )?(?:As long as [^,]+, |(?:(?!for as long as).)* as long as )/.test(String(u))&&!/for as long as/.test(String(u)))){un=1;gs['conditional bonus not read']=(gs['conditional bonus not read']||0)+1}
+  if(!un&&[].concat(r.un||[]).some(u=>/^(?:(?:Threshold|Metalcraft|Delirium|Hellbent|Ferocious|Spell mastery|Coven|Corrupted|Formidable|Raid|Domain|Max speed) — )?(?:As long as [^,]+, |(?:(?!for as long as).)* as long as )/.test(String(u))&&!/for as long as/.test(String(u)))){un=1;gs['conditional bonus not read']=(gs['conditional bonus not read']||0)+1}
   f[7]=[...new Set(fx)].join(';');un=Math.max(0,un-fein(f,o[0]));
   // backup: the abilities it hands on are the card's final ones (after fein fills the database's filters)
   {const fx=f[7]?f[7].split(';'):[];for(let k=0;k<fx.length;k++){const z=fx[k].match(/^e:bku,(\d+),([^,]*),(.*)$/);if(!z)continue;const own=fx.filter((x,j)=>j!==k),G=[];let bad=0;
