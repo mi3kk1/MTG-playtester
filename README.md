@@ -59,7 +59,7 @@ address to send them (see the end of [deploy/README.md](deploy/README.md)). Sett
 
 Without any own computer running: [deploy/CLOUD.md](deploy/CLOUD.md) shows how to host the Docker image on a cloud service.
 
-The server is in `server/`. It runs on [Bun](https://bun.sh) and needs no packages; `/ws` is the WebSocket for online play. Served by it, the start page gets a second tab, "Online with friends": open a table, send the invite link, everyone picks a deck and says they are ready, the host adds computer opponents if wanted and starts the game; each player then plays from their own browser. On GitHub Pages and from disk the tab does not appear and the page works as before. [deploy/README.md](deploy/README.md) describes the full setup with a home server, an frp tunnel and Caddy on a VServer. [MULTIPLAYER.md](MULTIPLAYER.md) explains how online play works and what is planned (accounts).
+The server is in `server/`. It runs on [Bun](https://bun.sh) and needs no packages; `/ws` is the WebSocket for online play. Served by it, the start page gets a second tab, "Online with friends": open a table, send the invite link, everyone picks a deck and says they are ready, the host adds computer opponents if wanted and starts the game; each player then plays from their own browser. On GitHub Pages and from disk the tab does not appear and the page works as before. [deploy/README.md](deploy/README.md) describes the full setup with a home server, an frp tunnel and Caddy on a VServer. The server has accounts: everyone logs in, and only the server owner can invite people (`bun server/admin.mjs setup` creates the owner's admin account; `start-server` does this on the first start). [MULTIPLAYER.md](MULTIPLAYER.md) explains how online play works.
 
 ## Decklists
 

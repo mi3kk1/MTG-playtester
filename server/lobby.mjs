@@ -8,7 +8,7 @@
 // face down. See MULTIPLAYER.md.
 //
 // Protocol (JSON, one object per message, field t = type), version PROTOCOL:
-//   client → server  {t:'hello', name}   {t:'create'}   {t:'join', code}   {t:'leave'}   {t:'ping'}
+//   client → server  {t:'hello', name}  (ignored with accounts: the name is the account name)   {t:'create'}   {t:'join', code}   {t:'leave'}   {t:'ping'}
 //                    {t:'resume', token}  first message after a reconnect: take the old seat back
 //                    {t:'deck', label, text, c}   {t:'ready', on}
 //                    host only: {t:'addai', name, label, text, c}   {t:'delai', i}   {t:'start', opts}   {t:'end'}
@@ -50,7 +50,7 @@ function cleanDeck(m) {
   return { label, text: m.text, c };
 }
 
-export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, grace = 60_000, keep = 3 * 3600_000, rate = { n: 20, per: 10_000 }, stateRate = { n: 80, per: 10_000 }, now = Date.now, code = roomCode, game = createGame } = {}) {
+export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, perAccount = 6, grace = 60_000, keep = 3 * 3600_000, rate = { n: 20, per: 10_000 }, stateRate = { n: 80, per: 10_000 }, now = Date.now, code = roomCode, game = createGame } = {}) {
   const clients = new Map(), rooms = new Map(), tokens = new Map();
 
   const send = (c, msg) => { if (c?.send) c.send(typeof msg === 'string' ? msg : JSON.stringify(msg)); };
@@ -118,6 +118,7 @@ export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, gra
 
   const handlers = {
     hello(c, m) {
+      if (c.uid) return; // with accounts the name is the account name
       const name = cleanName(m.name);
       if (!name) return fail(c, 'name', 'Name: 1 to 24 characters.');
       c.name = name;
@@ -246,7 +247,8 @@ export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, gra
     // returns the id the connection belongs to from now on
     resume(c, m) {
       const old = typeof m.token === 'string' && clients.get(tokens.get(m.token));
-      if (!old || old === c) return fail(c, 'resume', 'This seat is no longer kept.');
+      // with accounts a seat can only be taken back by the account that sat there
+      if (!old || old === c || old.uid !== c.uid) return fail(c, 'resume', 'This seat is no longer kept.');
       if (c.room) return fail(c, 'busy', 'You are already at a table.');
       // the old connection may still look alive (a reload is faster than its timeout): it is replaced
       if (!old.gone) { old.close?.(4000, 'replaced'); }
@@ -269,9 +271,11 @@ export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, gra
 
   return {
     // returns the new client's id, or null if the server is full (the caller closes the connection)
-    connect(sendRaw, close = () => {}) {
+    // account: { uid, name } when the server has accounts; at most `perAccount` connections each
+    connect(sendRaw, close = () => {}, account = null) {
       if (clients.size >= maxClients) return null;
-      const c = { id: randomUUID(), token: randomBytes(24).toString('base64url'), name: null, room: null, deck: null, ready: false, send: sendRaw, close, hits: [], shits: [], gone: false, goneAt: 0 };
+      if (account && [...clients.values()].filter(x => x.uid === account.uid && !x.gone).length >= perAccount) return null;
+      const c = { id: randomUUID(), token: randomBytes(24).toString('base64url'), uid: account?.uid ?? null, name: account ? cleanName(account.name) : null, room: null, deck: null, ready: false, send: sendRaw, close, hits: [], shits: [], gone: false, goneAt: 0 };
       clients.set(c.id, c);
       tokens.set(c.token, c.id);
       send(c, { t: 'welcome', v: PROTOCOL, id: c.id, token: c.token });

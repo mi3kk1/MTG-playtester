@@ -13,6 +13,13 @@ services:
       # hours between decklist refreshes from Archidekt, 0 = off
       DECKS_REFRESH_HOURS: "24"
       LOG_REQUESTS: "0"
+      # accounts (deploy/README.md, "Accounts"): the address friends open, used in the links server/admin.mjs prints
+      PUBLIC_URL: "https://mtg.example.org"
+      # Caddy sends the visitor's address in X-Forwarded-For; only correct because the port below is 127.0.0.1 only
+      TRUST_PROXY: "1"
+      # "0": no admin page in the browser, invitations only with  docker compose exec playtester bun server/admin.mjs invite
+      ADMIN_WEB: "1"
+    # decklists and the account database (accounts.sqlite): back this volume up, see deploy/README.md
     volumes:
       - playtester-data:/data
     # hardening: read-only file system, no Linux capabilities, no privilege escalation, resource limits

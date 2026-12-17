@@ -9,6 +9,7 @@ import { brotliCompressSync, gzipSync, constants as Z } from 'node:zlib';
 import { createLobby, LIMITS } from './lobby.mjs';
 import { networkInterfaces } from 'node:os';
 import { decklist } from '../tools/fetch-decks.mjs';
+import { createAuth, safeNext } from './auth.mjs';
 
 // The page is one HTML file with inline scripts and styles; it loads fonts from Google, card data and images
 // from Scryfall and its fallbacks, and decklists from this server or GitHub.
@@ -127,8 +128,12 @@ const isLocal = req => /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(req.head
 function lanAddresses() {
   try { return Object.values(networkInterfaces()).flat().filter(a => a && !a.internal && a.family === 'IPv4').map(a => a.address).slice(0, 4); } catch { return []; }
 }
-export function createApp(cfg, { assets = loadAssets(cfg), log = console.log, lobby = createLobby({ maxRooms: cfg.maxRooms, grace: (cfg.graceSeconds ?? 60) * 1000 }), fetchImpl = fetch } = {}) {
+// accounts: the store from accounts.mjs, or null when the server runs without accounts (only allowed on 127.0.0.1, see index.mjs)
+export function createApp(cfg, { assets = loadAssets(cfg), log = console.log, lobby = createLobby({ maxRooms: cfg.maxRooms, grace: (cfg.graceSeconds ?? 60) * 1000 }), fetchImpl = fetch, accounts = null, authLimits } = {}) {
   const state = { assets, info: readVersion(cfg) };
+  // open WebSockets per account, so logging out, a new password or a disabled account ends them at once
+  const sockets = new Set();
+  const kick = test => { for (const ws of [...sockets]) if (test(ws.data)) { try { ws.close(4001, 'logged out'); } catch {} } };
   // deck links: answers are kept 10 minutes, and at most 30 lookups per minute go out
   const deckCache = new Map(), deckTimes = [];
   // free the seats of players who did not come back in time
@@ -141,17 +146,39 @@ export function createApp(cfg, { assets = loadAssets(cfg), log = console.log, lo
   };
   const text = (req, status, body, extra = {}) =>
     reply(req, status, body, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', ...extra });
+  const json = (req, status, o, extra = {}) =>
+    reply(req, status, JSON.stringify(o) + '\n', { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...extra });
+  const auth = accounts && createAuth(cfg, accounts, {
+    reply, json, origin: req => originAllowed(req, cfg),
+    kick: uid => kick(d => d.user?.id === uid),
+    kickSession: sid => kick(d => d.user?.sid === sid),
+    ...(authLimits ? { limits: authLimits } : {}),
+  });
+  // every minute: connections whose login has expired or was ended elsewhere are closed
+  if (accounts) setInterval(() => { accounts.cleanup(); const live = new Map(); kick(d => { if (!d.user) return false; if (!live.has(d.user.sid)) live.set(d.user.sid, accounts.alive(d.user.sid)); return !live.get(d.user.sid); }); }, 60_000).unref?.();
 
-  function route(req, server) {
-    if (req.method !== 'GET' && req.method !== 'HEAD') return text(req, 405, 'Method not allowed\n', { Allow: 'GET, HEAD' });
+  async function route(req, server) {
     // exact match against a fixed list: only the listed paths can ever match
     const path = new URL(req.url).pathname;
+    if (auth) {
+      const r = await auth.route(req, server, path);
+      if (r) return r;
+    }
+    if (req.method !== 'GET' && req.method !== 'HEAD') return text(req, 405, 'Method not allowed\n', { Allow: 'GET, HEAD' });
     const upgrade = req.headers.get('upgrade');
+    // with accounts, everything but the login pages, robots.txt and the health check needs a login
+    const me = auth ? auth.user(req) : null;
+    const open = path === '/robots.txt' || path === '/healthz';
+    if (auth && !me && !open) {
+      if (path === '/ws' || path.startsWith('/api/') || upgrade) return text(req, 401, 'Not logged in\n');
+      if (state.assets.has(path)) return reply(req, 303, null, { Location: '/login' + (path === '/' && !new URL(req.url).search ? '' : '?next=' + encodeURIComponent(safeNext(path + new URL(req.url).search))), 'Cache-Control': 'no-store' });
+      return text(req, 404, 'Not found\n');
+    }
 
     if (path === '/ws') {
       if (upgrade?.toLowerCase() !== 'websocket') return text(req, 426, 'WebSocket only\n', { Upgrade: 'websocket' });
       if (!originAllowed(req, cfg)) return text(req, 403, 'Origin not allowed\n');
-      if (server?.upgrade(req, { data: { id: null } })) return undefined; // Bun answers the handshake itself
+      if (server?.upgrade(req, { data: { id: null, user: me } })) return undefined; // Bun answers the handshake itself
       return text(req, 400, 'WebSocket handshake failed\n');
     }
     if (upgrade) return text(req, 400, 'Upgrade only on /ws\n');
@@ -174,14 +201,19 @@ export function createApp(cfg, { assets = loadAssets(cfg), log = console.log, lo
       }, e => json(502, { error: e?.name === 'TimeoutError' ? `${src.site} did not answer in time.` : String(e?.message || e) }));
     }
     // a page opened as localhost learns the network addresses, so its invite links work for friends in the same network
-    if (path === '/healthz') return reply(req, 200, JSON.stringify({ status: 'ok', ...state.info, ...lobby.stats(), ...(isLocal(req) ? { lan: lanAddresses() } : {}) }) + '\n', { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    // without a login (accounts on) it only says the server is up
+    if (path === '/healthz') {
+      if (auth && !me) return json(req, 200, { status: 'ok' });
+      return json(req, 200, { status: 'ok', ...state.info, ...lobby.stats(), ...(isLocal(req) ? { lan: lanAddresses() } : {}), ...(me ? { user: { name: me.name, admin: me.admin && !!cfg.adminWeb } } : {}) });
+    }
 
     const a = state.assets.get(path);
     if (!a) return text(req, 404, 'Not found\n');
 
     const enc = pickEncoding(req.headers.get('accept-encoding') || '');
     const v = enc ? a[enc] : a.raw;
-    const headers = { 'Content-Type': a.type, 'Cache-Control': a.cache, ETag: v.etag, Vary: 'Accept-Encoding' };
+    // behind a login nothing may land in a shared cache
+    const headers = { 'Content-Type': a.type, 'Cache-Control': auth && a.cache.startsWith('public') ? a.cache.replace('public', 'private') : auth ? 'private, ' + a.cache : a.cache, ETag: v.etag, Vary: auth ? 'Accept-Encoding, Cookie' : 'Accept-Encoding' };
     const inm = req.headers.get('if-none-match');
     if (inm && inm.split(',').some(t => t.trim().replace(/^W\//, '') === v.etag)) return reply(req, 304, null, headers);
     if (enc) headers['Content-Encoding'] = enc;
@@ -192,7 +224,7 @@ export function createApp(cfg, { assets = loadAssets(cfg), log = console.log, lo
   return {
     fetch(req, server) {
       const res = route(req, server);
-      if (cfg.logRequests) Promise.resolve(res).then(x => log(`${req.method} ${new URL(req.url).pathname} ${x ? x.status : 101}`));
+      if (cfg.logRequests) res.then(x => log(`${req.method} ${new URL(req.url).pathname} ${x ? x.status : 101}`), () => {});
       return res;
     },
     // Bun.serve websocket handlers: connections are handed to the lobby
@@ -201,12 +233,14 @@ export function createApp(cfg, { assets = loadAssets(cfg), log = console.log, lo
       idleTimeout: 120,             // seconds; Bun pings idle connections and closes dead ones
       open(ws) {
         ws.data.out = m => ws.send(m);
-        ws.data.id = lobby.connect(ws.data.out, (code, reason) => ws.close(code, reason));
-        if (!ws.data.id) ws.close(1013, 'server full');
+        // with accounts the player's name is the account name, and a seat can only be taken back by the same account
+        ws.data.id = lobby.connect(ws.data.out, (code, reason) => ws.close(code, reason), ws.data.user ? { uid: ws.data.user.id, name: ws.data.user.name } : null);
+        if (!ws.data.id) { ws.close(1013, 'server full'); return; }
+        sockets.add(ws);
       },
       // a resume moves the connection to the player's old id
       message(ws, msg) { ws.data.id = lobby.message(ws.data.id, msg); },
-      close(ws) { lobby.disconnect(ws.data.id, ws.data.out); },
+      close(ws) { sockets.delete(ws); lobby.disconnect(ws.data.id, ws.data.out); },
     },
     // for errors thrown while handling a request
     error(err) {

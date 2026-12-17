@@ -1,7 +1,11 @@
 # Hosting without an own server
 
 The game server is one Docker image (`Dockerfile` in the repository root) that needs no database: any service that
-runs a Docker image as a web service with WebSockets can host it. Nobody has to install anything; everybody just
+runs a Docker image as a web service with WebSockets can host it.
+
+**Accounts need a persistent disk** mounted at `/data`: the account database lives there. Without one, every restart
+would delete all accounts. You also need a shell on the service (most offer a console) to run
+`bun server/admin.mjs setup` once for your admin account; see `deploy/README.md`, "Accounts". Nobody has to install anything; everybody just
 opens the address the service gives you.
 
 What the service must offer:
@@ -12,8 +16,8 @@ What the service must offer:
 - HTTPS (all of them do).
 
 Online games live in the server's memory: when a free service puts the container to sleep after some idle time or
-restarts it, running games end. Tables are open again as soon as somebody visits the page. A persistent disk is
-optional; with one mounted at `/data` the decklists from Archidekt are refreshed once a day.
+restarts it, running games end. Tables are open again as soon as somebody visits the page. With the disk mounted at `/data`
+the decklists from Archidekt are refreshed once a day, too.
 
 ## Example: a Docker web service
 

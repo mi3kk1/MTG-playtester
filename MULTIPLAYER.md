@@ -4,7 +4,7 @@ Status: **games can be played online.** The server runs on Bun and has a WebSock
 The start page has two tabs, "Solo against the computer" and "Online with friends"; the online tab appears only when the
 page is served by this server. At a table everyone chooses a deck and says "I'm ready", the host adds computer opponents
 if wanted and starts the game once everyone is ready. A seat survives a reload or a short connection loss (token in the
-tab, one minute of grace). Accounts are not built yet; names are free text.
+tab, one minute of grace). Accounts: the self-hosted server requires a login, sign-up only with an invitation from the admin (see "Accounts" below).
 Read [HANDOVER.md](HANDOVER.md) first for how the engine works.
 
 ## Goal
@@ -110,21 +110,21 @@ Messages are JSON with a type field `t`; the full list is at the top of `server/
 
 ## Accounts
 
-Accounts are the next step now that games run online. Until then the whole site can be protected with one shared
-password in Caddy (`deploy/README.md`, "Password for the site").
+Built (`server/accounts.mjs`, `server/auth.mjs`, `server/admin.mjs`, pages in `server/pages/`). Setup and security details:
+`deploy/README.md`, "Accounts" and "Security".
 
-Plan for a small group of friends, without outside services and without new packages:
+- `bun:sqlite` database `DATA_DIR/accounts.sqlite`: users (argon2id hash), sessions and invitations (only SHA-256 hashes of
+  their tokens), security log.
+- One admin, the server owner. The first admin account comes from `bun server/admin.mjs setup` on the server; the
+  database refuses a second. Only the admin (admin page `/admin`, hidden from everyone else) or the command line create
+  invitations. Each invitation creates one account.
+- Pages: `/login`, `/welcome#TOKEN` (sign-up or new password), `/account` (change password, log out), `/admin`.
+- Everything else needs a login. The game page learns the account from `/healthz` (`user: {name, admin}`); online the
+  player's name is the account name (`hello` is ignored), and a seat can only be taken back by the same account.
+- Logging out, a new password, disabling or deleting an account closes that account's WebSockets (close code 4001).
+- `ACCOUNTS=off` exists for tests and is only accepted with `HOST=127.0.0.1`.
 
-| Part | Choice | Why |
-|---|---|---|
-| Joining | invitation links created by an admin (a small command in `server/`) | no open sign-up, no spam, no e-mail needed |
-| Login | user name + password, hashed with `Bun.password` (argon2id, built into Bun) | no dependency; passkeys can follow later |
-| Session | random token in an `HttpOnly; Secure; SameSite=Strict` cookie, stored hashed on the server | not readable by page scripts; the WebSocket checks the same cookie on connect |
-| Storage | `bun:sqlite` (built into Bun) in the existing data volume | one file, easy to back up |
-| Protection | login attempts limited per IP and per name, `Origin` check on the WebSocket, size limits per message | |
-
-What accounts then give you: a fixed name, your own decklists on the server (available on every device), a list of open
-tables of your friends, and later a game history.
+Possible next steps: own decklists stored on the server per account, a list of friends' open tables, game history.
 
 ## Order of work
 
@@ -133,7 +133,7 @@ Each step ends with all existing tests green (`npm test`, the interface tests in
 1. ~~Engine: more than one human~~ (done: `HU`, prompts with `h`, `needMe` per seat, `tests/sc10.js`).
 2. ~~Lobby with decks, ready, computer opponents, start and state relay~~ (done: `server/lobby.mjs`, `tests/server`).
 3. ~~Interface: online tab, table page, game handover between browsers~~ (done: online block in `ui.js`).
-4. **Accounts and invitations** as above.
+4. ~~**Accounts and invitations**~~ Done: see "Accounts" above.
 5. ~~**A clock** so one absent player cannot stall the table.~~ Done: see "Time per decision" above.
 6. ~~Stricter model: server-side engine and `view(G, seat)`~~ (done: `server/game.mjs`, `server/engine-host.js`).
 7. Spectators, game history, rematch.
