@@ -1428,7 +1428,7 @@ function blReq(){if(!G.cb)return;const bl=G.cb.bl,on=b=>Object.keys(bl).find(k=>
   for(let pass=0;pass<2;pass++){for(const a of G.cb.atks){const A=byId(a.id),d=G.players[a.def];if(!A||!d||d.dead||!(has(A,'Y')||has(A,'k')))continue;const able=d.bf.filter(b=>card(b).cr&&!b.tap&&!has(b,'j')&&canBlock(b,A));
     if(has(A,'Y')){for(const b of able){const k=on(b);if(k!=null&&(+k===A.id||(byId(+k)&&has(byId(+k),'Y'))))continue;off(b);(bl[A.id]??=[]).push(b.id);log(d.i,`${card(b).n} has to block ${card(A).n}.`,'q')}}
     else if(!(bl[A.id]||[]).length&&able.length){const b=able.find(b=>on(b)==null)||[...able].sort((x,y)=>val(x)-val(y))[0];off(b);(bl[A.id]??=[]).push(b.id);log(d.i,`${card(b).n} has to block ${card(A).n}.`,'q')}}
-   for(const k in bl)if(bl[k].length===1&&byId(+k)&&has(byId(+k),'M'))bl[k]=[]} // menace: one blocker alone is not allowed
+   for(const k in bl){const A=byId(+k);if(!A||!bl[k].length)continue;if(bl[k].length===1&&has(A,'M'))bl[k]=[];else if(bl[k].length<3&&has(A,'3')){log(A.c,`${card(A).n} can only be blocked by three or more creatures.`,'q');bl[k]=[]}}} // menace: one blocker alone is not allowed
   for(const d of new Set(G.cb.atks.map(a=>a.def))){const L=Object.values(bl).flat().map(byId).filter(b=>b&&b.c===d);if(L.length===1&&has(L[0],'N')){off(L[0]);log(d,`${card(L[0]).n} can’t block alone.`,'q')}}} // "can't block alone" (kw N)
 // switching power and toughness: the computer aims it at an opposing creature that dies from it (power 0), or at its own creature that hits harder
 const swpT=p=>foes(p).flatMap(q=>q.bf).filter(i=>card(i).cr&&!has(i,'X')&&powR(i)<=0&&touR(i)>0).sort((x,y)=>val(y)-val(x))[0]||null;

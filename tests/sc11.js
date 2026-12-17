@@ -807,4 +807,9 @@ T('cast only during combat',()=>{
   A('learned',E.find('Defiant Stand').fx.some(f=>f.op==='cco'&&f.a[0]==='atk'));g.cb=null;A('not outside combat',!E.canCast(P,h));
   g.cb={p:1,atks:[{id:x.id,def:0}],bl:{},s:0};A('when I am attacked',!!E.canCast(P,h));g.cb.blk=1;A('not after blocks',!E.canCast(P,h));g.cb=null;
 });
+T('can\'t be blocked except by three or more',()=>{
+  const a=put('Pathrazer of Ulamog',0),x=put('Grizzly Bears',1),y=put('Hill Giant',1),z=put('Llanowar Elves',1);A('learned',E.card(a).kw.includes('3'));
+  g.cb={p:0,atks:[{id:a.id,def:1}],bl:{[a.id]:[x.id,y.id]},s:0};E.blReq();A('two blockers are not enough',!g.cb.bl[a.id].length);
+  g.cb={p:0,atks:[{id:a.id,def:1}],bl:{[a.id]:[x.id,y.id,z.id]},s:0};E.blReq();A('three are',g.cb.bl[a.id].length===3);g.cb=null;
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
