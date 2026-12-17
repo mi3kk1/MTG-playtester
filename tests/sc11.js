@@ -415,7 +415,7 @@ T('overnight batch O: reveal and put all, return from graveyard, cost conditions
   const mx=E.find('Muxus, Goblin Grandee').fx.find(f=>f.op==='dg');A('Muxus: all Goblins with mana value 5 or less',mx&&mx.a[1]==='99'&&mx.a[2]==='bf'&&/Goblin/.test(mx.a[4]),JSON.stringify(mx));
   Q.lib.unshift(...['Goblin Guide','Island','Goblin Lackey','Siege-Gang Commander','Forest','Krenko, Mob Boss'].map(k=>({id:id++,k,o:1,c:1})));const mu=put('Muxus, Goblin Grandee',1);E.apply(mx,Q,b(mu),undefined,{});
   A('the computer puts all four cheap Goblins and no lands onto the battlefield',['Goblin Guide','Goblin Lackey','Siege-Gang Commander'].every(k=>Q.bf.some(i=>i.k===k))&&Q.bf.some(i=>i.k==='Krenko, Mob Boss')&&!Q.bf.some(i=>i.k==='Island'||i.k==='Forest'),Q.bf.map(i=>i.k).join());
-  const bc=E.find('Bloodsoaked Champion').fx;A('Bloodsoaked Champion keeps its raid prompt',bc.some(f=>f.op==='?'));
+  const bc=E.find('Bloodsoaked Champion').fx;A('Bloodsoaked Champion returns only after a raid',bc.some(f=>f.op==='bre'&&f.cnd==='rd'));
   const ag=E.find('Death Tyrant');A('graveyard return is a graveyard ability',ag.fx.some(f=>f.tr[0]==='g'&&f.op==='bre'));
   A('Boulder Salvo: surge after another spell',E.find('Boulder Salvo').fx.some(f=>f.op==='aw'&&f.cnd==='csp'));P.sp=0;A('no surge before a spell',!E.cond('csp',P,null,{}));P.sp=1;A('surge after one',E.cond('csp',P,null,{}));
 },2);
@@ -928,5 +928,14 @@ T('base power and toughness until end of turn',()=>{
   const h=put('Hill Giant',1);E.apply({...fx('Diminish','bpt')[0],tg:h.id},P,put('Grizzly Bears',0),undefined,{});A('Diminish: 1/1',E.pow(b(h))===1&&E.tou(b(h))===1,E.pow(b(h))+'/'+E.tou(b(h)));
   g.turns++;A('back to 3/3 next turn',E.pow(b(h))===3&&E.tou(b(h))===3);
   const f=put('Bramblefort Fink',0);E.apply(fx('Bramblefort Fink','bpt')[0],P,f,undefined,{});A('Fink becomes 10/10',E.pow(b(f))===10&&E.tou(b(f))===10);
+});
+T('activation restrictions from the text',()=>{
+  for(let k=0;k<8;k++)put('Mountain',0);put('Island',0);
+  const r=put('Angry Rabble',0),f=E.find('Angry Rabble').fx.find(f=>f.tr[0]==='a');A('as a sorcery: learned',f.cnd==='srs');
+  A('my main phase, empty stack: ok',!!E.abil(P,b(r),f));g.stack.push({id:id++,p:1,c:{k:'Shock'}});A('not while something is on the stack',!E.abil(P,b(r),f));g.stack.pop();
+  g.active=1;A('not on someone else\'s turn',!E.abil(P,b(r),f));g.active=0;
+  const d=put('Azimaet Drake',0),h=E.find('Azimaet Drake').fx.find(f=>f.tr[0]==='a');A('once each turn: learned',h.cnd==='o1');A('first time ok',!!E.abil(P,b(d),h));A('checking does not use it up',!!E.abil(P,b(d),h));
+  E.queue(P,{...b(d)},[h],{});A('second time not',!E.abil(P,b(d),h));g.turns++;A('next turn again',!!E.abil(P,b(d),h));
+  const c=E.find('Bloodsoaked Champion').fx.find(f=>f.op==='bre');A('raid: from the graveyard only after attacking',c?.tr[0]==='g'&&c.cnd==='rd');
 });
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
