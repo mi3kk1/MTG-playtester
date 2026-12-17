@@ -511,4 +511,9 @@ T('Archangel Avacyn transforms at the next upkeep and deals damage',()=>{
   const f=E.find('Archangel Avacyn').fx.find(f=>f.op==='nu');A('a non-Angel dying sets up the transformation',!!f);
   E.apply({tr:'S',op:'tf',a:[]},Q,b(av),undefined,{});while(g.stack.length)E.resolve();E.sba();A('Avacyn, the Purifier: 3 to each other creature and each opponent',E.card(b(av)).n==='Avacyn, the Purifier'&&!on(bear)&&P.life===p0-3,P.life+' '+p0);
 },2);
+T('cast an instant from the graveyard for free (Torrential Gearhulk)',()=>{
+  const f=E.find('Torrential Gearhulk').fx.find(f=>f.op==='fg');A('Torrential Gearhulk: instant from your graveyard',f&&f.a[0]==='Y'&&f.a[1]==='Instant');
+  Q.gy=[{id:id++,k:'Lightning Bolt',o:1,c:1},{id:id++,k:'Divination',o:1,c:1}];const tg=put('Torrential Gearhulk',1);g.stack=[];E.apply(f,Q,b(tg),undefined,{});A('the computer casts the instant, not the sorcery',g.stack.some(s=>s.c.k==='Lightning Bolt')&&!g.stack.some(s=>s.c.k==='Divination'));
+  while(g.stack.length)E.resolve();A('…and it is exiled afterwards',Q.ex.some(i=>i.k==='Lightning Bolt')&&!Q.gy.some(i=>i.k==='Lightning Bolt'));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
