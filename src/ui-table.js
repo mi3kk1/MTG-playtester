@@ -155,6 +155,18 @@ const TABLE=(()=>{
     {const L=[...document.querySelectorAll('.game .det .sr[data-st]')];if(L.length>1){for(const e of L.slice(1))e.remove();const h=$('.game .det h2');if(h&&h.textContent==='Order')h.textContent='Top of the stack'}}
     fitAll();fieldSize();fan();foeSize();arrows();place();matMenu();
     if(zp!=null)zoom()}
+  // arrows on the wide table: none into the detail area or the stack panel (they would cross the side panels);
+  // an effect on you marks your life instead of drawing an arrow down to it
+  const arrows0=arrows;
+  arrows=function(){
+    if(!on())return arrows0();
+    const all=AR.A,me=all.filter(r=>r.b?.pl===HU&&!r.a?.st);AR.A=all.filter(r=>r.b?.st==null&&!(r.b?.pl===HU));
+    try{arrows0()}finally{AR.A=all}
+    // the card the shown stack entry comes from gets a thin outline instead of an arrow into the side panels
+    for(const e of document.querySelectorAll('.c.tsrc'))e.classList.remove('tsrc');
+    {const it=U.hst!=null&&G.stack.find(s=>s.id===U.hst)||G.stack.at(-1);const e=it&&byId(it.c.id)&&elOf({id:it.c.id});if(e&&e.classList.contains('c'))e.classList.add('tsrc')}const l=$('#life');if(!l)return;l.querySelector('.thl')?.remove();l.classList.toggle('thit',me.length>0);
+    if(me.length){const c=me[0].c;l.style.setProperty('--hc',isDark()?{[RED]:'#ff8a66',[GRN]:'#5fd3bd',[GLD]:'#f0c04a',[GRY]:'#a9bcb6'}[c]||c:c);
+      l.insertAdjacentHTML('beforeend',`<span class="thl">${esc([...new Set(me.map(r=>r.l).filter(Boolean))].join(' · ')||'targets you')}</span>`)}else l.style.removeProperty('--hc')};
   const render1=render;
   render=function(){try{look()}catch(e){console.error(e)}render1();try{if(on())deco();else{zp=null}}catch(e){console.error(e)}};
   WQ.addEventListener('change',()=>render());
