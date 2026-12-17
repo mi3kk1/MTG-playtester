@@ -3,11 +3,12 @@
 const bad=k=>k==='bad'||k==='dead'?'bad':k==='turn'?'turn':k==='q'?'q':'';
 const isPl=f=>('LEQI'.includes(f.op)&&f.a[WI[f.op]]==='T')||(f.op==='G'&&f.a[0]!=='A'&&f.a[0]!=='1')||(f.op==='at'&&f.a[0]==='P')||f.op==='D'&&f.a[1]==='T'||f.op==='H'&&f.a[1]==='T'||f.op==='O'&&f.a[2]==='T'||f.op==='P'&&f.a[1]==='G'||f.op==='xp'&&f.a[1]==='T'||f.op==='gwk'||f.op==='rsk'||f.op==='cgh'||f.op==='obs'||f.op==='rwt'||f.op==='ncO'&&f.a[0]==='T';
 const isGy=f=>(f.op==='J'&&f.a[0]!=='9'&&f.a[1]!=='E')||(f.op==='h'&&f.a[4]!=='o')||f.op==='zg'||(f.op==='G'&&f.a[0]==='1');
-const TG=new Set(['tou','pvn','sdt','nbl','dpw','wkt','rng','mva','K','S','t','k','F','ut','pa','pl','at','fz','shc','hi','pc','mc','rfc','rt','cln','cp','bru']);
+const TG=new Set(['vtc','tou','pvn','sdt','nbl','dpw','wkt','rng','mva','K','S','t','k','F','ut','pa','pl','at','fz','shc','hi','pc','mc','rfc','rt','cln','cp','bru']);
 const needT=f=>((f.op==='anv'||f.op==='ana'||f.op==='rg'||f.op==='gd')&&f.a[0]==='T')||(TG.has(f.op)&&!(f.op==='cp'&&f.a[0]==='S'))||(f.op==='p'&&(!f.a[3]||f.a[3]==='*'))||isGy(f)||isPl(f)||ctWho(f)==='T'||(f.op==='cn'&&f.a[1]==='T')||(f.op==='e'&&f.a[0]==='1');
 const cr0=i=>card(i).cr&&(i.c===HU||!has(i,'X'));
 const rtOf=()=>{const y=[...G.stack].reverse().find(s=>s.p&&(s.fx||[]).filter(g=>g.tg!=null||g.tf!=null).length===1);return y&&y.fx.find(g=>g.tg!=null||g.tf!=null)};
 const okT=(i,f=U.mode?.f,t=U.mode?.t)=>{const p=G.players[HU];if(!f)return false;if(U.mode?.st==='me')return i.c===HU&&(f.op==='mc'?allC(i)>0:card(i).cr&&fit(i,f.a[1],p));
+  if(f.op==='vtc')return i.c!==+f.a[1]&&fit(i,f.a[2],G.players[+f.a[1]]);
   if(t?.src&&prot(i,t.src))return false;if(i.c!==HU&&f.op!=='ut'&&f.op!=='cln'&&!wardPay(p,i.id,1))return false;
   switch(f.op){case'pvn':return matches(i,f.a[0]);case'K':return matches(i,f.a[0])&&(i.c===HU||!has(i,'X'))&&!(f.a[5]==='O'&&i.c===HU)&&!(f.a[5]==='Y'&&i.c!==HU)&&(!f.a[4]||fit(i,dynF(f.a[4],p,{...t?.it,id:t?.s}),p))&&!(f.a[3]&&[...f.a[3]].some(x=>card(i).col.includes(x)));
   case'S':return matches(i,f.a[0])&&!has(i,'X')&&i.c!==HU&&(!f.a[2]||fit(i,f.a[2],p));case't':return matches(i,f.a[0])&&(i.c===HU||!has(i,'X'));case'tou':return matches(i,f.a[0])&&(i.c===HU||!has(i,'X'));case'fz':return i.c!==HU&&cr0(i);case'at':return f.a[0]==='l'||f.a[0]==='L'?card(i).land:f.a[0]==='leg'?i.c===HU&&card(i).cr&&card(i).leg:f.a[0]==='pir'?i.c===HU&&card(i).cr&&card(i).t.includes('Pirate'):f.a[0]!=='P'&&(f.a[1]?matches(i,f.a[1]):card(i).cr)&&(i.c===HU||!has(i,'X'))&&i.id!==t?.s&&!(i.c!==HU&&t&&(byId(t.s)||t.src)&&card(byId(t.s)||t.src).t.includes('Equipment'));

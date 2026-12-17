@@ -5,6 +5,8 @@
 // with HU set to the seat of the player who sent them, and sends everyone back only what they may see.
 const trOf = id => ME().tr.find(x => x.id === id),
   dropTr = (t, g) => {
+    // a skipped vote still counts as cast, so the vote can end
+    if (t?.f.op === 'vtc') apply(t.f, ME(), t.src, undefined, {});
     if (t) ME().tr = ME().tr.filter(x => x !== t && !(g && t.f.pay && x.g && x.g === t.g));
   };
 const CM = {

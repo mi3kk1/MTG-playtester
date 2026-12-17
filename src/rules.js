@@ -528,6 +528,8 @@ module.exports={
 "Skullmulcher":`e:D,dvk,Y;N:dvr,1`,
 "Marrow Chomper":`e:H,dvk*2;N:dvr,2`,
 "Tar Fiend":`e:Q,dvk,T;N:dvr,2`,
+"Council's Judgment":`S:vtp,x,nonLand`,
+"Trap the Trespassers":`S:vtp,stun,Creature`,
 "Iroas, God of Victory":`N:god,RW,7;N:N,,0,0,M,;N:sd,0,A,Y,,,Creature.atkr`,
 "Akroan Hoplite":`k:b,atn,0,`,
 "Altar of the Pantheon":`N:dvp;tm?ctl!God/Demigod/Legendary.Enchantment!1:H,1`,

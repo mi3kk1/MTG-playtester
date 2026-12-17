@@ -583,4 +583,12 @@ T('bestow',()=>{
   const h2={id:id++,k:'Boon Satyr',o:1,c:1};Q.bf=Q.bf.filter(i=>!E.card(i).cr);P.bf=[];Q.hand.push(h2);E.cast(Q,h2,{pay:{bw:1}});E.resolve();const s3=Q.bf.find(i=>i.id===h2.id||i.k==='Boon Satyr');
   A('no creature to enchant: it enters as a creature',s3&&E.card(s3).cr);
 },2);
+T('voting for permanents: Council\'s Judgment',()=>{
+  A('Council\'s Judgment: vote, exile the most voted',fx("Council's Judgment",'vtp')[0]?.a[0]==='x');
+  const an=put('Serra Angel',0),be=put('Grizzly Bears',2),mine=put('Hill Giant',1);const src={id:id++,k:"Council's Judgment",o:1,c:1};P.tr=[];
+  E.vtpRun(Q,src,['x','nonLand'],"Council's Judgment");const tr=P.tr.find(t=>t.f.op==='vtc');A('I get a vote to cast',!!tr&&on(an));
+  E.apply({...tr.f,tg:be.id},P,src,undefined,{});A('two votes for the Angel: it is exiled, the Bears stay',!on(an)&&on(be)&&on(mine)&&P.ex.some(i=>i.id===an.id));
+  const tt=put('Serra Angel',0);E.vtpRun(Q,src,['stun','Creature'],'Trap the Trespassers');const tr2=P.tr.find(t=>t.f.op==='vtc'&&t!==tr);E.apply({...tr2.f,tg:tt.id},P,src,undefined,{});
+  A('Trap the Trespassers: three stun counters and tapped',E.cnt(b(tt),'stun')===3&&b(tt).tap,JSON.stringify(b(tt)));
+},3);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
