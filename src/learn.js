@@ -313,6 +313,7 @@ function learn(d){
   o=o.replace(/\([^)]*\)/g,'').replace(/[’]/g,"'").replace(/CARDNAME|NICKNAME/g,'~').replace(/this (creature|artifact|enchantment|land|spell|card|permanent|Equipment|Aura|Vehicle|token|planeswalker|Saga)\b/gi,'~');
   const lines=o.split('\n').map(x=>x.trim()).filter(Boolean),fx=[],ab=[];let kw='',un=[],mana='';const spell=SPL.test(d.t);
   // backup N: an enters trigger with N +1/+1 counters on a target creature; another creature also gains the abilities below it until end of turn (bku)
+  {const k=lines.findIndex(l=>/^Graft \d+$/.test(l));if(k>=0){const n=+lines[k].split(' ')[1];lines.splice(k,1);fx.push(`N:e,${n}`,'nA=Creature:grf');ab.push({tr:['N','nA'],fx:[`N:e,${n}`,'nA=Creature:grf'],ok:1,txt:'Graft '+n})}} // graft N: enters with N counters, may move one onto each creature that enters
   const BK=lines.findIndex(l=>/^Backup \d+$/.test(l)),BKN=BK>=0?+lines[BK].split(' ')[1]:0,BKL=BK>=0?lines.splice(BK).slice(1):null;if(BKL)lines.push(...BKL);
   // level up: "LEVEL a-b" / "LEVEL a+" blocks with power/toughness and abilities that need that many level counters
   if(lines.some(l=>/^LEVEL \d+(?:-\d+|\+)$/.test(l))){const LP=(f,txt)=>{fx.push(f);ab.push({tr:[/^[aLoqG]/.test(f)?f.slice(0,f.indexOf(':')):f.split(':')[0].replace(/[=?~].*$/,'')],fx:[f],ok:1,txt})},bp=(d.pt||'').split('/').map(Number),keep=[],LV=[];let cur=null;

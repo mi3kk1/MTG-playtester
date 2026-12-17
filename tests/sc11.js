@@ -793,4 +793,10 @@ T('backup',()=>{
   A('a counter on the other creature',b(c).p1===1);A('it gains deathtouch',E.has(b(c),'D'));A('and the combat damage trigger',(b(c).gx||[]).some(x=>x.startsWith('h:J')));
   E.apply({...f,tg:v.id},P,v,undefined,{});A('on itself only the counter',b(v).p1===1&&!(b(v).gx||[]).length);
 });
+T('graft',()=>{
+  A('Simic Initiate learned',E.find('Simic Initiate').fx.some(f=>f.op==='grf'));
+  const s=put('Simic Initiate',0,{p1:2}),c=put('Grizzly Bears',0),o=put('Hill Giant',1);
+  E.apply(fx('Simic Initiate','grf')[0],P,s,undefined,{subj:{id:c.id}});A('the counter moves',b(s).p1===1&&b(c).p1===1);
+  const s2=put('Simic Initiate',1,{p1:1});E.apply(fx('Simic Initiate','grf')[0],Q,s2,undefined,{subj:{id:c.id}});A('the computer does not give it to an opponent',b(s2).p1===1);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
