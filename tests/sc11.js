@@ -815,4 +815,8 @@ T('can\'t be blocked except by three or more',()=>{
 T('combat damage to a creature: tap it, it doesn\'t untap',()=>{
   const k=put('Kashi-Tribe Warriors',0),c=put('Hill Giant',1);E.apply(fx('Kashi-Tribe Warriors','sj')[0],P,k,undefined,{subj:{id:c.id}});A('tapped and frozen',b(c).tap&&b(c).frz);
 });
+T('sacrifice it unless you pay when it enters',()=>{
+  const a=put('Archway Commons',1,{tap:1});E.apply(fx('Archway Commons','su')[0],Q,a,undefined,{});A('the computer without mana sacrifices it',!on(a));
+  const m=put('Archway Commons',0);g.prompts=[];E.apply(fx('Archway Commons','su')[0],P,m,undefined,{});A('I am asked',g.prompts[0]?.t==='due'&&g.prompts[0].id===m.id);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
