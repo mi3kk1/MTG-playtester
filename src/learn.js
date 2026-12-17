@@ -139,6 +139,7 @@ function lcl(s,X){
   if(R('investigate(?: (twice))?'))return[`O,${m[1]?2:1},${tokSpec('Clue')},Y`];if(R('populate'))return['cp,T,Creature.token,,,,'];if(R('proliferate'))return['pr'];
   if(R('(?:~|it|this creature) (?:explores|connives)')||R('(?:it|that creature|~) connives'))return/expl/i.test(s)?['ep']:['D,1,Y','Q,1,Y'];
   // can't be blocked / can't block this turn: keyword 0 or j until end of turn
+  if(R("(.+?) gains? protection from (the color of your choice|white|blue|black|red|green) until end of turn")){const w=m[1].toLowerCase(),c=m[2]==='the color of your choice'?'*':m[2][0].toUpperCase()+m[2].slice(1);if(/^(~|this creature)$/.test(w))return[`pc,${c},S`];if(w==='target creature you control')return[`pc,${c}`];return null}
   if(R("(.+?) can't (be blocked|block) this turn")){const k=m[2]==='block'?'j':'0',w=m[1].toLowerCase();if(/^(~|this creature)$/.test(w))return[`b,0,0,${k}`];q=lnp(w);if(!q||!/^c$/.test(q.ts))return null;if(/^target /.test(w)&&q.flt==='Creature')return k==='0'?[`p,0,0,0`]:q.who!=='Y'?['nbl,1']:null;if(/^target /.test(w)&&k==='0'&&q.who!=='O'&&!/[!:;,]/.test(q.flt))return[`p,0,0,0,${q.flt}`];if(/^creatures you control$/.test(w)&&k==='0')return['B,0,0,0'];return null}
   // "Target opponent reveals their hand. You choose a … card from it. That player discards that card." → Q,1,T,c,FILTER
   // the same, but the chosen card is exiled (Castigate, Tidehollow Sculler) → Q,1,T,c,FILTER,x

@@ -709,4 +709,12 @@ T('choose a creature type as it enters',()=>{
   g.prompts=[];const h={id:id++,k:v.n,o:0,c:0};P.hand.push(h);const r=E.move(h,'bf',{c:0});E.etb(r);A('I am asked for the type',g.prompts.some(x=>x.t==='cty'));
   A('Q (computer) is not asked',(()=>{g.prompts=[];const h2={id:id++,k:v.n,o:1,c:1};Q.hand.push(h2);E.etb(E.move(h2,'bf',{c:1}));return!g.prompts.length})());
 },2);
+T('protection from the color of your choice',()=>{
+  A('Mother of Runes is learned',fx('Mother of Runes','pc').some(f=>f.a[0]==='*'&&!f.a[1]));
+  A('Knight of Dawn protects itself',fx('Knight of Dawn','pc').some(f=>f.a[0]==='*'&&f.a[1]==='S'));
+  A('Gods Willing also scries',E.find('Gods Willing').fx.some(f=>f.op==='pc')&&E.find('Gods Willing').fx.some(f=>f.op==='w'));
+  const m=put('Mother of Runes',1),c=put('Grizzly Bears',1);put('Goblin Piker',0);put('Raging Goblin',0);
+  E.apply({...fx('Mother of Runes','pc')[0],tg:c.id},Q,m,undefined,{});A('the computer picks the color I play',(b(c).gx||[]).includes('N:pr2,Red'),JSON.stringify(b(c).gx));
+  const k=put('Knight of Dawn',0);g.prompts=[];E.apply(fx('Knight of Dawn','pc')[0],P,k,undefined,{});A('I am asked for the color',g.prompts[0]?.t==='pcol'&&g.prompts[0].id===k.id,JSON.stringify(g.prompts));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

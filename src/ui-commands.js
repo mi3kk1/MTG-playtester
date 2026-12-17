@@ -138,6 +138,17 @@ const CM = {
       dgEnter(G.players[P.h], P.d, P.o[k] ?? P.o[0]);
     }
   },
+  pcol(a) {
+    const P = G.prompts[0];
+    if (P?.t !== 'pcol') return;
+    G.prompts.shift();
+    const i = byId(P.id),
+      c = ['White', 'Blue', 'Black', 'Red', 'Green'].includes(a.c) ? a.c : 'White';
+    if (i) {
+      (i.gx ??= []).push('N:pr2,' + c);
+      log(P.h, `${card(i).n} has protection from ${c.toLowerCase()} until end of turn.`);
+    }
+  },
   cty(a) {
     const P = G.prompts[0];
     if (P?.t !== 'cty') return;
@@ -874,6 +885,9 @@ const H = {
   },
   dg2() {
     act('dgn', { k: 2 });
+  },
+  pcolx(d) {
+    act('pcol', { c: String(d.id) });
   },
   ctyx(d) {
     act('cty', { ty: String(d.id) });
