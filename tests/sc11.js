@@ -328,4 +328,13 @@ T('overnight batch F: "it" pumps the right creature, attacks alone, more conditi
   A('Dragonlord Ojutai: hexproof while untapped',E.find('Dragonlord Ojutai').fx.some(f=>f.op==='B'&&f.cnd==='ut'));
   A("Yawgmoth's Will is not silently empty",E.find("Yawgmoth's Will").fx.length>0);
 },2);
+T('overnight batch G: tapped triggers, battalion, attached and tribal pumps',()=>{
+  A('Wanderbrine Preacher: becomes tapped',E.find('Wanderbrine Preacher').fx.some(f=>f.tr==='bt'&&f.op==='H'));
+  A('Boros Elite: battalion',E.find('Boros Elite').fx.some(f=>f.tr==='k'&&f.cnd==='na!3'));
+  A('Eternal Witness returns any card',E.find('Eternal Witness').fx.some(f=>f.op==='h'));
+  const fb=E.find('Firebreathing').fx.find(f=>f.op==='b');A('Firebreathing pumps the enchanted creature',fb&&fb.a[3]==='X',JSON.stringify(fb));
+  const au={id:id++,k:'Firebreathing',o:0,c:0},c=put('Grizzly Bears',0);au.at=c.id;P.bf.push(au);E.apply(fb,P,au,undefined,{});A('enchanted creature gets +1/+0',E.pow(b(c))===3,E.pow(b(c)));
+  A('Goblin General: Goblins you control',E.find('Goblin General').fx.some(f=>f.op==='B'&&f.a[3]==='Goblin'));
+  A('Restless Ridgeline untaps the target',E.find('Restless Ridgeline').fx.some(f=>f.op==='us'&&f.a[0]==='Z'));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
