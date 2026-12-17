@@ -632,6 +632,17 @@ T('lands with {C} and colored mana for some spells only',()=>{
   A('… but not Grizzly Bears ({1}{G})',!E.canCast(Q,{id:id++,k:'Grizzly Bears',o:1,c:1}));
   A('… and Mind Stone ({2}) with the {C}',!!E.canCast(Q,{id:id++,k:'Mind Stone',o:1,c:1}));
 },2);
+T('a spell that chooses a creature type: Pact of the Serpent',()=>{
+  A('Pact: count of the target player\'s creatures of the chosen type',fx('Pact of the Serpent','D')[0]?.a[0]==='tn.Creature.@');
+  P.typ='Goblin';for(const k of['Llanowar Elves','Elvish Mystic','Goblin Guide'])put(k,0);P.mana=0;
+  const h={id:id++,k:'Pact of the Serpent',o:0,c:0};P.hand.push(h);g.prompts=[];
+  const pf=E.find('Pact of the Serpent').fx.map(f=>f.tr==='S'&&f.a[1]==='T'?{...f,tf:0}:f);
+  E.cast(P,h,{pay:{pl:null}});const st=g.stack.at(-1);A('I am asked for the type',g.prompts[0]?.t==='cty'&&g.prompts[0].st===st.id);
+  st.ty='Elf';P.tr=[];E.resolve();A('my effects keep the chosen type',P.tr.length>0&&P.tr.every(t=>t.it?.ty==='Elf'),JSON.stringify(P.tr.map(t=>t.it?.ty)));A('my own chosen type stays',P.typ==='Goblin');
+  Q.typ='Goblin';for(const k of['Llanowar Elves','Elvish Mystic','Goblin Guide'])put(k,1);const h2={id:id++,k:'Pact of the Serpent',o:1,c:1};Q.hand.push(h2);E.cast(Q,h2,{pay:{pl:null}});
+  const s2=g.stack.at(-1);s2.ty='Elf';s2.fx=pf.filter(f=>f.tr==='S').map(f=>f.tf!=null?{...f,tf:1}:f);const n0=Q.hand.length,l0=Q.life;E.resolve();
+  A('computer: draws 2 (two Elves) and loses 2',Q.hand.length-n0===2&&l0-Q.life===2,[Q.hand.length-n0,l0-Q.life]);A('its own type stays',Q.typ==='Goblin');
+},2);
 T('changeling counts as every creature type',()=>{
   const ch=put('Changeling Outcast',1);put('Goblin Guide',1);A('a changeling is a Goblin',E.num('nGoblin',Q,{})===2);A('… and an Elf',E.num('nElf',Q,{})===1);A('but not an Artifact',E.num('nArtifact',Q,{})===0);void ch;
 },2);

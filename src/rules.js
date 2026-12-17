@@ -535,6 +535,7 @@ module.exports={
 "Mana Echoes":`nA=Creature:M,C,sct`,
 "Overwhelming Stampede":`S:B,gp,gp,T`,
 "Noxious Gearhulk":`e:K,c,d,1,,Creature;e:H,tt`,
+"Pact of the Serpent":`S:cty;S:D,tn.Creature.@,T;S:L,tn.Creature.@,T`,
 "Iroas, God of Victory":`N:god,RW,7;N:N,,0,0,M,;N:sd,0,A,Y,,,Creature.atkr`,
 "Akroan Hoplite":`k:b,atn,0,`,
 "Altar of the Pantheon":`N:dvp;tm?ctl!God/Demigod/Legendary.Enchantment!1:H,1`,

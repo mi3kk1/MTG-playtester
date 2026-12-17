@@ -142,7 +142,9 @@ const CM = {
     if (P?.t !== 'cty') return;
     G.prompts.shift();
     if (CTY.has(a.ty)) {
-      G.players[P.h].typ = a.ty;
+      const st = P.st != null && G.stack.find((x) => x.id === P.st);
+      if (st) st.ty = a.ty;
+      else if (P.st == null) G.players[P.h].typ = a.ty;
       log(P.h, `${P.s}: you choose ${a.ty}.`, 'q');
     }
   },
