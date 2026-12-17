@@ -183,3 +183,76 @@
 .tps{flex:1;min-width:0;position:relative;display:flex;align-items:center;justify-content:center;gap:2px;padding:4px 4px;border-radius:9px;background:var(--glass);border:1px solid var(--gl);font-size:13px;white-space:nowrap}
 .tps>span{overflow:hidden;text-overflow:ellipsis}.tps.on{border:2px solid var(--sc);font-weight:700}
 .tstop{position:absolute;top:-6px;right:-4px;width:15px;height:15px;background:#ff8a66;clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)}
+/* look of the example: opponents' heads with large name and life, chips, land list; quiet headings; log chips */
+.game.tw>header h1{margin-right:0}
+.tturn{display:inline-flex;align-items:center;gap:6px;margin-right:auto;padding:5px 12px;border-radius:9px;background:var(--glass);border:1px solid var(--sc);font-weight:700;font-size:15px;white-space:nowrap;zoom:var(--tz,1)}
+.game.tw .foe{gap:6px;padding:10px 14px}
+.game.tw .foe .hd{align-items:center;gap:10px}
+.game.tw .foe .hd b{font:700 22px/1.1 var(--disp);gap:8px}
+.game.tw .foe .hd .tsy{width:15px;height:15px}
+.game.tw .foe .hd .inf{display:none}
+.game.tw .foe .hd strong{margin-left:auto;font:700 34px/1 var(--disp)}
+.game.tw .foe .tfb{display:none}
+.tfch{display:flex;gap:6px;flex-wrap:wrap;align-items:center;zoom:var(--tz,1)}
+.tfch .tch,.tfch .tb{min-height:0;padding:4px 10px;font-size:14px;border-radius:8px;background:#ffffff12;border:1px solid #ffffff1a;color:var(--ink)}
+.tfch .tch.bad{border-color:#f8717180}
+.tfr{flex:1;min-height:0;display:flex;gap:12px}
+.tfr>.fc{flex:1;min-width:0}
+.tlnd{flex:none;width:210px;display:flex;flex-direction:column;gap:4px;min-height:0;overflow:auto;scrollbar-width:thin;zoom:var(--tz,1);padding:2px}
+.tlnd.two{width:300px;display:grid;grid-template-columns:1fr 1fr;align-content:start}
+.tlnd.two .tlbl{grid-column:1/-1}
+.tlbl{font:700 12px/1.2 "Alegreya Sans",sans-serif;letter-spacing:.05em;text-transform:uppercase;color:var(--dim)}
+.tlbl>span{font-weight:500;text-transform:none;letter-spacing:0}
+.tlr{display:flex;align-items:center;gap:6px;height:26px;min-width:0;padding:0 6px 0 8px;border-radius:7px;border:1px solid #ffffff1a;background:#ffffff0d;color:var(--ink);font:500 14px/1 "Alegreya Sans",sans-serif;cursor:pointer;text-align:left}
+.tlr:hover{background:#ffffff1c}
+.tlr>span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tlr>b{flex:none;font-size:12px}
+.tli{flex:none;display:flex;gap:1px;font-style:normal}
+.tli>i{width:12px;height:17px;margin:2px 3px;border-radius:2px;background:var(--k);border:1px solid #0007;box-shadow:0 1px 2px #0006;transition:transform .35s ease,opacity .35s ease}
+.tli>i.tp{transform:rotate(90deg);opacity:.55}
+.game.tw .zn{background:none;padding:0 4px}
+.game.tw .zn h3,.tcr{font:700 12px/1.2 "Alegreya Sans",sans-serif;letter-spacing:.05em;text-transform:uppercase;color:var(--dim);margin:0 0 6px 1px;zoom:var(--tz,1)}
+.game.tw .fld .tcr{margin-bottom:6px}
+.tln{color:var(--sc);margin-right:5px;flex:none}
+.ttl{gap:6px}
+.game.tw .band>.act{display:flex;flex-direction:column;gap:8px}
+.game.tw .band>.act>.alt{order:2}
+.game.tw .st{border-radius:12px}
+.game.tw .st #life>span{font-size:14px;color:var(--dim)}
+.game.tw .st #life>b{font-size:30px}
+.game.tw .r2 :is(.slot,.c,.ah){--w:calc(92px*var(--s)*var(--z,1))}
+.game.tw .fld .tcr+.r1{margin-top:0}
+.game.tw .fld>.tcr{margin-bottom:calc(-10px*var(--s))}
+/* stops: one strip of 7 phases above the player tiles (the tile picked below it), marks on the phase bar, auto-pass */
+.game.tw>header .ph li.tstop1{position:relative}
+.game.tw>header .ph li .tstop{top:-4px;right:-2px;width:12px;height:12px}
+.tsst{display:flex;flex-direction:column;gap:3px;margin-bottom:5px}
+.tsst>span{font-size:12px;color:var(--dim)}
+.tseg{display:flex;gap:3px;height:12px}
+.tseg>button{flex:1;min-width:0;padding:0;border-radius:3px;border:1px solid #ffffff26;background:#ffffff1f;cursor:pointer}
+.tseg>button:hover:not(:disabled){background:#ffffff40}
+.tseg>button.now{background:var(--sc);border-color:var(--sc)}
+.tseg>button.on,.tseg>button.on:hover{background:#ff8a66;border-color:#ff8a66}
+.tseg>button:disabled{opacity:.25;cursor:default}
+button.tps{color:inherit;font:inherit;font-size:13px;cursor:pointer}
+.tps.pick{box-shadow:0 0 0 2px #ff8a66}
+.game.tw .band>.act>.alt{display:flex;gap:6px}.game.tw .band>.act>.alt>.b{flex:1}.game.tw .band>.act>.alt>.tauto{flex:0 0 auto;font-size:14px}.b.tauto.on{border-color:#5fd3bd;background:#2dd4bf29;color:#99f6e4;font-weight:700}
+.game.tw .band>.act>.alt .b{min-height:0;padding-top:6px;padding-bottom:6px}
+/* text cards (no picture) in the look of the example: one colour face, bold name, small cost, type at the bottom */
+.game.tw .c:not(.im),.game.tw>:is(#hov,.tov) .c:not(.im){background:var(--k);border:1px solid #0000004d;border-radius:calc(var(--w)*.07);box-shadow:0 2px 6px #0006}
+.game.tw .c:not(.im) .f{inset:0;padding:calc(var(--w)*.055) calc(var(--w)*.06);border-radius:inherit;background:none}
+.game.tw .c:not(.im) .n{padding:0;font:700 clamp(9px,calc(var(--w)*.115),22px)/1.12 "Alegreya Sans",sans-serif}
+.game.tw .c:not(.im) .f>span:nth-child(2){margin-top:2px;opacity:.85;font-size:clamp(8px,calc(var(--w)*.1),18px)}
+.game.tw .c:not(.im) .pip{min-width:0;height:auto;padding:0;margin-right:.25em;background:none!important;color:inherit;font:600 1em/1 "Alegreya Sans",sans-serif}
+.game.tw .c:not(.im) .t{padding:0;font-size:clamp(8px,calc(var(--w)*.09),16px);opacity:.85}
+.game.tw .c:not(.im) .t.w{padding-right:calc(var(--w)*.3)}
+.game.tw .c .pt{right:calc(var(--w)*.05);bottom:calc(var(--w)*.05);padding:1px 4px;border-radius:4px;background:#10201c;font-size:clamp(9px,calc(var(--w)*.1),18px)}
+/* how many of a card: a round badge in the top right corner */
+.game.tw .c .q,.game.tw .c.im .q{left:auto;bottom:auto;right:calc(var(--w)*.04);top:calc(var(--w)*.04);min-width:1.9em;height:1.9em;padding:0 .35em;box-sizing:border-box;border-radius:1em;display:grid;place-items:center;background:#1b7a6d;font:700 clamp(10px,calc(var(--w)*.1),17px)/1 var(--disp)}
+/* highlights stay, but thinner and quieter */
+.game.tw .c.sel{box-shadow:0 0 0 2px var(--go),0 2px 6px #0006}
+.game.tw .c.atk{box-shadow:0 0 0 2px var(--red),0 2px 6px #0006}
+.game.tw .c.ok{box-shadow:0 0 0 1.5px var(--ok),0 2px 6px #0006}
+.game.tw .c.pay{box-shadow:0 0 0 2px #2f7fd0,0 2px 6px #0006}
+.game.tw .c.pkd{box-shadow:0 0 0 2px #f2a900,0 2px 6px #0006}
+.game.tw .c.mn::before{border-width:2px}

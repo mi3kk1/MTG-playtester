@@ -30,6 +30,7 @@ function snap() {
 function go() {
   if (NET.srv) return netGo();
   clearTimeout(timer);
+  if (U.tauto && G && !G.over) U.fast = true; // auto-pass: like "Skip ahead", until it is switched off
   const KL = S.tempo === 'k' && !U.fast,
     T = U.fast || S.tempo === 'k' ? 0 : +S.tempo;
   U.wait = null;
@@ -162,6 +163,8 @@ function go() {
       G.eiw = G.turns;
       if (p.hand.some(h => !K(card(h), 'C', 'S').length && respond(h))) return halt('step');
     }
+    // a stop the player set on this phase of the turn (wide table: the stop strip above the player tiles)
+    if ((!U.fast || U.tauto) && !G.stack.length && !G.prompts.length && TABLE.stopHere()) return halt('step');
     const b = G.lc,
       cb = G.cb,
       k0 = G.ks?.n;
@@ -400,7 +403,21 @@ function doTr(t, x = {}, nv) {
       rest = g != null ? p.tr.filter(y => y.s === t.s && y.it?.g === g) : [];
     p.tr = p.tr.filter(y => !rest.includes(y));
     for (const y of rest) y.nst = 1;
-    const it = { id: G.nid++, p: HU, c: { ...src }, trig: 1, hum: 1, hb: 1, ab: isAb(t.f) ? 1 : 0, fx: [f], v, k: t.k || 1, ai: 0, it: h, ...(rest.length ? { rest } : {}) };
+    const it = {
+      id: G.nid++,
+      p: HU,
+      c: { ...src },
+      trig: 1,
+      hum: 1,
+      hb: 1,
+      ab: isAb(t.f) ? 1 : 0,
+      fx: [f],
+      v,
+      k: t.k || 1,
+      ai: 0,
+      it: h,
+      ...(rest.length ? { rest } : {})
+    };
     let k = G.stack.length;
     while (k > 0 && G.stack[k - 1].hb && G.stack[k - 1].p === HU) k--;
     G.stack.splice(k, 0, it);

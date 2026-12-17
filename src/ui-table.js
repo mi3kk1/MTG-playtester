@@ -61,9 +61,13 @@ const TABLE=(()=>{
   const sym=p=>{const c=colOf(p);return`<i class="tsy tsy-${c[2]}" style="--sc:${c[1]}" aria-hidden="true"></i>`};
   const who=x=>{const p=G.players[x];return p?`<b class="tpn" style="--sc:${colOf(p)[1]}">${sym(p)}${p.i===HU?'You':esc(p.name)}</b>`:`<b class="tpn">${esc(pn(x))}</b>`};
 
+  // a log line as a chip: seat symbol and the player's name in their colour, then the line with card names to point at
+  function tline(r,k){const p=G.players[r.p];let t=r.l.s,nm='';
+    if(p){const n=p.i===HU?'You':p.name;if(n&&t.startsWith(n+' ')){nm=`<b class="tln" style="--sc:${colOf(p)[1]}">${esc(n)}</b>`;t=t.slice(n.length+1)}}
+    return`<span class="ttl o${k} ${bad(r.l.k)}">${p?sym(p):''}${nm}<span>${linkify(t)}</span></span>`}
   // ---- log: one line with the latest actions; "Log" opens the recent turns as a panel on the right
   function lines(n){const R=[];for(const b of blocks(G.log.slice(-80)).reverse().map(lnew))for(const x of b.S)for(const l of x.L){R.push({p:x.p,l});if(R.length>=n)return R}return R}
-  const ticker=()=>`<div class="ttk" role="log" aria-label="Latest actions">${TB('tlog','Log',`aria-expanded="${!!U.tlog}" title="Recent turns (opens on the right)"`)}${lines(3).map((r,k)=>`<span class="ttl o${k} ${bad(r.l.k)}">${G.players[r.p]?sym(G.players[r.p]):''}<span>${linkify(r.l.s)}</span></span>`).join('')||'<span class="dim">Nothing happened yet.</span>'}</div>`;
+  const ticker=()=>`<div class="ttk" role="log" aria-label="Latest actions">${TB('tlog','Log',`aria-expanded="${!!U.tlog}" title="Recent turns (opens on the right)"`)}${lines(3).map((r,k)=>tline(r,k)).join('')||'<span class="dim">Nothing happened yet.</span>'}</div>`;
   function drawer(){if(!U.tlog)return'';const B=blocks(G.log.slice(-200)).slice(-8).reverse().map(lnew);
     return`<aside class="tdrw" aria-label="Log"><div class="tlh"><b>Log</b><span class="row">${TB('showlog','All turns')}${TB('tlog','✕','aria-label="Close the log"')}</span></div><div class="tlb">${B.map((b,k)=>`<details${k<2?' open':''}><summary>${esc(b.t)}</summary>${b.S.map(x=>`<div class="tlp">${who(x.p)}</div>`+x.L.map(l=>`<div class="tl ${bad(l.k)}"><span>${linkify(l.s)}</span></div>`).join('')).join('')||'<p class="dim">Nothing happened.</p>'}</details>`).join('')}</div></aside>`}
 
@@ -82,13 +86,35 @@ const TABLE=(()=>{
   // hand cards show nothing large on hover (they only come to the front); a card name in the log does
   app.addEventListener('mouseover',e=>{if(!on())return;const h=$('#hov');if(!h)return;
     if(e.target.closest?.('.hand .c')){h.innerHTML='';h.className='';return}
-    const n=e.target.closest?.('.tcn[data-id]'),i=n&&cOf(+n.dataset.id);if(!i)return;U.hc=-2;h.innerHTML=cinfo(i);h.className='on'});
+    const n=e.target.closest?.('.tcn[data-id],.tlr[data-id]'),i=n&&cOf(+n.dataset.id);if(!i)return;U.hc=-2;h.innerHTML=cinfo(i);h.className='on'});
 
   // ---- turn order, starting with the player taking the turn; room for each player's stops later (yours: the Stop button)
-  function order(){const n=G.players.length,a=Math.max(0,G.active??0),L=[];
-    for(let k=0;k<n;k++){const p=G.players[(a+k)%n];if(!p||p.dead)continue;const me=p.i===HU,t=p.i===G.active;
-      L.push(`<span class="tps${t?' on':''}" style="--sc:${colOf(p)[1]}" title="${me?'You':esc(p.name)}${t?': taking turn':''}${me&&U.hold?' · stop set':''}">${sym(p)}<span>${me?'You':esc(p.name)}</span>${me&&U.hold?'<i class="tstop" role="img" aria-label="Stop set"></i>':''}</span>`)}
-    return`<div class="tprio" aria-label="Turn order">${L.join('')}</div>`}
+  function order(){const n=G.players.length,a=Math.max(0,G.active??0),L=[],net=!!NET.srv,sel=U.tsel??0;
+    for(let k=0;k<n;k++){const p=G.players[(a+k)%n];if(!p||p.dead)continue;const me=p.i===HU,t=p.i===G.active,w=rs(p),ns=net?0:stops(w).length,nm=me?'You':esc(p.name);
+      const tt=`${nm}${t?': taking turn':''}${ns?` · ${ns} stop${ns>1?'s':''} set`:''}${me&&U.hold?' · paused':''}`,inner=`${sym(p)}<span>${nm}</span>${ns||(me&&U.hold)?'<i class="tstop" role="img" aria-label="Stop set"></i>':''}`;
+      L.push(net?`<span class="tps${t?' on':''}" style="--sc:${colOf(p)[1]}" title="${tt}">${inner}</span>`:`<button type="button" class="tps${t?' on':''}${w===sel?' pick':''}" style="--sc:${colOf(p)[1]}" data-a="tsel" data-r="${w}" aria-pressed="${w===sel}" title="${tt}. Click to show this player’s stops">${inner}</button>`)}
+    return(net?'':stopStrip())+`<div class="tprio" aria-label="Turn order">${L.join('')}</div>`}
+
+  // ---- stops: phases where the game halts once (solo play), chosen for your own turn and for the opponents' turns
+  // per seat (counted from you, like the seat colours) and per phase of that player's turn. The engine checks at these
+  // points: Untap and Upkeep at the start of the turn (before the draw), Draw and Main 1 right after the draw,
+  // Combat (beginning of combat, before attackers), Main 2 and End. On your own turn the game waits in your main phases anyway, so there only Untap, Upkeep and End.
+  const PH7=['Untap','Upkeep','Draw','Main 1','Combat','Main 2','End'],okK=(w,k)=>w===0?[0,1,6].includes(k):k>=0&&k<7,HIT={1:[0,1],3:[2,3]};
+  function phaseNow(){const a=G.players[G.active],T=G.tasks;if(!a)return-1;if(T.some(t=>t.t==='t2'&&t.p===a.i))return 1;if(G.cb)return 4;
+    if(!a.ai)return G.mine?(G.atkd===G.turns?5:3):G.stack.length?3:6;if(T[0]?.t==='attack'||T[0]?.t==='attack2')return 4;return T.findIndex(t=>t.t==='attack'||t.t==='attack2')>=0?3:T[0]?.t==='main'?5:6}
+  const stops=w=>{const L=S.tstop7?.[w];return Array.isArray(L)?L.filter(k=>okK(w,k)):[]};
+  function stopHere(){if(!G||G.over||NET.srv)return false;const a=G.players[G.active];if(!a||a.dead)return false;
+    const k=phaseNow(),L=stops(rs(a));if(!(HIT[k]||[k]).some(j=>L.includes(j)))return false;
+    const key=G.turns+':'+G.active+':'+k;if(U.tsk===key)return false;U.tsk=key;return true}
+  // one strip of 7 phases above the player tiles; it shows and changes the stops of the tile picked below it
+  function stopStrip(){const w=U.tsel??0,p=G.players.find(q=>rs(q)===w)||ME(),a=G.players[G.active],k0=a&&rs(a)===w?phaseNow():-1,L=stops(w),me=p.i===HU;
+    return`<div class="tsst"><span>Stops in <b style="color:${colOf(p)[1]}">${me?'your turn':esc(p.name)+'’s turn'}</b></span><div class="tseg" role="group" aria-label="Stops">${PH7.map((n,k)=>{const ok=okK(w,k),on=L.includes(k),now=(HIT[k0]||[k0]).includes(k);
+      return`<button type="button" class="${on?'on':''}${now?' now':''}" style="--sc:${colOf(p)[1]}" data-a="tstg" data-k="${k}"${ok?'':' disabled'} aria-pressed="${on}" title="${n}${ok?on?': stop set (click to remove)':': click to set a stop':': not needed, the game waits for you here'}${now?' · now':''}"></button>`}).join('')}</div></div>`}
+  const autoBtn=()=>`<button type="button" class="b tauto${U.tauto?' on':''}" data-a="tauto" aria-pressed="${!!U.tauto}" title="Pass automatically whenever you need not decide anything; stops still halt">${U.tauto?'Auto-pass on':'Auto-pass'}</button>`;
+  H.tsel=d=>{const r=+d.r;if(r>=0&&r<8){U.tsel=r;render()}};
+  H.tstg=d=>{const w=U.tsel??0,k=+d.k;if(!okK(w,k))return;const o=S.tstop7&&typeof S.tstop7==='object'&&!Array.isArray(S.tstop7)?{...S.tstop7}:{},L=new Set(stops(w));L.has(k)?L.delete(k):L.add(k);o[w]=[...L].sort();S.tstop7=o;save();render()};
+  H.tauto=()=>{U.tauto=!U.tauto;render();if(U.tauto&&!U.wait)return;if(U.tauto&&['step','stack'].includes(U.wait))go()};
+
 
   // ---- the stack: spells, copies and triggered abilities on it (top first), then your own effects that wait to be done
   function stackPanel(skip){
@@ -120,11 +146,27 @@ const TABLE=(()=>{
     return`<button class="tk" data-a="pl" data-p="${HU}" aria-label="Your markers. Open to change">${R.join('')}</button>`}
 
   // ---- opponents: piles, "taking turn", and a large view of the board while the pointer is on it
+  // header: name and seat symbol large, life large; below it chips for hand, mana, library, graveyard, exile and markers;
+  // the lands as a short list right of the cards: one small icon per land, turned when tapped
+  function foeChips(p){const cd=cdOf(p),tcd=cdBy(p),R=[ch(`Hand ${p.hand.length}`),ch(`${avail(p)} mana open`),ch(`Library ${p.lib.length}`),
+      TB('zone',`Graveyard ${p.gy.length}`,`data-p="${p.i}" data-z="gy"`),TB('zone',`Exile ${p.ex.length}`,`data-p="${p.i}" data-z="ex"`)];
+    if(G.mon===p.i)R.push(ch('♛ Monarch'));if(G.ini===p.i)R.push(ch('Initiative'));if(p.dg)R.push(ch(esc(DGN[p.dg.d].R[p.dg.r][0])));
+    if(p.pm?.poison)R.push(ch(`☠ ${p.pm.poison}/10`,'bad','Poison counters'));if(p.pm?.energy)R.push(ch(`⚡ ${p.pm.energy}`,'','Energy'));if(p.pm?.experience)R.push(ch(`XP ${p.pm.experience}`,'','Experience'));
+    if(cd)R.push(ch(`Cmdr. ${cd}/21`,'','Most commander damage taken from one commander'));if(tcd)R.push(ch(`${tcd}/21 to you`,'bad','Commander damage this player dealt to you'));
+    return`<div class="tfch">${R.join('')}</div>`}
+  function landList(p){const L=p.bf.filter(i=>card(i).land&&!card(i).cr);if(!L.length)return'<div class="tlnd"><span class="tlbl">No lands</span></div>';
+    const M=new Map();for(const i of L){const n=card(i).n,g=M.get(n)||{i,n,k:kcol(card(i)),t:0,a:0};g.a++;if(i.tap)g.t++;M.set(n,g)}
+    const R=[...M.values()].sort((a,b)=>b.a-a.a||a.n.localeCompare(b.n)),up=L.filter(i=>!i.tap).length;
+    return`<div class="tlnd${R.length>5?' two':''}" role="group" aria-label="Lands"><span class="tlbl">Lands · ${L.length}<span> · ${up} untapped</span></span>${R.map(g=>{const sh=Math.min(g.a,6);
+      return`<button type="button" class="tlr" data-a="tpin" data-id="${g.i.id}" title="${esc(g.n)}: ${g.a}${g.t?`, ${g.t} tapped`:', all untapped'}"><span>${esc(g.n)}</span><i class="tli" aria-hidden="true">${Array.from({length:sh},(_,k)=>`<i class="k${g.k}${k>=sh-Math.min(g.t,sh)?' tp':''}"></i>`).join('')}</i>${g.a>6?`<b>+${g.a-6}</b>`:''}</button>`}).join('')}</div>`}
   function foeExtras(){
     for(const e of document.querySelectorAll('.game .foe[data-pl]')){const p=G.players[+e.dataset.pl];if(!p)continue;
-      e.style.setProperty('--sc',colOf(p)[1]);e.querySelector('.hd b')?.insertAdjacentHTML('afterbegin',sym(p));
-      if(G.active===p.i&&!p.dead){const b=e.querySelector('.hd b');b?.insertAdjacentHTML('afterend','<span class="trn">Taking turn</span>')}
-      if(!p.dead)e.insertAdjacentHTML('beforeend',`<div class="tfb">${ch(`Library ${p.lib.length}`)}${TB('zone',`Graveyard ${p.gy.length}`,`data-p="${p.i}" data-z="gy"`)}${TB('zone',`Exile ${p.ex.length}`,`data-p="${p.i}" data-z="ex"`)}</div>`)}}
+      e.style.setProperty('--sc',colOf(p)[1]);const hb=e.querySelector('.hd b');hb?.insertAdjacentHTML('afterbegin',sym(p));
+      if(G.active===p.i&&!p.dead)hb?.insertAdjacentHTML('afterend','<span class="trn">Taking turn</span>');
+      if(p.dead)continue;
+      e.querySelector('.hd')?.insertAdjacentHTML('afterend',foeChips(p));
+      const fc=e.querySelector('.fc');if(!fc)continue;fc.querySelector('.ti[data-a="lands"]')?.remove();
+      const w=document.createElement('div');w.className='tfr';fc.before(w);w.append(fc);w.insertAdjacentHTML('beforeend',landList(p))}}
   let zp=null,zt=0;
   function big(p){
     const L=p.bf.filter(i=>card(i).land&&!card(i).cr),C=p.bf.filter(i=>card(i).cr).sort((a,b)=>val(b)-val(a)),cd=cdOf(p),tcd=cdBy(p);
@@ -158,8 +200,8 @@ const TABLE=(()=>{
   // opponents' cards grow with their panel; smaller again only when they do not fit
   const tz=()=>Math.max(1,Math.min(innerWidth/1600,innerHeight/950,1.8)).toFixed(3);
   // your battlefield grows with the window as well, as far as it fits
-  function fieldSize(){const f=$('.game .fld'),z=+tz();if(!f||z<=1.01)return;const s0=parseFloat(f.style.getPropertyValue('--s'))||1;
-    for(let s=Math.min(1.05*z,2);s>s0;s-=.05){f.style.setProperty('--s',s.toFixed(2));if(f.scrollHeight<=f.clientHeight+1&&f.scrollWidth<=f.clientWidth+1)return}f.style.setProperty('--s',s0)}
+  function fieldSize(){const f=$('.game .fld'),z=+tz();if(!f)return;const s0=parseFloat(f.style.getPropertyValue('--s'))||1;
+    for(let s=Math.min(1.25*z,2.2);s>s0;s-=.05){f.style.setProperty('--s',s.toFixed(2));if(f.scrollHeight<=f.clientHeight+1&&f.scrollWidth<=f.clientWidth+1)return}f.style.setProperty('--s',s0)}
   function foeSize(){for(const e of document.querySelectorAll('.game .foe .fc')){const H=e.clientHeight;if(!H)continue;
     shrinkFit(e,'--w0',Math.min(150,Math.floor((H-10)/1.3934)),36,4,'px')}}
   // ---- look of every screen: teal glass on the playmat (default), or the classic light/dark look of the Appearance option
@@ -190,6 +232,12 @@ const TABLE=(()=>{
     if(G!==lastG){lastG=G;zp=null}
     const g=$('.game'),me=ME();g.classList.add('tw');g.classList.toggle('myturn',G.active===HU);
     foeExtras();
+    if(!NET.srv){const ph=$('.game>header .ph'),a=G.players[G.active];if(ph&&a){const L=stops(rs(a)),M=[[0,1,2],[3],[4],[5],[6]];ph.querySelectorAll('li').forEach((li,j)=>{if(M[j]?.some(k=>L.includes(k))){li.classList.add('tstop1');li.insertAdjacentHTML('beforeend','<i class="tstop" role="img" aria-label="Stop set"></i>')}})}
+      $('.game .band>.act>.alt')?.insertAdjacentHTML('beforeend',autoBtn())}
+    {const a=G.players[G.active],h=$('.game>header h1');if(a&&h)h.insertAdjacentHTML('afterend',`<span class="tturn" style="--sc:${colOf(a)[1]}">${sym(a)}${a.i===HU?'Your turn':esc(a.name)+'’s turn'}</span>`)}
+    // your battlefield: quiet headings with the number of cards
+    for(const z of document.querySelectorAll('.game .fld .zn')){const n=[...z.querySelectorAll(':scope>div .c')].reduce((t,c)=>t+(+(c.querySelector('.q')?.textContent.slice(1))||1),0),b=z.querySelector('h3 b');if(b)b.textContent+=` · ${n}`}
+    {const r=$('.game .fld .r1');if(r&&r.children.length)r.insertAdjacentHTML('beforebegin','<h3 class="tlbl tcr">Creatures</h3>')}
     const st=$('.game .st');st?.insertAdjacentHTML('beforebegin',marks(me)+mana(me));
     // the detail area at rest stays empty: what happened is in the log line
     $('.game .det #ev')?.remove();
@@ -233,5 +281,5 @@ const TABLE=(()=>{
   render=function(){try{look()}catch(e){console.error(e)}render1();try{if(on())deco();else{zp=null}}catch(e){console.error(e)}};
   WQ.addEventListener('change',()=>render());
   let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{look();if(on())ovPos()},100)});look();
-  return{on,matControls}
+  return{on,matControls,stopHere}
 })();
