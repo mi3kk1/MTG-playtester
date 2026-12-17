@@ -938,4 +938,10 @@ T('activation restrictions from the text',()=>{
   E.queue(P,{...b(d)},[h],{});A('second time not',!E.abil(P,b(d),h));g.turns++;A('next turn again',!!E.abil(P,b(d),h));
   const c=E.find('Bloodsoaked Champion').fx.find(f=>f.op==='bre');A('raid: from the graveyard only after attacking',c?.tr[0]==='g'&&c.cnd==='rd');
 });
+T('return from the graveyard on a trigger',()=>{
+  const run=()=>{for(let n=0;n<8&&(g.stack.length||Q.tr?.length);n++){E.advance();if(g.stack.length)E.resolve()}};
+  const gh={id:id++,k:'Bloodghast',o:1,c:1};Q.gy.push(gh);const f=put('Swamp',1);E.etb(b(f));run();A('landfall: Bloodghast comes back',Q.bf.some(i=>i.id===gh.id),JSON.stringify(Q.gy.map(i=>i.k)));
+  const gh2={id:id++,k:'Bloodghast',o:1,c:1};Q.bf.push(gh2);const n0=Q.bf.length;const f2=put('Swamp',1);E.etb(b(f2));run();A('on the battlefield nothing happens',Q.bf.length===n0+1);
+  A('Fleshless Gladiator is activated from the graveyard',E.find('Fleshless Gladiator').fx.every(f=>f.tr[0]==='g'));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
