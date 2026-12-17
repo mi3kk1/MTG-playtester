@@ -24,6 +24,7 @@ function lnp(s){
   let t=s.toLowerCase().trim().replace(/^(target|a|an|each|all|up to (?:one|two|three|x)(?: other)?(?: target)?|any number of|one or more|any|the) /,'').replace(/^target /,''),who='A',other=0,m,ad=[];
   t=t.replace(/\b(non-?\w+), (?=non-?\w+)/g,'$1 ');
   if(/^(other|another) /.test(t)){other=1;t=t.replace(/^(other|another) (target )?/,'')}
+  if(/ of the chosen type$/.test(t)){ad.push('@');t=t.replace(/ of the chosen type$/,'')}
   t=t.replace(/ (?:that )?(you control|you own|an opponent controls|your opponents control|you don't control|you don’t control|defending player controls|that player controls|on the battlefield)$/,(_,w)=>{who=/^you (control|own)/.test(w)?'Y':/on the/.test(w)?'A':'O';return''});
   if(m=t.match(/ with (power|mana value|toughness) (\d+) or (less|greater)$/)){if(m[1]==='toughness')return null;if(m[1]==='power')ad.push(m[3]==='less'?'pl'+(+m[2]+1):'pw'+m[2]);else ad.push(m[3]==='less'?'lt'+(+m[2]+1):'mv'+m[2]);t=t.slice(0,m.index)}
   if(m=t.match(/ with(out)? flying$/)){ad.push(m[1]?'nofly':'fly');t=t.slice(0,m.index)}
@@ -35,7 +36,7 @@ function lnp(s){
       if(/^permanents?$/.test(w)){noun=1;tk='caepl'}
       else if(w==='tokens'||w==='token'){mods.push('token');noun=1}
       else if(w==='nontoken')mods.push('nontoken');
-      else if(/^(attacking|tapped|untapped|blocking|chosen|enchanted|equipped|modified|historic)$/.test(w)){if(w==='attacking')mods.push('atkr');else if(w==='blocking')mods.push('blkr');else if(w==='tapped')mods.push('tapped');else if(w==='untapped')mods.push('untapped');else if(w==='modified')mods.push('mod');else if(w==='historic')mods.push('hist');else return null}
+      else if(/^(attacking|tapped|untapped|blocking|chosen|chosentype|enchanted|equipped|modified|historic)$/.test(w)){if(w==='attacking')mods.push('atkr');else if(w==='blocking')mods.push('blkr');else if(w==='tapped')mods.push('tapped');else if(w==='untapped')mods.push('untapped');else if(w==='modified')mods.push('mod');else if(w==='chosentype')mods.push('@');else if(w==='historic')mods.push('hist');else return null}
       else if(w==='multicolored')mods.push('multi');else if(w==='monocolored')mods.push('mono');
       else if(lcol[w])mods.push(lcol[w]);
       else if(/^non/.test(w)&&(x=lcol[w.slice(3)]||sing(w.slice(3))))mods.push('non'+x);
@@ -292,7 +293,7 @@ const SPL=/\b(Instant|Sorcery)\b/;
 // learn a card. d: {n, cost, t, pt, o}. Returns {kw, fx, mana, un, ab}
 function learn(d){
   const sh=d.n.split(',')[0].replace(/ (?:of|the) .*/,m=>d.t.includes('Legendary')&&d.n.includes(',')?m:m),esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');let o=(d.o||'').replace(/\r/g,'').replace(/\\n/g,'\n');
-  o=o.split(d.n).join('~');if(d.n.includes(',')&&sh.length>3)o=o.replace(new RegExp('\\b'+esc(sh)+'\\b','g'),'~');else if(d.t.includes('Legendary')){const f=d.n.split(' ')[0];if(f.length>3&&!/^(The|When|Each|This)$/.test(f))o=o.replace(new RegExp('\\b'+esc(f)+'\\b','g'),'~')}
+  o=o.split(d.n).join('~');o=o.replace(/\b([Cc]reature) (spells?|cards?)( you cast)? of the chosen type/g,(m,a,b,c)=>`chosentype ${a.toLowerCase()} ${b}${c||''}`);if(d.n.includes(',')&&sh.length>3)o=o.replace(new RegExp('\\b'+esc(sh)+'\\b','g'),'~');else if(d.t.includes('Legendary')){const f=d.n.split(' ')[0];if(f.length>3&&!/^(The|When|Each|This)$/.test(f))o=o.replace(new RegExp('\\b'+esc(f)+'\\b','g'),'~')}
   o=o.replace(/\([^)]*\)/g,'').replace(/[’]/g,"'").replace(/CARDNAME|NICKNAME/g,'~').replace(/this (creature|artifact|enchantment|land|spell|card|permanent|Equipment|Aura|Vehicle|token|planeswalker|Saga)\b/gi,'~');
   const lines=o.split('\n').map(x=>x.trim()).filter(Boolean),fx=[],ab=[];let kw='',un=[],mana='';const spell=SPL.test(d.t);
   // level up: "LEVEL a-b" / "LEVEL a+" blocks with power/toughness and abilities that need that many level counters
@@ -377,6 +378,7 @@ function lstat(l,d){let m,q,k;let s=l.replace(/\.$/,'');if(m=s.match(/^As long a
   // attack taxes: Ghostly Prison, Propaganda, Sphere of Safety; Auras like Brainwash and Cowed by Wisdom
   if(m=s.match(/^Creatures can't attack you(?: or planeswalkers you control)? unless their controller pays \{(\d+|X)\} for each (?:creature they control that's attacking you|of those creatures)(?:, where X is the number of (.+?))?$/)){let a=m[1];if(a==='X'){const q=m[2]&&lnp(m[2]);if(!q||q.who!=='Y'||/[!:;]/.test(q.flt))return null;a='n'+q.flt}else if(m[2])return null;return{fx:['N:atx,'+a]}}
   if(m=s.match(/^Enchanted creature can't attack( or block)? unless its controller pays \{(\d+)\}( for each card in your hand)?$/))return{fx:[`N:atxe,${m[3]?(m[2]==='1'?'hn':null):m[2]}${m[1]?',b':''}`].filter(x=>!x.includes('null'))};
+  if(/^As ~ enters, choose a creature type$/.test(s))return{fx:['N:cct']};
   if(/^Skip your draw step$/.test(s))return{fx:['N:skd']};if(m=s.match(/^(Players|Your opponents) can't gain life$/))return{fx:['N:ngl,'+(m[1]==='Players'?'A':'O')]};
   if(/^If ~ is in your opening hand, you may begin the game with it on the battlefield$/.test(s))return{fx:['N:ley']};
   if(/^You may cast ~ from your graveyard$/.test(s)&&/Creature|Artifact|Enchantment/.test(d.t)&&!/Instant|Sorcery/.test(d.t))return{fx:[`N:f,gc,${d.cost||'0'}|`]};if(m=s.match(/^~ can't attack unless defending player controls an? (Plains|Island|Swamp|Mountain|Forest)$/))return{fx:['N:atu,'+m[1]]};if(/^Whenever ~ deals damage, you gain that much life$/.test(s))return{kw:'L'};if(m=s.match(/^When you control no (Plains|Islands|Swamps|Mountains|Forests), sacrifice ~$/))return{fx:['N:nos,'+(m[1]==='Plains'?'Plains':m[1].slice(0,-1))]};if(m=s.match(/^~ enters tapped unless you control (?:a|an) (\w+)(?: or (?:a|an) (\w+))?$/))return{fx:['N:t,'+[m[1],m[2]].filter(Boolean).join('/')]};

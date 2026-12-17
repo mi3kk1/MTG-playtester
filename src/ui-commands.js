@@ -137,6 +137,15 @@ const CM = {
       dgEnter(G.players[P.h], P.d, P.o[k] ?? P.o[0]);
     }
   },
+  cty(a) {
+    const P = G.prompts[0];
+    if (P?.t !== 'cty') return;
+    G.prompts.shift();
+    if (CTY.has(a.ty)) {
+      G.players[P.h].typ = a.ty;
+      log(P.h, `${P.s}: you choose ${a.ty}.`, 'q');
+    }
+  },
   nj(a) {
     const P = G.prompts[0];
     if (P?.t !== 'nj') return;
@@ -862,6 +871,9 @@ const H = {
   },
   dg2() {
     act('dgn', { k: 2 });
+  },
+  ctyx(d) {
+    act('cty', { ty: String(d.id) });
   },
   njx(d) {
     act('nj', { k: +d.id });

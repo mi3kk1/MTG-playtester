@@ -624,4 +624,9 @@ T('Conspicuous Snoop has the abilities of a Goblin on top',()=>{
   const sn=put('Conspicuous Snoop',1);Q.lib.unshift({id:id++,k:'Krenko, Mob Boss',o:1,c:1});A('Krenko on top: Snoop can make Goblins',E.abils(b(sn)).some(f=>f.op==='O'&&f.a[0]==='nGoblin'));
   Q.lib.unshift({id:id++,k:'Island',o:1,c:1});A('a land on top: no extra abilities',!E.abils(b(sn)).some(f=>f.op==='O'));
 },2);
+T('choose a creature type as it enters',()=>{
+  const v=E.find('Vanquisher\'s Banner');A('a chosen-type card is learned',!!v&&v.fx.some(f=>f.op==='cct'),v&&JSON.stringify(v.fx.map(f=>f.op)));
+  g.prompts=[];const h={id:id++,k:v.n,o:0,c:0};P.hand.push(h);const r=E.move(h,'bf',{c:0});E.etb(r);A('I am asked for the type',g.prompts.some(x=>x.t==='cty'));
+  A('Q (computer) is not asked',(()=>{g.prompts=[];const h2={id:id++,k:v.n,o:1,c:1};Q.hand.push(h2);E.etb(E.move(h2,'bf',{c:1}));return!g.prompts.length})());
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
