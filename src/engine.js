@@ -41,7 +41,7 @@ function loadDB(txt){
 }
 // online games: a card the local player may not see (another player's hand, a library) arrives as {id,k:HIDK,o,c}
 const HIDK='Face-down card';
-const PIL='N:cwp,2',TFX={Pilot:PIL,Pest:'dS:H,1',Lander:'a2|Ts:R,1,b',Mechtitan:'lv:rx','Emblem Elspeth':'N:N,,2,2,F,',Blood:'a1|Ts&D!1:D,1,Y',Clue:'a2|s:D,1,Y',Food:'a2|Ts:H,3',Junk:'a|Ts:im,1',Map:'a1|Ts:ep'};
+const PIL='N:cwp,2',TFX={Pilot:PIL,Pest:'dS:H,1',Lander:'a2|Ts:R,1,b',Mechtitan:'lv:rx','Emblem Elspeth':'N:N,,2,2,F,','Emblem Tyvar':'c=Elf:chs;c=Elf:D,2,Y',Blood:'a1|Ts&D!1:D,1,Y',Clue:'a2|s:D,1,Y',Food:'a2|Ts:H,3',Junk:'a|Ts:im,1',Map:'a1|Ts:ep'};
 function loadTok(b){
   for(const l of b.split('\n')){
     const [n,col,t,pt,kw,mana]=l.split('\t'),c=mkCard([n,'',t,pt||'',col,kw||'',mana||'',TFX[n]||''].join('\t'));c.col=col;c.tok=true;TOK.push(c);
@@ -659,6 +659,7 @@ function apply0(f,p,src,n,it){
     case'ini':takeIni(p);break;
     case'rx':xBack(src.id,a[0]==='h'?'h':'',sn);break;
     case'enx':{const me=byId(src?.id)||src,i=me?.at!=null&&byId(me.at);if(!i)break;if(a[0]==='u'){if(i.tap){i.tap=0;log(p.i,`${sn} untaps ${card(i).n}.`,'q')}}else strike(i,a[0],p,it,sn);break}
+    case'chs':{const u=it?.subj;if(u?.id!=null)(G.hst??={})[u.id]=G.turns;break}
     case'tpx':{const me=byId(src?.id),i=me&&byId(me.at);if(me&&!i)me.tpx=1;if(i&&!i.tap){i.tap=1;log(p.i,`${sn} taps ${card(i).n}.`,'q')}break}
     case'tou':{const i=t||foes(p).flatMap(q=>q.bf).filter(i=>matches(i,a[0])&&!i.tap&&!has(i,'X')).sort((x,y)=>val(y)-val(x))[0];if(i){if(i.tap){unt(i);log(p.i,`${sn} untaps ${card(i).n}.`,'q')}else{i.tap=1;btEv(G.players[i.c],i);log(p.i,`${sn} taps ${card(i).n}.`,i.c===HU&&p.i!==HU?'bad':'q')}}break}
     case't':{const i=t||foes(p).flatMap(q=>q.bf).filter(i=>matches(i,a[0])&&!i.tap&&!has(i,'X')).sort((x,y)=>val(y)-val(x))[0];if(i){i.tap=1;log(p.i,`${sn} taps ${card(i).n}.`,i.c===HU&&p.i!==HU?'bad':'q')}break}
@@ -1167,7 +1168,7 @@ function resolve(){
       if(!paid){G.stack.splice(k,1);log(it.p,`${c.n} counters ${card(t.c).n}.`,t.p===HU?'bad':'good');if(!t.trig)evp('ctr',p);if(G.net?t.p!==it.p:t.p===HU)stOf(t.p).ctr++;if(!t.copy)toZone(t.c,t.fb?'ex':'gy')}}
   }
   if(c.perm){
-    const i={id:it.c.id,k:it.c.k,o:it.c.o,c:p.i,sick:1};if(it.c.cmd&&!it.copy)i.cmd=1;if(it.copy)i.tk=1;if(it.c.vr==='fd')i.vr='fd';if(it.spx)i.spx=1;if(it.c.f)i.f=1;
+    const i={id:it.c.id,k:it.c.k,o:it.c.o,c:p.i,sick:1};if(G.hst?.[i.id]===G.turns)i.kw=(i.kw||'')+'H';if(it.c.cmd&&!it.copy)i.cmd=1;if(it.copy)i.tk=1;if(it.c.vr==='fd')i.vr='fd';if(it.spx)i.spx=1;if(it.c.f)i.f=1;
     if(it.c.pt)[i.bp,i.bq]=it.c.pt.split('/').map(Number);if(it.c.pt)i.prt=1;if(it.warp)i.eot='w';if(it.dash){i.eot='h';i.kw=(i.kw||'')+'H'}if(it.blz){i.eot='s';i.kw=(i.kw||'')+'H';(i.gx??=[]).push('dS:D,1,Y')}enter(i,it.x,{cast:{from:it.from,kick:it.kick,ms:it.ms}});p.bf.push(i);etb(i,it);
     if(byId(i.id)&&!c.land)aiInstants('perm',i);
   }else{

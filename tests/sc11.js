@@ -498,4 +498,8 @@ T('Joraga Treespeaker: mana by level',()=>{
   P.bf=[];const j=put('Joraga Treespeaker',0),m=put('Elvish Mystic',0);const S=()=>E.sources(P).map(x=>x.i.k+x.n).sort().join();
   A('level 0: no mana from it',S()==='Elvish Mystic1');b(j).qc=1;A('level 1: GG',S()==='Elvish Mystic1,Joraga Treespeaker2');b(j).qc=5;A('level 5: Elves tap for GG',S()==='Elvish Mystic2,Joraga Treespeaker2');
 },2);
+T('Tyvar Kell emblem: Elf spells gain haste and draw two',()=>{
+  const ty=E.find('Tyvar Kell').fx.find(f=>f.op==='emb');A('Tyvar Kell: -6 gives an emblem',!!ty);E.apply(ty,P,{id:-1,k:'Tyvar Kell',c:0},undefined,{});A('the emblem is there',(P.em||[]).length===1);
+  const eid=id++;E.apply({tr:'c',op:'chs',a:[]},P,{id:-1,k:'Tyvar Kell',c:0},undefined,{subj:{id:eid}});g.stack.push({id:id++,p:0,c:{id:eid,k:'Llanowar Elves',o:0}});E.resolve();A('the Elf enters with haste',E.has(E.byId(eid),'H'));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
