@@ -921,4 +921,7 @@ T('prevent combat damage dealt by target creature',()=>{
   const a=put('Hill Giant',1),l=P.life;E.apply({...fx('Safeguard','nby')[0],tg:a.id},P,put('Safeguard',0),undefined,{});
   g.cb={p:1,atks:[{id:a.id,def:0}],bl:{}};E.combatDmg();A('no damage from the Giant',P.life===l,P.life);
 });
+T('untap up to N lands',()=>{
+  for(let k=0;k<6;k++)put('Island',0,{tap:1});const d=put('Peregrine Drake',0);E.apply(fx('Peregrine Drake','utl')[0],P,d,undefined,{});A('five untapped',P.bf.filter(i=>i.k==='Island'&&!i.tap).length===5);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
