@@ -12,3 +12,4 @@ reference
 *.png
 .env
 deploy
+data

@@ -7,7 +7,7 @@ GitHub Pages (`docs/`) keeps working independently of this.
 
 ```
 Browser ─► mtg.<DOMAIN>  (DNS A record → VServer, "DNS only")
-        ─► VServer :443   Caddy: HTTPS, Let's Encrypt, optional password
+        ─► VServer :443   Caddy: HTTPS, Let's Encrypt
         ─► 127.0.0.1:18080 on the VServer  (frps, remote end of the tunnel)
         ─► frp tunnel, opened outgoing from the home server (frpc)
         ─► home server 127.0.0.1:8080 ─► Docker container "commander-playtester"
@@ -72,19 +72,47 @@ docker compose logs -f             # expect: certificate obtained successfully
 
 Then open `https://mtg.<DOMAIN>`.
 
-### Password for the site (recommended)
+## 5. Accounts: your admin account and invitations
 
-As long as there are no accounts, one shared password keeps strangers out:
+The whole site is behind a login. Nobody can sign up without an invitation, and only you, the server owner, can invite.
+
+1. In `docker-compose.yml` on the home server, set `PUBLIC_URL` to your address (`https://mtg.<DOMAIN>`), then
+   `docker compose up -d`.
+2. Create your admin account. The link comes from the server's command line, so only someone with shell access to the
+   home server can get it:
+   ```bash
+   docker compose exec playtester bun server/admin.mjs setup
+   ```
+   Open the link within 24 hours, choose your name and a long password. It works once; after that there is exactly one
+   admin and the server refuses a second one.
+3. Invite friends on the admin page (`https://mtg.<DOMAIN>/admin`, only visible to you) or on the command line:
+   ```bash
+   docker compose exec playtester bun server/admin.mjs invite 3 "Player 2"   # valid 3 days, once
+   ```
+   Send each link in a private message. The friend chooses a name and a password and is logged in.
+
+Everything else on the command line (also works without the admin page, e.g. with `ADMIN_WEB: "0"`):
 
 ```bash
-docker compose exec caddy caddy hash-password      # type the password, copy the hash
-nano Caddyfile                                      # uncomment basic_auth, paste the hash
-docker compose restart caddy
+docker compose exec playtester bun server/admin.mjs users           # all accounts
+docker compose exec playtester bun server/admin.mjs reset <name>    # link to set a new password (also for you)
+docker compose exec playtester bun server/admin.mjs disable <name>  # | enable | delete | logout
+docker compose exec playtester bun server/admin.mjs events 50       # security log: logins, failures, admin actions
 ```
 
-Paste the hash directly into the Caddyfile, not into `.env`: Compose would treat the `$` signs in it as variables.
+Forgot your own password? `reset <your name>` on the server gives you a new-password link.
 
-## 5. Updating
+**Backup:** the accounts are in the volume `playtester-data` (`accounts.sqlite`). Make a copy now and then:
+
+```bash
+docker compose exec playtester bun server/admin.mjs backup                     # writes /data/backup-<date>.sqlite
+docker compose cp playtester:/data/backup-$(date +%F).sqlite ./                 # copy it off the container
+```
+
+If you used the shared Caddy password before: remove the `basic_auth` block from the Caddyfile and run
+`docker compose restart caddy` on the VServer. Caddy is still needed for HTTPS.
+
+## 6. Updating
 
 ```bash
 cd ~/playtester && git pull && docker compose up -d --build
@@ -107,13 +135,24 @@ docker compose down                # stop (the deck volume stays)
 | `NO_INDEX` | 1 | ask search engines not to index the site |
 | `MAX_ROOMS` | 50 | most tables open at the same time (online play) |
 | `WS_ALLOWED_ORIGINS` | empty | extra origins allowed to open the WebSocket, comma-separated; empty = only pages from this server |
+| `PUBLIC_URL` | empty | the address friends open; used in the links `server/admin.mjs` prints |
+| `TRUST_PROXY` | 0 (compose: 1) | take the visitor's address from `X-Forwarded-For` (set by Caddy); only behind Caddy |
+| `ADMIN_WEB` | 1 | 0 = no admin page in the browser; invitations only on the command line |
+| `COOKIE_SECURE` | 1 | the login cookie is only sent over HTTPS; 0 only for plain http in a home network (start-server scripts) |
+| `ACCOUNTS` | on | `off` is only accepted with `HOST=127.0.0.1` (nobody else can reach the server) |
 
 ## Security
 
-- The server serves only a fixed list of files from memory and accepts only GET and HEAD.
+- **Accounts.** Everything except the login page, `robots.txt` and a bare health check needs a login, the WebSocket and the deck lookup included. Sign-up only with an invitation; invitations only from the one admin account or the server's command line. Exactly one admin: the database refuses a second, and no request can make someone admin.
+- **Passwords** are hashed with argon2id (`Bun.password`), at least 10 characters. After 5 wrong passwords in a row an account is locked for 15 minutes, doubling up to a day; login and sign-up attempts are also limited per address. A wrong name and a wrong password get the same answer.
+- **Sessions:** a random 256-bit token in a cookie that is `HttpOnly`, `Secure`, `SameSite=Lax` with the `__Host-` prefix. The database stores only SHA-256 hashes of session and invitation tokens. A login lasts 30 days (7 without use), the admin's 12 hours. Logging out, a new password or a disabled account ends every session and open connection of that account at once.
+- **Invitation links** are valid once, for 1 to 14 days, and carry the token after `#`, so it never appears in a server log. The admin page can revoke open ones.
+- Every POST must come from a page of this server (`Origin`) and carry JSON, so other websites cannot act in a visitor's name.
+- Logins, failed logins, sign-ups, locks and admin actions go into a security log (admin page, or `admin.mjs events`), kept 180 days.
+- The server serves only a fixed list of files from memory; besides the account requests it accepts only GET and HEAD.
 - It sends a Content Security Policy and other security headers. Caddy adds HSTS.
 - The WebSocket (`/ws`, online play) only accepts pages from the same site, lobby messages up to 64 KB (a pasted decklist), game actions up to 16 KB and the host's looked-up cards up to 400 KB, a limited message rate per connection and a capped number of connections and tables. Caddy and the frp tunnel pass WebSockets through without extra settings.
-- Online games run on the server, one worker thread per table. Each browser only receives its own view: other players' hands and every library stay face down, even in the developer tools (see `MULTIPLAYER.md`). A game worker needs about 100 MB of memory while it runs. Keep the Caddy password on while there are no accounts, so only people who know it reach the tables.
+- Online games run on the server, one worker thread per table. Each browser only receives its own view: other players' hands and every library stay face down, even in the developer tools (see `MULTIPLAYER.md`). A game worker needs about 100 MB of memory while it runs.
 - The container runs as an unprivileged user with a read-only file system, no Linux capabilities and memory and process limits.
 - TLS ends at Caddy on the VServer. The frp connection between the servers is encrypted by frp itself (TLS is on by default since frp 0.50).
 - Recommended on both machines: `ufw` (allow only the ports above plus SSH) and regular `apt upgrade`.

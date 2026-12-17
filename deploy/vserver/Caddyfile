@@ -10,14 +10,10 @@
 	reverse_proxy 127.0.0.1:{$PLAYTESTER_TUNNEL_PORT}
 
 	header {
-		Strict-Transport-Security "max-age=31536000"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		-Server
 	}
 
-	# Optional: one password for the whole site, recommended while only friends use it.
-	# Create the hash with:  docker compose exec caddy caddy hash-password
-	# and paste it here directly (not into .env, where Compose would cut the $ signs).
-	# basic_auth {
-	# 	friends PASTE_HASH_HERE
-	# }
+	# Logins are handled by the game server itself (accounts, invitation only), so no basic_auth here.
+	# Caddy replaces any X-Forwarded-For a visitor sends with the real address; the game server relies on that.
 }

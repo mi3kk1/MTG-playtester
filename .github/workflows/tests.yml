@@ -44,14 +44,17 @@ jobs:
       - uses: actions/checkout@v4
       - run: docker build -t commander-playtester:ci .
       - name: Start the container like docker-compose.yml does
-        run: docker run -d --name ctt -p 127.0.0.1:8080:8080 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true -e DECKS_REFRESH_HOURS=0 commander-playtester:ci
+        run: docker run -d --name ctt -p 127.0.0.1:8080:8080 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true -e DECKS_REFRESH_HOURS=0 -v ctt-data:/data commander-playtester:ci
       - name: Wait until healthy
         run: for i in $(seq 1 40); do s=$(docker inspect -f '{{.State.Health.Status}}' ctt); echo "$s"; [ "$s" = healthy ] && exit 0; sleep 3; done; docker logs ctt; exit 1
       - name: Serves the built page and the decklists
         run: |
           set -euo pipefail
           curl -fsS http://127.0.0.1:8080/healthz
-          curl -fsS http://127.0.0.1:8080/ -o page.html && cmp page.html docs/index.html
+          # everything is behind the login; the login page and the admin command work
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/)" = 303
+          curl -fsS http://127.0.0.1:8080/login | grep -q 'Log in'
+          docker exec ctt bun server/admin.mjs setup | grep -q '/welcome#'
           curl -fsS http://127.0.0.1:8080/decks.json -o decks.json && head -c 100 decks.json
           curl -fsSI --compressed http://127.0.0.1:8080/ | grep -i content-security-policy
           docker logs ctt
