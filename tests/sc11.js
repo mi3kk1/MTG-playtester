@@ -828,4 +828,9 @@ T('protection keyword',()=>{
   A('a black creature can\'t block it',!E.canBlock(b(z),b(w)));A('a green one can',E.canBlock(b(g2),b(w)));
   A('Progenitus is not automatic',E.find('Progenitus').un>0);
 });
+T('shadow and horsemanship',()=>{
+  const s=put('Soltari Priest',0),h=put('Shu Cavalry',0),x=put('Grizzly Bears',1),y=put('Dauthi Horror',1);
+  A('a normal creature can\'t block shadow',!E.canBlock(b(x),b(s)));A('shadow blocks shadow',E.canBlock(b(y),b(s)));A('shadow can\'t block a normal creature',!E.canBlock(b(y),b(h)));
+  A('horsemanship: only horsemen block it',!E.canBlock(b(x),b(h)));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
