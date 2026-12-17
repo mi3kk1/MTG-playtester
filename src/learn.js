@@ -148,7 +148,7 @@ function lcl(s,X){
   if(R("put an? (\\+1/\\+1|\\w+) counter on ~ and untap it"))return[`P,1,S${m[1]==='+1/+1'?'':','+m[1]}`,'us'];
   if(R("(.+?) gains? protection from (the color of your choice|white|blue|black|red|green) until end of turn")){const w=m[1].toLowerCase(),c=m[2]==='the color of your choice'?'*':m[2][0].toUpperCase()+m[2].slice(1);if(/^(~|this creature)$/.test(w))return[`pc,${c},S`];if(w==='target creature you control')return[`pc,${c}`];return null}
   if(R("target creature can't attack or block this turn"))return['nbl,1,a'];
-  if(R("target creature can't attack this turn"))return['nbl,1,t'];if(R("~ can block an additional creature this turn"))return['mbt,1'];if(R("~ loses defender until end of turn"))return['lkw,d,S'];if(R("~ gets ([+-]\\d+)/([+-]\\d+) until end of turn and can't be blocked this turn"))return[`b,${m[1].replace('+','')},${m[2].replace('+','')},0`];
+  if(R("target creature can't attack this turn"))return['nbl,1,t'];if(R("put ~ on top of its owner's library"))return['tlb'];if(R("shuffle ~ into its owner's library"))return['shs'];if(R("~ can block an additional creature this turn"))return['mbt,1'];if(R("~ loses defender until end of turn"))return['lkw,d,S'];if(R("~ gets ([+-]\\d+)/([+-]\\d+) until end of turn and can't be blocked this turn"))return[`b,${m[1].replace('+','')},${m[2].replace('+','')},0`];
   if(R("target creature can't block ~ this turn"))return['nbs'];
   if(R("target creature blocks ~ this turn if able"))return['mbk'];
   if(R("target creature loses ([a-z ,]+?) until end of turn")){let k='';for(const w of m[1].split(/,? and |, /)){const x=LK[w];if(!x||!'FRTDL12IXMVH'.includes(x)||w==='shroud')return null;k+=x}return k?['lkw,'+k]:null}
@@ -318,6 +318,7 @@ const SPL=/\b(Instant|Sorcery)\b/;
 function learn(d){
   const sh=d.n.split(',')[0].replace(/ (?:of|the) .*/,m=>d.t.includes('Legendary')&&d.n.includes(',')?m:m),esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');let o=(d.o||'').replace(/\r/g,'').replace(/\\n/g,'\n');
   o=o.split(d.n).join('~');o=o.replace(/\b([Cc]reature) (spells?|cards?)( you cast)? of the chosen type/g,(m,a,b,c)=>`chosentype ${a.toLowerCase()} ${b}${c||''}`);if(d.n.includes(',')&&sh.length>3)o=o.replace(new RegExp('\\b'+esc(sh)+'\\b','g'),'~');else if(d.t.includes('Legendary')){const f=d.n.split(' ')[0];if(f.length>3&&!/^(The|When|Each|This)$/.test(f))o=o.replace(new RegExp('\\b'+esc(f)+'\\b','g'),'~')}
+  o=o.replace(/(When ~ dies, )(put|shuffle) it (on top of|into) its owner's library/g,'$1$2 ~ $3 its owner\'s library'); // "it" is ~ itself here
   o=o.replace(/(gains? flashback until end of turn)\. The flashback cost is equal to (?:its|that card's) mana cost\./g,'$1.').replace(/\. This effect doesn't remove ~\./g,'.'); // granted flashback: always the card's mana cost (zg …,fb / fba)
   o=o.replace(/\([^)]*\)/g,'').replace(/[’]/g,"'").replace(/CARDNAME|NICKNAME/g,'~').replace(/this (creature|artifact|enchantment|land|spell|card|permanent|Equipment|Aura|Vehicle|token|planeswalker|Saga)\b/gi,'~');
   const lines=o.split('\n').map(x=>x.trim()).filter(Boolean),fx=[],ab=[];let kw='',un=[],mana='';const spell=SPL.test(d.t);

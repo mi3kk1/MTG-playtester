@@ -912,4 +912,9 @@ T('small combat effects this turn',()=>{
   const y=put('Loyal Gyrfalcon',0);A('defender: can\'t attack',!E.canAtk(b(y)));E.apply(fx('Loyal Gyrfalcon','lkw')[0],P,y,undefined,{});A('loses defender: attacks',E.canAtk(b(y)));
   const n=put('Netter en-Dal',0),x=put('Grizzly Bears',1);E.apply({...fx('Netter en-Dal','nbl')[0],tg:x.id},P,n,undefined,{});A('can\'t attack this turn',!E.canAtk(b(x)));A('can still block',E.canBlock(b(x),b(put('Raging Goblin',0))));
 });
+T('put it on top of its owner\'s library, shuffle it in',()=>{
+  const u=put('Undying Beast',0);P.gy.push(P.bf.pop());E.apply(fx('Undying Beast','tlb')[0],P,u,undefined,{});A('dies: on top of the library',P.lib[0]?.id===u.id);
+  const f=put('Fencer Clique',0);E.apply(fx('Fencer Clique','tlb')[0],P,f,undefined,{});A('from the battlefield too',P.lib[0]?.id===f.id&&!on(f));
+  const z=put('Fblthp, the Lost',0),L=P.lib.length;E.apply(fx('Fblthp, the Lost','shs')[0],P,z,undefined,{});A('Fblthp is shuffled in',!on(z)&&P.lib.length===L+1);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
