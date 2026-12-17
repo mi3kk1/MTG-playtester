@@ -891,4 +891,9 @@ T('counters only on the creatures the text names',()=>{
   A('the other Human gets one',(b(h).p1||0)===1);A('the Bear does not',!(b(c).p1));A('Lieutenant itself not by this',!(b(l).p1));
   A('Lifecrafter\'s Gift keeps its target',fx("Lifecrafter's Gift",'P').some(f=>f.a[1]==='T'));
 });
+T('sweepers hit only the creatures the text names',()=>{
+  const g1=put('Swathcutter Giant',0),m=put('Llanowar Elves',0),a=put('Llanowar Elves',1),c=put('Llanowar Elves',2);
+  E.apply(fx('Swathcutter Giant','W')[0],P,g1,undefined,{def:1,subj:{id:g1.id}});A('defending player\'s Elves die',!on(a));A('mine and the third player\'s live',on(m)&&on(c));
+  const z=put('Chaos Maw',0);A('Chaos Maw spares itself',fx('Chaos Maw','W')[0]?.a[4]==='o');
+},3);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
