@@ -554,4 +554,14 @@ T('kicked damage: it deals more instead',()=>{
   const t2=put('Hill Giant',1);E.apply({...f,tg:t2.id},P,sp,undefined,{kick:1});E.sba();A('kicked: 4 damage, the 3/3 dies',!on(t2));
   const L=fx('Breath of Darigaaz','L')[0],l0=Q.life;E.apply(L,P,{id:id++,k:'Breath of Darigaaz',o:0,c:0},undefined,{kick:1});A('Breath of Darigaaz kicked: 4 to each player',Q.life===l0-4,Q.life+' '+l0);
 },2);
+T('ninjutsu',()=>{
+  A('Ninja of the Deep Hours: ninjutsu {1}{U}',fx('Ninja of the Deep Hours','nj')[0]?.a[0]==='1U');
+  g.active=1;put('Island',1);put('Island',1);const at=put('Grizzly Bears',1),bl=put('Grizzly Bears',1),at2=put('Grizzly Bears',1);const nj={id:id++,k:'Ninja of the Deep Hours',o:1,c:1};Q.hand=[nj];
+  g.cb={p:1,atks:[{id:at.id,def:0},{id:at2.id,def:0}],bl:{[at2.id]:[bl.id]},s:0};
+  A('only the unblocked attacker can be swapped',E.njOpts(Q).length===1&&E.njOpts(Q)[0].a===at.id);
+  E.aiNinja(Q);const n=Q.bf.find(i=>i.k==='Ninja of the Deep Hours');
+  A('the Ninja is on the battlefield tapped and attacking',n&&n.tap&&g.cb.atks.some(a=>a.id===n.id&&a.def===0),JSON.stringify(g.cb.atks));
+  A('the Bears went back to hand',Q.hand.some(h=>h.k==='Grizzly Bears')&&!g.cb.atks.some(a=>a.id===at.id));
+  A('both Islands paid',Q.bf.filter(i=>i.k==='Island'&&i.tap).length===2);
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

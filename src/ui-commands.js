@@ -135,6 +135,17 @@ const CM = {
       dgEnter(G.players[P.h], P.d, P.o[k] ?? P.o[0]);
     }
   },
+  nj(a) {
+    const P = G.prompts[0];
+    if (P?.t !== 'nj') return;
+    G.prompts.shift();
+    const q = G.players[P.h],
+      o = a.k >= 0 ? njOpts(q)[a.k] : null;
+    if (o) {
+      ninja(q, o);
+      if (njOpts(q).length) G.prompts.unshift({ t: 'nj', h: q.i });
+    }
+  },
   vote(a) {
     const P = G.prompts[0];
     if (P?.t === 'vote') {
@@ -843,6 +854,12 @@ const H = {
   },
   dg2() {
     act('dgn', { k: 2 });
+  },
+  njx(d) {
+    act('nj', { k: +d.id });
+  },
+  njno() {
+    act('nj', { k: -1 });
   },
   vta() {
     act('vote', { b: 0 });
