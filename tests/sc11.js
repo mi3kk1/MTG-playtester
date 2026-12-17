@@ -444,4 +444,13 @@ T('leylines begin the game on the battlefield',()=>{
   A('Leyline of Anticipation is read',E.find('Leyline of Anticipation').fx.some(f=>f.op==='ley'));
   const S=[{name:'You',ai:false,deck:E.parseDeck(preList('mish'))},{name:'Geg',ai:true,sm:false,deck:E.parseDeck(preList('rith'))}];E.newGame(S,{lvl:0,stop:'smart',start:'me'});const g2=E.G,p=g2.players[0];p.hand.push({id:99999,k:'Leyline of Anticipation',o:0,c:0});g2.prompts=[];E.advance();A('it is on the battlefield at the start',p.bf.some(i=>i.k==='Leyline of Anticipation'));neu(3);
 },2);
+T('batch S: melee, dethrone, no life gain, skipped draws, enchanted-creature effects',()=>{
+  A('Grenzo\'s Cutthroat: dethrone',E.find("Grenzo's Cutthroat").fx.some(f=>f.tr==='k'&&f.cnd==='dth'));
+  Q.life=50;P.life=40;A('dethrone when attacking the player with the most life',E.cond('dth',P,null,{def:1})&&!E.cond('dth',Q,null,{def:0}));
+  const gc=put('Giant Cindermaw',1);const l0=P.life;E.gain(P,3);A("players can't gain life",P.life===l0);E.move(b(gc),'gy');E.gain(P,3);A('…until it leaves',P.life===l0+3);
+  const er=put('Erebos, God of the Dead',0);const q0=Q.life,p0=P.life;E.gain(Q,2);E.gain(P,2);A("your opponents can't gain life",Q.life===q0&&P.life===p0+2);
+  A('Damia skips the draw step',E.find('Damia, Sage of Stone').fx.some(f=>f.op==='skd'));
+  const h=put('Grizzly Bears',1),au=put('Cooped Up',0,{at:h.id});E.apply(E.find('Cooped Up').fx.find(f=>f.op==='enx'),P,b(au),undefined,{});A('Cooped Up exiles the enchanted creature',!on(h)&&Q.ex.some(i=>i.k==='Grizzly Bears'));
+  A('a grant of nothing is no longer silently automatic',!E.find('Bria, Riptide Rogue').fx.some(f=>f.op==='N'&&f.a[3]===''));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

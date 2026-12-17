@@ -64,7 +64,7 @@ module.exports={
 "Liliana, Dreadhorde General":`L+1:O,1,${Z},Y;L-4:E,c,2,A,Creature;L-9:kp;dY=Creature:D,1,Y`,
 "Midnight Reaper":`dY=Creature.nontoken:L,1,Y;dY=Creature.nontoken:D,1,Y`,
 "Necromancer's Stockpile":`a1B|&D!1!Creature:D,1,Y;a1B|&D!1!Creature?>dz!Zombie:O,1,${Z},Y,t`,
-"Necropotence":`N:s;N:dx;a|p1:nec`,
+"Necropotence":`N:skd;N:dx;a|p1:nec`,
 "Undead Augur":`dS:D,1,Y;dS:L,1,Y;dY=Zombie:D,1,Y;dY=Zombie:L,1,Y`,
 "Nykthos, Shrine to Nyx":`a2|T:M,WUBRG,dv`,
 "Spymaster's Vault":`N:t,Swamp;aB|T:cn,dn,T`,
