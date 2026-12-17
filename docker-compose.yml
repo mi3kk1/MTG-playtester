@@ -13,8 +13,9 @@ services:
       # hours between decklist refreshes from Archidekt, 0 = off
       DECKS_REFRESH_HOURS: "24"
       LOG_REQUESTS: "0"
-      # accounts (deploy/README.md, "Accounts"): the address friends open, used in the links server/admin.mjs prints
-      PUBLIC_URL: "https://mtg.example.org"
+      # accounts (deploy/README.md, "Accounts"): the address friends open, used in the links server/admin.mjs prints.
+      # Set it in a .env file next to this one (see .env.example), so this file stays unchanged and git pull keeps working.
+      PUBLIC_URL: "${PUBLIC_URL:-}"
       # Caddy sends the visitor's address in X-Forwarded-For; only correct because the port below is 127.0.0.1 only
       TRUST_PROXY: "1"
       # "0": no admin page in the browser, invitations only with  docker compose exec playtester bun server/admin.mjs invite

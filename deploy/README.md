@@ -34,8 +34,9 @@ curl -s http://127.0.0.1:8080/healthz     # {"status":"ok","version":"17",...}
 ```
 
 The image builds the game from source with Node (about a minute) and runs the server on Bun. The container is reachable only from the home server
-itself (`127.0.0.1:8080`). Another port: set `PLAYTESTER_PORT=8090` in a `.env` file next to `docker-compose.yml`
-and use the same port in the frp block.
+itself (`127.0.0.1:8080`). Settings for your own server go into a `.env` file next to `docker-compose.yml`
+(`cp .env.example .env`), never into `docker-compose.yml` itself: that file belongs to the repository, and a local change
+to it makes `git pull` fail. Another port: set `PLAYTESTER_PORT=8090` in `.env` and use the same port in the frp block.
 
 The container refreshes the decklists from Archidekt once a day and keeps them in the volume `playtester-data`.
 Nothing else is stored on disk, so there is nothing to back up: settings stay in each player's browser, and open tables and running online games live only in the server's memory (a restart or update ends them).
@@ -76,8 +77,8 @@ Then open `https://mtg.<DOMAIN>`.
 
 The whole site is behind a login. Nobody can sign up without an invitation, and only you, the server owner, can invite.
 
-1. In `docker-compose.yml` on the home server, set `PUBLIC_URL` to your address (`https://mtg.<DOMAIN>`), then
-   `docker compose up -d`.
+1. In `.env` next to `docker-compose.yml` on the home server, set `PUBLIC_URL` to your address
+   (`PUBLIC_URL=https://mtg.<DOMAIN>`), then `docker compose up -d`.
 2. Create your admin account. The link comes from the server's command line, so only someone with shell access to the
    home server can get it:
    ```bash
@@ -135,7 +136,7 @@ docker compose down                # stop (the deck volume stays)
 | `NO_INDEX` | 1 | ask search engines not to index the site |
 | `MAX_ROOMS` | 50 | most tables open at the same time (online play) |
 | `WS_ALLOWED_ORIGINS` | empty | extra origins allowed to open the WebSocket, comma-separated; empty = only pages from this server |
-| `PUBLIC_URL` | empty | the address friends open; used in the links `server/admin.mjs` prints |
+| `PUBLIC_URL` | empty | the address friends open; used in the links `server/admin.mjs` prints (set it in `.env`) |
 | `TRUST_PROXY` | 0 (compose: 1) | take the visitor's address from `X-Forwarded-For` (set by Caddy); only behind Caddy |
 | `ADMIN_WEB` | 1 | 0 = no admin page in the browser; invitations only on the command line |
 | `COOKIE_SECURE` | 1 | the login cookie is only sent over HTTPS; 0 only for plain http in a home network (start-server scripts) |
