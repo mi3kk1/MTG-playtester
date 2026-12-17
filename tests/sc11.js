@@ -547,4 +547,11 @@ T('attack and block taxes: Propaganda, Sphere of Safety, Cowed by Wisdom',()=>{
   P.hand=P.hand.slice(0,1);g.cb={p:0,atks:[{id:at.id,def:1}],bl:{[at.id]:[c1.id]},s:0};E.blocked();A('1 card in hand: pays 1 and blocks',g.cb.bl[at.id].length===1&&L.filter(l=>l.tap).length===1);
   void cw;
 },2);
+T('kicked damage: it deals more instead',()=>{
+  const f=fx('Burst Lightning','K')[0];A('Burst Lightning: 2, or 4 if kicked',f&&f.a[1]==='#k4/2');
+  const c=fx('Cinderclasm','W')[0];A('Cinderclasm: 1, or 2 if kicked',c&&c.a[1]==='#k2/1');
+  const sp={id:id++,k:'Burst Lightning',o:0,c:0},t1=put('Hill Giant',1);E.apply({...f,tg:t1.id},P,sp,undefined,{});A('unkicked: 2 damage, the 3/3 lives',on(t1)&&b(t1).dmg===2,JSON.stringify(b(t1)));
+  const t2=put('Hill Giant',1);E.apply({...f,tg:t2.id},P,sp,undefined,{kick:1});E.sba();A('kicked: 4 damage, the 3/3 dies',!on(t2));
+  const L=fx('Breath of Darigaaz','L')[0],l0=Q.life;E.apply(L,P,{id:id++,k:'Breath of Darigaaz',o:0,c:0},undefined,{kick:1});A('Breath of Darigaaz kicked: 4 to each player',Q.life===l0-4,Q.life+' '+l0);
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

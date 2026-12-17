@@ -196,6 +196,7 @@ const matches=(i,ts)=>[...tl(card(i))].some(x=>ts.includes(x))&&!(card(i).land&&
 function num(s,p,it){
   if(s==null||s==='')return 1;if(/^\d+$/.test(s))return +s;if(s==='pty'){const C=p.bf.filter(i=>card(i).cr),u=new Set();for(const t of['Cleric','Rogue','Warrior','Wizard']){const i=C.find(i=>!u.has(i.id)&&fit(i,t,p));if(i)u.add(i.id)}return u.size}
   const m=s.match(/^(.*?)([*+])(-?[\d.]+)$/);if(m){const b=num(m[1],p,it);return b==null?null:m[2]==='*'?Math.floor(b*m[3]):Math.max(0,b+ +m[3])}
+  if(s[0]==='k'&&/^k\d+\/\d+$/.test(s)){const[a,b]=s.slice(1).split('/');return it?.kick?+a:+b}
   const u=it?.subj;
   switch(s){case'x':return it?.x??null;case'ms':return it?.ms??null;case'@':return it?.amt??null;case'tp':return u?.p??null;case'tt':return u?.q??null;case'tm':return u?.mv??null;
     case'sp':return it?.sac?.p??null;case'st':return it?.sac?.q??null;case'sm':return it?.sac?.mv??null;case'ang':return it?.sac?(it.sac.ang?it.sac.q:1):null;
