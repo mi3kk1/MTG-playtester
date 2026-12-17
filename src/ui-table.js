@@ -152,6 +152,8 @@ const TABLE=(()=>{
     // the detail area at rest stays empty: what happened is in the side log
     $('.game .det #ev')?.remove();
     $('.game .det .neu')?.remove();
+    // top card of the library: only to look at -> it lies face up on the library pile; playable from there -> it shares the commander column
+    {const cz=$('.game .cz'),t=me.lib[0],c=t&&cz?.querySelector(`.c[data-id="${t.id}"]`);if(c){c.nextElementSibling?.tagName==='SPAN'&&c.nextElementSibling.remove();if(stat(me,'tp').length&&topOk(me,t)){cz.style.setProperty('--czn',2);c.title+=' (top of your library, you may play it)'}else c.remove()}}
     {const L=[...document.querySelectorAll('.game .det .sr[data-st]')];if(L.length>1){for(const e of L.slice(1))e.remove();const h=$('.game .det h2');if(h&&h.textContent==='Order')h.textContent='Top of the stack'}}
     fitAll();fieldSize();fan();foeSize();arrows();place();matMenu();
     if(zp!=null)zoom()}
@@ -160,8 +162,14 @@ const TABLE=(()=>{
   const arrows0=arrows;
   arrows=function(){
     if(!on())return arrows0();
-    const all=AR.A,me=all.filter(r=>r.b?.pl===HU&&!r.a?.st);AR.A=all.filter(r=>r.b?.st==null&&!(r.b?.pl===HU));
+    // a creature attacking you: a short arrow from it down to the top edge of your battlefield
+    const all=AR.A,atk=r=>r.b?.pl===HU&&r.a?.id!=null&&G.cb?.atks.some(a=>a.id===r.a.id),me=all.filter(r=>r.b?.pl===HU&&!r.a?.st&&!atk(r));
+    AR.A=all.filter(r=>r.b?.st==null&&!(r.b?.pl===HU)).map(r=>r.b?.pl!=null&&G.cb?.atks.some(a=>a.id===r.a?.id)?{...r,lo:1}:r).concat(all.filter(atk).map(r=>({...r,b:{me:1}})));
     try{arrows0()}finally{AR.A=all}
+    // every attacker names whom it attacks
+    for(const e of document.querySelectorAll('.game .tdef'))e.remove();
+    for(const a of G.cb?.atks||[]){const c=elOf({id:a.id}),e=c?.classList.contains('c')&&(c.closest('.slot')||c),d=G.players[a.def];if(!e||!d)continue;
+      e.insertAdjacentHTML('beforeend',`<span class="tdef${a.def===HU?' you':''}">→ ${a.def===HU?'You':esc(d.name)}</span>`)}
     // the card the shown stack entry comes from gets a thin outline instead of an arrow into the side panels
     for(const e of document.querySelectorAll('.c.tsrc'))e.classList.remove('tsrc');
     {const it=U.hst!=null&&G.stack.find(s=>s.id===U.hst)||G.stack.at(-1);const e=it&&byId(it.c.id)&&elOf({id:it.c.id});if(e&&e.classList.contains('c'))e.classList.add('tsrc')}const l=$('#life');if(!l)return;l.querySelector('.thl')?.remove();l.classList.toggle('thit',me.length>0);

@@ -1471,7 +1471,7 @@ const cOf = id => {
   return w ? w.c : G?.stack.find(s => s.c.id === id)?.c;
 };
 function hover(e) {
-  const c = e.target.closest?.('.c');
+  const c = e.target.closest?.('.c, .pile[data-id]');
   if (U.view !== 'game' || !matchMedia('(hover:hover)').matches) return;
   if (c && c.closest('.dlg') && c.classList.contains('im')) {
     const r = c.getBoundingClientRect();
