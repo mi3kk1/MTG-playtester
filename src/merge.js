@@ -93,6 +93,10 @@ for(const l of A.split('\n')){
     if(/until [^.]*leaves the battlefield/.test(q[1])&&!fx.some(x=>/^lv:rx/.test(x))){const z=fx[k].split(',');while(z.length<8)z.push('');if(!z[7])z[7]='U';fx[k]=z.join(',')}gs['one per opponent']=(gs['one per opponent']||0)+1}}
   // "reveals their hand, you choose a … card, that player discards it": the database often lets the player choose (Q,1,T); take the text's choice by you (c) and its filter
   for(let k=0;k<fx.length;k++){const z=fx[k].match(/^([^:]*):Q,([^,]+),([TO])$/);if(!z)continue;const y=r.fx.find(y=>y.startsWith(`${z[1]}:Q,${z[2]},${z[3]},c,`));if(y){fx[k]=y;gs['you choose the discard']=(gs['you choose the discard']||0)+1}}
+  // a removal or damage line without the target's filter (Abrupt Decay hitting lands, Royal Assassin any creature): take the text's filter when all else agrees
+  for(let k=0;k<fx.length;k++){const i=fx[k].indexOf(':');if(i<0)continue;const tr=fx[k].slice(0,i),a=fx[k].slice(i+1).split(',');if(!/^!?K$/.test(a[0])||a[5])continue;
+    const y=r.fx.find(y=>{const j=y.indexOf(':');if(y.slice(0,j)!==tr)return false;const b=y.slice(j+1).split(',');if(b[0]!==a[0]||!b[5]||/atkr|blkr/.test(b[5]))return false;for(let q=0;q<Math.max(a.length,b.length);q++)if(q!==5&&(a[q]||'')!==(b[q]||''))return false;return true});
+    if(y){fx[k]=y;gs['target filter from text']=(gs['target filter from text']||0)+1}}
   // an attack or block tax on an Aura replaces the database's plain "can't attack/block"
   if(r.fx.some(x=>/^N:atxe,/.test(x))){const z=x=>/^N:A,0,0,,[ab]+$/.test(x);for(let k=fx.length;k--;)if(z(fx[k]))fx.splice(k,1);if(have.has('N'))have.set('N',have.get('N').filter(x=>!z(x)))}
   // "as ~ enters, choose a creature type": the choice is asked even when the database already handles what the type does

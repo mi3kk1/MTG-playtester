@@ -662,6 +662,11 @@ T('Thoughtseize-like cards: the caster chooses, with the filter',()=>{
   E.apply({...fx('Inquisition of Kozilek','Q')[0],tf:1},P,{id:id++,k:'Inquisition of Kozilek',o:0,c:0},undefined,{});
   A('Lightning Bolt is discarded (Serra Angel costs 5, Forest is a land)',Q.hand.map(i=>i.k).join()==='Forest,Serra Angel',Q.hand.map(i=>i.k).join());
 },2);
+T('removal keeps the target restriction from the text',()=>{
+  A('Abrupt Decay: nonland, mana value 3 or less',fx('Abrupt Decay','K')[0]?.a[4]==='nonLand.lt4');A('Royal Assassin: tapped creature',fx('Royal Assassin','K')[0]?.a[4]==='tapped.Creature');
+  const f=(k,F,x={})=>E.fit(put(k,1,x),F,Q);
+  A('filters work',f('Grizzly Bears','mono.Creature')&&!f('Boros Reckoner','mono.Creature')&&f('Boros Reckoner','multi.Creature')&&f('Serra Angel','Creature.fly')&&!f('Grizzly Bears','Creature.fly')&&f('Grizzly Bears','tapped.Creature',{tap:1})&&!f('Grizzly Bears','tapped.Creature')&&f('Sol Ring','nonLand.lt4')&&!f('Forest','nonLand.lt4'));
+},2);
 T('changeling counts as every creature type',()=>{
   const ch=put('Changeling Outcast',1);put('Goblin Guide',1);A('a changeling is a Goblin',E.num('nGoblin',Q,{})===2);A('… and an Elf',E.num('nElf',Q,{})===1);A('but not an Artifact',E.num('nArtifact',Q,{})===0);void ch;
 },2);
