@@ -10,6 +10,7 @@ const PARTS = [
   ['/*FLOW*/', 'ui-flow.js', 1],
   ['/*COMMANDS*/', 'ui-commands.js', 1],
   ['/*ONLINE*/', 'ui-online.js', 1],
+  ['/*DECKSYNC*/', 'ui-decksync.js', 1],
   ['/*LEARN*/', 'learn-ui.js'],
   ['/*PLUS*/', 'ui-plus.js'],
   ['/*MENU*/', 'ui-menu.js'],

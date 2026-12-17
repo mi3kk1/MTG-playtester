@@ -286,7 +286,14 @@ const PLUS = (() => {
   function restore(b) {
     if (b?.app !== 'commander-playtester' || !b.setup) throw 0;
     const s = b.setup;
-    S.lists = { ...S.lists, ...(s.lists || {}) };
+    // lists from a backup are new lists for the account; one already here (same server id) is not doubled
+    const inAcct = new Set(Object.values(S.lists).map(l => l.sid).filter(Boolean));
+    for (const [k, l] of Object.entries(s.lists || {})) {
+      if (l?.sid && inAcct.has(l.sid)) continue;
+      const x = { ...l };
+      for (const f of ['sid', 'rev', 'h', 'err', 'eh']) delete x[f];
+      S.lists[S.lists[k] ? newId() : k] = x;
+    }
     for (const k of ['names', 'grp', 'lvl', 'stop', 'start', 'mull', 'tempo', 'theme', 'noPre'])
       if (s[k] != null) S[k] = s[k];
     if (Array.isArray(s.seats))
@@ -346,7 +353,7 @@ const PLUS = (() => {
       l = S.lists[k],
       ci = cmdCI(d.cmd);
     return `<article class="dt${seat >= 0 ? ' used' : ''}"><div class="dti">${c ? cardEl({ id: -200, k: c }, { a: 'noop', raw: 0 }) : '<div class="dtn">No commander</div>'}</div><div class="dtb">
-      <h3>${esc(dname(k))}</h3><p class="dim s">${ciPips(ci)} ${d.n} cards${d.unknown.length ? `, <span class="bad">${d.unknown.length} unknown</span>` : ''}${l?.fmt ? ` · ${esc(l.fmt)}` : ''}${l?.at ? ` · ${esc(l.at)}` : ''}</p>
+      <h3>${esc(dname(k))}</h3><p class="dim s">${ciPips(ci)} ${d.n} cards${d.unknown.length ? `, <span class="bad">${d.unknown.length} unknown</span>` : ''}${l?.fmt ? ` · ${esc(l.fmt)}` : ''}${l?.at ? ` · ${esc(l.at)}` : ''}${l?.sid ? ' · in your account' : ''}</p>${l?.err ? `<p class="s bad">Not saved in your account: ${esc(l.err)}</p>` : ''}
       ${(r => (r && r.w + r.l ? `<p class="s">Your record: ${r.w} win${r.w === 1 ? '' : 's'}, ${r.l} loss${r.l === 1 ? '' : 'es'}</p>` : ''))(LS.get('rec', {})[k])}${seat >= 0 ? `<p class="s gd">${seat ? 'Opponent ' + seat : 'Your deck'}</p>` : ''}
       <div class="row dts" role="group" aria-label="Use for">${[0, 1, 2, 3].map(j => `<button class="b s${S.seats[j] === k ? ' p' : ''}" data-a="pSeat" data-k="${esc(k)}" data-j="${j}">${j ? 'Opp. ' + j : 'Me'}</button>`).join('')}</div>
       <div class="row dtx">${B('pEd', 'Edit', `data-k="${esc(k)}"`)}<details class="pex"><summary class="b s">Export</summary><div class="pexm">${Object.entries(

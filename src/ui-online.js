@@ -227,6 +227,6 @@ app.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.classLi
 // the online tab is offered only if this page's server answers /healthz (GitHub Pages and a file opened from disk do not)
 (async()=>{if(!/^https?:$/.test(location.protocol))return;
   let j;try{const r=await fetch(new URL('healthz',location.href),{cache:'no-store'});j=r.ok&&await r.json();if(j?.status!=='ok')return}catch{return}
-  ON.avail=true;if(j.user&&typeof j.user.name==='string')ON.acct={name:j.user.name,admin:!!j.user.admin};ON.lan=Array.isArray(j.lan)?j.lan.filter(x=>typeof x==='string'&&/^[\d.]+$/.test(x)):null;const sp=new URLSearchParams(location.search),q=sp.get('table');if(sp.has('online'))ON.tab='online';
+  ON.avail=true;if(j.user&&typeof j.user.name==='string'){ON.acct={name:j.user.name,admin:!!j.user.admin};DSYNC.start?.()}ON.lan=Array.isArray(j.lan)?j.lan.filter(x=>typeof x==='string'&&/^[\d.]+$/.test(x)):null;const sp=new URLSearchParams(location.search),q=sp.get('table');if(sp.has('online'))ON.tab='online';
   if(q&&/^[A-Za-z0-9]{6}$/.test(q)){ON.code=q.toUpperCase();ON.tab='online'}if(q||sp.has('online'))history.replaceState(null,'',location.pathname);
   if(onSS.get()){ON.tab='online';onConnect()}if(U.view==='setup'&&$('.setup'))render()})();
