@@ -419,4 +419,13 @@ T('overnight batch O: reveal and put all, return from graveyard, cost conditions
   const ag=E.find('Death Tyrant');A('graveyard return is a graveyard ability',ag.fx.some(f=>f.tr[0]==='g'&&f.op==='bre'));
   A('Boulder Salvo: surge after another spell',E.find('Boulder Salvo').fx.some(f=>f.op==='aw'&&f.cnd==='csp'));P.sp=0;A('no surge before a spell',!E.cond('csp',P,null,{}));P.sp=1;A('surge after one',E.cond('csp',P,null,{}));
 },2);
+T('overnight batch P: tap or untap, own sacrifice, blocked and damage triggers',()=>{
+  const bk=E.find('Bounding Krasis').fx.find(f=>f.op==='tou');A('Bounding Krasis: tap or untap',!!bk);
+  const o=put('Grizzly Bears',1),m=put('Grizzly Bears',0,{tap:1}),src=put('Bounding Krasis',0);E.apply({...bk,tg:o.id},P,b(src),undefined,{});E.apply({...bk,tg:m.id},P,b(src),undefined,{});A('it taps the untapped and untaps the tapped',b(o).tap&&!b(m).tap);
+  const ac=E.find('Accursed Centaur').fx.find(f=>f.op==='E');A('Accursed Centaur: you sacrifice a creature',ac&&ac.a[2]==='Y');
+  const q1=put('Llanowar Elves',1),q2=put('Accursed Centaur',1);E.apply(ac,Q,b(q2),undefined,{});A('the computer sacrifices its weakest creature',!on(q1)&&on(q2));
+  const lp=E.find('Lord of the Pit').fx.find(f=>f.op==='E');A('Lord of the Pit: other than itself',lp&&lp.a[4]==='o',JSON.stringify(lp));const l=put('Lord of the Pit',1);E.apply(lp,Q,b(l),undefined,{});A('…it survives when alone',on(l));
+  A('Tattered Ratter pumps the blocked Rat',E.find('Tattered Ratter').fx.some(f=>f.tr==='bl'&&f.flt==='Rat'&&f.a[3]==='J'));
+  A("Darien: when you're dealt damage",E.find('Darien, King of Kjeldor').fx.some(f=>f.tr==='pdd'));A('Betrayal: enchanted creature becomes tapped',E.find('Betrayal').fx.some(f=>f.tr==='xbt'));
+},2);
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
