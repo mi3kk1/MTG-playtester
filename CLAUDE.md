@@ -4,11 +4,26 @@ Commander table (Magic: The Gathering) in a single HTML file: one human against 
 
 ## Working rules
 
-- `main` holds version 17 and only changes when everybody agrees. Work in a branch; the main line for new features is `_New_Features`.
+- Branches: `main` holds the latest shared version (18, with the new interface, online play and the extended card engine). Work in a branch and merge into `main` when it is tested.
+  - `card-learning` is only for learning cards (goal 1 below: `src/learn.js`, `src/rules.js`, `merge.js`, engine support for card patterns, `tools/coverage.js`). Do card work there, nothing else.
+  - Other work (interface, online play, AI, decks, server) goes into its own branch off `main`, not into `card-learning`.
 - Everything in the repository is in English: interface, comments, commit messages. Answer people in the language they write in.
 - The repository may be public. **No real names, user names, e-mail addresses or other personal data** in files, branch names or commit messages. Decks belong to "Player 1" to "Player 4" (`// player:` in `decks/*.txt`, `group` in `decks.config.json`). People enter names in the game; they stay in their browser.
 - Don't add copyrighted artwork. Card images are only linked.
 - The license is GPL-3.0 because the card data comes from Forge. New dependencies must be compatible.
+
+## Starting the latest version (explain this to people who ask)
+
+When someone asks how to get or start the newest version, walk them through these steps in their language:
+
+1. Get the newest code: `git checkout main` and `git pull` (or GitHub Desktop: switch to `main`, "Fetch origin", then "Pull"). No build is needed; the built page is committed in `docs/`.
+2. Install [Bun](https://bun.sh) once if it is missing. Windows PowerShell: `powershell -c "irm bun.sh/install.ps1 | iex"`; macOS/Linux: `curl -fsSL https://bun.sh/install | bash`.
+3. Start the server: double-click `start-server.cmd` (Windows) or run `./start-server.sh` or `bun start` in the repository folder. The browser opens `http://localhost:8080/` on the main menu; the console prints the addresses for others in the same network.
+4. If a server was already running, stop it (Ctrl+C in its window) and start it again: it reads `docs/index.html` only at startup.
+5. Reload the page in the browser with Ctrl+F5 (Cmd+Shift+R on a Mac) so no old version stays cached. The version number on the start page must match `src/VERSION`.
+6. Without a server (solo play only, no "Play online"): open `docs/index.html` directly in the browser, or use the GitHub Pages site.
+
+Friends outside the home network need a tunnel or a hosted server: see "Self-hosting" in `README.md` and `deploy/`.
 
 ## Commands (Bash, run from the repository root)
 
@@ -58,9 +73,9 @@ The build and the rule tests need only Node 22 or newer; the build output is byt
 - `tests/online.py` plays a game between two real browsers through the server and checks every message for hidden cards (needs Bun, Playwright and a build).
 - Deployment (Docker on a home server, frp tunnel, Caddy on a VServer) is in `deploy/`. Use placeholders there, never real hostnames, user names or IPs.
 
-## Goals agreed for `_New_Features`
+## Agreed goals
 
-1. **Learn new cards better, so that almost everything runs automatically.** Start with `node tools/coverage.js`.
+1. **Learn new cards better, so that almost everything runs automatically** (branch `card-learning`). Start with `node tools/coverage.js`.
    - Baseline at version 17: 58.3 % of the finished card data is fully automatic. The text reader alone, which a brand-new card relies on, understands 30.9 %. 17,208 cards are blocked by exactly one sentence.
    - Extend `src/learn.js` pattern by pattern, most common first. Spot-check at least ten cards per pattern against the original text; a wrong rule is worse than a prompt.
    - For what remains: let an AI translate cards into the shorthand on the server (the instruction text is `OPH` in `src/learn-ui.js`), and accept a result only after the existing check (`pruef` in `src/learn-ui.js`), which includes a trial game.
