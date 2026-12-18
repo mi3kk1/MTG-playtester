@@ -976,5 +976,6 @@ T('sacrifice it unless you sacrifice a land',()=>{
 T('it can\'t be regenerated',()=>{
   const c=put('Grizzly Bears',1);b(c).rg=1;const f=E.find('Terror').fx.find(f=>f.op==='K');E.apply({...f,tg:c.id},P,{id:id++,k:'Terror',o:0,c:0},undefined,{});A('Terror ignores the regeneration shield',!on(c));
   const d=put('Grizzly Bears',1);b(d).rg=1;E.apply({...E.find('Murder').fx.find(f=>f.op==='K'),tg:d.id},P,{id:id++,k:'Murder',o:0,c:0},undefined,{});A('Murder does not',on(d));
+  E.apply({...fx('Hurr Jackal','nrt')[0],tg:d.id},P,put('Hurr Jackal',0),undefined,{});E.apply({...E.find('Murder').fx.find(f=>f.op==='K'),tg:d.id},P,{id:id++,k:'Murder',o:0,c:0},undefined,{});A('after Hurr Jackal Murder kills it',!on(d));
 });
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
