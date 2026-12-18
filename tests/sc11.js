@@ -1094,4 +1094,8 @@ T('whenever one or more tokens enter: once per event',()=>{
   g.ev=6;for(const f of E.find('Raise the Alarm').fx.filter(f=>f.tr==='S'))E.apply(f,P,null,undefined,{});A('the next event triggers again',kt()===1,kt());P.tr=[];g.stack=[];
   A('Woodland Champion still counts each token',E.find('Woodland Champion').fx.some(f=>f.tr==='n'&&!f.cnd));
 });
+T('first spell each turn',()=>{
+  P.sp=1;A('first spell',E.cond('sp1',P,null));P.sp=2;A('second spell: no',!E.cond('sp1',P,null));P.sp=0;
+  A('Wavebreak Hippocamp: first spell on an opponent\'s turn',E.find('Wavebreak Hippocamp').fx.some(f=>f.tr==='c'&&f.cnd==='sp1&^my'));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
