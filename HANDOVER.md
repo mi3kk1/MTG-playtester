@@ -35,7 +35,7 @@ The code is written very compactly, with many statements per line and short name
 | 1 | name | `Cryptbreaker` | a leading `>` marks the back or second face of the card above |
 | 2 | mana cost | `1BBB`, `X2R`, `(WB)` | symbols in parentheses are hybrid |
 | 3 | type line | `Creature Zombie` | without the dash |
-| 4 | power/toughness | `1/1` | starting loyalty for planeswalkers |
+| 4 | power/toughness | `1/1` | starting loyalty for planeswalkers, defense for battles |
 | 5 | color identity | `B` | |
 | 6 | keywords | `FV` | one character each, see the shorthand; the full list is `KN` in `ui.js` |
 | 7 | mana ability | `C:2:` | colors : amount : flags |
@@ -96,11 +96,11 @@ The build inserts `src/ui-menu.js` into `ui.js` at `/*MENU*/` (after `/*PLUS*/`)
 The whole game is one plain object `G`. It contains no functions or class instances and survives `JSON.stringify`, which is how undo, saving and the opponents' look-ahead work. Keep this property in a port; it is also what online play would need.
 
 - `G.players[i]`: `life`, the zones `lib`, `hand`, `bf`, `gy`, `ex`, `cmd` (arrays; index 0 of `lib` is the top card), `pool` (mana), `tax`, `cd` (commander damage), `land` (lands played this turn), `tr` (effects waiting for the human), `ai`, `dead`.
-- **Card instance**: `{id, k, o, c, …}` = unique id, name, owner, controller. Optional fields include `tap`, `sick`, `p1` (net +1/+1 counters), `ct` (other counters by name), `qc` (the card's own counters), `loy`, `dmg`, `at` (id it is attached to), `f` (back face up), `t` (token index instead of `k`). `card(i)` returns the static data, taking copies and transformations into account.
+- **Card instance**: `{id, k, o, c, …}` = unique id, name, owner, controller. Optional fields include `tap`, `sick`, `p1` (net +1/+1 counters), `ct` (other counters by name), `qc` (the card's own counters), `loy`, `dmg`, `pr` (seat protecting a battle; its defense is the counter `ct.defense`), `at` (id it is attached to), `f` (back face up), `t` (token index instead of `k`). `card(i)` returns the static data, taking copies and transformations into account.
 - `G.stack`: spells and abilities; the last element resolves first.
 - `G.tasks`: queue of the next steps (turn, main phase, attack, blocks, damage, end).
 - `G.prompts`: decisions the human has to make (block, discard, sacrifice, pay …).
-- `G.cb`: current combat. `G.log`: messages. `G.over`: result.
+- `G.cb`: current combat: `atks` is a list of `{id, def, pw}` (attacker, defending player, and the attacked planeswalker or battle if any; `atkW(p)` lists what `p` can attack), `bl` maps attacker ids to blocker ids. `G.log`: messages. `G.over`: result.
 
 ## 6. Flow
 
