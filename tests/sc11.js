@@ -1098,4 +1098,9 @@ T('first spell each turn',()=>{
   P.sp=1;A('first spell',E.cond('sp1',P,null));P.sp=2;A('second spell: no',!E.cond('sp1',P,null));P.sp=0;
   A('Wavebreak Hippocamp: first spell on an opponent\'s turn',E.find('Wavebreak Hippocamp').fx.some(f=>f.tr==='c'&&f.cnd==='sp1&^my'));
 });
+T('prevent all damage to you and creatures you control this turn',()=>{
+  const x=put('Grizzly Bears',0),y=put('Grizzly Bears',1);E.apply(fx('Safe Passage','pva')[0],P,null,undefined,{});
+  const bolt=fx('Lightning Bolt','K')[0];E.apply({...bolt,tg:x.id},Q,null,undefined,{});E.apply({...bolt,tg:y.id},Q,null,undefined,{});E.sba();
+  A('your Bears survive, the other ones die',on(x)&&!on(y),JSON.stringify(bolt));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
