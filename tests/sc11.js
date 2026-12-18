@@ -1185,4 +1185,9 @@ T('can attack as though it didn\'t have defender as long as …',()=>{
 T('Bristlepack Sentry needs a creature with power 4',()=>{
   const s=put('Bristlepack Sentry',0);delete b(s).sick;A('Bristlepack without a big creature: no',!E.canAtk(b(s)));put('Hill Giant',0);A('with power 4 or more... Hill Giant is 3/3: still no',!E.canAtk(b(s)));put('Craw Wurm',0);A('Craw Wurm: yes',E.canAtk(b(s)));
 });
+T('cost reductions: total power, opponents\' creatures',()=>{
+  const h={id:id++,k:'Ghalta, Primal Hunger',o:0,c:0};P.hand.push(h);put('Hill Giant',0);put('Craw Wurm',0);
+  A('Ghalta costs 9 less with 3 + 6 power',E.costOf(P,h).extra===-9,JSON.stringify(E.costOf(P,h)));
+  const w={id:id++,k:'Wall Off',o:0,c:0};P.hand.push(w);put('Grizzly Bears',1);put('Grizzly Bears',1);A('Wall Off: 1 less per opposing creature, not mine',E.costOf(P,w).extra===-2,JSON.stringify(E.costOf(P,w)));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

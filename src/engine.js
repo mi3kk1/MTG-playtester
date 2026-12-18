@@ -218,6 +218,8 @@ function num(s,p,it){if(it?.ty!=null&&p&&p.typ!==it.ty){const o=p.typ;p.typ=it.t
   if(s.startsWith('etn.'))return p.etl?.t===G.turns?p.etl.L.filter(i=>fit(i,s.slice(4),p)).length:0;
   if(s.startsWith('nx.'))return p.bf.filter(i=>i.id!==it?.nid&&fit(i,s.slice(3),p)).length;
   if(s.startsWith('oat.'))return(G.cb?.atks||[]).filter(a=>a.id!==it?.id).map(a=>byId(a.id)).filter(i=>i&&i.c===p.i&&fit(i,s.slice(4),p)).length;
+  if(s.startsWith('P.')||s.startsWith('T.'))return p.bf.filter(i=>card(i).cr&&fit(i,s.slice(2),p)).reduce((n,i)=>n+Math.max(0,s[0]==='P'?pow(i):tou(i)),0); // total power or toughness
+  if(s.startsWith('O.'))return foes(p).reduce((n,q)=>n+q.bf.filter(i=>fit(i,s.slice(2),q)).length,0); // permanents your opponents control
   if(s[0]==='n')return p.bf.filter(i=>fit(i,s.slice(1),p)).length;
   if(s[0]==='a')return all().filter(i=>fit(i,s.slice(1),p)).length;
   if(s[0]==='g')return p.gy.filter(i=>fit(i,s.slice(1),p)).length;

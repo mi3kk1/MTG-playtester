@@ -58,6 +58,10 @@ function lcount(s){s=s.toLowerCase().trim().replace(/[.]$/,'');let m;
   if(/^(its|that creature's) power$/.test(s))return'tp';if(/^(its|that creature's) toughness$/.test(s))return'tt';if(/^~'s power$/.test(s))return'op';if(/^(its|that (?:card|spell|creature)'s) mana value$/.test(s))return'tm';if(/^the sacrificed creature's power$/.test(s))return'sp';if(/^the sacrificed creature's toughness$/.test(s))return'st';
   {const q=s.match(/^(?:the number of )?(\+1\/\+1|[a-z]+)? ?counters? on (~|it|this \w+)$/);if(q){const k=q[1]&&lck(q[1]);return!q[1]?'cs':k==='p1'?'c1':k&&CTG.test(k)?'c:'+k:k?'qc':null}}
   if(/^(the )?(life lost|damage dealt|life gained) this way$/.test(s))return'@';if(/^the greatest power among creatures you control$/.test(s))return'gp';if(/^(?:the number of )?attacking creatures?$/.test(s))return'aCreature.atkr';if(m=s.match(/^other attacking (.+?)s?$/)){const q=lnp(m[1]);if(q&&q.who!=='O'&&!/[!:;#]/.test(q.flt))return'oat.'+(q.flt||'Creature')}if(/^(?:the number of )?cards? you've drawn this turn$/.test(s))return'dwn';
+  if(m=s.match(/^the total mana value of (.+?) you control$/)){const q=lnp(m[1]+' you control');if(q&&!q.other&&!/[!:;#,]/.test(q.flt))return'M'+q.flt}
+  if(m=s.match(/^the total (power|toughness) of (.+?) you control$/)){const q=lnp(m[2]+' you control');return q&&q.ts==='c'&&!q.other&&!/[!:;#,]/.test(q.flt)?(m[1]==='power'?'P.':'T.')+q.flt:null}
+  if(m=s.match(/^(?:the number of )?(.+?) your opponents control$/)){const q=lnp(m[1]);return q&&q.who==='A'&&!q.other&&!/[!:;#,]/.test(q.flt)?'O.'+(q.flt||'Permanent'):null}
+  if(m=s.match(/^(.+?) you control with .+$/)){const q=lnp(s);if(q&&q.who==='Y'&&!q.other&&!/[!:;#,]/.test(q.flt))return'n'+q.flt}
   if(m=s.match(/^(?:the number of )?(?:other )?(.+?) (you control|on the battlefield)$/)){const q=lnp(m[1]+' '+m[2]);return q&&(m[2]==='you control'?'n':'a')+q.flt}
   return null}
 const pF=q=>{if(!q||q.other)return'';const sx=q.who==='O'?'.opp':q.who==='Y'?'.mine':'',f=q.flt==='Creature'?sx.slice(1):q.flt.split('/').map(x=>x+sx).join('/');return f?',,'+f:''};
@@ -521,7 +525,7 @@ function lstat0(l,d){let m,q,k;let s=l.replace(/\.$/,'');if((m=s.match(/^As long
   if(m=s.match(/^(.+?) spells (you cast|your opponents cast) cost \{1\} (less|more) to cast for each (.+)$/i)){q=lnp(m[1]+' card');k=lcount(m[4]);return q&&k&&!/[\/!:;]/.test(q.flt)?{fx:[`N:c,${q.flt},${m[3]==='less'?'-':''}${k},${/opp/.test(m[2])?'O':'Y'}`]}:null}
   if(m=s.match(/^(.+?) spells (you cast|your opponents cast) cost \{(\d)\} (less|more) to cast$/i)){q=lnp(m[1]+' card');return q?{fx:[`N:c,${q.flt},${m[4]==='less'?'-':''}${m[3]},${/opp/.test(m[2])?'O':'Y'}`]}:null}
   if(m=s.match(/^Spells your opponents cast cost \{(\d)\} more to cast$/i))return{fx:[`N:c,,${m[1]},O`]};
-  if(m=s.match(/^~ costs \{1\} less to cast for each (.+)$/i)){k=lcount(m[1]);return k?{fx:['N:r,'+k]}:null}if(m=s.match(/^~ costs \{X\} less to cast, where X is (.+)$/i)){k=lcount(m[1]);return k?{fx:['N:r,'+k]}:null}
+  if(m=s.match(/^~ costs \{([1-9])\} less to cast for each (.+)$/i)){k=lcount(m[2]);return k?{fx:['N:r,'+k+(m[1]==='1'?'':'*'+m[1])]}:null}if(m=s.match(/^~ costs \{X\} less to cast, where X is (.+)$/i)){k=lcount(m[1]);return k?{fx:['N:r,'+k]}:null}
   if(m=s.match(/^(?:Enchanted|Equipped) creature can't (attack or block|attack|block)(?:, and its activated abilities can't be activated)?$/))return{fx:[`N:A,0,0,,${/attack/.test(m[1])?'a':''}${/block/.test(m[1])?'b':''}`]};
   return null}
 // translate a card from Scryfall into a database line
