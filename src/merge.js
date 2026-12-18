@@ -157,8 +157,8 @@ for(const l of A.split('\n')){
   for(const y of r.fx){const q=y.match(/^([^:]*:!*S,[a-z]+),.+$/);if(!q)continue;const k=fx.indexOf(q[1]);if(k>=0&&!fx.includes(y)){fx[k]=y;gs['control filter or duration from text']=(gs['control filter or duration from text']||0)+1}}
   // "search your library for a creature card with power 2 or less": the database dropped the qualifier
   for(const y of r.fx){const q=y.match(/^([^:]*:!*U,[a-z],[^,]+),([^,]+)$/);if(!q)continue;const k=fx.findIndex(x=>{if(x===q[1].replace(/,[a-z],[^,]+$/,''))return true;const z=x.match(/^([^:]*:!*U,[a-z],[^,]+),?([^,]*)$/);return z&&z[1]===q[1]&&(!z[2]||q[2].split('/').every(a=>a.startsWith(z[2]+'.')||a.split('.').includes(z[2])))&&z[2]!==q[2]});if(k>=0&&!fx.includes(y)){fx[k]=y;gs['search filter from text']=(gs['search filter from text']||0)+1}}
-  // "can't attack or block unless …": the database sometimes made it unconditional
-  for(const y of r.fx){const q=y.match(/^N\?\^?[^:]*:B,0,0,([7j]+)$/);if(q)for(const k of q[1])if(!r.kw.includes(k))f[5]=f[5].replace(k,'')}
+  // "can't attack or block unless …", "as long as …, ~ can't be blocked": the database sometimes made the keyword unconditional
+  for(const y of r.fx){const q=y.match(/^N\?\^?[^:]*:B,-?\d+,-?\d+,([^,]+)$/);if(q)for(const k of q[1])if(!r.kw.includes(k)&&f[5].includes(k)){f[5]=f[5].split(k).join('');gs['conditional keyword from text']=(gs['conditional keyword from text']||0)+1}}
   // "Whenever another … dies" must not trigger on its own death
   if(/Whenever another [^,.]*? (?:dies|is put into (?:a|your) graveyard)/.test(o[0]||'')&&!/Whenever [^,.]*? (?:dies|is put into (?:a|your) graveyard)/.test((o[0]||'').replace(/Whenever another [^,.]*?,/g,'')))for(let k=0;k<fx.length;k++)if(/^d[AYO]=[^:]*:/.test(fx[k])&&!/^[^:]*oth/.test(fx[k]))fx[k]=fx[k].replace(/^([^:?]*)(\?([^:]*))?:/,(_,t,q,c)=>t+'?'+(c?c+'&':'')+'oth:');
   // corrections from the text, after all lines are in place

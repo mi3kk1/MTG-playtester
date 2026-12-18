@@ -1070,4 +1070,8 @@ T('additional cost "sacrifice a creature or pay {3}"',()=>{
   const c=put('Grizzly Bears',1),r=E.canCast(Q,h());A('two lands and a creature: sacrifice it',!!r&&!!r.ex?.sac&&!r.ex.m,JSON.stringify(r?.ex));
   Q.bf=Q.bf.filter(i=>i.id!==c.id);for(let k=0;k<3;k++)put('Forest',1);const r2=E.canCast(Q,h());A('five lands, no creature: pay {3} instead',!!r2&&r2.ex?.m==='3'&&r2.pl.tap.length===5,JSON.stringify(r2));
 });
+T('threshold: gets +1/+0 and can\'t be blocked',()=>{
+  const h=put('Nightwhorl Hermit',0);A('blockable with an empty graveyard',!E.has(b(h),'0'));
+  for(let k=0;k<7;k++)P.gy.push({id:id++,k:'Forest',o:0,c:0});A('unblockable with seven cards',E.has(b(h),'0')&&E.pow(b(h))===2,E.pow(b(h)));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
