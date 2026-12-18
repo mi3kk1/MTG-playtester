@@ -1023,4 +1023,7 @@ T('all creatures get -N/-0 until end of turn',()=>{
   const x=put('Hill Giant',0),y=put('Grizzly Bears',1);E.apply(fx('Marsh Gas','W')[0],P,null,undefined,{});A('Giant 1/3',E.pow(b(x))===1&&E.tou(b(x))===3,E.pow(b(x))+'/'+E.tou(b(x)));A('Bears 0/2',E.pow(b(y))===0&&E.tou(b(y))===2);
   const z=put('Hill Giant',1);E.apply(fx('Turn the Tide','W')[0],P,null,undefined,{});A('only opponents: Giant unchanged',E.pow(b(x))===1&&E.pow(b(z))===1);
 });
+T('you win / you lose the game',()=>{
+  E.apply(fx('One with Death','lgm')[0],Q,null,undefined,{});A('the player who cast it is out',Q.dead===true);A('the others are not',!P.dead);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
