@@ -182,7 +182,7 @@ function lcl(s,X){
   if(R('(?:put|shuffle) (target .+?) (on (?:the )?top of|on (?:the )?bottom of|into) (?:its|their) owner\'s library')){q=lnp(m[1]);return q&&!(q.who==='Y'&&q.other)?[`K,${q.ts},${/top/.test(m[2])?'t':'s'},1,,${q.flt}${q.who==='O'?',O':q.who==='Y'?',Y':''}`]:null}
   if(R('sacrifice (?:~|it|this \\w+)'))return['ss'];if(R('exile ~'))return['xs'];
   if(R('counter target (.+?)(?: unless its controller pays \\{(\\d+|x)\\})?')){const k={spell:'A','creature spell':'c','noncreature spell':'n','instant or sorcery spell':'i','activated or triggered ability':0}[m[1].toLowerCase()];return k?[`C,${k},${m[2]?.toLowerCase()||''}`]:null}
-  if(R('gain control of (target .+?)(?: until end of turn| for as long as .+)?')){q=lnp(m[1]);return q&&!/until end/.test(L)?['S,'+q.ts]:null}
+  if(R('gain control of (target .+?)( until end of turn| for as long as .+)?')){q=lnp(m[1]);if(!q||q.other||/until end/.test(L))return null;const d=m[2]||'',md=!d?'':/^ for as long as you control (?:~|this \w+)$/.test(d)?'c':/^ for as long as ~ remains on the battlefield$/.test(d)?'b':null;if(md==null)return null;const F=q.flt.split('/').every(x=>/^(Creature|Artifact|Land|Enchantment|Planeswalker|Permanent|Battle)$/.test(x))?'':q.flt;return['S,'+q.ts+(md||F?','+md:'')+(F?','+F:'')]}
   // stats and counters
   const G1='([+−-](?:\\d+|x))\\/([+−-](?:\\d+|x))';
   if(R(`(.+?) (?:gets?|get) ${G1}(?: and (?:gains?|have|has) (.+?))?(?: until end of turn)?`)){if(!/until end of turn/i.test(s))return null;const[a,b]=P2(m[2],m[3]),k=m[4]?lkw(m[4]):'';if(k==null)return null;const w=m[1].toLowerCase(),c=x=>cnt&&/^-?(1|x)$/.test(x)?(x[0]==='-'?'-':'')+cnt:x;

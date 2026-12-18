@@ -1048,4 +1048,9 @@ T('tap target creature without flying: only those can be chosen',()=>{
   const f=fx('Cephalid Retainer','t')[0];A('filter kept',f.a[1]==='nofly',JSON.stringify(f));const a=put('Serra Angel',1),x=put('Grizzly Bears',1);
   E.apply({...f},Q===g.players[1]?P:P,put('Cephalid Retainer',0),undefined,{});A('the computer-style pick skips the flyer',!b(a).tap&&b(x).tap);
 });
+T('gain control for as long as ~ stays: it returns when ~ leaves',()=>{
+  const s=put('Sower of Temptation',0),x=put('Hill Giant',1);E.apply({...fx('Sower of Temptation','S')[0],tg:x.id},P,b(s),undefined,{id:s.id});A('taken',b(x).c===0);
+  E.sba();A('still mine while Sower stays',b(x).c===0);E.strike(b(s),'d',Q,{},'Murder');E.sba();A('back when Sower dies',b(x).c===1);
+  const o=put('Thrull Champion',0);A('Thrull Champion only takes Thrulls',fx('Thrull Champion','S')[0].a[2]==='Thrull');
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

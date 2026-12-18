@@ -153,6 +153,8 @@ for(const l of A.split('\n')){
   for(const y of r.fx){const q=y.match(/^([^:]*:!*t,[a-z]+),[^,]+$/);if(!q)continue;const k=fx.indexOf(q[1]);if(k>=0&&!fx.includes(y)){fx[k]=y;gs['tap filter from text']=(gs['tap filter from text']||0)+1}}
   // "target creature you control / with flying gets …": the database dropped the filter
   for(const y of r.fx){const q=y.match(/^([^:]*:!*p,[^,]*,[^,]*,[^,]*),,([^,]+)$/);if(!q)continue;const k=fx.findIndex(x=>x===q[1]||x===q[1]+','||x===q[1]+',,');if(k>=0&&!fx.includes(y)){fx[k]=y;gs['pump filter from text']=(gs['pump filter from text']||0)+1}}
+  // "gain control of target creature with power 2 or less / for as long as you control ~": the database made it unconditional and forever
+  for(const y of r.fx){const q=y.match(/^([^:]*:!*S,[a-z]+),.+$/);if(!q)continue;const k=fx.indexOf(q[1]);if(k>=0&&!fx.includes(y)){fx[k]=y;gs['control filter or duration from text']=(gs['control filter or duration from text']||0)+1}}
   // "can't attack or block unless …": the database sometimes made it unconditional
   for(const y of r.fx){const q=y.match(/^N\?\^?[^:]*:B,0,0,([7j]+)$/);if(q)for(const k of q[1])if(!r.kw.includes(k))f[5]=f[5].replace(k,'')}
   // "Whenever another … dies" must not trigger on its own death
