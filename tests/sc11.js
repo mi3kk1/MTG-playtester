@@ -1132,4 +1132,9 @@ T('prevent all damage to target creature this turn; combat damage to players',()
   const y=put('Grizzly Bears',0);E.apply({...bolt,tg:y.id},Q,null,undefined,{});E.sba();A('creatures are not protected',!on(y));
   g.turns++;E.apply(fx('Heavy Fog','pva')[0],P,null,undefined,{});const l1=P.life,m1=Q.life;E.hurt(P,3,'combat damage',1);E.hurt(Q,3,'combat damage',1);A('Heavy Fog: only you',P.life===l1&&Q.life===m1-3);
 });
+T('target land becomes a creature until end of turn',()=>{
+  const l=put('Forest',0);const f=fx('Llanowar Loamspeaker','ana')[0];A('learned',!!f&&f.a[3]==='H'&&f.a[4]==='Elemental',JSON.stringify(f));
+  E.apply({...f,tg:l.id},P,null,undefined,{});const k=E.card(b(l));A('a 3/3 Elemental land creature with haste',k.cr&&E.pow(b(l))===3&&E.has(b(l),'H')&&k.t.includes('Land')&&k.t.includes('Elemental'),k.t);
+  const m=put('Island',1),h=fx('Ignition Team','ana')[0];A('Ignition Team may target any land',h?.a[6]==='a');E.apply({...h,tg:m.id},P,null,undefined,{});A('red 4/4',E.card(b(m)).cr&&E.card(b(m)).col==='R'&&E.pow(b(m))===4,E.card(b(m)).col);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
