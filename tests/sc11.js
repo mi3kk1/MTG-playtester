@@ -1103,4 +1103,9 @@ T('prevent all damage to you and creatures you control this turn',()=>{
   const bolt=fx('Lightning Bolt','K')[0];E.apply({...bolt,tg:x.id},Q,null,undefined,{});E.apply({...bolt,tg:y.id},Q,null,undefined,{});E.sba();
   A('your Bears survive, the other ones die',on(x)&&!on(y),JSON.stringify(bolt));
 });
+T('can\'t be blocked except by creatures with flying or reach',()=>{
+  const a=put('Orchard Spirit',0),x=put('Grizzly Bears',1),f=put('Serra Angel',1),r=put('Giant Spider',1),w=put('Wall of Stone',1);
+  A('Bears can\'t block',!E.canBlock(b(x),b(a)));A('Angel can',E.canBlock(b(f),b(a)));A('Spider (reach) can',E.canBlock(b(r),b(a)));
+  const d=put('Dread Warlock',0),k=put('Vampire Nighthawk',1);A('only black creatures block Dread Warlock',E.canBlock(b(k),b(d))&&!E.canBlock(b(x),b(d)));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
