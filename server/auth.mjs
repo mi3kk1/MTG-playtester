@@ -87,8 +87,7 @@ export function safeNext(v) {
 export const LIMITS = { login: 10, signup: 10, invite: 20, any: 120 };
 
 // decks: the store from decks.mjs (or null); fetchDeck(url) loads an Archidekt or Moxfield deck ({ name, t, count, archidekt });
-// standardChanged() tells app.mjs to rebuild /decks.json
-export function createAuth(cfg, accounts, { reply, json, kick = () => {}, kickSession = () => {}, limits = LIMITS, decks = null, fetchDeck = null, standardChanged = () => {}, refreshStandard = null }) {
+export function createAuth(cfg, accounts, { reply, json, kick = () => {}, kickSession = () => {}, limits = LIMITS, decks = null, fetchDeck = null, refreshStandard = null }) {
   const deckLimit = limiter(60, 60_000), importLimit = limiter(20, 60_000);
   const loginLimit = limiter(limits.login, 15 * 60_000), signupLimit = limiter(limits.signup, 3600_000), inviteLimit = limiter(limits.invite, 3600_000), anyLimit = limiter(limits.any, 60_000);
   const page = { 'Content-Security-Policy': PAGE_CSP, 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store' };
@@ -210,10 +209,9 @@ export function createAuth(cfg, accounts, { reply, json, kick = () => {}, kickSe
         if (!d.archidekt) return json(req, 400, { error: 'Standard decks come from Archidekt links.' });
         const r = decks.putStandard({ archidekt: d.archidekt, name: typeof b.name === 'string' && b.name.trim() ? b.name : d.name, t: d.t, group: Number.isInteger(b.group) ? b.group : 0 }, by);
         if (r.error) return json(req, 400, { error: r.error });
-        standardChanged();
         return json(req, 200, { ok: true });
       }
-      case '/api/admin/decks/remove': { const ok = !!decks?.removeStandard(id, by); if (ok) standardChanged(); return json(req, 200, { ok }); }
+      case '/api/admin/decks/remove': { const ok = !!decks?.removeStandard(id, by); return json(req, 200, { ok }); }
       case '/api/admin/decks/refresh': {
         if (!refreshStandard) return json(req, 404, { error: 'Not found.' });
         const r = await refreshStandard();

@@ -7,7 +7,7 @@ import { connect } from 'node:net';
 import { brotliDecompressSync, gunzipSync } from 'node:zlib';
 import { createApp, CSP, gameCsp, scriptHashes } from '../../server/app.mjs';
 import { loadConfig } from '../../server/config.mjs';
-import { decklist } from '../../tools/fetch-decks.mjs';
+import { decklist } from '../../server/archidekt.mjs';
 
 const dir = mkdtempSync(join(tmpdir(), 'ctt-'));
 const pub = join(dir, 'public'), data = join(dir, 'data');
@@ -76,22 +76,8 @@ test('answers 304 for a known ETag', async () => {
   expect((await r.arrayBuffer()).byteLength).toBe(0);
 });
 
-test('serves decks.json and ignores the query string', async () => {
-  const r = await get('/decks.json?t=12345', { headers: { 'accept-encoding': 'identity' } });
-  expect(r.status).toBe(200);
-  expect(r.headers.get('content-type')).toBe('application/json; charset=utf-8');
-  expect((await r.json()).decks).toEqual([]);
-});
-
-test('reloadDecks serves the newer of the refreshed and the bundled decks.json', async () => {
-  const decks = async () => (await (await get('/decks.json', { headers: { 'accept-encoding': 'identity' } })).json()).decks;
-  writeFileSync(join(data, 'decks.json'), '{"stand":"2026-12-16T04:17","decks":[{"id":1}]}\n');
-  app.reloadDecks();
-  expect(await decks()).toEqual([{ id: 1 }]);
-  // an older copy in the data folder (e.g. from a previous image) loses against newer bundled lists
-  writeFileSync(join(data, 'decks.json'), '{"stand":"2026-11-01T04:17","decks":[{"id":2}]}\n');
-  app.reloadDecks();
-  expect(await decks()).toEqual([]);
+test('a decks.json lying in the public folder is not served: decklists only come from the accounts', async () => {
+  expect((await get('/decks.json')).status).toBe(404);
 });
 
 test('health check reports the version', async () => {

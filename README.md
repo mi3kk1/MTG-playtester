@@ -20,7 +20,7 @@ The page opens on a main menu: **Continue** (the last game, saved automatically)
 | `src/ui-plus.js`, `src/ui-plus.css` | deck library, deck editor, file import, drag and drop, keyboard shortcuts |
 | `src/ui-menu.js`, `src/ui-menu.css` | main menu, settings page, tutorial |
 | `src/ui.js`, `src/ui.html`, `src/learn-ui.js` | interface |
-| `docs/` | finished website and `decks.json` (current decklists) |
+| `docs/` | finished website |
 | `tests/` | rule tests (`sc*.js`), server tests (`server/`), interface tests (`u*.py`), computer games (`nd.js`, `rnd.js`) |
 | `server/` | self-hosted web server and WebSocket lobby (Bun, no dependencies) |
 | `deploy/` | setup for a home server and a VServer (Caddy, frp) |
@@ -67,10 +67,7 @@ Your own decks come from files: on the start page, "Import deck files" or the de
 
 "Simulate games" lets the computer play your deck against the chosen opponents many times and shows win rates, game length and your most cast cards.
 
-The built-in decks are files in `decks/`. To add one, put its file there (the file name is its key) and build. Text files may start with `// name: …`, `// player: 1` and `// archidekt: 123`.
-
-
-A GitHub Action fetches the decks in `decks.config.json` from Archidekt every day and stores them in `docs/decks.json`. The "Update decklists" button under Settings, Sample decks loads them from there. To add a deck, add a line to `decks.config.json` with the number from its Archidekt address. `group` is the player number used to sort the deck menu. Please don't put personal names into this repository: names can be entered under Settings, Names and stay in the browser. To run it by hand: "Actions" tab, "Fetch decklists", "Run workflow".
+The sample decks that come with the game are files in `decks/` (the file name is its key; text files may start with `// name: …` and `// info: …`). Players' own decks are not part of the repository: in solo play they stay in the browser, on a server with accounts they are stored in the player's account. Please don't put personal decks or names into this repository.
 
 ## Legal
 

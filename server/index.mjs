@@ -3,11 +3,9 @@
 import { join } from 'node:path';
 import { networkInterfaces } from 'node:os';
 import { loadConfig } from './config.mjs';
-import { createApp, decksFile } from './app.mjs';
+import { createApp } from './app.mjs';
 import { openAccounts } from './accounts.mjs';
 import { openDecks } from './decks.mjs';
-import { readFileSync } from 'node:fs';
-import { updateDecks } from '../tools/fetch-decks.mjs';
 
 if (typeof Bun === 'undefined') {
   console.error('The server runs on Bun (https://bun.sh): bun server/index.mjs');
@@ -24,10 +22,6 @@ if (cfg.accounts) {
   accounts = openAccounts(join(cfg.dataDir, 'accounts.sqlite'));
   accounts.cleanup();
   decks = openDecks(accounts.db, { log: accounts.log });
-  // first start: the bundled decklists become the standard decks; from then on the admin page manages them
-  if (!decks.hasStandard()) {
-    try { const f = decksFile(cfg); const n = f ? decks.seed(JSON.parse(readFileSync(f, 'utf8'))) : 0; if (n) log(`decks: ${n} standard decks taken over from ${f}`); } catch (e) { log('decks: could not take over the bundled decks:', e.message); }
-  }
   if (!accounts.hasAdmin()) log('No admin account yet. Create the first invitation on this server with:  bun server/admin.mjs setup   (Docker: docker compose exec playtester bun server/admin.mjs setup)');
 } else if (!/^(127\.0\.0\.1|localhost|::1)$/.test(cfg.host)) {
   console.error('ACCOUNTS=off is only allowed with HOST=127.0.0.1 (reachable from this computer only). Anything reachable from a network needs accounts.');
@@ -52,25 +46,19 @@ if (cfg.host === '0.0.0.0' || cfg.host === '::') {
   log(`Open http://localhost:${server.port}/${ips.length ? ' here, or ' + ips.map(ip => `http://${ip}:${server.port}/`).join(' / ') + ' from another device in this network' : ''}`);
 }
 
-// ---- refresh the decklists from Archidekt now and then (only with a writable DATA_DIR)
+// ---- refresh the standard decks (for computer opponents) from Archidekt now and then (only with accounts)
 let timer = null, running = false;
 async function refreshDecks() {
   if (running) return;
   running = true;
   try {
-    if (decks) { // with accounts: the standard decks in the database
-      const r = await app.refreshStandard();
-      log(`decks: refreshed, ${r.total - r.failed}/${r.total} reachable, ${r.changed} changed`);
-      return;
-    }
-    const r = await updateDecks({ configFile: cfg.decksConfig, target: join(cfg.dataDir, 'decks.json'), previousFile: decksFile(cfg) ?? undefined, log: m => log('decks:', m) });
-    if (r.written) app.reloadDecks();
-    log(`decks: refreshed, ${r.total - r.failed}/${r.total} reachable`);
+    const r = await app.refreshStandard();
+    if (r.total) log(`decks: refreshed, ${r.total - r.failed}/${r.total} reachable, ${r.changed} changed`);
   } catch (e) {
     log('decks: refresh failed:', e.message);
   } finally { running = false; }
 }
-if (cfg.dataDir && cfg.decksRefreshHours > 0) {
+if (decks && cfg.decksRefreshHours > 0) {
   setTimeout(refreshDecks, 10_000).unref();
   timer = setInterval(refreshDecks, cfg.decksRefreshHours * 3600_000);
   timer.unref();

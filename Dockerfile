@@ -16,15 +16,11 @@ ENV NODE_ENV=production \
     PORT=8080 \
     PUBLIC_DIR=/app/public \
     DATA_DIR=/data \
-    DECKS_CONFIG=/app/decks.config.json \
     VERSION_FILE=/app/VERSION \
     BUN_RUNTIME_TRANSPILER_CACHE_PATH=0
 WORKDIR /app
 COPY --from=build /app/src/out/Commander-Playtester.html public/index.html
-COPY docs/decks.json public/decks.json
 COPY src/VERSION VERSION
-COPY decks.config.json ./
-COPY tools/fetch-decks.mjs tools/
 COPY server/ server/
 # online games run the rules engine on the server (server/game.mjs reads these at start)
 COPY --from=build /app/src/*.js /app/src/cards.gz src/

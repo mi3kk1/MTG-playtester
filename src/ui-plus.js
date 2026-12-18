@@ -294,10 +294,10 @@ const PLUS = (() => {
       for (const f of ['sid', 'rev', 'h', 'err', 'eh']) delete x[f];
       S.lists[S.lists[k] ? newId() : k] = x;
     }
-    for (const k of ['names', 'grp', 'lvl', 'stop', 'start', 'mull', 'tempo', 'theme', 'noPre'])
+    for (const k of ['names', 'lvl', 'stop', 'start', 'mull', 'tempo', 'theme', 'noPre'])
       if (s[k] != null) S[k] = s[k];
     if (Array.isArray(s.seats))
-      S.seats = s.seats.map((k, j) => (k && (S.lists[k] || PRE[k] || arkD(arkId(k))) ? k : S.seats[j]));
+      S.seats = s.seats.map((k, j) => (k && (S.lists[k] || PRE[k]) ? k : S.seats[j]));
     const have = new Set(LV.map(e => JSON.stringify(e)));
     for (const e of b.learn || [])
       if (!have.has(JSON.stringify(e))) {
@@ -326,7 +326,7 @@ const PLUS = (() => {
   function del(k) {
     const n = dname(k);
     delete S.lists[k];
-    S.seats = S.seats.map((x, j) => (x === k ? (j ? '' : deckGroups()[0]?.[1][0] || 'shil') : x));
+    S.seats = S.seats.map((x, j) => (x === k ? (j ? '' : deckGroups()[0]?.[1][0] || 'krenko') : x));
     save();
     toast(`${n} deleted.`);
     render();

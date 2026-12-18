@@ -3,9 +3,9 @@
 // - Every account has its own decks: the server holds the master copy, the browser keeps a copy for the deck library
 //   and the editor and sends a deck only when it was changed (src/ui-decksync.js). Each save raises `rev`; a save based
 //   on an older rev is refused with the current deck, so two devices cannot silently overwrite each other.
-// - Standard decks (user_id NULL) are the decks everybody can pick. They come from Archidekt; the admin adds and removes
-//   them on the admin page. On the first start, when there are none, they are taken over once from the bundled
-//   decks.json. /decks.json is built from them, in the format the page already reads.
+// - Standard decks (user_id NULL) are decks for computer opponents. They come from Archidekt; the admin adds and removes
+//   them on the admin page. No decklist is part of the repository or the page: a player sees only the decks of their
+//   own account (and the sample decks that come with the game).
 // - Every list is checked here before it is stored: size limits, sections, quantities, at most two commanders, and the
 //   Commander singleton rule (basic lands and cards that allow any number are exempt).
 
@@ -111,12 +111,6 @@ export function openDecks(db, { now = Date.now, log = () => {} } = {}) {
 
     // ---- standard decks
     standard: () => standard.all().map(d => ({ id: d.id, archidekt: d.archidekt, name: d.name, group: d.grp, cards: d.cards, updated: d.updated, c: d.commander })),
-    // the format of docs/decks.json, which the page reads from /decks.json
-    decksJson() {
-      const D = standard.all().filter(d => d.archidekt);
-      const stand = D.reduce((m, d) => Math.max(m, d.updated), 0);
-      return { stand: stand ? iso(stand).slice(0, 16) : '', decks: D.map(d => ({ id: d.archidekt, name: d.name, group: d.grp, updated: iso(d.updated).slice(0, 10), t: d.list })) };
-    },
     // adds or replaces a standard deck from Archidekt (id, name and list as fetched)
     putStandard({ archidekt, name, t, group = 0 }, by = '') {
       const chk = checkList(t);
@@ -165,21 +159,6 @@ export function openDecks(db, { now = Date.now, log = () => {} } = {}) {
       if (!d || d.disabled) return null;
       // a random standard deck must not give itself away through the opponent's name
       return { name: d.owner || (m.random != null ? 'Computer' : d.name.split(',')[0]), label: m.random != null ? 'Random deck' : d.name, text: d.list, c: d.commander, owner: d.owner || null };
-    },
-    hasStandard: () => !!db.query('SELECT 1 FROM decks WHERE user_id IS NULL LIMIT 1').get(),
-    // first start: the decks of the bundled decks.json become the standard decks
-    seed(json) {
-      if (this.hasStandard() || !Array.isArray(json?.decks)) return 0;
-      let n = 0;
-      for (const d of json.decks) {
-        const t = String(d.t || '');
-        const at = Date.parse(d.updated || '') || now();
-        if (this.putStandard({ archidekt: d.id, name: d.name, t, group: +d.group || 0 }).deck) {
-          db.query('UPDATE decks SET updated = ?, created = ? WHERE user_id IS NULL AND archidekt = ?').run(at, at, Number(d.id));
-          n++;
-        }
-      }
-      return n;
     },
   };
 }

@@ -146,10 +146,10 @@ Built (`server/decks.mjs`, `src/ui-decksync.js`). The server keeps the master co
   list stays in the browser, marked "Not saved in your account", and is sent again once it is changed.
 - Lists made before logging in go to the first account that logs in in that browser; another account in the same
   browser gets its own lists.
-- Standard decks (the decks everybody can pick) are rows without an owner. On the first start, when there are none,
-  they are taken over from the bundled `docs/decks.json`; afterwards the admin adds (Archidekt link, player number) and
-  removes them on the admin page, and the server fetches them from Archidekt once a day. `/decks.json` is built from
-  them in the old format, so the page reads it unchanged. `decks.config.json` and `docs/decks.json` stay for GitHub Pages.
+- A player sees only the decks of their own account (and the sample decks that come with the game). No decklist of a
+  player is part of the repository or the page, and there is no `/decks.json`.
+- Standard decks are rows without an owner, used for computer opponents. The admin adds (Archidekt link, player
+  number) and removes them on the admin page, and the server fetches them from Archidekt once a day.
 
 ### Decks for computer opponents
 

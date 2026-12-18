@@ -21,7 +21,6 @@ let acc, app, server, base, origin;
 beforeAll(() => {
   mkdirSync(pub);
   writeFileSync(join(pub, 'index.html'), '<!DOCTYPE html><title>game</title>');
-  writeFileSync(join(pub, 'decks.json'), '{"stand":"2026-12-01T00:00","decks":[]}\n');
   const cfg = loadConfig({ PUBLIC_DIR: pub, DATA_DIR: dir });
   acc = openAccounts(':memory:', { now, hash, verify });
   app = createApp(cfg, { log: () => {}, accounts: acc, authLimits: { login: 1000, signup: 1000, invite: 1000, any: 10000 } });
@@ -52,7 +51,7 @@ test('the whole site needs a login', async () => {
   expect(r.status).toBe(303);
   expect(r.headers.get('location')).toBe('/login');
   expect((await get('/?table=ABC234')).headers.get('location')).toBe('/login?next=%2F%3Ftable%3DABC234');
-  expect((await get('/decks.json')).status).toBe(303);
+  expect((await get('/index.html')).status).toBe(303);
   expect((await get('/api/deck?url=https://archidekt.com/decks/1')).status).toBe(401);
   expect((await get('/ws', null, { headers: { upgrade: 'websocket', connection: 'Upgrade', origin } })).status).toBe(401);
   expect((await get('/admin')).status).toBe(404);
