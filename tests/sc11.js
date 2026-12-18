@@ -1194,4 +1194,8 @@ T('Auras: attacks each combat; granted combat damage trigger',()=>{
   const x=put('Grizzly Bears',1);put('Bloodshed Fever',0,{at:x.id});g.at=1;A('enchanted creature must attack',E.has(b(x),'A'));
   const y=put('Grizzly Bears',0);put('Curious Obsession',0,{at:y.id});A('Curious Obsession: a combat damage trigger',E.find('Curious Obsession').fx.some(f=>f.tr==='xh'&&f.op==='D'));
 });
+T('All Slivers have an activated ability, also the opponents\' Slivers',()=>{
+  const a=put('Acidic Sliver',0),m=put('Muscle Sliver',1),x=put('Grizzly Bears',1);
+  A('my Sliver has it',E.abils(b(a)).some(f=>f.op==='K'));A('the opponent\'s Sliver too',E.abils(b(m)).some(f=>f.op==='K'));A('the Bears do not',!E.abils(b(x)).some(f=>f.op==='K'));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
