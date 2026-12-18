@@ -1019,4 +1019,8 @@ T('becomes blocked: deal damage equal to its power instead of combat damage',()=
   const l=put('Laccolith Titan',0),x=put('Hill Giant',1);E.apply({...fx('Laccolith Titan','lac')[0],tg:x.id},P,b(l),undefined,{});A('the Giant dies',!on(x));
   const y=put('Grizzly Bears',1),q=Q.life;g.cb={p:0,atks:[{id:l.id,def:1}],bl:{}};E.combatDmg();A('the Titan deals no combat damage this turn',Q.life===q);g.cb=null;
 });
+T('all creatures get -N/-0 until end of turn',()=>{
+  const x=put('Hill Giant',0),y=put('Grizzly Bears',1);E.apply(fx('Marsh Gas','W')[0],P,null,undefined,{});A('Giant 1/3',E.pow(b(x))===1&&E.tou(b(x))===3,E.pow(b(x))+'/'+E.tou(b(x)));A('Bears 0/2',E.pow(b(y))===0&&E.tou(b(y))===2);
+  const z=put('Hill Giant',1);E.apply(fx('Turn the Tide','W')[0],P,null,undefined,{});A('only opponents: Giant unchanged',E.pow(b(x))===1&&E.pow(b(z))===1);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
