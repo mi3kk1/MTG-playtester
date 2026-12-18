@@ -1108,4 +1108,9 @@ T('can\'t be blocked except by creatures with flying or reach',()=>{
   A('Bears can\'t block',!E.canBlock(b(x),b(a)));A('Angel can',E.canBlock(b(f),b(a)));A('Spider (reach) can',E.canBlock(b(r),b(a)));
   const d=put('Dread Warlock',0),k=put('Vampire Nighthawk',1);A('only black creatures block Dread Warlock',E.canBlock(b(k),b(d))&&!E.canBlock(b(x),b(d)));
 });
+T('creature lands: Celestial Colonnade becomes a 4/4 flier until end of turn',()=>{
+  const c=put('Celestial Colonnade',0);const f=E.find('Celestial Colonnade').fx.find(f=>f.op==='an');A('learned',!!f,JSON.stringify(E.find('Celestial Colonnade').fx));
+  E.apply(f,P,b(c),undefined,{id:c.id});const k=E.card(b(c));A('a 4/4 white and blue Elemental land creature with flying and vigilance',k.cr&&E.pow(b(c))===4&&E.has(b(c),'F')&&E.has(b(c),'V')&&k.t.includes('Land')&&k.t.includes('Elemental')&&k.col==='WU',k.t+' '+k.col);
+  const m=put("Mishra's Factory",0);E.apply(E.find("Mishra's Factory").fx.find(f=>f.op==='an'),P,b(m),undefined,{id:m.id});A('Mishra\'s Factory is an artifact creature',E.card(b(m)).t.includes('Artifact')&&E.card(b(m)).cr);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
