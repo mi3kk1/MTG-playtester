@@ -93,6 +93,8 @@ test('nobody sees or changes another account\'s decks', async () => {
   expect((await post('/api/decks/list', {})).status).toBe(401);
   const forged = await fetch(base + '/api/decks/list', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://evil.example', cookie: anna }, body: '{}' });
   expect(forged.status).toBe(403);
+  // leave Anna with no decks, so a random pick for her later has only one to choose from
+  expect((await post('/api/decks/delete', { id: a.deck.id }, anna)).ok).toBe(true);
 });
 
 test('a deck link is imported into the account', async () => {

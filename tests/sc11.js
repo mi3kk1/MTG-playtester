@@ -1044,4 +1044,17 @@ T('entwine: both modes when the entwine cost is paid',()=>{
   s.fx[0].tg=a.id;s.fx[1].tg=l.id;E.resolve();A('artifact and land destroyed',!on(a)&&!on(l));
   const h2={id:id++,k:'Rain of Rust',o:1,c:1};Q.hand.push(h2);E.cast(Q,h2,{pay:{}});A('without entwine one mode',g.stack.at(-1).fx.length===1);
 });
+T('tap target creature without flying: only those can be chosen',()=>{
+  const f=fx('Cephalid Retainer','t')[0];A('filter kept',f.a[1]==='nofly',JSON.stringify(f));const a=put('Serra Angel',1),x=put('Grizzly Bears',1);
+  E.apply({...f},Q===g.players[1]?P:P,put('Cephalid Retainer',0),undefined,{});A('the computer-style pick skips the flyer',!b(a).tap&&b(x).tap);
+});
+T('gain control for as long as ~ stays: it returns when ~ leaves',()=>{
+  const s=put('Sower of Temptation',0),x=put('Hill Giant',1);E.apply({...fx('Sower of Temptation','S')[0],tg:x.id},P,b(s),undefined,{id:s.id});A('taken',b(x).c===0);
+  E.sba();A('still mine while Sower stays',b(x).c===0);E.strike(b(s),'d',Q,{},'Murder');E.sba();A('back when Sower dies',b(x).c===1);
+  const o=put('Thrull Champion',0);A('Thrull Champion only takes Thrulls',fx('Thrull Champion','S')[0].a[2]==='Thrull');
+});
+T('creatures without flying can\'t block this turn',()=>{
+  const a=put('Serra Angel',1),x=put('Grizzly Bears',1),m=put('Hill Giant',0);E.apply(fx('Falter','nbA')[0],P,null,undefined,{});
+  A('the Bears can\'t block',!E.canBlock(b(x),b(m)));A('the Angel can',E.canBlock(b(a),b(m)));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
