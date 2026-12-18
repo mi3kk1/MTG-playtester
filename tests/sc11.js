@@ -1057,4 +1057,11 @@ T('creatures without flying can\'t block this turn',()=>{
   const a=put('Serra Angel',1),x=put('Grizzly Bears',1),m=put('Hill Giant',0);E.apply(fx('Falter','nbA')[0],P,null,undefined,{});
   A('the Bears can\'t block',!E.canBlock(b(x),b(m)));A('the Angel can',E.canBlock(b(a),b(m)));
 });
+T('end step conditions: gained or lost life, no land played, tapped creatures',()=>{
+  P.gained=0;P.lost=0;A('neither gained nor lost',!E.cond('gol',P,null));P.lost=2;A('lost life counts',E.cond('gol',P,null));P.lost=0;P.gained=1;A('gained life counts',E.cond('gol',P,null));
+  A('gained and lost: only gained is not enough',!E.cond('gl&^nl',P,null));P.lost=1;A('gained and lost',E.cond('gl&^nl',P,null));P.gained=0;P.lost=0;
+  P.land=0;A('no land played',E.cond('lp0',P,null));P.land=1;A('a land played',!E.cond('lp0',P,null));P.land=0;
+  const x=put('Grizzly Bears',0,{tap:1});A('one tapped creature is not two',!E.cond('ctl!Creature.tapped!2',P,null));put('Hill Giant',0,{tap:1});A('two tapped creatures',E.cond('ctl!Creature.tapped!2',P,null));
+  A('Sami reads the condition',fx('Sami, Ship\'s Engineer','O')[0].cnd==='ctl!Creature.tapped!2');
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
