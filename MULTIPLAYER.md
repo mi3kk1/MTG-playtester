@@ -148,8 +148,13 @@ Built (`server/decks.mjs`, `src/ui-decksync.js`). The server keeps the master co
   browser gets its own lists.
 - A player sees only the decks of their own account (and the sample decks that come with the game). No decklist of a
   player is part of the repository or the page, and there is no `/decks.json`.
-- Standard decks are rows without an owner, used for computer opponents. The admin adds (Archidekt link, player
-  number) and removes them on the admin page, and the server fetches them from Archidekt once a day.
+- Standard decks are rows without an owner, used for computer opponents. The admin adds (Archidekt link) and
+  removes them in the admin center, and the server fetches them from Archidekt once a day.
+- Admin center (`/admin`, only the admin): overview with the number of accounts and decks, the size of the decklists,
+  the database file and the free disk space; every account with its decks and storage; every deck on the server with
+  a delete button; settings stored in the database (`settings` table): whether computer opponents may play any
+  player's decks or only the host's own (`botDecks`), and the number of decks per account (`deckLimit`). Deleting an
+  account deletes its decks (foreign key with ON DELETE CASCADE).
 
 ### Decks for computer opponents
 
