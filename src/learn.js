@@ -22,7 +22,7 @@ function lput(n,k,w,X){ // "put N K counters on W"
 function lnp(s){
   let c0=s.match(/^(.*?) with (?:a|one or more) (?:(\+1\/\+1|[−-]1\/[−-]1) )?counters? on (?:it|them)$/i);if(c0){const q=lnp(c0[1]);if(!q)return null;const f=c0[2]?c0[2][0]==='+'?'p1c':'m1c':'ctr';return{...q,flt:q.flt.split('/').map(x=>(x?x+'.':'')+f).join('/')}}
   let t=s.toLowerCase().trim().replace(/^(target|a|an|each|all|up to (?:one|two|three|x)(?: other)?(?: target)?|any number of|one or more|any|the) /,'').replace(/^target /,''),who='A',other=0,m,ad=[];
-  t=t.replace(/\b(non-?\w+), (?=non-?\w+)/g,'$1 ');
+  t=t.replace(/\b(non-?\w+), (?=non-?\w+)/g,'$1 ');t=t.replace(/^([a-z ]+?) (you control|your opponents control|an opponent controls|you don't control) (with(?:out)? [^,]+)$/,'$1 $3 $2');
   if(/^(other|another) /.test(t)){other=1;t=t.replace(/^(other|another) (target )?/,'')}
   if(/ of the chosen type$/.test(t)){ad.push('@');t=t.replace(/ of the chosen type$/,'')}
   t=t.replace(/ (?:that )?(you control|you own|an opponent controls|your opponents control|you don't control|you don’t control|defending player controls|that player controls|on the battlefield)$/,(_,w)=>{who=/^you (control|own)/.test(w)?'Y':/on the/.test(w)?'A':'O';return''});
@@ -296,7 +296,7 @@ function lac(c){let m='',fl='',ex=[];for(const p0 of c.split(/, (?:and )?/)){con
 function ltrig(s){let m=s.trim().match(/^(you cast (?:a|an)(?: .+?)? spell) from (anywhere other than your hand|exile|your hand)$/i);if(m){const r=ltrig0(m[1]),k={'anywhere other than your hand':'nh',exile:'fex','your hand':'^nh'}[m[2].toLowerCase()];return r&&r.length===1&&/^c/.test(r[0])?[r[0]+(r[0].includes('?')?'&':'?')+k]:null}
   const r=ltrig0(s);if(!r||!/ during your turn$/.test(s.trim()))return r;return r.map(t=>t+(t.includes('?')?'&':'?')+'my')}
 function ltrig0(s){const t=s.trim().replace(/ (?:the|onto the) battlefield( under your control)?/g,'$1').replace(/ for the first time each turn| during your turn$/,'');let m,q;const o=/first time each turn/.test(s)?'?o1':'';
-  const R=re=>m=t.match(new RegExp('^(?:'+re+')$','i')),f=(k,n,d)=>{const q=lnp(n);return q&&(!d||q.who===d||q.who==='A'&&d==='A')?[k+'='+(q.flt||'')+o]:null};
+  const R=re=>m=t.match(new RegExp('^(?:'+re+')$','i')),f=(k,n,d)=>{const q=lnp(n);if(q&&!d&&q.who!=='A'){const Y={nA:'n',dA:'dY'},O={nA:'m',dA:'dO'};if(q.who==='Y'&&Y[k])k=Y[k];else if(q.who==='O'&&O[k])k=O[k];else if(q.who==='Y'&&/^(m|dO)$/.test(k)||q.who==='O'&&/^(n|dY)$/.test(k))return null}return q&&(!d||q.who===d||q.who==='A'&&d==='A')?[k+'='+(q.flt||'')+o]:null};
   const me='(?:~|this \\w+)';if(R('(?:a|an|another) (.+?) you control with (power|toughness) (\\d+) or (less|greater) enters')){q=lnp(m[1]+' with '+m[2]+' '+m[3]+' or '+m[4]);return q&&q.who!=='O'&&!/[!:;]/.test(q.flt)?['n='+q.flt+o]:null}
   if(R(`${me} enters`))return['e'];if(R(`${me} enters or attacks`)||R(`${me} enters and whenever it attacks`))return['e','k'];if(R(`${me} enters or dies`))return['e','dS'];if(R(`${me} dies`)||R(`${me} is put into a graveyard from`))return['dS'];
   if(R(`one or more \\+1/\\+1 counters are put on ${me}`))return['pcs'];if(R('one or more \\+1/\\+1 counters are put on (another )?(.+? you control)')){q=lnp(m[2]);if(q&&q.who!=='O'&&!/[!:;,]/.test(q.flt))return[(m[1]?'pco':'pc')+'='+(q.flt||'Permanent')]}
@@ -308,7 +308,7 @@ function ltrig0(s){const t=s.trim().replace(/ (?:the|onto the) battlefield( unde
   if(R('(?:a|an|another) (.+?) enters'))return f('nA',m[1]);
   if(R('(?:a|an|another|one or more|one or more other) (.+?) you control (?:dies?|(?:is|are) put into (?:a|your) graveyards? from)')){q=lnp(m[1]);return q&&['dY='+(q.flt||'Creature')+o]}
   if(R('(?:a|an|another) (.+?) an opponent controls dies')){q=lnp(m[1]);return q&&['dO='+(q.flt||'Creature')+o]}
-  if(R('(?:a|an|another) (.+?) is put into (a|an opponent\'s) graveyard from')){q=lnp(m[1]);return q&&q.who==='A'&&!/[!:;]/.test(q.flt)?[(m[2]==='a'?'dA=':'dO=')+(q.flt||'Creature')+o]:null}if(R('(?:a|an|another|one or more|one or more other) (.+?) (?:dies?)')){q=lnp(m[1]);return q&&['dA='+(q.flt||'Creature')+o]}
+  if(R('(?:a|an|another) (.+?) is put into (a|an opponent\'s) graveyard from')){q=lnp(m[1]);return q&&q.who==='A'&&!/[!:;]/.test(q.flt)?[(m[2]==='a'?'dA=':'dO=')+(q.flt||'Creature')+o]:null}if(R('(?:a|an|another|one or more|one or more other) (.+?) (?:dies?)')){q=lnp(m[1]);return q&&[(q.who==='Y'?'dY=':q.who==='O'?'dO=':'dA=')+(q.flt||'Creature')+o]}
   if(R('you cast (?:a|an) (?:(.+?) )?spell that targets (?:a|an) (creature|permanent|creature or planeswalker)( you control)?')){const r=m[1]?f('c',m[1]+' card'):['c='];const k=`stg!${{creature:'Creature',permanent:'Permanent','creature or planeswalker':'Creature/Planeswalker'}[m[2]]}${m[3]?'!Y':''}`;return r?.length===1&&/^c=[^,;!?]*$/.test(r[0])?[r[0]+'?'+k]:null}
   if(R('you cast (?:a|an) (.+?) spell with mana value (\\d+) or less')){const r=f('c',m[1]+' card'),k='lt'+(+m[2]+1);return r?.length===1&&/^c=[^/,;!?]*$/.test(r[0])?[r[0]+(r[0]==='c='?'':'.')+k]:null}
   if(R('you cast (?:a|an) (.+?) spell with (power|mana value) (\\d+) or greater')){const r=f('c',m[1]+' card'),k=(m[2]==='power'?'pw':'mv')+m[3];return r?.length===1&&/^c=[^/,;!?]*$/.test(r[0])?[r[0]+(r[0]==='c='?'':'.')+k]:null}
