@@ -378,6 +378,7 @@ function learn(d){
     // triggers
     if(m=l.match(/^(?:When|Whenever|At) (.+?), (.+)$/)){let cut=m[1],rest=m[2],tr=ltrig(cut);if(tr&&/^c=.*\.(?:pw|mv)\d+$/.test(tr[0])&&/^(?:you may )?exile ~ from your graveyard/i.test(rest))tr=null; // the card works from the graveyard (database rule cA=…)
       if(!tr){const k=l.replace(/^(When|Whenever|At) /,'');for(let p=k.indexOf(', ',cut.length+2);p>0&&p<160&&!tr;p=k.indexOf(', ',p+1)){tr=ltrig(k.slice(0,p));if(tr)rest=k.slice(p+2)}}
+      if(tr&&tr.length===1&&/^c=(Instant|Sorcery|Instant\/Sorcery)$/.test(String(tr[0]).split(/[?~]/)[0])){const o1=/(This ability triggers|Do this) only once each turn\./i.test(rest),rr=rest.replace(/\s*(This ability triggers|Do this) only once each turn\./gi,'').trim();if(/^(?:you may )?copy (?:it|that spell)(?:\. you may choose new targets for the copy)?\.?$/i.test(rr)){add(tr,{fx:['cs'],ok:1,cnd:o1?'?o1':''},l);continue}} // a cast trigger that copies the spell (it is still on the stack)
       if(tr)add(tr,leff(rest),l);else un.push(l);continue}
     // activated abilities
     // "{cost}, Discard ~: …" (channel and similar) is activated from the hand: trigger y…
