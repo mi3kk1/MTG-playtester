@@ -1030,4 +1030,13 @@ T('kicked: enters with counters and a keyword',()=>{
   const h={id:id++,k:'Pouncing Wurm',o:0,c:0};P.hand.push(h);E.cast(P,h,{pay:{kick:1},kick:1});E.resolve();const w=P.bf.find(i=>i.id===h.id);A('kicked Wurm has haste and three counters',w&&E.has(w,'H')&&w.p1===3,JSON.stringify(w));
   const h2={id:id++,k:'Pouncing Wurm',o:0,c:0};P.hand.push(h2);E.cast(P,h2,{pay:{}});E.resolve();const w2=P.bf.find(i=>i.id===h2.id);A('unkicked Wurm has neither',w2&&!E.has(w2,'H')&&!w2.p1,JSON.stringify(w2));
 });
+T('for as long as ~ remains tapped',()=>{
+  const e=put('Endoskeleton',0,{tap:1}),x=put('Grizzly Bears',0);E.apply({...fx('Endoskeleton','wt')[0],tg:x.id},P,b(e),undefined,{id:e.id});A('Bears 2/5 while tapped',E.tou(b(x))===5,E.tou(b(x)));
+  b(e).tap=0;E.sba();A('back to 2/2 after it untaps',E.tou(b(x))===2);b(e).tap=1;E.sba();A('tapping it again doesn\'t bring the bonus back',E.tou(b(x))===2);
+  const r=put('Rubinia Soulsinger',0,{tap:1}),y=put('Hill Giant',1);E.apply({...fx('Rubinia Soulsinger','wt')[0],tg:y.id},P,b(r),undefined,{id:r.id});A('Rubinia takes the Giant',b(y).c===0);
+  E.sba();A('it stays while Rubinia is tapped',b(y).c===0);b(r).tap=0;E.sba();A('it returns when Rubinia untaps',b(y).c===1);
+  const k=put('Rust Tick',0,{tap:1}),z=put('Sol Ring',1);E.apply({...fx('Rust Tick','wt')[0],tg:z.id},P,b(k),undefined,{id:k.id});A('Sol Ring tapped',b(z).tap===1);
+  E.startTurn(Q);A('Sol Ring stays tapped in its untap step',b(z).tap===1);
+  g.prompts=[];E.startTurn(P);A('the human gets asked whether to untap Rust Tick',g.prompts.some(q=>q.t==='nun'),JSON.stringify(g.prompts));A('Rust Tick stays tapped meanwhile',b(k).tap===1);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

@@ -228,6 +228,18 @@ const CM = {
   unlno() {
     G.prompts.shift();
   },
+  nunyes() {
+    const P = G.prompts.shift(),
+      i = P?.t === 'nun' && byId(P.id);
+    if (i) {
+      i.tap = 0;
+      log(P.h, `${P.s} untaps.`, 'q');
+      sba();
+    }
+  },
+  nunno() {
+    G.prompts.shift();
+  },
   shyes() {
     const P = G.prompts.shift(),
       i = byId(P.id);
@@ -965,6 +977,12 @@ const H = {
   },
   unlno() {
     act('unlno');
+  },
+  nunyes() {
+    act('nunyes');
+  },
+  nunno() {
+    act('nunno');
   },
   madno() {
     act('madno');

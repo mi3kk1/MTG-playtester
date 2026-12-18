@@ -143,6 +143,9 @@ for(const l of A.split('\n')){
     for(const b in C){if(C[b].size!==1)continue;const c=[...C[b]][0];if(!c)continue;let hit=0;for(let k=0;k<fx.length;k++){if(fx[k].startsWith(b+'?'+c+':')){hit=1;continue}if(fx[k].startsWith(b+':')){fx[k]=b+'?'+c+fx[k].slice(b.length);hit=1}}
       if(!hit){const B=r.fx.filter(y=>y.startsWith(b+'?')).map(y=>y.slice(y.indexOf(':')));const K=fx.map((x,k)=>/^[ag][^?:~]*:/.test(x)&&B.includes(x.slice(x.indexOf(':')))?k:-1).filter(k=>k>=0);const bs=new Set(K.map(k=>fx[k].slice(0,fx[k].indexOf(':'))));if(K.length&&K.length===B.length&&bs.size===1){for(const k of K)fx[k]=fx[k].replace(':','?'+c+':');hit=1}}
       if(hit)gs['activation restriction from text']=(gs['activation restriction from text']||0)+1;else if(!r.fx.some(y=>fx.includes(y))){un=Math.max(un,1);gs['activation restriction not placed']=(gs['activation restriction not placed']||0)+1}}}
+  // "for as long as ~ remains tapped": the database made it last until end of turn or forever; take the text's tie (wt)
+  {for(const y of r.fx){const i=y.indexOf(':');if(!/^!*wt,/.test(y.slice(i+1))||fx.includes(y))continue;const b=y.slice(0,i),k=fx.findIndex(x=>x.slice(0,x.indexOf(':'))===b);if(k>=0){fx[k]=y;for(let j=fx.length;j--;)if(j!==k&&fx[j].slice(0,fx[j].indexOf(':'))===b)fx.splice(j,1)}else fx.push(y);gs['remains tapped from text']=(gs['remains tapped from text']||0)+1}
+   const need=(o[0]||'').split(/\\n|\n/).filter(l=>/remains tapped/.test(l)||/becomes untapped/.test(l)&&!/^(Inspired|Whenever)\b/.test(l)).length;if(need>fx.filter(x=>/^[^:]*:!*wt,/.test(x)).length)un=Math.max(un,1)}
   // "can't attack or block unless …": the database sometimes made it unconditional
   for(const y of r.fx){const q=y.match(/^N\?\^?[^:]*:B,0,0,([7j]+)$/);if(q)for(const k of q[1])if(!r.kw.includes(k))f[5]=f[5].replace(k,'')}
   // "Whenever another … dies" must not trigger on its own death

@@ -250,6 +250,10 @@ function leff(t){
   t=t.trim();let m,pay='',cnd='';t=t.replace(/\s*(Activate (?:this ability )?only [^.]*\.|This ability triggers only once each turn\.|Do this only once each turn\.)/gi,x=>{if(/once each turn/i.test(x)&&/trigger|Do this/i.test(x))cnd='?o1';return''}).trim();
   if(m=t.match(/^you may exert ~\. (?:If|When) you do, (.+)$/is)){const r=leff(m[1]);return r.ok&&!r.pay&&!r.cnd?{...r,fx:['exr',...r.fx],pay:'~|'}:{fx:[QT(t)],ok:0}}
   if(m=t.match(/^copy target instant or sorcery spell( you control)?\. You may choose new targets for the copy\.?$/i))return{fx:[m[1]?'cs':'cs,a'],ok:1};
+  {const W=t.replace(/\.?\s*$/,''),F=q=>{if(/^(Creature|Artifact|Land|Enchantment|Permanent)(\/(Creature|Artifact|Land|Enchantment|Permanent))*$/.test(q.flt))return q.who==='Y'?'mine':q.who==='O'?'opp':'';const L=[...new Set([...q.flt.split('.').filter(x=>!/^(Creature|Artifact|Land|Permanent|Enchantment)$/.test(x)),...(q.who==='Y'?['mine']:q.who==='O'?['opp']:[])])];return L.join('.')};let q,mm;
+    if(mm=W.match(/^target (.+?) (?:gets ([+-]\d+)\/([+-]\d+)(?: and has ([a-z ]+))?|has ([a-z ]+)) for as long as ~ remains tapped$/i)){q=lnp(mm[1]);const k=mm[4]||mm[5]?lkw(mm[4]||mm[5]):'';if(q&&k!=null&&q.ts==='c'&&!q.other&&!/other|\//.test(mm[1]+q.flt))return{fx:[`wt,p,${mm[2]||''},${mm[3]||''},${k},c,${F(q)}`],ok:1}}
+    if(mm=W.match(/^tap target (.+?)\. (?:it|that creature|that permanent|that land|that artifact) doesn't untap during its controller's untap step for as long as ~ remains tapped$/i)){q=lnp(mm[1]);if(q&&!q.other&&(!/\//.test(q.flt)||!F(q).includes('/'))&&!/attacking|blocked|power|with|without|that/.test(mm[1]))return{fx:[`wt,f,,,,${q.ts},${F(q)}`],ok:1}}
+    if(mm=W.match(/^gain control of target (.+?) for as long as (?:you control ~ and )?~ remains tapped$/i)){q=lnp(mm[1]);if(q&&!q.other&&!/\//.test(q.flt)&&!/power|chosen|whose|choice|with|that/.test(mm[1]))return{fx:[`wt,s,,,,${q.ts},${F(q)}`],ok:1}}}
   if(/^(?:you may )?have (?:it|~) deal damage equal to its power to target creature\. If you do, ~ assigns no combat damage this turn\.?$/i.test(t))return{fx:['lac'],ok:1};
   if(m=t.match(/^you may sacrifice (?:it|~)\. (?:If|When) you do, (.+)$/is)){const r=leff(m[1]);return r.ok&&!r.pay&&!r.cnd?{...r,pay:'~|&Y'}:{fx:[QT(t)],ok:0}}
   if(m=t.match(/^you may pay ((?:\{[^}]+\})+|\d+ life)\. (?:If|When) you do, (.+)$/is)){pay='~'+(/^(\{E\})+$/.test(m[1])?'|&E!'+m[1].length/3:/life/.test(m[1])?'|p'+parseInt(m[1]):lcost(m[1])+'|');t=m[2]}
@@ -460,7 +464,7 @@ function lstat0(l,d){let m,q,k;let s=l.replace(/\.$/,'');if((m=s.match(/^As long
   if(/^If you would draw a card while your library has no cards in it, you win the game instead$/i.test(s))return{fx:['N:lmw']};
   if(/^If you control a commander, you may cast (?:this spell|~) without paying its mana cost$/.test(s))return{fx:['N?cmd:aw,0|']};
   if(m=s.match(/^If you would gain life, you gain (twice that much life|that much life plus (\d+)) instead$/))return{fx:['N:lgm,'+(m[2]?'+'+m[2]:'x2')]};
-  if(/^Ward—Discard a card$/i.test(s))return{kw:'W',fx:['N:wd,|&D!1']};if(m=s.match(/^Ward—Pay (\d+) life$/i))return{kw:'W',fx:['N:wd,|p'+m[1]]};
+  if(/^You may choose not to untap ~ during your untap step$/i.test(s))return{fx:['N:nun']};  if(/^Ward—Discard a card$/i.test(s))return{kw:'W',fx:['N:wd,|&D!1']};if(m=s.match(/^Ward—Pay (\d+) life$/i))return{kw:'W',fx:['N:wd,|p'+m[1]]};
   if(m=s.match(/^If ([^,]+), you may (?:pay ((?:\{[0-9WUBRGC]\})+) rather than pay ~'s mana cost|cast (?:this spell|~) without paying its mana cost)$/i)){const c=lasl(m[1]);return c?{fx:[`N?${c}:aw,${m[2]?lcost(m[2].toUpperCase()):'0'}|`]}:null}
   if(m=s.match(/^You may pay ((?:\{[0-9WUBRGCX]\})+) rather than pay ~'s mana cost$/i))return{fx:[`N:aw,${lcost(m[1].toUpperCase())}|`]};
   if(m=s.match(/^At the beginning of your upkeep, sacrifice ~ unless you pay ((?:\{[0-9WUBRGC]\})+)$/i))return{fx:['N:up,'+lcost(m[1].toUpperCase())]};
