@@ -151,6 +151,18 @@ for(const l of A.split('\n')){
   // Entwine: every mode must be there, or casting it with entwine drops one silently
   if(/Entwine[ —{]/.test(o[0]||'')){const nb=((o[0]||'').match(/•/g)||[]).length,M=x=>/^S:!/.test(x),one=x=>/^S:!(?!!)/.test(x),key=x=>{const z=x.replace(/^S:!+/,'').split(',');return z[0]==='L'&&z[2]==='T'?'K':z[0]},ks=L=>L.filter(one).map(key).join(' ');
     const D=fx.filter(M),Lr=r.fx.filter(M);if(!nb||/Choose two/.test(o[0]||'')||Lr.some(x=>/^S:!+\?/.test(x))||Lr.filter(one).length!==nb)un=Math.max(un,1);else if(D.filter(one).length!==nb||ks(D)!==ks(Lr)){const k=fx.findIndex(M);for(let j=fx.length;j--;)if(M(fx[j]))fx.splice(j,1);fx.splice(Math.max(0,k),0,...Lr);gs['entwine modes from text']=(gs['entwine modes from text']||0)+1}}
+  // Modal spells ("Choose one —" with • modes): the database often split one mode into two ("You draw two cards and you
+  // lose 2 life" became two modes) or dropped modes. If its number of modes differs from the text, take the text reader's
+  // modes when they match the text; otherwise the card is not automatic, so the player gets a prompt instead of wrong modes.
+  if(!/Entwine[ —{]|Spree|Tiered/.test(o[0]||'')&&/(^|\\n|\n)Choose (one|two|three|one or more|one or both|up to [a-z]+|any number)[^•]*—/.test(o[0]||'')&&!/(^|\\n|\n)[^•\n]*(When|Whenever|At the beginning)[^•\n]*choose (one|two|three)/i.test(o[0]||'')){
+    const nb=((o[0]||'').match(/•/g)||[]).length,M=x=>/^S:!/.test(x),one=x=>/^S:!(?!!)/.test(x);
+    const D=fx.filter(M),Lr=r.fx.filter(M);
+    if(nb&&D.length&&D.filter(one).length!==nb){
+      const op=x=>x.replace(/^S:!+/,'').split(',')[0];
+      // same effects, only grouped wrongly: keep the database's details and group them like the text reader
+      if(Lr.filter(one).length===nb&&D.length===Lr.length&&D.every((x,j)=>op(x)===op(Lr[j]))){let j=0;for(let k=0;k<fx.length;k++)if(M(fx[k])){fx[k]=Lr[j].match(/^S:!+/)[0]+fx[k].replace(/^S:!+/,'');j++}gs['modes grouped like the text']=(gs['modes grouped like the text']||0)+1}
+      else if(Lr.filter(one).length===nb&&!Lr.some(x=>/^S:!+\?/.test(x))){const k=fx.findIndex(M);for(let j=fx.length;j--;)if(M(fx[j]))fx.splice(j,1);fx.splice(Math.max(0,k),0,...Lr);gs['modes from text']=(gs['modes from text']||0)+1}
+      else{un=Math.max(un,1);gs['modes differ from text']=(gs['modes differ from text']||0)+1}}}
   // "tap target creature without flying / an opponent controls": the database dropped the filter
   for(const y of r.fx){const q=y.match(/^([^:]*:!*t,[a-z]+),[^,]+$/);if(!q)continue;const k=fx.indexOf(q[1]);if(k>=0&&!fx.includes(y)){fx[k]=y;gs['tap filter from text']=(gs['tap filter from text']||0)+1}}
   // "target creature you control / with flying gets …": the database dropped the filter

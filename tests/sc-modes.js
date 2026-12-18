@@ -1,0 +1,12 @@
+// Modal spells: the modes match the card text ("You draw two cards and you lose 2 life" is one mode, not two)
+const E=require('../src/engine.js');E.loadDB(require('fs').readFileSync('cards.txt','utf8'));
+let gut=0,bad=0;const A=(n,c,x='')=>{if(!c){bad++;console.log('FAIL',n,x)}else gut++};
+const modes=n=>{const R=[];for(const f of E.find(n).fx)if(f.tr==='S'){if(f.m===1)R.push([f.op]);else if(f.m===2)R.at(-1)?.push(f.op)}return R.map(m=>m.join('+'))};
+A('Abzan Charm: three modes, draw and lose life together',JSON.stringify(modes('Abzan Charm'))==='["K","D+L","P"]',modes('Abzan Charm'));
+A('Sultai Charm: draw then discard is one mode',JSON.stringify(modes('Sultai Charm'))==='["K","K","D+Q"]',modes('Sultai Charm'));
+A('Sultai Charm keeps the artifact or enchantment filter',E.find('Sultai Charm').fx.some(f=>f.op==='K'&&f.a[4]==='Artifact/Enchantment'));
+A('Collective Brutality: drain is one mode',modes('Collective Brutality').length===3&&modes('Collective Brutality')[2]==='L+H',modes('Collective Brutality'));
+// a modal spell whose modes the data gets wrong is not automatic: the player is told instead of getting wrong modes
+A('Gruul Charm (modes missing) is not automatic',E.find('Gruul Charm').un>0);
+A('Cryptic Command (a mode missing) is not automatic',E.find('Cryptic Command').un>0);
+console.log(`${gut} ok, ${bad} failed`);
