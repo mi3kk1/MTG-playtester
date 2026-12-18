@@ -1,5 +1,5 @@
 // Attacking planeswalkers and battles
-const E=require('../src/engine.js'),{preList}=require('../src/decks.js');E.loadDB(require('fs').readFileSync('cards.txt','utf8'));
+const E=require('../src/engine.js'),{preList}=require('./test-decks.js');E.loadDB(require('fs').readFileSync('cards.txt','utf8'));
 let gut=0,bad=0;const A=(n,c,x='')=>{if(!c){bad++;console.log('FAIL',n,x)}else gut++};let id=9e5,g,P,Q,R;
 E.RND=(()=>{let s=12;return()=>(s=(s*16807)%2147483647)/2147483647})();
 const neu=(n=2)=>{const S=[{name:'You',ai:false,deck:E.parseDeck(preList('mish'))},{name:'Geg',ai:true,sm:false,deck:E.parseDeck(preList('rith'))},{name:'Dritt',ai:true,sm:false,deck:E.parseDeck(preList('rith'))}].slice(0,n);

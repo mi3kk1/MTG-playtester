@@ -2,7 +2,7 @@
 // (they play lands, cast what they can, attack with everything), some computer seats. Reports crashes, refused
 // commands, games that stall, and views that show hidden cards.   bun tests/server/soak.mjs [seconds]
 import { makeHost } from '../../server/game.mjs';
-import decks from '../../src/decks.js';
+import decks from '../test-decks.js';
 
 const SECS = +process.argv[2] || 60, HID = 'Face-down card';
 const keys = Object.keys(decks.PRE);

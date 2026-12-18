@@ -1,0 +1,14 @@
+// Test deck: the commander, basic lands and a few common creatures, so no real deck is in the repository.
+Commander
+1 Atla Palani, Nest Tender
+
+Deck
+1 Llanowar Elves
+1 Elvish Mystic
+1 Savannah Lions
+1 Grizzly Bears
+1 Raging Goblin
+1 Fyndhorn Elves
+31 Plains
+31 Mountain
+31 Forest

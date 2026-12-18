@@ -2,7 +2,7 @@
 // between two humans and a computer opponent played through commands alone.
 import { test, expect } from 'bun:test';
 import { makeHost } from '../../server/game.mjs';
-import decks from '../../src/decks.js';
+import decks from '../test-decks.js';
 
 const deck = k => ({ text: decks.preList(k) });
 const table = (lvl = 0) => {

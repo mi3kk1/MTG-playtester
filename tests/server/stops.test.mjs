@@ -2,7 +2,7 @@
 // until they pass; the clock passes for them; someone else's triggered ability waits for the Moment! window.
 import { test, expect } from 'bun:test';
 import { makeHost } from '../../server/game.mjs';
-import decks from '../../src/decks.js';
+import decks from '../test-decks.js';
 
 const deck = k => ({ text: decks.preList(k) });
 const table = () => {

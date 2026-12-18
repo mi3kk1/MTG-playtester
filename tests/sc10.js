@@ -1,5 +1,5 @@
 // Online games: two humans and one AI in the same game. HU is the seat whose browser runs the engine right now.
-const E=require('../src/engine.js'),{preList}=require('../src/decks.js');E.loadDB(require('fs').readFileSync('cards.txt','utf8'));
+const E=require('../src/engine.js'),{preList}=require('./test-decks.js');E.loadDB(require('fs').readFileSync('cards.txt','utf8'));
 const A=(n,c,x='')=>console.log(c?'ok  ':'FAIL',n,x);
 const D=k=>E.parseDeck(preList(k));
 E.RND=(()=>{let s=7;return()=>(s=(s*16807)%2147483647)/2147483647})();
