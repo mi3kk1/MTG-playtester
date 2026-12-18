@@ -1144,4 +1144,18 @@ T('sacrifice it unless you return, tap or exile another permanent',()=>{
   const q=put('Quickling',0),k=fx('Quickling','k')[0];E.apply({...k,tg:q.id},P,b(q),undefined,{id:q.id});A('Quickling can\'t return itself: another creature returns',on(q)&&P.hand.some(i=>i.k==='Grizzly Bears'||i.k==='Wormfang Drake'),P.hand.map(i=>i.k).join());
   const c=put('Command Bridge',0),l=put('Forest',0);E.apply({...fx('Command Bridge','sux')[0],tg:l.id},P,b(c),undefined,{id:c.id});A('Command Bridge: the Forest is tapped instead',on(c)&&b(l).tap);
 });
+T('dies: return it to the battlefield (Luminous Broodmoth, Unholy Indenture)',()=>{
+  const run=()=>{for(let n=0;n<6&&(P.tr.length||g.stack.length);n++){if(P.tr.length){const t=P.tr.shift();E.apply(t.f,P,E.byId(t.s)||t.src,undefined,{...t.it,id:t.s})}else{E.advance();E.resolve()}}E.sba()};
+  put('Luminous Broodmoth',0);const x=put('Grizzly Bears',0);P.tr=[];g.stack=[];E.strike(b(x),'d',Q,{},'Murder');E.sba();run();
+  const r=P.bf.find(i=>i.k==='Grizzly Bears');A('the Bears return with a flying counter',r&&E.has(r,'F'),JSON.stringify(r));
+  if(r){E.strike(r,'d',Q,{},'Murder');E.sba();run();A('with flying they stay dead',!P.bf.some(i=>i.k==='Grizzly Bears')&&P.gy.some(i=>i.k==='Grizzly Bears'))}
+  const y=put('Hill Giant',1);put('Unholy Indenture',0,{at:y.id});g.at=1;P.tr=[];g.stack=[];E.strike(b(y),'d',P,{},'Murder');E.sba();run();
+  const z=P.bf.find(i=>i.k==='Hill Giant');A('Unholy Indenture: the Giant comes back under my control with a +1/+1 counter',z&&z.p1===1&&E.pow(z)===4,JSON.stringify(z)+JSON.stringify(Q.tr||[]));
+});
+T('exile it, then return it to the battlefield',()=>{
+  const f=put('Flickering Spirit',0);const it0={id:f.id};for(const g2 of E.find('Flickering Spirit').fx.filter(x=>x.tr[0]==='a'))E.apply(g2,P,{...f},undefined,it0);
+  A('Flickering Spirit is back',P.bf.some(i=>i.k==='Flickering Spirit')&&!P.ex.some(i=>i.k==='Flickering Spirit'));
+  const x=put('Grizzly Bears',1);const it1={g:'t1'};for(const g2 of E.find('Flicker').fx)E.apply({...g2,tg:g2.op==='K'?x.id:undefined},P,null,undefined,it1);A('Flicker returns the Bears to their owner',Q.bf.some(i=>i.k==='Grizzly Bears')&&!Q.ex.length,JSON.stringify(Q.ex));
+  const tk=E.find('Unholy Indenture');const s=put('Unholy Indenture',0);E.apply(tk.fx.find(f=>f.op==='rbi'),P,b(s),undefined,{id:s.id,subj:{id:99999}});A('a token that died: nothing returns, not the Aura either',P.bf.some(i=>i.id===s.id));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
