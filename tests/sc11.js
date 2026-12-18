@@ -1005,4 +1005,7 @@ T('at end of combat: sacrifice, return to hand, remove a counter',()=>{
   g.cb={p:0,atks:[{id:c.id,def:1},{id:w.id,def:1},{id:k.id,def:1}],bl:{}};E.combatDmg();
   A('Colossus sacrificed',!on(c)&&P.gy.some(i=>i.id===c.id));A('Whelp back in hand',P.hand.some(i=>i.id===w.id));A('Beetle lost a counter',b(k)?.p1===1,JSON.stringify(b(k)));
 });
+T('target creature attacks this turn if able',()=>{
+  const x=put('Grizzly Bears',1);E.apply({...fx('Heckling Fiends','p')[0],tg:x.id},P,put('Heckling Fiends',0),undefined,{});A('it must attack',E.has(b(x),'A'));g.turns++;g.players.forEach(q=>q.bf.forEach(i=>{}));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
