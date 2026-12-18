@@ -1008,4 +1008,8 @@ T('at end of combat: sacrifice, return to hand, remove a counter',()=>{
 T('target creature attacks this turn if able',()=>{
   const x=put('Grizzly Bears',1);E.apply({...fx('Heckling Fiends','p')[0],tg:x.id},P,put('Heckling Fiends',0),undefined,{});A('it must attack',E.has(b(x),'A'));g.turns++;g.players.forEach(q=>q.bf.forEach(i=>{}));
 });
+T('dies: put its counters on target creature you control',()=>{
+  const d=put('Dockworker Drone',1,{p1:3}),x=put('Hill Giant',1);E.strike(b(d),'d',P,{},'Murder');for(let n=0;n<6&&(g.stack.length||Q.tr?.length);n++){E.advance();if(g.stack.length)E.resolve()}
+  A('the Giant gets the three counters',b(x).p1===3,JSON.stringify(b(x)));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
