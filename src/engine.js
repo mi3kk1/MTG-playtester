@@ -475,7 +475,7 @@ function lose(p,why){
 function btEv(p,i){queue(p,i,fl(i,'bt'));if(G.at)for(const s of atts(i))queue(G.players[s.c],s,fl(s,'xbt'),{subj:info(i),xc:i.c})}
 function hurt(p,n,src,dmg){
   if(n<=0||p.dead||p.lk)return;{const A=G.players[G.active];if(A&&A!==p&&A.spd&&A.spd<4&&A.spt!==G.turns){A.spd++;A.spt=G.turns}}
-  if(dmg&&(G.pva||[]).some(x=>x.t===G.turns&&x.w==='ycy'&&x.p===p.i)){log(p.i,`Damage to ${nm(p)} is prevented.`,'q');return}
+  if(dmg&&(G.pva||[]).some(x=>x.t===G.turns&&(x.w==='ycy'&&x.p===p.i||src==='combat damage'&&(x.w==='Pc'||x.w==='yP'&&x.p===p.i)))){log(p.i,`Damage to ${nm(p)} is prevented.`,'q');return}
   if(dmg&&p.bf.some(i=>card(i).fx.some(f=>f.op==='S'&&f.tr==='N'))){log(p.i,`Damage prevented, ${n*2} cards milled.`);for(let k=n*2;k-->0&&p.lib.length;)move(p.lib[0],'gy',{force:1});return}
   if(dmg)p.dmgd=(p.dmgd||0)+n;p.life-=n;p.lost=(p.lost||0)+n;if(!p.ai)stOf(p.i).dmg+=n;if(p.life<=0){lose(p,src||'0 life');return}evp('ll',p,{amt:n});if(dmg)evp('pdd',p,{amt:n});
 }
@@ -835,7 +835,7 @@ function pvUse(o,n){if(n>0&&o?.pvn&&o.pvn.t===G.turns&&o.pvn.n>0){const k=Math.m
 function phdU(t,n){const f=card(t).fx.find(f=>f.op==='phd'&&f.tr==='N');if(!f||n<=0||f.a[1]==='c'&&!cnt(t,'p1'))return false;const m=f.a[0];if(m==='1')take(t,'p1',1);else if(m==='n')take(t,'p1',Math.min(n,cnt(t,'p1')));else if(m==='g')put(t,'p1',n);else if(m==='m')put(t,'m1',n);log(t.c,`Damage to ${card(t).n} is prevented.`,'q');return true}
 const pdTo=(t,cb)=>G.at&&atts(t).some(z=>card(z).fx.some(f=>f.op==='pdx'&&f.tr==='N'&&f.a[1]==='b'&&(f.a[0]!=='c'||cb))); // "… dealt to and dealt by enchanted creature"
 // "prevent all damage that would be dealt to creatures / to you and creatures you control this turn" (pva)
-const pvaHit=t=>t.pva===G.turns||(G.pva||[]).some(x=>x.t===G.turns&&(x.w==='c'||x.p===t.c));
+const pvaHit=t=>t.pva===G.turns||(G.pva||[]).some(x=>x.t===G.turns&&(x.w==='c'||(x.w==='cy'||x.w==='ycy')&&x.p===t.c));
 function hurtCr(t,n,late,s){if(pdTo(t,!!late))return;if(pvaHit(t)){log(t.c,`Damage to ${card(t).n} is prevented.`,'q');return}if(phdU(t,n))return;if(card(t).fx.some(f=>f.op==='npd'&&f.tr==='N'&&(f.a[0]!=='c'||late))){log(t.c,`Damage to ${card(t).n} is prevented.`,'q');return}n=pvUse(t,n);if(n<=0)return;n=shield(t,n);if(cnt(t,'shield')){take(t,'shield',1);log(t.c,`The shield counter protects ${card(t).n}.`,'q');return}t.dmg=(t.dmg||0)+n;if(s?.id!=null){if(t.dbt!==G.turns){t.dbt=G.turns;t.dby=[]}if(!t.dby.includes(s.id))t.dby.push(s.id)}if(t.dmg>tou(t)&&!(G.exd??=[]).includes(t.c))G.exd.push(t.c);if(late){late.push([t,n]);return}enrage(t,n)}
 // umbra armor: the aura is destroyed instead and the damage is removed
 function umbra(i){const a=atts(i).find(s=>card(s).aura&&card(s).fx.some(f=>f.op==='umb'&&f.tr==='N'));if(!a)return false;i.dmg=0;log(a.c,`${card(a).n} is destroyed instead of ${card(i).n} (umbra armor).`);move(a,'gy');return true}
@@ -1093,7 +1093,7 @@ function apply1(f,p,src,n,it){ // true = done
     case'fcl':p.fcl=G.turns;log(p.i,`${sn}: this turn you can cast spells from your graveyard.`);break;
     case'xtf':{const w=where(src.id);if(w?.z!=='bf')break;const fz=w.c.f?0:1,o=w.c.o;move(w.c,'ex',{force:1});const x=where(src.id);if(!x)break;const r=move(x.c,'bf',{c:o,...(fz?{f:1}:{})});if(r){log(p.i,`${sn} returns as ${card(r).n}.`,p.i!==HU?'bad':'');etb(r)}break}
     // --- damage and protection
-    case'pvn':{const k=N(a[1]),o=a[0]==='Y'?p:a[0]==='S'?byId(src.id):f.tf!=null?G.players[f.tf]:t;if(o&&k>0){o.pvn={t:G.turns,n:(o.pvn?.t===G.turns?o.pvn.n:0)+k};log(p.i,`${sn}: the next ${k} damage to ${o.lib?nm(o):card(o).n} this turn is prevented.`,'q')}break}
+    case'pvn':{const k=N(a[1]),o=a[0]==='Y'?p:a[0]==='S'?byId(src.id):f.tf!=null?G.players[f.tf]:t;if(a[1]==='*'){if(o&&!o.lib){o.pva=G.turns;log(p.i,`${sn}: all damage to ${card(o).n} this turn is prevented.`,'q')}break}if(o&&k>0){o.pvn={t:G.turns,n:(o.pvn?.t===G.turns?o.pvn.n:0)+k};log(p.i,`${sn}: the next ${k} damage to ${o.lib?nm(o):card(o).n} this turn is prevented.`,'q')}break}
     case'ndm':{const i=t||byId(X.tg?.id);if(i)i.ndm=G.turns;break}
     case'nby':if(t){X.tg=info(t);t.nby={t:G.turns,a:a[0]==='a'?1:0};log(p.i,`${sn}: ${a[0]==='a'?'all':'combat'} damage ${card(t).n} would deal this turn is prevented.`,'q')}break;
     case'palm':p.palm=1;log(p.i,`${sn}: the next damage to ${vai(p)?p.name:'you'} is thrown back.`,p.i!==HU?'bad':'good');break;

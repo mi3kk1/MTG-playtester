@@ -1123,4 +1123,13 @@ T('commander anthems and granted abilities',()=>{
   const w=put('Savannah Lions',0);put('Resplendent Mentor',0);A('white creatures gain the life ability',E.abils(b(w)).some(f=>f.op==='H'),JSON.stringify(E.abils(b(w))));
   A('the Bears do not',!E.abils(b(x)).some(f=>f.op==='H'));
 });
+T('prevent all damage to target creature this turn; combat damage to players',()=>{
+  const x=put('Grizzly Bears',0);const f=fx('Shielded Passage','pvn')[0];E.apply({...f,tg:x.id},P,null,undefined,{});
+  const bolt=fx('Lightning Bolt','K')[0];E.apply({...bolt,tg:x.id},Q,null,undefined,{});E.sba();A('Bears survive Lightning Bolt',on(x));
+  g.turns++;E.apply({...bolt,tg:x.id},Q,null,undefined,{});E.sba();A('next turn the shield is gone',!on(x));
+  E.apply(fx('Defend the Hearth','pva')[0],P,null,undefined,{});const l0=P.life,m0=Q.life;E.hurt(P,3,'combat damage',1);E.hurt(Q,3,'combat damage',1);E.hurt(P,2,'Lightning Bolt',1);
+  A('combat damage to both players prevented, other damage not',P.life===l0-2&&Q.life===m0,P.life+' '+Q.life);
+  const y=put('Grizzly Bears',0);E.apply({...bolt,tg:y.id},Q,null,undefined,{});E.sba();A('creatures are not protected',!on(y));
+  g.turns++;E.apply(fx('Heavy Fog','pva')[0],P,null,undefined,{});const l1=P.life,m1=Q.life;E.hurt(P,3,'combat damage',1);E.hurt(Q,3,'combat damage',1);A('Heavy Fog: only you',P.life===l1&&Q.life===m1-3);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
