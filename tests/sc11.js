@@ -1203,4 +1203,12 @@ T('cast spells as though they had flash',()=>{
   const fl=(k,h)=>fx(k,'fls').some(f=>E.fit(h,f.a[0],P));A('Hypersonic Dragon: sorcery yes',fl('Hypersonic Dragon',s));A('creature no',!fl('Hypersonic Dragon',c));
   A('Leyline of Anticipation: every spell',fl('Leyline of Anticipation',c)&&fl('Leyline of Anticipation',s));A('Rattlechains: Bears no',!fl('Rattlechains',c));
 });
+T('revolt, a card left the graveyard, a creature card went to the graveyard, warp',()=>{
+  const x=put('Grizzly Bears',0),l=put('Forest',0);
+  A('nothing yet',!E.cond('rvt',P,x,{})&&!E.cond('nlw',P,x,{})&&!E.cond('lgy',P,x,{})&&!E.cond('cgy',P,x,{}));
+  E.move(l,'hand');A('a land left: revolt yes, nonland no',E.cond('rvt',P,x,{})&&!E.cond('nlw',P,x,{}));A('opponent has no revolt',!E.cond('rvt',Q,x,{}));
+  E.move(x,'gy');A('a creature died: nonland left and creature card in my graveyard',E.cond('nlw',Q,x,{})&&E.cond('cgy',P,x,{})&&!E.cond('cgy',Q,x,{}));
+  A('nothing left the graveyard yet',!E.cond('lgy',P,x,{}));E.move(E.byId(x.id)||P.gy.find(i=>i.id===x.id),'hand');A('now a card left my graveyard',E.cond('lgy',P,x,{}));
+  A('Curious Obsession: sacrifice unless you attacked',E.find('Curious Obsession').fx.some(f=>f.tr==='z'&&f.cnd==='^rd'&&f.op==='ss'),JSON.stringify(E.find('Curious Obsession').fx.find(f=>f.op==='ss')));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
