@@ -973,4 +973,8 @@ T('sacrifice it unless you sacrifice a land',()=>{
   const d=put('Apocalypse Demon',0),x=put('Grizzly Bears',0),h=fx('Apocalypse Demon','sux')[0];E.apply({...h,tg:x.id},P,b(d),undefined,{});A('you chose the Bears: sacrificed, Demon untapped',!on(x)&&!b(d).tap);
   E.apply(h,P,b(d),undefined,{});A('no choice: the Demon is tapped',on(d)&&b(d).tap===1);
 });
+T('it can\'t be regenerated',()=>{
+  const c=put('Grizzly Bears',1);b(c).rg=1;const f=E.find('Terror').fx.find(f=>f.op==='K');E.apply({...f,tg:c.id},P,{id:id++,k:'Terror',o:0,c:0},undefined,{});A('Terror ignores the regeneration shield',!on(c));
+  const d=put('Grizzly Bears',1);b(d).rg=1;E.apply({...E.find('Murder').fx.find(f=>f.op==='K'),tg:d.id},P,{id:id++,k:'Murder',o:0,c:0},undefined,{});A('Murder does not',on(d));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

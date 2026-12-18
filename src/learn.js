@@ -392,6 +392,7 @@ function learn(d){
   if(fx.some(x=>/:!{0,2}qc|^N[^:]*:e,[^,]+,qc|^a[^:]*Q\d/.test(x))){const K=[...new Set([...o.matchAll(/\b([a-z]+) counters?\b/g)].map(x=>x[1]).filter(x=>!/^(a|one|two|three|four|five|six|more|of|x|those|the|these|additional|all|that|many|no|any|another|loyalty|each|poison)$/.test(x)&&!CTG.test(lck(x)||'x')))];if(K[0]&&!fx.some(x=>x.startsWith('N:qn')))fx.push('N:qn,'+K[0])}
   if(BKL){let k='',g=[],ok=true;for(const l of BKL){const w=l.split(/, /).map(x=>LK[x.toLowerCase()]);if(w.every(Boolean)){k+=w.join('');continue}const a=ab.filter(x=>x.txt.trim()===l&&x.ok);if(!a.length||un.includes(l)){ok=false;break}for(const x of a)g.push(...x.fx)}
     if(ok&&!g.some(x=>/[@^]/.test(x))){const F=`e:bku,${BKN},${k},${g.map(x=>x.replace(/,/g,'@')).join('^')}`;fx.push(F);ab.push({tr:['e'],fx:[F],ok:1,txt:'Backup '+BKN})}else un.push('Backup '+BKN)}
+  if(/\b(?:It|They|it|they|that creature|those creatures) can't be regenerated\b/.test(o)&&fx.some(x=>/:!*[KWE],/.test(x)))fx.push('N:nrg'); // what this card destroys can't be regenerated
   return{kw:[...new Set(kw)].join(''),fx:[...new Set(fx)],mana,un,ab}}
 // static effects
 // "as long as …" → condition code, or null

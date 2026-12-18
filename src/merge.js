@@ -136,6 +136,8 @@ for(const l of A.split('\n')){
   // "target … an opponent controls" and "on top of its owner's library": the database dropped the scope or put the card at the bottom
   for(const y of r.fx){const q=y.match(/^([^:]*:!*K,[a-z]+,)([a-z])(,[^,]*,[^,]*,[^,]*)(,O)?(,.*)?$/);if(!q||!(q[4]||q[2]==='t'))continue;const k=fx.findIndex(x=>{const z=x.match(/^([^:]*:!*K,[a-z]+,)([a-z])(,[^,]*,[^,]*,[^,]*)(,[^,]*)?(,.*)?$/);return z&&z[1]===q[1]&&(z[2]===q[2]||q[2]==='t'&&z[2]==='s')&&z[3]===q[3]&&!(z[4]||'').replace(',','')&&(z[5]||'')===(q[5]||'')});
     if(k>=0&&!fx.includes(y)){fx[k]=y;gs['target scope or library top from text']=(gs['target scope or library top from text']||0)+1}}
+  // "Destroy … It can't be regenerated.": regeneration shields don't save what this card destroys (N:nrg)
+  if(/\b(?:It|They|it|they|that creature|those creatures) can't be regenerated\b/.test(o[0]||'')&&!fx.includes('N:nrg')){fx.push('N:nrg');gs['no regeneration']=(gs['no regeneration']||0)+1}
   // "Activate only as a sorcery / once each turn / if …": the database dropped the restriction; take it from the text reader
   {const C={};for(const y of r.fx){const q=y.match(/^([ag][^?:~]*)(?:\?([^:~]*))?[^:]*:/);if(q)(C[q[1]]??=new Set()).add(q[2]||'')}
     for(const b in C){if(C[b].size!==1)continue;const c=[...C[b]][0];if(!c)continue;let hit=0;for(let k=0;k<fx.length;k++){if(fx[k].startsWith(b+'?'+c+':')){hit=1;continue}if(fx[k].startsWith(b+':')){fx[k]=b+'?'+c+fx[k].slice(b.length);hit=1}}
