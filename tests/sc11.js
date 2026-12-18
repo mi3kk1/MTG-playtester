@@ -1198,4 +1198,9 @@ T('All Slivers have an activated ability, also the opponents\' Slivers',()=>{
   const a=put('Acidic Sliver',0),m=put('Muscle Sliver',1),x=put('Grizzly Bears',1);
   A('my Sliver has it',E.abils(b(a)).some(f=>f.op==='K'));A('the opponent\'s Sliver too',E.abils(b(m)).some(f=>f.op==='K'));A('the Bears do not',!E.abils(b(x)).some(f=>f.op==='K'));
 });
+T('cast spells as though they had flash',()=>{
+  const s={id:id++,k:'Divination',o:0,c:0},c={id:id++,k:'Grizzly Bears',o:0,c:0};P.hand.push(s,c);
+  const fl=(k,h)=>fx(k,'fls').some(f=>E.fit(h,f.a[0],P));A('Hypersonic Dragon: sorcery yes',fl('Hypersonic Dragon',s));A('creature no',!fl('Hypersonic Dragon',c));
+  A('Leyline of Anticipation: every spell',fl('Leyline of Anticipation',c)&&fl('Leyline of Anticipation',s));A('Rattlechains: Bears no',!fl('Rattlechains',c));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
