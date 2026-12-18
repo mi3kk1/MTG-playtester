@@ -1171,7 +1171,7 @@ const H = {
     U.dlg = null;
     if (M?.k === 'pk' && !M.sp.first) return H.trx({ id: M.t.id });
     if (M?.k === 'mo' && !M.spr) return H.trx({ id: M.t.id });
-    if (M?.k === 'tgt' && M.f.op === 'k' && M.f.a[2] === '!') return act('tr', { t: M.t.id });
+    if (M?.k === 'tgt' && ((M.f.op === 'k' && M.f.a[2] === '!') || M.f.op === 'sux')) return act('tr', { t: M.t.id });
     if (M?.k === 'tgt') {
       cmd('trdrop', { t: M.t.id });
       return go();

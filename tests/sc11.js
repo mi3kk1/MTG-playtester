@@ -967,4 +967,10 @@ T('prevent all damage dealt by enchanted creature',()=>{
   const c=put('Grizzly Bears',0),z=put('Sandskin',0);b(z).at=c.id;E.strike(b(c),'#5',Q,{},'Lava Axe');A('Sandskin: noncombat damage still hurts',!on(c)||b(c).dmg===5);
   const d=put('Hill Giant',0),y=put('Sandskin',0);b(y).at=d.id;const a2=put('Grizzly Bears',1);g.cb={p:1,atks:[{id:a2.id,def:0}],bl:{[a2.id]:[d.id]}};E.combatDmg();A('combat damage to and by it prevented',on(d)&&!b(d).dmg&&on(a2)&&!b(a2).dmg);
 });
+T('sacrifice it unless you sacrifice a land',()=>{
+  const e=put('Bog Elemental',1),l=put('Swamp',1),f=fx('Bog Elemental','sux')[0];E.apply(f,Q,b(e),undefined,{});A('the computer gives up a land',on(e)&&!on(l));
+  E.apply(f,Q,b(e),undefined,{});A('without a land the Elemental goes',!on(e));
+  const d=put('Apocalypse Demon',0),x=put('Grizzly Bears',0),h=fx('Apocalypse Demon','sux')[0];E.apply({...h,tg:x.id},P,b(d),undefined,{});A('you chose the Bears: sacrificed, Demon untapped',!on(x)&&!b(d).tap);
+  E.apply(h,P,b(d),undefined,{});A('no choice: the Demon is tapped',on(d)&&b(d).tap===1);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
