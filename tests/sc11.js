@@ -1113,4 +1113,14 @@ T('creature lands: Celestial Colonnade becomes a 4/4 flier until end of turn',()
   E.apply(f,P,b(c),undefined,{id:c.id});const k=E.card(b(c));A('a 4/4 white and blue Elemental land creature with flying and vigilance',k.cr&&E.pow(b(c))===4&&E.has(b(c),'F')&&E.has(b(c),'V')&&k.t.includes('Land')&&k.t.includes('Elemental')&&k.col==='WU',k.t+' '+k.col);
   const m=put("Mishra's Factory",0);E.apply(E.find("Mishra's Factory").fx.find(f=>f.op==='an'),P,b(m),undefined,{id:m.id});A('Mishra\'s Factory is an artifact creature',E.card(b(m)).t.includes('Artifact')&&E.card(b(m)).cr);
 });
+T('commander anthems and granted abilities',()=>{
+  const x=put('Grizzly Bears',0),y=put('Grizzly Bears',0);b(y).cmd=1;put('Bastion Protector',0);
+  A('only the commander gets +2/+2 and indestructible',E.pow(b(y))===4&&E.has(b(y),'I')&&E.pow(b(x))===2&&!E.has(b(x),'I'),E.pow(b(y))+' '+E.pow(b(x)));
+  const e=put('Llanowar Elves',0),r=put('Grizzly Bears',0);delete b(e).sick;delete b(r).sick;put('Cryptolith Rite',0);
+  const src=E.sources(P),of=i=>src.filter(s=>(s.i?.id??s.id)===i.id);
+  A('Cryptolith Rite: Bears tap for any color',JSON.stringify(of(r)).includes('WUBRG'),JSON.stringify(of(r)).slice(0,200));
+  A('Llanowar Elves taps for any color too',/[WUBR]/.test(JSON.stringify(of(e)).replace(/"id"[^,]*/g,'')),JSON.stringify(of(e)).slice(0,200));
+  const w=put('Savannah Lions',0);put('Resplendent Mentor',0);A('white creatures gain the life ability',E.abils(b(w)).some(f=>f.op==='H'),JSON.stringify(E.abils(b(w))));
+  A('the Bears do not',!E.abils(b(x)).some(f=>f.op==='H'));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

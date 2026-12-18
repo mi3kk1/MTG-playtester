@@ -35,7 +35,7 @@ function lnp(s){
     for(const w0 of ws){const w=w0.replace(/^non-/,'non');let x;
       if(/^permanents?$/.test(w)){noun=1;tk='caepl'}
       else if(w==='tokens'||w==='token'){mods.push('token');noun=1}
-      else if(w==='nontoken')mods.push('nontoken');
+      else if(w==='nontoken')mods.push('nontoken');else if(w==='commander')mods.push('cmd');
       else if(/^(attacking|tapped|untapped|blocking|chosen|chosentype|enchanted|equipped|modified|historic)$/.test(w)){if(w==='attacking')mods.push('atkr');else if(w==='blocking')mods.push('blkr');else if(w==='tapped')mods.push('tapped');else if(w==='untapped')mods.push('untapped');else if(w==='modified')mods.push('mod');else if(w==='chosentype')mods.push('@');else if(w==='historic')mods.push('hist');else return null}
       else if(w==='multicolored')mods.push('multi');else if(w==='monocolored')mods.push('mono');
       else if(lcol[w])mods.push(lcol[w]);
@@ -494,6 +494,8 @@ function lstat0(l,d){let m,q,k;let s=l.replace(/\.$/,'');if((m=s.match(/^As long
    if(q=s.match(/^Enchanted creature gets -(\d+)\/-0 and loses all abilities$/))return{fx:['N:lza,,,,',`N:A,-${q[1]},0,,`]};
    if(/^Enchanted creature loses all abilities and doesn't untap during its controller's untap step$/.test(s))return{fx:['N:lza,,,,','N:A,0,0,e,']};
    if(/^Enchanted creature loses all abilities and can't attack or block$/.test(s))return{fx:['N:lza,,,,','N:A,0,0,,ab']}}
+  if(m=s.match(/^(.+?) you (?:control|own) have "\{T\}: Add ((?:\{[WUBRGC]\})+|one mana of any color)\."$/)){const q=lnp(m[1]+' you control');if(!q||q.ts!=='c'||q.who!=='Y'||q.other)return null;const M=m[2].match(/[WUBRGC]/g)||[];if(M.length&&new Set(M).size>1)return null;return{fx:[`N:gm,${q.flt},${M.length?M[0]:'WUBRG'}${M.length>1?','+M.length:''}`]}} // creatures you control have a mana ability (sources() in the engine)
+  if(m=s.match(/^((?:other )?.+?) you (?:control|own) have "([^"]+)"$/i)){const q=lnp(m[1]+' you control');if(!q||q.who!=='Y'||/named ~|\bAdd\b/.test(m[2]))return null;const r=learn({n:'Granted Ability',t:q.ts==='c'?'Creature':'Artifact',cost:'',pt:'1/1',o:m[2]});if([].concat(r.un||[]).length||r.kw||r.fx.length!==1||/[@;]/.test(r.fx[0])||!/^a/.test(r.fx[0])||/qc/.test(r.fx[0]))return null;return{fx:[`N:ga,${q.flt},${r.fx[0].replace(/,/g,'@')}${q.other?',o':''}`]}} // permanents you control have an activated ability (grants() in the engine)
   if(m=s.match(/^(?:Enchanted|Equipped) creature has "([^"]+)"$/)){const r=learn({n:'Granted Ability',t:'Creature',cost:'',pt:'1/1',o:m[1]});if([].concat(r.un||[]).length||r.kw||r.fx.length!==1||/[@;]/.test(r.fx[0])||!/^a/.test(r.fx[0])||/qc/.test(r.fx[0]))return null;return{fx:['N:ga,X,'+r.fx[0].replace(/,/g,'@')]}} // an ability the Aura or Equipment grants (grants() in the engine)
   if(m=s.match(/^Cast (?:this spell|~) only (during the declare attackers step and only if you've been attacked this step|during combat|during combat before blockers are declared|during combat after blockers are declared|during the declare blockers step)$/))return{fx:['N:cco,'+({'during combat':'cmb','during combat before blockers are declared':'pre','during combat after blockers are declared':'post','during the declare blockers step':'post'}[m[1]]||'atk')]};
   if(/^~ can't be blocked except by two or more creatures$/.test(s))return{kw:'M'}; // the same rule as menace
