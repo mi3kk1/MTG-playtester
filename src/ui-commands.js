@@ -377,11 +377,6 @@ const CM = {
       if (!G.players.some(q => needMe(it, q.i))) it.ok = 1;
     } else it.ok = 1;
   },
-  deny() {
-    const it = G.stack.pop();
-    log(HU, `You prevent ${card(it.c).n}.`);
-    if (!it.trig) toZone(it.c, 'gy');
-  },
   payun() {
     const it = G.stack.pop();
     doPay(ME(), planPay(ME(), { g: it.un, pips: [], x: 0 }));
@@ -1223,9 +1218,6 @@ const H = {
     U.sel = null;
     act('ok');
   },
-  deny() {
-    act('deny');
-  },
   payun() {
     act('payun');
   },
@@ -1792,7 +1784,7 @@ document.addEventListener('keydown', e => {
     if (
       !b ||
       b.disabled ||
-      ['end', 'again', 'keep', 'dueyes', 'dueno', 'madyes', 'unlyes', 'taxno', 'deny'].includes(b.dataset.a)
+      ['end', 'again', 'keep', 'dueyes', 'dueno', 'madyes', 'unlyes', 'taxno'].includes(b.dataset.a)
     )
       return;
     e.preventDefault();
