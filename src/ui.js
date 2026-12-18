@@ -16,7 +16,7 @@ function imgErr(e){const{q,k}=e.dataset;badI.add(q+k);nCnt['-'+q]=(nCnt['-'+q]||
   const n=imgOf(k);if(n){e.dataset.q=n.q;e.src=n.u}else{e.parentNode.classList.remove('im');e.remove()}}
 function upQ(){const a=QS.find(q=>q!=='sf'&&qst[q]==='ok');imgState=qst.sf==='aus'?(a?'alt':QS.every(q=>qst[q]==='aus')?'off':imgState||'alt'):imgState;const e=$('#qs');if(e)e.textContent=qText()}
 const qText=()=>qst.sf!=='aus'?'':imgState==='off'?'No image source can be reached.':`Scryfall can’t be reached here. Card images come from ${QN[QS.find(q=>q!=='sf'&&qst[q]!=='aus')]||'nowhere'} instead.`;
-const S=Object.assign({seats:['krenko','talrand','meren','lathril'],lists:{},lvl:'1',stop:'smart',start:'rnd',tempo:'k',mull:'cmd',theme:'auto',names:['','','','']},LS.get('setup',{}));
+const S=Object.assign({seats:['krenko','talrand','meren','lathril'],tmom:5,lists:{},lvl:'1',stop:'smart',start:'rnd',tempo:'k',mull:'cmd',theme:'auto',names:['','','','']},LS.get('setup',{}));
 const nam=(j,k)=>(S.names?.[j]||'').trim()||(j?dname(k).split(',')[0]:'');
 if(!(S.v>=3)){S.v=3;S.seats=['krenko','talrand','meren','lathril'].map((d,j)=>S.lists[S.seats[j]]?S.seats[j]:d);LS.del('game');LS.del('img')}
 if(!(S.v>=3.1)){S.v=3.1;S.tempo='k'}

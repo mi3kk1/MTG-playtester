@@ -723,4 +723,11 @@ body.dpeek .dlg {
 .mwbar{height:6px;border-radius:3px;background:color-mix(in srgb,currentColor 18%,transparent);overflow:hidden;margin:8px 0 4px}
 .mwbar>i{display:block;height:100%;background:var(--ok,#2a9d8f);transform-origin:left;animation:mwrun linear forwards}
 @keyframes mwrun{from{transform:scaleX(1)}to{transform:scaleX(0)}}
-@media (prefers-reduced-motion:reduce){.mwbar>i{animation:none}}
+@media (prefers-reduced-motion:reduce){.mwbar>i{animation-timing-function:steps(10,end)}}
+/* the bar in the action band floats above the buttons, so it never pushes them aside */
+.band>.act{position:relative}.band>.act>.mwbar{position:absolute;left:0;right:0;top:-9px;margin:0;pointer-events:none}
+/* someone else's spell or ability while the game goes on: a short card animation instead of a stop */
+.fxt{position:fixed;left:50%;top:22%;z-index:60;display:flex;gap:12px;align-items:center;max-width:min(520px,92vw);padding:10px 14px;border-radius:12px;background:linear-gradient(var(--pan,#fff),var(--pan,#fff)),Canvas;color:inherit;border:1px solid color-mix(in srgb,currentColor 20%,transparent);box-shadow:0 10px 40px rgba(0,0,0,.45);pointer-events:none;transform:translateX(-50%);animation:fxt 1.7s ease forwards}
+.fxt>.c{flex:0 0 auto;width:74px}.fxt>div{display:grid;gap:2px;min-width:0}.fxt b{font-size:1.05em}.fxt span{overflow:hidden;text-overflow:ellipsis}
+@keyframes fxt{0%{opacity:0;transform:translate(-50%,10px) scale(.94)}12%{opacity:1;transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-6px)}}
+@media (prefers-reduced-motion:reduce){.fxt{animation:fxt 1.7s steps(1,end) forwards;animation-name:none}}

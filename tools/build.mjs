@@ -116,6 +116,7 @@ tok(s,n=1,o=0){const R=[];for(let j=0;j<n;j++){const i={id:this.id++,t:tokIx(s),
 L(k,n,o=0){for(let j=0;j<n;j++)this.put(k,'bf',o)},turn(p=0){act(()=>{G.mine=0;G.stack=[];G.tasks=[{t:'turn',p}]})},go(){go()},act(f){act(f)},
 hat:(n,z='bf',p=0)=>G.players[p][z].filter(i=>card(i).n===n).length,pow:n=>{const i=all().find(i=>card(i).n===n);return i&&pow(i)+'/'+tou(i)}};
 if(U.view==='home')U.view='setup';
+if(!LS.get('setup',{}).tmom)S.tmom=0; // the interface tests expect the game to wait for them
 `;
 writeFileSync(join(OUT, 'test.html'), H + ui + data + replaceAll(js, END, T + END));
 

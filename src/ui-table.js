@@ -241,7 +241,7 @@ const TABLE=(()=>{
     if(!NET.spec){const ph=$('.game>header .ph'),a=G.players[G.active];if(ph&&a){const L=stops(rs(a)),M=[[0,1,2],[3],[4],[5],[6]];ph.querySelectorAll('li').forEach((li,j)=>{if(M[j]?.some(k=>L.includes(k))){li.classList.add('tstop1');li.insertAdjacentHTML('beforeend','<i class="tstop" role="img" aria-label="Stop set"></i>')}})}
       $('.game .band>.act>.alt')?.insertAdjacentHTML('beforeend',autoBtn())}
     // "Moment!" window: the bar that runs out sits right above the button
-    if(U.wait==='moment'&&!$('.game .band>.act .mwbar')){const ms=Math.max(0,(U.mwEnd||0)-Date.now());$('.game .band>.act>.mb')?.insertAdjacentHTML('beforebegin',`<div class="mwbar" role="timer" aria-label="Time to say Moment"><i style="animation-duration:${ms}ms"></i></div>`)}
+    if((U.wait==='moment'||U.wait==='stack'&&$('.game .det .mwbar'))&&!$('.game .band>.act .mwbar'))$('.game .band>.act')?.insertAdjacentHTML('afterbegin',mwBar())
     {const a=G.players[G.active],h=$('.game>header h1');if(a&&h)h.insertAdjacentHTML('afterend',`<span class="tturn" style="--sc:${colOf(a)[1]}">${sym(a)}${a.i===HU?'Your turn':esc(a.name)+'’s turn'}</span>`)}
     // your battlefield: quiet headings with the number of cards
     for(const z of document.querySelectorAll('.game .fld .zn')){const n=[...z.querySelectorAll(':scope>div .c')].reduce((t,c)=>t+(+(c.querySelector('.q')?.textContent.slice(1))||1),0),b=z.querySelector('h3 b');if(b)b.textContent+=` · ${n}`}

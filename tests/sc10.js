@@ -23,6 +23,8 @@ A('the log is written in the third person',g.log.some(l=>/^Ann start/.test(l.s)|
 // a spell of Ben's that hits Ann: Ann must be asked, Ben not
 g=game();g.prompts=[];r=E.advance();g.players[0].hand.splice(7);g.mine=0;r=E.advance();
 const it={id:999,p:1,c:{id:1,k:'Lightning Bolt',o:1,c:1},fx:[{op:'L',a:['3','T'],tf:0}]};g.stack.push(it);
+A('Ann is not stopped while she cannot answer',!E.needMe(it,0));
+inst('Mountain',0,'bf');inst('Lightning Bolt',0,'hand');
 A('Ann is asked about the spell that hits her, Ben not',E.needMe(it,0)&&!E.needMe(it,1));
 if(it){it.okh={0:1};A('after Ann passes nobody is asked any more',!E.needMe(it,0)&&!E.needMe(it,1))}
 

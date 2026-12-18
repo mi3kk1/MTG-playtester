@@ -41,6 +41,19 @@ function go() {
       render();
       if (!U.hold) timer = setTimeout(go, ms);
     },
+    // someone else's spell or ability you can respond to: with Moment! seconds set, it resolves by itself when the bar
+    // runs out unless you press Respond; with Moment! off the game waits for you
+    react = it => {
+      const ms = 1000 * (+S.tmom || 0);
+      if (!ms || U.hold || it.p === HU) return halt('stack');
+      U.mwTot = ms;
+      U.mwEnd = Date.now() + ms;
+      halt('stack');
+      timer = setTimeout(() => {
+        if (U.wait !== 'stack' || G.stack.at(-1) !== it || U.hold) return;
+        act('ok');
+      }, ms);
+    },
     halt = w => {
       U.wait = w;
       U.fast = false;
@@ -135,12 +148,17 @@ function go() {
         it.ai = 1;
         if (aiCounter(it)) continue;
       }
-      if (!it.ok && needMe(it)) return halt('stack');
-      // simple triggered abilities without targets pass by (they are in the log); activated abilities and targeted triggers wait for a click
+      if (!it.ok && needMe(it)) return react(it);
+      // simple triggered abilities without targets pass by (they are in the log); activated abilities and targeted triggers
+      // of others are shown: a reaction window if you can respond, otherwise a short animation while the game goes on
       const quiet = it.trig && !it.ab && !(it.fx || []).some(f => f.tg != null || f.tf != null);
       if (!quiet && (it.p !== HU || G.stack.length > 1)) {
-        it.sth = 1; // shown with a step halt: no extra Moment! window for it
-        return halt('step');
+        it.sth = 1; // shown here: no extra Moment! window for it
+        if (it.p !== HU && !canAnswer(p)) {
+          fxToast(it);
+          return show(1400);
+        }
+        return it.p !== HU ? react(it) : halt('step');
       }
     }
     if (it && T) {
@@ -192,6 +210,7 @@ function go() {
         continue;
       }
       const ms = 1000 * (+G.mom?.[HU] || 0);
+      U.mwTot = ms;
       U.mwEnd = Date.now() + ms;
       halt('moment');
       timer = setTimeout(() => {
@@ -204,6 +223,7 @@ function go() {
     if (r !== 'limit') {
       if (r === 'over') finish();
       if (r === 'main') U.blk = null;
+      if (r === 'stack' && G.stack.at(-1)) return react(G.stack.at(-1));
       return halt(r);
     }
     const kn = G.ks && G.ks.n !== k0 && !G.mine && (G.ks.c === HU || G.ks.R.some(r => r.d === HU));
@@ -532,3 +552,16 @@ const setCx = (it, v) => {
   const X = cxo(it);
   Object.assign(X, v);
 };
+
+// a short animation for someone else's spell or ability while the game goes on (nothing to answer it with)
+function fxToast(it) {
+  if (typeof document === 'undefined' || !it?.c) return;
+  const r = stRow(it),
+    e = document.createElement('div');
+  e.className = 'fxt';
+  e.setAttribute('role', 'status');
+  e.innerHTML = `${cardEl(it.c, { a: 'noop' })}<div><span class="dim">${esc(r.p?.name || '')} ${it.trig ? (it.ab ? 'activates' : 'triggers') : 'casts'}</span><b lang="en">${esc(r.c.n)}</b><span>${esc(r.w || '')}</span></div>`;
+  document.querySelector('.fxt')?.remove();
+  document.body.append(e);
+  setTimeout(() => e.remove(), 1700);
+}
