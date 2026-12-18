@@ -17,13 +17,13 @@ function game(){E.newGame([{name:'You',ai:false,deck:D('zul')},{name:'Talrand',a
 let id=9e5;const inst=(k,o,z,x={})=>{const i={id:id++,k,o,c:o,...x};E.G.players[o][z].push(i);return i};
 const lands=(o,k,n)=>{for(let j=0;j<n;j++)inst(k,o,'bf')};
 E.RND=()=>.3;
-let g=game();g.players[1].hand=[];g.players[0].hand=[];lands(0,'Swamp',6);lands(1,'Island',2);inst('Counterspell',1,'hand');let s=inst('Sheoldred, the Apocalypse',0,'hand');
+let g=game();g.players[1].hand=[];g.players[0].hand=[];lands(0,'Swamp',6);lands(1,'Island',2);inst('Counterspell',1,'hand');let s=inst('Sheoldred, the Apocalypse',0,'hand');inst('Dark Ritual',0,'hand'); // something to answer with (else the game passes on)
 E.cast(g.players[0],s,{pay:E.canCast(g.players[0],s)});let r=E.advance();
 A('opponent counters my spell, game stops',r==='stack'&&g.stack.length===2&&g.stack[1].ctr);
 const isl=lands(0,'Island',2),cs=inst('Counterspell',0,'hand');E.cast(g.players[0],cs,{pay:E.canCast(g.players[0],cs),ctr:g.stack[1].id});r=E.advance();
 A('I counter the counterspell, Sheoldred enters',r==='main'&&g.players[0].bf.some(i=>i.k.startsWith('Sheol')));
 A('6 Swamps, 4 tapped',g.players[0].bf.filter(i=>i.k==='Swamp'&&i.tap).length===4);
-g=game();g.players[1].hand=[];g.players[0].hand=[];lands(0,'Swamp',5);lands(1,'Plains',1);inst('Swords to Plowshares',1,'hand');s=inst('Gray Merchant of Asphodel',0,'hand');E.cast(g.players[0],s,{pay:E.canCast(g.players[0],s)});r=E.advance();
+g=game();g.players[1].hand=[];g.players[0].hand=[];lands(0,'Swamp',6);lands(1,'Plains',1);inst('Swords to Plowshares',1,'hand');s=inst('Gray Merchant of Asphodel',0,'hand');inst('Dark Ritual',0,'hand');E.cast(g.players[0],s,{pay:E.canCast(g.players[0],s)});r=E.advance();
 A('removal on a fresh creature',r==='stack'&&g.stack[0].fx[0].tg===s.id,g.log.at(-1).s);A('Gary trigger waits, devotion 2',g.players[0].tr.length===2&&g.players[0].tr[0].f.op==='L');
 g.stack[0].ok=1;r=E.advance();A('exiliert',g.players[0].ex.some(i=>i.k.startsWith('Gray'))&&r==='main');
 g=game();g.players[0].gy=[];inst('Rest in Peace',1,'bf');s=inst('Diregraf Colossus',0,'bf');s.dmg=99;g.mine=1;E.advance();E.cast(g.players[0],inst('Swamp',0,'hand'),{pay:{}});E.advance();

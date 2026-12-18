@@ -98,6 +98,16 @@ test('"Moment!": someone else\'s triggered ability waits for the window, which c
   for (let n = 0; n < 200 && H.G.prompts.length; n++) { const s = H.owner(); const [c, a] = decide(H, s, seen); H.act(s, c, a); H.drive(); }
   H.act(1, 'stops', { b: {}, m: 3 }); // Ben wants 3 seconds, Ann none
   const G = H.G, tal = G.players[2], src = tal.cmd[0] || tal.lib[0];
+  // without anything to answer with nobody waits; Ben gets a Lightning Bolt and a Mountain
+  const lone = { id: G.nid++, p: 2, c: { ...src }, trig: 1, ab: 0, fx: [], ai: 1, it: {} };
+  G.players[1].hand = G.players[1].hand.filter(i => !/Instant/.test(H.card(i).t || '') && !H.card(i).kw?.includes('f'));
+  G.players[1].bf = G.players[1].bf.filter(i => !i.tap);
+  for (const i of G.players[1].bf) i.tap = 1;
+  G.stack.push(lone);
+  expect(H.drive()).not.toBe('moment');
+  expect(G.stack.includes(lone)).toBe(false);
+  G.players[1].bf.push({ id: G.nid++, k: 'Mountain', o: 1, c: 1 });
+  G.players[1].hand.push({ id: G.nid++, k: 'Lightning Bolt', o: 1, c: 1 });
   const trig = () => { G.stack.push({ id: G.nid++, p: 2, c: { ...src }, trig: 1, ab: 0, fx: [], ai: 1, it: {} }); return G.stack.at(-1); };
   let it = trig();
   expect(H.drive()).toBe('moment');

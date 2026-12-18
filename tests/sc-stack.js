@@ -16,7 +16,9 @@ neu();const ps=put('Prodigal Sorcerer','bf',1),me=put('Elvish Visionary','bf',0)
 const F=E.abils(ps).filter(f=>f.tr[0]==='a'),a=E.abil(Q,ps,F[0]);E.payAbil(Q,ps,a);E.queue(Q,{...ps},F,{});
 const it=g.stack.at(-1);
 A('activated ability goes on the stack',!!it&&it.trig===1&&it.ab===1);
-A('your creature is the target, so you get to answer',!!it&&E.needMe(it,0));
+A('without an instant or ability you are not stopped',!!it&&!E.needMe(it,0));
+put('Forest','bf',0);P.hand=[{id:id++,k:'Giant Growth',o:0,c:0}];
+A('your creature is the target and you can answer, so you get to',!!it&&E.needMe(it,0));
 E.resolve();E.sba();A('the creature dies when it resolves',!P.bf.some(i=>i.id===me.id));
 
 // "as it enters" copies stay immediate (a 0/0 Clone must not die first)

@@ -169,7 +169,7 @@ async function netGot(m){
   const mine=NET.wait;NET.seq=m.seq;NET.wait=false;NET.srv=true;ON.busy=false;clearTimeout(timer);
   G=g;NET.spec=m.seat<0;HU=NET.spec?0:m.seat;undo=[]; // a spectator sees the table from the first seat, without its hand
 NET.clk=g.clock?{s:g.clock.s,end:Date.now()+g.clock.left}:null;
-  const mw=g.stack.at(-1);U.mwEnd=mw?.mwl!=null?Date.now()+mw.mwl:null;
+  const mw=g.stack.at(-1);U.mwEnd=mw?.mwl!=null?Date.now()+mw.mwl:null;U.mwTot=Math.max(1000*(+g.mom?.[m.seat]||0),mw?.mwl||0);
   if(U.view!=='game'){U=U0();scrollTo(0,0)}
   loadImg(); // cards other players reveal later (cast, played, discarded) need their images too
   if(U.view==='game'){const D=U.dlg,M=U.mode;
