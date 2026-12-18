@@ -1718,7 +1718,12 @@ app.addEventListener(
   },
   true
 );
-const save = () => LS.set('setup', S);
+// DSYNC.hook (src/ui-decksync.js) sends changed decklists to the server when someone is logged in
+const DSYNC = { hook: null, start: null };
+const save = () => {
+  LS.set('setup', S);
+  DSYNC.hook?.();
+};
 let lc = { t: 0, id: null };
 function quick(id) {
   if (U.mode || G.prompts.length || U.dlg) return false;

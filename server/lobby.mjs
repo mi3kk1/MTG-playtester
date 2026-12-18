@@ -11,7 +11,7 @@
 //   client → server  {t:'hello', name}  (ignored with accounts: the name is the account name)   {t:'create'}   {t:'join', code}   {t:'leave'}   {t:'ping'}
 //                    {t:'resume', token}  first message after a reconnect: take the old seat back
 //                    {t:'deck', label, text, c}   {t:'ready', on}
-//                    host only: {t:'addai', name, label, text, c}   {t:'delai', i}   {t:'start', opts}   {t:'end'}
+//                    host only: {t:'addai', name, label, text, c}  or, with accounts, {t:'addai', pick:{deck:id}|{random:uid|'std'}}   {t:'delai', i}   {t:'start', opts}   {t:'end'}
 //                    {t:'deal', learned}  host only, after 'decks': cards the browser had to look up, then the game starts
 //                    {t:'act', n, a}      a command (CM in ui.js) with its arguments
 //                    {t:'chat', text}     a line for everyone at the table (at most 300 characters)
@@ -50,7 +50,7 @@ function cleanDeck(m) {
   return { label, text: m.text, c };
 }
 
-export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, perAccount = 6, grace = 60_000, keep = 3 * 3600_000, rate = { n: 20, per: 10_000 }, stateRate = { n: 80, per: 10_000 }, now = Date.now, code = roomCode, game = createGame } = {}) {
+export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, perAccount = 6, grace = 60_000, keep = 3 * 3600_000, rate = { n: 20, per: 10_000 }, stateRate = { n: 80, per: 10_000 }, now = Date.now, code = roomCode, game = createGame, botDeck = null } = {}) {
   const clients = new Map(), rooms = new Map(), tokens = new Map();
 
   const send = (c, msg) => { if (c?.send) c.send(typeof msg === 'string' ? msg : JSON.stringify(msg)); };
@@ -191,6 +191,16 @@ export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, per
       if (!lobbyOnly(c, r)) return;
       if (!isHost(c, r)) return fail(c, 'host', 'Only the host can add computer opponents.');
       if (r.seats.length + r.ai.length >= maxSeats) return fail(c, 'full', 'This table is full.');
+      // with accounts: a deck from the server (any account's deck or a standard deck, or a random one of them)
+      if (m.pick && botDeck) {
+        const d = botDeck(m.pick);
+        if (!d) return fail(c, 'deck', 'This deck is not available.');
+        const base = cleanName(d.name) || 'Computer';
+        let name = base;
+        for (let i = 2; [...r.seats.map(id => clients.get(id)?.name), ...r.ai.map(a => a.name)].includes(name); i++) name = cleanName(`${base} ${i}`);
+        r.ai.push({ name, deck: { label: d.label.slice(0, LIMITS.label), text: d.text, c: d.c } });
+        return broadcast(r);
+      }
       const name = cleanName(m.name), deck = cleanDeck(m);
       if (!name || !deck) return fail(c, 'deck', 'This computer opponent cannot be added.');
       r.ai.push({ name, deck });

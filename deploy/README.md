@@ -38,8 +38,8 @@ itself (`127.0.0.1:8080`). Settings for your own server go into a `.env` file ne
 (`cp .env.example .env`), never into `docker-compose.yml` itself: that file belongs to the repository, and a local change
 to it makes `git pull` fail. Another port: set `PLAYTESTER_PORT=8090` in `.env` and use the same port in the frp block.
 
-The container refreshes the decklists from Archidekt once a day and keeps them in the volume `playtester-data`.
-Nothing else is stored on disk, so there is nothing to back up: settings stay in each player's browser, and open tables and running online games live only in the server's memory (a restart or update ends them).
+The container keeps accounts, everyone's own decks and the standard decks in the volume `playtester-data` (`accounts.sqlite`) and refreshes the standard decks from Archidekt once a day. On the first start the bundled decklists become the standard decks; after that you manage them on the admin page.
+Settings stay in each player's browser, and open tables and running online games live only in the server's memory (a restart or update ends them).
 
 ## 2. Home server: add the tunnel
 

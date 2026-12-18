@@ -360,3 +360,22 @@ test('joining a running game makes you a spectator with its own view, and you ta
   expect(a.last().seats.map(s => s.name)).toEqual(['Ann', 'Ben', 'Cal']);
   expect(a.last().watch).toBeUndefined();
 });
+
+test('with accounts, the host picks a computer opponent\'s deck from the server', () => {
+  const asked = [];
+  const lobby = createLobby({ botDeck: m => { asked.push(m); return m.deck === 7 ? { name: 'Anna', label: 'Anna Atraxa', text: '1 Atraxa\n99 Forest', c: 'Atraxa' } : m.random === 'std' ? { name: 'Shilgengar', label: 'Random deck', text: '99 Swamp', c: null } : null; } });
+  const a = fake(lobby);
+  a.say({ t: 'hello', name: 'Anna' }); a.say({ t: 'create' });
+  a.say({ t: 'addai', pick: { deck: 7 } });
+  a.say({ t: 'addai', pick: { deck: 7 } });
+  a.say({ t: 'addai', pick: { random: 'std' } });
+  expect(a.last().ai).toEqual([{ name: 'Anna 2', deck: 'Anna Atraxa' }, { name: 'Anna 3', deck: 'Anna Atraxa' }, { name: 'Shilgengar', deck: 'Random deck' }]);
+  a.say({ t: 'addai', pick: { deck: 8 } });
+  expect(a.last()).toMatchObject({ t: 'error', code: 'full' });
+  lobby.close();
+  const b = createLobby({ botDeck: () => null }), x = fake(b);
+  x.say({ t: 'hello', name: 'X' }); x.say({ t: 'create' }); x.say({ t: 'addai', pick: { deck: 1 } });
+  expect(x.last()).toMatchObject({ t: 'error', code: 'deck' });
+  b.close();
+  expect(asked.length).toBe(3);
+});

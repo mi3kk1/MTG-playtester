@@ -139,7 +139,8 @@ function lanAddresses() {
   try { return Object.values(networkInterfaces()).flat().filter(a => a && !a.internal && a.family === 'IPv4').map(a => a.address).slice(0, 4); } catch { return []; }
 }
 // accounts: the store from accounts.mjs, or null when the server runs without accounts (only allowed on 127.0.0.1, see index.mjs)
-export function createApp(cfg, { assets = loadAssets(cfg), log = console.log, lobby = createLobby({ maxRooms: cfg.maxRooms, grace: (cfg.graceSeconds ?? 60) * 1000 }), fetchImpl = fetch, accounts = null, authLimits } = {}) {
+export function createApp(cfg, { assets = loadAssets(cfg), log = console.log, lobby = null, fetchImpl = fetch, accounts = null, authLimits, decks = null } = {}) {
+  lobby ??= createLobby({ maxRooms: cfg.maxRooms, grace: (cfg.graceSeconds ?? 60) * 1000, botDeck: decks ? m => decks.pickForBot(m) : null });
   const state = { assets, info: readVersion(cfg) };
   // open WebSockets per account, so logging out, a new password or a disabled account ends them at once
   const sockets = new Set();
@@ -158,8 +159,36 @@ export function createApp(cfg, { assets = loadAssets(cfg), log = console.log, lo
     reply(req, status, body, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', ...extra });
   const json = (req, status, o, extra = {}) =>
     reply(req, status, JSON.stringify(o) + '\n', { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...extra });
+  // with a deck store, /decks.json is built from the standard decks in the database instead of a file
+  const standardChanged = () => {
+    if (!decks) return;
+    const next = new Map(state.assets);
+    next.set('/decks.json', asset(JSON.stringify(decks.decksJson()), 'application/json; charset=utf-8', 'no-cache'));
+    state.assets = next;
+  };
+  standardChanged();
+  // fetches the standard decks from Archidekt again (daily, and from the admin page)
+  let refreshing = null;
+  async function refreshStandard({ pause = 1500 } = {}) {
+    if (!decks) return { total: 0, changed: 0, failed: 0 };
+    return (refreshing ??= (async () => {
+      const D = decks.standard().filter(d => d.archidekt);
+      let changed = 0, failed = 0;
+      for (const [i, d] of D.entries()) {
+        if (i) await new Promise(r => setTimeout(r, pause));
+        try {
+          const x = await fetchDeck(deckSource(`https://archidekt.com/decks/${d.archidekt}`), fetchImpl);
+          const r = decks.putStandard({ archidekt: d.archidekt, name: d.name, t: x.t, group: d.group });
+          if (r.error) { failed++; log(`decks: ${d.name}: ${r.error}`); } else if (!r.same) changed++;
+        } catch (e) { failed++; log(`decks: ${d.name}: ${e.message}`); }
+      }
+      if (changed) standardChanged();
+      return { total: D.length, changed, failed };
+    })().finally(() => { refreshing = null; }));
+  }
   const auth = accounts && createAuth(cfg, accounts, {
-    reply, json,
+    reply, json, decks, standardChanged, refreshStandard,
+    fetchDeck: async url => { const src = deckSource(url); if (!src) throw new Error('Only Archidekt and Moxfield deck links work here.'); const d = await fetchDeck(src, fetchImpl); if (!d.count) throw new Error('The deck is empty.'); return { ...d, archidekt: src.site === 'archidekt' ? Number(src.id) : null }; },
     kick: uid => kick(d => d.user?.id === uid),
     kickSession: sid => kick(d => d.user?.sid === sid),
     ...(authLimits ? { limits: authLimits } : {}),
@@ -258,7 +287,9 @@ export function createApp(cfg, { assets = loadAssets(cfg), log = console.log, lo
       return new Response('Internal error\n', { status: 500, headers: { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' } });
     },
     // serve a refreshed decks.json without a restart (the page itself is not compressed again)
+    refreshStandard,
     reloadDecks() {
+      if (decks) return; // the database holds the decks
       const d = loadDecks(cfg), next = new Map(state.assets);
       if (d) next.set('/decks.json', d); else next.delete('/decks.json');
       state.assets = next;

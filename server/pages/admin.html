@@ -50,6 +50,18 @@ a{color:var(--go)}[hidden]{display:none!important}
   </section>
 
   <section>
+    <h2>Standard decks</h2>
+    <p class="dim">The decks everybody can pick in the deck menu. They come from Archidekt and are fetched again once a day. Each player's own decks are stored in their account.</p>
+    <form id="sdadd">
+      <label>Archidekt link<input id="sdurl" maxlength="200" placeholder="https://archidekt.com/decks/123456/…" spellcheck="false"></label>
+      <label>Player<select id="sdgrp"><option value="0">–</option><option value="1">Player 1</option><option value="2">Player 2</option><option value="3">Player 3</option><option value="4">Player 4</option></select></label>
+      <button>Add</button>
+      <button type="button" class="sec" id="sdref">Fetch all again now</button>
+    </form>
+    <table><thead><tr><th>Deck</th><th>Player</th><th>Cards</th><th>Updated</th><th></th></tr></thead><tbody id="sdecks"></tbody></table>
+  </section>
+
+  <section>
     <h2>Invitations</h2>
     <table><thead><tr><th>For</th><th>Created</th><th>Status</th><th></th></tr></thead><tbody id="invites"></tbody></table>
   </section>

@@ -44,5 +44,20 @@ $('inv').addEventListener('submit',async e=>{e.preventDefault();
   const r=await post('/api/admin/invite',{note:$('note').value,days:+$('days').value});
   if(r.path){showLink(r.path);say('New invitation, valid until '+when(r.expires)+'.',true);$('note').value='';load()}else say(r.error||'That did not work.')});
 $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('out').value);$('copy').textContent='Copied'}catch{$('out').select()}});
-load();
+// standard decks
+async function loadDecks(){
+  const r=await post('/api/admin/decks');const T=$('sdecks');T.replaceChildren();
+  if(!r.decks?.length){const tr=document.createElement('tr');cell(tr,'No standard decks.','dim').colSpan=5;T.append(tr);return}
+  for(const d of r.decks){const tr=document.createElement('tr');
+    const a=document.createElement('a');a.href='https://archidekt.com/decks/'+d.archidekt;a.textContent=d.name;a.rel='noopener noreferrer';a.target='_blank';cell(tr,a);
+    cell(tr,d.group?'Player '+d.group:'–');cell(tr,String(d.cards));cell(tr,when(d.updated));
+    cell(tr,'','act').append(btn('Remove','warn',async()=>{if(!confirm(`Remove ${d.name} from the standard decks?`))return;await post('/api/admin/decks/remove',{id:d.id});loadDecks()}));
+    T.append(tr)}}
+$('sdadd').addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;say('Loading the deck …',true);
+  const r=await post('/api/admin/decks/add',{url:$('sdurl').value,group:+$('sdgrp').value});b.disabled=false;
+  if(r.ok){say('Standard deck saved.',true);$('sdurl').value='';loadDecks()}else say(r.error||'That did not work.')});
+$('sdref').addEventListener('click',async()=>{$('sdref').disabled=true;say('Fetching the standard decks from Archidekt …',true);
+  const r=await post('/api/admin/decks/refresh');$('sdref').disabled=false;
+  if(r.total!=null){say(`${r.total-r.failed} of ${r.total} reachable, ${r.changed} changed.`,!r.failed);loadDecks()}else say(r.error||'That did not work.')});
+load();loadDecks();
 })();

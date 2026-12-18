@@ -32,6 +32,7 @@ const KN={F:'flying',R:'reach',T:'trample',H:'haste',V:'vigilance',D:'deathtouch
 /*FLOW*/
 /*COMMANDS*/
 /*ONLINE*/
+/*DECKSYNC*/
 /*LEARN*/
 /*TABLE*/
 /*PLUS*/

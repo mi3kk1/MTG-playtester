@@ -49,13 +49,22 @@ function onPage(){
   ${free?`<div class="onrow"><label class="grow">Invite friends with this link<input id="onlink" readonly value="${esc(onLink(R.code))}"></label><button class="b" data-a="oncopy">Copy link</button></div>${/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname)?'<p class="dim s">This link works for friends in the same network (the same Wi-Fi). For friends elsewhere the server needs a public address: see “Self-hosting” in the README (a free tunnel takes one command).</p>':''}`:''}
   <h3>Players</h3><ol class="onp">${rows}</ol>
   <h3>Chat</h3>${chatBox('chin')}
-  ${host&&free?`<div class="onrow onaddai"><label class="grow">Add a computer opponent${aiSel}</label><button class="b" data-a="onaddai">Add</button></div>`:''}
+  ${host&&free?(ON.acct&&ON.cat?onBotPick(R):`<div class="onrow onaddai"><label class="grow">Add a computer opponent${aiSel}</label><button class="b" data-a="onaddai">Add</button></div>`):''}
   <div class="onme"><div class="seats one">${seat(0,{on:1})}</div>
   <div class="ongo">${host?`<h3>Start</h3>${R.ai.length?sel('lvl','Computer opponents play',[['0','Relaxed, simple turns'],['1','Normal, thinks ahead'],['2','Ruthless, looks for the best play']]):''}${sel('mull','Mulligans',[['cmd','Commander rule (only the first is free)'],['free','Always free, for everyone']])}${sel('clock','Time per decision',[['180','3 minutes'],['60','1 minute'],['600','10 minutes'],['0','No limit']])}
     <button class="b p big" data-a="onstart"${why||ON.busy?' disabled':''}>${ON.busy?'Dealing …':'Start game'}</button><p class="dim s">${why||'Everyone is ready.'}</p>`
     :`<h3>Ready?</h3><p class="dim s">${ok?'When you are happy with your deck, say so. The host starts the game once everyone is ready.':'Choose a deck with at least 40 cards first.'}</p>
     <button class="b ${me?.ready?'':'p '}big" data-a="onready"${ok?'':' disabled'}>${me?.ready?'Not ready after all':'I’m ready'}</button><p class="dim s">${me?.ready?`Waiting for ${esc(R.seats.find(s=>s.id===R.host)?.name||'the host')} to start the game.`:''}</p>`}
   ${onNameBox(N)}</div></div>${msg}</section>`}
+// with accounts: a computer opponent plays a deck from the server. First find a player (search), then one of their decks
+// or a random one. Players at the table come first, the standard decks are one more "player".
+function onCat(){if(!ON.acct||ON.catBusy)return;ON.catBusy=1;fetch('/api/decks/catalog',{method:'POST',headers:{'content-type':'application/json'},body:'{}',cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.players)){ON.cat=j;onDraw()}}).catch(()=>{}).finally(()=>{ON.catBusy=0})}
+function onBotPick(R){const C=ON.cat,at=new Set(R.seats.map(s=>s.name.toLowerCase()));
+  const P=[...C.players.filter(p=>at.has(p.name.toLowerCase())),{id:'std',name:'Standard decks',decks:C.standard},...C.players.filter(p=>!at.has(p.name.toLowerCase()))].filter(p=>p.decks.length);
+  const q=(ON.aiQ||'').trim().toLowerCase(),M=(q?P.filter(p=>p.name.toLowerCase().includes(q)):P).slice(0,8),sel=P.find(p=>String(p.id)===String(ON.aiP));
+  const list=M.length?M.map(p=>`<button class="b s${sel===p?' p':''}" data-a="onaip" data-p="${esc(String(p.id))}">${esc(p.name)}${at.has(p.name.toLowerCase())?' <span class="tag">at the table</span>':''} <span class="dim">${p.decks.length}</span></button>`).join(''):'<span class="dim s">No player with decks found.</span>';
+  const dk=sel?`<label class="grow">${sel.id==='std'?'Standard deck':'Deck of '+esc(sel.name)}<select id="onaid" aria-label="Deck of the computer opponent"><option value="r">Random deck (nobody sees which)</option>${sel.decks.map(d=>`<option value="${d.id}"${String(d.id)===String(ON.aiD)?' selected':''}>${esc(d.name)} (${d.n} cards)</option>`).join('')}</select></label><button class="b" data-a="onaddai">Add</button>`:'';
+  return`<div class="onbot"><h3>Add a computer opponent</h3><label class="onn">Player<input id="onaiq" type="search" maxlength="24" autocomplete="off" spellcheck="false" value="${esc(ON.aiQ||'')}" placeholder="Search a player"></label><div class="onbotp">${list}</div>${dk?`<div class="onrow">${dk}</div>`:''}</div>`}
 // the page did not come from the game server (GitHub Pages, a file from disk): explain how to get there
 function onNoServer(){const file=location.protocol==='file:';
   return`<section id="onl" class="onl"><p>Online games run on a small server that one of you starts on their computer. ${file?'This page was opened as a file':'This page comes from a site without that server'}, so it cannot open a table itself: open the page from the server instead.</p>
@@ -105,7 +114,7 @@ function onMsg(m){
     clearInterval(ON.ping);ON.ping=setInterval(()=>onSend({t:'ping'}),45000);
     onPend();return onDraw()}
   if(m.t==='room'){const was=ON.room;ON.room=m;ON.err='';ON.code='';if(ON.tok)LS.set('onlast',{tok:ON.tok,code:m.code,at:Date.now()});if(!was)LS.set('ontab',ON.tab='online');
-    if(!was||was.code!==m.code){ON.dk='';ON.chat=[];ON.unread=0}
+    if(!was||was.code!==m.code){ON.dk='';ON.chat=[];ON.unread=0;onCat()}
     if(!m.playing&&G?.net&&U.view==='game'){netOff();U.view='setup';ON.tab='online';U.dlg=null;U.mode=null;scrollTo(0,0);ON.busy=false;if(ON.rematch){ON.rematch=false;const me=m.seats.find(s=>s.id===ON.me);if(me?.deck&&!me.ready&&m.host!==ON.me)onSend({t:'ready',on:true})}return render()} // the host went back to the table
     if(!m.playing)ON.busy=false;
     if(G?.net&&U.view==='game')netBar();
@@ -215,7 +224,8 @@ Object.assign(H,{
   onforget(){LS.del('onlast');onDraw()},
   onagain(){ON.rematch=true;render()}, // ready for the next game as soon as the host takes the table back
   onready(){const me=onMeSeat();onDeckSync();onSend({t:'ready',on:!me?.ready})},
-  onaddai(){const k=$('#onaik')?.value;if(!onDeckOk(k)){ON.err='This deck has fewer than 40 cards.';return onDraw()}onSend({t:'addai',name:dname(k).split(',')[0].slice(0,24),label:dname(k).slice(0,80),text:deckText(k),c:S.lists[k]?.c||null})},
+  onaip(d){ON.aiP=d.p;ON.aiD='r';onDraw()},
+  onaddai(){if(ON.acct&&ON.cat){const P=ON.aiP;if(P==null)return;const v=$('#onaid')?.value||'r';onSend({t:'addai',pick:v==='r'?{random:P==='std'?'std':+P}:{deck:+v}});return}const k=$('#onaik')?.value;if(!onDeckOk(k)){ON.err='This deck has fewer than 40 cards.';return onDraw()}onSend({t:'addai',name:dname(k).split(',')[0].slice(0,24),label:dname(k).slice(0,80),text:deckText(k),c:S.lists[k]?.c||null})},
   ondelai(d){onSend({t:'delai',i:+d.i})},
   onstart(){if(onWhy())return;onDeckSync();ON.busy=true;ON.err='';onSend({t:'start',opts:{lvl:S.lvl||'1',mull:S.mull||'cmd',stop:S.stop||'smart',clock:S.clock||'180'}});onDraw()},
   onend(){onSend({t:'end'})},
@@ -226,12 +236,13 @@ Object.assign(H,{
   chsend(){chatSend($('#onl .chin'))},
   onquit(){if(!G?.over&&!NET.spec&&!confirm('Leave this online game? Your seat is played by the computer from then on.'))return;netOff();onSend({t:'leave'});G=null;U.view='setup';ON.tab='online';netBar();render()},
   async oncopy(){const l=$('#onlink');if(!l)return;try{await navigator.clipboard.writeText(l.value);const b=$('[data-a=oncopy]');if(b)b.textContent='Copied'}catch{l.focus();l.select()}}});
-app.addEventListener('input',e=>{const t=e.target;if(t.id==='onsrv'){ON.srv=t.value;return}if(t.id==='onc'){const v=t.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);if(v!==t.value)t.value=v;ON.code=v}else if(t.id==='onn')ON.name=t.value});
-app.addEventListener('change',e=>{const t=e.target;if(t.id==='onaik'){ON.ai=t.value;return}if(t.id!=='onn')return;const n=t.value.replace(/\s+/g,' ').trim().slice(0,24);ON.name=n;LS.set('onname',n);if(ON.room&&n)onSend({t:'hello',name:n})});
+app.addEventListener('input',e=>{const t=e.target;if(t.id==='onsrv'){ON.srv=t.value;return}if(t.id==='onaiq'){ON.aiQ=t.value;onDraw();return}if(t.id==='onc'){const v=t.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);if(v!==t.value)t.value=v;ON.code=v}else if(t.id==='onn')ON.name=t.value});
+app.addEventListener('change',e=>{const t=e.target;if(t.id==='onaik'){ON.ai=t.value;return}if(t.id==='onaid'){ON.aiD=t.value;return}if(t.id!=='onn')return;const n=t.value.replace(/\s+/g,' ').trim().slice(0,24);ON.name=n;LS.set('onname',n);if(ON.room&&n)onSend({t:'hello',name:n})});
+app.addEventListener('focusin',e=>{if(e.target.id==='onaiq')onCat()});
 app.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.classList?.contains('chin')){e.preventDefault();chatSend(e.target)}else if(e.target.id==='onsrv'){e.preventDefault();H.onsrvgo()}else if(e.target.id==='onc'){e.preventDefault();H.onjoin()}else if(e.target.id==='onn'&&!ON.room){e.preventDefault();ON.code?H.onjoin():H.onnew()}});
 // the online tab is offered only if this page's server answers /healthz (GitHub Pages and a file opened from disk do not)
 (async()=>{if(!/^https?:$/.test(location.protocol))return;
   let j;try{const r=await fetch(new URL('healthz',location.href),{cache:'no-store'});j=r.ok&&await r.json();if(j?.status!=='ok')return}catch{return}
-  ON.avail=true;if(j.user&&typeof j.user.name==='string')ON.acct={name:j.user.name,admin:!!j.user.admin};ON.lan=Array.isArray(j.lan)?j.lan.filter(x=>typeof x==='string'&&/^[\d.]+$/.test(x)):null;const sp=new URLSearchParams(location.search),q=sp.get('table');if(sp.has('online'))ON.tab='online';
+  ON.avail=true;if(j.user&&typeof j.user.name==='string'){ON.acct={name:j.user.name,admin:!!j.user.admin};DSYNC.start?.()}ON.lan=Array.isArray(j.lan)?j.lan.filter(x=>typeof x==='string'&&/^[\d.]+$/.test(x)):null;const sp=new URLSearchParams(location.search),q=sp.get('table');if(sp.has('online'))ON.tab='online';
   if(q&&/^[A-Za-z0-9]{6}$/.test(q)){ON.code=q.toUpperCase();ON.tab='online'}if(q||sp.has('online'))history.replaceState(null,'',location.pathname);
   if(onSS.get()){ON.tab='online';onConnect()}if(U.view==='setup'&&$('.setup'))render()})();

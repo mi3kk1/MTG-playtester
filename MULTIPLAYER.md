@@ -133,7 +133,35 @@ Built (`server/accounts.mjs`, `server/auth.mjs`, `server/admin.mjs`, pages in `s
 - Logging out, a new password, disabling or deleting an account closes that account's WebSockets (close code 4001).
 - `ACCOUNTS=off` exists for tests and is only accepted with `HOST=127.0.0.1`.
 
-Possible next steps: own decklists stored on the server per account, a list of friends' open tables, game history.
+### Decks in the account
+
+Built (`server/decks.mjs`, `src/ui-decksync.js`). The server keeps the master copy, the browser a cache:
+
+- Each account's own decks are in the `decks` table. The deck library, the editor, pasted lists, deck files and
+  Archidekt/Moxfield links work as before; `save()` calls `DSYNC.hook`, and a moment later only changed lists are sent
+  (`/api/decks/save`, `/list`, `/delete`, `/import`). Every save raises `rev`; a save based on an old rev is refused
+  (409), the server's version wins and the browser keeps its own as a copy "(this device)".
+- The server checks every list before storing it: at most 250 cards, 400 lines and two commanders, quantities 1–99, no
+  control characters, and the Commander singleton rule (basic lands and "any number of" cards are exempt). A refused
+  list stays in the browser, marked "Not saved in your account", and is sent again once it is changed.
+- Lists made before logging in go to the first account that logs in in that browser; another account in the same
+  browser gets its own lists.
+- Standard decks (the decks everybody can pick) are rows without an owner. On the first start, when there are none,
+  they are taken over from the bundled `docs/decks.json`; afterwards the admin adds (Archidekt link, player number) and
+  removes them on the admin page, and the server fetches them from Archidekt once a day. `/decks.json` is built from
+  them in the old format, so the page reads it unchanged. `decks.config.json` and `docs/decks.json` stay for GitHub Pages.
+
+### Decks for computer opponents
+
+With accounts every logged-in player sees the names of all decks (`/api/decks/catalog`: each active account's decks
+with at least 40 cards, and the standard decks); the lists stay on the server. On the table page the host searches a
+player (players at the table first, the standard decks count as one more player), then picks one of their decks or
+"Random deck". The browser sends `{t:'addai', pick:{deck:id}}` or `{pick:{random:accountId|'std'}}`; the lobby takes the
+list from the database (`pickForBot` in `server/decks.mjs`). A random deck shows as "Random deck" in the lobby, and a
+random standard deck plays under the name "Computer"; the commander is visible once the game starts, as always.
+Without accounts the old deck menu stays.
+
+Possible next steps: a list of friends' open tables, game history.
 
 ## Order of work
 
