@@ -415,7 +415,7 @@ T('overnight batch O: reveal and put all, return from graveyard, cost conditions
   const mx=E.find('Muxus, Goblin Grandee').fx.find(f=>f.op==='dg');A('Muxus: all Goblins with mana value 5 or less',mx&&mx.a[1]==='99'&&mx.a[2]==='bf'&&/Goblin/.test(mx.a[4]),JSON.stringify(mx));
   Q.lib.unshift(...['Goblin Guide','Island','Goblin Lackey','Siege-Gang Commander','Forest','Krenko, Mob Boss'].map(k=>({id:id++,k,o:1,c:1})));const mu=put('Muxus, Goblin Grandee',1);E.apply(mx,Q,b(mu),undefined,{});
   A('the computer puts all four cheap Goblins and no lands onto the battlefield',['Goblin Guide','Goblin Lackey','Siege-Gang Commander'].every(k=>Q.bf.some(i=>i.k===k))&&Q.bf.some(i=>i.k==='Krenko, Mob Boss')&&!Q.bf.some(i=>i.k==='Island'||i.k==='Forest'),Q.bf.map(i=>i.k).join());
-  const bc=E.find('Bloodsoaked Champion').fx;A('Bloodsoaked Champion keeps its raid prompt',bc.some(f=>f.op==='?'));
+  const bc=E.find('Bloodsoaked Champion').fx;A('Bloodsoaked Champion returns only after a raid',bc.some(f=>f.op==='bre'&&f.cnd==='rd'));
   const ag=E.find('Death Tyrant');A('graveyard return is a graveyard ability',ag.fx.some(f=>f.tr[0]==='g'&&f.op==='bre'));
   A('Boulder Salvo: surge after another spell',E.find('Boulder Salvo').fx.some(f=>f.op==='aw'&&f.cnd==='csp'));P.sp=0;A('no surge before a spell',!E.cond('csp',P,null,{}));P.sp=1;A('surge after one',E.cond('csp',P,null,{}));
 },2);
@@ -444,4 +444,604 @@ T('leylines begin the game on the battlefield',()=>{
   A('Leyline of Anticipation is read',E.find('Leyline of Anticipation').fx.some(f=>f.op==='ley'));
   const S=[{name:'You',ai:false,deck:E.parseDeck(preList('mish'))},{name:'Geg',ai:true,sm:false,deck:E.parseDeck(preList('rith'))}];E.newGame(S,{lvl:0,stop:'smart',start:'me'});const g2=E.G,p=g2.players[0];p.hand.push({id:99999,k:'Leyline of Anticipation',o:0,c:0});g2.prompts=[];E.advance();A('it is on the battlefield at the start',p.bf.some(i=>i.k==='Leyline of Anticipation'));neu(3);
 },2);
+T('batch S: melee, dethrone, no life gain, skipped draws, enchanted-creature effects',()=>{
+  A('Grenzo\'s Cutthroat: dethrone',E.find("Grenzo's Cutthroat").fx.some(f=>f.tr==='k'&&f.cnd==='dth'));
+  Q.life=50;P.life=40;A('dethrone when attacking the player with the most life',E.cond('dth',P,null,{def:1})&&!E.cond('dth',Q,null,{def:0}));
+  const gc=put('Giant Cindermaw',1);const l0=P.life;E.gain(P,3);A("players can't gain life",P.life===l0);E.move(b(gc),'gy');E.gain(P,3);A('…until it leaves',P.life===l0+3);
+  const er=put('Erebos, God of the Dead',0);const q0=Q.life,p0=P.life;E.gain(Q,2);E.gain(P,2);A("your opponents can't gain life",Q.life===q0&&P.life===p0+2);
+  A('Damia skips the draw step',E.find('Damia, Sage of Stone').fx.some(f=>f.op==='skd'));
+  const h=put('Grizzly Bears',1),au=put('Cooped Up',0,{at:h.id});E.apply(E.find('Cooped Up').fx.find(f=>f.op==='enx'),P,b(au),undefined,{});A('Cooped Up exiles the enchanted creature',!on(h)&&Q.ex.some(i=>i.k==='Grizzly Bears'));
+  A('a grant of nothing is no longer silently automatic',!E.find('Bria, Riptide Rogue').fx.some(f=>f.op==='N'&&f.a[3]===''));
+},2);
+T('batch T: unblocked attackers, attacks or blocks',()=>{
+  A('Abyssal Nightstalker: attacks and isn\'t blocked',E.find('Abyssal Nightstalker').fx.some(f=>f.tr==='ubk'));A('Daemogoth Titan: attacks or blocks',['k','bk'].every(t=>E.find('Daemogoth Titan').fx.some(f=>f.tr===t)));
+  const a=put('Abyssal Nightstalker',0),b1=put('Grizzly Bears',1);g.cb={p:0,atks:[{id:a.id,def:1}],bl:{[a.id]:[b1.id]}};A('a blocked attacker triggers nothing',E.unbl()===0);g.cb.bl={};A('an unblocked one triggers',E.unbl()===1);g.cb=null;
+},2);
+T('batch U: another creature dies, put into a graveyard from the battlefield',()=>{
+  const h=put('Harvester of Souls',0);A('Harvester of Souls: only for other creatures',E.find('Harvester of Souls').fx.some(f=>f.tr==='dA'&&f.cnd==='oth'));
+  A('…not for itself',!E.cond('oth',P,b(h),{subj:{id:h.id}})&&E.cond('oth',P,b(h),{subj:{id:-5}}));
+  A('Pawn of Ulamog keeps "or another"',E.find('Pawn of Ulamog').fx.some(f=>f.tr==='dY'&&!f.cnd));
+},2);
+T('deck cards: gods, Rabblemaster, Herald of War, Divine Visitation, Angelic Arbiter, Giada, mana for each',()=>{
+  A('Purphoros needs devotion',E.find('Purphoros, God of the Forge').fx.some(f=>f.op==='god'&&f.a[0]==='R'&&f.a[1]==='5'));
+  const r=put('Goblin Rabblemaster',0),g1=put('Goblin Guide',0),g2=put('Grizzly Bears',0);g.cb={p:0,atks:[r,g1,g2].map(x=>({id:x.id,def:1})),bl:{}};A('Rabblemaster counts other attacking Goblins',E.num('oat.Goblin',P,{id:r.id})===1);g.cb=null;
+  A('…and other Goblins must attack',E.has(b(g1),'A')&&!E.has(b(r),'A'));
+  const h=put('Herald of War',0,{p1:2}),an={id:id++,k:'Serra Angel',o:0,c:0};P.hand.push(an);A('Herald of War: Angels cost 1 less per counter',E.costOf(P,an).extra===-2,E.costOf(P,an).extra);
+  put('Divine Visitation',0);const t=E.token(P,E.TOK.findIndex(x=>x.n==='Goblin'),1)[0];A('Divine Visitation turns creature tokens into 4/4 Angels',E.card(t).n==='Angel'&&E.pow(t)===4&&E.has(t,'V'));
+  put('Angelic Arbiter',1);const at=put('Grizzly Bears',0);P.sp=1;A("after casting a spell you can't attack",!E.canAtk(b(at)));P.sp=0;A('…without one you can',E.canAtk(b(at)));
+  const gi=put('Giada, Font of Hope',0),na=P.bf.filter(i=>/Angel/.test(E.card(i).t)).length;const a2={id:id++,k:'Serra Angel',o:0,c:0};P.hand.push(a2);const a3=E.move(a2,'bf',{c:0});A('Giada: the new Angel gets a counter for each Angel already there',(a3.p1||0)===na,a3.p1+' '+na);
+  A("Gaea's Cradle style mana counts",E.find('Circle of Dreams Druid').fx.some(f=>f.op==='M'&&f.a[1]==='nCreature'));
+},2);
+T('deck cards 2: pack tactics, saga chapters, typed team pumps',()=>{
+  A('Binding the Old Gods: chapter III read',E.find('Binding the Old Gods').fx.some(f=>f.tr==='C3'&&f.op==='B'));
+  const bg=put('Battle Cry Goblin',0),x=put('Grizzly Bears',0);g.cb={p:0,atks:[bg,x].map(i=>({id:i.id,def:1})),bl:{}};A('pack tactics needs power 6',!E.cond('pkt!6',P,b(bg),{}));b(x).p1=3;A('…and is met with 7',E.cond('pkt!6',P,b(bg),{}));g.cb=null;
+  const f=E.find('Battle Cry Goblin').fx.find(f=>f.op==='B');A('Battle Cry Goblin pumps Goblins only',f&&f.a[3]==='Goblin');
+  const z=put('Grizzly Bears',0),zb=put('Gravecrawler',0);const p0=E.pow(b(z)),q0=E.pow(b(zb));for(const f of E.find("In Oketra's Name").fx)E.apply(f,P,{id:-1,k:"In Oketra's Name",c:0},undefined,{});A("In Oketra's Name: Zombies +2, others +1",E.pow(b(zb))===q0+2&&E.pow(b(z))===p0+1);
+},2);
+T('deck cards 3: impulse draw with a filter and until your next turn',()=>{
+  const f=E.find('Rundvelt Hordemaster').fx.find(f=>f.op==='im');A('Rundvelt: Goblin creature cards until your next turn',f&&f.a[1]==='Goblin.Creature'&&f.a[2]==='n');
+  P.lib.unshift({id:id++,k:'Island',o:0,c:0});const isl=P.lib[0];E.apply(f,P,{id:-1,k:'Rundvelt Hordemaster',c:0},undefined,{});A('a land is exiled but not playable',P.ex.some(i=>i.id===isl.id)&&!E.xpL(P).some(i=>i.id===isl.id));
+  P.lib.unshift({id:id++,k:'Goblin Guide',o:0,c:0});const gg=P.lib[0];E.apply(f,P,{id:-1,k:'Rundvelt Hordemaster',c:0},undefined,{});A('a Goblin is playable',E.xpL(P).some(i=>i.id===gg.id));g.turns+=1;A('…also on the next turn',E.xpL(P).some(i=>i.id===gg.id));g.turns+=5;A('…but not later',!E.xpL(P).some(i=>i.id===gg.id));
+},2);
+T('deck cards 4: Linvala, Baral',()=>{
+  const ps=put('Prodigal Sorcerer',1),el=put('Llanowar Elves',1);A('without Linvala the computer can use its creatures',E.abils(b(ps)).length>0&&E.sources(Q).some(s=>s.i.id===el.id));
+  put('Linvala, Keeper of Silence',0);A("with Linvala it can't activate creature abilities",E.abils(b(ps)).length===0);A('…nor tap creatures for mana',!E.sources(Q).some(s=>s.i.id===el.id));
+  A('Baral: loot when you counter a spell',E.find('Baral, Chief of Compliance').fx.filter(f=>f.tr==='ctr').length===2);
+  put('Baral, Chief of Compliance',1);Q.hand=[{id:id++,k:'Island',o:1,c:1}];const gy=Q.gy.length;E.evp('ctr',Q);while(g.stack.length)E.resolve();A('…which happens',Q.gy.length===gy+1&&Q.hand.length===1,Q.gy.length+' '+gy);
+},2);
+T('level up',()=>{
+  const s0=put('Student of Warfare',0);A('level 0: printed 1/1',E.pow(b(s0))===1&&!E.has(b(s0),'1'));b(s0).qc=2;A('level 2: 3/3 first strike',E.pow(b(s0))===3&&E.tou(b(s0))===3&&E.has(b(s0),'1'));b(s0).qc=7;A('level 7: 4/4 double strike',E.pow(b(s0))===4&&E.has(b(s0),'2'));
+  const lv=E.find('Student of Warfare').fx.find(f=>f.op==='qc');A('level up puts a level counter',lv&&E.find('Student of Warfare').fx.some(f=>f.op==='qn'&&f.a[0]==='level'));
+  const gd=put('Guul Draz Assassin',0);A('level abilities need the level',!E.abils(b(gd)).some(f=>f.op==='K'&&E.abil(P,b(gd),f)));
+},2);
+T('Joraga Treespeaker: mana by level',()=>{
+  P.bf=[];const j=put('Joraga Treespeaker',0),m=put('Elvish Mystic',0);const S=()=>E.sources(P).map(x=>x.i.k+x.n).sort().join();
+  A('level 0: no mana from it',S()==='Elvish Mystic1');b(j).qc=1;A('level 1: GG',S()==='Elvish Mystic1,Joraga Treespeaker2');b(j).qc=5;A('level 5: Elves tap for GG',S()==='Elvish Mystic2,Joraga Treespeaker2');
+},2);
+T('Tyvar Kell emblem: Elf spells gain haste and draw two',()=>{
+  const ty=E.find('Tyvar Kell').fx.find(f=>f.op==='emb');A('Tyvar Kell: -6 gives an emblem',!!ty);E.apply(ty,P,{id:-1,k:'Tyvar Kell',c:0},undefined,{});A('the emblem is there',(P.em||[]).length===1);
+  const eid=id++;E.apply({tr:'c',op:'chs',a:[]},P,{id:-1,k:'Tyvar Kell',c:0},undefined,{subj:{id:eid}});g.stack.push({id:id++,p:0,c:{id:eid,k:'Llanowar Elves',o:0}});E.resolve();A('the Elf enters with haste',E.has(E.byId(eid),'H'));
+},2);
+T('Coat of Arms',()=>{
+  P.bf=[];Q.bf=[];const a=put('Goblin Guide',0),c=put('Goblin Lackey',1),d=put('Grizzly Bears',0);put('Coat of Arms',0);
+  A('Goblins get +1/+1 for the other Goblin',E.pow(b(a))===3&&E.pow(b(c))===2,E.pow(b(a))+' '+E.pow(b(c)));A('the Bear shares nothing',E.pow(b(d))===2);
+},2);
+T('Archangel Avacyn transforms at the next upkeep and deals damage',()=>{
+  P.bf=[];Q.bf=[];g.stack=[];const av=put('Archangel Avacyn',1),bear=put('Grizzly Bears',0),p0=P.life;
+  const f=E.find('Archangel Avacyn').fx.find(f=>f.op==='nu');A('a non-Angel dying sets up the transformation',!!f);
+  E.apply({tr:'S',op:'tf',a:[]},Q,b(av),undefined,{});while(g.stack.length)E.resolve();E.sba();A('Avacyn, the Purifier: 3 to each other creature and each opponent',E.card(b(av)).n==='Avacyn, the Purifier'&&!on(bear)&&P.life===p0-3,P.life+' '+p0);
+},2);
+T('cast an instant from the graveyard for free (Torrential Gearhulk)',()=>{
+  const f=E.find('Torrential Gearhulk').fx.find(f=>f.op==='fg');A('Torrential Gearhulk: instant from your graveyard',f&&f.a[0]==='Y'&&f.a[1]==='Instant');
+  Q.gy=[{id:id++,k:'Lightning Bolt',o:1,c:1},{id:id++,k:'Divination',o:1,c:1}];const tg=put('Torrential Gearhulk',1);g.stack=[];E.apply(f,Q,b(tg),undefined,{});A('the computer casts the instant, not the sorcery',g.stack.some(s=>s.c.k==='Lightning Bolt')&&!g.stack.some(s=>s.c.k==='Divination'));
+  while(g.stack.length)E.resolve();A('…and it is exiled afterwards',Q.ex.some(i=>i.k==='Lightning Bolt')&&!Q.gy.some(i=>i.k==='Lightning Bolt'));
+},2);
+T('Skyclave Apparition: the exiled card returns as an Illusion of its mana value',()=>{
+  const sk=put('Skyclave Apparition',1),sr=put('Rhystic Study',0),F=E.find('Skyclave Apparition').fx;const it={g:777};
+  E.apply({...F.find(f=>f.op==='K'),tg:sr.id},Q,b(sk),undefined,it);E.apply(F.find(f=>f.op==='skm'),Q,b(sk),undefined,it);A('it exiles and remembers mana value 3',!on(sr)&&b(sk).skm===3&&b(sk).sko===0,b(sk).skm);
+  E.apply(F.find(f=>f.op==='skx'),Q,{...b(sk)},undefined,{});const il=P.bf.find(i=>E.card(i).n==='Illusion');A('…and its owner gets a 3/3 Illusion',il&&E.pow(il)===3&&E.tou(il)===3);
+},2);
+T('miracle with X: Entreat the Angels',()=>{
+  A('Entreat the Angels: miracle {X}{W}{W}',E.find('Entreat the Angels').fx.some(f=>f.op==='mir'&&f.a[0]==='XWW'));
+  Q.bf=Q.bf.filter(i=>!E.card(i).land);for(let k=0;k<5;k++)put('Plains',1);g.stack=[];
+  Q.lib.unshift({id:id++,k:'Entreat the Angels',o:1,c:1});const qm=Q.lib[0];Q.dw=0;E.draw(Q,1);
+  const s=g.stack.find(s=>s.c.id===qm.id);A('the computer casts it with X=3',s&&s.x===3,JSON.stringify(g.stack.map(s=>[s.c.k,s.x])));
+  P.bf=P.bf.filter(i=>!E.card(i).land);for(let k=0;k<4;k++)put('Plains',0);g.prompts=[];
+  P.lib.unshift({id:id++,k:'Entreat the Angels',o:0,c:0});const mc=P.lib[0];P.dw=0;E.draw(P,1);const pr=g.prompts.find(x=>x.t==='mad'&&x.mir);
+  const m=pr&&E.mirPay(P,pr.c);A('my miracle prompt pays X=2',m&&m.x===2,JSON.stringify(m&&m.x));g.prompts=[];g.stack=[];
+},2);
+T('attack and block taxes: Propaganda, Sphere of Safety, Cowed by Wisdom',()=>{
+  A('Propaganda: {2} per attacker',E.find('Propaganda').fx.some(f=>f.op==='atx'&&f.a[0]==='2'));
+  A('Sphere of Safety: X = enchantments',E.find('Sphere of Safety').fx.some(f=>f.op==='atx'&&f.a[0]==='nEnchantment'));
+  A('Cowed by Wisdom: attack or block, X = cards in hand',E.find('Cowed by Wisdom').fx.some(f=>f.op==='atxe'&&f.a[0]==='hn'&&f.a[1]==='b'));
+  A('Brainwash no longer simply forbids attacking',!E.find('Brainwash').fx.some(f=>f.op==='A'));
+  g.active=1;put('Propaganda',0);const L=[put('Forest',1),put('Forest',1),put('Forest',1)],c1=put('Grizzly Bears',1),c2=put('Grizzly Bears',1);
+  E.declare(Q,[{id:c1.id,def:0},{id:c2.id,def:0}]);A('only one attacker can be paid for',g.cb&&g.cb.atks.length===1,JSON.stringify(g.cb?.atks));A('two lands tapped for the tax',L.filter(l=>l.tap).length===2);
+  g.cb=null;L.forEach(l=>l.tap=0);c1.tap=c2.tap=0;Q.bf=Q.bf.filter(i=>i.k!=='Propaganda');P.bf=[];
+  const cw=put('Cowed by Wisdom',0,{at:c1.id});P.hand=[{id:id++,k:'Forest',o:0,c:0},{id:id++,k:'Forest',o:0,c:0}];
+  E.declare(Q,[{id:c1.id,def:0},{id:c2.id,def:0}]);A('the enchanted creature attacks after paying 2',g.cb&&g.cb.atks.length===2&&L.filter(l=>l.tap).length===2);
+  g.cb=null;L.forEach(l=>l.tap=0);c1.tap=c2.tap=0;P.hand.push({id:id++,k:'Forest',o:0,c:0},{id:id++,k:'Forest',o:0,c:0});
+  E.declare(Q,[{id:c1.id,def:0}]);A('4 cards in hand: it cannot pay 4 with 3 lands',!g.cb||!g.cb.atks.length);
+  g.cb=null;L.forEach(l=>l.tap=0);c1.tap=0;g.active=0;const at=put('Grizzly Bears',0);g.cb={p:0,atks:[{id:at.id,def:1}],bl:{[at.id]:[c1.id]},s:0};E.blocked();
+  A('the enchanted creature pays 4 to block? no, only 3 lands: block removed',!g.cb.bl[at.id].length);
+  P.hand=P.hand.slice(0,1);g.cb={p:0,atks:[{id:at.id,def:1}],bl:{[at.id]:[c1.id]},s:0};E.blocked();A('1 card in hand: pays 1 and blocks',g.cb.bl[at.id].length===1&&L.filter(l=>l.tap).length===1);
+  void cw;
+},2);
+T('kicked damage: it deals more instead',()=>{
+  const f=fx('Burst Lightning','K')[0];A('Burst Lightning: 2, or 4 if kicked',f&&f.a[1]==='#k4/2');
+  const c=fx('Cinderclasm','W')[0];A('Cinderclasm: 1, or 2 if kicked',c&&c.a[1]==='#k2/1');
+  const sp={id:id++,k:'Burst Lightning',o:0,c:0},t1=put('Hill Giant',1);E.apply({...f,tg:t1.id},P,sp,undefined,{});A('unkicked: 2 damage, the 3/3 lives',on(t1)&&b(t1).dmg===2,JSON.stringify(b(t1)));
+  const t2=put('Hill Giant',1);E.apply({...f,tg:t2.id},P,sp,undefined,{kick:1});E.sba();A('kicked: 4 damage, the 3/3 dies',!on(t2));
+  const L=fx('Breath of Darigaaz','L')[0],l0=Q.life;E.apply(L,P,{id:id++,k:'Breath of Darigaaz',o:0,c:0},undefined,{kick:1});A('Breath of Darigaaz kicked: 4 to each player',Q.life===l0-4,Q.life+' '+l0);
+},2);
+T('ninjutsu',()=>{
+  A('Ninja of the Deep Hours: ninjutsu {1}{U}',fx('Ninja of the Deep Hours','nj')[0]?.a[0]==='1U');
+  g.active=1;put('Island',1);put('Island',1);const at=put('Grizzly Bears',1),bl=put('Grizzly Bears',1),at2=put('Grizzly Bears',1);const nj={id:id++,k:'Ninja of the Deep Hours',o:1,c:1};Q.hand=[nj];
+  g.cb={p:1,atks:[{id:at.id,def:0},{id:at2.id,def:0}],bl:{[at2.id]:[bl.id]},s:0};
+  A('only the unblocked attacker can be swapped',E.njOpts(Q).length===1&&E.njOpts(Q)[0].a===at.id);
+  E.aiNinja(Q);const n=Q.bf.find(i=>i.k==='Ninja of the Deep Hours');
+  A('the Ninja is on the battlefield tapped and attacking',n&&n.tap&&g.cb.atks.some(a=>a.id===n.id&&a.def===0),JSON.stringify(g.cb.atks));
+  A('the Bears went back to hand',Q.hand.some(h=>h.k==='Grizzly Bears')&&!g.cb.atks.some(a=>a.id===at.id));
+  A('both Islands paid',Q.bf.filter(i=>i.k==='Island'&&i.tap).length===2);
+},2);
+T('devour',()=>{
+  A('Mycoloth: devour 2',fx('Mycoloth','dvr')[0]?.a[0]==='2');A('Caprichrome: devour artifact 1',fx('Caprichrome','dvr')[0]?.a[1]==='Artifact');
+  const t1=put('Llanowar Elves',1,{tk:1}),t2=put('Llanowar Elves',1,{tk:1}),keep=put('Serra Angel',1);Q.lib.unshift({id:id++,k:'Forest',o:1,c:1},{id:id++,k:'Forest',o:1,c:1});
+  const h={id:id++,k:'Skullmulcher',o:1,c:1};Q.hand.push(h);const r=E.move(h,'bf',{c:1});E.etb(r);
+  A('the computer devours both tokens, not the Angel',!on(t1)&&!on(t2)&&on(keep));A('two +1/+1 counters',E.cnt(b(r),'p1')===2&&b(r).dvk===2);
+  const m={id:id++,k:'Marrow Chomper',o:0,c:0},v1=put('Grizzly Bears',0),v2=put('Llanowar Elves',0);P.hand.push(m);g.prompts=[];const r2=E.move(m,'bf',{c:0});E.etb(r2);
+  const pr=g.prompts.find(x=>x.dv===r2.id);A('I am asked which creatures to devour',pr&&pr.any&&pr.t==='sac');
+  E.devoured(P,b(r2),2,[v1.id]);A('one devoured: two counters',E.cnt(b(r2),'p1')===2&&!on(v1)&&on(v2));A('it remembers how many',E.num('dvk',P,{id:r2.id})===1);
+},2);
+T('bestow',()=>{
+  A('Boon Satyr: bestow {3}{G}{G}',fx('Boon Satyr','aw').some(f=>f.a[0]==='3GG|'&&f.a[1]==='bw'));
+  const bear=put('Grizzly Bears',1),h={id:id++,k:'Boon Satyr',o:1,c:1};Q.hand.push(h);E.cast(Q,h,{pay:{bw:1}});
+  A('the spell is an Aura',E.card(g.stack.at(-1).c).aura&&!E.card(g.stack.at(-1).c).cr);E.resolve();
+  const s=Q.bf.find(i=>i.k==='Boon Satyr');A('it enchants the Bears: 6/4',s&&s.at===bear.id&&E.pow(b(bear))===6&&E.tou(b(bear))===4,JSON.stringify(s));
+  A('it is not a creature while attached',s&&!E.card(s).cr);
+  E.move(b(bear),'gy');E.sba();const s2=Q.bf.find(i=>i.k==='Boon Satyr');A('the host dies: it stays as a 4/2 creature',s2&&E.card(s2).cr&&E.pow(s2)===4&&s2.at==null);
+  const h2={id:id++,k:'Boon Satyr',o:1,c:1};Q.bf=Q.bf.filter(i=>!E.card(i).cr);P.bf=[];Q.hand.push(h2);E.cast(Q,h2,{pay:{bw:1}});E.resolve();const s3=Q.bf.find(i=>i.id===h2.id||i.k==='Boon Satyr');
+  A('no creature to enchant: it enters as a creature',s3&&E.card(s3).cr);
+},2);
+T('voting for permanents: Council\'s Judgment',()=>{
+  A('Council\'s Judgment: vote, exile the most voted',fx("Council's Judgment",'vtp')[0]?.a[0]==='x');
+  const an=put('Serra Angel',0),be=put('Grizzly Bears',2),mine=put('Hill Giant',1);const src={id:id++,k:"Council's Judgment",o:1,c:1};P.tr=[];
+  E.vtpRun(Q,src,['x','nonLand'],"Council's Judgment");const tr=P.tr.find(t=>t.f.op==='vtc');A('I get a vote to cast',!!tr&&on(an));
+  E.apply({...tr.f,tg:be.id},P,src,undefined,{});A('two votes for the Angel: it is exiled, the Bears stay',!on(an)&&on(be)&&on(mine)&&P.ex.some(i=>i.id===an.id));
+  const tt=put('Serra Angel',0);E.vtpRun(Q,src,['stun','Creature'],'Trap the Trespassers');const tr2=P.tr.find(t=>t.f.op==='vtc'&&t!==tr);E.apply({...tr2.f,tg:tt.id},P,src,undefined,{});
+  A('Trap the Trespassers: three stun counters and tapped',E.cnt(b(tt),'stun')===3&&b(tt).tap,JSON.stringify(b(tt)));
+},3);
+T('open amounts taken from the text',()=>{
+  A('Chastise: life equal to its power',fx('Chastise','H')[0]?.a[0]==='tp');A('Apex Hawks: a counter per kick',fx('Apex Hawks','e')[0]?.a[0]==='kk');
+  A('Garruk, Primal Hunter: draw by greatest power',E.find('Garruk, Primal Hunter').fx.some(f=>f.op==='D'&&f.a[0]==='gp'));
+  A('Krovikan Whispers keeps its open amount (counters are gone once it died)',!E.find('Krovikan Whispers').fx.some(f=>/qc/.test(f.a.join())));
+  A('Rupture keeps its open amount (sacrificed, not targeted)',!E.find('Rupture').fx.some(f=>f.a.includes('tp')));
+},2);
+T('one target per opponent: Grasp of Fate',()=>{
+  A('Grasp of Fate: one per opponent, until it leaves',fx('Grasp of Fate','K')[0]?.a[2]==='eo'&&fx('Grasp of Fate','K')[0]?.a[6]==='U');
+  const a1=put('Serra Angel',0),a2=put('Grizzly Bears',0),r1=put('Hill Giant',2),gr=put('Grasp of Fate',1);E.etb(gr);for(let n=0;n<6&&(g.stack.length||Q.tr?.length);n++){E.advance();if(g.stack.length)E.resolve()}
+  A('one permanent of each opponent is exiled',!on(a1)&&on(a2)&&!on(r1),JSON.stringify([on(a1),on(a2),on(r1)]));
+  E.move(b(gr),'gy');E.sba();for(let n=0;n<6&&g.stack.length;n++)E.resolve();A('both come back when Grasp leaves',on(a1)||P.bf.some(i=>i.k==='Serra Angel'));
+},3);
+T('deck cards: Hobgoblin Bandit Lord, Goblin Piledriver, Mana Echoes, spell targets\' power',()=>{
+  const h=put('Hobgoblin Bandit Lord',1);for(let k=0;k<3;k++){const x={id:id++,k:'Goblin Piledriver',o:1,c:1};Q.hand.push(x);const r=E.move(x,'bf',{c:1});E.etb(r)}const d=b(Q.bf.find(i=>i.k==='Goblin Piledriver'));E.move(d,'gy');
+  A('three Goblins entered this turn (one died since)',E.num('etn.Goblin',Q,{})===3);
+  const gp=Q.bf.find(i=>i.k==='Goblin Piledriver');g.cb={p:1,atks:Q.bf.filter(i=>i.k==='Goblin Piledriver'||i.k==='Hobgoblin Bandit Lord').map(i=>({id:i.id,def:0})),bl:{},s:0};
+  A('Piledriver: +2/+0 per other attacking Goblin',E.num('oat.Goblin*2',Q,{id:gp.id})===4);g.cb=null;
+  const me=put('Mana Echoes',0);put('Goblin Guide',0);const nw=put('Goblin Piledriver',0);A('Mana Echoes: creatures sharing a type',E.num('sct',P,{subj:{id:nw.id}})===2);
+  const t=put('Serra Angel',1),l0=P.life;for(const f of E.find('Chastise').fx){E.apply(f.op==='K'?{...f,tg:t.id}:f,P,{id:id++,k:'Chastise',o:0,c:0},undefined,{g:4242})}A('Chastise: life equal to the target\'s power',P.life===l0+4,P.life-l0);void me;
+},2);
+T('restricted mana: Giada only pays for Angels',()=>{
+  A('Pillar of the Paruns: multicolored spells only',fx('Pillar of the Paruns','mrs')[0]?.a[0]==='multi');
+  Q.bf.length=0;put('Giada, Font of Hope',1);for(let k=0;k<2;k++)put('Plains',1);
+  A('Giada + 2 Plains: Resplendent Angel (3 mana) can be cast',!!E.canCast(Q,{id:id++,k:'Resplendent Angel',o:1,c:1}));
+  A('… but not Mentor of the Meek (3 mana, no Angel)',!E.canCast(Q,{id:id++,k:'Mentor of the Meek',o:1,c:1}));
+},2);
+T('restricted mana that also pays for abilities',()=>{
+  A('Vedalken Engineer: artifact spells and abilities of artifacts',JSON.stringify(fx('Vedalken Engineer','mrs')[0]?.a)==='["Artifact","Artifact"]');
+  A('Guidelight Optimizer: artifact spells and any ability',JSON.stringify(fx('Guidelight Optimizer','mrs')[0]?.a)==='["Artifact","*"]');
+  Q.bf.length=0;put('Vedalken Engineer',1);
+  A('Engineer pays for Mind Stone',!!E.canCast(Q,{id:id++,k:'Mind Stone',o:1,c:1}));A('… not for Grizzly Bears',!E.canCast(Q,{id:id++,k:'Grizzly Bears',o:1,c:1}));
+  const ms=put('Mind Stone',1),sd=put('Shivan Dragon',1);
+  A('Engineer pays for the Mind Stone ability',!!E.abil(Q,ms,E.find('Mind Stone').fx[0]));A('… not for Shivan Dragon\'s',!E.abil(Q,sd,E.find('Shivan Dragon').fx[0]));
+},2);
+T('lands with {C} and colored mana for some spells only',()=>{
+  A('Haven of the Spirit Dragon: colored only for Dragons, {C} otherwise',JSON.stringify(fx('Haven of the Spirit Dragon','mrs')[0]?.a)==='["Dragon.Creature","","C"]');
+  Q.bf.length=0;put('Haven of the Spirit Dragon',1);put('Island',1);
+  A('Haven + Island: Dragon Hatchling ({1}{R})',!!E.canCast(Q,{id:id++,k:'Dragon Hatchling',o:1,c:1}));
+  A('… but not Grizzly Bears ({1}{G})',!E.canCast(Q,{id:id++,k:'Grizzly Bears',o:1,c:1}));
+  A('… and Mind Stone ({2}) with the {C}',!!E.canCast(Q,{id:id++,k:'Mind Stone',o:1,c:1}));
+},2);
+T('a spell that chooses a creature type: Pact of the Serpent',()=>{
+  A('Pact: count of the target player\'s creatures of the chosen type',fx('Pact of the Serpent','D')[0]?.a[0]==='tn.Creature.@');
+  P.typ='Goblin';for(const k of['Llanowar Elves','Elvish Mystic','Goblin Guide'])put(k,0);P.mana=0;
+  const h={id:id++,k:'Pact of the Serpent',o:0,c:0};P.hand.push(h);g.prompts=[];
+  const pf=E.find('Pact of the Serpent').fx.map(f=>f.tr==='S'&&f.a[1]==='T'?{...f,tf:0}:f);
+  E.cast(P,h,{pay:{pl:null}});const st=g.stack.at(-1);A('I am asked for the type',g.prompts[0]?.t==='cty'&&g.prompts[0].st===st.id);
+  st.ty='Elf';P.tr=[];E.resolve();A('my effects keep the chosen type',P.tr.length>0&&P.tr.every(t=>t.it?.ty==='Elf'),JSON.stringify(P.tr.map(t=>t.it?.ty)));A('my own chosen type stays',P.typ==='Goblin');
+  Q.typ='Goblin';for(const k of['Llanowar Elves','Elvish Mystic','Goblin Guide'])put(k,1);const h2={id:id++,k:'Pact of the Serpent',o:1,c:1};Q.hand.push(h2);E.cast(Q,h2,{pay:{pl:null}});
+  const s2=g.stack.at(-1);s2.ty='Elf';s2.fx=pf.filter(f=>f.tr==='S').map(f=>f.tf!=null?{...f,tf:1}:f);const n0=Q.hand.length,l0=Q.life;E.resolve();
+  A('computer: draws 2 (two Elves) and loses 2',Q.hand.length-n0===2&&l0-Q.life===2,[Q.hand.length-n0,l0-Q.life]);A('its own type stays',Q.typ==='Goblin');
+},2);
+T('Aurelia\'s Vindicator exiles X creatures when turned face up, returns them to hand when it leaves',()=>{
+  const v=put('Aurelia\'s Vindicator',0),a1=put('Grizzly Bears',1),a2=put('Hill Giant',1);const f=fx('Aurelia\'s Vindicator','K')[0];
+  E.apply({...f,tgs:[a1.id,a2.id]},P,b(v),undefined,{x:2,id:v.id});A('both exiled',!on(a1)&&!on(a2));
+  E.move(b(v),'gy');E.sba();for(let n=0;n<6&&g.stack.length;n++)E.resolve();for(let n=0;n<4&&P.tr?.length;n++){const t=P.tr.shift();E.apply(t.f,P,b(v)||t.src,undefined,t.it)}
+  A('both back in their owner\'s hand',Q.hand.some(i=>i.k==='Grizzly Bears')&&Q.hand.some(i=>i.k==='Hill Giant'),JSON.stringify(Q.hand.map(i=>i.k)));
+},2);
+T('werewolves transform when no spells were cast last turn, and back after two spells',()=>{
+  const w=put('Afflicted Deserter',1);b(w).tap=1;g.players.forEach(q=>q.sp=0);E.startTurn&&0;
+  g.spl={n:0,mx:0};const f=E.find('Afflicted Deserter').fx.find(f=>f.op==='tf');A('condition: no spells last turn',f?.cnd==='nsl');
+  E.apply(f,Q,b(w),undefined,{});A('transformed',b(w).f===1&&E.card(b(w)).n!=='Afflicted Deserter',E.card(b(w)).n);A('still tapped',b(w).tap===1);
+  const bk=E.card(b(w)).fx.find(f=>f.op==='tf');A('back face: two or more spells by one player',bk?.cnd==='tsl');
+},2);
+T('Thoughtseize-like cards: the caster chooses, with the filter',()=>{
+  A('Inquisition of Kozilek: nonland, mana value 3 or less, you choose',fx('Inquisition of Kozilek','Q')[0]?.a.join()==='1,T,c,nonLand.lt4');
+  A('Brainbite: any card, you choose',fx('Brainbite','Q')[0]?.a.slice(0,3).join()==='1,T,c');
+  Q.hand=[{id:id++,k:'Forest',o:1,c:1},{id:id++,k:'Serra Angel',o:1,c:1},{id:id++,k:'Lightning Bolt',o:1,c:1}];
+  E.apply({...fx('Inquisition of Kozilek','Q')[0],tf:1},P,{id:id++,k:'Inquisition of Kozilek',o:0,c:0},undefined,{});
+  A('Lightning Bolt is discarded (Serra Angel costs 5, Forest is a land)',Q.hand.map(i=>i.k).join()==='Forest,Serra Angel',Q.hand.map(i=>i.k).join());
+},2);
+T('removal keeps the target restriction from the text',()=>{
+  A('Abrupt Decay: nonland, mana value 3 or less',fx('Abrupt Decay','K')[0]?.a[4]==='nonLand.lt4');A('Royal Assassin: tapped creature',fx('Royal Assassin','K')[0]?.a[4]==='tapped.Creature');
+  const f=(k,F,x={})=>E.fit(put(k,1,x),F,Q);
+  A('filters work',f('Grizzly Bears','mono.Creature')&&!f('Boros Reckoner','mono.Creature')&&f('Boros Reckoner','multi.Creature')&&f('Serra Angel','Creature.fly')&&!f('Grizzly Bears','Creature.fly')&&f('Grizzly Bears','tapped.Creature',{tap:1})&&!f('Grizzly Bears','tapped.Creature')&&f('Sol Ring','nonLand.lt4')&&!f('Forest','nonLand.lt4'));
+},2);
+T('lords for all players, "other creatures", wipes of a kind',()=>{
+  put('Muscle Sliver',1);const my=put('Muscle Sliver',0);A('Muscle Sliver boosts every Sliver: mine is 3/3',E.pow(b(my))===3,E.pow(b(my)));
+  const cs=E.find('Culling Sun').fx.find(f=>f.op==='W');A('Culling Sun: creatures with mana value 3 or less',cs.a[3]==='Creature.lt4');
+  const sm=put('Serra Angel',1),bb=put('Grizzly Bears',1);E.apply(cs,P,{id:id++,k:'Culling Sun',o:0,c:0},undefined,{});A('Bears die, Serra Angel stays',on(sm)&&!on(bb));
+  const bh=put('Bolt Hound',0),gb=put('Grizzly Bears',0);E.apply(E.find('Bolt Hound').fx.find(f=>f.op==='B'),P,b(bh),undefined,{id:bh.id});A('Bolt Hound: only the others get +1/+0',E.pow(b(gb))===3&&E.pow(b(bh))===2,[E.pow(b(gb)),E.pow(b(bh))]);
+},2);
+T('+1/-1 pumps keep the minus, and the computer does not pump itself to death',()=>{
+  A('Breathstealer: +1/-1',fx('Breathstealer','b')[0]?.a.slice(0,2).join()==='1,-1');
+  const br=put('Breathstealer',1);for(let k=0;k<2;k++)E.apply(fx('Breathstealer','b')[0],Q,b(br),undefined,{id:br.id});E.sba();A('a 2/2 dies from two +1/-1',!on(br),JSON.stringify(b(br)));
+},2);
+T('"its controller" is the controller of the target, "that player" the damaged player',()=>{
+  const v=put('Grizzly Bears',1),l0=Q.life,m0=P.life;const it={id:id++,k:'Certain Death',o:0,c:0,g:777};
+  for(const f of E.find('Certain Death').fx)E.apply(f.op==='K'?{...f,tg:v.id}:f,P,it,undefined,it);
+  A('Certain Death: the creature\'s controller loses 2, I gain 2',!on(v)&&Q.life===l0-2&&P.life===m0+2,[Q.life-l0,P.life-m0]);
+  A('Blazing Specter: that player (damaged) discards',fx('Blazing Specter','Q')[0]?.a[1]==='X');
+},3);
+T('equipment that attaches itself when it enters: Coral Sword',()=>{
+  const c=put('Grizzly Bears',1),sw=put('Coral Sword',1);E.etb(b(sw));for(let n=0;n<6&&(g.stack.length||Q.tr?.length);n++){E.advance();if(g.stack.length)E.resolve()}
+  A('attached to my creature',b(sw).at===c.id,JSON.stringify(b(sw)));A('which gains first strike',(b(c).kw||'').includes('1'),JSON.stringify(b(c)));
+},2);
+T('effects the database left out: Aftershock hurts you, Mogg Bombers sacrifices itself',()=>{
+  A('Aftershock: 3 damage to you',E.find('Aftershock').fx.some(f=>f.op==='L'&&f.a.join()==='3,Y'));
+  A('Mogg Bombers: sacrifice',E.find('Mogg Bombers').fx.some(f=>f.op==='ss'));A('Acrobatic Maneuver: flicker',E.find('Acrobatic Maneuver').fx.some(f=>f.op==='e'));
+  A('Stun: can\'t block, no placeholder pump',E.find('Stun').fx.map(f=>f.op).join()==='D,nbl');
+},2);
+T('-N/-0 on a target creature an opponent controls',()=>{
+  const f=fx('Brinebarrow Intruder','p')[0];A('Brinebarrow Intruder: -2/-0, opponents\' creatures only',f?.a.join()==='-2,0,,,Creature.opp',f?.a.join());
+  const t=put('Serra Angel',1);E.apply({...f,tg:t.id},P,put('Brinebarrow Intruder',0),undefined,{});A('Serra Angel has power 2',E.pow(b(t))===2,E.pow(b(t)));
+  const me=put('Grizzly Bears',1);A('the computer only aims at my creatures',(()=>{const x=put('Grizzly Bears',0),src=put('Brinebarrow Intruder',1);E.apply(f,Q,src,undefined,{id:src.id});return E.pow(b(x))===0&&E.pow(b(me))===2})());
+},2);
+T('changeling counts as every creature type',()=>{
+  const ch=put('Changeling Outcast',1);put('Goblin Guide',1);A('a changeling is a Goblin',E.num('nGoblin',Q,{})===2);A('… and an Elf',E.num('nElf',Q,{})===1);A('but not an Artifact',E.num('nArtifact',Q,{})===0);void ch;
+},2);
+T('Conspicuous Snoop has the abilities of a Goblin on top',()=>{
+  const sn=put('Conspicuous Snoop',1);Q.lib.unshift({id:id++,k:'Krenko, Mob Boss',o:1,c:1});A('Krenko on top: Snoop can make Goblins',E.abils(b(sn)).some(f=>f.op==='O'&&f.a[0]==='nGoblin'));
+  Q.lib.unshift({id:id++,k:'Island',o:1,c:1});A('a land on top: no extra abilities',!E.abils(b(sn)).some(f=>f.op==='O'));
+},2);
+T('choose a creature type as it enters',()=>{
+  const v=E.find('Vanquisher\'s Banner');A('a chosen-type card is learned',!!v&&v.fx.some(f=>f.op==='cct'),v&&JSON.stringify(v.fx.map(f=>f.op)));
+  g.prompts=[];const h={id:id++,k:v.n,o:0,c:0};P.hand.push(h);const r=E.move(h,'bf',{c:0});E.etb(r);A('I am asked for the type',g.prompts.some(x=>x.t==='cty'));
+  A('Q (computer) is not asked',(()=>{g.prompts=[];const h2={id:id++,k:v.n,o:1,c:1};Q.hand.push(h2);E.etb(E.move(h2,'bf',{c:1}));return!g.prompts.length})());
+},2);
+T('protection from the color of your choice',()=>{
+  A('Mother of Runes is learned',fx('Mother of Runes','pc').some(f=>f.a[0]==='*'&&!f.a[1]));
+  A('Knight of Dawn protects itself',fx('Knight of Dawn','pc').some(f=>f.a[0]==='*'&&f.a[1]==='S'));
+  A('Gods Willing also scries',E.find('Gods Willing').fx.some(f=>f.op==='pc')&&E.find('Gods Willing').fx.some(f=>f.op==='w'));
+  const m=put('Mother of Runes',1),c=put('Grizzly Bears',1);put('Goblin Piker',0);put('Raging Goblin',0);
+  E.apply({...fx('Mother of Runes','pc')[0],tg:c.id},Q,m,undefined,{});A('the computer picks the color I play',(b(c).gx||[]).includes('N:pr2,Red'),JSON.stringify(b(c).gx));
+  const k=put('Knight of Dawn',0);g.prompts=[];E.apply(fx('Knight of Dawn','pc')[0],P,k,undefined,{});A('I am asked for the color',g.prompts[0]?.t==='pcol'&&g.prompts[0].id===k.id,JSON.stringify(g.prompts));
+});
+T('cast triggers with power or mana value, restricted mana of the chosen type',()=>{
+  const gw=E.find('Gwenna, Eyes of Gaea').fx;A('Gwenna grows and untaps',gw.some(f=>f.op==='P'&&f.tr==='c')&&gw.some(f=>f.op==='us'&&f.tr==='c'&&f.flt==='Creature.pw5'),JSON.stringify(gw));
+  A('Kalemne gets experience for big creatures',E.find('Kalemne, Disciple of Iroas').fx.some(f=>f.op==='spm'&&f.flt==='Creature.mv5'));
+  A('Kozilek\'s Return keeps only its graveyard trigger',!E.find("Kozilek's Return").fx.some(f=>f.op==='?'));
+  const sc=E.find('Secluded Courtyard').fx;A('Secluded Courtyard: colored mana for the chosen type',sc.some(f=>f.op==='mrs'&&f.a[0]==='@.Creature'&&f.a[1]==='@.Creature'),JSON.stringify(sc));
+});
+T('lure and must be blocked if able',()=>{
+  A('Breaker of Armies has lure',E.find('Breaker of Armies').kw.includes('Y'));A('Lure grants it',E.find('Lure').fx.some(f=>f.op==='A'&&f.a[2]==='Y'));A('Irresistible Prey: must be blocked',E.find('Irresistible Prey').fx.some(f=>f.op==='p'&&f.a[2]==='k'));
+  A('auras: enchanted creature gains hexproof on entering',E.find('Cradle of Safety').fx.some(f=>f.tr==='e'&&f.op==='b'&&f.a[2]==='X'&&f.a[3]==='X'));
+  const br=put('Breaker of Armies',0),x=put('Grizzly Bears',0),b1=put('Llanowar Elves',1),b2=put('Grizzly Bears',1),t1=put('Elvish Mystic',1);t1.tap=1;
+  g.cb={p:0,atks:[{id:br.id,def:1},{id:x.id,def:1}],bl:{[x.id]:[b2.id]},s:0};E.blReq();
+  A('every untapped creature blocks the lure',(g.cb.bl[br.id]||[]).length===2&&!(g.cb.bl[x.id]||[]).length,JSON.stringify(g.cb.bl));
+  const cs=put('Gaea\'s Protector',0);g.cb={p:0,atks:[{id:cs.id,def:1},{id:x.id,def:1}],bl:{[x.id]:[b2.id]},s:0};E.blReq();
+  A('one free creature blocks the must-be-blocked one',(g.cb.bl[cs.id]||[]).length===1&&g.cb.bl[cs.id][0]===b1.id&&g.cb.bl[x.id].length===1,JSON.stringify(g.cb.bl));
+});
+T('can\'t attack or block alone',()=>{
+  A('Ember Beast learned',E.find('Ember Beast').kw.includes('J')&&E.find('Ember Beast').kw.includes('N'));
+  const e=put('Ember Beast',0),x=put('Grizzly Bears',0),y=put('Ember Beast',1),z=put('Grizzly Bears',1);
+  g.cb={p:0,atks:[{id:x.id,def:1}],bl:{[x.id]:[y.id]},s:0};E.blReq();A('a lone blocker is taken back',!(g.cb.bl[x.id]||[]).length,JSON.stringify(g.cb.bl));
+  g.cb={p:0,atks:[{id:x.id,def:1},{id:e.id,def:1}],bl:{[x.id]:[y.id],[e.id]:[z.id]},s:0};E.blReq();A('with another blocker it may block',g.cb.bl[x.id].length===1);
+  if(E.declare){g.cb=null;E.declare(P,[{id:e.id,def:1}]);A('alone it does not attack',!g.cb&&!b(e).tap);E.declare(P,[{id:e.id,def:1},{id:x.id,def:1}]);A('together it attacks',g.cb?.atks.length===2)}
+});
+T('granted flashback (Snapcaster Mage, Past in Flames)',()=>{
+  A('Snapcaster learned',fx('Snapcaster Mage','zg').some(f=>f.a[1]==='fb'&&f.tr==='e'));A('Past in Flames',fx('Past in Flames','fba').length===1);A('Katilda and Lier',fx('Katilda and Lier','zg').length===1);
+  const s=put('Snapcaster Mage',0);for(let k=0;k<3;k++)put('Island',0);const bo={id:id++,k:'Opt',o:0,c:0};P.gy.push(bo);
+  A('no flashback before',!E.gyCast(P,bo));E.apply({...fx('Snapcaster Mage','zg')[0],tg:bo.id},P,s,undefined,{});
+  A('flashback this turn',E.gyInfo(P,bo)?.k==='Fl',JSON.stringify(E.gyInfo(P,bo)));const q=E.gyCast(P,bo);A('can be cast for its mana cost',!!q,JSON.stringify(q));
+  if(q){E.cast(P,bo,{pay:q});A('exiled afterwards',g.stack.at(-1)?.fb===1)}
+  const o2={id:id++,k:'Opt',o:1,c:1},s2=put('Snapcaster Mage',1);Q.gy.push(o2);for(let k=0;k<3;k++)put('Island',1);E.apply(fx('Snapcaster Mage','zg')[0],Q,s2,undefined,{});A('the computer casts it at once',!Q.gy.includes(o2)&&g.stack.some(x=>x.c.id===o2.id&&x.fb),JSON.stringify(g.stack.map(x=>x.c.k)));
+});
+T('switch power and toughness, doesn\'t untap',()=>{
+  A('Twisted Image learned',fx('Twisted Image','swp').some(f=>f.a[0]==='T'));A('Aeromoeba switches itself',fx('Aeromoeba','swp').some(f=>f.a[0]==='S'));
+  const w=put('Wall of Stone',1),c=put('Grizzly Bears',0),tw=put('Twisted Image',0);
+  E.apply({...fx('Twisted Image','swp')[0],tg:w.id},P,tw,undefined,{});E.sba&&E.sba();A('the wall has toughness 0',E.tou(b(w)??w)===0||!on(w),String(E.tou(w)));
+  E.apply({...fx('Twisted Image','swp')[0],tg:c.id},P,tw,undefined,{});E.apply({...fx('Twisted Image','swp')[0],tg:c.id},P,tw,undefined,{});A('switched twice is back',E.pow(b(c))===2&&E.tou(b(c))===2);
+});
+T('up to N creatures can\'t block',()=>{
+  A('Panic Attack learned',fx('Panic Attack','nbl').some(f=>f.a[0]==='3'));
+  const x=put('Grizzly Bears',1),y=put('Hill Giant',1),z=put('Llanowar Elves',1),pa=put('Panic Attack',0);
+  E.apply({...fx('Panic Attack','nbl')[0],tgs:[x.id,y.id]},P,pa,undefined,{});A('both chosen can\'t block',b(x).kw.includes('j')&&b(y).kw.includes('j')&&!(b(z).kw||'').includes('j'));
+});
+T('control Auras (Control Magic, Mind Control)',()=>{
+  A('Control Magic learned',E.find('Control Magic').fx.some(f=>f.op==='cta')&&!E.find('Control Magic').un);
+  const c=put('Hill Giant',1),m=put('Control Magic',0);m.at=c.id;E.sba();A('I control the giant',b(c).c===0&&P.bf.includes(b(c)),String(b(c).c));
+  E.move(b(m),'gy');E.sba();A('it goes back when the Aura leaves',b(c).c===1&&Q.bf.includes(b(c)),String(b(c).c));
+  put('Grizzly Bears',0);A('the computer aims it at an opposing creature',E.auraHost(Q,{k:'Mind Control',id:1})?.c===0);
+});
+T('Auras that give a land a mana ability',()=>{
+  const f=put('Forest',0),a=put('Gift of Paradise',0);a.at=f.id;g.at=1;const L=E.sources(P).filter(x=>(x.i||x).id===f.id||x.id===f.id);
+  A('the land taps for two mana of any color',L[0]?.c==='GWUBR'&&L[0].n==2,JSON.stringify(E.sources(P)).slice(0,300));
+});
+T('loses all abilities and becomes a small creature',()=>{
+  A('Frogify learned',fx('Frogify','lza').some(f=>f.a.join(',')==='Frog,1/1,U,'));
+  const c=put('Serra Angel',1),a=put('Frogify',0);E.attach(a,b(c));const i=b(c);
+  A('it is a 1/1 blue Frog without flying',E.card(i).t.includes('Frog')&&E.pow(i)===1&&E.tou(i)===1&&!E.has(i,'F')&&E.card(i).col==='U',JSON.stringify([E.card(i).t,E.pow(i),E.card(i).col,E.card(i).kw]));
+  E.move(b(a),'gy');E.sba();A('back to an Angel when the Aura leaves',E.card(b(c)).n==='Serra Angel'&&E.has(b(c),'F')&&E.pow(b(c))===4);
+});
+T('abilities granted by an Aura or Equipment',()=>{
+  const c=put('Grizzly Bears',0),w=put('Viridian Longbow',0);g.at=1;A('without equipment nothing',!E.abils(b(c)).some(f=>f.op==='K'));w.at=c.id;
+  A('equipped creature can ping',E.abils(b(c)).some(f=>f.op==='K'&&f.a[1]==='#1'),JSON.stringify(E.abils(b(c))));
+  const o=put('Hill Giant',1);A('not for another creature',!E.abils(b(o)).some(f=>f.op==='K'));
+});
+T('Spreading Seas makes a land an Island',()=>{
+  const l=put('Mountain',1),a=put('Spreading Seas',0);a.at=l.id;g.at=1;const L=E.sources(Q).filter(x=>x.i.id===l.id);A('it taps for blue',L[0]?.c==='U',JSON.stringify(L));
+  A('the computer puts it on an opposing land',E.auraHost(Q,{k:'Spreading Seas',id:2})?.c===0||!P.bf.some(i=>E.card(i).land));
+});
+T('Ward Auras give protection',()=>{
+  A('Black Ward learned',E.find('Black Ward').fx.some(f=>f.op==='xp'&&f.a[0]==='Black')&&!E.find('Black Ward').un);
+  const c=put('Grizzly Bears',0),a=put('Black Ward',0);E.attach(a,b(c));const z=put('Dread Shade',1);A('a black creature can\'t block it',!E.canBlock(b(z),b(c)));
+});
+T('backup',()=>{
+  const f=fx('Archpriest of Shadows','bku')[0];A('Archpriest learned',!!f&&f.a[1]==='D'&&f.a[2].startsWith('h:J'),JSON.stringify(f));
+  const c=put('Grizzly Bears',0),v=put('Archpriest of Shadows',0);E.apply({...f,tg:c.id},P,v,undefined,{});
+  A('a counter on the other creature',b(c).p1===1);A('it gains deathtouch',E.has(b(c),'D'));A('and the combat damage trigger',(b(c).gx||[]).some(x=>x.startsWith('h:J')));
+  E.apply({...f,tg:v.id},P,v,undefined,{});A('on itself only the counter',b(v).p1===1&&!(b(v).gx||[]).length);
+});
+T('graft',()=>{
+  A('Simic Initiate learned',E.find('Simic Initiate').fx.some(f=>f.op==='grf'));
+  const s=put('Simic Initiate',0,{p1:2}),c=put('Grizzly Bears',0),o=put('Hill Giant',1);
+  E.apply(fx('Simic Initiate','grf')[0],P,s,undefined,{subj:{id:c.id}});A('the counter moves',b(s).p1===1&&b(c).p1===1);
+  const s2=put('Simic Initiate',1,{p1:1});E.apply(fx('Simic Initiate','grf')[0],Q,s2,undefined,{subj:{id:c.id}});A('the computer does not give it to an opponent',b(s2).p1===1);
+});
+T('cumulative upkeep with colored mana',()=>{
+  const f=E.find("Arnjlot's Ascent").fx.find(f=>f.op==='cu');A('learned',f?.a[0]==='U');
+});
+T('cast only during combat',()=>{
+  const h={id:id++,k:'Defiant Stand',o:0,c:0};P.hand.push(h);for(let k=0;k<3;k++)put('Plains',0);const x=put('Grizzly Bears',1);
+  A('learned',E.find('Defiant Stand').fx.some(f=>f.op==='cco'&&f.a[0]==='atk'));g.cb=null;A('not outside combat',!E.canCast(P,h));
+  g.cb={p:1,atks:[{id:x.id,def:0}],bl:{},s:0};A('when I am attacked',!!E.canCast(P,h));g.cb.blk=1;A('not after blocks',!E.canCast(P,h));g.cb=null;
+});
+T('can\'t be blocked except by three or more',()=>{
+  const a=put('Pathrazer of Ulamog',0),x=put('Grizzly Bears',1),y=put('Hill Giant',1),z=put('Llanowar Elves',1);A('learned',E.card(a).kw.includes('3'));
+  g.cb={p:0,atks:[{id:a.id,def:1}],bl:{[a.id]:[x.id,y.id]},s:0};E.blReq();A('two blockers are not enough',!g.cb.bl[a.id].length);
+  g.cb={p:0,atks:[{id:a.id,def:1}],bl:{[a.id]:[x.id,y.id,z.id]},s:0};E.blReq();A('three are',g.cb.bl[a.id].length===3);g.cb=null;
+});
+T('combat damage to a creature: tap it, it doesn\'t untap',()=>{
+  const k=put('Kashi-Tribe Warriors',0),c=put('Hill Giant',1);E.apply(fx('Kashi-Tribe Warriors','sj')[0],P,k,undefined,{subj:{id:c.id}});A('tapped and frozen',b(c).tap&&b(c).frz);
+});
+T('sacrifice it unless you pay when it enters',()=>{
+  const a=put('Archway Commons',1,{tap:1});E.apply(fx('Archway Commons','su')[0],Q,a,undefined,{});A('the computer without mana sacrifices it',!on(a));
+  const m=put('Archway Commons',0);g.prompts=[];E.apply(fx('Archway Commons','su')[0],P,m,undefined,{});A('I am asked',g.prompts[0]?.t==='due'&&g.prompts[0].id===m.id);
+});
+T('karoo lands that need an untapped land of a type',()=>{
+  const c=put('Coral Atoll',1),i=put('Island',1,{tap:1});E.apply(fx('Coral Atoll','k')[0],Q,c,undefined,{});A('only a tapped Island: sacrificed',!on(c)&&on(i));
+  const c2=put('Coral Atoll',1),j=put('Island',1);E.apply(fx('Coral Atoll','k')[0],Q,c2,undefined,{});A('an untapped Island goes back',on(c2)&&!on(j)&&Q.hand.some(h=>h.id===j.id));
+});
+T('protection keyword',()=>{
+  const w=put('White Knight',0),z=put('Dread Shade',1),g2=put('Grizzly Bears',1);A('learned',E.find('White Knight').fx.some(f=>f.op==='pr2'&&f.a[0]==='Black'));
+  A('a black creature can\'t block it',!E.canBlock(b(z),b(w)));A('a green one can',E.canBlock(b(g2),b(w)));
+  A('Progenitus is not automatic',E.find('Progenitus').un>0);
+});
+T('shadow and horsemanship',()=>{
+  const s=put('Soltari Priest',0),h=put('Shu Cavalry',0),x=put('Grizzly Bears',1),y=put('Dauthi Horror',1);
+  A('a normal creature can\'t block shadow',!E.canBlock(b(x),b(s)));A('shadow blocks shadow',E.canBlock(b(y),b(s)));A('shadow can\'t block a normal creature',!E.canBlock(b(y),b(h)));
+  A('horsemanship: only horsemen block it',!E.canBlock(b(x),b(h)));
+});
+T('block additional creatures',()=>{
+  A('learned an additional creature',fx('Foriysian Brigade','mb')[0]?.a[0]==='1'&&!E.find('Foriysian Brigade').un);A('any number',fx('Palace Guard','mb')[0]?.a[0]==='99');A('seven',fx('Watcher in the Web','mb')[0]?.a[0]==='7');
+  const w=put('Avatar of Hope',0),x=put('Grizzly Bears',1),y=put('Grizzly Bears',1),z=put('Grizzly Bears',1);A('mbN',E.mbN(b(w))===99&&E.mbN(b(x))===0);
+  g.cb={p:1,atks:[x,y,z].map(i=>({id:i.id,def:0})),bl:{[x.id]:[w.id],[y.id]:[w.id]}};const l=P.life;E.combatDmg();
+  A('blocked attackers deal 4 to the Avatar',on(w)&&b(w).dmg===4,JSON.stringify(b(w)));A('only the unblocked one hits me',P.life===l-2,P.life);
+  A('its 4 damage kills both blockers\' targets',!on(x)&&!on(y)&&on(z));
+});
+T('can\'t attack or block unless',()=>{
+  const z=put('Blind-Spot Giant',0),x=put('Grizzly Bears',1);g.at=1;
+  A('alone it can\'t attack',!E.canAtk(b(z)));A('nor block',!E.canBlock(b(z),b(x)));
+  put('Hill Giant',0);A('with another Giant it attacks',E.canAtk(b(z)));A('and blocks',E.canBlock(b(z),b(x)));
+  A('Patchwork Beastie lost the unconditional keyword',!E.find('Patchwork Beastie').kw.includes('j'));
+  const w=put('Wirecat',1);A('Wirecat attacks without enchantments',E.canAtk(b(w)));put('Pacifism',0);A('not with one',!E.canAtk(b(w)));
+  A('Grakk can\'t attack',(()=>{const k=put('Grakk the Pacifist',0);return!E.canAtk(b(k))})());
+});
+T('more conditions: cards in hand, equipped, poison, noncreature spells',()=>{
+  const k=put('Akki Underling',0);A('2/1 with few cards',E.pow(b(k))===2,E.pow(b(k)));P.hand=Array.from({length:7},(_,j)=>({id:id++,k:'Island',o:0,c:0}));A('4/2 and first strike with seven',E.pow(b(k))===4&&E.has(b(k),'1'),E.pow(b(k)));
+  const a=put('Armed Assailant',0);A('Armed Assailant unequipped has no bonus',E.pow(b(a))===E.find('Armed Assailant').p*1&&!E.has(b(a),'M'),E.pow(b(a)));
+  put('Bonesplitter',0,{at:a.id});g.at=1;A('equipped: +2/+0 more and menace',E.has(b(a),'M')&&E.pow(b(a))>=E.find('Armed Assailant').p*1+3,E.pow(b(a)));
+  const v=put('Apostle of Invasion',0);A('no double strike without poison',!E.has(b(v),'2'));Q.pm={poison:3};A('double strike with three poison',E.has(b(v),'2'));
+  const l=put('Lyse Hext',0);A('Lyse: no double strike yet',!E.has(b(l),'2'));P.spn=2;A('after two noncreature spells',E.has(b(l),'2'));
+});
+T('enchanted, not in combat, most common color',()=>{
+  const t=put('Thran Golem',0);A('Thran Golem plain without Aura',!E.has(b(t),'F'));put('Rancor',0,{at:t.id});g.at=1;A('flying with an Aura',E.has(b(t),'F'));
+  const a=put('Intrepid Ace',0),p0=E.pow(b(a));g.cb={p:0,atks:[{id:a.id,def:1}],bl:{}};A('Intrepid Ace loses +2/+0 when attacking',E.pow(b(a))===p0-2,p0+' '+E.pow(b(a)));g.cb=null;
+  put('Grizzly Bears',1);put('Grizzly Bears',1);const d=put('Zanam Djinn',1),p1=E.pow(b(d));A('full size while green leads',p1===5,p1);put('Merfolk of the Pearl Trident',1);put('Merfolk of the Pearl Trident',1);put('Merfolk of the Pearl Trident',1);A('Zanam Djinn shrinks when blue is most common',E.pow(b(d))===p1-2,p1+' '+E.pow(b(d)));
+  A('Flaring Flame-Kin is not automatic',E.find('Flaring Flame-Kin').un>0);
+});
+T('conditional anthems',()=>{
+  const j=put('Jetmir, Nexus of Revels',0),c=put('Grizzly Bears',0);A('two creatures: no vigilance',!E.has(b(c),'V'));put('Grizzly Bears',0);A('three: vigilance',E.has(b(c),'V')&&!E.has(b(c),'T'));
+  for(let k=0;k<3;k++)put('Grizzly Bears',0);A('six: trample',E.has(b(c),'T')&&!E.has(b(c),'2'));
+  const m=put('Angelic Field Marshal',1),x=put('Grizzly Bears',1);A('Field Marshal without commander',!E.has(b(x),'V')&&E.pow(b(m))===E.find('Angelic Field Marshal').p*1);
+  b(m).cmd=1;A('with the commander out',E.has(b(x),'V')&&E.pow(b(m))===E.find('Angelic Field Marshal').p*1+2);
+  A('Wild Nacatl keeps both lines',E.find('Wild Nacatl').fx.filter(f=>f.op==='B').length===2);
+  A('Beastmaster Ascension has one bonus',E.find('Beastmaster Ascension').fx.filter(f=>f.op==='N').length===1);
+  A('Target creature can\'t attack or block',fx("Alchemist's Vial",'nbl')[0]?.a[1]==='a');
+});
+T('Aura and Equipment bonuses that depend on the creature',()=>{
+  const r=put('Grizzly Bears',0),k=put('Grizzly Bears',0);put('Fists of the Demigod',0,{at:r.id});g.at=1;A('green creature: no bonus',E.pow(b(r))===2&&!E.has(b(r),'1'));
+  const m=put('Raging Goblin',0),p0=E.pow(b(m));put('Fists of the Demigod',0,{at:m.id});A('red creature: +1/+1 and first strike',E.pow(b(m))===p0+1&&E.has(b(m),'1'));
+  const h=put('Elite Vanguard',0);put("Butcher's Cleaver",0,{at:h.id});put("Butcher's Cleaver",0,{at:k.id});A('Human gets lifelink',E.has(b(h),'L'));A('Bear does not',!E.has(b(k),'L')&&E.pow(b(k))===5);
+  A('Gift of the Deity is not automatic',E.find('Gift of the Deity').un>0);
+  const v=put('Guul Draz Vampire',0),v0=E.pow(b(v));Q.life=10;A('Guul Draz Vampire grows when a foe is at 10',E.pow(b(v))===v0+2&&E.has(b(v),'i'));
+});
+T('minus signs the database lost',()=>{
+  A('Agony Warp shrinks',fx('Agony Warp','p')[0]?.a[0]==='-3',JSON.stringify(fx('Agony Warp','p')));
+  A('Hopping Automaton shrinks itself',fx('Hopping Automaton','b')[0]?.a[0]==='-1'&&fx('Hopping Automaton','b')[0]?.a[1]==='-1');
+  A('Schismotivate keeps its +4/+0',fx('Schismotivate','p').some(f=>f.a[0]==='4')&&fx('Schismotivate','p').some(f=>f.a[0]==='-4'));
+  const c=put('Grizzly Bears',1),s=put('Saltfield Recluse',0);E.apply({...fx('Saltfield Recluse','p')[0],tg:c.id},P,s,undefined,{});A('Saltfield Recluse: -2/-0',E.pow(b(c))===0,E.pow(b(c)));
+});
+T('destroy target Equipment uses the artifact type',()=>{
+  A('Turn to Dust',fx('Turn to Dust','K')[0]?.a[0]==='a');A('Setessan Starbreaker',fx('Setessan Starbreaker','K')[0]?.a[0]==='e');
+});
+T('counters only on the creatures the text names',()=>{
+  const l=put("Thalia's Lieutenant",0),h=put('Elite Vanguard',0),c=put('Grizzly Bears',0);E.apply(fx("Thalia's Lieutenant",'P')[0],P,l,undefined,{});
+  A('the other Human gets one',(b(h).p1||0)===1);A('the Bear does not',!(b(c).p1));A('Lieutenant itself not by this',!(b(l).p1));
+  A('Lifecrafter\'s Gift keeps its target',fx("Lifecrafter's Gift",'P').some(f=>f.a[1]==='T'));
+});
+T('sweepers hit only the creatures the text names',()=>{
+  const g1=put('Swathcutter Giant',0),m=put('Llanowar Elves',0),a=put('Llanowar Elves',1),c=put('Llanowar Elves',2);
+  E.apply(fx('Swathcutter Giant','W')[0],P,g1,undefined,{def:1,subj:{id:g1.id}});A('defending player\'s Elves die',!on(a));A('mine and the third player\'s live',on(m)&&on(c));
+  const z=put('Chaos Maw',0);A('Chaos Maw spares itself',fx('Chaos Maw','W')[0]?.a[4]==='o');
+},3);
+T('target creature loses flying until end of turn',()=>{
+  const r=put('Radjan Spirit',0),a=put('Serra Angel',1),x=put('Grizzly Bears',0);A('learned',fx('Radjan Spirit','lkw')[0]?.a[0]==='F');
+  E.apply({...fx('Radjan Spirit','lkw')[0],tg:a.id},P,r,undefined,{});A('no flying now',!E.has(b(a),'F'));A('the bear can block it',E.canBlock(b(x),b(a)));A('vigilance stays',E.has(b(a),'V'));
+  g.turns++;A('flying is back next turn',E.has(b(a),'F'));
+});
+T('target creature can\'t block it / blocks it if able',()=>{
+  const d=put('Duct Crawler',0),x=put('Grizzly Bears',1);E.apply({...fx('Duct Crawler','nbs')[0],tg:x.id},P,d,undefined,{});A('the bear can\'t block Duct Crawler',!E.canBlock(b(x),b(d)));
+  const o=put('Raging Goblin',0);A('but another attacker',E.canBlock(b(x),b(o)));
+  const r=put('Rampant Elephant',0),y=put('Llanowar Elves',1);E.apply({...fx('Rampant Elephant','mbk')[0],tg:y.id},P,r,undefined,{});
+  g.cb={p:0,atks:[{id:r.id,def:1},{id:o.id,def:1}],bl:{[o.id]:[y.id]}};E.blReq();A('the elf must block the elephant',g.cb.bl[r.id]?.includes(y.id)&&!g.cb.bl[o.id].includes(y.id),JSON.stringify(g.cb.bl));g.cb=null;
+});
+T('small combat effects this turn',()=>{
+  const c=put('Coastline Chimera',0);A('one block normally',E.mbN(b(c))===0);E.apply(fx('Coastline Chimera','mbt')[0],P,c,undefined,{});A('two this turn',E.mbN(b(c))===1);g.turns++;A('back next turn',E.mbN(b(c))===0);
+  const y=put('Loyal Gyrfalcon',0);A('defender: can\'t attack',!E.canAtk(b(y)));E.apply(fx('Loyal Gyrfalcon','lkw')[0],P,y,undefined,{});A('loses defender: attacks',E.canAtk(b(y)));
+  const n=put('Netter en-Dal',0),x=put('Grizzly Bears',1);E.apply({...fx('Netter en-Dal','nbl')[0],tg:x.id},P,n,undefined,{});A('can\'t attack this turn',!E.canAtk(b(x)));A('can still block',E.canBlock(b(x),b(put('Raging Goblin',0))));
+});
+T('put it on top of its owner\'s library, shuffle it in',()=>{
+  const u=put('Undying Beast',0);P.gy.push(P.bf.pop());E.apply(fx('Undying Beast','tlb')[0],P,u,undefined,{});A('dies: on top of the library',P.lib[0]?.id===u.id);
+  const f=put('Fencer Clique',0);E.apply(fx('Fencer Clique','tlb')[0],P,f,undefined,{});A('from the battlefield too',P.lib[0]?.id===f.id&&!on(f));
+  const z=put('Fblthp, the Lost',0),L=P.lib.length;E.apply(fx('Fblthp, the Lost','shs')[0],P,z,undefined,{});A('Fblthp is shuffled in',!on(z)&&P.lib.length===L+1);
+});
+T('prevent combat damage dealt by target creature',()=>{
+  const a=put('Hill Giant',1),l=P.life;E.apply({...fx('Safeguard','nby')[0],tg:a.id},P,put('Safeguard',0),undefined,{});
+  g.cb={p:1,atks:[{id:a.id,def:0}],bl:{}};E.combatDmg();A('no damage from the Giant',P.life===l,P.life);
+});
+T('untap up to N lands',()=>{
+  for(let k=0;k<6;k++)put('Island',0,{tap:1});const d=put('Peregrine Drake',0);E.apply(fx('Peregrine Drake','utl')[0],P,d,undefined,{});A('five untapped',P.bf.filter(i=>i.k==='Island'&&!i.tap).length===5);
+});
+T('base power and toughness until end of turn',()=>{
+  const h=put('Hill Giant',1);E.apply({...fx('Diminish','bpt')[0],tg:h.id},P,put('Grizzly Bears',0),undefined,{});A('Diminish: 1/1',E.pow(b(h))===1&&E.tou(b(h))===1,E.pow(b(h))+'/'+E.tou(b(h)));
+  g.turns++;A('back to 3/3 next turn',E.pow(b(h))===3&&E.tou(b(h))===3);
+  const f=put('Bramblefort Fink',0);E.apply(fx('Bramblefort Fink','bpt')[0],P,f,undefined,{});A('Fink becomes 10/10',E.pow(b(f))===10&&E.tou(b(f))===10);
+});
+T('activation restrictions from the text',()=>{
+  for(let k=0;k<8;k++)put('Mountain',0);put('Island',0);
+  const r=put('Angry Rabble',0),f=E.find('Angry Rabble').fx.find(f=>f.tr[0]==='a');A('as a sorcery: learned',f.cnd==='srs');
+  A('my main phase, empty stack: ok',!!E.abil(P,b(r),f));g.stack.push({id:id++,p:1,c:{k:'Shock'}});A('not while something is on the stack',!E.abil(P,b(r),f));g.stack.pop();
+  g.active=1;A('not on someone else\'s turn',!E.abil(P,b(r),f));g.active=0;
+  const d=put('Azimaet Drake',0),h=E.find('Azimaet Drake').fx.find(f=>f.tr[0]==='a');A('once each turn: learned',h.cnd==='o1');A('first time ok',!!E.abil(P,b(d),h));A('checking does not use it up',!!E.abil(P,b(d),h));
+  E.queue(P,{...b(d)},[h],{});A('second time not',!E.abil(P,b(d),h));g.turns++;A('next turn again',!!E.abil(P,b(d),h));
+  const c=E.find('Bloodsoaked Champion').fx.find(f=>f.op==='bre');A('raid: from the graveyard only after attacking',c?.tr[0]==='g'&&c.cnd==='rd');
+});
+T('return from the graveyard on a trigger',()=>{
+  const run=()=>{for(let n=0;n<8&&(g.stack.length||Q.tr?.length);n++){E.advance();if(g.stack.length)E.resolve()}};
+  const gh={id:id++,k:'Bloodghast',o:1,c:1};Q.gy.push(gh);const f=put('Swamp',1);E.etb(b(f));run();A('landfall: Bloodghast comes back',Q.bf.some(i=>i.id===gh.id),JSON.stringify(Q.gy.map(i=>i.k)));
+  const gh2={id:id++,k:'Bloodghast',o:1,c:1};Q.bf.push(gh2);const n0=Q.bf.length;const f2=put('Swamp',1);E.etb(b(f2));run();A('on the battlefield nothing happens',Q.bf.length===n0+1);
+  A('Fleshless Gladiator is activated from the graveyard',E.find('Fleshless Gladiator').fx.every(f=>f.tr[0]==='g'));
+});
+T('prevent damage to it and remove a counter',()=>{
+  const c=put('Phantom Centaur',0,{p1:3});E.strike(b(c),'#5',Q,{},'Lava Axe');A('Phantom Centaur: damage prevented, one counter less',on(c)&&!b(c).dmg&&b(c).p1===2,JSON.stringify(b(c)));
+  const k=put('Oathsworn Knight',0,{p1:1});E.strike(b(k),'#2',Q,{},'Shock');A('Oathsworn Knight: prevented while it has a counter',!b(k).dmg&&!b(k).p1);
+  E.strike(b(k),'#1',Q,{},'Shock');A('without counters it takes damage',b(k).dmg===1||!on(k));
+  const h=put('Ugin\'s Conjurant',0,{p1:5});E.strike(b(h),'#3',Q,{},'Shock');A('Ugin\'s Conjurant loses that many counters',b(h).p1===2&&!b(h).dmg);
+});
+T('conditions: what entered this turn, coven, more cards in hand',()=>{
+  const m=put('Saddled Rimestag',0);A('nothing else entered: 2/2 base',E.pow(b(m))===E.find('Saddled Rimestag').p*1);
+  const x=put('Grizzly Bears',0);P.etl={t:g.turns,L:[{id:m.id,k:m.k,c:0,o:0},{id:x.id,k:x.k,c:0,o:0}]};A('another creature entered: +2/+2',E.pow(b(m))===E.find('Saddled Rimestag').p*1+2);
+  g.turns++;A('next turn: gone',E.pow(b(m))===E.find('Saddled Rimestag').p*1);
+  A('coven condition learned',E.find('Candlegrove Witch').fx.some(f=>f.cnd==='cov'));
+  const o=put('Okina Nightwatch',0);P.hand=[{id:id++,k:'Island',o:0,c:0}];Q.hand=[];A('more cards than each opponent: +3/+3',E.pow(b(o))===E.find('Okina Nightwatch').p*1+3);Q.hand=[{id:id++,k:'Island',o:1,c:1}];A('a tie: no bonus',E.pow(b(o))===E.find('Okina Nightwatch').p*1);
+});
+T('top of the library, and targets an opponent controls',()=>{
+  const x=put('Grizzly Bears',1);E.apply({...E.find('Griptide').fx[0],tg:x.id},P,{id:id++,k:'Griptide',o:0,c:0},undefined,{});A('Griptide puts it on top',Q.lib[0]?.id===x.id,JSON.stringify(Q.lib.slice(0,1)));
+  const f=E.find('Banisher Priest').fx.find(f=>f.op==='K');A('Banisher Priest: only an opponent\'s creature',f.a[5]==='O'&&f.a[6]==='U');
+});
+T('prevent all damage dealt by enchanted creature',()=>{
+  const a=put('Hill Giant',1),m=put('Muzzle',0,{at:0});b(m).at=a.id;g.at=1;const l=P.life;
+  g.cb={p:1,atks:[{id:a.id,def:0}],bl:{}};E.combatDmg();A('the Giant deals no damage',P.life===l,P.life);g.cb=null;
+  const c=put('Grizzly Bears',0),z=put('Sandskin',0);b(z).at=c.id;E.strike(b(c),'#5',Q,{},'Lava Axe');A('Sandskin: noncombat damage still hurts',!on(c)||b(c).dmg===5);
+  const d=put('Hill Giant',0),y=put('Sandskin',0);b(y).at=d.id;const a2=put('Grizzly Bears',1);g.cb={p:1,atks:[{id:a2.id,def:0}],bl:{[a2.id]:[d.id]}};E.combatDmg();A('combat damage to and by it prevented',on(d)&&!b(d).dmg&&on(a2)&&!b(a2).dmg);
+});
+T('sacrifice it unless you sacrifice a land',()=>{
+  const e=put('Bog Elemental',1),l=put('Swamp',1),f=fx('Bog Elemental','sux')[0];E.apply(f,Q,b(e),undefined,{});A('the computer gives up a land',on(e)&&!on(l));
+  E.apply(f,Q,b(e),undefined,{});A('without a land the Elemental goes',!on(e));
+  const d=put('Apocalypse Demon',0),x=put('Grizzly Bears',0),h=fx('Apocalypse Demon','sux')[0];E.apply({...h,tg:x.id},P,b(d),undefined,{});A('you chose the Bears: sacrificed, Demon untapped',!on(x)&&!b(d).tap);
+  E.apply(h,P,b(d),undefined,{});A('no choice: the Demon is tapped',on(d)&&b(d).tap===1);
+});
+T('it can\'t be regenerated',()=>{
+  const c=put('Grizzly Bears',1);b(c).rg=1;const f=E.find('Terror').fx.find(f=>f.op==='K');E.apply({...f,tg:c.id},P,{id:id++,k:'Terror',o:0,c:0},undefined,{});A('Terror ignores the regeneration shield',!on(c));
+  const d=put('Grizzly Bears',1);b(d).rg=1;E.apply({...E.find('Murder').fx.find(f=>f.op==='K'),tg:d.id},P,{id:id++,k:'Murder',o:0,c:0},undefined,{});A('Murder does not',on(d));
+  E.apply({...fx('Hurr Jackal','nrt')[0],tg:d.id},P,put('Hurr Jackal',0),undefined,{});E.apply({...E.find('Murder').fx.find(f=>f.op==='K'),tg:d.id},P,{id:id++,k:'Murder',o:0,c:0},undefined,{});A('after Hurr Jackal Murder kills it',!on(d));
+});
+T('becomes blocked: untap it and remove it from combat',()=>{
+  const h=put('Gustcloak Harrier',0,{tap:1}),x=put('Hill Giant',1);g.cb={p:0,atks:[{id:h.id,def:1}],bl:{[h.id]:[x.id]}};
+  E.apply(fx('Gustcloak Harrier','rfc')[0],P,b(h),undefined,{});A('untapped and out of combat',!b(h).tap&&!g.cb.atks.length);g.cb=null;
+});
+T('you may sacrifice it. If you do, …',()=>{
+  const m=put('Mindstab Thrull',1);P.hand=[1,2,3,4].map(()=>({id:id++,k:'Island',o:0,c:0}));
+  E.queue(Q,b(m),E.find('Mindstab Thrull').fx.filter(f=>f.tr==='ubk'),{def:0});for(let n=0;n<6&&(g.stack.length||Q.tr?.length);n++){E.advance();if(g.stack.length)E.resolve()}
+  A('sacrifice and discard go together',on(m)&&P.hand.length===4||!on(m)&&P.hand.length===1,P.hand.length);A('the pay is a self sacrifice',E.find('Mindstab Thrull').fx[0].pay==='|&Y');
+});
+T('when +1/+1 counters are put on it',()=>{
+  const d=put('Dusk Legion Duelist',1),L=Q.hand.length;E.apply({tr:'a',op:'P',a:['1','S'],m:0},Q,b(d),undefined,{});for(let n=0;n<6&&(g.stack.length||Q.tr?.length);n++){E.advance();if(g.stack.length)E.resolve()}
+  A('the computer draws a card',Q.hand.length===L+1,Q.hand.length-L);
+  E.apply({tr:'a',op:'P',a:['1','S'],m:0},Q,b(d),undefined,{});for(let n=0;n<6&&(g.stack.length||Q.tr?.length);n++){E.advance();if(g.stack.length)E.resolve()}
+  A('only once each turn',Q.hand.length===L+1);
+});
+T('whenever you cast a spell that targets a creature',()=>{
+  const m=put('Mockingbird, Ace Agent',0),x=put('Grizzly Bears',0),y=put('Grizzly Bears',1);
+  A('targets your creature: yes',E.cond('stg!Creature!Y',P,b(m),{tgs:[x.id]}));A('an opponent\'s creature: no',!E.cond('stg!Creature!Y',P,b(m),{tgs:[y.id]}));A('no target: no',!E.cond('stg!Creature!Y',P,b(m),{tgs:[]}));
+  const l=put('Lecturing Scornmage',1),bolt={id:id++,k:'Lightning Bolt',o:1,c:1};Q.hand.push(bolt);const f={...E.find('Lightning Bolt').fx[0],tg:x.id};
+  E.cast(Q,bolt,{pay:{},x:0,fx:[f]});A('the computer casts Bolt at a creature: Scornmage triggers',g.stack.some(s=>(s.c?.k||s.n)==='Lecturing Scornmage'),JSON.stringify(g.stack.map(s=>s.c?.k||s.n)));
+});
+T('at end of combat: sacrifice, return to hand, remove a counter',()=>{
+  const c=put('Crumbling Colossus',0),w=put('Phantom Whelp',0),k=put('Clockwork Beetle',0,{p1:2});
+  for(const [x,n] of [[c,'Crumbling Colossus'],[w,'Phantom Whelp'],[k,'Clockwork Beetle']])E.apply(fx(n,'eoc')[0],P,b(x),undefined,{});
+  g.cb={p:0,atks:[{id:c.id,def:1},{id:w.id,def:1},{id:k.id,def:1}],bl:{}};E.combatDmg();
+  A('Colossus sacrificed',!on(c)&&P.gy.some(i=>i.id===c.id));A('Whelp back in hand',P.hand.some(i=>i.id===w.id));A('Beetle lost a counter',b(k)?.p1===1,JSON.stringify(b(k)));
+});
+T('target creature attacks this turn if able',()=>{
+  const x=put('Grizzly Bears',1);E.apply({...fx('Heckling Fiends','p')[0],tg:x.id},P,put('Heckling Fiends',0),undefined,{});A('it must attack',E.has(b(x),'A'));g.turns++;g.players.forEach(q=>q.bf.forEach(i=>{}));
+});
+T('dies: put its counters on target creature you control',()=>{
+  const d=put('Dockworker Drone',1,{p1:3}),x=put('Hill Giant',1);E.strike(b(d),'d',P,{},'Murder');for(let n=0;n<6&&(g.stack.length||Q.tr?.length);n++){E.advance();if(g.stack.length)E.resolve()}
+  A('the Giant gets the three counters',b(x).p1===3,JSON.stringify(b(x)));
+});
+T('exile it, it returns at the next end step',()=>{
+  const a=put('Anurid Brushhopper',0);E.apply(fx('Anurid Brushhopper','xse')[0],P,b(a),undefined,{});A('in exile',!on(a)&&P.ex.some(i=>i.id===a.id));A('queued for the end step',(g.blk||[]).some(x=>x.id===a.id));
+});
+T('becomes blocked: deal damage equal to its power instead of combat damage',()=>{
+  const l=put('Laccolith Titan',0),x=put('Hill Giant',1);E.apply({...fx('Laccolith Titan','lac')[0],tg:x.id},P,b(l),undefined,{});A('the Giant dies',!on(x));
+  const y=put('Grizzly Bears',1),q=Q.life;g.cb={p:0,atks:[{id:l.id,def:1}],bl:{}};E.combatDmg();A('the Titan deals no combat damage this turn',Q.life===q);g.cb=null;
+});
+T('all creatures get -N/-0 until end of turn',()=>{
+  const x=put('Hill Giant',0),y=put('Grizzly Bears',1);E.apply(fx('Marsh Gas','W')[0],P,null,undefined,{});A('Giant 1/3',E.pow(b(x))===1&&E.tou(b(x))===3,E.pow(b(x))+'/'+E.tou(b(x)));A('Bears 0/2',E.pow(b(y))===0&&E.tou(b(y))===2);
+  const z=put('Hill Giant',1);E.apply(fx('Turn the Tide','W')[0],P,null,undefined,{});A('only opponents: Giant unchanged',E.pow(b(x))===1&&E.pow(b(z))===1);
+});
+T('you win / you lose the game',()=>{
+  E.apply(fx('One with Death','lgm')[0],Q,null,undefined,{});A('the player who cast it is out',Q.dead===true);A('the others are not',!P.dead);
+});
+T('kicked: enters with counters and a keyword',()=>{
+  const h={id:id++,k:'Pouncing Wurm',o:0,c:0};P.hand.push(h);E.cast(P,h,{pay:{kick:1},kick:1});E.resolve();const w=P.bf.find(i=>i.id===h.id);A('kicked Wurm has haste and three counters',w&&E.has(w,'H')&&w.p1===3,JSON.stringify(w));
+  const h2={id:id++,k:'Pouncing Wurm',o:0,c:0};P.hand.push(h2);E.cast(P,h2,{pay:{}});E.resolve();const w2=P.bf.find(i=>i.id===h2.id);A('unkicked Wurm has neither',w2&&!E.has(w2,'H')&&!w2.p1,JSON.stringify(w2));
+});
+T('for as long as ~ remains tapped',()=>{
+  const e=put('Endoskeleton',0,{tap:1}),x=put('Grizzly Bears',0);E.apply({...fx('Endoskeleton','wt')[0],tg:x.id},P,b(e),undefined,{id:e.id});A('Bears 2/5 while tapped',E.tou(b(x))===5,E.tou(b(x)));
+  b(e).tap=0;E.sba();A('back to 2/2 after it untaps',E.tou(b(x))===2);b(e).tap=1;E.sba();A('tapping it again doesn\'t bring the bonus back',E.tou(b(x))===2);
+  const r=put('Rubinia Soulsinger',0,{tap:1}),y=put('Hill Giant',1);E.apply({...fx('Rubinia Soulsinger','wt')[0],tg:y.id},P,b(r),undefined,{id:r.id});A('Rubinia takes the Giant',b(y).c===0);
+  E.sba();A('it stays while Rubinia is tapped',b(y).c===0);b(r).tap=0;E.sba();A('it returns when Rubinia untaps',b(y).c===1);
+  const k=put('Rust Tick',0,{tap:1}),z=put('Sol Ring',1);E.apply({...fx('Rust Tick','wt')[0],tg:z.id},P,b(k),undefined,{id:k.id});A('Sol Ring tapped',b(z).tap===1);
+  E.startTurn(Q);A('Sol Ring stays tapped in its untap step',b(z).tap===1);
+  g.prompts=[];E.startTurn(P);A('the human gets asked whether to untap Rust Tick',g.prompts.some(q=>q.t==='nun'),JSON.stringify(g.prompts));A('Rust Tick stays tapped meanwhile',b(k).tap===1);
+});
+T('entwine: both modes when the entwine cost is paid',()=>{
+  const a=put('Sol Ring',0),l=put('Forest',0),h={id:id++,k:'Rain of Rust',o:1,c:1};Q.hand.push(h);E.cast(Q,h,{pay:{kick:1},kick:1});const s=g.stack.at(-1);A('entwined: both modes',s.fx.length===2,JSON.stringify(s.fx));
+  s.fx[0].tg=a.id;s.fx[1].tg=l.id;E.resolve();A('artifact and land destroyed',!on(a)&&!on(l));
+  const h2={id:id++,k:'Rain of Rust',o:1,c:1};Q.hand.push(h2);E.cast(Q,h2,{pay:{}});A('without entwine one mode',g.stack.at(-1).fx.length===1);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

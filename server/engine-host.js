@@ -7,7 +7,7 @@
 const HOST = (() => {
   const VIS = new Map();            // seat → ids of the cards that seat's last view showed (commands may only name those)
   const FREE = new Set(['unpeek', 'stops', 'moment', 'mpass']); // commands allowed when it is not your decision (each checks itself when it applies)
-  const ID_KEYS = ['id', 'ids', 'S', 'D', 'tgs', 'tg', 'me']; // command arguments that name cards
+  const ID_KEYS = ['id', 'ids', 'S', 'D', 'tgs', 'tg', 'me', 'pw']; // command arguments that name cards
   let CLK = null;                   // the clock of the deciding seat: {s: seat, end: time in ms}
 
   // ---- starting and running the game

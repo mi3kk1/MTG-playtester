@@ -5,12 +5,15 @@
 // with HU set to the seat of the player who sent them, and sends everyone back only what they may see.
 const trOf = id => ME().tr.find(x => x.id === id),
   dropTr = (t, g) => {
+    // a skipped vote still counts as cast, so the vote can end
+    if (t?.f.op === 'vtc') apply(t.f, ME(), t.src, undefined, {});
     if (t) ME().tr = ME().tr.filter(x => x !== t && !(g && t.f.pay && x.g && x.g === t.g));
   };
 const CM = {
   trdrop(a) {
     const t0 = trOf(a.t);
-    if (a.peek != null && t0 && 'vw'.includes(t0.f.op)) evp(t0.f.op === 'w' ? 'scr' : 'svl', ME());
+    if (a.peek != null && t0 && 'vw'.includes(t0.f.op) && t0.f.a[1] !== 'n' && t0.f.a[1] !== 'o')
+      evp(t0.f.op === 'w' ? 'scr' : 'svl', ME());
     dropTr(t0, a.g);
     if (a.peek != null) CM.peek({ n: a.peek, fx: 1 });
   },
@@ -135,6 +138,39 @@ const CM = {
       dgEnter(G.players[P.h], P.d, P.o[k] ?? P.o[0]);
     }
   },
+  pcol(a) {
+    const P = G.prompts[0];
+    if (P?.t !== 'pcol') return;
+    G.prompts.shift();
+    const i = byId(P.id),
+      c = ['White', 'Blue', 'Black', 'Red', 'Green'].includes(a.c) ? a.c : 'White';
+    if (i) {
+      (i.gx ??= []).push('N:pr2,' + c);
+      log(P.h, `${card(i).n} has protection from ${c.toLowerCase()} until end of turn.`);
+    }
+  },
+  cty(a) {
+    const P = G.prompts[0];
+    if (P?.t !== 'cty') return;
+    G.prompts.shift();
+    if (CTY.has(a.ty)) {
+      const st = P.st != null && G.stack.find(x => x.id === P.st);
+      if (st) st.ty = a.ty;
+      else if (P.st == null) G.players[P.h].typ = a.ty;
+      log(P.h, `${P.s}: you choose ${a.ty}.`, 'q');
+    }
+  },
+  nj(a) {
+    const P = G.prompts[0];
+    if (P?.t !== 'nj') return;
+    G.prompts.shift();
+    const q = G.players[P.h],
+      o = a.k >= 0 ? njOpts(q)[a.k] : null;
+    if (o) {
+      ninja(q, o);
+      if (njOpts(q).length) G.prompts.unshift({ t: 'nj', h: q.i });
+    }
+  },
   vote(a) {
     const P = G.prompts[0];
     if (P?.t === 'vote') {
@@ -170,10 +206,11 @@ const CM = {
     const P = G.prompts.shift(),
       w = where(P.id),
       q = G.players[P.h],
-      pl = planPay(q, P.c);
+      m = P.mir ? mirPay(q, P.c) : null,
+      pl = P.mir ? m?.pl : planPay(q, P.c);
     if (w?.z === (P.mir ? 'hand' : 'ex') && pl) {
-      log(P.h, `You cast ${P.s} for its ${P.mir ? 'miracle' : 'madness'} cost.`, 'q');
-      cast(q, w.c, { pay: { pl }, x: 0 });
+      log(P.h, `You cast ${P.s} for its ${P.mir ? 'miracle' : 'madness'} cost${m?.x ? ` with X=${m.x}` : ''}.`, 'q');
+      cast(q, w.c, { pay: { pl }, x: m?.x || 0 });
     } else if (!P.mir) madGy(w?.c || { id: P.id });
   },
   madno() {
@@ -189,6 +226,18 @@ const CM = {
     }
   },
   unlno() {
+    G.prompts.shift();
+  },
+  nunyes() {
+    const P = G.prompts.shift(),
+      i = P?.t === 'nun' && byId(P.id);
+    if (i) {
+      i.tap = 0;
+      log(P.h, `${P.s} untaps.`, 'q');
+      sba();
+    }
+  },
+  nunno() {
     G.prompts.shift();
   },
   shyes() {
@@ -249,6 +298,12 @@ const CM = {
   picked(a) {
     const P = G.prompts.shift(),
       ids = a.ids || [];
+    if (P.dv != null) {
+      const q = G.players[P.h ?? HU],
+        i = byId(P.dv);
+      if (i) devoured(q, i, P.dvn, ids);
+      return;
+    }
     if (P.t === 'keep') {
       const L = ME().bf.filter(i => matches(i, P.ts) && !ids.includes(i.id));
       for (const i of L)
@@ -675,7 +730,14 @@ function blkMerge(bl) {
       if (!a || !G.cb.atks.some(x => x.id === a.id) || !Array.isArray(L)) continue;
       for (const id of L) {
         const b = byId(id);
-        if (b && b.c === HU && !Object.values(R).some(x => x.includes(id)) && canBlock(b, a)) (R[k] ??= []).push(id);
+        if (
+          b &&
+          b.c === HU &&
+          !R[k]?.includes(id) &&
+          Object.values(R).filter(x => x.includes(id)).length <= mbN(b) &&
+          canBlock(b, a)
+        )
+          (R[k] ??= []).push(id);
       }
     }
   return R;
@@ -874,6 +936,18 @@ const H = {
   dg2() {
     act('dgn', { k: 2 });
   },
+  pcolx(d) {
+    act('pcol', { c: String(d.id) });
+  },
+  ctyx(d) {
+    act('cty', { ty: String(d.id) });
+  },
+  njx(d) {
+    act('nj', { k: +d.id });
+  },
+  njno() {
+    act('nj', { k: -1 });
+  },
   vta() {
     act('vote', { b: 0 });
   },
@@ -903,6 +977,12 @@ const H = {
   },
   unlno() {
     act('unlno');
+  },
+  nunyes() {
+    act('nunyes');
+  },
+  nunno() {
+    act('nunno');
   },
   madno() {
     act('madno');
@@ -962,6 +1042,7 @@ const H = {
       if (!M.sp.L.includes(i) && !M.sp.L.some(x => x.id === id)) return;
       M.ids = M.ids.includes(id) ? M.ids.filter(x => x !== id) : [...M.ids, id].slice(-M.sp.max);
       if (M.sp.own) M.ids = M.ids.filter((x, k, A) => A.findLastIndex(y => where(y).c.o === where(x).c.o) === k);
+      if (M.sp.ctl) M.ids = M.ids.filter((x, k, A) => A.findLastIndex(y => where(y).c.c === where(x).c.c) === k);
       if (M.sp.dc)
         M.ids = M.ids.filter(
           (x, k, A) =>
@@ -1008,6 +1089,11 @@ const H = {
       if (w.z === 'gy' && cand(M.f, M.t).some(x => x.id === id)) return H.tc({ id });
       return;
     }
+    // a planeswalker or battle: the creatures clicked next attack it
+    if (M?.k === 'atk' && w.z === 'bf' && M.W?.includes(id)) {
+      U.def = 'w' + id;
+      return render();
+    }
     if (M?.k === 'atk' && w.p.i === HU && w.z === 'bf') {
       if (!canAtk(i)) return;
       M.atk[id] != null ? delete M.atk[id] : (M.atk[id] = U.def);
@@ -1048,8 +1134,12 @@ const H = {
       U.blk = null;
       return render();
     }
-    for (const k in G.cb.bl) G.cb.bl[k] = G.cb.bl[k].filter(x => x !== b.id);
-    (G.cb.bl[a.id] ??= []).push(b.id);
+    const cur = Object.keys(G.cb.bl).filter(k => G.cb.bl[k].includes(b.id));
+    if (mbN(b) && cur.includes(String(a.id))) G.cb.bl[a.id] = G.cb.bl[a.id].filter(x => x !== b.id);
+    else {
+      if (cur.length > mbN(b)) for (const k in G.cb.bl) G.cb.bl[k] = G.cb.bl[k].filter(x => x !== b.id);
+      (G.cb.bl[a.id] ??= []).push(b.id);
+    }
     U.blk = null;
     render();
   },
@@ -1104,7 +1194,7 @@ const H = {
     U.dlg = null;
     if (M?.k === 'pk' && !M.sp.first) return H.trx({ id: M.t.id });
     if (M?.k === 'mo' && !M.spr) return H.trx({ id: M.t.id });
-    if (M?.k === 'tgt' && M.f.op === 'k' && M.f.a[2] === '!') return act('tr', { t: M.t.id });
+    if (M?.k === 'tgt' && ((M.f.op === 'k' && M.f.a[2] === '!') || M.f.op === 'sux')) return act('tr', { t: M.t.id });
     if (M?.k === 'tgt') {
       cmd('trdrop', { t: M.t.id });
       return go();
@@ -1148,7 +1238,7 @@ const H = {
       U.sel = null;
       return act('bc');
     }
-    U.mode = { k: 'atk', atk: {} };
+    U.mode = { k: 'atk', atk: {}, W: atkW(ME()).map(w => w.id) };
     U.sel = null;
     if (G.players[U.def]?.dead || !G.players[U.def]?.ai) U.def = foes(ME())[0].i;
     render();
@@ -1160,7 +1250,15 @@ const H = {
     render();
   },
   atkgo() {
-    const A = Object.entries(U.mode.atk).map(([id, def]) => ({ id: +id, def }));
+    // a target 'w'+id is a planeswalker or battle; its defending player comes from atkW
+    const W = atkW(ME()),
+      A = Object.entries(U.mode.atk)
+        .map(([id, def]) => {
+          if (typeof def !== 'string') return { id: +id, def };
+          const w = W.find(x => 'w' + x.id === def);
+          return w && { id: +id, def: w.d, pw: w.id };
+        })
+        .filter(Boolean);
     for (const a of A)
       if (stat(G.players[a.def], 'er').length && atts(byId(a.id)).some(s => card(s).aura && s.c === a.def)) {
         U.note = `${card(byId(a.id)).n} can’t attack ${G.players[a.def].name} because of Eriette.`;
@@ -1176,7 +1274,7 @@ const H = {
             U.note = `${card(i).n} ${i.gd?.length ? 'is goaded and ' : ''}must attack this combat.`;
             return render();
           }
-          if (!ok.includes(a.def)) {
+          if (!ok.includes(a.def) || a.pw != null) {
             U.note = `${card(i).n} is goaded and must attack ${ok.map(k => G.players[k].name).join(' or ')}.`;
             return render();
           }
@@ -1255,7 +1353,7 @@ const H = {
   },
   mv(d) {
     U.sel = null;
-    if (U.dlg?.sv && --U.dlg.top < 1) U.dlg = null;
+    if (U.dlg?.sv && U.dlg.sv !== 'o' && --U.dlg.top < 1) U.dlg = null;
     act('mv', { id: +d.id, z: d.z });
   },
   mvf(d) {
@@ -1379,7 +1477,7 @@ const H = {
     if (t.f.op === '?') return act('trdrop', { t: t.id });
     if ('vw'.includes(t.f.op)) {
       const n = tnum(t) || 1;
-      U.dlg = { p: HU, z: 'lib', top: n, sv: t.f.op };
+      U.dlg = { p: HU, z: 'lib', top: n, sv: t.f.op === 'w' && t.f.a[1] === 'o' ? 'o' : t.f.op };
       cmd('trdrop', { t: t.id, peek: n });
       return render();
     }
@@ -1694,7 +1792,12 @@ document.addEventListener('keydown', e => {
     const t = e.target;
     if (t.matches('input,select,textarea,summary,a') || t.matches('button:focus-visible:not(.mb)')) return;
     const b = $('.mb');
-    if (!b || b.disabled || ['end', 'again', 'keep', 'dueyes', 'dueno', 'madyes', 'unlyes', 'taxno', 'deny'].includes(b.dataset.a)) return;
+    if (
+      !b ||
+      b.disabled ||
+      ['end', 'again', 'keep', 'dueyes', 'dueno', 'madyes', 'unlyes', 'taxno', 'deny'].includes(b.dataset.a)
+    )
+      return;
     e.preventDefault();
     b.click();
     return;

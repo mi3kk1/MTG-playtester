@@ -1260,6 +1260,19 @@ const PLUS = (() => {
     dragEnd = 0,
     swallow = false;
   const TH = 7;
+  // drop an attacker on a planeswalker or battle: it attacks that permanent (same as clicking the permanent, then the creature)
+  const atkOn = id => ({
+    sel: '.c[data-id]',
+    t: 'Attack',
+    ok: el => atkW(ME()).some(w => w.id === +el.dataset.id),
+    drop: el => {
+      if (U.mode?.k !== 'atk') H.atk();
+      if (U.mode?.k !== 'atk') return toast('Beginning of combat first. Drag the creature again afterwards.');
+      U.def = 'w' + el.dataset.id;
+      U.mode.atk[id] = U.def;
+      render();
+    }
+  });
   const zoneOf = el =>
     el.closest('.hand')
       ? 'hand'
@@ -1325,6 +1338,7 @@ const PLUS = (() => {
     if (M?.k === 'atk') {
       if (w.z !== 'bf' || !canAtk(i)) return null;
       R.push(
+        atkOn(id),
         {
           sel: '.foe:not(.dead), .tabs [data-pl]',
           t: 'Attack',
@@ -1373,7 +1387,7 @@ const PLUS = (() => {
       }
     } else if (w.z === 'bf') {
       if (c.cr && canAtk(i) && G.mine && !G.stack.length && (G.atkd !== G.turns || G.xc > 0))
-        R.push({
+        R.push(atkOn(id), {
           sel: '.foe:not(.dead), .tabs [data-pl]',
           t: 'Attack',
           drop: el => {

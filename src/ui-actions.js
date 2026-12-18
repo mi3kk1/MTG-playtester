@@ -102,7 +102,7 @@ function pop() {
           m.push(
             B(
               'cast',
-              `${kk.a[1] === 's' ? `Strive, ${n + 1} targets` : kk.a[1] === 'm' ? 'kicked ' + n + '×' : c.n === 'Tooth and Nail' ? 'With entwine' : kk.a[1] === 'g' ? 'With gift' : kk.a[1] === 'f' ? 'Both halves (fuse)' : kk.a[1] === 'o' ? 'With offspring' : 'With kicker'}, ${z.n} mana`,
+              `${kk.a[1] === 's' ? `Strive, ${n + 1} targets` : kk.a[1] === 'm' ? 'kicked ' + n + '×' : c.n === 'Tooth and Nail' || kk.a[1] === 'e' ? 'With entwine' : kk.a[1] === 'g' ? 'With gift' : kk.a[1] === 'f' ? 'Both halves (fuse)' : kk.a[1] === 'o' ? 'With offspring' : 'With kicker'}, ${z.n} mana`,
               `${id} data-kick="${n}"${z.ok ? '' : ' disabled'}`
             )
           );
@@ -134,19 +134,21 @@ function pop() {
           m.push(
             B(
               'cast',
-              (f.a[1] === 'fd'
-                ? 'Face down (2/2): '
-                : f.a[1] === 'dash'
-                  ? 'Dash (haste, back to hand at end of turn): '
-                  : f.a[1] === 'ev'
-                    ? 'Evoke: '
-                    : f.a[1] === 'warp'
-                      ? 'Warp (until end of turn): '
-                      : f.a[1] === 'off'
-                        ? 'Offering: '
-                        : f.a[1]
-                          ? `As ${f.a[1]}: `
-                          : 'Instead: ') + costT(...f.a[0].split('|')),
+              (f.a[1] === 'bw'
+                ? 'Bestow (as an Aura): '
+                : f.a[1] === 'fd'
+                  ? 'Face down (2/2): '
+                  : f.a[1] === 'dash'
+                    ? 'Dash (haste, back to hand at end of turn): '
+                    : f.a[1] === 'ev'
+                      ? 'Evoke: '
+                      : f.a[1] === 'warp'
+                        ? 'Warp (until end of turn): '
+                        : f.a[1] === 'off'
+                          ? 'Offering: '
+                          : f.a[1]
+                            ? `As ${f.a[1]}: `
+                            : 'Instead: ') + costT(...f.a[0].split('|')),
               `${id} data-aw="${n}"${z.ok ? '' : ' disabled'}`
             )
           );
@@ -182,7 +184,7 @@ function pop() {
     for (const [z, t] of L) x.push(B('mv', t, `${id} data-z="${z}"`));
   };
   if (U.dlg?.sv)
-    return `<div class="row">${U.dlg.sv === 'v' ? B('mv', 'To graveyard', id + ' data-z="gy"', 1) : B('mv', 'To bottom of library', id + ' data-z="lib"', 1)}${B('mv', 'To top', id + ' data-z="top"')}</div>`;
+    return `<div class="row">${U.dlg.sv === 'o' ? '' : U.dlg.sv === 'v' ? B('mv', 'To graveyard', id + ' data-z="gy"', 1) : B('mv', 'To bottom of library', id + ' data-z="lib"', 1)}${B('mv', 'To top', id + ' data-z="top"')}</div>`;
   const XP = w.z !== 'bf' && w.z !== 'hand' && xpL(p).some(x => x.id === i.id);
   if (XP && !U.dlg) {
     if (stat(p, 'wsp').some(({ s }) => s.wst !== G.turns) && w.z === 'ex' && !c.land)
@@ -265,7 +267,7 @@ function pop() {
     else x.push(B('mvf', 'To graveyard', id));
     x.push(B('put', 'Straight onto the battlefield', id));
   } else if (
-    (own && w.z === 'ex' && (i.im === G.turns || i.adv)) ||
+    (own && w.z === 'ex' && (i.im === G.turns || i.imE >= G.turns || i.adv)) ||
     (own && w.z === 'lib' && w.i === 0 && topOk(p, i) && !U.dlg)
   ) {
     castB();
@@ -388,14 +390,16 @@ function shrinkFit(e, v, a, b, s, unit = '') {
     set = k => e.style.setProperty(v, at(k) + unit),
     fits = k => (set(k), e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1);
   // the same area with the same number of cards at the same window size mostly keeps its size: try that first
-  const key = v + '|' + e.className + '|' + e.querySelectorAll('.c').length + '|' + innerWidth + 'x' + innerHeight + '|' + a,
+  const key =
+      v + '|' + e.className + '|' + e.querySelectorAll('.c').length + '|' + innerWidth + 'x' + innerHeight + '|' + a,
     k0 = FIT.get(key);
   if (k0 != null && k0 <= K && (k0 === K || fits(k0)) && (k0 === 0 || !fits(k0 - 1))) {
     set(k0);
     return at(k0);
   }
-  if (fits(0)) return FIT.set(key, 0), at(0);
-  let lo = 0, hi = K; // fits(lo) is false; hi is the answer when nothing fits
+  if (fits(0)) return (FIT.set(key, 0), at(0));
+  let lo = 0,
+    hi = K; // fits(lo) is false; hi is the answer when nothing fits
   while (hi - lo > 1) {
     const m = (lo + hi) >> 1;
     if (fits(m)) hi = m;
@@ -475,7 +479,7 @@ function dlg() {
       L = L.filter(i => (card(i).n + ' ' + card(i).t + ' ' + typ(card(i).t)).toLowerCase().includes(d.f.toLowerCase()));
   }
   const N = { lib: 'Library', gy: 'Graveyard', ex: 'Exile', hand: 'Hand' }[d.z];
-  return `<div class="dlg"><div class="in"><div class="row"><h2 style="flex:1">${d.fx ? `${esc(d.n)}: search for ${d.fx.op === 'R' ? flT(d.fx.a[2]) || 'basic land' : flT(d.fx.a[2]) || 'card'}${d.q > 1 ? ` (${d.q} left)` : ''}` : (d.p != null && d.p !== HU ? esc(p.name) + ': ' : '') + (d.sv ? (d.sv === 'v' ? 'What goes to the graveyard?' : 'What goes to the bottom of the library?') : d.top ? `Top ${d.top}` : `${N} (${L.length})`)}</h2>${d.top && !d.sv ? B('scry', 'One more') : ''}${B('dclose', d.sv ? 'Keep the rest' : d.fx ? 'Done' : d.z === 'lib' && !d.top ? 'Shuffle and close' : 'Close', '', !d.fx)}</div>${d.z === 'lib' && !d.top ? `<input id="flt" data-c="flt" placeholder="Filter by name or type" aria-label="Filter" value="${esc(d.f || '')}">` : ''}<div class="g">${L.map(i => cardEl(i, {})).join('') || '<p class="dim">Empty.</p>'}</div></div></div>`;
+  return `<div class="dlg"><div class="in"><div class="row"><h2 style="flex:1">${d.fx ? `${esc(d.n)}: search for ${d.fx.op === 'R' ? flT(d.fx.a[2]) || 'basic land' : flT(d.fx.a[2]) || 'card'}${d.q > 1 ? ` (${d.q} left)` : ''}` : (d.p != null && d.p !== HU ? esc(p.name) + ': ' : '') + (d.sv ? (d.sv === 'o' ? 'Put them back in any order: the card you move to the top last ends up on top' : d.sv === 'v' ? 'What goes to the graveyard?' : 'What goes to the bottom of the library?') : d.top ? `Top ${d.top}` : `${N} (${L.length})`)}</h2>${d.top && !d.sv ? B('scry', 'One more') : ''}${B('dclose', d.sv === 'o' ? 'Keep this order' : d.sv ? 'Keep the rest' : d.fx ? 'Done' : d.z === 'lib' && !d.top ? 'Shuffle and close' : 'Close', '', !d.fx)}</div>${d.z === 'lib' && !d.top ? `<input id="flt" data-c="flt" placeholder="Filter by name or type" aria-label="Filter" value="${esc(d.f || '')}">` : ''}<div class="g">${L.map(i => cardEl(i, {})).join('') || '<p class="dim">Empty.</p>'}</div></div></div>`;
 }
 function render() {
   netBar();

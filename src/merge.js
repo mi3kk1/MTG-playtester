@@ -77,8 +77,24 @@ for(const l of A.split('\n')){
   const f=l.split('\t');while(f.length<10)f.push('');const name=f[0].replace(/^>/,''),o=ORA[name];
   if(!o){const R=REG[name];if(R){const q=typeof R==='string'?{fx:R}:R;f[7]=q.fx;if(q.kw!=null)f[5]=q.kw}out.push(f.join('\t').replace(/\t+$/,''));continue}
   const r=X.learn({n:name,cost:f[1],t:f[2],pt:f[3],o:o[0]});
-  {const R=REG[name];if(R!=null){const q=typeof R==='string'?{fx:R}:R;f[7]=q.fx;if(q.kw!=null)f[5]=q.kw+(f[5].includes('!')?'!':'');if(q.mana!=null)f[6]=q.mana;fein(f,o[0],1);f[9]=q.un||'';if(q.un)st.teil++;else st.voll++;out.push(f.join('\t').replace(/\t+$/,''));continue}}
-  const fx=f[7]?f[7].split(';'):[],base=s=>{const t=s.slice(0,s.indexOf(':'));return/^[aLoqG]/.test(t)||/^y./.test(t)?t:t.replace(/[=?~].*$/,'')},have=new Map();for(const x of fx){const b=base(x);have.set(b,(have.get(b)||[]).concat(x))}
+  {const R=REG[name];if(R!=null){const q=typeof R==='string'?{fx:R}:R;f[7]=q.fx;if(/(^|\\n)As [^.]*? enters[^.]*?, choose a creature type\./.test(o[0]||'')&&!/(^|;)N:cct(;|$)/.test(f[7]))f[7]+=(f[7]?';':'')+'N:cct';if(q.kw!=null)f[5]=q.kw+(f[5].includes('!')?'!':'');if(q.mana!=null)f[6]=q.mana;fein(f,o[0],1);f[9]=q.un||'';if(q.un)st.teil++;else st.voll++;out.push(f.join('\t').replace(/\t+$/,''));continue}}
+  // a grant of nothing (+0/+0, no keyword) stands for a keyword the database could not convert: drop it so the line counts as missing
+  const fx=f[7]?f[7].split(';').filter(x=>!/^N:N,[^,]*,0,0,,o?$/.test(x)):[],base=s=>{const t=s.slice(0,s.indexOf(':'));return/^[aLoqG]/.test(t)||/^y./.test(t)?t.replace(/\?[^~]*/,''):t.replace(/[=?~].*$/,'')},have=new Map();for(const x of fx){const b=base(x);have.set(b,(have.get(b)||[]).concat(x))}
+  // "if it was kicked, it deals M damage instead": the text's kM/N amount replaces the database's unknown amount
+  {const KL=r.fx.filter(x=>/(#|^S:L,)k\d+\/\d+/.test(x)),nz=x=>x.replace(/#k\d+\/\d+|#\?/,'#').replace(/^S:L,(?:k\d+\/\d+|\?)/,'S:L,').replace(/,d$/,'').replace(/,+$/,'').replace(/^(S:W,c,[^,]*,A),Creature$/,'$1');
+   if(KL.length)for(let k=0;k<fx.length;k++){if(!/#\?|^S:L,\?/.test(fx[k]))continue;const y=KL.find(y=>nz(y)===nz(fx[k]));if(!y)continue;const kk=y.match(/k\d+\/\d+/)[0];fx[k]=fx[k].replace('#?','#'+kk).replace(/^S:L,\?/,'S:L,'+kk);gs['kicked damage']=(gs['kicked damage']||0)+1}}
+  // an amount the database left open (?) is taken from the text when the text names a count (greatest power, that creature's toughness, times kicked …);
+  // never a plain number (often only the unkicked or default case), never when the text has "instead", "other" counts or counters a spell
+  {const T=(o[0]||'').replace(/\\n/g,'\n');if(!/\binstead\b/.test(T))for(let k=0;k<fx.length;k++){const z=fx[k].split(','),j=z.indexOf('?');if(j<1||/:\?$/.test(z[0]))continue;
+    const y=r.fx.find(y=>{const w=y.split(',');if(w.length<j+1)return false;for(let q=0;q<Math.max(z.length,w.length);q++)if(q!==j&&(w[q]||'')!==(z[q]||''))return false;return true});if(!y)continue;const v=y.split(',')[j];
+    if(!v||v==='?'||/^\d+$/.test(v)||['@','x'].includes(v)||/qc|^c:/.test(v)||/^t[ptm]$/.test(v)&&/[Ss]acrifice/.test(T)||/^n/.test(v)&&/\bother\b/.test(T)||v==='tm'&&/[Cc]ounter target/.test(T))continue;z[j]=v;fx[k]=z.join(',');if(process.env.AMT)console.log('AMT',name,fx[k]);gs['amount from text']=(gs['amount from text']||0)+1}}
+  // "for each opponent, exile up to one target … that player controls": one target per opponent (count eo)
+  {const q=(o[0]||'').match(/[Ff]or each opponent, (?:exile|destroy|return|tap) up to one target [^.]*? (?:that player|they) controls?([^.]*)\./);const L=q&&!/ and /.test(q[1])?fx.filter(x=>/^[^:]*:K,[^,]*,[^,]*,\?,/.test(x)):[];if(L.length===1){const k=fx.indexOf(L[0]);fx[k]=fx[k].replace(/^([^:]*:K,[^,]*,[^,]*,)\?,/,'$1eo,');
+    if(/until [^.]*leaves the battlefield/.test(q[1])&&!fx.some(x=>/^lv:rx/.test(x))){const z=fx[k].split(',');while(z.length<8)z.push('');if(!z[7])z[7]='U';fx[k]=z.join(',')}gs['one per opponent']=(gs['one per opponent']||0)+1}}
+  // an attack or block tax on an Aura replaces the database's plain "can't attack/block"
+  if(r.fx.some(x=>/^N:atxe,/.test(x))){const z=x=>/^N:A,0,0,,[ab]+$/.test(x);for(let k=fx.length;k--;)if(z(fx[k]))fx.splice(k,1);if(have.has('N'))have.set('N',have.get('N').filter(x=>!z(x)))}
+  // "as ~ enters, choose a creature type": the choice is asked even when the database already handles what the type does
+  if(r.fx.includes('N:cct')&&!fx.includes('N:cct')){fx.push('N:cct');have.set('N',[...(have.get('N')||[]),'N:cct']);gs['chosen type']=(gs['chosen type']||0)+1}
   const nA=[...have.keys()].filter(k=>/^[aL]/.test(k)).length,lA=r.ab.filter(a=>/^[aL]/.test(a.tr[0])).length;let un=0,hint=0,cov=0;const seen=new Set(),N=(have.get('N')||[]);let nUsed=0;
   {const L=r.ab.filter(a=>a.ok&&a.tr[0]==='N').flatMap(a=>a.fx).filter(x=>/^N\?[^:]*:e,/.test(x));if(L.length&&!r.ab.some(a=>a.fx?.some(x=>/^N:e,/.test(x)))){for(let k=fx.length;k--;)if(/^N:e,/.test(fx[k]))fx.splice(k,1);const N2=have.get('N');if(N2)for(let k=N2.length;k--;)if(/^N:e,/.test(N2[k]))N2.splice(k,1)}}
   const CO=/:!{0,2}(ct,|dbc|bol|adp|mons|ren|spm|pr\b|qc|rmc|P,-|P,)/;
@@ -99,8 +115,96 @@ for(const l of A.split('\n')){
   // lines without a recognized trigger
   const ab=new Set(r.ab.map(a=>a.txt));let loose=r.un.filter(u=>!ab.has(u)).length;const extra=[...have.keys()].filter(k=>k!=='N'&&!r.ab.some(a=>a.tr.includes(k))).length;loose=Math.max(0,loose-extra);un+=loose;
   for(const u of r.un)if(!ab.has(u)){const k=u.replace(/~/g,'~').split(/[,.:]/)[0].replace(/\d+/g,'#').slice(0,60);unT[k]=(unT[k]||0)+1}
-  {const q=r.fx.find(x=>x.startsWith('N:qn'));if(q)fx.push(q);for(const k of'nowsKQPAEeOhL')if(r.kw.includes(k)&&!f[5].includes(k))f[5]+=k}
-  f[7]=[...new Set(fx)].join(';');un=Math.max(0,un-fein(f,o[0]));f[9]=un||'';if(!f[0].startsWith('>')){if(!o[0])st.ohne++;else if(!un)st.voll++;else if(hint&&hint>=un)st.hinweis++;else if(cov||fx.length)st.teil++;else st.nichts++}
+  {const q=r.fx.find(x=>x.startsWith('N:qn'));if(q)fx.push(q);for(const k of'nowsKQPAEeOhLYkJN356j7')if(r.kw.includes(k)&&!f[5].includes(k))f[5]+=k}
+  // "as long as …, ~ gets/has …": the database sometimes made the bonus unconditional; keep only the text's conditional version
+  for(const y of r.fx){const q=y.match(/^N\?[^:]+:((B|N|A),.*)$/);if(!q||r.fx.includes('N:'+q[1]))continue;if(fx.some(x=>x!==y&&!r.fx.includes(x)&&x.startsWith('N?')&&x.endsWith(':'+q[1]))){const j=fx.indexOf(y);if(j>=0)fx.splice(j,1);continue}if(q[2]!=='B'&&!fx.includes('N:'+q[1]))continue;let k=fx.indexOf('N:'+q[1]);if(k<0&&!r.fx.some(x=>/^N:B,/.test(x)))k=fx.findIndex(x=>/^N:B,-?\d+,-?\d+,/.test(x));if(k<0)continue;if(fx.includes(y))fx.splice(k,1);else fx[k]=y;gs['condition from text']=(gs['condition from text']||0)+1}
+  // Aura and Equipment bonuses that depend on the creature ("as long as enchanted creature is blue"): when the text reader understood every line, drop the database's unconditional bonuses it doesn't have
+  if(!r.un.length&&r.fx.some(x=>/^N\?hst!/.test(x)))for(let k=fx.length;k--;)if(/^N:A,/.test(fx[k])&&!r.fx.includes(fx[k])&&fx[k]!=='N:A,0,0,,'){fx.splice(k,1);gs['host condition from text']=(gs['host condition from text']||0)+1}
+  // "target creature gets -N/-0": the database wrote the power change without its minus sign
+  for(const y of r.fx){const q=y.match(/^([^:]*):(!*)p,-(\d+),(-?\d+),/);if(!q)continue;const k=fx.findIndex(x=>x.startsWith(q[1]+':'+q[2]+'p,'+q[3]+','+q[4]+','));if(k>=0&&!fx.includes(y)){fx[k]=y;gs['minus sign from text']=(gs['minus sign from text']||0)+1}}
+  // the same for "~ gets -1/-1" and "target creature gets -1/+1" ({0}: shrink abilities and the like)
+  {const t=(o[0]||'').replace(/−/g,'-').split(f[0]).join('~');for(const m of t.matchAll(/(?:~|this creature|(?:up to one |another )?target [a-z ]*?creature(?: an opponent controls| you don't control)?) gets ([+-])(\d+)\/([+-])(\d+)(?=(?: and [^.]*?)? until end of turn|[^.]*\.)/gi)){if(m[1]==='+'&&m[3]==='+')continue;if(t.includes('+'+m[2]+'/+'+m[4]))continue;const sg=(s,n)=>(s==='-'&&n!=='0'?'-':'')+n;
+    for(let k=0;k<fx.length;k++){const z=fx[k].match(new RegExp('^([^:]*:!*)([pb]),'+m[2]+','+m[4]+'(,|$)'));if(z){fx[k]=z[1]+z[2]+','+sg(m[1],m[2])+','+sg(m[3],m[4])+fx[k].slice(z[0].length-z[3].length);gs['minus sign from text']=(gs['minus sign from text']||0)+1}}}}
+  // "destroy target Equipment/Aura/Vehicle": the database kept the creature type letter, so nothing could be targeted
+  for(let k=0;k<fx.length;k++){const z=fx[k].match(/^([^:]*:!*[KEW],)c(,[^,]*,[^,]*,[^,]*,)(Equipment|Artifact|Vehicle|Aura|Enchantment|Land|Planeswalker)$/);if(z){fx[k]=z[1]+{Equipment:'a',Artifact:'a',Vehicle:'a',Aura:'e',Enchantment:'e',Land:'l',Planeswalker:'p'}[z[3]]+z[2]+z[3];gs['target type from filter']=(gs['target type from filter']||0)+1}}
+  // "+1/+1 counter on each other Human you control", "on target attacking creature": the database dropped the filter
+  for(const y of r.fx){const q=y.match(/^([^:]*):P,([^,]+),([AOT]),([^,]+)$/);if(!q)continue;const k=fx.findIndex(x=>new RegExp('^'+q[1].replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+':P,'+q[2].replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+','+(q[3]==='T'?'T':'[AO]')+'$').test(x));if(k>=0&&!fx.includes(y)){fx[k]=y;gs['counter filter from text']=(gs['counter filter from text']||0)+1}}
+  // "target creature or Vehicle": add the type letters the filter's alternatives need
+  for(let k=0;k<fx.length;k++){const z=fx[k].match(/^([^:]*:!*K,)([a-z]+)(,[^,]*,[^,]*,[^,]*,)([A-Za-z\/.]+)$/);if(!z)continue;let L=z[2];for(const alt of z[4].split('/')){if(/Creature/.test(alt))continue;const t=alt.split('.')[0],c={Vehicle:'a',Equipment:'a',Artifact:'a',Aura:'e',Enchantment:'e',Land:'l',Planeswalker:'p'}[t];if(c&&!L.includes(c))L+=c}if(L!==z[2]){fx[k]=z[1]+L+z[3]+z[4];gs['target type from filter']=(gs['target type from filter']||0)+1}}
+  // "each other creature", "each creature that player controls": the database hit every creature, the source's controller's included
+  for(const y of r.fx){const q=y.match(/^([^:]*):(!*)W,([a-z]+),([^,]+),([AO]),([^,]*)(,o)?$/);if(!q||!(q[5]==='O'||q[7]))continue;const k=fx.findIndex(x=>{const z=x.match(/^([^:]*):(!*)W,([a-z]+),([^,]+),A,([^,]*)$/);return z&&z[1]===q[1]&&z[2]===q[2]&&z[3]===q[3]&&z[4]===q[4]&&(!q[6]||z[5].replace(/^Creature$/,'')===q[6])});if(k>=0&&!fx.includes(y)){const fl=fx[k].split(',')[4];fx[k]=y.replace(/,([^,]*)(,o)?$/,(m0,f0,o)=>','+(fl||f0)+(o||''));const T=o[0]||'';if(q[5]==='O'&&/^h/.test(q[1])&&/each creature that player controls/.test(T))fx[k]=fx[k].replace(/,O,/,',X,');else if(q[5]==='O'&&/^k/.test(q[1])&&/defending player controls/.test(T))fx[k]=fx[k].replace(/,O,/,',F,');gs['sweeper scope from text']=(gs['sweeper scope from text']||0)+1}}
+  // "target … an opponent controls" and "on top of its owner's library": the database dropped the scope or put the card at the bottom
+  for(const y of r.fx){const q=y.match(/^([^:]*:!*K,[a-z]+,)([a-z])(,[^,]*,[^,]*,[^,]*)(,O)?(,.*)?$/);if(!q||!(q[4]||q[2]==='t'))continue;const k=fx.findIndex(x=>{const z=x.match(/^([^:]*:!*K,[a-z]+,)([a-z])(,[^,]*,[^,]*,[^,]*)(,[^,]*)?(,.*)?$/);return z&&z[1]===q[1]&&(z[2]===q[2]||q[2]==='t'&&z[2]==='s')&&z[3]===q[3]&&!(z[4]||'').replace(',','')&&(z[5]||'')===(q[5]||'')});
+    if(k>=0&&!fx.includes(y)){fx[k]=y;gs['target scope or library top from text']=(gs['target scope or library top from text']||0)+1}}
+  // "Destroy … It can't be regenerated.": regeneration shields don't save what this card destroys (N:nrg)
+  if(/\b(?:It|They|it|they|that creature|those creatures) can't be regenerated\b/.test(o[0]||'')&&!fx.includes('N:nrg')){fx.push('N:nrg');gs['no regeneration']=(gs['no regeneration']||0)+1}
+  // "Activate only as a sorcery / once each turn / if …": the database dropped the restriction; take it from the text reader
+  {const C={};for(const y of r.fx){const q=y.match(/^([ag][^?:~]*)(?:\?([^:~]*))?[^:]*:/);if(q)(C[q[1]]??=new Set()).add(q[2]||'')}
+    for(const b in C){if(C[b].size!==1)continue;const c=[...C[b]][0];if(!c)continue;let hit=0;for(let k=0;k<fx.length;k++){if(fx[k].startsWith(b+'?'+c+':')){hit=1;continue}if(fx[k].startsWith(b+':')){fx[k]=b+'?'+c+fx[k].slice(b.length);hit=1}}
+      if(!hit){const B=r.fx.filter(y=>y.startsWith(b+'?')).map(y=>y.slice(y.indexOf(':')));const K=fx.map((x,k)=>/^[ag][^?:~]*:/.test(x)&&B.includes(x.slice(x.indexOf(':')))?k:-1).filter(k=>k>=0);const bs=new Set(K.map(k=>fx[k].slice(0,fx[k].indexOf(':'))));if(K.length&&K.length===B.length&&bs.size===1){for(const k of K)fx[k]=fx[k].replace(':','?'+c+':');hit=1}}
+      if(hit)gs['activation restriction from text']=(gs['activation restriction from text']||0)+1;else if(!r.fx.some(y=>fx.includes(y))){un=Math.max(un,1);gs['activation restriction not placed']=(gs['activation restriction not placed']||0)+1}}}
+  // "for as long as ~ remains tapped": the database made it last until end of turn or forever; take the text's tie (wt)
+  {for(const y of r.fx){const i=y.indexOf(':');if(!/^!*wt,/.test(y.slice(i+1))||fx.includes(y))continue;const b=y.slice(0,i),k=fx.findIndex(x=>x.slice(0,x.indexOf(':'))===b);if(k>=0){fx[k]=y;for(let j=fx.length;j--;)if(j!==k&&fx[j].slice(0,fx[j].indexOf(':'))===b)fx.splice(j,1)}else fx.push(y);gs['remains tapped from text']=(gs['remains tapped from text']||0)+1}
+   const need=(o[0]||'').split(/\\n|\n/).filter(l=>/remains tapped/.test(l)||/becomes untapped/.test(l)&&!/^(Inspired|Whenever)\b/.test(l)).length;if(need>fx.filter(x=>/^[^:]*:!*wt,/.test(x)).length)un=Math.max(un,1)}
+  // Entwine: every mode must be there, or casting it with entwine drops one silently
+  if(/Entwine[ —{]/.test(o[0]||'')){const nb=((o[0]||'').match(/•/g)||[]).length,M=x=>/^S:!/.test(x),one=x=>/^S:!(?!!)/.test(x),key=x=>{const z=x.replace(/^S:!+/,'').split(',');return z[0]==='L'&&z[2]==='T'?'K':z[0]},ks=L=>L.filter(one).map(key).join(' ');
+    const D=fx.filter(M),Lr=r.fx.filter(M);if(!nb||/Choose two/.test(o[0]||'')||Lr.some(x=>/^S:!+\?/.test(x))||Lr.filter(one).length!==nb)un=Math.max(un,1);else if(D.filter(one).length!==nb||ks(D)!==ks(Lr)){const k=fx.findIndex(M);for(let j=fx.length;j--;)if(M(fx[j]))fx.splice(j,1);fx.splice(Math.max(0,k),0,...Lr);gs['entwine modes from text']=(gs['entwine modes from text']||0)+1}}
+  // "can't attack or block unless …": the database sometimes made it unconditional
+  for(const y of r.fx){const q=y.match(/^N\?\^?[^:]*:B,0,0,([7j]+)$/);if(q)for(const k of q[1])if(!r.kw.includes(k))f[5]=f[5].replace(k,'')}
+  // "Whenever another … dies" must not trigger on its own death
+  if(/Whenever another [^,.]*? (?:dies|is put into (?:a|your) graveyard)/.test(o[0]||'')&&!/Whenever [^,.]*? (?:dies|is put into (?:a|your) graveyard)/.test((o[0]||'').replace(/Whenever another [^,.]*?,/g,'')))for(let k=0;k<fx.length;k++)if(/^d[AYO]=[^:]*:/.test(fx[k])&&!/^[^:]*oth/.test(fx[k]))fx[k]=fx[k].replace(/^([^:?]*)(\?([^:]*))?:/,(_,t,q,c)=>t+'?'+(c?c+'&':'')+'oth:');
+  // corrections from the text, after all lines are in place
+  // "look at the top N cards, put one into your hand": the database often simplified it to drawing; take the text's version
+  for(const y of r.fx){const z=y.match(/^([^:]*):(!*)dg,[^,]+,(\d+),hand,/);if(!z)continue;const L=fx.filter(x=>x===`${z[1]}:${z[2]}D,${z[3]},Y`);if(L.length===1&&!fx.includes(y)&&!r.fx.includes(L[0])){fx[fx.indexOf(L[0])]=y;gs['dig instead of draw']=(gs['dig instead of draw']||0)+1}}
+  // an effect the database left out although the text reader understands the whole card: a delayed draw (nu), flicker (e), regeneration (rg), the spell exiling itself (xs),
+  // damage prevention (pvn), sacrificing itself (ss), exile-and-play (im), "can't block" (nbl), losing life or taking damage yourself (L … Y)
+  if(!r.un.length&&!un){const fx0=[...fx],ADD=/^(nu|e|rg|xs|pvn|ss|im|nbl|pc|mb)$/;const opOf=x=>x.slice(x.indexOf(':')+1).split(',')[0].replace(/^!+/,'');
+    for(const y of r.fx){const i=y.indexOf(':');if(i<1||y[i+1]==='!'||/^a/.test(y)&&r.ab.filter(a=>a.tr.includes(y.slice(0,i))).length>1)continue; // not for modes, nor two abilities with the same cost
+     const tr=y.slice(0,i).replace(/[?~].*$/,''),op=opOf(y),same=fx0.filter(x=>x.slice(0,x.indexOf(':')).replace(/[?~].*$/,'')===tr);
+      if(!same.length&&fx.length)continue;const ok=ADD.test(op)&&!same.some(x=>opOf(x)===op)||op==='L'&&/^[^:]*:!*L,[^,]+,Y(,d)?$/.test(y)&&!same.some(x=>opOf(x)==='L');
+      if(ok&&!fx.includes(y)){const ph=fx.indexOf(y.slice(0,i)+':p,0,0,');if(ph>=0&&op==='nbl')fx.splice(ph,1);fx.push(y);gs['effect added from text']=(gs['effect added from text']||0)+1}}}
+  // lure ("all creatures able to block it do so", kw Y) and "must be blocked if able" (kw k): the database leaves an empty pump or Aura bonus in their place
+  for(const y of r.fx){const q=y.match(/^([^:]*):(p|N:A|A),0,0,([^,]*[Yk][^,]*)(,?)$/)||y.match(/^(N):A,0,0,([^,]*[Yk][^,]*),$/);if(!q)continue;const ph=y.startsWith('N:A')?'N:A,0,0,,':y.slice(0,y.indexOf(':'))+':p,0,0,';const k=fx.indexOf(ph);if(k>=0&&!fx.includes(y)){fx[k]=y;gs['lure from text']=(gs['lure from text']||0)+1}}
+  // "You control enchanted permanent" (N:cta): the database leaves an empty Aura bonus in its place
+  {const Y=r.fx.filter(x=>/^N:xp,[A-Za-z]+$/.test(x));if(Y.length&&!r.fx.includes('N:A,0,0,,')){const k=fx.indexOf('N:A,0,0,,');if(k>=0&&fx.filter(x=>/^N:A,/.test(x)).length===1){fx.splice(k,1);for(const y of Y)if(!fx.includes(y))fx.push(y);gs['Aura protection from text']=(gs['Aura protection from text']||0)+1}}}
+  {const y=r.fx.find(x=>/^N:isw,/.test(x));if(y){const k=fx.indexOf('N:A,0,0,,');if(k>=0&&fx.filter(x=>/^N:A,/.test(x)).length===1){fx[k]=y;gs['basic land type Aura from text']=(gs['basic land type Aura from text']||0)+1}}}
+  {const y=r.fx.find(x=>/^N:lm,/.test(x));if(y){const k=fx.indexOf('N:A,0,0,,');if(k>=0&&fx.filter(x=>/^N:A,/.test(x)).length===1){if(fx.includes(y))fx.splice(k,1);else fx[k]=y;gs['land mana Aura from text']=(gs['land mana Aura from text']||0)+1}else if(!fx.includes(y))fx.push(y)}}
+  {const Y=r.fx.filter(x=>/^N:lza,/.test(x));if(Y.length){for(let k;(k=fx.indexOf('N:A,0,0,,'))>=0;)fx.splice(k,1);for(const y of r.fx.filter(x=>/^N:(lza|A),/.test(x)))if(!fx.includes(y))fx.push(y);gs['loses all abilities from text']=(gs['loses all abilities from text']||0)+1}}
+  if(r.fx.includes('N:cta')){const k=fx.indexOf('N:A,0,0,,');if(k>=0&&fx.filter(y=>/^N:A,/.test(y)).length===1){if(fx.includes('N:cta'))fx.splice(k,1);else fx[k]='N:cta';gs['control Aura from text']=(gs['control Aura from text']||0)+1}else if(!fx.includes('N:cta'))fx.push('N:cta')}
+  // granted flashback (zg …,fb / fba) and switched power and toughness (swp): the database leaves an empty pump in its place
+  for(const y of r.fx){const q=y.match(/^([^:]*):!?(zg,[^,]*,fb|fba,.*|swp,[ST]|fz,[mn]|nbl,[2-5])$/);if(!q||fx.includes(y))continue;const k=fx.findIndex(x=>new RegExp('^'+q[1].replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+':!?[pbB],0,0,$').test(x));if(k>=0){fx[k]=fx[k].includes(':!')?q[1]+':!'+q[2]:y;gs['granted flashback from text']=(gs['granted flashback from text']||0)+1}}
+  // "reveals their hand, you choose a … card, that player discards it": the database often lets the player choose (Q,1,T); take the text's choice by you (c) and its filter
+  for(let k=0;k<fx.length;k++){const z=fx[k].match(/^([^:]*):Q,([^,]+),([TO])$/);if(!z)continue;const y=r.fx.find(y=>y.startsWith(`${z[1]}:Q,${z[2]},${z[3]},c,`));if(y){fx[k]=y;gs['you choose the discard']=(gs['you choose the discard']||0)+1}}
+  // a removal or damage line without the target's filter (Abrupt Decay hitting lands, Royal Assassin any creature): take the text's filter when all else agrees
+  for(let k=0;k<fx.length;k++){const i=fx[k].indexOf(':');if(i<0)continue;const tr=fx[k].slice(0,i),a=fx[k].slice(i+1).split(',');if(!/^!?K$/.test(a[0])||a[5])continue;
+    const y=r.fx.find(y=>{const j=y.indexOf(':');if(y.slice(0,j)!==tr)return false;const b=y.slice(j+1).split(',');if(b[0]!==a[0]||!b[5]||/atkr|blkr/.test(b[5]))return false;for(let q=0;q<Math.max(a.length,b.length);q++)if(q!==5&&(a[q]||'')!==(b[q]||''))return false;return true});
+    if(y){fx[k]=y;gs['target filter from text']=(gs['target filter from text']||0)+1}}
+  // more arguments the database left empty while the text reader fills them and agrees on all else: counters on a target of a type (P), "other" creatures (B),
+  // all players' creatures for lords (N … A), "up to N targets", which land a karoo returns (k), wipes of a kind (W), "until ~ leaves" exile (K … U)
+  // "+1/-1": the database often lost the minus sign of the toughness (Breathstealer, Cavern Crawler)
+  for(let k=0;k<fx.length;k++){const i=fx[k].indexOf(':');if(i<0)continue;const tr=fx[k].slice(0,i),a=fx[k].slice(i+1).split(',');if(a[0]!=='b'||!/^\d+$/.test(a[2]||''))continue;const w=[...a];w[2]='-'+a[2];const y=tr+':'+w.join(',');if(r.fx.includes(y)){fx[k]=y;gs['minus toughness']=(gs['minus toughness']||0)+1}}
+  // "its controller" / "that player": the database has a chosen target player (T); the text names the target's controller (Z) or the damaged player (X, combat damage triggers)
+  for(let k=0;k<fx.length;k++){const z=fx[k].match(/^([^:]*):(L|D|Q),([^,]+),T$/);if(!z)continue;for(const w of['Z','X']){if(w==='X'&&!/^x?h$/.test(z[1]))continue;const y=`${z[1]}:${z[2]},${z[3]},${w}`;if(r.fx.includes(y)){fx[k]=y;gs['its controller']=(gs['its controller']||0)+1;break}}}
+  // "each other creature you control": counters for all but the source (P … O instead of A)
+  for(let k=0;k<fx.length;k++){const z=fx[k].match(/^([^:]*):P,([^,]+),A(,.*)?$/);if(!z)continue;const y=`${z[1]}:P,${z[2]},O${z[3]||''}`;if(r.fx.includes(y)){fx[k]=y;gs['other counters']=(gs['other counters']||0)+1}}
+  {const OK={P:[3,4],'!P':[3],B:[4,5],N:[6],k:[2],W:[4],'!W':[4],E:[4],K:[6,7],'!K':[6,7]};
+  for(let k=0;k<fx.length;k++){const i=fx[k].indexOf(':');if(i<0)continue;const tr=fx[k].slice(0,i),a=fx[k].slice(i+1).split(','),J=OK[a[0]];if(!J)continue;
+    const y=r.fx.find(y=>{const j=y.indexOf(':');if(y.slice(0,j)!==tr)return false;const b=y.slice(j+1).split(',');if(b[0]!==a[0])return false;const D=[];for(let q=0;q<Math.max(a.length,b.length);q++)if((a[q]||'')!==(b[q]||''))D.push(q);
+      return D.length===1&&J.includes(D[0])&&!a[D[0]]&&!!b[D[0]]&&!/atkr|blkr/.test(b[D[0]])});
+    if(y){fx[k]=y;gs['empty argument from text']=(gs['empty argument from text']||0)+1}}}
+  // the text reader understood the whole Aura or Equipment and found its grant (N:ga,X …): the database's empty Aura bonus goes
+  if(!r.un.length&&!un&&r.fx.some(x=>/^N:ga,X,/.test(x))&&!r.fx.includes('N:A,0,0,,')){for(let k;(k=fx.indexOf('N:A,0,0,,'))>=0;)fx.splice(k,1);for(const y of r.fx)if(/^N:ga,X,/.test(y)&&!fx.includes(y))fx.push(y);gs['granted ability from text']=(gs['granted ability from text']||0)+1}
+  // an empty pump or Aura bonus that the database left where it could not express an effect: the card is not automatic; the text reader's prompt takes its place when it has one
+  if(!un&&r){const PH=x=>/^[^:]*:!*[pbB],0,0,$/.test(x)||x==='N:A,0,0,,'&&fx.filter(y=>/^N:A,/.test(y)).length===1,L=fx.filter(PH);
+    if(L.length){un=L.length;gs['empty effect is not automatic']=(gs['empty effect is not automatic']||0)+1;for(const x of L){const t=x.slice(0,x.indexOf(':')),q=r.fx.find(y=>y.startsWith(t.replace(/!+$/,'')+':?,'));if(q&&!t.includes('!')&&t!=='N')fx[fx.indexOf(x)]=q}}}
+  // a condition ("as long as …") the text reader could not read, while the database has no condition at all: not automatic
+  if(!un&&[].concat(r.un||[]).some(u=>/^(?:(?:Threshold|Metalcraft|Delirium|Hellbent|Ferocious|Spell mastery|Coven|Corrupted|Formidable|Raid|Domain|Max speed) — )?(?:As long as [^,]+, |(?:(?!for as long as).)* as long as )/.test(String(u))&&!/for as long as/.test(String(u)))){un=1;gs['conditional bonus not read']=(gs['conditional bonus not read']||0)+1}
+  f[7]=[...new Set(fx)].join(';');un=Math.max(0,un-fein(f,o[0]));
+  // backup: the abilities it hands on are the card's final ones (after fein fills the database's filters)
+  {const fx=f[7]?f[7].split(';'):[];for(let k=0;k<fx.length;k++){const z=fx[k].match(/^e:bku,(\d+),([^,]*),(.*)$/);if(!z)continue;const own=fx.filter((x,j)=>j!==k),G=[];let bad=0;
+    for(const g0 of z[3].split('^').filter(Boolean)){const g=g0.replace(/@/g,',');if(own.includes(g)){G.push(g0);continue}const t=g.slice(0,g.indexOf(':')),c=own.filter(x=>x.slice(0,x.indexOf(':'))===t);if(c.length===1&&!/[@^]/.test(c[0]))G.push(c[0].replace(/,/g,'@'));else bad=1}
+    if(bad){fx.splice(k,1);un++;k--}else fx[k]=`e:bku,${z[1]},${z[2]},${G.join('^')}`}f[7]=fx.join(';')}
+  f[9]=un||'';if(!f[0].startsWith('>')){if(!o[0])st.ohne++;else if(!un)st.voll++;else if(hint&&hint>=un)st.hinweis++;else if(cov||fx.length)st.teil++;else st.nichts++}
   out.push(f.join('\t').replace(/\t+$/,''))}
 // append new tokens and resolve references
 // token specs follow a comma and contain no closing brace; prompt texts with {X} and ~ are left alone

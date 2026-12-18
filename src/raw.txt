@@ -14858,78 +14858,78 @@ Inundate	3UUU	Sorcery		U			S:W,c,h,A,Creature.nonBlue
 Invade the City	1UR	Sorcery		UR			S:O,1,62,Y
 Invader Parasite	3RR	Creature Phyrexian Insect	3/2	R			e:K,l,x,1,,Land
 Invading Manticore	5R	Creature Zombie Manticore	4/5	R			e:O,1,62,Y
-Invasion of Alara	WUBRG	Battle Siege		WUBRG				Dou
+Invasion of Alara	WUBRG	Battle Siege	7	WUBRG				Dou
 >Awaken the Maelstrom		Sorcery		WUBRG			S:D,2,T;S:pa,1,Artifact,;S:P,3,S;S:K,caepl,d,1,,	Dou
-Invasion of Amonkhet	1UB	Battle Siege		UB			e:I,3,A;e:Q,1,O;e:D,1,Y	Dou
+Invasion of Amonkhet	1UB	Battle Siege	4	UB			e:I,3,A;e:Q,1,O;e:D,1,Y	Dou
 >Lazotep Convert		Creature Zombie	4/4	UB				Dou
-Invasion of Arcavios	3UU	Battle Siege		U			e:U	Dou
+Invasion of Arcavios	3UU	Battle Siege	7	U			e:U	Dou
 >Invocation of the Founders		Enchantment		U				Dou
-Invasion of Azgol	BR	Battle Siege		BR			e:E,cp,1,T,Creature/Planeswalker;e:L,1,T	Dou
+Invasion of Azgol	BR	Battle Siege	4	BR			e:E,cp,1,T,Creature/Planeswalker;e:L,1,T	Dou
 >Ashen Reaper		Creature Zombie Elemental	2/1	BR	M		z:P,1,S	Dou
-Invasion of Belenon	2W	Battle Siege		W			e:O,1,200,Y	Dou
+Invasion of Belenon	2W	Battle Siege	5	W			e:O,1,200,Y	Dou
 >Belenon War Anthem		Enchantment		W			N:N,,1,1,,	Dou
-Invasion of Dominaria	2W	Battle Siege		W			e:H,4;e:D,1,Y	Dou
+Invasion of Dominaria	2W	Battle Siege	5	W			e:H,4;e:D,1,Y	Dou
 >Serra Faithkeeper		Creature Angel	4/4	W	FV			Dou
-Invasion of Eldraine	3B	Battle Siege		B			e:Q,2,T	Dou
+Invasion of Eldraine	3B	Battle Siege	4	B			e:Q,2,T	Dou
 >Prickle Faeries		Creature Faerie	2/2	B	F			Dou
-Invasion of Ergamon	RG	Battle Siege		RG			e:O,1,45,Y;e:D,1,Y	Dou
+Invasion of Ergamon	RG	Battle Siege	5	RG			e:O,1,45,Y;e:D,1,Y	Dou
 >Truga Cliffcharger		Creature Rhino	3/4	RG	T		e~|&D!1:R,1,h	Dou
-Invasion of Fiora	4BB	Battle Siege		B			e:!W,c,d,A,Creature.Legendary;e:!W,c,d,A,Creature.nonLegendary	Dou
+Invasion of Fiora	4BB	Battle Siege	4	B			e:!W,c,d,A,Creature.Legendary;e:!W,c,d,A,Creature.nonLegendary	Dou
 >Marchesa, Resolute Monarch		Legendary Creature Human Noble	3/6	B	MD			Dou
-Invasion of Gobakhan	1W	Battle Siege		W				Dou
+Invasion of Gobakhan	1W	Battle Siege	3	W				Dou
 >Lightshield Array		Enchantment		W			a|s:B,0,0,IX;z:P,1,S	Dou
-Invasion of Ikoria	XGG	Battle Siege		G			e:U,b	Dou
+Invasion of Ikoria	XGG	Battle Siege	6	G			e:U,b	Dou
 >Zilortha, Apex of Ikoria		Legendary Creature Dinosaur	8/8	G	R			Dou
-Invasion of Innistrad	2BB	Battle Siege		B	f		e:K,c,-13,1,	Dou
+Invasion of Innistrad	2BB	Battle Siege	5	B	f		e:K,c,-13,1,	Dou
 >Deluge of the Dead		Enchantment		B			a2B|:G,1;a2B|:O,1,2,Y;e:O,2,2,Y	Dou
-Invasion of Ixalan	1G	Battle Siege		G			e:D,1,Y	Dou
+Invasion of Ixalan	1G	Battle Siege	4	G			e:D,1,Y	Dou
 >Belligerent Regisaur		Creature Dinosaur	4/3	G	T		c=:b,0,0,I	Dou
-Invasion of Kaladesh	UR	Battle Siege		UR			e:O,1,20,Y	Dou
+Invasion of Kaladesh	UR	Battle Siege	4	UR			e:O,1,20,Y	Dou
 >Aetherwing, Golden-Scale Flagship		Legendary Artifact Vehicle	*/4	UR	F		a|:cw,1;N:p,nArtifact	Dou
-Invasion of Kaldheim	3R	Battle Siege		R			e:D,?,Y	Dou
+Invasion of Kaldheim	3R	Battle Siege	4	R			e:D,?,Y	Dou
 >Pyre of the World Tree		Enchantment		R			a|&D!1:K,cpf,#2,1,	Dou
-Invasion of Kamigawa	3U	Battle Siege		U			e:t,ac	Dou
+Invasion of Kamigawa	3U	Battle Siege	4	U			e:t,ac	Dou
 >Rooftop Saboteurs		Creature Moonfolk Ninja	2/3	U	F		h:D,1,Y	Dou
-Invasion of Karsus	2RR	Battle Siege		R			e:W,cp,#3,A,Creature/Planeswalker	Dou
+Invasion of Karsus	2RR	Battle Siege	4	R			e:W,cp,#3,A,Creature/Planeswalker	Dou
 >Refraction Elemental		Creature Elemental	4/4	R	W		c=:L,2,O	Dou
-Invasion of Kylem	2RW	Battle Siege		WR			e:p,2,0,VH	Dou
+Invasion of Kylem	2RW	Battle Siege	5	WR			e:p,2,0,VH	Dou
 >Valor's Reach Tag Team		Sorcery		WR			S:O,2,412,Y	Dou
-Invasion of Lorwyn	4BG	Battle Siege		BG			e:K,c,d,1,,	Dou
+Invasion of Lorwyn	4BG	Battle Siege	5	BG			e:K,c,d,1,,	Dou
 >Winnowing Forces		Creature Elf Warrior	*/*	BG			N:p,nLand	Dou
-Invasion of Mercadia	1R	Battle Siege		R			e~|&D!1:D,2,Y	Dou
+Invasion of Mercadia	1R	Battle Siege	4	R			e~|&D!1:D,2,Y	Dou
 >Kyren Flamewright		Creature Goblin Spellshaper	3/3	R			a2R|T&D!1:O,2,413,Y;a2R|T&D!1:B,1,0,H	Dou
-Invasion of Moag	2GW	Battle Siege		WG			e:P,1,A	Dou
+Invasion of Moag	2GW	Battle Siege	5	WG			e:P,1,A	Dou
 >Bloomwielder Dryads		Creature Dryad	3/3	WG	W		z:P,1,T	Dou
-Invasion of Muraganda	4G	Battle Siege		G			e:P,1,T;e:F,C	Dou
+Invasion of Muraganda	4G	Battle Siege	6	G			e:P,1,T;e:F,C	Dou
 >Primordial Plasm		Creature Ooze	4/4	G			bc:p,2,2,	Dou
-Invasion of New Capenna	WB	Battle Siege		WB			e~|x:K,ac,x,1,,Artifact/Creature	Dou
+Invasion of New Capenna	WB	Battle Siege	4	WB			e~|x:K,ac,x,1,,Artifact/Creature	Dou
 >Holy Frazzle-Cannon		Artifact Equipment		WB			q1|:at;N:A,0,0,,;xk:P,1,A	Dou
-Invasion of New Phyrexia	XWU	Battle Siege		WU			e:O,x,200,Y	Dou
+Invasion of New Phyrexia	XWU	Battle Siege	6	WU			e:O,x,200,Y	Dou
 >Teferi Akosa of Zhalfir		Legendary Planeswalker Teferi	4	WU			L+1:D,2,Y;L+1:Q,2,Y;L-3:K,caep,s,1,,	Dou
-Invasion of Pyrulea	GU	Battle Siege		UG			e:w,3;e:D,1,Y	Dou
+Invasion of Pyrulea	GU	Battle Siege	4	UG			e:w,3;e:D,1,Y	Dou
 >Gargantuan Slabhorn		Creature Beast	4/4	UG	TW		N:N,Transformed,0,0,TW,o	Dou
-Invasion of Ravnica	5	Battle Siege					e:K,caep,x,1,,	Dou
+Invasion of Ravnica	5	Battle Siege	4				e:K,caep,x,1,,	Dou
 >Guildpact Paragon		Artifact Creature Construct	5/5					Dou
-Invasion of Regatha	2R	Battle Siege		R			e:L,4,T;e:K,c,#1,1,	Dou
+Invasion of Regatha	2R	Battle Siege	5	R			e:L,4,T;e:K,c,#1,1,	Dou
 >Disciples of the Inferno		Creature Human Monk	4/4	R			c=nonCreature:b,1,1,	Dou
-Invasion of Segovia	2U	Battle Siege		U			e:O,2,414,Y	Dou
+Invasion of Segovia	2U	Battle Siege	4	U			e:O,2,414,Y	Dou
 >Caetus, Sea Tyrant of Segovia		Legendary Creature Serpent	3/3	U			z:ut,Creature	Dou
-Invasion of Shandalar	3GG	Battle Siege		G			e:h,3,,h	Dou
+Invasion of Shandalar	3GG	Battle Siege	4	G			e:h,3,,h	Dou
 >Leyline Surge		Enchantment		G			u:pa,1,,	Dou
-Invasion of Tarkir	1R	Battle Siege		R			e:K,cfp,#?,1,	Dou
+Invasion of Tarkir	1R	Battle Siege	5	R			e:K,cfp,#?,1,	Dou
 >Defiant Thundermaw		Creature Dragon	4/4	R	TF		k=Dragon:K,cpf,#2,1,	Dou
 Invasion of the Giants	UR	Enchantment Saga		UR			C1:w,2;C2:D,1,Y;C2:K,fp,#2,1,;C3:?
-Invasion of Theros	2W	Battle Siege		W			e:U	Dou
+Invasion of Theros	2W	Battle Siege	4	W			e:U	Dou
 >Ephara, Ever-Sheltering		Legendary Enchantment Creature God	4/4	W			n=Enchantment:D,1,Y	Dou
-Invasion of Tolvada	3WB	Battle Siege		WB			e:J,1,Y,nonBattle	Dou
+Invasion of Tolvada	3WB	Battle Siege	5	WB			e:J,1,Y,nonBattle	Dou
 >The Broken Sky		Enchantment		WB			N:N,token,1,0,L,;z:O,1,116,Y	Dou
-Invasion of Ulgrotha	4B	Battle Siege		B			e:K,cfp,#3,1,;e:H,3	Dou
+Invasion of Ulgrotha	4B	Battle Siege	5	B			e:K,cfp,#3,1,;e:H,3	Dou
 >Grandmother Ravi Sengir		Legendary Creature Human Wizard	3/3	B	F		dO=Creature:P,1,S;dO=Creature:H,1	Dou
-Invasion of Vryn	3U	Battle Siege		U			e:D,3,Y;e:Q,1,Y	Dou
+Invasion of Vryn	3U	Battle Siege	4	U			e:D,3,Y;e:Q,1,Y	Dou
 >Overloaded Mage-Ring		Artifact		U				Dou
-Invasion of Xerex	2WU	Battle Siege		WU			e:K,c,h,1,,Creature	Dou
+Invasion of Xerex	2WU	Battle Siege	4	WU			e:K,c,h,1,,Creature	Dou
 >Vertex Paladin		Creature Angel Knight	*/*	WU	F		N:p,nCreature	Dou
-Invasion of Zendikar	3G	Battle Siege		G			e:R,2,b	Dou
+Invasion of Zendikar	3G	Battle Siege	3	G			e:R,2,b	Dou
 >Awakened Skyclave		Creature Elemental	4/4	G	VH	WUBRG:1:		Dou
 Invasion Plans	2R	Enchantment		R
 Invasion Reinforcements	1W	Creature Human Warrior Ally	1/1	W	f		e:O,1,11,Y
@@ -30160,7 +30160,7 @@ The Balrog, Flame of Udûn	3BR	Legendary Creature Avatar Demon	7/7	BR	T
 The Balrog of Moria	4BBR	Legendary Creature Avatar Demon	8/8	BR	TH		y3R|:D,1,Y;dS~|x:K,c,x,?,,Creature;y:O,2,45,Y
 The Bath Song	3U	Enchantment Saga		U			C1:D,2,Y;C1:Q,1,Y;C2:D,2,Y;C2:Q,1,Y;C3:h,g,,t;C3:M,U,2
 The Battle of Bywater	1WW	Sorcery		W			S:W,c,d,A,Creature.pw3;S:O,nCreature,44,Y
-The Battle of Dragon Brothers	7	Battle Siege					e:!W,c,d,A,Creature	Dou
+The Battle of Dragon Brothers	7	Battle Siege	6				e:!W,c,d,A,Creature	Dou
 >Fate Reforged		Enchantment Saga					C1:?;C2:?;C3:?	Dou
 The Beacon of Kahless	2R	Legendary Artifact		R		WUBRG:?:
 The Beamtown Bullies	1BRG	Legendary Creature Ogre Devil Warrior	4/4	BRG	VH		a|T:J,1,Y,Creature.nonLegendary
