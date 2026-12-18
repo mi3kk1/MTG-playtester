@@ -163,6 +163,8 @@ for(const l of A.split('\n')){
   {const T=(o[0]||'').replace(new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'g'),'~');if(/(^|\\n|\. )(?:~|This creature) can't be blocked (?:as long as|if|unless) /.test(T)&&!r.kw.includes('0')&&!r.fx.some(y=>/^N\?[^:]*:B,-?\d+,-?\d+,[^,]*0/.test(y))&&f[5].includes('0')){f[5]=f[5].split('0').join('');un=Math.max(un,1);gs['conditional unblockable left to a prompt']=(gs['conditional unblockable left to a prompt']||0)+1}}
   // "whenever one or more creatures you control with flying attack": the database dropped the filter
   for(const y of r.fx){const q=y.match(/^k2=[^:?]+(\?[^:]*)?:(.+)$/);if(!q)continue;const k=fx.indexOf('k2'+(q[1]||'')+':'+q[2]);if(k>=0&&!fx.includes(y)){fx[k]=y;gs['attack trigger filter from text']=(gs['attack trigger filter from text']||0)+1}}
+  // "whenever one or more … enter / die": once per event; the database triggered for each of them
+  for(const y of r.fx){if(!/^[^:]*\?ob:/.test(y))continue;const k=fx.indexOf(y.replace('?ob:',':'));if(k>=0&&!fx.includes(y)){fx[k]=y;gs['one or more: once per event']=(gs['one or more: once per event']||0)+1}}
   // "Whenever another … dies" must not trigger on its own death
   if(/Whenever another [^,.]*? (?:dies|is put into (?:a|your) graveyard)/.test(o[0]||'')&&!/Whenever [^,.]*? (?:dies|is put into (?:a|your) graveyard)/.test((o[0]||'').replace(/Whenever another [^,.]*?,/g,'')))for(let k=0;k<fx.length;k++)if(/^d[AYO]=[^:]*:/.test(fx[k])&&!/^[^:]*oth/.test(fx[k]))fx[k]=fx[k].replace(/^([^:?]*)(\?([^:]*))?:/,(_,t,q,c)=>t+'?'+(c?c+'&':'')+'oth:');
   // corrections from the text, after all lines are in place

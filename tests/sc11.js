@@ -1087,4 +1087,11 @@ T('one or more Goblins attack: one trigger; triggers for creatures with a keywor
   A('Stonebrow pumps creatures with trample',E.find('Stonebrow, Krosan Hero').fx.some(f=>f.tr==='k'&&f.flt==='Creature.kwT'));
   const s2=put('Stalwart Shield-Bearers',0),w=put('Wall of Stone',0);A('Stalwart gives other defenders +0/+2',E.tou(b(w))===10&&E.tou(b(s2))===3,E.tou(b(w))+' '+E.tou(b(s2)));
 });
+T('whenever one or more tokens enter: once per event',()=>{
+  const m=put('Marneus Calgar',0);A('learned once per event',E.find('Marneus Calgar').fx.some(f=>f.tr==='n'&&f.cnd==='ob'));
+  const kt=()=>[...P.tr,...g.stack].filter(t=>(t.s??t.src?.id)===m.id).length;P.tr=[];g.stack=[];
+  g.ev=5;for(const f of E.find('Raise the Alarm').fx.filter(f=>f.tr==='S'))E.apply(f,P,null,undefined,{});A('two Soldiers in one event: one trigger',kt()===1,kt());P.tr=[];g.stack=[];
+  g.ev=6;for(const f of E.find('Raise the Alarm').fx.filter(f=>f.tr==='S'))E.apply(f,P,null,undefined,{});A('the next event triggers again',kt()===1,kt());P.tr=[];g.stack=[];
+  A('Woodland Champion still counts each token',E.find('Woodland Champion').fx.some(f=>f.tr==='n'&&!f.cnd));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

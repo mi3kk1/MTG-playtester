@@ -294,7 +294,8 @@ function lac(c){let m='',fl='',ex=[];for(const p0 of c.split(/, (?:and )?/)){con
 // trigger → list of codes
 // "… during your turn" becomes the condition my; a trigger that already has a condition is left to a prompt
 function ltrig(s){let m=s.trim().match(/^(you cast (?:a|an)(?: .+?)? spell) from (anywhere other than your hand|exile|your hand)$/i);if(m){const r=ltrig0(m[1]),k={'anywhere other than your hand':'nh',exile:'fex','your hand':'^nh'}[m[2].toLowerCase()];return r&&r.length===1&&/^c/.test(r[0])?[r[0]+(r[0].includes('?')?'&':'?')+k]:null}
-  const r=ltrig0(s);if(!r||!/ during your turn$/.test(s.trim()))return r;return r.map(t=>t+(t.includes('?')?'&':'?')+'my')}
+  let r=ltrig0(s);if(r&&/^one or more /i.test(s.trim()))r=r.map(t=>/^(n|nA|m|dY|dA|dO)=/.test(t)&&!t.includes('?')?t+'?ob':t); // once per event, not per creature
+  if(!r||!/ during your turn$/.test(s.trim()))return r;return r.map(t=>t+(t.includes('?')?'&':'?')+'my')}
 function ltrig0(s){const t=s.trim().replace(/ (?:the|onto the) battlefield( under your control)?/g,'$1').replace(/ for the first time each turn| during your turn$/,'').replace(/^((?:a|an|another|one or more|one or more other) .+?) you control (with(?:out)? (?:flying|haste|deathtouch|defender|lifelink|trample|menace|power \d+ or (?:less|greater)|mana value \d+ or (?:less|greater))) (attacks?|dies|die|deals? combat damage to a player)$/,'$1 $2 you control $3');let m,q;const o=/first time each turn/.test(s)?'?o1':'';
   const R=re=>m=t.match(new RegExp('^(?:'+re+')$','i')),f=(k,n,d)=>{const q=lnp(n);if(q&&!d&&q.who!=='A'){const Y={nA:'n',dA:'dY'},O={nA:'m',dA:'dO'};if(q.who==='Y'&&Y[k])k=Y[k];else if(q.who==='O'&&O[k])k=O[k];else if(q.who==='Y'&&/^(m|dO)$/.test(k)||q.who==='O'&&/^(n|dY)$/.test(k))return null}return q&&(!d||q.who===d||q.who==='A'&&d==='A')?[k+'='+(q.flt||'')+o]:null};
   const me='(?:~|this \\w+)';if(R('(?:a|an|another) (.+?) you control with (power|toughness) (\\d+) or (less|greater) enters')){q=lnp(m[1]+' with '+m[2]+' '+m[3]+' or '+m[4]);return q&&q.who!=='O'&&!/[!:;]/.test(q.flt)?['n='+q.flt+o]:null}
@@ -403,6 +404,8 @@ function learn(d){
   if(BKL){let k='',g=[],ok=true;for(const l of BKL){const w=l.split(/, /).map(x=>LK[x.toLowerCase()]);if(w.every(Boolean)){k+=w.join('');continue}const a=ab.filter(x=>x.txt.trim()===l&&x.ok);if(!a.length||un.includes(l)){ok=false;break}for(const x of a)g.push(...x.fx)}
     if(ok&&!g.some(x=>/[@^]/.test(x))){const F=`e:bku,${BKN},${k},${g.map(x=>x.replace(/,/g,'@')).join('^')}`;fx.push(F);ab.push({tr:['e'],fx:[F],ok:1,txt:'Backup '+BKN})}else un.push('Backup '+BKN)}
   if(/\b(?:It|They|it|they|that creature|those creatures) can't be regenerated\b/.test(o)&&fx.some(x=>/:!*[KWE],/.test(x)))fx.push('N:nrg'); // what this card destroys can't be regenerated
+  {const at=x=>/@/.test(x.slice(x.indexOf(':')));for(let k=0;k<fx.length;k++)if(/^[^:]*\?ob:/.test(fx[k])&&at(fx[k]))fx[k]=fx[k].replace('?ob:',':'); // "that many": counted per creature instead
+   for(const a of ab)if(a.fx?.some(at)){a.fx=a.fx.map(x=>x.replace('?ob:',':'));a.tr=a.tr.map(t=>t.replace(/\?ob$/,''))}}
   return{kw:[...new Set(kw)].join(''),fx:[...new Set(fx)],mana,un,ab}}
 // static effects
 // "as long as …" → condition code, or null
