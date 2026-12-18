@@ -993,4 +993,10 @@ T('when +1/+1 counters are put on it',()=>{
   E.apply({tr:'a',op:'P',a:['1','S'],m:0},Q,b(d),undefined,{});for(let n=0;n<6&&(g.stack.length||Q.tr?.length);n++){E.advance();if(g.stack.length)E.resolve()}
   A('only once each turn',Q.hand.length===L+1);
 });
+T('whenever you cast a spell that targets a creature',()=>{
+  const m=put('Mockingbird, Ace Agent',0),x=put('Grizzly Bears',0),y=put('Grizzly Bears',1);
+  A('targets your creature: yes',E.cond('stg!Creature!Y',P,b(m),{tgs:[x.id]}));A('an opponent\'s creature: no',!E.cond('stg!Creature!Y',P,b(m),{tgs:[y.id]}));A('no target: no',!E.cond('stg!Creature!Y',P,b(m),{tgs:[]}));
+  const l=put('Lecturing Scornmage',1),bolt={id:id++,k:'Lightning Bolt',o:1,c:1};Q.hand.push(bolt);const f={...E.find('Lightning Bolt').fx[0],tg:x.id};
+  E.cast(Q,bolt,{pay:{},x:0,fx:[f]});A('the computer casts Bolt at a creature: Scornmage triggers',g.stack.some(s=>(s.c?.k||s.n)==='Lecturing Scornmage'),JSON.stringify(g.stack.map(s=>s.c?.k||s.n)));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

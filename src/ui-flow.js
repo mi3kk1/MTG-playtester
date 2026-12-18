@@ -409,6 +409,10 @@ function doTr(t, x = {}, nv) {
       return;
     }
     zielA(p, i);
+    if (t.f.tr === 'S' && !t.it.stgd) {
+      for (const o of p.tr) if (o.s === t.s) o.it.stgd = 1;
+      stgFire(p, t.src, [i.id]);
+    }
     if (t.f.tr === 'S' && i.c === HU && !t.it.hr) {
       for (const o of p.tr) if (o.s === t.s) o.it.hr = 1;
       queue(p, i, fl(i, 'hr'));
