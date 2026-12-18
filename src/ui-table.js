@@ -254,7 +254,9 @@ const TABLE=(()=>{
     {const det=$('.game .det'),hv=$('#hov');if(hv)g.append(hv);
       const keep=!!det&&(g.classList.contains('must')||!!det.querySelector(':scope>.bad')),sp=stackPanel(keep&&!!det.querySelector('[data-st]'));
       det?.classList.toggle('thide',!keep);g.classList.toggle('trp',keep||!!sp);
-      if(keep||sp){g.insertAdjacentHTML('beforeend',`<div class="tside">${sp}</div>`);if(keep)$('.game .tside').prepend(det)}}
+      if(keep||sp){g.insertAdjacentHTML('beforeend',`<div class="tside">${sp}</div>`);if(keep)$('.game .tside').prepend(det)}
+      // a choice between options (modes, piles, cards to pick): the decision gets the room, the stack shrinks
+      det?.classList.toggle('tfull',keep&&!!det.querySelector('.opt,.g'))}
     g.style.setProperty('--msc',colOf(me)[1]);
     g.insertAdjacentHTML('beforeend',ticker()+pinned()+drawer());
     $('.game .band>.act')?.insertAdjacentHTML('afterbegin',order());
