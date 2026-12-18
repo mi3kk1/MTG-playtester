@@ -1074,4 +1074,9 @@ T('threshold: gets +1/+0 and can\'t be blocked',()=>{
   const h=put('Nightwhorl Hermit',0);A('blockable with an empty graveyard',!E.has(b(h),'0'));
   for(let k=0;k<7;k++)P.gy.push({id:id++,k:'Forest',o:0,c:0});A('unblockable with seven cards',E.has(b(h),'0')&&E.pow(b(h))===2,E.pow(b(h)));
 });
+T('can\'t be blocked as long as defending player controls an artifact',()=>{
+  const n=put('Neurok Spy',0);g.cb={p:0,atks:[{id:n.id,def:1}],bl:{}};A('no artifact: blockable',!E.has(b(n),'0'));
+  put('Sol Ring',1);A('defender has an artifact: unblockable',E.has(b(n),'0'));g.cb=null;A('not attacking: no effect',!E.has(b(n),'0'));
+  A('Graxiplon keeps a prompt instead of being always unblockable',!E.find('Graxiplon').kw.includes('0')&&!!E.find('Graxiplon').un);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
