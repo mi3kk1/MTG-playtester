@@ -74,15 +74,20 @@ CREATE TABLE IF NOT EXISTS decks (
 );
 CREATE INDEX IF NOT EXISTS decks_user ON decks(user_id);
 CREATE UNIQUE INDEX IF NOT EXISTS decks_standard ON decks(archidekt) WHERE user_id IS NULL;
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 `;
+
+// Settings the admin changes in the admin center. botDecks: 'all' = computer opponents may play any account's deck,
+// 'own' = only the host's own decks and the standard decks. deckLimit: decks per account.
+export const SETTINGS = { botDecks: { def: 'all', ok: v => v === 'all' || v === 'own' }, deckLimit: { def: DECK_LIMITS.perUser, ok: v => Number.isInteger(v) && v >= 1 && v <= DECK_LIMITS.perUser } };
 
 export function openDecks(db, { now = Date.now, log = () => {} } = {}) {
   db.exec(SCHEMA);
   const pub = d => ({ id: d.id, name: d.name, c: d.commander, t: d.list, src: d.source, rev: d.rev, n: d.cards, updated: d.updated });
   const mine = db.query('SELECT * FROM decks WHERE user_id = ? ORDER BY name COLLATE NOCASE');
   const one = db.query('SELECT * FROM decks WHERE id = ? AND user_id = ?');
-  const standard = db.query('SELECT * FROM decks WHERE user_id IS NULL ORDER BY grp, name COLLATE NOCASE');
-  const iso = t => new Date(t).toISOString();
+  const standard = db.query('SELECT * FROM decks WHERE user_id IS NULL ORDER BY name COLLATE NOCASE');
+  const setting = k => { const r = db.query('SELECT value FROM settings WHERE key = ?').get(k); if (!r) return SETTINGS[k].def; try { const v = JSON.parse(r.value); return SETTINGS[k].ok(v) ? v : SETTINGS[k].def; } catch { return SETTINGS[k].def; } };
 
   return {
     list: uid => mine.all(uid).map(pub),
@@ -95,7 +100,8 @@ export function openDecks(db, { now = Date.now, log = () => {} } = {}) {
       const c = typeof b.c === 'string' && b.c.length <= 150 ? cleanText(b.c, 150) || null : chk.cmd[0] ?? null;
       const src = cleanSource(b.src), t = now();
       if (b.id == null) {
-        if (db.query('SELECT COUNT(*) AS n FROM decks WHERE user_id = ?').get(uid).n >= DECK_LIMITS.perUser) return { error: `At most ${DECK_LIMITS.perUser} decks per account.`, status: 400 };
+        const lim = setting('deckLimit');
+        if (db.query('SELECT COUNT(*) AS n FROM decks WHERE user_id = ?').get(uid).n >= lim) return { error: `At most ${lim} decks per account.`, status: 400 };
         const id = Number(db.query('INSERT INTO decks (user_id, name, commander, list, source, cards, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
           .run(uid, name, c, b.t, src, chk.n, t, t).lastInsertRowid);
         return { deck: pub(one.get(id, uid)) };
@@ -110,22 +116,22 @@ export function openDecks(db, { now = Date.now, log = () => {} } = {}) {
     remove: (uid, id) => db.query('DELETE FROM decks WHERE id = ? AND user_id = ?').run(Number(id), uid).changes > 0,
 
     // ---- standard decks
-    standard: () => standard.all().map(d => ({ id: d.id, archidekt: d.archidekt, name: d.name, group: d.grp, cards: d.cards, updated: d.updated, c: d.commander })),
+    standard: () => standard.all().map(d => ({ id: d.id, archidekt: d.archidekt, name: d.name, cards: d.cards, updated: d.updated, c: d.commander })),
     // adds or replaces a standard deck from Archidekt (id, name and list as fetched)
-    putStandard({ archidekt, name, t, group = 0 }, by = '') {
+    putStandard({ archidekt, name, t }, by = '') {
       const chk = checkList(t);
       if (chk.error) return { error: chk.error };
       const id = Number(archidekt);
       if (!Number.isInteger(id) || id < 1) return { error: 'Not an Archidekt deck.' };
       const old = db.query('SELECT * FROM decks WHERE user_id IS NULL AND archidekt = ?').get(id), tm = now();
       if (!old && db.query('SELECT COUNT(*) AS n FROM decks WHERE user_id IS NULL').get().n >= DECK_LIMITS.standard) return { error: `At most ${DECK_LIMITS.standard} standard decks.` };
-      const g = Number.isInteger(group) && group >= 0 && group <= 8 ? group : 0, nm = cleanText(name, DECK_LIMITS.name) || 'Deck';
+      const nm = cleanText(name, DECK_LIMITS.name) || 'Deck';
       if (old) {
-        if (old.list === t && old.name === nm && old.grp === g) return { deck: old, same: true };
-        db.query('UPDATE decks SET name = ?, commander = ?, list = ?, grp = ?, cards = ?, rev = rev + 1, updated = ? WHERE id = ?').run(nm, chk.cmd[0] ?? null, t, g, chk.n, tm, old.id);
+        if (old.list === t && old.name === nm) return { deck: old, same: true };
+        db.query('UPDATE decks SET name = ?, commander = ?, list = ?, cards = ?, rev = rev + 1, updated = ? WHERE id = ?').run(nm, chk.cmd[0] ?? null, t, chk.n, tm, old.id);
       } else {
-        db.query('INSERT INTO decks (user_id, name, commander, list, source, archidekt, grp, cards, created, updated) VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-          .run(nm, chk.cmd[0] ?? null, t, `https://archidekt.com/decks/${id}`, id, g, chk.n, tm, tm);
+        db.query('INSERT INTO decks (user_id, name, commander, list, source, archidekt, cards, created, updated) VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, ?)')
+          .run(nm, chk.cmd[0] ?? null, t, `https://archidekt.com/decks/${id}`, id, chk.n, tm, tm);
       }
       if (by) log(old ? 'standard deck updated: ' + nm : 'standard deck added: ' + nm, by);
       return { deck: db.query('SELECT * FROM decks WHERE user_id IS NULL AND archidekt = ?').get(id) };
@@ -137,17 +143,20 @@ export function openDecks(db, { now = Date.now, log = () => {} } = {}) {
       log('standard deck removed: ' + d.name, by);
       return true;
     },
-    // ---- decks for computer opponents: every account can see the names of all decks (the lists stay on the server)
-    // standard decks and the decks of every active account, with at least 40 cards
-    catalog() {
-      const rows = db.query('SELECT d.id, d.name, d.commander, d.cards, d.grp, u.id AS uid, u.name AS owner FROM decks d LEFT JOIN users u ON u.id = d.user_id WHERE d.cards >= 40 AND (d.user_id IS NULL OR u.disabled = 0) ORDER BY owner COLLATE NOCASE, d.name COLLATE NOCASE').all();
+    // ---- decks for computer opponents (the lists stay on the server). With the setting botDecks 'all' every account
+    // sees the names of all accounts' decks; with 'own' only its own. Standard decks are always offered. At least 40 cards.
+    catalog(uid = null) {
+      const own = setting('botDecks') === 'own';
+      const rows = db.query('SELECT d.id, d.name, d.commander, d.cards, u.id AS uid, u.name AS owner FROM decks d LEFT JOIN users u ON u.id = d.user_id WHERE d.cards >= 40 AND (d.user_id IS NULL OR u.disabled = 0) ORDER BY owner COLLATE NOCASE, d.name COLLATE NOCASE').all();
       const players = new Map();
-      for (const d of rows) if (d.uid != null) (players.get(d.uid) ?? players.set(d.uid, { id: d.uid, name: d.owner, decks: [] }).get(d.uid)).decks.push({ id: d.id, name: d.name, c: d.commander, n: d.cards });
-      return { players: [...players.values()], standard: rows.filter(d => d.uid == null).map(d => ({ id: d.id, name: d.name, c: d.commander, n: d.cards, group: d.grp })) };
+      for (const d of rows) if (d.uid != null && (!own || d.uid === uid)) (players.get(d.uid) ?? players.set(d.uid, { id: d.uid, name: d.owner, decks: [] }).get(d.uid)).decks.push({ id: d.id, name: d.name, c: d.commander, n: d.cards });
+      return { players: [...players.values()], standard: rows.filter(d => d.uid == null).map(d => ({ id: d.id, name: d.name, c: d.commander, n: d.cards })) };
     },
-    // the deck a computer opponent plays: { deck: id } (any account's deck or a standard deck), or { random: uid } /
-    // { random: 'std' } for a random deck of that account or of the standard decks. Returns { name, label, text, c, owner } or null.
-    pickForBot(m) {
+    // the deck a computer opponent plays: { deck: id } (an account's deck or a standard deck), or { random: uid } /
+    // { random: 'std' } for a random deck of that account or of the standard decks. uid is the host who asks: with the
+    // setting botDecks 'own' only their own decks and the standard decks. Returns { name, label, text, c, owner } or null.
+    pickForBot(m, uid = null) {
+      const own = setting('botDecks') === 'own';
       let d = null;
       if (Number.isInteger(m?.deck)) d = db.query('SELECT d.*, u.name AS owner, u.disabled FROM decks d LEFT JOIN users u ON u.id = d.user_id WHERE d.id = ? AND d.cards >= 40').get(m.deck);
       else if (m?.random === 'std' || Number.isInteger(m?.random)) {
@@ -157,8 +166,41 @@ export function openDecks(db, { now = Date.now, log = () => {} } = {}) {
         d = L.length ? L[crypto.getRandomValues(new Uint32Array(1))[0] % L.length] : null;
       }
       if (!d || d.disabled) return null;
+      if (own && d.user_id != null && d.user_id !== uid) return null;
       // a random standard deck must not give itself away through the opponent's name
       return { name: d.owner || (m.random != null ? 'Computer' : d.name.split(',')[0]), label: m.random != null ? 'Random deck' : d.name, text: d.list, c: d.commander, owner: d.owner || null };
+    },
+
+    // ---- admin center
+    settings: () => Object.fromEntries(Object.keys(SETTINGS).map(k => [k, setting(k)])),
+    setSettings(b, by = '') {
+      const changed = [];
+      for (const k of Object.keys(SETTINGS)) {
+        if (b?.[k] === undefined) continue;
+        if (!SETTINGS[k].ok(b[k])) return { error: 'Invalid value for ' + k + '.' };
+        if (b[k] === setting(k)) continue;
+        db.query('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(k, JSON.stringify(b[k]));
+        changed.push(`${k} = ${b[k]}`);
+      }
+      if (changed.length) log('settings changed: ' + changed.join(', '), by);
+      return { ok: true, settings: this.settings() };
+    },
+    // how much the decks take: per account and in total (bytes of the stored lists and names)
+    usage() {
+      const per = db.query('SELECT user_id AS uid, COUNT(*) AS decks, SUM(LENGTH(CAST(list AS BLOB)) + LENGTH(CAST(name AS BLOB))) AS bytes FROM decks GROUP BY user_id').all();
+      const total = per.reduce((t, r) => ({ decks: t.decks + r.decks, bytes: t.bytes + (r.bytes || 0) }), { decks: 0, bytes: 0 });
+      const std = per.find(r => r.uid == null) || { decks: 0, bytes: 0 };
+      return { total, standard: { decks: std.decks, bytes: std.bytes || 0 }, accounts: per.filter(r => r.uid != null).map(r => ({ uid: r.uid, decks: r.decks, bytes: r.bytes || 0 })) };
+    },
+    // every deck on the server, without the lists
+    all: () => db.query('SELECT d.id, d.name, d.commander AS c, d.cards, d.updated, d.archidekt, d.source, d.user_id AS uid, u.name AS owner, LENGTH(CAST(d.list AS BLOB)) + LENGTH(CAST(d.name AS BLOB)) AS bytes FROM decks d LEFT JOIN users u ON u.id = d.user_id ORDER BY d.user_id IS NOT NULL, owner COLLATE NOCASE, d.name COLLATE NOCASE').all(),
+    // deletes any deck (an account's or a standard deck)
+    adminRemove(id, by = '') {
+      const d = db.query('SELECT d.name, u.name AS owner FROM decks d LEFT JOIN users u ON u.id = d.user_id WHERE d.id = ?').get(Number(id));
+      if (!d) return false;
+      db.query('DELETE FROM decks WHERE id = ?').run(Number(id));
+      log(`deck deleted: ${d.name} (${d.owner ?? 'standard deck'})`, by);
+      return true;
     },
   };
 }
