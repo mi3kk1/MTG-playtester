@@ -29,7 +29,7 @@ function lnp(s){
   if(m=t.match(/ with (power|mana value|toughness) (\d+) or (less|greater)$/)){if(m[1]==='toughness')return null;if(m[1]==='power')ad.push(m[3]==='less'?'pl'+(+m[2]+1):'pw'+m[2]);else ad.push(m[3]==='less'?'lt'+(+m[2]+1):'mv'+m[2]);t=t.slice(0,m.index)}
   if(m=t.match(/ with(out)? flying$/)){ad.push(m[1]?'nofly':'fly');t=t.slice(0,m.index)}
   if(/ (with|that|from|named|of|if|whose|among|other than) /.test(' '+t+' '))return null;
-  t=t.replace(/ (cards?|spells?)$/,'').replace(/^(cards?|spells?)$/,'permanent').replace(/^nonbasic land$/,'land');
+  t=t.replace(/ (cards?|spells?)$/,'').replace(/^(cards?|spells?)$/,'permanent');
   const parts=t.split(/,? (?:and\/or|or|and) |, /),out=[],ts=new Set();let pre=[];
   for(let i=0;i<parts.length;i++){const ws=parts[i].trim().split(' ');let mods=[],noun=0,tk=null;
     for(const w0 of ws){const w=w0.replace(/^non-/,'non');let x;
