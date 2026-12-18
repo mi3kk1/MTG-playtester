@@ -152,6 +152,8 @@
 .tside .det{flex:none;max-height:78%;zoom:1}
 .tside .det .ci>.c{--w:min(120px,30%)}
 .tside .tstk{flex:1 1 auto;max-height:none}
+.tside .det.tfull{flex:1 1 auto;max-height:none;gap:6px}.tside:has(.det.tfull) .tstk{display:none}
+.tside .det.tfull>.ci,.tside .det.tfull>.sr{padding:4px 8px}.tside .det.tfull .ci>.c,.tside .det.tfull .sr>.c{display:none}.tside .det.tfull .opt .b{min-height:40px;padding-block:6px}
 /* seat colours and shapes */
 .tsy{display:inline-block;flex:none;width:.72em;height:.72em;margin-right:.35em;background:var(--sc,#a9bcb6);vertical-align:-.02em}
 .tsy-ci{border-radius:50%}.tsy-sq{border-radius:2px}
