@@ -1190,4 +1190,8 @@ T('cost reductions: total power, opponents\' creatures',()=>{
   A('Ghalta costs 9 less with 3 + 6 power',E.costOf(P,h).extra===-9,JSON.stringify(E.costOf(P,h)));
   const w={id:id++,k:'Wall Off',o:0,c:0};P.hand.push(w);put('Grizzly Bears',1);put('Grizzly Bears',1);A('Wall Off: 1 less per opposing creature, not mine',E.costOf(P,w).extra===-2,JSON.stringify(E.costOf(P,w)));
 });
+T('Auras: attacks each combat; granted combat damage trigger',()=>{
+  const x=put('Grizzly Bears',1);put('Bloodshed Fever',0,{at:x.id});g.at=1;A('enchanted creature must attack',E.has(b(x),'A'));
+  const y=put('Grizzly Bears',0);put('Curious Obsession',0,{at:y.id});A('Curious Obsession: a combat damage trigger',E.find('Curious Obsession').fx.some(f=>f.tr==='xh'&&f.op==='D'));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
