@@ -151,6 +151,16 @@ Built (`server/decks.mjs`, `src/ui-decksync.js`). The server keeps the master co
   removes them on the admin page, and the server fetches them from Archidekt once a day. `/decks.json` is built from
   them in the old format, so the page reads it unchanged. `decks.config.json` and `docs/decks.json` stay for GitHub Pages.
 
+### Decks for computer opponents
+
+With accounts every logged-in player sees the names of all decks (`/api/decks/catalog`: each active account's decks
+with at least 40 cards, and the standard decks); the lists stay on the server. On the table page the host searches a
+player (players at the table first, the standard decks count as one more player), then picks one of their decks or
+"Random deck". The browser sends `{t:'addai', pick:{deck:id}}` or `{pick:{random:accountId|'std'}}`; the lobby takes the
+list from the database (`pickForBot` in `server/decks.mjs`). A random deck shows as "Random deck" in the lobby, and a
+random standard deck plays under the name "Computer"; the commander is visible once the game starts, as always.
+Without accounts the old deck menu stays.
+
 Possible next steps: a list of friends' open tables, game history.
 
 ## Order of work
