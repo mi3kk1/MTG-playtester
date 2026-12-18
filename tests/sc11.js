@@ -1079,4 +1079,12 @@ T('can\'t be blocked as long as defending player controls an artifact',()=>{
   put('Sol Ring',1);A('defender has an artifact: unblockable',E.has(b(n),'0'));g.cb=null;A('not attacking: no effect',!E.has(b(n),'0'));
   A('Graxiplon keeps a prompt instead of being always unblockable',!E.find('Graxiplon').kw.includes('0')&&!!E.find('Graxiplon').un);
 });
+T('one or more Goblins attack: one trigger; triggers for creatures with a keyword',()=>{
+  const k=put('General Kreat, the Boltbringer',0),a=put('Goblin Guide',0),b2=put('Goblin Guide',0),x=put('Grizzly Bears',0);
+  A('learned as a single trigger',E.find('General Kreat, the Boltbringer').fx.some(f=>f.tr==='k2'&&f.flt==='Goblin'));
+  const kt=()=>[...P.tr,...g.stack].filter(t=>(t.s??t.src?.id)===k.id).length;P.tr=[];g.stack=[];E.declare(P,[{id:x.id,def:1}]);A('Bears alone: no trigger',kt()===0,kt());g.cb=null;P.tr=[];g.stack=[];
+  E.declare(P,[{id:a.id,def:1},{id:b2.id,def:1}]);A('two Goblins attack: one trigger',kt()===1,JSON.stringify([...P.tr,...g.stack]).slice(0,300));g.cb=null;P.tr=[];g.stack=[];
+  A('Stonebrow pumps creatures with trample',E.find('Stonebrow, Krosan Hero').fx.some(f=>f.tr==='k'&&f.flt==='Creature.kwT'));
+  const s2=put('Stalwart Shield-Bearers',0),w=put('Wall of Stone',0);A('Stalwart gives other defenders +0/+2',E.tou(b(w))===10&&E.tou(b(s2))===3,E.tou(b(w))+' '+E.tou(b(s2)));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
