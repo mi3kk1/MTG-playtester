@@ -1044,4 +1044,8 @@ T('entwine: both modes when the entwine cost is paid',()=>{
   s.fx[0].tg=a.id;s.fx[1].tg=l.id;E.resolve();A('artifact and land destroyed',!on(a)&&!on(l));
   const h2={id:id++,k:'Rain of Rust',o:1,c:1};Q.hand.push(h2);E.cast(Q,h2,{pay:{}});A('without entwine one mode',g.stack.at(-1).fx.length===1);
 });
+T('tap target creature without flying: only those can be chosen',()=>{
+  const f=fx('Cephalid Retainer','t')[0];A('filter kept',f.a[1]==='nofly',JSON.stringify(f));const a=put('Serra Angel',1),x=put('Grizzly Bears',1);
+  E.apply({...f},Q===g.players[1]?P:P,put('Cephalid Retainer',0),undefined,{});A('the computer-style pick skips the flyer',!b(a).tap&&b(x).tap);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

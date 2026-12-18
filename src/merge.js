@@ -149,6 +149,8 @@ for(const l of A.split('\n')){
   // Entwine: every mode must be there, or casting it with entwine drops one silently
   if(/Entwine[ —{]/.test(o[0]||'')){const nb=((o[0]||'').match(/•/g)||[]).length,M=x=>/^S:!/.test(x),one=x=>/^S:!(?!!)/.test(x),key=x=>{const z=x.replace(/^S:!+/,'').split(',');return z[0]==='L'&&z[2]==='T'?'K':z[0]},ks=L=>L.filter(one).map(key).join(' ');
     const D=fx.filter(M),Lr=r.fx.filter(M);if(!nb||/Choose two/.test(o[0]||'')||Lr.some(x=>/^S:!+\?/.test(x))||Lr.filter(one).length!==nb)un=Math.max(un,1);else if(D.filter(one).length!==nb||ks(D)!==ks(Lr)){const k=fx.findIndex(M);for(let j=fx.length;j--;)if(M(fx[j]))fx.splice(j,1);fx.splice(Math.max(0,k),0,...Lr);gs['entwine modes from text']=(gs['entwine modes from text']||0)+1}}
+  // "tap target creature without flying / an opponent controls": the database dropped the filter
+  for(const y of r.fx){const q=y.match(/^([^:]*:!*t,[a-z]+),[^,]+$/);if(!q)continue;const k=fx.indexOf(q[1]);if(k>=0&&!fx.includes(y)){fx[k]=y;gs['tap filter from text']=(gs['tap filter from text']||0)+1}}
   // "can't attack or block unless …": the database sometimes made it unconditional
   for(const y of r.fx){const q=y.match(/^N\?\^?[^:]*:B,0,0,([7j]+)$/);if(q)for(const k of q[1])if(!r.kw.includes(k))f[5]=f[5].replace(k,'')}
   // "Whenever another … dies" must not trigger on its own death
