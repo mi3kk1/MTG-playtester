@@ -1,0 +1,26 @@
+// Commanders that die (rule 903.9a): the owner may put them into the command zone; left in the graveyard,
+// undying or persist returns them.
+const E=require('../src/engine.js'),{preList}=require('./test-decks.js');E.loadDB(require('fs').readFileSync('cards.txt','utf8'));
+let gut=0,bad=0;const A=(n,c,x='')=>{if(!c){bad++;console.log('FAIL',n,x)}else gut++};let id=9e5,g,P,Q;
+E.RND=(()=>{let s=12;return()=>(s=(s*16807)%2147483647)/2147483647})();
+const neu=()=>{const S=[{name:'You',ai:false,deck:E.parseDeck(preList('mish'))},{name:'Geg',ai:true,sm:false,deck:E.parseDeck(preList('rith'))}];
+  E.newGame(S,{lvl:0,stop:'smart',start:'me'});g=E.G;g.prompts=[];g.players.forEach(p=>{p.bf=[];p.hand=[];p.gy=[];p.ex=[];p.cmd=[]});E.advance();g.players.forEach(p=>{p.hand=[];p.tr=[]});g.stack=[];g.tasks=[];g.cb=null;[P,Q]=g.players};
+const put=(k,o=0,x={})=>{const i={id:id++,k,o,c:o,...x};if(!E.find(k))throw k;g.players[o].bf.push(i);return i};
+const T=(n,f)=>{try{neu();f()}catch(e){bad++;console.log('FAIL',n,String(e.stack||e).split('\n').slice(0,4).join(' | '))}};
+const z=i=>E.where(i.id)?.z;
+
+T('a person is asked: the commander with undying waits in the graveyard',()=>{
+  const c=put('Flayer of the Hatebound',0,{cmd:1});E.move(c,'gy');
+  A('in the graveyard',z(c)==='gy',z(c));A('owner is asked',g.prompts[0]?.t==='cmz'&&g.prompts[0].un===1,JSON.stringify(g.prompts[0]));
+  E.undyRet({id:c.id},0,1);A('undying returns it with a +1/+1 counter',z(c)==='bf'&&E.byId(c.id).p1===1)});
+T('the commander zone instead: no undying',()=>{
+  const c=put('Flayer of the Hatebound',0,{cmd:1});E.move(c,'gy');g.prompts.shift();E.move(E.where(c.id).c,'cmd',{force:1});
+  A('in the command zone',z(c)==='cmd',z(c));A('not on the battlefield',!P.bf.some(i=>i.id===c.id))});
+T('a computer opponent lets its commander return',()=>{
+  const c=put('Kitchen Finks',1,{cmd:1});E.move(c,'gy');
+  A('persist returns it at once',z(c)==='bf'&&E.byId(c.id).p1===-1,z(c));A('nobody is asked',!g.prompts.length)});
+T('a commander without undying still goes to the command zone',()=>{
+  const c=put('Grizzly Bears',0,{cmd:1});E.move(c,'gy');A('command zone',z(c)==='cmd',z(c));A('nobody is asked',!g.prompts.length)});
+T('a commander with a +1/+1 counter does not come back with undying',()=>{
+  const c=put('Flayer of the Hatebound',0,{cmd:1,p1:1});E.move(c,'gy');A('command zone',z(c)==='cmd',z(c));A('nobody is asked',!g.prompts.length)});
+console.log(`${gut} ok, ${bad} failed`);
