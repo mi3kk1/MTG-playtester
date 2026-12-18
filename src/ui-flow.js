@@ -375,7 +375,13 @@ function loadImg() {
   const P = G.players,
     nm = L => L.filter(i => i.k).map(i => card(i).n),
     first = P.flatMap(p => nm([...p.cmd, ...p.bf, ...(p.i !== HU ? [] : p.hand)]));
-  want([...new Set([...first, ...P.flatMap(p => nm([...p.hand, ...p.lib, ...p.gy, ...p.ex]))])]);
+  want([
+    ...new Set([
+      ...first,
+      ...nm(G.stack.map(s => s.c).filter(Boolean)),
+      ...P.flatMap(p => nm([...p.hand, ...p.lib, ...p.gy, ...p.ex]))
+    ])
+  ]);
 }
 const ME = () => G.players[HU],
   p2 = ME;

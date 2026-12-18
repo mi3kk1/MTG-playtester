@@ -156,7 +156,8 @@ const netOff=()=>{NET.spec=false;NET.srv=false;NET.wait=false;NET.seq=0;NET.fin=
 async function netDeal(m){
   const mk=d=>{const x=parseDeck(d.text);if(d.c&&x.can.includes(d.c)&&x.cmd[0]!==d.c)setCmd(x,d.c);return x};
   const miss=[...new Set(m.players.flatMap(p=>mk(p.deck).unknown.map(u=>u.n)))];
-  if(miss.length)await learnNew(miss);
+  // wait for a lookup that is already running (it would skip ours), and try once more if Scryfall failed
+  for(let k=0;k<2&&miss.some(n=>!find(n));k++){for(let n=0;lst.busy&&n<100;n++)await pause(200);await learnNew(miss.filter(n=>!find(n)));if(lst.off)for(const n of miss)tried.delete(norm(n))}
   const want=new Set(miss.map(norm)),nm=e=>e.n??e.j?.f?.[0]?.name??'';
   onSend({t:'deal',learned:LV.filter(e=>want.has(norm(nm(e))))})}
 // a view from the server: show it from our own seat; keep what the player is doing unless the view makes it moot
@@ -169,8 +170,9 @@ async function netGot(m){
   G=g;NET.spec=m.seat<0;HU=NET.spec?0:m.seat;undo=[]; // a spectator sees the table from the first seat, without its hand
 NET.clk=g.clock?{s:g.clock.s,end:Date.now()+g.clock.left}:null;
   const mw=g.stack.at(-1);U.mwEnd=mw?.mwl!=null?Date.now()+mw.mwl:null;
-  if(U.view!=='game'){U=U0();scrollTo(0,0);loadImg()}
-  else{const D=U.dlg,M=U.mode;
+  if(U.view!=='game'){U=U0();scrollTo(0,0)}
+  loadImg(); // cards other players reveal later (cast, played, discarded) need their images too
+  if(U.view==='game'){const D=U.dlg,M=U.mode;
     if(D&&!(D.z==='log'||D.z==='lib'&&D.p===HU&&G.pk?.[HU]!=null||!mine&&!D.fx&&!D.sv&&D.z!=='pick'))U.dlg=null;
     if(U.sel!=null&&(mine||!where(U.sel)))U.sel=null;
     if(M){const t=M.t&&M.t.id>=0&&ME().tr.find(x=>x.id===M.t.id);if(mine||M.k==='cost'||M.t&&M.t.id>=0&&!t)U.mode=null;else if(t){M.t=t;M.f=t.f;if(M.k==='pk')M.sp=multi(t)}}}
