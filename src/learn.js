@@ -102,7 +102,7 @@ function lcl(s,X){
   // damage, then "if that creature would die this turn, exile it instead" (K flag X)
   if(m=s.match(/^(.+? deals \S+ damage to [^.]+?)\. if (?:that creature(?: or planeswalker)?|a creature dealt damage this way|that permanent) would die this turn, exile it instead$/is)){const r=lcl(m[1],X);if(!r||r.length!==1||!/^K,[^,]*c/.test(r[0]))return null;const z=r[0].split(',');while(z.length<8)z.push('');if(z[7])return null;z[7]='X';return[z.join(',')]}
   // threaten: gain control until end of turn, untap, haste
-  if(m=s.match(/^gain control of target (creature|artifact or creature|creature or artifact) until end of turn\. untap (?:that creature|it|that permanent)\. (?:it|that creature|that permanent) gains haste until end of turn(?:\. (.+))?$/i)){const S0=`S,${/artifact/i.test(m[1])?'ca':'c'},e`;if(!m[2])return[S0];const r=lcl(m[2],X);return r&&[S0,...r]}
+  if(m=s.match(/^gain control of target (creature|artifact or creature|creature or artifact)(?: an opponent controls| you don't control)? until end of turn\. untap (?:that creature|it|that permanent)\. (?:it|that creature|that permanent) gains haste until end of turn(?:\. (.+))?$/i)){const S0=`S,${/artifact/i.test(m[1])?'ca':'c'},e`;if(!m[2])return[S0];const r=lcl(m[2],X);return r&&[S0,...r]}
   // voting (will of the council, council's dilemma)
   if(m=s.match(/^(?:(?:will of the council|council's dilemma) — )?starting with you, each player votes for ([a-z][a-z' ]*?) or ([a-z][a-z' ]*?)\. (.+)$/is)){const r=lvote(m[1].toLowerCase(),m[2].toLowerCase(),m[3]);return r&&[r]}
   // Eldrazi Spawn (0/1) and Scion (1/1) tokens with "Sacrifice this: Add {C}"
@@ -236,7 +236,7 @@ function lcl(s,X){
     const p=d.match(/^(?:legendary )?(\d+|x)\/(\d+|x) (.+?) (artifact |enchantment )?creature$/);if(!p||/x/.test(p[1]+p[2]))return null;const c=lcols(p[3]);const ty=p[3].replace(/\b(white|blue|black|red|green|colorless|and|multicolored)\b,?/g,' ').trim().split(/\s+/).map(w=>w==='artifact'||w==='enchantment'?null:sing(w)||cap1(w)).filter(Boolean).join(' ');const k=m[4]?lkw(m[4].replace(/"[^"]*"/g,'').trim()):'';if(k==null||/"/.test(s)||!ty)return null;
     return[`O,${n},${tokSpec(ty,p[1]+'/'+p[2],c,k,'Token '+(/artifact/.test(d)?'Artifact ':'')+(/enchantment creature$/.test(d)?'Enchantment ':'')+'Creature '+ty)},Y${tf}`]}
   if(m=s.match(/^create a token that's a copy of (target .+?), except it has haste and "at the beginning of the end step, (sacrifice|exile) ~\.?"$/i)){q=lnp(m[1].toLowerCase());return q&&!/[!:;]/.test(q.flt)?[`cp,${q.who==='Y'?'T':'A'},${q.flt},${/sac/i.test(m[2])?'s':'x'},H,,`]:null}
-  if(R("create a token that's a copy of (.+)")){const w=m[1].toLowerCase();if(/^(~|it|this creature)$/.test(w))return['cp,S,,,,,'];q=/except|,/.test(w)?null:lnp(w);return q?[`cp,${q.who==='Y'?'T':'A'},${q.flt},,,,`]:null}
+  if(R("create a token that's a copy of (equipped|enchanted) creature(?:, except (?:the token|it) isn't legendary(?: if (?:equipped|enchanted) creature is legendary)?)?(\\. (?:that token|it) gains haste)?"))return[`cp,X,,,${m[2]?'H':''},,`];if(R("create a token that's a copy of (.+)")){const w=m[1].toLowerCase();if(/^(~|it|this creature)$/.test(w))return['cp,S,,,,,'];q=/except|,/.test(w)?null:lnp(w);return q?[`cp,${q.who==='Y'?'T':'A'},${q.flt},,,,`]:null}
   if(R('exile (?:another )?(target .+? you control), then return (?:it|that card|that permanent) to the battlefield(?:.*)'))return['e,1'];
   if(R('transform ~')||R('transform it'))return['tf'];
   return null}

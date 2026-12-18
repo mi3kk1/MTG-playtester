@@ -1163,4 +1163,9 @@ T('a creature died under your control this turn; you don\'t control a Food',()=>
   const y=put('Grizzly Bears',0);E.strike(b(y),'d',Q,{},'Murder');E.sba();A('my creature died: Bontu can attack',!E.has(b(bo),'7'));
   A('Butterbur: only without a Food',E.find('Butterbur, Bree Innkeeper').fx.some(f=>f.tr==='z'&&f.cnd==='^ctl!Food!1'));
 });
+T('Helm of the Host copies the equipped creature with haste',()=>{
+  const c=put('Grizzly Bears',0),h=put('Helm of the Host',0,{at:c.id});g.at=1;E.apply(fx('Helm of the Host','cp')[0],P,b(h),undefined,{id:h.id});
+  const k=P.bf.filter(i=>i.k==='Grizzly Bears');A('a hasty token copy',k.length===2&&k.some(i=>i.tk&&E.has(i,'H')),JSON.stringify(k));
+  const e=put('Hill Giant',1);E.apply(fx('Edea, Possessed Sorceress','S')[0]?{...fx('Edea, Possessed Sorceress','S')[0],tg:e.id}:{op:'x',a:[]},P,null,undefined,{});A('Edea takes a creature until end of turn',P.bf.some(i=>i.k==='Hill Giant'));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
