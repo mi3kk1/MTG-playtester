@@ -1015,4 +1015,8 @@ T('dies: put its counters on target creature you control',()=>{
 T('exile it, it returns at the next end step',()=>{
   const a=put('Anurid Brushhopper',0);E.apply(fx('Anurid Brushhopper','xse')[0],P,b(a),undefined,{});A('in exile',!on(a)&&P.ex.some(i=>i.id===a.id));A('queued for the end step',(g.blk||[]).some(x=>x.id===a.id));
 });
+T('becomes blocked: deal damage equal to its power instead of combat damage',()=>{
+  const l=put('Laccolith Titan',0),x=put('Hill Giant',1);E.apply({...fx('Laccolith Titan','lac')[0],tg:x.id},P,b(l),undefined,{});A('the Giant dies',!on(x));
+  const y=put('Grizzly Bears',1),q=Q.life;g.cb={p:0,atks:[{id:l.id,def:1}],bl:{}};E.combatDmg();A('the Titan deals no combat damage this turn',Q.life===q);g.cb=null;
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

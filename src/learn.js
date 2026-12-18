@@ -249,6 +249,7 @@ const QT=s=>'?,'+s.replace(/,/g,'‚').replace(/;/g,';').replace(/[\t\n]/g,' ')
 function leff(t){
   t=t.trim();let m,pay='',cnd='';t=t.replace(/\s*(Activate (?:this ability )?only [^.]*\.|This ability triggers only once each turn\.|Do this only once each turn\.)/gi,x=>{if(/once each turn/i.test(x)&&/trigger|Do this/i.test(x))cnd='?o1';return''}).trim();
   if(m=t.match(/^you may exert ~\. (?:If|When) you do, (.+)$/is)){const r=leff(m[1]);return r.ok&&!r.pay&&!r.cnd?{...r,fx:['exr',...r.fx],pay:'~|'}:{fx:[QT(t)],ok:0}}
+  if(/^(?:you may )?have (?:it|~) deal damage equal to its power to target creature\. If you do, ~ assigns no combat damage this turn\.?$/i.test(t))return{fx:['lac'],ok:1};
   if(m=t.match(/^you may sacrifice (?:it|~)\. (?:If|When) you do, (.+)$/is)){const r=leff(m[1]);return r.ok&&!r.pay&&!r.cnd?{...r,pay:'~|&Y'}:{fx:[QT(t)],ok:0}}
   if(m=t.match(/^you may pay ((?:\{[^}]+\})+|\d+ life)\. (?:If|When) you do, (.+)$/is)){pay='~'+(/^(\{E\})+$/.test(m[1])?'|&E!'+m[1].length/3:/life/.test(m[1])?'|p'+parseInt(m[1]):lcost(m[1])+'|');t=m[2]}
   else if(m=t.match(/^you may (sacrifice (?:a|an|another) [^.]+|discard a card)\. (?:If|When) you do, (.+)$/is)){const c=lac(m[1]);if(!c)return{fx:[QT(t)],ok:0,cnd};pay='~'+c.slice(1);t=m[2]}
