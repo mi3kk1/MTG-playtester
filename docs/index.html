@@ -4639,7 +4639,7 @@ function setup() {
   ])}${sel('tempo', 'Advance effects', TEMPO)}</div>
   <div class="row startbar"><button class="b p" data-a="start"${ok ? '' : ' disabled'}>Start game</button>${(g => (g ? `<button class="b" data-a="resume" title="Saved automatically">Continue last game${g.G?.turns ? ` (turn ${g.G.turns})` : ''}</button>` : ''))(LS.get('game3'))}</div>`
   }
-  <p id="qs" class="dim" aria-live="polite">${qText()}</p><footer class="foot">Decks can be imported from files of Cockatrice, Moxfield, Archidekt, Arena, MTGO, Forge and XMage, pasted as text, or dropped anywhere on this page. More in <button class="lk" data-a="mSet">Settings</button>.<br><b class="ver">Version 18, 2026-12-16</b></footer></div>${impDlg()}${chkDlg()}${PLUS.dlg()}`;
+  <p id="qs" class="dim" aria-live="polite">${qText()}</p><footer class="foot">Decks can be imported from files of Cockatrice, Moxfield, Archidekt, Arena, MTGO, Forge and XMage, pasted as text, or dropped anywhere on this page. More in <button class="lk" data-a="mSet">Settings</button>.<br><b class="ver">Version 19, 2026-12-18</b></footer></div>${impDlg()}${chkDlg()}${PLUS.dlg()}`;
   PLUS.edWire();
   if (ON.avail && ON.tab === 'online') onDeckSync();
 }
@@ -4954,7 +4954,7 @@ function pop() {
       ).entries()
     ]);
     return `<h3>Menu</h3><div class="row">${B('showlog', 'Log')}${G.net ? B('setup', 'Leave the table') : B('mHome', 'Main menu')}${B('pHelp', 'Shortcuts <kbd>?</kbd>')}${document.fullscreenEnabled ? B('pFull', document.fullscreenElement ? 'Leave full screen' : 'Full screen') : ''}${G.over || ME().dead ? '' : B('pConc', U.cc ? 'Really concede?' : 'Concede')}</div><label>Advance effects<select id="tempo" data-c="opt">${TEMPO.map(([v, t]) => `<option value="${v}"${S.tempo === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label>Appearance<select id="theme" data-c="opt">${THEMES.map(([v, t]) => `<option value="${v}"${S.theme === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label>Hand order<select id="hsort" data-c="opt">${PLUS.HSORT.map(([v, t]) => `<option value="${v}"${(S.hsort || '') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-    <details${U.mo ? ' open' : ''}><summary>Intervene by hand</summary><div class="row">${B('draw1', 'Draw a card')}${B('scry', 'Look at top cards')}${B('mymill', 'Mill 1')}${B('shuf', 'Shuffle')}${B('die', 'Roll a d20')}${B('untapall', 'Untap all')}</div><label>Create token<input id="tokn" list="tokl" placeholder="e.g. Zombie 2/2"></label><datalist id="tokl">${T.map(x => `<option value="${esc(x[0])}">`).join('')}</datalist><div class="row"><input type="number" id="tokq" value="1" min="1" max="40" aria-label="Number">${B('tok', 'Create')}</div></details><p class="ver">Version 18, 2026-12-16</p>`;
+    <details${U.mo ? ' open' : ''}><summary>Intervene by hand</summary><div class="row">${B('draw1', 'Draw a card')}${B('scry', 'Look at top cards')}${B('mymill', 'Mill 1')}${B('shuf', 'Shuffle')}${B('die', 'Roll a d20')}${B('untapall', 'Untap all')}</div><label>Create token<input id="tokn" list="tokl" placeholder="e.g. Zombie 2/2"></label><datalist id="tokl">${T.map(x => `<option value="${esc(x[0])}">`).join('')}</datalist><div class="row"><input type="number" id="tokq" value="1" min="1" max="40" aria-label="Number">${B('tok', 'Create')}</div></details><p class="ver">Version 19, 2026-12-18</p>`;
   }
   const w = U.sel != null && !U.mode && where(U.sel);
   if (!w || G.over || G.prompts[0]?.t === 'mull') return '';
@@ -10494,7 +10494,7 @@ const MENU = (() => {
       ${tile('mSet', 'Settings', 'Look and playmat, how the table plays, names, backups and shortcuts.', 'set')}
     </nav>
     <p class="dim s mhint">Press <kbd>?</kbd> at the table for all shortcuts.</p>
-    <footer class="foot">${CREDIT}<br><b class="ver">Version 18, 2026-12-16</b></footer></div>`;
+    <footer class="foot">${CREDIT}<br><b class="ver">Version 19, 2026-12-18</b></footer></div>`;
     $('.mt')?.focus({ preventScroll: true });
   }
 
@@ -10515,7 +10515,7 @@ const MENU = (() => {
     <section class="msec"><h2>Your data</h2><p class="dim s">Your decks, settings and learned cards are kept in this browser only. Save a backup file to move them to another browser or computer.</p><div class="row">${B('pBak', 'Back up everything')}${B('pRes', 'Restore a backup')}${B('mDecks', 'Open the deck library')}</div></section>
     <section class="msec"><h2>Sample decks</h2><p class="dim s">The sample decks come with the game. Their newest lists can be loaded from Archidekt.</p>${arkBox()}</section>
     <section class="msec"><h2>Help</h2><div class="row">${B('mTut', 'Start the tutorial')}${B('mKeys', 'Keyboard and mouse shortcuts')}</div></section>
-    <footer class="foot">${CREDIT}<br><b class="ver">Version 18, 2026-12-16</b></footer></div>`;
+    <footer class="foot">${CREDIT}<br><b class="ver">Version 19, 2026-12-18</b></footer></div>`;
   }
 
   // heading of the solo and online page
