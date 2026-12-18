@@ -1,4 +1,4 @@
-// Decklists on the server: checks, each account's own decks, standard decks and /decks.json.
+// Decklists on the server: checks, each account's own decks and the standard decks for computer opponents.
 // Run with Bun: bun test tests/server
 import { test, expect, beforeAll, afterAll } from 'bun:test';
 import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
@@ -35,11 +35,8 @@ beforeAll(async () => {
   writeFileSync(join(pub, 'index.html'), '<!DOCTYPE html><title>game</title>');
   acc = openAccounts(':memory:', { hash, verify });
   decks = openDecks(acc.db, { log: acc.log });
-  expect(decks.seed({ stand: '2026-12-17T07:56', decks: [
-    { id: 111, name: 'Shilgengar', group: 1, updated: '2026-12-16', t: LIST(60) },
-    { id: 222, name: 'Broken', group: 2, updated: '2026-12-16', t: '2 Sol Ring' }, // refused: two copies
-  ] })).toBe(1);
-  expect(decks.seed({ decks: [{ id: 333, name: 'Again', t: LIST(10) }] })).toBe(0); // only when there are none
+  expect(decks.putStandard({ archidekt: 111, name: 'Shilgengar', t: LIST(60) }).deck).toBeTruthy();
+  expect(decks.putStandard({ archidekt: 222, name: 'Broken', t: '2 Sol Ring' }).error).toMatch(/Sol Ring/); // refused: two copies
   const mk = async (kind, name) => { const { token } = acc.createInvite(kind); return (await acc.redeem(token, name, 'green ramp all day')).session.token; };
   admin = '__Host-ctt=' + await mk('admin', 'Owner');
   anna = '__Host-ctt=' + await mk('user', 'Anna');
@@ -106,27 +103,25 @@ test('a deck link is imported into the account', async () => {
   expect((await post('/api/decks/import', { url: 'https://evil.example/decks/1' }, ben)).status).toBe(502);
 });
 
-test('/decks.json comes from the standard decks in the database', async () => {
-  const j = await (await fetch(base + '/decks.json', { headers: { cookie: anna } })).json();
-  expect(j.stand).toBe('2026-12-16T00:00');
-  expect(j.decks).toEqual([{ id: 111, name: 'Shilgengar', group: 1, updated: '2026-12-16', t: LIST(60) }]);
+test('no decklist file for everybody: /decks.json does not exist, not even with a login', async () => {
+  expect((await fetch(base + '/decks.json', { headers: { cookie: anna } })).status).toBe(404);
 });
 
 test('only the admin manages the standard decks', async () => {
   for (const p of ['/api/admin/decks', '/api/admin/decks/add', '/api/admin/decks/remove', '/api/admin/decks/refresh'])
     expect([p, (await post(p, { url: 'https://archidekt.com/decks/5', id: 1 }, anna)).status]).toEqual([p, 404]);
   expect((await post('/api/admin/decks/add', { url: 'https://moxfield.com/decks/abcd' }, admin)).status).toBe(502); // fetch mock: Moxfield unreachable
-  expect((await post('/api/admin/decks/add', { url: 'https://archidekt.com/decks/5/x', group: 3 }, admin)).ok).toBe(true);
-  let j = await (await fetch(base + '/decks.json', { headers: { cookie: anna } })).json();
-  expect(j.decks.map(d => [d.id, d.name, d.group])).toEqual([[111, 'Shilgengar', 1], [5, 'Deck 5', 3]]);
+  expect((await post('/api/admin/decks/add', { url: 'https://archidekt.com/decks/5/x' }, admin)).ok).toBe(true);
+  const std0 = (await post('/api/admin/decks', {}, admin)).decks;
+  expect(std0.map(d => [d.archidekt, d.name])).toEqual([[5, 'Deck 5'], [111, 'Shilgengar']]);
+  expect(JSON.stringify(std0)).not.toMatch(/group|Player/); // no player numbers any more
   // fetched again: Shilgengar now has Archidekt's list
   const r = await post('/api/admin/decks/refresh', {}, admin);
   expect(r).toMatchObject({ total: 2, changed: 1, failed: 0 });
   const std = (await post('/api/admin/decks', {}, admin)).decks;
   expect((await post('/api/admin/decks/remove', { id: std.find(d => d.archidekt === 5).id }, admin)).ok).toBe(true);
-  j = await (await fetch(base + '/decks.json', { headers: { cookie: anna } })).json();
-  expect(j.decks.map(d => d.id)).toEqual([111]);
-  expect(j.decks[0].t).toContain('Tannuk');
+  expect(decks.standard().map(d => d.archidekt)).toEqual([111]);
+  expect(decks.pickForBot({ deck: decks.standard()[0].id }).text).toContain('Tannuk');
   expect(acc.events(20).some(e => e.kind === 'standard deck added: Deck 5' && e.user === 'Owner')).toBe(true);
 });
 
@@ -150,7 +145,8 @@ test('computer opponents: every account sees all deck names, the lists stay on t
   // the lobby gets the deck from the server
   expect(decks.pickForBot({ deck: mine.deck.id })).toMatchObject({ name: 'Anna', label: 'Anna Atraxa', text: LIST(60) });
   const r = decks.pickForBot({ random: acc.userByName('Anna').id });
-  expect(r).toMatchObject({ name: 'Anna', label: 'Random deck', text: LIST(60) });
+  expect(r).toMatchObject({ name: 'Anna', label: 'Random deck' });
+  expect([LIST(60), LIST(10)]).toContain(r.text); // one of Anna's decks with at least 40 cards
   expect(decks.pickForBot({ random: 'std' })).toMatchObject({ label: 'Random deck', name: 'Computer' });
   expect(decks.pickForBot({ deck: cat.standard[0].id })).toMatchObject({ label: 'Shilgengar', name: 'Shilgengar' });
   expect(decks.pickForBot({ deck: 999999 })).toBeNull();
@@ -160,4 +156,53 @@ test('computer opponents: every account sees all deck names, the lists stay on t
   expect((await post('/api/decks/catalog', {}, admin)).players.find(p => p.name === 'Anna')).toBeUndefined();
   expect(decks.pickForBot({ deck: mine.deck.id })).toBeNull();
   acc.setDisabled(acc.userByName('Anna').id, false);
+});
+
+const mkUser = async name => { const { token } = acc.createInvite('user'); return { cookie: '__Host-ctt=' + (await acc.redeem(token, name, 'green ramp all day')).session.token, id: acc.userByName(name).id }; };
+let dora;
+
+test('admin center: usage, all decks, deleting any deck, settings; nobody else gets any of it', async () => {
+  dora = await mkUser('Dora');
+  await post('/api/decks/save', { name: 'Dora First', t: LIST(60) }, dora.cookie);
+  for (const p of ['/api/admin/decks/all', '/api/admin/decks/get', '/api/admin/decks/delete', '/api/admin/settings'])
+    expect([p, (await post(p, { id: 1, botDecks: 'own' }, dora.cookie)).status]).toEqual([p, 404]);
+  const st = await post('/api/admin/state', {}, admin);
+  expect(st.settings).toEqual({ botDecks: 'all', deckLimit: 200 });
+  expect(st.usage.total.decks).toBeGreaterThan(0);
+  expect(st.usage.total.bytes).toBe(st.usage.standard.bytes + st.usage.accounts.reduce((t, a) => t + a.bytes, 0));
+  const all = (await post('/api/admin/decks/all', {}, admin)).decks;
+  expect(JSON.stringify(all)).not.toContain('Card 1'); // names and sizes, no lists
+  const annas = all.find(d => d.owner === 'Dora');
+  expect(annas.bytes).toBeGreaterThan(100);
+  // the admin can open a deck with its list; nobody else can
+  expect((await post('/api/admin/decks/get', { id: annas.id }, admin)).deck).toMatchObject({ name: 'Dora First', owner: 'Dora', t: LIST(60) });
+  expect((await post('/api/admin/decks/get', { id: annas.id }, dora.cookie)).status).toBe(404);
+  expect((await post('/api/admin/decks/get', { id: 999999 }, admin)).status).toBe(404);
+  expect((await post('/api/admin/decks/delete', { id: annas.id }, admin)).ok).toBe(true);
+  expect(decks.list(dora.id).some(d => d.id === annas.id)).toBe(false);
+  expect(acc.events(5).some(e => e.kind === `deck deleted: ${annas.name} (Dora)`)).toBe(true);
+  // settings are checked
+  expect((await post('/api/admin/settings', { deckLimit: 0 }, admin)).status).toBe(400);
+  expect((await post('/api/admin/settings', { botDecks: 'everyone' }, admin)).status).toBe(400);
+  expect((await post('/api/admin/settings', { deckLimit: 1 }, admin)).settings.deckLimit).toBe(1);
+  expect((await post('/api/decks/save', { name: 'Only one', t: LIST(60) }, dora.cookie)).deck).toBeTruthy();
+  expect((await post('/api/decks/save', { name: 'One too many', t: LIST(60) }, dora.cookie)).error).toMatch(/At most 1 deck/);
+  await post('/api/admin/settings', { deckLimit: 200 }, admin);
+});
+
+test('setting "own": computer opponents only get the host\'s own decks and the standard decks', async () => {
+  const mine = (await post('/api/decks/save', { name: 'Dora Second', t: LIST(70) }, dora.cookie)).deck;
+  const cleo = await mkUser('Cleo');
+  expect((await post('/api/decks/catalog', {}, cleo.cookie)).players.some(p => p.name === 'Dora')).toBe(true);
+  await post('/api/admin/settings', { botDecks: 'own' }, admin);
+  const cat = await post('/api/decks/catalog', {}, cleo.cookie);
+  expect(cat.players).toEqual([]);
+  expect(cat.standard.length).toBeGreaterThan(0);
+  expect((await post('/api/decks/catalog', {}, dora.cookie)).players.map(p => p.name)).toEqual(['Dora']);
+  expect(decks.pickForBot({ deck: mine.id }, cleo.id)).toBeNull();
+  expect(decks.pickForBot({ random: dora.id }, cleo.id)).toBeNull();
+  expect(decks.pickForBot({ deck: mine.id }, dora.id)).toMatchObject({ label: 'Dora Second' });
+  expect(decks.pickForBot({ random: 'std' }, cleo.id)).toMatchObject({ name: 'Computer' });
+  await post('/api/admin/settings', { botDecks: 'all' }, admin);
+  expect(decks.pickForBot({ deck: mine.id }, cleo.id)).toMatchObject({ label: 'Dora Second' });
 });

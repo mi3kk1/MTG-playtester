@@ -193,7 +193,7 @@ export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, per
       if (r.seats.length + r.ai.length >= maxSeats) return fail(c, 'full', 'This table is full.');
       // with accounts: a deck from the server (any account's deck or a standard deck, or a random one of them)
       if (m.pick && botDeck) {
-        const d = botDeck(m.pick);
+        const d = botDeck(m.pick, c.uid ?? null);
         if (!d) return fail(c, 'deck', 'This deck is not available.');
         const base = cleanName(d.name) || 'Computer';
         let name = base;

@@ -1,0 +1,6 @@
+// Test deck: only the commander and basic lands, so no real deck is in the repository.
+Commander
+1 Tannuk, Steadfast Second
+
+Deck
+99 Mountain

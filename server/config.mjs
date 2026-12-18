@@ -16,12 +16,11 @@ export function loadConfig(env = process.env) {
   return {
     host: env.HOST || '0.0.0.0',
     port: int(env.PORT, 8080, 0, 65535),
-    // index.html and the bundled decks.json
+    // index.html (the built page)
     publicDir,
-    // writable folder for the refreshed decks.json; without it the server never writes anything
+    // writable folder for the account database; without it the server never writes anything
     dataDir: env.DATA_DIR ? resolve(env.DATA_DIR) : null,
-    decksConfig: resolve(env.DECKS_CONFIG || join(ROOT, 'decks.config.json')),
-    // hours between deck refreshes from Archidekt; 0 = off (also off without DATA_DIR)
+    // hours between refreshes of the standard decks from Archidekt; 0 = off (also off without accounts)
     decksRefreshHours: int(env.DECKS_REFRESH_HOURS, 24, 0, 24 * 24), // setInterval allows at most ~24.8 days
     versionFile: resolve(env.VERSION_FILE || join(ROOT, 'src', 'VERSION')),
     // "1": ask search engines not to index the site (it is meant for a group of friends)

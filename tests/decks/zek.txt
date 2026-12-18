@@ -1,0 +1,8 @@
+// Test deck: only the commander and basic lands, so no real deck is in the repository.
+Commander
+1 Xeketh, Revenist Faithful
+
+Deck
+33 Island
+33 Swamp
+33 Forest

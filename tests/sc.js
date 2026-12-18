@@ -1,4 +1,4 @@
-const E=require('../src/engine.js'),{PRE,preList}=require('../src/decks.js');E.loadDB(require('fs').readFileSync('cards.txt','utf8'));
+const E=require('../src/engine.js'),{PRE,preList}=require('./test-decks.js');E.loadDB(require('fs').readFileSync('cards.txt','utf8'));
 const A=(n,c,x='')=>console.log(c?'ok  ':'FAIL',n,x);
 const p=E.parseDeck(`1x Shilgengar, Sire of Famine (MH3) 110 *F* *CMDR*
 1 Sol Ring (C21) 263

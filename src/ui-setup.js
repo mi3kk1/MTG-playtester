@@ -1,83 +1,6 @@
 // Part of the interface, inserted by the build into ui.js at /*SETUP*/ (order: src/ui-parts.js). Setup page: decklists, deck menu, seats, the paste-a-list dialog.
 // ---------- Setup ----------
-// ---------- Decklists from Archidekt: GitHub fetches them regularly (decks.json), the game loads them from there ----------
-const ARK = Object.fromEntries(
-  Object.keys(PRE)
-    .filter(k => PRE[k].ark)
-    .map(k => [k, PRE[k].ark])
-); // built-in decks that also come from Archidekt (decks/*.txt, "// archidekt: id")
-const ARKST = '2026-12-16',
-  ARKU = [
-    'https://mi3kk1.github.io/MTG-playtester/decks.json',
-    'https://raw.githubusercontent.com/mi3kk1/MTG-playtester/main/docs/decks.json'
-  ];
-const arkD = id => (S.ark && S.ark.stand >= ARKST ? S.ark.d[id] : null),
-  arkId = k => ARK[k] || (/^ark\d+$/.test(k || '') ? +k.slice(3) : 0);
-const arkNeu = () =>
-  S.ark && S.ark.stand >= ARKST
-    ? Object.keys(S.ark.d)
-        .filter(id => !Object.values(ARK).includes(+id))
-        .map(id => 'ark' + id)
-    : [];
-const zaehl = t => {
-  const m = {},
-    d = parseDeck(t);
-  for (const [n, q] of [...d.cmd.map(n => [n, 1]), ...d.cards]) m[n] = (m[n] || 0) + q;
-  return m;
-};
-async function arkLaden() {
-  if (U.ark === 'lade') return;
-  U.ark = 'lade';
-  render();
-  let J = null;
-  for (const a of [...(/^http/.test(location.protocol) ? ['decks.json'] : []), ...ARKU]) {
-    try {
-      const r = await fetch(a + '?t=' + Date.now(), { cache: 'no-store' });
-      if (r.ok) {
-        J = await r.json();
-        if (Array.isArray(J?.decks)) break;
-        J = null;
-      }
-    } catch {}
-  }
-  if (!J) {
-    U.ark = 'The decklists can’t be reached right now. The previous ones stay in use.';
-    return render();
-  }
-  const d = {},
-    M = [],
-    alt = Object.fromEntries(Object.keys(ARK).map(k => [ARK[k], [k, deckText(k)]]));
-  for (const k of arkNeu()) alt[arkId(k)] = [k, deckText(k)];
-  for (const x of J.decks) {
-    const id = +x.id,
-      t = String(x.t || '');
-    if (!id || parseDeck(t).n < 40) continue;
-    d[id] = { n: String(x.name || 'Deck').slice(0, 40), g: +x.group || 0, u: String(x.updated || '').slice(0, 10), t };
-    const v = alt[id];
-    if (!v) {
-      M.push(`New: ${d[id].n} (${gname(d[id].g)})`);
-      continue;
-    }
-    const A = zaehl(v[1]),
-      B = zaehl(t);
-    let p = 0,
-      m = 0;
-    for (const n of new Set([...Object.keys(A), ...Object.keys(B)])) {
-      const z = (B[n] || 0) - (A[n] || 0);
-      if (z > 0) p += z;
-      else m -= z;
-    }
-    if (p || m) M.push(`${dname(v[0]).split(',')[0]}: ${p} card${p === 1 ? '' : 's'} in, ${m} out`);
-  }
-  S.ark = { stand: String(J.stand || '').slice(0, 16), d };
-  save();
-  if (S.ark.stand < ARKST) U.ark = 'The stored lists are older than the built-in ones and are not used.';
-  else U.ark = M.length ? M.join('\n') : 'Everything is up to date, nothing has changed.';
-  render();
-}
-const arkBox = () =>
-  `<div class="arkb"><button class="b" data-a="ark"${U.ark === 'lade' ? ' disabled' : ''}>${U.ark === 'lade' ? 'Loading …' : 'Update decklists'}</button><span class="dim s" aria-live="polite">${U.ark && U.ark !== 'lade' ? esc(U.ark).replace(/\n/g, '<br>') : `Gets the latest lists from Archidekt. As of ${esc((S.ark?.stand >= ARKST ? S.ark.stand : ARKST).slice(0, 10))}`}</span></div>`;
-const deckText = k => S.lists[k]?.t ?? arkD(arkId(k))?.t ?? (PRE[k] ? preList(k) : '');
+const deckText = k => S.lists[k]?.t ?? (PRE[k] ? preList(k) : '');
 function getDeck(k) {
   const t = deckText(k),
     c = S.lists[k]?.c,
@@ -89,7 +12,7 @@ function getDeck(k) {
   DK[k] = { h, d };
   return d;
 }
-const dname = k => S.lists[k]?.n || PRE[k]?.name || arkD(arkId(k))?.n || 'Deck';
+const dname = k => S.lists[k]?.n || PRE[k]?.name || 'Deck';
 function mix(d) {
   const r = { Counter: 0, Removal: 0, Boardwipes: 0, Edicts: 0, 'Graveyard hate': 0 };
   for (const [n, q] of [...d.cards, ...d.cmd.map(n => [n, 1])]) {
@@ -103,25 +26,16 @@ function mix(d) {
   }
   return r;
 }
-// Deck menu: one group per player (A to Z), then your own lists, then the sample decks.
-// The files only contain player numbers; names entered on the start page stay in this browser.
-const gname = g => (S.grp?.[g] || '').trim() || (g ? 'Player ' + g : 'Other players');
+// Deck menu: your own lists (on a server with accounts: the decks of your account), then the sample decks.
+// Player decks are not part of the repository or the page; they live in each account on the server.
 const abc = (a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' });
 function deckGroups() {
-  const M = {};
-  for (const k of [...Object.keys(PRE).filter(k => PRE[k].by), ...arkNeu()])
-    (M[PRE[k]?.by || arkD(arkId(k)).g || 0] ??= []).push(k);
-  const R = Object.keys(M)
-    .map(g => [gname(+g), M[g]])
-    .sort((a, b) => abc(a[0], b[0]));
-  R.push(
+  const R = [
     ['Your lists', Object.keys(S.lists)],
-    ['Sample decks', Object.keys(PRE).filter(k => !PRE[k].by && (!S.noPre || S.seats.includes(k)))]
-  );
+    ['Sample decks', Object.keys(PRE).filter(k => !S.noPre || S.seats.includes(k))]
+  ];
   return R.filter(([, L]) => L.length).map(([g, L]) => [g, L.sort((a, b) => abc(dname(a), dname(b)))]);
 }
-const grpBox = () =>
-  `<details class="grpb"${U.gop ? ' open' : ''}><summary>Names in the deck menu</summary><p class="dim s">Only saved in this browser.</p><div class="row">${[1, 2, 3, 4].map(g => `<label class="nm">Player ${g}<input id="grp${g}" data-c="grp" data-g="${g}" maxlength="18" autocomplete="off" value="${esc(S.grp?.[g] || '')}"></label>`).join('')}</div></details>`;
 function seat(j, o = {}) {
   const k = S.seats[j],
     me = !j,

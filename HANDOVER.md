@@ -123,7 +123,7 @@ A complete game without an interface, run in Bash from the `src` folder after th
 const fs = require('fs'), E = require('./engine.js'), { preList } = require('./decks.js');
 E.loadDB(fs.readFileSync('cards.txt', 'utf8'));
 const seat = k => ({ name: k, ai: true, deck: E.parseDeck(preList(k)) });
-E.newGame(['mish', 'atla', 'hamza'].map(seat), { lvl: 1, stop: 'smart', start: 'rnd' });
+E.newGame(['krenko', 'meren', 'talrand'].map(seat), { lvl: 1, stop: 'smart', start: 'rnd' });
 let r;
 while ((r = E.advance(500)) === 'limit' && E.G.round < 60);
 console.log(r, 'after round', E.G.round, E.G.players.map(p => p.name + ' ' + p.life));

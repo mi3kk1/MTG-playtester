@@ -10,10 +10,11 @@
 // - Login and sign-up are limited per address; behind Caddy (TRUST_PROXY=1) the address is the last X-Forwarded-For entry,
 //   which Caddy sets itself.
 // - Invitation and reset links carry their token after '#', so it never reaches a server log or another site.
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync, statfsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { INVITE_DAYS } from './accounts.mjs';
+import { INVITE_DAYS, SESSION_DAYS, SESSION_IDLE_DAYS, ADMIN_SESSION_HOURS } from './accounts.mjs';
+import { DECK_LIMITS } from './decks.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const page = f => readFileSync(join(HERE, 'pages', f), 'utf8');
@@ -87,8 +88,7 @@ export function safeNext(v) {
 export const LIMITS = { login: 10, signup: 10, invite: 20, any: 120 };
 
 // decks: the store from decks.mjs (or null); fetchDeck(url) loads an Archidekt or Moxfield deck ({ name, t, count, archidekt });
-// standardChanged() tells app.mjs to rebuild /decks.json
-export function createAuth(cfg, accounts, { reply, json, kick = () => {}, kickSession = () => {}, limits = LIMITS, decks = null, fetchDeck = null, standardChanged = () => {}, refreshStandard = null }) {
+export function createAuth(cfg, accounts, { reply, json, kick = () => {}, kickSession = () => {}, limits = LIMITS, decks = null, fetchDeck = null, refreshStandard = null }) {
   const deckLimit = limiter(60, 60_000), importLimit = limiter(20, 60_000);
   const loginLimit = limiter(limits.login, 15 * 60_000), signupLimit = limiter(limits.signup, 3600_000), inviteLimit = limiter(limits.invite, 3600_000), anyLimit = limiter(limits.any, 60_000);
   const page = { 'Content-Security-Policy': PAGE_CSP, 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store' };
@@ -171,7 +171,7 @@ export function createAuth(cfg, accounts, { reply, json, kick = () => {}, kickSe
       switch (path) {
         case '/api/decks/list': return json(req, 200, { decks: decks.list(me.id) });
         // every account's deck names, for computer opponents (the lists themselves stay on the server)
-        case '/api/decks/catalog': return json(req, 200, decks.catalog());
+        case '/api/decks/catalog': return json(req, 200, decks.catalog(me.id));
         case '/api/decks/save': {
           const r = decks.save(me.id, b);
           return r.error ? json(req, r.status || 400, { error: r.error, ...(r.deck ? { deck: r.deck } : {}) }) : json(req, 200, { deck: r.deck });
@@ -194,26 +194,35 @@ export function createAuth(cfg, accounts, { reply, json, kick = () => {}, kickSe
     const by = me.name, id = Number(b.id);
     switch (path) {
       case '/api/admin/state':
-        return json(req, 200, { users: accounts.users(), invites: accounts.invites(), events: accounts.events(100), inviteDays: INVITE_DAYS });
+        return json(req, 200, { users: accounts.users(), invites: accounts.invites(), events: accounts.events(100), inviteDays: INVITE_DAYS,
+          usage: decks ? decks.usage() : null, settings: decks ? decks.settings() : null, storage: storage(), server: serverInfo() });
+      case '/api/admin/settings': {
+        if (!decks) return json(req, 404, { error: 'Not found.' });
+        const r = decks.setSettings(b, by);
+        return r.error ? json(req, 400, { error: r.error }) : json(req, 200, r);
+      }
       case '/api/admin/invite': {
         const days = Number.isInteger(b.days) ? b.days : INVITE_DAYS.def;
         const r = accounts.createInvite('user', { days, note: typeof b.note === 'string' ? b.note : '', by, ip });
         return json(req, 200, { path: '/welcome#' + r.token, expires: r.expires });
       }
       case '/api/admin/revoke': return json(req, 200, { ok: accounts.revokeInvite(id, by, ip) });
-      // standard decks: the decks everybody can pick, from Archidekt
+      // every deck on the server (names and sizes, no lists); the admin can delete any of them
+      case '/api/admin/decks/all': return json(req, 200, { decks: decks ? decks.all() : [] });
+      case '/api/admin/decks/get': { const d = decks?.adminGet(id); return d ? json(req, 200, { deck: d }) : json(req, 404, { error: 'This deck no longer exists.' }); }
+      case '/api/admin/decks/delete': return json(req, 200, { ok: !!decks?.adminRemove(id, by) });
+      // standard decks: decks for computer opponents, from Archidekt
       case '/api/admin/decks': return json(req, 200, { decks: decks ? decks.standard() : [] });
       case '/api/admin/decks/add': {
         if (!decks || !fetchDeck) return json(req, 404, { error: 'Not found.' });
         let d;
         try { d = await fetchDeck(b.url); } catch (e) { return json(req, 502, { error: String(e?.message || e) }); }
         if (!d.archidekt) return json(req, 400, { error: 'Standard decks come from Archidekt links.' });
-        const r = decks.putStandard({ archidekt: d.archidekt, name: typeof b.name === 'string' && b.name.trim() ? b.name : d.name, t: d.t, group: Number.isInteger(b.group) ? b.group : 0 }, by);
+        const r = decks.putStandard({ archidekt: d.archidekt, name: typeof b.name === 'string' && b.name.trim() ? b.name : d.name, t: d.t }, by);
         if (r.error) return json(req, 400, { error: r.error });
-        standardChanged();
         return json(req, 200, { ok: true });
       }
-      case '/api/admin/decks/remove': { const ok = !!decks?.removeStandard(id, by); if (ok) standardChanged(); return json(req, 200, { ok }); }
+      case '/api/admin/decks/remove': { const ok = !!decks?.removeStandard(id, by); return json(req, 200, { ok }); }
       case '/api/admin/decks/refresh': {
         if (!refreshStandard) return json(req, 404, { error: 'Not found.' });
         const r = await refreshStandard();
@@ -231,6 +240,19 @@ export function createAuth(cfg, accounts, { reply, json, kick = () => {}, kickSe
     }
     return json(req, 404, { error: 'Not found.' });
   }
+
+  // size of the account database (with its write-ahead log) and the free space where it lies
+  function storage() {
+    const f = accounts.db?.filename;
+    if (!f || f === ':memory:') return null;
+    const size = p => { try { return statSync(p).size; } catch { return 0; } };
+    let disk = null;
+    try { const s = statfsSync(dirname(f)); disk = { free: s.bavail * s.bsize, total: s.blocks * s.bsize }; } catch {}
+    return { db: size(f) + size(f + '-wal'), disk };
+  }
+  // read-only: these come from environment variables (docker-compose.yml) and change with a restart
+  const serverInfo = () => ({ publicUrl: cfg.publicUrl || '', decksRefreshHours: cfg.decksRefreshHours, trustProxy: !!cfg.trustProxy, maxRooms: cfg.maxRooms,
+    sessionDays: SESSION_DAYS, sessionIdleDays: SESSION_IDLE_DAYS, adminHours: ADMIN_SESSION_HOURS, deckLimits: DECK_LIMITS });
 
   return { route, user };
 }

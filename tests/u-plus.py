@@ -30,7 +30,7 @@ with sync_playwright() as p:
   pg.click('[data-a=pSimx]')
   # library and editor
   pg.click('[data-a=pLib]');A('library lists decks',pg.locator('.dt').count()>10)
-  pg.fill('#plq','zombies');pg.wait_for_timeout(400);A('library search',pg.locator('.dt').count()==2,pg.locator('.dt').count())
+  pg.fill('#plq','zombies');pg.wait_for_timeout(400);A('library search',pg.locator('.dt').count()==1,pg.locator('.dt').count())
   pg.click('.dt >> nth=0 >> [data-a=pEd]');pg.wait_for_timeout(200)
   pg.fill('#edq','dark rit');pg.wait_for_timeout(300);pg.drag_and_drop('#edr .er >> nth=0','#edd');pg.wait_for_timeout(200)
   pg.fill('#edq','lightning bolt');pg.wait_for_timeout(300);A('color filter hides off-color cards',pg.locator('#edr .er').count()==0)

@@ -1,0 +1,8 @@
+// Test deck: only the commander and basic lands, so no real deck is in the repository.
+Commander
+1 Rith, Liberated Primeval
+
+Deck
+33 Plains
+33 Mountain
+33 Forest

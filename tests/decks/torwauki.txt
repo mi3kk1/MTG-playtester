@@ -1,0 +1,7 @@
+// Test deck: only the commander and basic lands, so no real deck is in the repository.
+Commander
+1 Tor Wauki the Younger
+
+Deck
+50 Swamp
+49 Mountain

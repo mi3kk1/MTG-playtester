@@ -757,9 +757,6 @@ const H = {
     loadImg();
     go();
   },
-  ark() {
-    arkLaden();
-  },
   again() {
     if (G?.net) return H.onend();
     start();
@@ -806,7 +803,7 @@ const H = {
   del(d) {
     const k = S.seats[d.j];
     delete S.lists[k];
-    S.seats = S.seats.map((x, j) => (x === k ? (j ? '' : 'shil') : x));
+    S.seats = S.seats.map((x, j) => (x === k ? (j ? '' : 'krenko') : x));
     save();
     render();
   },
@@ -1846,12 +1843,6 @@ app.addEventListener('change', e => {
   } else if (c === 'xv') {
     U.x = Math.max(0, +t.value || 0);
     return render();
-  } else if (c === 'grp') {
-    S.grp = { ...(S.grp || {}), [t.dataset.g]: t.value.replace(/[<>&"]/g, '').trim() };
-    U.gop = 1;
-    save();
-    render();
-    return;
   } else if (c === 'name') {
     S.names = [...(S.names || ['', '', '', ''])];
     S.names[j] = t.value.replace(/[<>&"]/g, '').trim();

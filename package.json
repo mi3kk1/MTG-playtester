@@ -10,7 +10,6 @@
   "scripts": {
     "build": "node tools/build.mjs",
     "start": "bun server/index.mjs",
-    "decks": "node tools/fetch-decks.mjs",
     "test": "npm run test:rules && npm run test:server",
     "test:rules": "bash tests/run.sh",
     "test:server": "bun test tests/server",

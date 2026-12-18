@@ -8,11 +8,11 @@ import { createHash } from 'node:crypto';
 import { brotliCompressSync, gzipSync, constants as Z } from 'node:zlib';
 import { createLobby, LIMITS } from './lobby.mjs';
 import { networkInterfaces } from 'node:os';
-import { decklist } from '../tools/fetch-decks.mjs';
+import { decklist } from './archidekt.mjs';
 import { createAuth, safeNext } from './auth.mjs';
 
 // The page is one HTML file with inline scripts and styles; it loads fonts from Google, card data and images
-// from Scryfall and its fallbacks, and decklists from this server or GitHub.
+// from Scryfall and its fallbacks, and decklists only from this server.
 // Scripts: only the page's own inline scripts run, named by their SHA-256 hash (gameCsp). Anything else that ever got
 // into the page as HTML (an inline handler, an injected <script>) is refused by the browser.
 const cspWith = scripts => [
@@ -21,7 +21,7 @@ const cspWith = scripts => [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
-  "connect-src 'self' https://api.scryfall.com https://mi3kk1.github.io https://raw.githubusercontent.com",
+  "connect-src 'self' https://api.scryfall.com",
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'none'",
@@ -76,24 +76,7 @@ export function loadAssets(cfg) {
   assets.set('/', { ...asset(index, 'text/html; charset=utf-8', 'no-cache'), csp: gameCsp(index) });
   assets.set('/index.html', assets.get('/'));
   assets.set('/robots.txt', asset(cfg.noIndex ? 'User-agent: *\nDisallow: /\n' : 'User-agent: *\nAllow: /\n', 'text/plain; charset=utf-8', 'public, max-age=86400'));
-  const decks = loadDecks(cfg);
-  if (decks) assets.set('/decks.json', decks);
   return assets;
-}
-
-export function loadDecks(cfg) {
-  const f = decksFile(cfg);
-  return f ? asset(readFileSync(f), 'application/json; charset=utf-8', 'no-cache') : null;
-}
-
-// The newer of the refreshed copy in dataDir and the copy bundled with the image (by its "stand" date),
-// so a new image with newer lists wins over an old copy in the volume.
-export function decksFile(cfg) {
-  const stand = f => { try { return String(JSON.parse(readFileSync(f, 'utf8')).stand || ''); } catch { return null; } };
-  const files = [cfg.dataDir && join(cfg.dataDir, 'decks.json'), join(cfg.publicDir, 'decks.json')]
-    .filter(f => f && existsSync(f)).map(f => ({ f, s: stand(f) })).filter(x => x.s !== null);
-  files.sort((a, b) => (a.s < b.s ? 1 : a.s > b.s ? -1 : 0));
-  return files[0]?.f ?? null;
 }
 
 export function readVersion(cfg) {
@@ -140,7 +123,7 @@ function lanAddresses() {
 }
 // accounts: the store from accounts.mjs, or null when the server runs without accounts (only allowed on 127.0.0.1, see index.mjs)
 export function createApp(cfg, { assets = loadAssets(cfg), log = console.log, lobby = null, fetchImpl = fetch, accounts = null, authLimits, decks = null } = {}) {
-  lobby ??= createLobby({ maxRooms: cfg.maxRooms, grace: (cfg.graceSeconds ?? 60) * 1000, botDeck: decks ? m => decks.pickForBot(m) : null });
+  lobby ??= createLobby({ maxRooms: cfg.maxRooms, grace: (cfg.graceSeconds ?? 60) * 1000, botDeck: decks ? (m, uid) => decks.pickForBot(m, uid) : null });
   const state = { assets, info: readVersion(cfg) };
   // open WebSockets per account, so logging out, a new password or a disabled account ends them at once
   const sockets = new Set();
@@ -159,14 +142,6 @@ export function createApp(cfg, { assets = loadAssets(cfg), log = console.log, lo
     reply(req, status, body, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', ...extra });
   const json = (req, status, o, extra = {}) =>
     reply(req, status, JSON.stringify(o) + '\n', { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...extra });
-  // with a deck store, /decks.json is built from the standard decks in the database instead of a file
-  const standardChanged = () => {
-    if (!decks) return;
-    const next = new Map(state.assets);
-    next.set('/decks.json', asset(JSON.stringify(decks.decksJson()), 'application/json; charset=utf-8', 'no-cache'));
-    state.assets = next;
-  };
-  standardChanged();
   // fetches the standard decks from Archidekt again (daily, and from the admin page)
   let refreshing = null;
   async function refreshStandard({ pause = 1500 } = {}) {
@@ -182,12 +157,11 @@ export function createApp(cfg, { assets = loadAssets(cfg), log = console.log, lo
           if (r.error) { failed++; log(`decks: ${d.name}: ${r.error}`); } else if (!r.same) changed++;
         } catch (e) { failed++; log(`decks: ${d.name}: ${e.message}`); }
       }
-      if (changed) standardChanged();
       return { total: D.length, changed, failed };
     })().finally(() => { refreshing = null; }));
   }
   const auth = accounts && createAuth(cfg, accounts, {
-    reply, json, decks, standardChanged, refreshStandard,
+    reply, json, decks, refreshStandard,
     fetchDeck: async url => { const src = deckSource(url); if (!src) throw new Error('Only Archidekt and Moxfield deck links work here.'); const d = await fetchDeck(src, fetchImpl); if (!d.count) throw new Error('The deck is empty.'); return { ...d, archidekt: src.site === 'archidekt' ? Number(src.id) : null }; },
     kick: uid => kick(d => d.user?.id === uid),
     kickSession: sid => kick(d => d.user?.sid === sid),
@@ -286,13 +260,7 @@ export function createApp(cfg, { assets = loadAssets(cfg), log = console.log, lo
       log('error:', err?.stack || err);
       return new Response('Internal error\n', { status: 500, headers: { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' } });
     },
-    // serve a refreshed decks.json without a restart (the page itself is not compressed again)
+    // fetches the standard decks from Archidekt again (daily from index.mjs)
     refreshStandard,
-    reloadDecks() {
-      if (decks) return; // the database holds the decks
-      const d = loadDecks(cfg), next = new Map(state.assets);
-      if (d) next.set('/decks.json', d); else next.delete('/decks.json');
-      state.assets = next;
-    },
   };
 }

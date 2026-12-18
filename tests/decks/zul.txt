@@ -1,0 +1,12 @@
+// Test deck: the commander, basic lands and a few common creatures, so no real deck is in the repository.
+Commander
+1 Zul Ashur, Lich Lord
+
+Deck
+1 Diregraf Ghoul
+1 Walking Corpse
+1 Gravecrawler
+1 Vengeful Dead
+1 Carrion Feeder
+1 Cemetery Reaper
+93 Swamp

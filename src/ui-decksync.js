@@ -59,7 +59,7 @@ function dsAccount(name) {
     const c = LS.get('lists.' + name, null);
     S.lists = c?.lists || {};
     S.sids = c?.sids || [];
-    S.seats = S.seats.map((k, j) => (!k || PRE[k] || S.lists[k] || arkD(arkId(k)) ? k : j ? '' : 'shil'));
+    S.seats = S.seats.map((k, j) => (!k || PRE[k] || S.lists[k] ? k : j ? '' : 'krenko'));
     DK = {};
   }
   S.lacct = name;

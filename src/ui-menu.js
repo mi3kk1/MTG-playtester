@@ -63,9 +63,7 @@ const MENU = (() => {
         ['all', 'On every spell']
       ]
     )}${sel('hsort', 'Hand order', PLUS.HSORT)}<label>Sound effects<button class="b" data-a="snd" aria-pressed="${!!S.snd}">${S.snd ? 'On' : 'Off'}</button><small class="dim">Short tones for your turn, cards, damage and the end of a game.</small></label></div></section>
-    <section class="msec"><h2>Names</h2>${grpBox()}</section>
     <section class="msec"><h2>Your data</h2><p class="dim s">Your decks, settings and learned cards are kept in this browser only. Save a backup file to move them to another browser or computer.</p><div class="row">${B('pBak', 'Back up everything')}${B('pRes', 'Restore a backup')}${B('mDecks', 'Open the deck library')}</div></section>
-    <section class="msec"><h2>Sample decks</h2><p class="dim s">The sample decks come with the game. Their newest lists can be loaded from Archidekt.</p>${arkBox()}</section>
     <section class="msec"><h2>Help</h2><div class="row">${B('mTut', 'Start the tutorial')}${B('mKeys', 'Keyboard and mouse shortcuts')}</div></section>
     <footer class="foot">${CREDIT}<br><b class="ver">/*VERSION*/</b></footer></div>`;
   }
@@ -281,8 +279,8 @@ const MENU = (() => {
     try {
       netOff();
     } catch {}
-    const my = getDeck('shil'),
-      op = getDeck('mish');
+    const my = getDeck('krenko'),
+      op = getDeck('talrand');
     if (!my?.n || !op?.n) {
       PLUS.toast('The tutorial needs the sample decks.', 1);
       return;

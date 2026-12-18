@@ -1,4 +1,4 @@
-const E=require('../src/engine.js'),{preList}=require('../src/decks.js');E.loadDB(require('fs').readFileSync('cards.txt','utf8'));
+const E=require('../src/engine.js'),{preList}=require('./test-decks.js');E.loadDB(require('fs').readFileSync('cards.txt','utf8'));
 let bad=0;const A=(n,c,x='')=>{if(!c)bad++;console.log(c?'ok  ':'FAIL',n,x)};let id=9e5,g,P,Q;
 const neu=(my='mish',op='rith')=>{E.newGame([{name:'You',ai:false,deck:E.parseDeck(preList(my))},{name:'Geg',ai:true,deck:E.parseDeck(preList(op))}],{lvl:0,stop:'smart',start:'me'});g=E.G;g.prompts=[];g.players.forEach(p=>{p.bf=[];p.hand=[];p.gy=[]});E.advance();g.players.forEach(p=>{p.hand=[]});P=g.players[0];Q=g.players[1]};
 const put=(k,z='bf',o=0,x={})=>{const i={id:id++,k,o,c:o,...x};if(!E.find(k))throw k;g.players[o][z].push(i);return i},L=(k,n,o=0)=>{for(let j=0;j<n;j++)put(k,'bf',o)};
