@@ -961,4 +961,10 @@ T('top of the library, and targets an opponent controls',()=>{
   const x=put('Grizzly Bears',1);E.apply({...E.find('Griptide').fx[0],tg:x.id},P,{id:id++,k:'Griptide',o:0,c:0},undefined,{});A('Griptide puts it on top',Q.lib[0]?.id===x.id,JSON.stringify(Q.lib.slice(0,1)));
   const f=E.find('Banisher Priest').fx.find(f=>f.op==='K');A('Banisher Priest: only an opponent\'s creature',f.a[5]==='O'&&f.a[6]==='U');
 });
+T('prevent all damage dealt by enchanted creature',()=>{
+  const a=put('Hill Giant',1),m=put('Muzzle',0,{at:0});b(m).at=a.id;g.at=1;const l=P.life;
+  g.cb={p:1,atks:[{id:a.id,def:0}],bl:{}};E.combatDmg();A('the Giant deals no damage',P.life===l,P.life);g.cb=null;
+  const c=put('Grizzly Bears',0),z=put('Sandskin',0);b(z).at=c.id;E.strike(b(c),'#5',Q,{},'Lava Axe');A('Sandskin: noncombat damage still hurts',!on(c)||b(c).dmg===5);
+  const d=put('Hill Giant',0),y=put('Sandskin',0);b(y).at=d.id;const a2=put('Grizzly Bears',1);g.cb={p:1,atks:[{id:a2.id,def:0}],bl:{[a2.id]:[d.id]}};E.combatDmg();A('combat damage to and by it prevented',on(d)&&!b(d).dmg&&on(a2)&&!b(a2).dmg);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
