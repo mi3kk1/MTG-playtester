@@ -999,4 +999,10 @@ T('whenever you cast a spell that targets a creature',()=>{
   const l=put('Lecturing Scornmage',1),bolt={id:id++,k:'Lightning Bolt',o:1,c:1};Q.hand.push(bolt);const f={...E.find('Lightning Bolt').fx[0],tg:x.id};
   E.cast(Q,bolt,{pay:{},x:0,fx:[f]});A('the computer casts Bolt at a creature: Scornmage triggers',g.stack.some(s=>(s.c?.k||s.n)==='Lecturing Scornmage'),JSON.stringify(g.stack.map(s=>s.c?.k||s.n)));
 });
+T('at end of combat: sacrifice, return to hand, remove a counter',()=>{
+  const c=put('Crumbling Colossus',0),w=put('Phantom Whelp',0),k=put('Clockwork Beetle',0,{p1:2});
+  for(const [x,n] of [[c,'Crumbling Colossus'],[w,'Phantom Whelp'],[k,'Clockwork Beetle']])E.apply(fx(n,'eoc')[0],P,b(x),undefined,{});
+  g.cb={p:0,atks:[{id:c.id,def:1},{id:w.id,def:1},{id:k.id,def:1}],bl:{}};E.combatDmg();
+  A('Colossus sacrificed',!on(c)&&P.gy.some(i=>i.id===c.id));A('Whelp back in hand',P.hand.some(i=>i.id===w.id));A('Beetle lost a counter',b(k)?.p1===1,JSON.stringify(b(k)));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
