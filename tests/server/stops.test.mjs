@@ -135,3 +135,23 @@ test('"Moment!": someone else\'s triggered ability waits for the window, which c
   H.drive();
   expect(G.stack.includes(it)).toBe(false);
 });
+
+test('"Moment!": identical triggers of one card put on the stack together share one window', () => {
+  const H = table(), seen = [];
+  for (let n = 0; n < 200 && H.G.prompts.length; n++) { const s = H.owner(); const [c, a] = decide(H, s, seen); H.act(s, c, a); H.drive(); }
+  H.act(1, 'stops', { b: {}, m: 3 });
+  const G = H.G, tal = G.players[2], src = tal.cmd[0] || tal.lib[0], other = tal.lib[1];
+  // Noxious Ghoul and 13 Zombies: 13 times the same trigger at once, and one other trigger below them
+  const fx = [{ op: 'W', a: ['c', '-1', 'A', 'nonZombie'] }];
+  const low = { id: G.nid++, p: 2, c: { ...other }, trig: 1, ab: 0, fx: [], ai: 1, it: {} };
+  G.stack.push(low);
+  for (let k = 0; k < 13; k++) G.stack.push({ id: G.nid++, p: 2, c: { ...src }, trig: 1, ab: 0, fx, ai: 1, it: {} });
+  expect(H.drive()).toBe('moment');
+  expect(H.act(1, 'mpass', {})).toBe('');
+  // the other 12 resolve without a window of their own; the different trigger below gets its own window again
+  expect(H.drive()).toBe('moment');
+  expect(G.stack.at(-1)).toBe(low);
+  expect(H.act(1, 'mpass', {})).toBe('');
+  H.drive();
+  expect(G.stack.length).toBe(0);
+});

@@ -1803,8 +1803,12 @@ const STPB=[3,3,4,8,16,32,64];
 function stopSeats(k,a){const n=G.players.length,w=[];if(!G.stops)return w;
   for(let j=0;j<n;j++){const q=G.players[(a+j)%n];if(q.ai||q.dead||q.i===a&&k!==1&&k!==6)continue;if((G.stops[q.i]?.[a]|0)&STPB[k])w.push(q.i)}return w}
 const stopNow=()=>{const t=G.tasks[0];return!G.mine&&!G.stack.length&&t?.t==='stp'&&t.w?.length?t:null};
+// Identical triggers of one card put on the stack together (Noxious Ghoul and 13 Zombies) share one window: the
+// first one opens it, the others below it in the same batch don't open their own (mwx).
+const trKey=it=>it.trig&&it.c?it.c.id+'|'+it.p+'|'+JSON.stringify((it.fx||[]).map(f=>[f.op,f.a])):null;
 function momentOpen(it){
-  if(!it.mw)it.mw=it.trig&&G.mom?G.players.filter(q=>!q.ai&&!q.dead&&q.i!==it.p&&G.mom[q.i]>0).map(q=>q.i):[];
+  if(!it.mw){it.mw=it.trig&&G.mom?G.players.filter(q=>!q.ai&&!q.dead&&q.i!==it.p&&G.mom[q.i]>0).map(q=>q.i):[];
+    const k=it.mw.length&&trKey(it);if(k)for(let j=G.stack.length-1;j>=0;j--){const s=G.stack[j];if(s===it)continue;if(s.mw||trKey(s)!==k)break;s.mw=[];s.mwx=1}}
   return!it.mwx&&it.mw.some(s=>!it.okh?.[s]&&!G.players[s].ai&&!G.players[s].dead)}
 // runs until it's your turn or you have to decide
 function advance(max=1e5){
