@@ -279,7 +279,7 @@ const TABLE=(()=>{
     // every attacker names whom it attacks
     for(const e of document.querySelectorAll('.game .tdef'))e.remove();
     for(const a of G.cb?.atks||[]){const c=elOf({id:a.id}),e=c?.classList.contains('c')&&(c.closest('.slot')||c),d=G.players[a.def];if(!e||!d)continue;
-      e.insertAdjacentHTML('beforeend',`<span class="tdef${a.def===HU?' you':''}">→ ${a.def===HU?'You':esc(d.name)}</span>`)}
+      const w=a.pw!=null&&byId(a.pw);e.insertAdjacentHTML('beforeend',`<span class="tdef${a.def===HU?' you':''}">→ ${w?esc(card(w).n):a.def===HU?'You':esc(d.name)}</span>`)}
     // the card the shown stack entry comes from gets a thin outline instead of an arrow into the side panels
     for(const e of document.querySelectorAll('.c.tsrc'))e.classList.remove('tsrc');
     {const it=U.hst!=null&&G.stack.find(s=>s.id===U.hst)||G.stack.at(-1);const e=it&&byId(it.c.id)&&elOf({id:it.c.id});if(e&&e.classList.contains('c'))e.classList.add('tsrc')}const l=$('#life');if(!l)return;l.querySelector('.thl')?.remove();l.classList.toggle('thit',me.length>0);

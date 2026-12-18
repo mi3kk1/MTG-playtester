@@ -491,7 +491,7 @@ def face(t):
     if tr:E+=[tr+':'+q for q in eff(sv[x],sv)]
   mana=('%s:%s:%s'%(mc,ma,mf)) if mc and ma!='0' else ''
   if 'Mana' in typ:pass
-  pt=f.get('PT','') or f.get('Loyalty','')
+  pt=f.get('PT','') or f.get('Loyalty','') or f.get('Defense','')
   ora=re.sub(r'\([^)]*\)','',f.get('Oracle',''))
   ci=set(c for s in re.findall(r'\{([^}]*)\}',ora) for c in s if c in'WUBRG')|set(c for c in cost(f.get('ManaCost','')) if c in'WUBRG')|set(mc if 'Land' in typ and len(mc)<5 else '')
   cmd='can be your commander' in ora

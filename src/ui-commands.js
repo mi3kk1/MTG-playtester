@@ -1071,6 +1071,11 @@ const H = {
       if (w.z === 'gy' && cand(M.f, M.t).some(x => x.id === id)) return H.tc({ id });
       return;
     }
+    // a planeswalker or battle: the creatures clicked next attack it
+    if (M?.k === 'atk' && w.z === 'bf' && M.W?.includes(id)) {
+      U.def = 'w' + id;
+      return render();
+    }
     if (M?.k === 'atk' && w.p.i === HU && w.z === 'bf') {
       if (!canAtk(i)) return;
       M.atk[id] != null ? delete M.atk[id] : (M.atk[id] = U.def);
@@ -1215,7 +1220,7 @@ const H = {
       U.sel = null;
       return act('bc');
     }
-    U.mode = { k: 'atk', atk: {} };
+    U.mode = { k: 'atk', atk: {}, W: atkW(ME()).map(w => w.id) };
     U.sel = null;
     if (G.players[U.def]?.dead || !G.players[U.def]?.ai) U.def = foes(ME())[0].i;
     render();
@@ -1227,7 +1232,15 @@ const H = {
     render();
   },
   atkgo() {
-    const A = Object.entries(U.mode.atk).map(([id, def]) => ({ id: +id, def }));
+    // a target 'w'+id is a planeswalker or battle; its defending player comes from atkW
+    const W = atkW(ME()),
+      A = Object.entries(U.mode.atk)
+        .map(([id, def]) => {
+          if (typeof def !== 'string') return { id: +id, def };
+          const w = W.find(x => 'w' + x.id === def);
+          return w && { id: +id, def: w.d, pw: w.id };
+        })
+        .filter(Boolean);
     for (const a of A)
       if (stat(G.players[a.def], 'er').length && atts(byId(a.id)).some(s => card(s).aura && s.c === a.def)) {
         U.note = `${card(byId(a.id)).n} can’t attack ${G.players[a.def].name} because of Eriette.`;
@@ -1243,7 +1256,7 @@ const H = {
             U.note = `${card(i).n} ${i.gd?.length ? 'is goaded and ' : ''}must attack this combat.`;
             return render();
           }
-          if (!ok.includes(a.def)) {
+          if (!ok.includes(a.def) || a.pw != null) {
             U.note = `${card(i).n} is goaded and must attack ${ok.map(k => G.players[k].name).join(' or ')}.`;
             return render();
           }
