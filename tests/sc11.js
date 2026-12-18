@@ -1064,4 +1064,10 @@ T('end step conditions: gained or lost life, no land played, tapped creatures',(
   const x=put('Grizzly Bears',0,{tap:1});A('one tapped creature is not two',!E.cond('ctl!Creature.tapped!2',P,null));put('Hill Giant',0,{tap:1});A('two tapped creatures',E.cond('ctl!Creature.tapped!2',P,null));
   A('Sami reads the condition',fx('Sami, Ship\'s Engineer','O')[0].cnd==='ctl!Creature.tapped!2');
 });
+T('additional cost "sacrifice a creature or pay {3}"',()=>{
+  const f=fx('Bayou Groff','ac')[0];A('learned with the mana alternative',f&&f.a[0]==='|&S!Creature!1'&&f.a[1]==='3',JSON.stringify(f));
+  const h=()=>({id:id++,k:'Bayou Groff',o:1,c:1});put('Forest',1);put('Forest',1);A('two lands, no creature: not castable',!E.canCast(Q,h()));
+  const c=put('Grizzly Bears',1),r=E.canCast(Q,h());A('two lands and a creature: sacrifice it',!!r&&!!r.ex?.sac&&!r.ex.m,JSON.stringify(r?.ex));
+  Q.bf=Q.bf.filter(i=>i.id!==c.id);for(let k=0;k<3;k++)put('Forest',1);const r2=E.canCast(Q,h());A('five lands, no creature: pay {3} instead',!!r2&&r2.ex?.m==='3'&&r2.pl.tap.length===5,JSON.stringify(r2));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

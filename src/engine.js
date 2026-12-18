@@ -355,7 +355,7 @@ const gyInfo=(p,i)=>card(i).gy||(i.fbk===G.turns&&!card(i).land?{k:'Fl',cost:car
 function unearth(p,i,pl){doPay(p,pl);const r=move(i,'bf',{c:p.i});if(!r)return;r.kw='H';r.eot='x';log(p.i,`${card(r).n} returns with unearth until end of turn.`);etb(r)}
 function gyCast(p,i){const g=gyInfo(p,i);if(!g)return null;if(g.k==='sp'){const c=canCast(p,i),s=stat(p,'sp').find(({s,f})=>s.spt!==G.turns&&fit(i,f.a[0],p)),x=s?.f.a[2]?extras(s.f.a[2].slice(1)):null;if(x&&!exOk(p,x,i.id))return null;return c&&{...c,gk:'sp',...(x?{ex:x}:{})}}if(g.k==='gc'){if(g.flt&&p.bf.filter(x=>fit(x,g.flt,p)).length<(g.cnt||1))return null;const c=canCast(p,i);return c&&{...c,gk:'gc'}}
   const [m,e]=g.cost.split('|'),x=extras(e);if(!exOk(p,x,i.id))return null;if(g.k==='Ha'){const C=parseCost(m),q=planPay(p,C);if(q)return{pl:q,x:0,gk:'Ha',ex:x};for(const h of p.bf.filter(h=>card(h).cr&&!h.tap).sort((a,b)=>pow(a)-pow(b))){h.tap=1;const y=planPay(p,C,-Math.min(C.g,pow(h)));h.tap=0;if(y)return{pl:y,x:0,gk:'Ha',ex:x,tp:[h.id]}}return null}const pl=planPay(p,parseCost(m));return pl?{pl,x:0,gk:g.k,ex:x}:null}
-const addL=c=>{const f=c.fx.find(f=>f.op==='ac');return f?f.a[0].split('/|').map((s,k)=>extras((k?'|'+s:s).split('|')[1])):null};
+const addL=c=>{const f=c.fx.find(f=>f.op==='ac');if(!f)return null;const L=f.a[0].split('/|').map((s,k)=>extras((k?'|'+s:s).split('|')[1]));if(f.a[1])L.push({...extras(''),m:f.a[1]});return L}; // m: mana paid instead of the additional cost
 const addc=(c,k)=>{const L=addL(c);return L?L[k||0]:null};
 const addCost=(a,b,n=1)=>{const r={g:a.g,pips:[...a.pips],x:a.x,cmc:a.cmc};for(let k=0;k<n;k++){r.g+=b.g;r.pips.push(...b.pips);r.cmc+=b.cmc}return r};
 const kickOf=c=>c.fx.find(f=>f.tr==='N'&&f.op==='kk');
@@ -379,15 +379,15 @@ function canCast(p,i,alt,o={}){return withPay(i,()=>canCast1(p,i,alt,o))}
 function ccoOk(p,k){const b=G.cb;if(!b)return false;if(k==='atk')return!b.blk&&b.atks.some(a=>a.def===p.i);if(k==='pre')return!b.blk;if(k==='post')return!!b.blk;return true}
 function canCast1(p,i,alt,o={}){
   const c=card(i);if(forbid(p,c))return null;{const w=c.fx.find(f=>f.op==='cco'&&f.tr==='N');if(w&&!ccoOk(p,w.a[0]))return null}if(p.ai&&csNur(c)&&!c.perm&&!csZiel(p,'a'))return null;const rq=c.fx.find(f=>f.op==='rq');if(rq&&(num(rq.a[0],p,i)||0)<+rq.a[1])return null;
-  const L=addL(c);let r=null,ex=null;if(L){ex=(o.ac!=null?[L[o.ac]]:L).find(x=>exOk(p,x,i.id));if(!ex)return null}
-  r=canCast0(p,i,alt,o);
+  const L=addL(c);let r=null,ex=null;if(L){for(const x of(o.ac!=null?[L[o.ac]]:L))if(x&&exOk(p,x,i.id)){ex=x;if(!x.m)break;r=canCast0(p,i,alt,{...o,exm:x.m});if(r)break}if(!ex)return null}
+  if(!ex?.m)r=canCast0(p,i,alt,o);
   if(!r&&!alt&&p.ai)for(const f of altOf(c,p,i)){const[m,e]=f.a[0].split('|'),x=extras(e);if(f.cnd&&!cond(f.cnd,p,i))continue;if(!exOk(p,x,i.id))continue;const pl=planPay(p,parseCost(m));if(pl){r={pl,x:0,ex:x,...altX(f)};break}}
   if(r&&c.fx.some(f=>f.op==='xlf')){let b=0,bs=0;const f=c.fx.find(f=>f.op==='W');if(!f&&p.ai)b=Math.max(0,Math.min(8,Math.floor(p.life/3)));if(f)for(let x=1;x<=Math.min(15,p.life-5);x++){const s=wipeDelta(p,f,{x})-x*.35;if(s>bs){bs=s;b=x}}if(p.ai&&!b)return null;r={...r,x:b||1,xl:1}}
   return r&&{...r,ex:r.ex||ex}}
 function canCast0(p,i,alt,o={}){
   const c=card(i);
   if(!alt&&c.kw.includes('z')&&hasCmd(p))return{free:1};
-  let {cost,extra}=costOf(p,i,alt),x=0;const sp0=!alt&&spr(c);if(sp0)return sprPay(p,i,c,sp0,{cost,extra},o.md);const kk=!alt&&kickOf(c);if(kk&&(p.ai||o.kick)){const kc=parseCost(kk.a[0]);for(let n=o.kick||(kk.a[1]==='m'?6:1);n>0;n--){const pl=planPay(p,addCost(cost,kc,n),extra);if(pl)return{pl,x:0,kick:n};if(o.kick)return null}}
+  let {cost,extra}=costOf(p,i,alt),x=0;if(o.exm)cost=addCost(cost,parseCost(o.exm));const sp0=!alt&&spr(c);if(sp0)return sprPay(p,i,c,sp0,{cost,extra},o.md);const kk=!alt&&kickOf(c);if(kk&&(p.ai||o.kick)){const kc=parseCost(kk.a[0]);for(let n=o.kick||(kk.a[1]==='m'?6:1);n>0;n--){const pl=planPay(p,addCost(cost,kc,n),extra);if(pl)return{pl,x:0,kick:n};if(o.kick)return null}}
   if(cost.x){x=Math.max(0,Math.floor((avail(p)-cost.cmc-extra)/cost.x));if(!x)return null}
   const pl=planPay(p,cost,extra,x);
   if(pl)return{pl,x};

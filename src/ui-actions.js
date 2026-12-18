@@ -115,13 +115,15 @@ function pop() {
           m.push(
             B(
               'cast',
-              `${z.n} mana and ${costT(
-                '',
-                c.fx
-                  .find(f => f.op === 'ac')
-                  .a[0].split('/|')
-                  [n].replace(/^\|/, '')
-              )}`,
+              x.m
+                ? `${z.n} mana, without the additional cost`
+                : `${z.n} mana and ${costT(
+                    '',
+                    c.fx
+                      .find(f => f.op === 'ac')
+                      .a[0].split('/|')
+                      [n].replace(/^\|/, '')
+                  )}`,
               `${id} data-ac="${n}"${z.ok ? '' : ' disabled'}`,
               1
             )
