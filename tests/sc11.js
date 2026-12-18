@@ -1173,4 +1173,10 @@ T('Swarm Intelligence copies the instant you cast',()=>{
   E.cast(P,c,{tg:x.id,pay:{}});const tr=[...P.tr,...g.stack.filter(s=>s.trig)];A('cast trigger',tr.length>=1,JSON.stringify(g.stack.map(s=>s.c?.k)));
   E.apply({op:'cs',a:[],tr:'c'},P,P.bf.find(i=>i.k==='Swarm Intelligence'),undefined,{});A('a copy of Lightning Bolt is on the stack',g.stack.filter(s=>s.c?.k==='Lightning Bolt').length===2,JSON.stringify(g.stack.map(s=>s.c?.k)));
 });
+T('delirium and mana values in the graveyard',()=>{
+  const d=put('Dragon\'s Rage Channeler',0);A('no delirium: 1/1 without flying',E.pow(b(d))===1&&!E.has(b(d),'F'));
+  for(const k of['Grizzly Bears','Lightning Bolt','Forest','Sol Ring'])P.gy.push({id:id++,k,o:0,c:0});
+  A('delirium: 3/3 flier that attacks each combat',E.pow(b(d))===3&&E.has(b(d),'F')&&E.has(b(d),'A'));
+  const n=put('Syndicate Infiltrator',0);const p0=E.pow(b(n));P.gy.push({id:id++,k:'Hill Giant',o:0,c:0},{id:id++,k:'Shivan Dragon',o:0,c:0});A('five mana values: +2/+2',E.pow(b(n))===p0+2,p0+' '+E.pow(b(n)));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
