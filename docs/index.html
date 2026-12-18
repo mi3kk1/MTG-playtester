@@ -1886,6 +1886,7 @@ function move(i,z,o={}){
     if(from==='gy'&&z!=='gy'&&!own.dead)evp('gl',own,{subj:{...info(i),t:c.t},gf:i});
     if(from==='bf'&&z==='hand'&&!c.cr)evp('rb',ctrl);
     if(z==='bf'){Object.assign(n,{c:o.c??i.o,sick:1});if(i.f)n.f=i.f;if(o.f)n.f=1;if(o.tf)n.f=1;n.ff=from;enter(n,o.x??i.x,o);G.players[n.c].bf.push(n)}
+    else if(n.cmd&&un&&!o.force&&z==='gy'&&from==='bf')own.gy.push(n); // a commander with undying/persist: the owner chooses below (903.9a)
     else if(n.cmd&&!o.force&&z!=='cmd'&&from!=='cmd'){own.cmd.push(n);if(from==='bf')log(own.i,`${c.n} goes to the command zone.`)}
     else if(z==='top')own.lib.unshift(n);else if(z==='lib')own.lib.push(n);
     else own[z].push(n);
@@ -1894,7 +1895,11 @@ function move(i,z,o={}){
     if(own.shl){own.shl=0;shuffle(own.lib)}if(z==='gy'){if(from==='hand'||from==='lib')n.gd=G.turns;if(dbk(n.k)?.perm)own.dsc=G.turns;if(G.active>=0&&!own.dead)for(const s of[...own.bf]){if(s.iga!=null&&s.iga===G.an)continue;const L=fl(s,'ig').filter(f=>fit(n,f.flt,own));if(L.length){s.iga=G.an;queue(own,s,L,{subj:{...info(n),t:dbk(n.k)?.t||''}})}}}if(died)(G.dt??=[]).push(i.id);if(from==='hand'&&(z==='gy'||z==='ex'&&(mad||stat(own,'dx').length))&&!own.dead&&G.active>=0){evp('wx',own);for(const q of foes(own))evp('wxO',q,{xc:own.i})};if(mad)madness(own,n,mad.a[0]);
   }
   if(died){if(c.cr){G.died=(G.died||0)+1;ctrl.cdd=(ctrl.cdd||0)+1}fireDeath(snap,ctrl,u,A);
-    if(un&&where(i.id)?.z==='gy'){const n=move(i,'bf',{c:ctrl.i});(un>0?put:rawC)(n,'p1',un);log(ctrl.i,`${c.n} returns (${un>0?'Undying':'Persist'}).`);etb(n)}}
+    if(un&&where(i.id)?.z==='gy'){
+      // a commander dies into the graveyard; its owner may put it into the command zone (rule 903.9a). Left in the
+      // graveyard, undying or persist returns it. The computer always lets it return; a person is asked.
+      if(i.cmd&&!own.ai&&!own.dead)G.prompts.push({t:'cmz',h:own.i,id:i.id,c:ctrl.i,un,s:c.n});
+      else undyRet(i,ctrl.i,un)}}
   return ret;
 }
 // how a permanent enters the battlefield
@@ -1922,6 +1927,8 @@ function mirPay(p,c){if(!c.x){const pl=planPay(p,c);return pl&&{pl,x:0}}for(let 
 function miracle(p,h,cost){const c=parseCost(cost),nm=card(h).n;c.cmc??=c.g+c.pips.length;
   if(p.ai){const q=mirPay(p,c),f=card(h).fx.filter(f=>f.tr==='S');if(q&&!card(h).land&&f.reduce((a,f)=>a+fxScore(p,f,{}),0)>0){log(p.i,`${p.name} reveals ${nm} and casts it for its miracle cost${q.x?` with X=${q.x}`:''}.`,'q');cast(p,h,{pay:{pl:q.pl},x:q.x})}return}
   G.prompts.push({t:'mad',mir:1,h:p.i,id:h.id,c,s:nm,k:cost})}
+// undying / persist: back onto the battlefield with a +1/+1 or -1/-1 counter
+function undyRet(i,c,un){const w=where(i.id);if(w?.z!=='gy')return;const n=move(w.c,'bf',{c});if(!n)return;(un>0?put:rawC)(n,'p1',un);log(c,`${card(n).n} returns (${un>0?'Undying':'Persist'}).`);etb(n)}
 function madGy(n){const w=where(n.id);if(w?.z==='ex')move(w.c,'gy',{force:1,nomad:1})}
 function sacr(i){const p=G.players[i.c],u=info(i),tk=isTok(i),sn={...i};if(!tk)p.snt=G.turns;move(i,'gy');ev('X',p,sn,u);for(const q of alive())ev('XA',q,sn,u);return u}
 // life gain replacements (Rhox Faithmender, Angel of Vitality): "plus N" first, then doubling, the order that helps the player most
@@ -4803,6 +4810,7 @@ function step(){
   if(P?.t==='nj'){const O=njOpts(me);return{big,h:`<h2>Ninjutsu</h2><p>Return an unblocked attacker to your hand and put a Ninja from your hand onto the battlefield tapped and attacking?</p>`,main:['njno','No'],alt:O.map((o,k)=>['njx',esc(`${card(me.hand.find(h=>h.id===o.n)).n} for ${card(byId(o.a)).n}`),`data-id="${k}"`])}}
   if(P?.t==='vote')return{big,h:`<h2>${esc(P.s)}: your vote</h2><p>${P.L.length?'Votes so far: '+esc(P.L.join(', '))+'.':'You vote first.'}${P.k>1?` You have ${P.k} votes.`:''}</p>`,main:['vta',esc(cap(P.l[0]))],alt:[['vtb',esc(cap(P.l[1]))]]};
   if(P?.t==='w2')return{big,h:`<h2>${esc(P.s)}: Which do you prefer?</h2>`+neu()+`<p>${esc(G.players[P.p].name)} lets you choose.</p>`,main:['w2a',esc(P.l[0])],alt:[['w2b',esc(P.l[1])]]};
+  if(P?.t==='cmz')return{big,h:`<h2>Your commander ${esc(P.s)} died</h2><p>It is in your graveyard. Leave it there and ${P.un>0?'undying':'persist'} returns it to the battlefield with a ${P.un>0?'+1/+1':'−1/−1'} counter, or put it into the command zone.</p>`,main:['cmzret',`Return it (${P.un>0?'undying':'persist'})`],alt:[['cmzcz','Command zone']]};
   if(P?.t==='mad'){const mq=P.mir?mirPay(me,P.c):null,pl=P.mir?mq?.pl:planPay(me,P.c);return P.mir?{big,h:`<h2>Miracle: ${esc(P.s)}</h2><p>It is the first card you drew this turn. Cast it now for ${esc(costT(P.k,''))}${mq?.x?` with X = ${mq.x}`:''}, or keep it in your hand.</p>`,main:['madyes','Cast it',pl?'':'disabled'],alt:[['madno','Keep it']]}:{big,h:`<h2>Madness: ${esc(P.s)}</h2><p>You discarded it. Cast it now for ${esc(costT(P.k,''))}${mq?.x?` with X = ${mq.x}`:''}, or it goes to your graveyard.</p>`,main:['madyes','Cast it',pl?'':'disabled'],alt:[['madno','Put it into the graveyard']]}}
   if(P?.t==='nun')return{big,h:`<h2>${esc(P.s)}</h2><p>Its effect lasts while it stays tapped. Untap it anyway?</p>`,main:['nunno','Keep it tapped'],alt:[['nunyes','Untap it']]};
   if(P?.t==='unl')return{big,h:`<h2>Unleash: ${esc(P.s)}</h2><p>Put a +1/+1 counter on it? While it has one, it can't block.</p>`,main:['unlyes','Put the counter'],alt:[['unlno','No counter']]};
@@ -6138,6 +6146,19 @@ const CM = {
       log(HU, `You pay for ${P.s}.`, 'q');
     }
   },
+  // a commander with undying or persist died: return it, or put it into the command zone
+  cmzret() {
+    const P = G.prompts.shift();
+    if (P?.t === 'cmz') undyRet({ id: P.id }, P.c, P.un);
+  },
+  cmzcz() {
+    const P = G.prompts.shift(),
+      w = P?.t === 'cmz' && where(P.id);
+    if (w?.z === 'gy') {
+      move(w.c, 'cmd', { force: 1 });
+      log(P.h, `${P.s} goes to the command zone.`);
+    }
+  },
   madyes() {
     const P = G.prompts.shift(),
       w = where(P.id),
@@ -6901,6 +6922,12 @@ const H = {
   },
   dueyes() {
     act('dueyes');
+  },
+  cmzret() {
+    act('cmzret');
+  },
+  cmzcz() {
+    act('cmzcz');
   },
   madyes() {
     act('madyes');

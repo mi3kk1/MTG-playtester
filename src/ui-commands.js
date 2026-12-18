@@ -202,6 +202,19 @@ const CM = {
       log(HU, `You pay for ${P.s}.`, 'q');
     }
   },
+  // a commander with undying or persist died: return it, or put it into the command zone
+  cmzret() {
+    const P = G.prompts.shift();
+    if (P?.t === 'cmz') undyRet({ id: P.id }, P.c, P.un);
+  },
+  cmzcz() {
+    const P = G.prompts.shift(),
+      w = P?.t === 'cmz' && where(P.id);
+    if (w?.z === 'gy') {
+      move(w.c, 'cmd', { force: 1 });
+      log(P.h, `${P.s} goes to the command zone.`);
+    }
+  },
   madyes() {
     const P = G.prompts.shift(),
       w = where(P.id),
@@ -965,6 +978,12 @@ const H = {
   },
   dueyes() {
     act('dueyes');
+  },
+  cmzret() {
+    act('cmzret');
+  },
+  cmzcz() {
+    act('cmzcz');
   },
   madyes() {
     act('madyes');
