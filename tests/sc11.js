@@ -1026,4 +1026,8 @@ T('all creatures get -N/-0 until end of turn',()=>{
 T('you win / you lose the game',()=>{
   E.apply(fx('One with Death','lgm')[0],Q,null,undefined,{});A('the player who cast it is out',Q.dead===true);A('the others are not',!P.dead);
 });
+T('kicked: enters with counters and a keyword',()=>{
+  const h={id:id++,k:'Pouncing Wurm',o:0,c:0};P.hand.push(h);E.cast(P,h,{pay:{kick:1},kick:1});E.resolve();const w=P.bf.find(i=>i.id===h.id);A('kicked Wurm has haste and three counters',w&&E.has(w,'H')&&w.p1===3,JSON.stringify(w));
+  const h2={id:id++,k:'Pouncing Wurm',o:0,c:0};P.hand.push(h2);E.cast(P,h2,{pay:{}});E.resolve();const w2=P.bf.find(i=>i.id===h2.id);A('unkicked Wurm has neither',w2&&!E.has(w2,'H')&&!w2.p1,JSON.stringify(w2));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
