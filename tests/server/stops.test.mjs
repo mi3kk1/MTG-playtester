@@ -151,6 +151,8 @@ test('"Moment!": identical triggers of one card put on the stack together share 
   for (let n = 0; n < 200 && H.G.prompts.length; n++) { const s = H.owner(); const [c, a] = decide(H, s, seen); H.act(s, c, a); H.drive(); }
   H.act(1, 'stops', { b: {}, m: 3 });
   const G = H.G, tal = G.players[2], src = tal.cmd[0] || tal.lib[0], other = tal.lib[1];
+  G.players[1].bf.push({ id: G.nid++, k: 'Mountain', o: 1, c: 1 }); // Ben can answer, so the window opens
+  G.players[1].hand.push({ id: G.nid++, k: 'Lightning Bolt', o: 1, c: 1 });
   // Noxious Ghoul and 13 Zombies: 13 times the same trigger at once, and one other trigger below them
   const fx = [{ op: 'W', a: ['c', '-1', 'A', 'nonZombie'] }];
   const low = { id: G.nid++, p: 2, c: { ...other }, trig: 1, ab: 0, fx: [], ai: 1, it: {} };
