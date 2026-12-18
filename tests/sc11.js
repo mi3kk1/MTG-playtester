@@ -1137,4 +1137,11 @@ T('target land becomes a creature until end of turn',()=>{
   E.apply({...f,tg:l.id},P,null,undefined,{});const k=E.card(b(l));A('a 3/3 Elemental land creature with haste',k.cr&&E.pow(b(l))===3&&E.has(b(l),'H')&&k.t.includes('Land')&&k.t.includes('Elemental'),k.t);
   const m=put('Island',1),h=fx('Ignition Team','ana')[0];A('Ignition Team may target any land',h?.a[6]==='a');E.apply({...h,tg:m.id},P,null,undefined,{});A('red 4/4',E.card(b(m)).cr&&E.card(b(m)).col==='R'&&E.pow(b(m))===4,E.card(b(m)).col);
 });
+T('sacrifice it unless you return, tap or exile another permanent',()=>{
+  const w=put('Wormfang Drake',0),x=put('Grizzly Bears',0);const f=fx('Wormfang Drake','sux')[0];E.apply({...f,tg:x.id},P,b(w),undefined,{id:w.id});
+  A('Bears exiled, Drake stays',on(w)&&!on(x)&&P.ex.some(i=>i.k==='Grizzly Bears'));
+  E.apply(E.find('Wormfang Drake').fx.find(f=>f.op==='rx'),P,b(w),undefined,{id:w.id});A('the Bears come back when the Drake leaves',P.bf.some(i=>i.k==='Grizzly Bears'));
+  const q=put('Quickling',0),k=fx('Quickling','k')[0];E.apply({...k,tg:q.id},P,b(q),undefined,{id:q.id});A('Quickling can\'t return itself: another creature returns',on(q)&&P.hand.some(i=>i.k==='Grizzly Bears'||i.k==='Wormfang Drake'),P.hand.map(i=>i.k).join());
+  const c=put('Command Bridge',0),l=put('Forest',0);E.apply({...fx('Command Bridge','sux')[0],tg:l.id},P,b(c),undefined,{id:c.id});A('Command Bridge: the Forest is tapped instead',on(c)&&b(l).tap);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
