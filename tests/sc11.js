@@ -1179,4 +1179,10 @@ T('delirium and mana values in the graveyard',()=>{
   A('delirium: 3/3 flier that attacks each combat',E.pow(b(d))===3&&E.has(b(d),'F')&&E.has(b(d),'A'));
   const n=put('Syndicate Infiltrator',0);const p0=E.pow(b(n));P.gy.push({id:id++,k:'Hill Giant',o:0,c:0},{id:id++,k:'Shivan Dragon',o:0,c:0});A('five mana values: +2/+2',E.pow(b(n))===p0+2,p0+' '+E.pow(b(n)));
 });
+T('can attack as though it didn\'t have defender as long as …',()=>{
+  const w=put('Pillar of War',0);delete b(w).sick;A('not enchanted: can\'t attack',!E.canAtk(b(w)));put('Rancor',0,{at:w.id});g.at=1;A('enchanted: can attack',E.canAtk(b(w)));
+});
+T('Bristlepack Sentry needs a creature with power 4',()=>{
+  const s=put('Bristlepack Sentry',0);delete b(s).sick;A('Bristlepack without a big creature: no',!E.canAtk(b(s)));put('Hill Giant',0);A('with power 4 or more... Hill Giant is 3/3: still no',!E.canAtk(b(s)));put('Craw Wurm',0);A('Craw Wurm: yes',E.canAtk(b(s)));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
