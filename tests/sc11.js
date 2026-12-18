@@ -1012,4 +1012,7 @@ T('dies: put its counters on target creature you control',()=>{
   const d=put('Dockworker Drone',1,{p1:3}),x=put('Hill Giant',1);E.strike(b(d),'d',P,{},'Murder');for(let n=0;n<6&&(g.stack.length||Q.tr?.length);n++){E.advance();if(g.stack.length)E.resolve()}
   A('the Giant gets the three counters',b(x).p1===3,JSON.stringify(b(x)));
 });
+T('exile it, it returns at the next end step',()=>{
+  const a=put('Anurid Brushhopper',0);E.apply(fx('Anurid Brushhopper','xse')[0],P,b(a),undefined,{});A('in exile',!on(a)&&P.ex.some(i=>i.id===a.id));A('queued for the end step',(g.blk||[]).some(x=>x.id===a.id));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
