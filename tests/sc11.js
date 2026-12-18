@@ -987,4 +987,10 @@ T('you may sacrifice it. If you do, …',()=>{
   E.queue(Q,b(m),E.find('Mindstab Thrull').fx.filter(f=>f.tr==='ubk'),{def:0});for(let n=0;n<6&&(g.stack.length||Q.tr?.length);n++){E.advance();if(g.stack.length)E.resolve()}
   A('sacrifice and discard go together',on(m)&&P.hand.length===4||!on(m)&&P.hand.length===1,P.hand.length);A('the pay is a self sacrifice',E.find('Mindstab Thrull').fx[0].pay==='|&Y');
 });
+T('when +1/+1 counters are put on it',()=>{
+  const d=put('Dusk Legion Duelist',1),L=Q.hand.length;E.apply({tr:'a',op:'P',a:['1','S'],m:0},Q,b(d),undefined,{});for(let n=0;n<6&&(g.stack.length||Q.tr?.length);n++){E.advance();if(g.stack.length)E.resolve()}
+  A('the computer draws a card',Q.hand.length===L+1,Q.hand.length-L);
+  E.apply({tr:'a',op:'P',a:['1','S'],m:0},Q,b(d),undefined,{});for(let n=0;n<6&&(g.stack.length||Q.tr?.length);n++){E.advance();if(g.stack.length)E.resolve()}
+  A('only once each turn',Q.hand.length===L+1);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
