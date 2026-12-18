@@ -287,6 +287,33 @@ const CM = {
   skip() {
     G.prompts.shift();
   },
+  // stops: pass at a phase where you set a stop; set your stops (bits per seat whose turn it is) and your "Moment!" seconds
+  pass() {
+    const t = stopNow();
+    if (t) t.w = t.w.filter(i => i !== HU);
+  },
+  stops(a) {
+    const b = {},
+      B = a.b && typeof a.b === 'object' ? a.b : {};
+    for (const k in B) {
+      const j = +k,
+        v = B[k] | 0;
+      if (G.players[j] && v > 0 && v < 128) b[j] = v;
+    }
+    (G.stops ??= {})[HU] = b;
+    (G.mom ??= {})[HU] = Math.max(0, Math.min(10, Math.round(+a.m) || 0));
+  },
+  // "Moment!": while the window for someone else's triggered ability is open, halt it to respond (or let it go)
+  moment() {
+    const it = G.stack.at(-1);
+    if (!it || it.ok || !it.mw?.includes(HU) || !momentOpen(it) || it.okh?.[HU]) return;
+    it.hold = { ...it.hold, [HU]: 1 };
+    it.mwx = 1;
+  },
+  mpass() {
+    const it = G.stack.at(-1);
+    if (it?.mw?.includes(HU)) it.okh = { ...it.okh, [HU]: 1 };
+  },
   ok() {
     const it = G.stack.at(-1);
     if (!it) return;
@@ -313,8 +340,11 @@ const CM = {
   atk(a) {
     G.mine = 0;
     if (G.atkd === G.turns && G.xc) G.xc--;
+    const first = G.atkd !== G.turns;
     G.atkd = G.turns;
-    declare(ME(), a.A);
+    // someone has a stop at the end of your first main phase: the attack is declared after they pass
+    if (first && stopSeats(3, HU).length) G.tasks.unshift({ t: 'stp', k: 3, p: HU }, { t: 'decl', p: HU, A: a.A });
+    else declare(ME(), a.A);
   },
   end() {
     if (G.m2 !== G.turns) {
@@ -324,6 +354,7 @@ const CM = {
     }
     G.mine = 0;
     ME().tr = [];
+    G.tasks.unshift(...(G.atkd !== G.turns ? [{ t: 'stp', k: 3, p: HU }] : []), { t: 'stp', k: 5, p: HU });
   },
   cast(a) {
     const w = where(a.id);
@@ -896,6 +927,16 @@ const H = {
     clearTimeout(timer);
     U.hold = true;
     render();
+  },
+  // your stop at this phase: go on; "Moment!": halt someone else's triggered ability to respond, or let it go
+  pass() {
+    act('pass');
+  },
+  moment() {
+    act('moment');
+  },
+  mpass() {
+    act('mpass');
   },
   go() {
     ksOff();

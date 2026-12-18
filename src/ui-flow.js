@@ -30,6 +30,7 @@ function snap() {
 function go() {
   if (NET.srv) return netGo();
   clearTimeout(timer);
+  if (U.tauto && G && !G.over) U.fast = true; // auto-pass: like "Skip ahead", until it is switched off
   const KL = S.tempo === 'k' && !U.fast,
     T = U.fast || S.tempo === 'k' ? 0 : +S.tempo;
   U.wait = null;
@@ -137,7 +138,10 @@ function go() {
       if (!it.ok && needMe(it)) return halt('stack');
       // simple triggered abilities without targets pass by (they are in the log); activated abilities and targeted triggers wait for a click
       const quiet = it.trig && !it.ab && !(it.fx || []).some(f => f.tg != null || f.tf != null);
-      if (!quiet && (it.p !== HU || G.stack.length > 1)) return halt('step');
+      if (!quiet && (it.p !== HU || G.stack.length > 1)) {
+        it.sth = 1; // shown with a step halt: no extra Moment! window for it
+        return halt('step');
+      }
     }
     if (it && T) {
       if (!it.sh) {
@@ -175,6 +179,28 @@ function go() {
       r = 'limit';
     }
     if (G.players.some(q => !q.ai && !q.dead && q.tr.length)) continue; // a human has triggers to handle (online: maybe someone else)
+    // a stop the player set on this phase (the stop strip): "Skip ahead" passes it, auto-pass halts there
+    if (r === 'stop' && U.fast && !U.tauto) {
+      CM.pass();
+      continue;
+    }
+    if (r === 'moment') {
+      const it = G.stack.at(-1);
+      // "Moment!" window for an opponent's triggered ability: not when skipping ahead or when the step was just shown
+      if (U.fast || it.sth) {
+        it.mwx = 1;
+        continue;
+      }
+      const ms = 1000 * (+G.mom?.[HU] || 0);
+      U.mwEnd = Date.now() + ms;
+      halt('moment');
+      timer = setTimeout(() => {
+        if (U.wait !== 'moment' || G.stack.at(-1) !== it) return;
+        it.mwx = 1;
+        go();
+      }, ms);
+      return;
+    }
     if (r !== 'limit') {
       if (r === 'over') finish();
       if (r === 'main') U.blk = null;
@@ -400,7 +426,21 @@ function doTr(t, x = {}, nv) {
       rest = g != null ? p.tr.filter(y => y.s === t.s && y.it?.g === g) : [];
     p.tr = p.tr.filter(y => !rest.includes(y));
     for (const y of rest) y.nst = 1;
-    const it = { id: G.nid++, p: HU, c: { ...src }, trig: 1, hum: 1, hb: 1, ab: isAb(t.f) ? 1 : 0, fx: [f], v, k: t.k || 1, ai: 0, it: h, ...(rest.length ? { rest } : {}) };
+    const it = {
+      id: G.nid++,
+      p: HU,
+      c: { ...src },
+      trig: 1,
+      hum: 1,
+      hb: 1,
+      ab: isAb(t.f) ? 1 : 0,
+      fx: [f],
+      v,
+      k: t.k || 1,
+      ai: 0,
+      it: h,
+      ...(rest.length ? { rest } : {})
+    };
     let k = G.stack.length;
     while (k > 0 && G.stack[k - 1].hb && G.stack[k - 1].p === HU) k--;
     G.stack.splice(k, 0, it);
