@@ -12,7 +12,7 @@ import { decklist } from './archidekt.mjs';
 import { createAuth, safeNext } from './auth.mjs';
 
 // The page is one HTML file with inline scripts and styles; it loads fonts from Google, card data and images
-// from Scryfall and its fallbacks, and decklists from this server or GitHub.
+// from Scryfall and its fallbacks, and decklists only from this server.
 // Scripts: only the page's own inline scripts run, named by their SHA-256 hash (gameCsp). Anything else that ever got
 // into the page as HTML (an inline handler, an injected <script>) is refused by the browser.
 const cspWith = scripts => [
@@ -21,7 +21,7 @@ const cspWith = scripts => [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
-  "connect-src 'self' https://api.scryfall.com https://mi3kk1.github.io https://raw.githubusercontent.com",
+  "connect-src 'self' https://api.scryfall.com",
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'none'",
