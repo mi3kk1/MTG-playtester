@@ -143,6 +143,29 @@ export function openDecks(db, { now = Date.now, log = () => {} } = {}) {
       log('standard deck removed: ' + d.name, by);
       return true;
     },
+    // ---- decks for computer opponents: every account can see the names of all decks (the lists stay on the server)
+    // standard decks and the decks of every active account, with at least 40 cards
+    catalog() {
+      const rows = db.query('SELECT d.id, d.name, d.commander, d.cards, d.grp, u.id AS uid, u.name AS owner FROM decks d LEFT JOIN users u ON u.id = d.user_id WHERE d.cards >= 40 AND (d.user_id IS NULL OR u.disabled = 0) ORDER BY owner COLLATE NOCASE, d.name COLLATE NOCASE').all();
+      const players = new Map();
+      for (const d of rows) if (d.uid != null) (players.get(d.uid) ?? players.set(d.uid, { id: d.uid, name: d.owner, decks: [] }).get(d.uid)).decks.push({ id: d.id, name: d.name, c: d.commander, n: d.cards });
+      return { players: [...players.values()], standard: rows.filter(d => d.uid == null).map(d => ({ id: d.id, name: d.name, c: d.commander, n: d.cards, group: d.grp })) };
+    },
+    // the deck a computer opponent plays: { deck: id } (any account's deck or a standard deck), or { random: uid } /
+    // { random: 'std' } for a random deck of that account or of the standard decks. Returns { name, label, text, c, owner } or null.
+    pickForBot(m) {
+      let d = null;
+      if (Number.isInteger(m?.deck)) d = db.query('SELECT d.*, u.name AS owner, u.disabled FROM decks d LEFT JOIN users u ON u.id = d.user_id WHERE d.id = ? AND d.cards >= 40').get(m.deck);
+      else if (m?.random === 'std' || Number.isInteger(m?.random)) {
+        const L = m.random === 'std'
+          ? db.query('SELECT d.*, NULL AS owner, 0 AS disabled FROM decks d WHERE d.user_id IS NULL AND d.cards >= 40').all()
+          : db.query('SELECT d.*, u.name AS owner, u.disabled FROM decks d JOIN users u ON u.id = d.user_id WHERE d.user_id = ? AND d.cards >= 40').all(m.random);
+        d = L.length ? L[crypto.getRandomValues(new Uint32Array(1))[0] % L.length] : null;
+      }
+      if (!d || d.disabled) return null;
+      // a random standard deck must not give itself away through the opponent's name
+      return { name: d.owner || (m.random != null ? 'Computer' : d.name.split(',')[0]), label: m.random != null ? 'Random deck' : d.name, text: d.list, c: d.commander, owner: d.owner || null };
+    },
     hasStandard: () => !!db.query('SELECT 1 FROM decks WHERE user_id IS NULL LIMIT 1').get(),
     // first start: the decks of the bundled decks.json become the standard decks
     seed(json) {

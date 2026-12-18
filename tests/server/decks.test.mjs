@@ -134,3 +134,28 @@ test('deleting an account deletes its decks', async () => {
   acc.remove(id);
   expect(acc.db.query('SELECT COUNT(*) AS n FROM decks WHERE user_id = ?').get(id).n).toBe(0);
 });
+
+test('computer opponents: every account sees all deck names, the lists stay on the server', async () => {
+  const mine = await post('/api/decks/save', { name: 'Anna Atraxa', t: LIST(60) }, anna);
+  await post('/api/decks/save', { name: 'Too small', t: LIST(5) }, anna);
+  const cat = await post('/api/decks/catalog', {}, admin);
+  const a = cat.players.find(p => p.name === 'Anna');
+  expect(a.decks.map(d => d.name)).toContain('Anna Atraxa');
+  expect(a.decks.map(d => d.name)).not.toContain('Too small'); // under 40 cards: not for opponents
+  expect(JSON.stringify(cat)).not.toContain('Card 1'); // names only, no lists
+  expect(cat.standard.map(d => d.name)).toEqual(['Shilgengar']);
+  expect((await post('/api/decks/catalog', {})).status).toBe(401);
+  // the lobby gets the deck from the server
+  expect(decks.pickForBot({ deck: mine.deck.id })).toMatchObject({ name: 'Anna', label: 'Anna Atraxa', text: LIST(60) });
+  const r = decks.pickForBot({ random: acc.userByName('Anna').id });
+  expect(r).toMatchObject({ name: 'Anna', label: 'Random deck', text: LIST(60) });
+  expect(decks.pickForBot({ random: 'std' })).toMatchObject({ label: 'Random deck', name: 'Computer' });
+  expect(decks.pickForBot({ deck: cat.standard[0].id })).toMatchObject({ label: 'Shilgengar', name: 'Shilgengar' });
+  expect(decks.pickForBot({ deck: 999999 })).toBeNull();
+  expect(decks.pickForBot({ deck: '1' })).toBeNull();
+  // a disabled account's decks are not offered
+  acc.setDisabled(acc.userByName('Anna').id, true);
+  expect((await post('/api/decks/catalog', {}, admin)).players.find(p => p.name === 'Anna')).toBeUndefined();
+  expect(decks.pickForBot({ deck: mine.deck.id })).toBeNull();
+  acc.setDisabled(acc.userByName('Anna').id, false);
+});

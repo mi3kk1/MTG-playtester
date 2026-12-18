@@ -170,6 +170,8 @@ export function createAuth(cfg, accounts, { reply, json, kick = () => {}, kickSe
       if (deckLimit.hit(me.id)) return json(req, 429, { error: 'Too many deck changes. Wait a minute.' });
       switch (path) {
         case '/api/decks/list': return json(req, 200, { decks: decks.list(me.id) });
+        // every account's deck names, for computer opponents (the lists themselves stay on the server)
+        case '/api/decks/catalog': return json(req, 200, decks.catalog());
         case '/api/decks/save': {
           const r = decks.save(me.id, b);
           return r.error ? json(req, r.status || 400, { error: r.error, ...(r.deck ? { deck: r.deck } : {}) }) : json(req, 200, { deck: r.deck });
