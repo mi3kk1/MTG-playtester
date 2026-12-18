@@ -1158,4 +1158,9 @@ T('exile it, then return it to the battlefield',()=>{
   const x=put('Grizzly Bears',1);const it1={g:'t1'};for(const g2 of E.find('Flicker').fx)E.apply({...g2,tg:g2.op==='K'?x.id:undefined},P,null,undefined,it1);A('Flicker returns the Bears to their owner',Q.bf.some(i=>i.k==='Grizzly Bears')&&!Q.ex.length,JSON.stringify(Q.ex));
   const tk=E.find('Unholy Indenture');const s=put('Unholy Indenture',0);E.apply(tk.fx.find(f=>f.op==='rbi'),P,b(s),undefined,{id:s.id,subj:{id:99999}});A('a token that died: nothing returns, not the Aura either',P.bf.some(i=>i.id===s.id));
 });
+T('a creature died under your control this turn; you don\'t control a Food',()=>{
+  const bo=put('Bontu the Glorified',0);A('Bontu can\'t attack yet',E.has(b(bo),'7'));const x=put('Grizzly Bears',1);E.strike(b(x),'d',P,{},'Murder');E.sba();A('an opponent\'s creature died: still no',E.has(b(bo),'7'));
+  const y=put('Grizzly Bears',0);E.strike(b(y),'d',Q,{},'Murder');E.sba();A('my creature died: Bontu can attack',!E.has(b(bo),'7'));
+  A('Butterbur: only without a Food',E.find('Butterbur, Bree Innkeeper').fx.some(f=>f.tr==='z'&&f.cnd==='^ctl!Food!1'));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
