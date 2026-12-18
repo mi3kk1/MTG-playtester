@@ -1053,4 +1053,8 @@ T('gain control for as long as ~ stays: it returns when ~ leaves',()=>{
   E.sba();A('still mine while Sower stays',b(x).c===0);E.strike(b(s),'d',Q,{},'Murder');E.sba();A('back when Sower dies',b(x).c===1);
   const o=put('Thrull Champion',0);A('Thrull Champion only takes Thrulls',fx('Thrull Champion','S')[0].a[2]==='Thrull');
 });
+T('creatures without flying can\'t block this turn',()=>{
+  const a=put('Serra Angel',1),x=put('Grizzly Bears',1),m=put('Hill Giant',0);E.apply(fx('Falter','nbA')[0],P,null,undefined,{});
+  A('the Bears can\'t block',!E.canBlock(b(x),b(m)));A('the Angel can',E.canBlock(b(a),b(m)));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
