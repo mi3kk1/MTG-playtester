@@ -74,8 +74,27 @@ function showDecks(){const q=$('dq').value.trim().toLowerCase(),o=$('downer').va
     const n=el('span');if(d.source){const a=el('a',null,d.name);a.href=d.source;a.rel='noopener noreferrer';a.target='_blank';n.append(a)}else n.append(el('span',null,d.name));
     if(d.c&&d.c!==d.name)n.append(el('span','dim',' · '+d.c));cell(tr,n);
     cell(tr,d.owner||'Standard deck',d.owner?'':'dim');cell(tr,String(d.cards),'num');cell(tr,size(d.bytes),'num');cell(tr,when(d.updated));
-    cell(tr,'','act').append(btn('Delete','warn',async()=>{if(!confirm(`Delete ${d.name} (${d.owner||'standard deck'}) for good?`))return;const x=await post('/api/admin/decks/delete',{id:d.id});say(x.ok?'Deck deleted.':'That did not work.',x.ok);loadDecks();load()}));
+    const a=cell(tr,'','act');a.append(btn('View','sec',()=>view(d.id)),btn('Delete','warn',()=>del(d)));
     T.append(tr)}}
+async function del(d){if(!confirm(`Delete ${d.name} (${d.owner||'standard deck'}) for good?`))return;
+  const x=await post('/api/admin/decks/delete',{id:d.id});say(x.ok?'Deck deleted.':'That did not work.',x.ok);if(VW===d.id)closeView();loadDecks();load()}
+// one deck with its list; the list is shown as text only
+let VW=null;
+async function view(id){const r=await post('/api/admin/decks/get',{id});if(!r.deck){say(r.error||'That did not work.');return}
+  const d=r.deck;VW=d.id;$('vname').textContent=d.name;
+  $('vmeta').textContent=[d.owner?'Owner: '+d.owner:'Standard deck',d.c&&'Commander: '+d.c,d.cards+' cards','updated '+when(d.updated),d.source].filter(Boolean).join(' · ');
+  $('vlist').textContent=d.t;$('view').hidden=false;$('view').scrollIntoView({block:'start'});$('vclose').focus()}
+function closeView(){VW=null;$('view').hidden=true;$('vlist').textContent=''}
+$('vclose').addEventListener('click',closeView);
+$('vdel').addEventListener('click',()=>{const d=DK.find(x=>x.id===VW);if(d)del(d)});
+// tabs: the address keeps the open tab (#decks), so a reload stays there
+const TABS=[...document.querySelectorAll('[role=tab]')].map(b=>b.dataset.tab);
+function tab(t){if(!TABS.includes(t))t='overview';
+  for(const b of document.querySelectorAll('[role=tab]')){const on=b.dataset.tab===t;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1}
+  for(const sec of document.querySelectorAll('section[data-in]'))sec.classList.toggle('off',sec.dataset.in!==t);
+  if(location.hash!=='#'+t)history.replaceState(null,'','#'+t)}
+for(const b of document.querySelectorAll('[role=tab]'))b.addEventListener('click',()=>{say('');tab(b.dataset.tab)});
+tab(location.hash.slice(1));
 $('dq').addEventListener('input',showDecks);$('downer').addEventListener('change',showDecks);
 $('set').addEventListener('submit',async e=>{e.preventDefault();const r=await post('/api/admin/settings',{botDecks:$('botDecks').value,deckLimit:+$('deckLimit').value});
   if(r.ok){say('Settings saved.',true);load()}else say(r.error||'That did not work.')});

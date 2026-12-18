@@ -164,7 +164,7 @@ let dora;
 test('admin center: usage, all decks, deleting any deck, settings; nobody else gets any of it', async () => {
   dora = await mkUser('Dora');
   await post('/api/decks/save', { name: 'Dora First', t: LIST(60) }, dora.cookie);
-  for (const p of ['/api/admin/decks/all', '/api/admin/decks/delete', '/api/admin/settings'])
+  for (const p of ['/api/admin/decks/all', '/api/admin/decks/get', '/api/admin/decks/delete', '/api/admin/settings'])
     expect([p, (await post(p, { id: 1, botDecks: 'own' }, dora.cookie)).status]).toEqual([p, 404]);
   const st = await post('/api/admin/state', {}, admin);
   expect(st.settings).toEqual({ botDecks: 'all', deckLimit: 200 });
@@ -174,6 +174,10 @@ test('admin center: usage, all decks, deleting any deck, settings; nobody else g
   expect(JSON.stringify(all)).not.toContain('Card 1'); // names and sizes, no lists
   const annas = all.find(d => d.owner === 'Dora');
   expect(annas.bytes).toBeGreaterThan(100);
+  // the admin can open a deck with its list; nobody else can
+  expect((await post('/api/admin/decks/get', { id: annas.id }, admin)).deck).toMatchObject({ name: 'Dora First', owner: 'Dora', t: LIST(60) });
+  expect((await post('/api/admin/decks/get', { id: annas.id }, dora.cookie)).status).toBe(404);
+  expect((await post('/api/admin/decks/get', { id: 999999 }, admin)).status).toBe(404);
   expect((await post('/api/admin/decks/delete', { id: annas.id }, admin)).ok).toBe(true);
   expect(decks.list(dora.id).some(d => d.id === annas.id)).toBe(false);
   expect(acc.events(5).some(e => e.kind === `deck deleted: ${annas.name} (Dora)`)).toBe(true);

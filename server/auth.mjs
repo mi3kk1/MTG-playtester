@@ -209,6 +209,7 @@ export function createAuth(cfg, accounts, { reply, json, kick = () => {}, kickSe
       case '/api/admin/revoke': return json(req, 200, { ok: accounts.revokeInvite(id, by, ip) });
       // every deck on the server (names and sizes, no lists); the admin can delete any of them
       case '/api/admin/decks/all': return json(req, 200, { decks: decks ? decks.all() : [] });
+      case '/api/admin/decks/get': { const d = decks?.adminGet(id); return d ? json(req, 200, { deck: d }) : json(req, 404, { error: 'This deck no longer exists.' }); }
       case '/api/admin/decks/delete': return json(req, 200, { ok: !!decks?.adminRemove(id, by) });
       // standard decks: decks for computer opponents, from Archidekt
       case '/api/admin/decks': return json(req, 200, { decks: decks ? decks.standard() : [] });

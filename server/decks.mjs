@@ -194,6 +194,11 @@ export function openDecks(db, { now = Date.now, log = () => {} } = {}) {
     },
     // every deck on the server, without the lists
     all: () => db.query('SELECT d.id, d.name, d.commander AS c, d.cards, d.updated, d.archidekt, d.source, d.user_id AS uid, u.name AS owner, LENGTH(CAST(d.list AS BLOB)) + LENGTH(CAST(d.name AS BLOB)) AS bytes FROM decks d LEFT JOIN users u ON u.id = d.user_id ORDER BY d.user_id IS NOT NULL, owner COLLATE NOCASE, d.name COLLATE NOCASE').all(),
+    // one deck with its list, for the admin center
+    adminGet(id) {
+      const d = db.query('SELECT d.id, d.name, d.commander AS c, d.cards, d.updated, d.created, d.source, d.list AS t, u.name AS owner FROM decks d LEFT JOIN users u ON u.id = d.user_id WHERE d.id = ?').get(Number(id));
+      return d || null;
+    },
     // deletes any deck (an account's or a standard deck)
     adminRemove(id, by = '') {
       const d = db.query('SELECT d.name, u.name AS owner FROM decks d LEFT JOIN users u ON u.id = d.user_id WHERE d.id = ?').get(Number(id));
