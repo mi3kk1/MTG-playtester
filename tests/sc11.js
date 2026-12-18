@@ -1039,4 +1039,9 @@ T('for as long as ~ remains tapped',()=>{
   E.startTurn(Q);A('Sol Ring stays tapped in its untap step',b(z).tap===1);
   g.prompts=[];E.startTurn(P);A('the human gets asked whether to untap Rust Tick',g.prompts.some(q=>q.t==='nun'),JSON.stringify(g.prompts));A('Rust Tick stays tapped meanwhile',b(k).tap===1);
 });
+T('entwine: both modes when the entwine cost is paid',()=>{
+  const a=put('Sol Ring',0),l=put('Forest',0),h={id:id++,k:'Rain of Rust',o:1,c:1};Q.hand.push(h);E.cast(Q,h,{pay:{kick:1},kick:1});const s=g.stack.at(-1);A('entwined: both modes',s.fx.length===2,JSON.stringify(s.fx));
+  s.fx[0].tg=a.id;s.fx[1].tg=l.id;E.resolve();A('artifact and land destroyed',!on(a)&&!on(l));
+  const h2={id:id++,k:'Rain of Rust',o:1,c:1};Q.hand.push(h2);E.cast(Q,h2,{pay:{}});A('without entwine one mode',g.stack.at(-1).fx.length===1);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

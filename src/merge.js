@@ -146,6 +146,9 @@ for(const l of A.split('\n')){
   // "for as long as ~ remains tapped": the database made it last until end of turn or forever; take the text's tie (wt)
   {for(const y of r.fx){const i=y.indexOf(':');if(!/^!*wt,/.test(y.slice(i+1))||fx.includes(y))continue;const b=y.slice(0,i),k=fx.findIndex(x=>x.slice(0,x.indexOf(':'))===b);if(k>=0){fx[k]=y;for(let j=fx.length;j--;)if(j!==k&&fx[j].slice(0,fx[j].indexOf(':'))===b)fx.splice(j,1)}else fx.push(y);gs['remains tapped from text']=(gs['remains tapped from text']||0)+1}
    const need=(o[0]||'').split(/\\n|\n/).filter(l=>/remains tapped/.test(l)||/becomes untapped/.test(l)&&!/^(Inspired|Whenever)\b/.test(l)).length;if(need>fx.filter(x=>/^[^:]*:!*wt,/.test(x)).length)un=Math.max(un,1)}
+  // Entwine: every mode must be there, or casting it with entwine drops one silently
+  if(/Entwine[ —{]/.test(o[0]||'')){const nb=((o[0]||'').match(/•/g)||[]).length,M=x=>/^S:!/.test(x),one=x=>/^S:!(?!!)/.test(x),key=x=>{const z=x.replace(/^S:!+/,'').split(',');return z[0]==='L'&&z[2]==='T'?'K':z[0]},ks=L=>L.filter(one).map(key).join(' ');
+    const D=fx.filter(M),Lr=r.fx.filter(M);if(!nb||/Choose two/.test(o[0]||'')||Lr.some(x=>/^S:!+\?/.test(x))||Lr.filter(one).length!==nb)un=Math.max(un,1);else if(D.filter(one).length!==nb||ks(D)!==ks(Lr)){const k=fx.findIndex(M);for(let j=fx.length;j--;)if(M(fx[j]))fx.splice(j,1);fx.splice(Math.max(0,k),0,...Lr);gs['entwine modes from text']=(gs['entwine modes from text']||0)+1}}
   // "can't attack or block unless …": the database sometimes made it unconditional
   for(const y of r.fx){const q=y.match(/^N\?\^?[^:]*:B,0,0,([7j]+)$/);if(q)for(const k of q[1])if(!r.kw.includes(k))f[5]=f[5].replace(k,'')}
   // "Whenever another … dies" must not trigger on its own death

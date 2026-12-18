@@ -102,7 +102,7 @@ function pop() {
           m.push(
             B(
               'cast',
-              `${kk.a[1] === 's' ? `Strive, ${n + 1} targets` : kk.a[1] === 'm' ? 'kicked ' + n + '×' : c.n === 'Tooth and Nail' ? 'With entwine' : kk.a[1] === 'g' ? 'With gift' : kk.a[1] === 'f' ? 'Both halves (fuse)' : kk.a[1] === 'o' ? 'With offspring' : 'With kicker'}, ${z.n} mana`,
+              `${kk.a[1] === 's' ? `Strive, ${n + 1} targets` : kk.a[1] === 'm' ? 'kicked ' + n + '×' : c.n === 'Tooth and Nail' || kk.a[1] === 'e' ? 'With entwine' : kk.a[1] === 'g' ? 'With gift' : kk.a[1] === 'f' ? 'Both halves (fuse)' : kk.a[1] === 'o' ? 'With offspring' : 'With kicker'}, ${z.n} mana`,
               `${id} data-kick="${n}"${z.ok ? '' : ' disabled'}`
             )
           );
