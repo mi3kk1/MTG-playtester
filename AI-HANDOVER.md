@@ -1,6 +1,27 @@
-# Handover for AI assistants: version 21
+# Handover for AI assistants: versions 21 and 22
 
-This file is for the AI assistants of the other contributors. It says what changed in version 21, why, and what is still open. Read `CLAUDE.md` and `HANDOVER.md` first; they describe the working rules and the architecture.
+This file is for the AI assistants of the other contributors. It says what changed in versions 21 and 22, why, and what is still open. Read `CLAUDE.md` and `HANDOVER.md` first; they describe the working rules and the architecture.
+
+## What version 22 changed
+
+The input was a bug list another AI wrote from real player feedback. Each point was checked against the code and the rules first; each fix was made on its own branch, tested, merged into `main`, and the branch was deleted afterwards.
+
+| Point | What changed | Where |
+|---|---|---|
+| Combat priority (rules 506.6, 509–510) | After blockers are declared (and after blocking triggers), every human who can answer gets a priority window before combat damage: task `bwin`, a stop of kind 4 with `bw`. With first or double strike there are two damage steps (`combatDmg([1])`, then `[2]`) with a window between them. The computer gets `aiInstants('atk')` there. Players get no window during the blocker choice itself. Test: `tests/sc-combat.js`. | `src/engine.js` (`combatDmg(ps)`, cases `bwin` and `dmg`), `src/ui-board.js` |
+| Curse of the Swine | One Boar for each creature that was really exiled, for that creature's controller. A target that is gone or protected gives no Boar. New exile mode `x` in `K` records the controllers in `X.exc`; token mode `E` in `O` reads it. Test: `tests/sc-swine.js` (X = 1, 2, 3, two controllers, stolen creature). | `src/engine.js`, `src/rules.js` |
+| Temporary power and toughness | The card info lists printed value, "until end of turn" changes, other effects and marked damage (`ptMod` in `ui-board.js`). The P/T on a card is green when above, red when below its printed value. Until-end-of-turn effects already ended only in cleanup; the test now proves it over several combat steps. Test: `tests/sc-modifiers.js`. | `src/ui-board.js`, `src/ui-cardtext.js`, `src/ui-plus.css` |
+| Online delay (3–4 s per cast) | Measured on the server: one command takes far under 300 ms and the WebSocket round trip about 30 ms (median), so the server itself was not slow. The delay came from the browsers: a card that only the host had looked up made every other browser ask Scryfall and wait (up to 10 s) before drawing the view. The server now sends the host's looked-up card data with each view in which such a card can be seen (`g.lrn`, built in `view()`; never for a hidden card), and `netGot` learns it at once. | `server/engine-host.js` (`LRN`, `view`), `src/ui-online.js` (`netGot`) |
+| Trigger visibility online | The server used to resolve the computer's spells and abilities between two views, so nobody saw them on the stack. With `pace` (the live server), `drive(ms, show)` now stops with `'show'` when a spell, an activated ability or a targeted trigger goes on the stack and another human is at the table; the worker posts the view and goes on after 1.2 s. The other browsers show the same card animation as solo play (`fxToast`). Plain triggers without targets still only go to the log, as in solo play. | `server/engine-host.js` (`shownOnStack`), `server/game-worker.mjs`, `src/ui-online.js` |
+| Commander zone (rule 903.9) | Reported by a player after the list: a commander that went to a graveyard, exile, a hand or a library always went to the command zone. Now its owner is asked every time (prompt `cmz` with `z`; commands `cmzcz` and the new `cmzno`). The computer keeps taking the command zone. A question about a card that has moved on (flicker) does nothing. Online, a seat that is away gets the computer's choice. The undying/persist variant from version 21 stays. Tests: `tests/sc-commander.js`, `tests/sc.js`. | `src/engine.js` (`move`), `src/ui-board.js`, `src/ui-commands.js`, `server/engine-host.js` |
+| Feedback button | "Report a bug" in the game menu and "Report a bug or an idea" on the settings page. On the server, a logged-in player sends text (2000 characters), a kind (bug or idea), the version and, if they agree, the last 40 lines of their own game log (only what they saw). Limits: five tries per ten minutes per player, at most 1000 open entries. Only the admin reads it, in the new **Feedback** tab of the admin center (done, open again, delete); every other account gets 404. Deleting an account keeps its feedback with the name. Without a server the text is copied for a message. Tests in `tests/server/decks.test.mjs`. | `server/feedback.mjs`, `server/auth.mjs`, `server/decks.mjs`, `server/pages/admin.*`, `src/ui-menu.js`, `src/ui-actions.js`, `src/ui-menu.css` |
+| Regression tests | `tests/sc-regress.js`: commander damage adds up over three turns and 21 ends the game with life left; three games at a table of four run 25 rounds without an error. | `tests/sc-regress.js` |
+
+### Points of the list that needed no engine change
+
+- **One engine for solo and online (points 5 and 8).** The server already evaluates the same `src/engine.js`, `src/ai.js` and the commands in `CM` as the browser (`server/game.mjs`, `server/engine-host.js`). There is no second rules implementation. The computer casts through the same `cast()` as a person, so its spells and abilities go on the stack, resolve last in, first out, and people can answer them. State-based actions run in the same `advance()` for everyone.
+- **Until end of turn ends in cleanup** already did; only the display was missing.
+- **Commander damage over several turns** was already right; there is now a test.
 
 ## What version 21 changed
 
@@ -35,11 +56,25 @@ Each change was made on its own branch, tested, and then merged into `main`.
 
 ## Still open
 
+- **Online: answering at any time.** Outside the Moment! windows and the new combat windows a player still can't answer when it isn't their decision (`FREE` in `server/engine-host.js`). A full "hold priority" online needs a server change.
+- **Online reaction timer.** In solo play a reaction window runs out by itself (`S.tmom`). Online, a stack item that hits another human is still a hard stop for that human until they decide (the clock per decision applies if the table has one).
+- **Moment! default.** If players still find the game slow online, check how often Moment! windows open for them (`momentOpen`, 5 s by default per window) before changing anything else.
+- **Feedback** is stored but not mailed anywhere; the admin reads it in the admin center.
+
 - **Interrupts while it isn't your decision (online).** Only Moment! (`moment`, `mpass`), the stops and looking at cards are free commands (`FREE` in `server/engine-host.js`). Something like "hold priority at any time" would need a server change.
-- **`tests/online.py` leak check.** It reports 1 or 2 "leaks" on `main` both before and after these changes. The check at line 150 looks at whether library order is visible while searching and seems too strict. Look at it before trusting it.
+- **`tests/online.py` leak check.** Fixed in version 22: "look at / reveal the top N" (for example Muxus with six cards) is no longer counted as a leak.
 - **Moxfield import** fails often because Moxfield blocks programs without permission (HTTP 403). Archidekt links work. The real Archidekt and Scryfall requests could not be tested from the cloud environment.
 - **Known engine gaps** (from `CLAUDE.md`): voting, goad, dungeons and initiative, day/night, regeneration shields on other cards, morph and disguise.
 - `node tools/trigger-check.js` finds no wrong automatic cards for its patterns now. Add patterns for other trigger phrases (for example "Whenever you draw", "Whenever you sacrifice") and spot-check each hit against `ora.json`.
+
+## Checks that ran on the merged version 22
+
+- `bash build.sh`, `bash tests/run.sh`: every rule test passes.
+- `bun test tests/server`: 86 pass.
+- Interface suites `u1` to `u8`, `u-plus.py`, `u-menu.js`: all pass (285 cases).
+- `nd.js 40`: computer games, all finished.
+- `tests/online.py`: two browsers, no hidden card leaked, no errors.
+- `soak.mjs 60`: 137 games, no errors, no stalls, no leaks (the soak now passes stops and priority windows and answers `cmz`).
 
 ## Checks that ran on the merged version 21
 
