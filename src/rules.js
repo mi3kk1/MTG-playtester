@@ -709,5 +709,6 @@ module.exports={
 "Ophiomancer":`uA?^ctl!Snake!1:O,1,{Snake~1/1~B~D~Token Creature Snake,Y`,
 "Mana Vault":{fx:`u~4|:us;u?^ut:L,1,Y`,kw:"e"},
 "Brutal Cathar":`e:K,c,x,1,,Creature,O,U;tfi:K,c,x,1,,Creature,O,U;N:dbd`,
+"Curse of the Swine":`S:K,c,x,x,,Creature;S:O,1,176,E`,
 "Faerie Squadron":`N:kk,3U,;N?kik:e,2;N?kik:ek,F`,
 };
