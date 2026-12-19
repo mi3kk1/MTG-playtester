@@ -731,3 +731,6 @@ body.dpeek .dlg {
 .fxt>.c{flex:0 0 auto;width:74px}.fxt>div{display:grid;gap:2px;min-width:0}.fxt b{font-size:1.05em}.fxt span{overflow:hidden;text-overflow:ellipsis}
 @keyframes fxt{0%{opacity:0;transform:translate(-50%,10px) scale(.94)}12%{opacity:1;transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-6px)}}
 @media (prefers-reduced-motion:reduce){.fxt{animation:fxt 1.7s steps(1,end) forwards;animation-name:none}}
+
+/* power and toughness changed from the printed values: raised green, lowered red */
+.c .pt.up{background:#1f6b3a;color:#fff}.c .pt.dn{background:#8a2a1c;color:#fff}.game.tw .c .pt.up{background:#1f6b3a}.game.tw .c .pt.dn{background:#8a2a1c}

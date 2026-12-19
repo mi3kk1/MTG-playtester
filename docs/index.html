@@ -885,6 +885,9 @@ body.dpeek .dlg {
 .fxt>.c{flex:0 0 auto;width:74px}.fxt>div{display:grid;gap:2px;min-width:0}.fxt b{font-size:1.05em}.fxt span{overflow:hidden;text-overflow:ellipsis}
 @keyframes fxt{0%{opacity:0;transform:translate(-50%,10px) scale(.94)}12%{opacity:1;transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-6px)}}
 @media (prefers-reduced-motion:reduce){.fxt{animation:fxt 1.7s steps(1,end) forwards;animation-name:none}}
+
+/* power and toughness changed from the printed values: raised green, lowered red */
+.c .pt.up{background:#1f6b3a;color:#fff}.c .pt.dn{background:#8a2a1c;color:#fff}.game.tw .c .pt.up{background:#1f6b3a}.game.tw .c .pt.dn{background:#8a2a1c}
 /* Table layout for wide screens (ui-table.js adds the class .tw to .game only when the window is at least 1100 × 640).
    One look in every theme: dark teal glass on a playmat. Narrow screens keep the normal table. */
 .game.tw,.tzm{--mat:#16211f;--deep:#1f2d2acc;--pan:#0d1916d9;--line:#46605a;--ink:#e9efec;--dim:#a9bcb6;--red:#ff8a66;--go:#5fd3bd;--hov:#314540;--gop:#1b7a6d;--goh:#219282;--on:#4a3f1e;--me:#1f443d;--bd:#4e2c22;--halo:#0d1513;--lab:#10201c;--seat:#1d3f39;--ok:#5fd3bd;--wn:#5c4208;--wi:#ffe7b0;--glass:#0c1815cc;--gl:#ffffff1f;color-scheme:dark;color:var(--ink)}
@@ -4444,9 +4447,9 @@ const ik=i=>i.t!=null?'T'+i.t:card(i).n;
 function cardEl(i,o={}){
   const c=card(i),im=imgOf(ik(i)),cr=c.cr&&!o.raw,ch=im&&o.bf&&(pow(i)+'/'+tou(i)!==c.p+'/'+c.q);
   const cls=['c',im?'im':'','k'+kcol(c),U.sel===i.id?'sel':'',o.bf&&U.plan?.includes(i.id)?'pay':'',o.atk?'atk':'',o.ok?'ok':'',o.pk?'pkd':'',i.sick&&c.cr&&o.bf&&!has(i,'H')?'sick':'',manual(c)?'mn':''].join(' ');
-  return`<button class="${cls}" data-a="${o.a||'sel'}" data-id="${i.id}" aria-label="${esc(c.n)}${o.pk?', selected':''}${i.tap?', tapped':''}${o.bf?ctrs(i).map(([k,n])=>', '+esc(ctLang(k,n,c))).join(''):''}${manual(c)?', not fully automatic':''}" title="${esc(c.n)}${i.vr==='fd'&&i.o===HU?' ('+esc(card({...i,vr:null}).n)+')':''}">`+
+  return`<button class="${cls}" data-a="${o.a||'sel'}" data-id="${i.id}" aria-label="${esc(c.n)}${o.pk?', selected':''}${i.tap?', tapped':''}${cr&&o.bf?', '+pow(i)+'/'+tou(i):''}${o.bf?ctrs(i).map(([k,n])=>', '+esc(ctLang(k,n,c))).join(''):''}${manual(c)?', not fully automatic':''}" title="${esc(c.n)}${i.vr==='fd'&&i.o===HU?' ('+esc(card({...i,vr:null}).n)+')':''}">`+
    (im?plain()+`<img src="${esc(im.u)}" alt="" loading="lazy" data-q="${im.q}" data-k="${esc(ik(i))}">`:plain())+
-   (cr&&(!im||ch)?`<span class="pt">${o.bf?pow(i)+'/'+tou(i):c.p+'/'+c.q}</span>`:'')+(c.loy!=null&&(!im||o.bf)?`<span class="pt">${i.loy??c.loy}</span>`:'')+(c.bat&&(!im||o.bf)?`<span class="pt" title="Defense">${o.bf?i.ct?.defense||0:c.dfn}</span>`:'')+
+   (cr&&(!im||ch)?`<span class="pt${o.bf&&/^\d+$/.test(c.p)&&/^\d+$/.test(c.q)?(pow(i)+tou(i)>+c.p+ +c.q?' up':pow(i)+tou(i)<+c.p+ +c.q?' dn':''):''}">${o.bf?pow(i)+'/'+tou(i):c.p+'/'+c.q}</span>`:'')+(c.loy!=null&&(!im||o.bf)?`<span class="pt">${i.loy??c.loy}</span>`:'')+(c.bat&&(!im||o.bf)?`<span class="pt" title="Defense">${o.bf?i.ct?.defense||0:c.dfn}</span>`:'')+
    (o.q>1?`<span class="q">×${o.q}</span>`:'')+(o.bf?badges(i):'')+(manual(c)?'<span class="hd1" aria-hidden="true">by hand</span>':'')+(o.pk?`<span class="pkm" aria-hidden="true"><b>${o.pk===true?'✓':o.pk}</b></span>`:'')+`</button>`;
   function plain(){return`<span class="f"><span class="n" lang="en">${esc(c.n)}</span>${c.cost?`<span>${pips(c.cost)}</span>`:''}<span class="a"></span><span class="t${c.p!=null||c.loy!=null?" w":""}">${esc(typ(c.t))}</span>${o.big?`<span class="x">${descr(c).map(x=>esc(x)).join('<br>')||'No effect recognized. Please do it by hand.'}</span>`:''}</span>`}
 }
@@ -4789,9 +4792,15 @@ function list(){ // your effects, then the stack
   S0.slice(0,4).forEach((it,k)=>{const r=stRow(it);h.push(row(`data-st="${it.id}"`,r.mine?'me':hits1(it)?'bd':'',cardEl(it.c,{a:'noop'}),`${T.length+S0.length>1?T.length+k+1+'. ':''}${r.mine?'Your':esc(r.p.name)+':'} ${esc(r.c.n)}`,esc(r.w)))});
   return h.join('')}
 const hits1=it=>it.p&&((it.fx||[]).some(f=>hits0(f,it))||it.ctr!=null&&G.stack.find(s=>s.id===it.ctr)?.p===HU);
+// where a creature's power and toughness come from: printed, counters, until end of turn, other effects, damage
+function ptMod(i){const c=card(i),sg=n=>(n<0?'−'+-n:'+'+n),r=[],P=pow(i),T=tou(i),p1=i.p1||0,mp=i.mp||0,mq=i.mq||0;
+  if(mp||mq)r.push(`until end of turn ${sg(mp)}/${sg(mq)}`);
+  if(/^\d+$/.test(c.p)&&/^\d+$/.test(c.q)){const op=P-+c.p-p1-mp,oq=T-+c.q-p1-mq;if(op||oq)r.push(`other effects ${sg(op)}/${sg(oq)}`);if(r.length)r.unshift(`printed ${c.p}/${c.q}`)}
+  if(i.dmg>0&&i.dmg<99)r.push(`${i.dmg} damage marked`);
+  return r.length?`<span class="dim ptm">${r.map(esc).join(' · ')}</span>`:''}
 function cinfo(i,o={}){
   const w=where(i.id),c=card(i),on=w?.z==='bf',D=descr(c),own=w&&w.p.i===HU,hand=own&&(w.z==='hand'||w.z==='cmd')&&!c.land;
-  return`${manual(c)?manBox(c):''}<div class="ci">${cardEl({...i,id:-5},{a:'noop',bf:on})}<div><h2 lang="en">${esc(c.n)}</h2><span class="dim">${esc(typ(c.t))}</span>${c.cost?`<span>${pips(c.cost)}</span>`:''}${c.cr?`<span>${on?pow(i)+'/'+tou(i):c.p+'/'+c.q}</span>`:''}${on&&w.p.i!==HU?`<span class="dim">belongs to ${esc(w.p.name)}</span>`:''}${on&&ctrs(i).length?`<span>${ctrs(i).map(([k,n])=>esc(ctLang(k,n,c))).join(', ')}</span>`:''}${i.at!=null&&byId(i.at)?`<span>attached to ${esc(card(byId(i.at)).n)}</span>`:''}</div></div>
+  return`${manual(c)?manBox(c):''}<div class="ci">${cardEl({...i,id:-5},{a:'noop',bf:on})}<div><h2 lang="en">${esc(c.n)}</h2><span class="dim">${esc(typ(c.t))}</span>${c.cost?`<span>${pips(c.cost)}</span>`:''}${c.cr?`<span>${on?pow(i)+'/'+tou(i):c.p+'/'+c.q}</span>`+(on?ptMod(i):''):''}${on&&w.p.i!==HU?`<span class="dim">belongs to ${esc(w.p.name)}</span>`:''}${on&&ctrs(i).length?`<span>${ctrs(i).map(([k,n])=>esc(ctLang(k,n,c))).join(', ')}</span>`:''}${i.at!=null&&byId(i.at)?`<span>attached to ${esc(card(byId(i.at)).n)}</span>`:''}</div></div>
   ${hand&&o.pay?`<p class="pay">${esc(payText(payFor(i)))}</p>`:''}<div class="ds"><b>${c.land&&!D.length?'land':D.length?'The game does this by itself':'No automatic effect'}</b>${D.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`}
 // log: one block per turn, with one section per player
 function blocks(L){const R=[];let b=null;for(const l of L){if(l.k==='turn'||!b){const tn=l.k==='turn';b={p:tn?l.p:-1,t:tn?l.s:l.r?`Round ${l.r}`:'Before the first turn',S:[]};R.push(b);if(tn)continue}

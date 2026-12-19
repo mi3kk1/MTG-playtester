@@ -176,9 +176,15 @@ function list(){ // your effects, then the stack
   S0.slice(0,4).forEach((it,k)=>{const r=stRow(it);h.push(row(`data-st="${it.id}"`,r.mine?'me':hits1(it)?'bd':'',cardEl(it.c,{a:'noop'}),`${T.length+S0.length>1?T.length+k+1+'. ':''}${r.mine?'Your':esc(r.p.name)+':'} ${esc(r.c.n)}`,esc(r.w)))});
   return h.join('')}
 const hits1=it=>it.p&&((it.fx||[]).some(f=>hits0(f,it))||it.ctr!=null&&G.stack.find(s=>s.id===it.ctr)?.p===HU);
+// where a creature's power and toughness come from: printed, counters, until end of turn, other effects, damage
+function ptMod(i){const c=card(i),sg=n=>(n<0?'−'+-n:'+'+n),r=[],P=pow(i),T=tou(i),p1=i.p1||0,mp=i.mp||0,mq=i.mq||0;
+  if(mp||mq)r.push(`until end of turn ${sg(mp)}/${sg(mq)}`);
+  if(/^\d+$/.test(c.p)&&/^\d+$/.test(c.q)){const op=P-+c.p-p1-mp,oq=T-+c.q-p1-mq;if(op||oq)r.push(`other effects ${sg(op)}/${sg(oq)}`);if(r.length)r.unshift(`printed ${c.p}/${c.q}`)}
+  if(i.dmg>0&&i.dmg<99)r.push(`${i.dmg} damage marked`);
+  return r.length?`<span class="dim ptm">${r.map(esc).join(' · ')}</span>`:''}
 function cinfo(i,o={}){
   const w=where(i.id),c=card(i),on=w?.z==='bf',D=descr(c),own=w&&w.p.i===HU,hand=own&&(w.z==='hand'||w.z==='cmd')&&!c.land;
-  return`${manual(c)?manBox(c):''}<div class="ci">${cardEl({...i,id:-5},{a:'noop',bf:on})}<div><h2 lang="en">${esc(c.n)}</h2><span class="dim">${esc(typ(c.t))}</span>${c.cost?`<span>${pips(c.cost)}</span>`:''}${c.cr?`<span>${on?pow(i)+'/'+tou(i):c.p+'/'+c.q}</span>`:''}${on&&w.p.i!==HU?`<span class="dim">belongs to ${esc(w.p.name)}</span>`:''}${on&&ctrs(i).length?`<span>${ctrs(i).map(([k,n])=>esc(ctLang(k,n,c))).join(', ')}</span>`:''}${i.at!=null&&byId(i.at)?`<span>attached to ${esc(card(byId(i.at)).n)}</span>`:''}</div></div>
+  return`${manual(c)?manBox(c):''}<div class="ci">${cardEl({...i,id:-5},{a:'noop',bf:on})}<div><h2 lang="en">${esc(c.n)}</h2><span class="dim">${esc(typ(c.t))}</span>${c.cost?`<span>${pips(c.cost)}</span>`:''}${c.cr?`<span>${on?pow(i)+'/'+tou(i):c.p+'/'+c.q}</span>`+(on?ptMod(i):''):''}${on&&w.p.i!==HU?`<span class="dim">belongs to ${esc(w.p.name)}</span>`:''}${on&&ctrs(i).length?`<span>${ctrs(i).map(([k,n])=>esc(ctLang(k,n,c))).join(', ')}</span>`:''}${i.at!=null&&byId(i.at)?`<span>attached to ${esc(card(byId(i.at)).n)}</span>`:''}</div></div>
   ${hand&&o.pay?`<p class="pay">${esc(payText(payFor(i)))}</p>`:''}<div class="ds"><b>${c.land&&!D.length?'land':D.length?'The game does this by itself':'No automatic effect'}</b>${D.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`}
 // log: one block per turn, with one section per player
 function blocks(L){const R=[];let b=null;for(const l of L){if(l.k==='turn'||!b){const tn=l.k==='turn';b={p:tn?l.p:-1,t:tn?l.s:l.r?`Round ${l.r}`:'Before the first turn',S:[]};R.push(b);if(tn)continue}
