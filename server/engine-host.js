@@ -62,7 +62,8 @@ const HOST = (() => {
   }
 
   // runs the game until a human has to decide; at most `ms` milliseconds per call (then 'more': call again)
-  function drive(ms = 1e9) {
+  // show: stop with 'show' when a spell or ability others should see goes on the stack (the worker pauses a moment)
+  function drive(ms = 1e9, show = false) {
     const t0 = performance.now();
     for (let n = 0; n < 20000; n++) {
       if (G.over) return 'over';
@@ -78,6 +79,7 @@ const HOST = (() => {
         if (runEffect(h) === 'ask') return 'ask';
         continue;
       }
+      if (show && shownOnStack()) return 'show';
       let r;
       try { r = advance(1); } catch (e) {
         const x = G.stack.pop();
@@ -87,6 +89,16 @@ const HOST = (() => {
       if (r !== 'limit') return r;
     }
     return 'limit';
+  }
+
+  // the top of the stack is new and worth seeing for a human who didn't put it there (as the browser shows it in solo play):
+  // spells and activated or targeted abilities; plain triggers without targets only go to the log
+  function shownOnStack() {
+    const it = G.stack.at(-1);
+    if (!it || it.shw || it.ok) return false;
+    it.shw = 1;
+    if (it.trig && !it.ab && !(it.fx || []).some(f => f.tg != null || f.tf != null)) return false;
+    return G.players.some(q => !q.ai && !q.dead && !q.away && q.i !== it.p);
   }
 
   // nobody can decide for a seat that is out or played by the computer now

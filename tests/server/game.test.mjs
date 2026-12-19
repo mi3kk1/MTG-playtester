@@ -233,4 +233,15 @@ test('a looked-up card goes along with a view only once that seat can see it', (
   const v = H.view(1);
   expect(v.lrn.map(e => e.t)).toEqual(['sf', 'cl']);  // now on the battlefield: the card and its translation
   expect(v.lrn[0].j.f[0].name).toBe(fake);
+
+test('with show, the server stops for a moment when a spell goes on the stack for another human to see', () => {
+  const H = table(), s = H.owner(), o = s === 0 ? 1 : 0;
+  H.G.prompts = []; for (const p of H.G.players) p.tr = [];
+  H.G.stack.push({ p: o, c: H.G.players[o].hand[0] || { id: 999999, k: 'Sol Ring' }, fx: [] });
+  expect(H.drive(1e9, true)).toBe('show');           // seen once
+  expect(H.G.stack.at(-1).shw).toBe(1);
+  const tr = { p: o, c: { id: 999998, k: 'Sol Ring' }, trig: 1, fx: [] };
+  H.G.stack.push(tr);
+  H.drive(1e9, true);
+  expect(H.G.stack.includes(tr)).toBe(false);        // a plain trigger without targets doesn't stop: it only goes to the log
 });
