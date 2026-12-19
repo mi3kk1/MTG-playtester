@@ -163,6 +163,8 @@ async function netDeal(m){
 // a view from the server: show it from our own seat; keep what the player is doing unless the view makes it moot
 async function netGot(m){
   const g=m.g;if(!g?.players||!g.net||!Number.isInteger(m.seat))return;
+  // cards the host looked up arrive with the view: learn them here instead of asking Scryfall and waiting
+  if(Array.isArray(g.lrn)){const nw=new Set();for(const e of g.lrn)try{const nm=e.t==='cl'?e.n:e.j?.f?.[0]?.name;if(typeof nm!=='string'||(e.t==='cl'?!nw.has(norm(nm)):find(nm)))continue;teach(e,1);nw.add(norm(nm))}catch{}if(nw.size)DK={}}delete g.lrn;
   const miss=[...new Set(g.players.flatMap(p=>[...p.lib,...p.hand,...p.bf,...p.gy,...p.ex,...p.cmd]).concat(g.stack.map(s=>s.c)).map(i=>i?.k).filter(k=>k&&!find(k)))];
   if(miss.length){for(let n=0;lst.busy&&n<50;n++)await pause(200);await learnNew(miss)}
   if(m.seq<=NET.seq&&NET.srv)return; // an older view that arrived late

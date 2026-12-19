@@ -9,6 +9,7 @@ const HOST = (() => {
   const FREE = new Set(['unpeek', 'stops', 'moment', 'mpass']); // commands allowed when it is not your decision (each checks itself when it applies)
   const ID_KEYS = ['id', 'ids', 'S', 'D', 'tgs', 'tg', 'me', 'pw']; // command arguments that name cards
   let CLK = null;                   // the clock of the deciding seat: {s: seat, end: time in ms}
+  const LRN = new Map();            // card name → the looked-up card data the host sent (other browsers get it when the card shows)
 
   // ---- starting and running the game
 
@@ -20,9 +21,9 @@ const HOST = (() => {
     // a translation by hand or by the AI ('cl') only for a card looked up in this same deal, never for a card the data knows
     const taught = new Set();
     for (const e of m.learned || []) try {
-      if (e?.t === 'cl') { if (typeof e.n === 'string' && taught.has(norm(e.n)) && typeof e.fx === 'string' && e.fx.length <= 4000) teach({ t: 'cl', n: e.n, fx: e.fx }, 1); continue; }
+      if (e?.t === 'cl') { if (typeof e.n === 'string' && taught.has(norm(e.n)) && typeof e.fx === 'string' && e.fx.length <= 4000) { teach({ t: 'cl', n: e.n, fx: e.fx }, 1); LRN.get(norm(e.n))?.push({ t: 'cl', n: e.n, fx: e.fx }); } continue; }
       const x = learnedOk(e, want);
-      if (x) { teach(x, 1); want.delete(norm(x.j.f[0].name)); taught.add(norm(x.j.f[0].name)); }
+      if (x) { teach(x, 1); want.delete(norm(x.j.f[0].name)); taught.add(norm(x.j.f[0].name)); LRN.set(norm(x.j.f[0].name), [x]); }
     } catch {}
     const deck = d => {
       const x = parseDeck(String(d.text || ''));
@@ -292,6 +293,13 @@ const HOST = (() => {
     for (const e of g.log) if (e.x != null) { if (e.p !== seat) e.s = e.x; delete e.x; }
     for (const s of g.stack) if (s.mwe) { s.mwl = Math.max(0, s.mwe - Date.now()); delete s.mwe; } // the Moment! window: time left
     if (CLK && CLK.s === owner()) g.clock = { s: CLK.s, left: Math.max(0, CLK.end - Date.now()) };
+    // looked-up cards this view shows (never a hidden one): the browser needs no lookup of its own before it can draw them
+    if (LRN.size) {
+      const L = [], seen = new Set(), add = i => { const n = i?.k && norm(i.k); if (n && !seen.has(n) && LRN.has(n)) { seen.add(n); L.push(...LRN.get(n)); } };
+      for (const q of g.players) for (const z of ['lib', 'hand', 'bf', 'gy', 'ex', 'cmd']) for (const i of q[z]) add(i);
+      for (const s of g.stack) add(s.c);
+      if (L.length) g.lrn = L;
+    }
     VIS.set(seat, shown);
     return g;
   }

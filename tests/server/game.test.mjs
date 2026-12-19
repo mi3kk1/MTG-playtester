@@ -217,3 +217,20 @@ test('cards looked up by the host: only for unknown names in the decks, only in 
   expect(H.card({ k: other })?.n).not.toBe(other);  // a card nobody plays was not
   expect(H.card({ k: 'Sol Ring' })).toEqual(solRing); // a known card keeps its rules
 });
+
+test('a looked-up card goes along with a view only once that seat can see it', () => {
+  const H = makeHost(), fake = 'Zzyzx Test Familiar';
+  const sf = name => ({ t: 'sf', j: { ci: ['U'], m: '', f: [{ name, mana_cost: '{1}{U}', type_line: 'Creature — Bird', oracle_text: 'Flying', power: '1', toughness: '1' }] } });
+  H.start({
+    code: 'TEST25', opts: { lvl: 0 },
+    players: [{ id: 'a', name: 'Ann', deck: { text: decks.preList('zul') + '\n1 ' + fake } }, { id: 'b', name: 'Bob', deck: deck('talrand') }],
+    learned: [sf(fake), { t: 'cl', n: fake, fx: 'S:x' }],
+  });
+  const ann = H.G.players[0], hidden = v => !(v.lrn || []).length;
+  expect(hidden(H.view(1))).toBe(true);              // Bob doesn't see the card anywhere: nothing about it
+  const zone = ann.hand.some(i => i.k === fake) ? 'hand' : 'lib', i = ann[zone].find(x => x.k === fake);
+  ann[zone] = ann[zone].filter(x => x !== i); ann.bf.push(i);
+  const v = H.view(1);
+  expect(v.lrn.map(e => e.t)).toEqual(['sf', 'cl']);  // now on the battlefield: the card and its translation
+  expect(v.lrn[0].j.f[0].name).toBe(fake);
+});
