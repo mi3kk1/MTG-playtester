@@ -210,10 +210,15 @@ const CM = {
   cmzcz() {
     const P = G.prompts.shift(),
       w = P?.t === 'cmz' && where(P.id);
-    if (w?.z === 'gy') {
+    if (w && w.z === (P.z || 'gy')) {
       move(w.c, 'cmd', { force: 1 });
       log(P.h, `${P.s} goes to the command zone.`);
     }
+  },
+  // a commander went to a graveyard, exile, a hand or a library: leave it there
+  cmzno() {
+    const P = G.prompts.shift();
+    if (P?.t === 'cmz' && where(P.id)?.z === P.z) log(P.h, `${P.s} stays ${{ gy: 'in the graveyard', ex: 'in exile', hand: 'in the hand', lib: 'in the library' }[P.z]}.`);
   },
   madyes() {
     const P = G.prompts.shift(),
@@ -976,6 +981,9 @@ const H = {
   },
   cmzret() {
     act('cmzret');
+  },
+  cmzno() {
+    act('cmzno');
   },
   cmzcz() {
     act('cmzcz');

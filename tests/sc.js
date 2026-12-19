@@ -30,5 +30,5 @@ g=game();g.players[0].gy=[];inst('Rest in Peace',1,'bf');s=inst('Diregraf Coloss
 A('Rest in Peace exiles instead of graveyard',g.players[0].ex.some(i=>i.k==='Diregraf Colossus')&&!g.players[0].gy.length);
 g=game();const lord=inst('Lord of the Accursed',0,'bf'),z=inst('Diregraf Colossus',0,'bf');A('lord pumps other Zombies',E.pow(z)===3&&E.pow(lord)===2,E.pow(z)+' '+E.pow(lord));
 g=game();g.players[0].bf=[];g.players[1].bf=[];const a=inst('Zul Ashur, Lich Lord',0,'bf',{cmd:1});g.cb=null;
-A('commander dies → command zone',(()=>{a.dmg=50;E.cast(g.players[0],inst('Swamp',0,'hand'),{pay:{}});E.advance();return g.players[0].cmd.some(i=>i.id===a.id)})());
+A('commander dies → its owner chooses the zone',(()=>{a.dmg=50;E.cast(g.players[0],inst('Swamp',0,'hand'),{pay:{}});E.advance();return g.players[0].gy.some(i=>i.id===a.id)&&g.prompts.some(P=>P.t==='cmz'&&P.id===a.id&&P.z==='gy')})());
 A('JSON round trip (undo)',(()=>{const j=JSON.stringify(E.G);E.G=JSON.parse(j);return ['main','prompt','stack'].includes(E.advance())})());

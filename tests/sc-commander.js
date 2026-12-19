@@ -19,8 +19,17 @@ T('the commander zone instead: no undying',()=>{
 T('a computer opponent lets its commander return',()=>{
   const c=put('Kitchen Finks',1,{cmd:1});E.move(c,'gy');
   A('persist returns it at once',z(c)==='bf'&&E.byId(c.id).p1===-1,z(c));A('nobody is asked',!g.prompts.length)});
-T('a commander without undying still goes to the command zone',()=>{
-  const c=put('Grizzly Bears',0,{cmd:1});E.move(c,'gy');A('command zone',z(c)==='cmd',z(c));A('nobody is asked',!g.prompts.length)});
-T('a commander with a +1/+1 counter does not come back with undying',()=>{
-  const c=put('Flayer of the Hatebound',0,{cmd:1,p1:1});E.move(c,'gy');A('command zone',z(c)==='cmd',z(c));A('nobody is asked',!g.prompts.length)});
+const asked=(c,zz)=>{const p=g.prompts[0];A('owner is asked about '+zz,p?.t==='cmz'&&!p.un&&p.z===zz&&p.id===c.id&&p.h===0,JSON.stringify(p));A('it waits in '+zz,z(c)===zz,z(c))};
+T('a dying commander: its owner chooses (graveyard or command zone)',()=>{
+  const c=put('Grizzly Bears',0,{cmd:1});E.move(c,'gy');asked(c,'gy')});
+T('exiled, returned to the hand or put into the library: the owner is asked each time',()=>{
+  for(const [to,zz] of [['ex','ex'],['hand','hand'],['lib','lib'],['top','lib']]){g.prompts=[];const c=put('Grizzly Bears',0,{cmd:1});E.move(c,to);asked(c,zz)}});
+T('a commander with a +1/+1 counter does not come back with undying: the plain choice',()=>{
+  const c=put('Flayer of the Hatebound',0,{cmd:1,p1:1});E.move(c,'gy');asked(c,'gy')});
+T('a computer opponent always takes the command zone',()=>{
+  for(const to of ['gy','ex','hand','lib']){const c=put('Grizzly Bears',1,{cmd:1});E.move(c,to);A(to+': command zone',z(c)==='cmd',z(c))}
+  A('nobody is asked',!g.prompts.length)});
+T('flickered: back on the battlefield before the choice, nothing left to choose',()=>{
+  const c=put('Grizzly Bears',0,{cmd:1});E.move(c,'ex');const n=E.move(E.where(c.id).c,'bf');
+  A('on the battlefield',z(c)==='bf',z(c));A('the question is moot',g.prompts[0]?.z==='ex'&&E.where(g.prompts[0].id)?.z!=='ex')});
 console.log(`${gut} ok, ${bad} failed`);
