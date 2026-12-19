@@ -147,7 +147,8 @@ for w,V in views.items():
         shown=sum(c['k']!=HID for c in q['lib'])
         names=[c['k'] for c in q['lib'] if c['k']!=HID]
         # more than a few top cards only while searching, and then in name order, which says nothing about the order
-        if pk!='all' and shown>max(pk if isinstance(pk,int) else 0,5) and sum(x.lower()<=y.lower() for x,y in zip(names,names[1:]))<.9*(len(names)-1):leaks+=1
+        look=(q.get('tr') or [{}])[0].get('f',{}).get('op') in ('dg','fof') # "look at / reveal the top N" shows N cards in library order
+        if pk!='all' and not look and shown>max(pk if isinstance(pk,int) else 0,5) and sum(x.lower()<=y.lower() for x,y in zip(names,names[1:]))<.9*(len(names)-1):leaks+=1
 print('views',{w:len(V) for w,V in views.items()},'leaks',leaks)
 print('errors',bad[:5])
 if os.environ.get('DEBUG'):
