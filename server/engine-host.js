@@ -80,6 +80,7 @@ const HOST = (() => {
         continue;
       }
       if (show && shownOnStack()) return 'show';
+      if (show) { const w = phaseShown(); if (w) return w; }
       let r;
       try { r = advance(1); } catch (e) {
         const x = G.stack.pop();
@@ -93,12 +94,28 @@ const HOST = (() => {
 
   // the top of the stack is new and worth seeing for a human who didn't put it there (as the browser shows it in solo play):
   // spells and activated or targeted abilities; plain triggers without targets only go to the log
+  // Every spell and triggered ability is shown with a bar that runs out (SHOW ms); identical triggers of one card
+  // put on the stack together share one bar. When someone can answer, the "Moment!" window takes its place.
+  const SHOW = 2000;
   function shownOnStack() {
     const it = G.stack.at(-1);
-    if (!it || it.shw || it.ok) return false;
+    if (!it || it.shw || it.ok || it.mwx) return false;
     it.shw = 1;
-    if (it.trig && !it.ab && !(it.fx || []).some(f => f.tg != null || f.tf != null)) return false;
-    return G.players.some(q => !q.ai && !q.dead && !q.away && q.i !== it.p);
+    if (!G.players.some(q => !q.ai && !q.dead && !q.away)) return false;
+    if (momentOpen(it)) return false; // its own window and bar
+    const k = trKey(it);
+    if (k) for (let j = G.stack.length - 2; j >= 0; j--) { const s = G.stack[j]; if (s.shw || trKey(s) !== k) break; s.shw = 1; }
+    it.mwe = Date.now() + SHOW; it.mwt = SHOW;
+    return true;
+  }
+  // a new turn, and a computer opponent's attack: stop a moment so everyone sees it (PH: what was last shown)
+  const PH = { t: -1, cb: null };
+  function phaseShown() {
+    if (G.turns !== PH.t) { PH.t = G.turns; return G.players.some(q => !q.ai && !q.dead && !q.away) ? 'turn' : null; }
+    const a = G.players[G.active];
+    const ck = G.cb && G.turns + '|' + G.cb.atks.map(x => x.id).join();
+    if (ck && ck !== PH.cb && a?.ai && G.cb.atks.length) { PH.cb = ck; return 'attack'; }
+    return null;
   }
 
   // nobody can decide for a seat that is out or played by the computer now

@@ -18,7 +18,8 @@ function run() {
   const lc = H.G.lc;
   let r;
   try { r = H.drive(pace || 1e9, !!pace); } catch (x) { r = 'error'; postMessage({ t: 'error', seat: null, msg: 'The game ran into an error: ' + x.message }); }
-  if (r === 'show') { post(); timer = setTimeout(run, Math.max(pace, 1200)); return; } // a spell or ability on the stack: everyone sees it for a moment
+  if (r === 'show') { post(); timer = setTimeout(run, Math.max(pace, 2000)); return; } // a spell or ability on the stack: everyone sees it with its bar
+  if (r === 'turn' || r === 'attack') { post(); timer = setTimeout(run, Math.max(pace, r === 'turn' ? 900 : 1500)); return; } // a new turn, an attack: a moment to see it
   if (r === 'more' || (pace && r === 'limit')) { if (H.G.lc !== lc) post(); timer = setTimeout(run, pace); return; }
   busy = false; arm(); moment(); post();
   if (queue.length) handle(queue.shift());

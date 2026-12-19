@@ -257,6 +257,8 @@ const TABLE=(()=>{
       if(keep||sp){g.insertAdjacentHTML('beforeend',`<div class="tside">${sp}</div>`);if(keep)$('.game .tside').prepend(det)}
       // a choice between options (modes, piles, cards to pick): the decision gets the room, the stack shrinks
       det?.classList.toggle('tfull',keep&&!!det.querySelector('.opt,.g'))}
+    // online: what is on the stack right now and how long until it resolves, the same for every player
+    {const it=G.net&&G.stack.at(-1),sk=$('.game section.tstk .tlh');if(it&&sk&&U.wait!=='moment'&&(U.mwEnd||0)>Date.now()&&!$('.game .tbar')){const r=stRow(it);sk.insertAdjacentHTML('afterend',`<div class="tbar" role="status"><span><b lang="en">${esc(r.c.n)}</b> <span class="dim">${esc(r.p?.name||'')} ${it.trig?(it.ab?'activates':'triggers'):'casts'}${G.stack.length>1?` · ${G.stack.length} on the stack`:''} · resolves when the bar runs out</span></span>${mwBar()}</div>`)}}
     g.style.setProperty('--msc',colOf(me)[1]);
     g.insertAdjacentHTML('beforeend',ticker()+pinned()+drawer());
     $('.game .band>.act')?.insertAdjacentHTML('afterbegin',order());
