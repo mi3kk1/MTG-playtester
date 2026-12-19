@@ -9,6 +9,8 @@
 // - Every list is checked here before it is stored: size limits, sections, quantities, at most two commanders, and the
 //   Commander singleton rule (basic lands and cards that allow any number are exempt).
 
+import { openFeedback } from './feedback.mjs';
+
 export const DECK_LIMITS = { text: 40_000, lines: 400, name: 60, cards: 250, perUser: 200, standard: 60 };
 
 // cards that say "A deck can have any number of cards named …" (or a fixed higher number)
@@ -83,6 +85,7 @@ export const SETTINGS = { botDecks: { def: 'all', ok: v => v === 'all' || v === 
 
 export function openDecks(db, { now = Date.now, log = () => {} } = {}) {
   db.exec(SCHEMA);
+  const feedback = openFeedback(db, { now, log });
   const pub = d => ({ id: d.id, name: d.name, c: d.commander, t: d.list, src: d.source, rev: d.rev, n: d.cards, updated: d.updated });
   const mine = db.query('SELECT * FROM decks WHERE user_id = ? ORDER BY name COLLATE NOCASE');
   const one = db.query('SELECT * FROM decks WHERE id = ? AND user_id = ?');
@@ -90,6 +93,7 @@ export function openDecks(db, { now = Date.now, log = () => {} } = {}) {
   const setting = k => { const r = db.query('SELECT value FROM settings WHERE key = ?').get(k); if (!r) return SETTINGS[k].def; try { const v = JSON.parse(r.value); return SETTINGS[k].ok(v) ? v : SETTINGS[k].def; } catch { return SETTINGS[k].def; } };
 
   return {
+    feedback, // players' bug reports and remarks (feedback.mjs): same database
     list: uid => mine.all(uid).map(pub),
 
     // a new deck (no id) or a change to one of the user's decks. Returns { deck } or { error, status, deck? }.

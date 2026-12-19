@@ -89,7 +89,7 @@ export const LIMITS = { login: 10, signup: 10, invite: 20, any: 120 };
 
 // decks: the store from decks.mjs (or null); fetchDeck(url) loads an Archidekt or Moxfield deck ({ name, t, count, archidekt });
 export function createAuth(cfg, accounts, { reply, json, kick = () => {}, kickSession = () => {}, limits = LIMITS, decks = null, fetchDeck = null, refreshStandard = null }) {
-  const deckLimit = limiter(60, 60_000), importLimit = limiter(20, 60_000);
+  const deckLimit = limiter(60, 60_000), importLimit = limiter(20, 60_000), feedbackLimit = limiter(5, 10 * 60_000);
   const loginLimit = limiter(limits.login, 15 * 60_000), signupLimit = limiter(limits.signup, 3600_000), inviteLimit = limiter(limits.invite, 3600_000), anyLimit = limiter(limits.any, 60_000);
   const page = { 'Content-Security-Policy': PAGE_CSP, 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store' };
   const html = (req, body) => reply(req, 200, body, { 'Content-Type': 'text/html; charset=utf-8', ...page });
@@ -125,7 +125,7 @@ export function createAuth(cfg, accounts, { reply, json, kick = () => {}, kickSe
     if (req.method !== 'POST' || !path.startsWith('/api/')) return null;
     if (!sameSite(req, cfg)) return json(req, 403, { error: 'Not allowed from another site.' });
     if (anyLimit.hit(ip)) return json(req, 429, { error: 'Too many requests. Wait a minute.' });
-    const b = await body(req, path === '/api/decks/save' ? 48_000 : 4096);
+    const b = await body(req, path === '/api/decks/save' ? 48_000 : path === '/api/feedback' ? 16_000 : 4096);
     if (!b) return json(req, 400, { error: 'Bad request.' });
 
     switch (path) {
@@ -164,6 +164,14 @@ export function createAuth(cfg, accounts, { reply, json, kick = () => {}, kickSe
       return json(req, 200, { ok: true }, withCookie(r.session));
     }
 
+    // ---- a bug report or remark from the game: only the admin reads it (admin center, tab "Feedback")
+    if (path === '/api/feedback') {
+      if (!decks?.feedback) return json(req, 404, { error: 'Not found.' });
+      if (feedbackLimit.hit(me.id)) return json(req, 429, { error: 'Thanks! You sent a lot just now. Wait a few minutes.' });
+      const r = decks.feedback.add(me, b);
+      return r.error ? json(req, 400, { error: r.error }) : json(req, 200, { ok: true });
+    }
+
     // ---- the user's own decks (master copy on the server, src/ui-decksync.js keeps the browser's copy in step)
     if (path.startsWith('/api/decks/')) {
       if (!decks) return json(req, 404, { error: 'Not found.' });
@@ -195,7 +203,7 @@ export function createAuth(cfg, accounts, { reply, json, kick = () => {}, kickSe
     switch (path) {
       case '/api/admin/state':
         return json(req, 200, { users: accounts.users(), invites: accounts.invites(), events: accounts.events(100), inviteDays: INVITE_DAYS,
-          usage: decks ? decks.usage() : null, settings: decks ? decks.settings() : null, storage: storage(), server: serverInfo() });
+          usage: decks ? decks.usage() : null, feedbackOpen: decks?.feedback ? decks.feedback.openCount() : 0, settings: decks ? decks.settings() : null, storage: storage(), server: serverInfo() });
       case '/api/admin/settings': {
         if (!decks) return json(req, 404, { error: 'Not found.' });
         const r = decks.setSettings(b, by);
@@ -208,6 +216,9 @@ export function createAuth(cfg, accounts, { reply, json, kick = () => {}, kickSe
       }
       case '/api/admin/revoke': return json(req, 200, { ok: accounts.revokeInvite(id, by, ip) });
       // every deck on the server (names and sizes, no lists); the admin can delete any of them
+      case '/api/admin/feedback': return json(req, 200, { feedback: decks?.feedback ? decks.feedback.all() : [] });
+      case '/api/admin/feedback/done': return json(req, 200, { ok: !!decks?.feedback?.setDone(id, !!b.on, by) });
+      case '/api/admin/feedback/delete': return json(req, 200, { ok: !!decks?.feedback?.remove(id, by) });
       case '/api/admin/decks/all': return json(req, 200, { decks: decks ? decks.all() : [] });
       case '/api/admin/decks/get': { const d = decks?.adminGet(id); return d ? json(req, 200, { deck: d }) : json(req, 404, { error: 'This deck no longer exists.' }); }
       case '/api/admin/decks/delete': return json(req, 200, { ok: !!decks?.adminRemove(id, by) });

@@ -19,7 +19,7 @@ let ST={},DK=[];
 
 async function load(){
   const r=await post('/api/admin/state');if(!r.ok){if(r.error)say(r.error);return}
-  ST=r;tiles(r);settings(r);
+  ST=r;tiles(r);settings(r);$('fbn').textContent=String(r.feedbackOpen||0);$('fbn').hidden=!r.feedbackOpen;
   if(!$('days').options.length)for(let d=1;d<=r.inviteDays.max;d++)if([1,2,3,7,14].includes(d))$('days').append(new Option(d+(d===1?' day':' days'),d,d===r.inviteDays.def,d===r.inviteDays.def));
   const U=$('users');U.replaceChildren();
   const use=new Map((r.usage?.accounts||[]).map(a=>[a.uid,a]));
@@ -87,6 +87,20 @@ async function view(id){const r=await post('/api/admin/decks/get',{id});if(!r.de
 function closeView(){VW=null;$('view').hidden=true;$('vlist').textContent=''}
 $('vclose').addEventListener('click',closeView);
 $('vdel').addEventListener('click',()=>{const d=DK.find(x=>x.id===VW);if(d)del(d)});
+// feedback from players: text only, newest first
+let FB=[];
+async function loadFb(){const r=await post('/api/admin/feedback');FB=r.feedback||[];showFb()}
+function showFb(){const w=$('fbshow').value,B=$('fb');B.replaceChildren();
+  const L=FB.filter(f=>w==='all'||(w==='done')===f.done);
+  if(!L.length){B.append(el('p','dim',FB.length?'Nothing here.':'No feedback yet.'));return}
+  for(const f of L.slice(0,500)){const d=el('article','fbi'+(f.done?' done':''));
+    const h=el('header');const who=el('span');who.append(span(f.kind==='idea'?'Idea':'Bug','tag'),span(' '+f.name+' · '+when(f.created)+(f.version?' · '+f.version:''),'dim'));
+    const a=el('span','act');a.style.gap='6px';a.append(btn(f.done?'Open again':'Done','sec',async()=>{await post('/api/admin/feedback/done',{id:f.id,on:!f.done});loadFb();load()}),
+      btn('Delete','warn',async()=>{if(!confirm('Delete this feedback for good?'))return;await post('/api/admin/feedback/delete',{id:f.id});loadFb();load()}));
+    h.append(who,a);d.append(h,el('p',null,f.text));
+    if(f.ctx){const x=el('details');x.append(el('summary',null,'Game log'),el('pre',null,f.ctx));d.append(x)}
+    B.append(d)}}
+$('fbshow').addEventListener('change',showFb);
 // tabs: the address keeps the open tab (#decks), so a reload stays there
 const TABS=[...document.querySelectorAll('[role=tab]')].map(b=>b.dataset.tab);
 function tab(t){if(!TABS.includes(t))t='overview';
@@ -104,5 +118,5 @@ $('sdadd').addEventListener('submit',async e=>{e.preventDefault();const b=e.targ
 $('sdref').addEventListener('click',async()=>{$('sdref').disabled=true;say('Fetching the standard decks from Archidekt …',true);
   const r=await post('/api/admin/decks/refresh');$('sdref').disabled=false;
   if(r.total!=null){say(`${r.total-r.failed} of ${r.total} reachable, ${r.changed} changed.`,!r.failed);loadDecks();load()}else say(r.error||'That did not work.')});
-load();loadDecks();
+load();loadDecks();loadFb();
 })();

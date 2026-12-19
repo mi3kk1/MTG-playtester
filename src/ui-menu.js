@@ -64,7 +64,7 @@ const MENU = (() => {
       ]
     )}${sel('hsort', 'Hand order', PLUS.HSORT)}<label>Sound effects<button class="b" data-a="snd" aria-pressed="${!!S.snd}">${S.snd ? 'On' : 'Off'}</button><small class="dim">Short tones for your turn, cards, damage and the end of a game.</small></label></div></section>
     <section class="msec"><h2>Your data</h2><p class="dim s">Your decks, settings and learned cards are kept in this browser only. Save a backup file to move them to another browser or computer.</p><div class="row">${B('pBak', 'Back up everything')}${B('pRes', 'Restore a backup')}${B('mDecks', 'Open the deck library')}</div></section>
-    <section class="msec"><h2>Help</h2><div class="row">${B('mTut', 'Start the tutorial')}${B('mKeys', 'Keyboard and mouse shortcuts')}</div></section>
+    <section class="msec"><h2>Help</h2><div class="row">${B('mTut', 'Start the tutorial')}${B('mKeys', 'Keyboard and mouse shortcuts')}${B('fbOpen', 'Report a bug or an idea')}</div></section>
     <footer class="foot">${CREDIT}<br><b class="ver">/*VERSION*/</b></footer></div>`;
   }
 
@@ -107,7 +107,71 @@ const MENU = (() => {
       return ep.apply(this, arguments);
     };
   const on0 = H.ontab;
+  // feedback: a bug or an idea, written on the spot. On the server (logged in) it goes to the admin center; without a
+  // server the text is copied for a message. The end of the player's own game log can go along (only what they saw).
+  function fbLog() {
+    if (!G?.log?.length) return '';
+    const L = G.log.slice(-40).map(e => `R${e.r ?? '?'} ${String(e.s || '').replace(/<[^>]*>/g, '')}`);
+    const head = G.players
+      ? `Round ${G.round || 1}, ${G.players.map(p => `${p.name}${p.ai ? ' (computer)' : ''}: ${p.life}`).join(', ')}`
+      : '';
+    return (head + '\n' + L.join('\n')).slice(-3900);
+  }
+  function fbDialog() {
+    document.getElementById('fbd')?.remove();
+    const d = document.createElement('dialog'),
+      srv = !!ON.acct,
+      inGame = U.view === 'game' && G?.log?.length;
+    d.id = 'fbd';
+    d.className = 'fbd';
+    d.innerHTML = `<form method="dialog"><h2>Report a bug or an idea</h2>
+      <p class="dim s">${srv ? 'Only the owner of this server reads it.' : 'This page has no server: the text is copied, then paste it into a message to whoever looks after the game.'}</p>
+      <div class="row"><label><input type="radio" name="fbk" value="bug" checked> Bug</label><label><input type="radio" name="fbk" value="idea"> Idea or remark</label></div>
+      <label>What happened, or what would you like?<textarea id="fbt" rows="6" maxlength="2000" required placeholder="e.g. My commander died and went to the command zone without asking."></textarea></label>
+      ${inGame ? '<label class="row"><input type="checkbox" id="fbl" checked> Attach the last moves of this game (only what you saw)</label>' : ''}
+      <p id="fbm" class="s" role="status"></p>
+      <div class="row"><button class="b p" value="send" id="fbs">${srv ? 'Send' : 'Copy text'}</button><button class="b" value="cancel" formnovalidate>Cancel</button></div></form>`;
+    document.body.append(d);
+    const m = d.querySelector('#fbm'),
+      t = d.querySelector('#fbt');
+    d.querySelector('form').addEventListener('submit', async e => {
+      if (e.submitter?.value !== 'send') return;
+      e.preventDefault();
+      const text = t.value.trim();
+      if (text.length < 3) return void (m.textContent = 'Please write a few words.');
+      const kind = d.querySelector('input[name=fbk]:checked')?.value || 'bug',
+        ctx = d.querySelector('#fbl')?.checked ? fbLog() : '',
+        version = '/*VERSION*/'.replace(/<[^>]*>/g, '').slice(0, 40);
+      if (!srv) {
+        const all = `[${kind === 'idea' ? 'Idea' : 'Bug'}] ${version}\n${text}${ctx ? '\n\n' + ctx : ''}`;
+        try {
+          await navigator.clipboard.writeText(all);
+          m.textContent = 'Copied. Paste it into a message.';
+        } catch {
+          t.value = all;
+          t.select();
+          m.textContent = 'Copy the selected text (Ctrl+C).';
+        }
+        return;
+      }
+      const b = d.querySelector('#fbs');
+      b.disabled = true;
+      m.textContent = 'Sending …';
+      const r = await dsPost('/api/feedback', { kind, text, ctx, version });
+      b.disabled = false;
+      if (r.ok) {
+        m.textContent = 'Thank you! It was sent.';
+        setTimeout(() => d.close(), 1200);
+      } else m.textContent = r.error || 'That did not work. Try again later.';
+    });
+    d.addEventListener('close', () => d.remove());
+    d.showModal();
+    t.focus();
+  }
   Object.assign(H, {
+    fbOpen() {
+      fbDialog();
+    },
     ontab(d) {
       if (U.view !== 'setup') {
         U.view = 'setup';
@@ -464,10 +528,17 @@ const MENU = (() => {
   function sounds() {
     if (!S.snd || U.view !== 'game' || !G) return (last = null);
     const me = G.players[HU],
-      now = { g: G, turn: G.active === HU && G.mine, bf: me.bf.length, hand: me.hand.length, life: G.players.map(p => p.life), over: !!G.over };
+      now = {
+        g: G,
+        turn: G.active === HU && G.mine,
+        bf: me.bf.length,
+        hand: me.hand.length,
+        life: G.players.map(p => p.life),
+        over: !!G.over
+      };
     const o = last;
     last = now;
-    if (!o || o.g !== G && Math.abs(o.bf - now.bf) > 3) return;
+    if (!o || (o.g !== G && Math.abs(o.bf - now.bf) > 3)) return;
     if (now.over && !o.over) return (G.net ? G.over.w === HU : G.over.win) ? SND.win() : SND.lose();
     if (now.turn && !o.turn) return SND.turn();
     if (now.life.some((l, i) => l < o.life[i])) return SND.hurt();

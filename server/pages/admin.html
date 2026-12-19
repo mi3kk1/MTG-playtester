@@ -33,7 +33,8 @@ nav.tabs{display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--line)
 pre{white-space:pre-wrap;font:14px/1.5 ui-monospace,monospace;background:var(--mat);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0;max-height:70vh;overflow:auto;columns:2 260px}
 #view header{margin-bottom:6px}#view .act{display:flex;gap:6px}
 dl.info{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:0;font-size:15px}dl.info dt{color:var(--dim)}dl.info dd{margin:0}
-</style>
+
+.fbi{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:8px 0}.fbi.done{opacity:.6}.fbi header{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;justify-content:space-between}.fbi p{white-space:pre-wrap;margin:6px 0}.fbi details pre{max-height:240px;overflow:auto;font-size:12px}</style>
 </head>
 <body>
 <main>
@@ -42,6 +43,7 @@ dl.info{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:0
     <button type="button" role="tab" data-tab="overview">Overview</button>
     <button type="button" role="tab" data-tab="accounts">Accounts</button>
     <button type="button" role="tab" data-tab="decks">Decks</button>
+    <button type="button" role="tab" data-tab="feedback">Feedback <span class="tag" id="fbn" hidden></span></button>
     <button type="button" role="tab" data-tab="settings">Settings</button>
     <button type="button" role="tab" data-tab="log">Security log</button>
   </nav>
@@ -86,6 +88,13 @@ dl.info{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:0
     <header><h2 id="vname"></h2><span class="act"><button type="button" class="warn" id="vdel">Delete</button><button type="button" class="sec" id="vclose">Close</button></span></header>
     <p class="dim" id="vmeta"></p>
     <pre id="vlist"></pre>
+  </section>
+
+  <section data-in="feedback">
+    <h2>Feedback</h2>
+    <p class="dim">Bugs and remarks players sent from the game. Only you see them. "Game log" is the end of what that player saw in their game.</p>
+    <div class="filt"><select id="fbshow" aria-label="Show"><option value="open">Open</option><option value="all">All</option><option value="done">Done</option></select></div>
+    <div id="fb"></div>
   </section>
 
   <section data-in="settings">
