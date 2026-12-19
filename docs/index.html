@@ -1896,9 +1896,11 @@ function move(i,z,o={}){
     if(from==='bf'&&z==='hand'&&!c.cr)evp('rb',ctrl);
     if(z==='bf'){Object.assign(n,{c:o.c??i.o,sick:1});if(i.f)n.f=i.f;if(o.f)n.f=1;if(o.tf)n.f=1;n.ff=from;enter(n,o.x??i.x,o);G.players[n.c].bf.push(n)}
     else if(n.cmd&&un&&!o.force&&z==='gy'&&from==='bf')own.gy.push(n); // a commander with undying/persist: the owner chooses below (903.9a)
-    else if(n.cmd&&!o.force&&z!=='cmd'&&from!=='cmd'){own.cmd.push(n);if(from==='bf')log(own.i,`${c.n} goes to the command zone.`)}
+    // a commander going anywhere else: a person chooses between that zone and the command zone (903.9), the computer takes the command zone
+    else if(n.cmd&&!o.force&&z!=='cmd'&&from!=='cmd'&&(own.ai||own.dead||!/^(gy|ex|hand|lib|top)$/.test(z))){own.cmd.push(n);if(from==='bf')log(own.i,`${c.n} goes to the command zone.`)}
     else if(z==='top')own.lib.unshift(n);else if(z==='lib')own.lib.push(n);
     else own[z].push(n);
+    if(n.cmd&&!o.force&&from!=='cmd'&&!own.ai&&!own.dead&&/^(gy|ex|hand|lib|top)$/.test(z)&&!(un&&died))G.prompts.push({t:'cmz',h:own.i,id:i.id,z:z==='top'?'lib':z,s:c.n});
     if(z==='ex'&&from==='bf'&&SRC?.id!=null&&SRC.id!==i.id)n.xw=SRC.id;
     if(z==='bf')ret=n;
     if(own.shl){own.shl=0;shuffle(own.lib)}if(z==='gy'){if(from==='hand'||from==='lib')n.gd=G.turns;if(dbk(n.k)?.perm)own.dsc=G.turns;if(G.active>=0&&!own.dead)for(const s of[...own.bf]){if(s.iga!=null&&s.iga===G.an)continue;const L=fl(s,'ig').filter(f=>fit(n,f.flt,own));if(L.length){s.iga=G.an;queue(own,s,L,{subj:{...info(n),t:dbk(n.k)?.t||''}})}}}if(died)(G.dt??=[]).push(i.id);if(from==='hand'&&(z==='gy'||z==='ex'&&(mad||stat(own,'dx').length))&&!own.dead&&G.active>=0){evp('wx',own);for(const q of foes(own))evp('wxO',q,{xc:own.i})};if(mad)madness(own,n,mad.a[0]);
@@ -4835,6 +4837,7 @@ function step(){
   if(P?.t==='nj'){const O=njOpts(me);return{big,h:`<h2>Ninjutsu</h2><p>Return an unblocked attacker to your hand and put a Ninja from your hand onto the battlefield tapped and attacking?</p>`,main:['njno','No'],alt:O.map((o,k)=>['njx',esc(`${card(me.hand.find(h=>h.id===o.n)).n} for ${card(byId(o.a)).n}`),`data-id="${k}"`])}}
   if(P?.t==='vote')return{big,h:`<h2>${esc(P.s)}: your vote</h2><p>${P.L.length?'Votes so far: '+esc(P.L.join(', '))+'.':'You vote first.'}${P.k>1?` You have ${P.k} votes.`:''}</p>`,main:['vta',esc(cap(P.l[0]))],alt:[['vtb',esc(cap(P.l[1]))]]};
   if(P?.t==='w2')return{big,h:`<h2>${esc(P.s)}: Which do you prefer?</h2>`+neu()+`<p>${esc(G.players[P.p].name)} lets you choose.</p>`,main:['w2a',esc(P.l[0])],alt:[['w2b',esc(P.l[1])]]};
+  if(P?.t==='cmz'&&!P.un){const zn={gy:'your graveyard',ex:'exile',hand:'your hand',lib:'your library'}[P.z]||P.z;return{big,h:`<h2>Your commander ${esc(P.s)}</h2><p>It was put into ${zn}. Move it to the command zone, or leave it there.</p>`,main:['cmzcz','Command zone'],alt:[['cmzno',`Leave it in ${zn}`]]}}
   if(P?.t==='cmz')return{big,h:`<h2>Your commander ${esc(P.s)} died</h2><p>It is in your graveyard. Leave it there and ${P.un>0?'undying':'persist'} returns it to the battlefield with a ${P.un>0?'+1/+1':'−1/−1'} counter, or put it into the command zone.</p>`,main:['cmzret',`Return it (${P.un>0?'undying':'persist'})`],alt:[['cmzcz','Command zone']]};
   if(P?.t==='mad'){const mq=P.mir?mirPay(me,P.c):null,pl=P.mir?mq?.pl:planPay(me,P.c);return P.mir?{big,h:`<h2>Miracle: ${esc(P.s)}</h2><p>It is the first card you drew this turn. Cast it now for ${esc(costT(P.k,''))}${mq?.x?` with X = ${mq.x}`:''}, or keep it in your hand.</p>`,main:['madyes','Cast it',pl?'':'disabled'],alt:[['madno','Keep it']]}:{big,h:`<h2>Madness: ${esc(P.s)}</h2><p>You discarded it. Cast it now for ${esc(costT(P.k,''))}${mq?.x?` with X = ${mq.x}`:''}, or it goes to your graveyard.</p>`,main:['madyes','Cast it',pl?'':'disabled'],alt:[['madno','Put it into the graveyard']]}}
   if(P?.t==='nun')return{big,h:`<h2>${esc(P.s)}</h2><p>Its effect lasts while it stays tapped. Untap it anyway?</p>`,main:['nunno','Keep it tapped'],alt:[['nunyes','Untap it']]};
@@ -6222,10 +6225,15 @@ const CM = {
   cmzcz() {
     const P = G.prompts.shift(),
       w = P?.t === 'cmz' && where(P.id);
-    if (w?.z === 'gy') {
+    if (w && w.z === (P.z || 'gy')) {
       move(w.c, 'cmd', { force: 1 });
       log(P.h, `${P.s} goes to the command zone.`);
     }
+  },
+  // a commander went to a graveyard, exile, a hand or a library: leave it there
+  cmzno() {
+    const P = G.prompts.shift();
+    if (P?.t === 'cmz' && where(P.id)?.z === P.z) log(P.h, `${P.s} stays ${{ gy: 'in the graveyard', ex: 'in exile', hand: 'in the hand', lib: 'in the library' }[P.z]}.`);
   },
   madyes() {
     const P = G.prompts.shift(),
@@ -6988,6 +6996,9 @@ const H = {
   },
   cmzret() {
     act('cmzret');
+  },
+  cmzno() {
+    act('cmzno');
   },
   cmzcz() {
     act('cmzcz');

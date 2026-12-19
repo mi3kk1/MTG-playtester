@@ -98,6 +98,7 @@ const HOST = (() => {
       const P = G.prompts.shift();
       if (P.t === 'block' && G.cb && !q.dead) aiBlock(q);
       if (P.t === 'mad') madGy({ id: P.id });
+      if (P.t === 'cmz') { const w = where(P.id); if (P.un) undyRet({ id: P.id }, P.c, P.un); else if (w && w.z === P.z) move(w.c, 'cmd', { force: 1 }); } // nobody there to choose: as the computer would
     }
   }
 
