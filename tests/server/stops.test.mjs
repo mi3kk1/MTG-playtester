@@ -139,6 +139,14 @@ test('"Moment!": someone else\'s triggered ability waits for the window, which c
   expect(H.momentEnd()).toBe(true);
   H.drive();
   expect(G.stack.includes(it)).toBe(false);
+  // online, a spell opens the same window (not only triggered abilities)
+  G.stack.push({ id: G.nid++, p: 2, c: { ...src }, fx: [], ai: 1, it: {} });
+  it = G.stack.at(-1);
+  expect(H.drive()).toBe('moment');
+  expect(it.mw).toEqual([1]);
+  H.act(1, 'mpass', {});
+  H.drive();
+  expect(G.stack.includes(it)).toBe(false);
   // his own triggers and Moment! 0 open no window
   H.act(1, 'stops', { b: {}, m: 0 });
   it = trig();

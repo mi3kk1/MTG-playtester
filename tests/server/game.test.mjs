@@ -235,14 +235,17 @@ test('a looked-up card goes along with a view only once that seat can see it', (
   expect(v.lrn[0].j.f[0].name).toBe(fake);
 });
 
-test('with show, the server stops for a moment when a spell goes on the stack for another human to see', () => {
+test('with show, every spell and trigger stops with a bar that everyone sees', () => {
   const H = table(), s = H.owner(), o = s === 0 ? 1 : 0;
   H.G.prompts = []; for (const p of H.G.players) p.tr = [];
   H.G.stack.push({ p: o, c: H.G.players[o].hand[0] || { id: 999999, k: 'Sol Ring' }, fx: [] });
   expect(H.drive(1e9, true)).toBe('show');           // seen once
   expect(H.G.stack.at(-1).shw).toBe(1);
-  const tr = { p: o, c: { id: 999998, k: 'Sol Ring' }, trig: 1, fx: [] };
-  H.G.stack.push(tr);
-  H.drive(1e9, true);
-  expect(H.G.stack.includes(tr)).toBe(false);        // a plain trigger without targets doesn't stop: it only goes to the log
+  expect(H.G.stack.at(-1).mwt).toBe(2000);           // with a bar of two seconds for everyone
+  // identical triggers of one card put on the stack together share one bar
+  const tr = () => ({ p: o, c: { id: 999998, k: 'Sol Ring' }, trig: 1, fx: [{ op: 'D', a: ['1', 'Y'] }] });
+  const a = tr(), b = tr(), c = tr();
+  H.G.stack.push(a, b, c);
+  expect(H.drive(1e9, true)).toBe('show');
+  expect([a.shw, b.shw, c.shw, !!c.mwe, !!a.mwe]).toEqual([1, 1, 1, true, false]);
 });

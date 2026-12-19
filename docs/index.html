@@ -1153,6 +1153,9 @@ button.tps{color:inherit;font:inherit;font-size:13px;cursor:pointer}
 .game.tw .c.pay{box-shadow:0 0 0 2px #2f7fd0,0 2px 6px #0006}
 .game.tw .c.pkd{box-shadow:0 0 0 2px #f2a900,0 2px 6px #0006}
 .game.tw .c.mn::before{border-width:2px}
+
+/* online: the item on top of the stack with its bar */
+.game .tbar{display:grid;gap:2px;margin:4px 0 8px;font-size:.95em}.game .tbar .mwbar{position:static;height:8px;margin:4px 0 0}
 .menu {
   max-width: 1080px;
 }
@@ -3355,7 +3358,7 @@ const stopNow=()=>{const t=G.tasks[0];return!G.mine&&!G.stack.length&&t?.t==='st
 // first one opens it, the others below it in the same batch don't open their own (mwx).
 const trKey=it=>it.trig&&it.c?it.c.id+'|'+it.p+'|'+JSON.stringify((it.fx||[]).map(f=>[f.op,f.a])):null;
 function momentOpen(it){
-  if(!it.mw){it.mw=it.trig&&G.mom?G.players.filter(q=>!q.ai&&!q.dead&&q.i!==it.p&&G.mom[q.i]>0&&canAnswer(q)).map(q=>q.i):[];
+  if(!it.mw){it.mw=(it.trig||G.net)&&G.mom?G.players.filter(q=>!q.ai&&!q.dead&&q.i!==it.p&&G.mom[q.i]>0&&canAnswer(q)).map(q=>q.i):[];
     const k=it.mw.length&&trKey(it);if(k)for(let j=G.stack.length-1;j>=0;j--){const s=G.stack[j];if(s===it)continue;if(s.mw||trKey(s)!==k)break;s.mw=[];s.mwx=1}}
   return!it.mwx&&it.mw.some(s=>!it.okh?.[s]&&!G.players[s].ai&&!G.players[s].dead)}
 // runs until it's your turn or you have to decide
@@ -8122,7 +8125,7 @@ async function netGot(m){
   const mine=NET.wait;NET.seq=m.seq;NET.wait=false;NET.srv=true;ON.busy=false;clearTimeout(timer);
   G=g;NET.spec=m.seat<0;HU=NET.spec?0:m.seat;undo=[]; // a spectator sees the table from the first seat, without its hand
 NET.clk=g.clock?{s:g.clock.s,end:Date.now()+g.clock.left}:null;
-  const mw=g.stack.at(-1);U.mwEnd=mw?.mwl!=null?Date.now()+mw.mwl:null;U.mwTot=Math.max(1000*(+g.mom?.[m.seat]||0),mw?.mwl||0);
+  const mw=g.stack.at(-1);U.mwEnd=mw?.mwl!=null?Date.now()+mw.mwl:null;U.mwTot=mw?.mwt||Math.max(1000*(+g.mom?.[m.seat]||0),mw?.mwl||0);
   if(U.view!=='game'){U=U0();scrollTo(0,0)}
   {const it=g.stack.at(-1);if(U.view==='game'&&it?.shw&&it.p!==HU&&it.c?.id!==NET.fxId&&!needMe(it)){NET.fxId=it.c?.id;try{fxToast(it)}catch{}}} // someone else's spell or ability: a short animation
   loadImg(); // cards other players reveal later (cast, played, discarded) need their images too
@@ -8704,6 +8707,8 @@ const TABLE=(()=>{
       if(keep||sp){g.insertAdjacentHTML('beforeend',`<div class="tside">${sp}</div>`);if(keep)$('.game .tside').prepend(det)}
       // a choice between options (modes, piles, cards to pick): the decision gets the room, the stack shrinks
       det?.classList.toggle('tfull',keep&&!!det.querySelector('.opt,.g'))}
+    // online: what is on the stack right now and how long until it resolves, the same for every player
+    {const it=G.net&&G.stack.at(-1),sk=$('.game section.tstk .tlh');if(it&&sk&&U.wait!=='moment'&&(U.mwEnd||0)>Date.now()&&!$('.game .tbar')){const r=stRow(it);sk.insertAdjacentHTML('afterend',`<div class="tbar" role="status"><span><b lang="en">${esc(r.c.n)}</b> <span class="dim">${esc(r.p?.name||'')} ${it.trig?(it.ab?'activates':'triggers'):'casts'}${G.stack.length>1?` · ${G.stack.length} on the stack`:''} · resolves when the bar runs out</span></span>${mwBar()}</div>`)}}
     g.style.setProperty('--msc',colOf(me)[1]);
     g.insertAdjacentHTML('beforeend',ticker()+pinned()+drawer());
     $('.game .band>.act')?.insertAdjacentHTML('afterbegin',order());

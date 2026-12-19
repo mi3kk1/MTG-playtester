@@ -263,3 +263,6 @@ button.tps{color:inherit;font:inherit;font-size:13px;cursor:pointer}
 .game.tw .c.pay{box-shadow:0 0 0 2px #2f7fd0,0 2px 6px #0006}
 .game.tw .c.pkd{box-shadow:0 0 0 2px #f2a900,0 2px 6px #0006}
 .game.tw .c.mn::before{border-width:2px}
+
+/* online: the item on top of the stack with its bar */
+.game .tbar{display:grid;gap:2px;margin:4px 0 8px;font-size:.95em}.game .tbar .mwbar{position:static;height:8px;margin:4px 0 0}
