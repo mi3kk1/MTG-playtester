@@ -217,3 +217,15 @@ test('cards looked up by the host: only for unknown names in the decks, only in 
   expect(H.card({ k: other })?.n).not.toBe(other);  // a card nobody plays was not
   expect(H.card({ k: 'Sol Ring' })).toEqual(solRing); // a known card keeps its rules
 });
+
+test('with show, the server stops for a moment when a spell goes on the stack for another human to see', () => {
+  const H = table(), s = H.owner(), o = s === 0 ? 1 : 0;
+  H.G.prompts = []; for (const p of H.G.players) p.tr = [];
+  H.G.stack.push({ p: o, c: H.G.players[o].hand[0] || { id: 999999, k: 'Sol Ring' }, fx: [] });
+  expect(H.drive(1e9, true)).toBe('show');           // seen once
+  expect(H.G.stack.at(-1).shw).toBe(1);
+  const tr = { p: o, c: { id: 999998, k: 'Sol Ring' }, trig: 1, fx: [] };
+  H.G.stack.push(tr);
+  H.drive(1e9, true);
+  expect(H.G.stack.includes(tr)).toBe(false);        // a plain trigger without targets doesn't stop: it only goes to the log
+});

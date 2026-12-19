@@ -17,7 +17,8 @@ function run() {
   clearTimeout(timer); busy = true;
   const lc = H.G.lc;
   let r;
-  try { r = H.drive(pace || 1e9); } catch (x) { r = 'error'; postMessage({ t: 'error', seat: null, msg: 'The game ran into an error: ' + x.message }); }
+  try { r = H.drive(pace || 1e9, !!pace); } catch (x) { r = 'error'; postMessage({ t: 'error', seat: null, msg: 'The game ran into an error: ' + x.message }); }
+  if (r === 'show') { post(); timer = setTimeout(run, Math.max(pace, 1200)); return; } // a spell or ability on the stack: everyone sees it for a moment
   if (r === 'more' || (pace && r === 'limit')) { if (H.G.lc !== lc) post(); timer = setTimeout(run, pace); return; }
   busy = false; arm(); moment(); post();
   if (queue.length) handle(queue.shift());
