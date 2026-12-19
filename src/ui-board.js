@@ -37,6 +37,7 @@ function tnum(t){const f=t.f,p=G.players[HU],a=f.a;let s;switch(f.op){case'nec':
   if(s==null||f.op==='K'&&f.tgs||/^tn\./.test(s))return false;if(s==='a')return G.drain??0;return num(s,p,{...t.it,x:t.x,id:t.s})}
 // what has to be decided for one of your effects? '' = runs automatically, '-' = not possible
 function ask(t){const f=t.f,p=ME();
+  if(f.op==='C'&&!t.opts)return t.it?.ctr!=null&&G.stack.some(s=>s.id===t.it.ctr)?'':'-'; // a modal spell's counter mode: its target was chosen when it was cast
   if(f.cnd?.[0]==='>'&&!cond(f.cnd,p,byId(t.s)||t.src,{...t.it,id:t.s}))return'-';
   if(f.pay)return payable(p,f,byId(t.s)||t.src)?'pay':'-';
   if(f.op==='mo')return'mo';if(f.op==='fof')return p.lib.length?'fof':'-';

@@ -710,5 +710,7 @@ module.exports={
 "Mana Vault":{fx:`u~4|:us;u?^ut:L,1,Y`,kw:"e"},
 "Brutal Cathar":`e:K,c,x,1,,Creature,O,U;tfi:K,c,x,1,,Creature,O,U;N:dbd`,
 "Curse of the Swine":`S:K,c,x,x,,Creature;S:O,1,176,E`,
+"Cryptic Command":`S:!C,A,;S:!K,caepl,h,1,,;S:!tpo;S:!D,1,Y;N:mx,2`,
+"Sublime Epiphany":`S:!C,A,;S:!?,Counter target activated or triggered ability.;S:!K,caep,h,1,,nonLand;S:!cp,T,Creature,,,,;S:!D,1,T;N:mx,9`,
 "Faerie Squadron":`N:kk,3U,;N?kik:e,2;N?kik:ek,F`,
 };

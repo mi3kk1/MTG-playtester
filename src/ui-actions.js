@@ -78,10 +78,11 @@ function pop() {
     }
     const q = payFor(i),
       cx = c.c.x,
+      md = c.fx.some(f => f.m === 1 && f.op !== 'C'), // a modal spell with other modes than "counter": castable without a target spell
       ct = K(c, 'C', 'S').length,
-      ctr = ct && top && top.p !== HU && !top.trig,
+      ctr = ct && !md && top && top.p !== HU && !top.trig,
       al = c.fx.find(f => f.op === 'al');
-    if (ct && !ctr) note = 'There is nothing to counter right now.';
+    if (ct && !md && !ctr) note = 'There is nothing to counter right now.';
     else {
       m.push(
         B(
