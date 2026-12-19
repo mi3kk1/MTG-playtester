@@ -206,3 +206,31 @@ test('setting "own": computer opponents only get the host\'s own decks and the s
   await post('/api/admin/settings', { botDecks: 'all' }, admin);
   expect(decks.pickForBot({ deck: mine.id }, cleo.id)).toMatchObject({ label: 'Dora Second' });
 });
+
+test('feedback: any player sends it, only the admin reads it; limits; a deleted account leaves its feedback', async () => {
+  const fritz = await mkUser('Fritz');
+  expect((await post('/api/feedback', { text: 'My commander went to the command zone without asking.', kind: 'bug', ctx: 'R3 Fritz casts Sol Ring.', version: 'Version 22' }, fritz.cookie)).ok).toBe(true);
+  expect((await post('/api/feedback', { text: 'x' }, fritz.cookie)).status).toBe(400);           // too short
+  expect((await post('/api/feedback', { text: 'no login' })).status).toBe(401);
+  for (const p of ['/api/admin/feedback', '/api/admin/feedback/done', '/api/admin/feedback/delete'])
+    expect([p, (await post(p, { id: 1 }, fritz.cookie)).status]).toEqual([p, 404]);
+  const long = 'a'.repeat(5000) + '\u0007<b>';
+  expect((await post('/api/feedback', { text: long, kind: 'idea' }, fritz.cookie)).ok).toBe(true);
+  let fb = (await post('/api/admin/feedback', {}, admin)).feedback;
+  expect(fb.length).toBe(2);
+  const bug = fb.find(f => f.kind === 'bug'), idea = fb.find(f => f.kind === 'idea');
+  expect(bug).toMatchObject({ name: 'Fritz', ctx: 'R3 Fritz casts Sol Ring.', version: 'Version 22', done: false });
+  expect(idea.text.length).toBe(2000);                                                           // cut to the limit
+  expect((await post('/api/admin/state', {}, admin)).feedbackOpen).toBe(2);
+  expect((await post('/api/admin/feedback/done', { id: bug.id, on: true }, admin)).ok).toBe(true);
+  expect((await post('/api/admin/state', {}, admin)).feedbackOpen).toBe(1);
+  // at most five in ten minutes per player
+  for (let k = 0; k < 3; k++) await post('/api/feedback', { text: 'more ' + k }, fritz.cookie);
+  expect((await post('/api/feedback', { text: 'one too many' }, fritz.cookie)).status).toBe(429);
+  expect((await post('/api/admin/delete', { id: fritz.id }, admin)).ok).toBe(true);
+  fb = (await post('/api/admin/feedback', {}, admin)).feedback;
+  expect(fb.length).toBe(4);                                                                     // still there, with the name (every try counts toward the limit)
+  expect((await post('/api/admin/feedback/delete', { id: idea.id }, admin)).ok).toBe(true);
+  expect((await post('/api/admin/feedback', {}, admin)).feedback.length).toBe(3);
+  expect(fb.every(f => f.name === 'Fritz')).toBe(true);
+});

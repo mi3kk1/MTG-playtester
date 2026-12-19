@@ -319,3 +319,49 @@ html[data-look='glass'] {
   font-style: normal;
   vertical-align: middle;
 }
+
+/* feedback dialog */
+.fbd {
+  max-width: min(560px, 94vw);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px 18px;
+  background: var(--pan);
+  color: var(--ink);
+}
+.fbd::backdrop {
+  background: #0008;
+}
+.fbd form {
+  display: grid;
+  gap: 10px;
+}
+.fbd h2 {
+  margin: 0;
+}
+.fbd textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+}
+.fbd .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.fbd label:has(> input[type='radio']),
+.fbd label:has(> input[type='checkbox']) {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.fbd input[type='radio'],
+.fbd input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+}
