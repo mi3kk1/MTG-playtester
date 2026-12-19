@@ -1,6 +1,12 @@
-# Handover for AI assistants: versions 21 and 22
+# Handover for AI assistants: versions 21 to 23
 
-This file is for the AI assistants of the other contributors. It says what changed in versions 21 and 22, why, and what is still open. Read `CLAUDE.md` and `HANDOVER.md` first; they describe the working rules and the architecture.
+This file is for the AI assistants of the other contributors. It says what changed in versions 21 to 23, why, and what is still open. Read `CLAUDE.md` and `HANDOVER.md` first; they describe the working rules and the architecture.
+
+## What version 23 changed
+
+- **Modal spells with a counter mode** (Cryptic Command, Sublime Epiphany, Archmage's Charm, Mystic Confluence). Two causes: `castB` in `src/ui-actions.js` gave no Cast button to any card with a counter effect while no opposing spell was on the stack, and the engine countered the top spell (`it.ctr`) whatever modes were chosen. Now a modal card with other modes is castable at any time, the counter mode is offered and resolves only when chosen (`modalCtr`, `counterIt`, `it.mdc` in `src/engine.js`). Farewell is unchanged. New op `tpo` (tap all creatures your opponents control). Rules for Cryptic Command and Sublime Epiphany in `src/rules.js`; Sublime's "counter target ability" mode stays a `?` prompt. Tests: `tests/sc-modes.js`, eight cases at the end of `tests/u1.json`.
+- **Visible bar for every spell and trigger online.** Spells open the Moment! window online too (`momentOpen`, `G.net`) for humans who can answer. For everyone else the server stops for 2 s with a bar (`shownOnStack` in `server/engine-host.js`, `mwt`/`mwe` on the item); identical triggers share one bar. The client shows the item, its controller and the bar at the top of the stack panel (`.tbar` in `src/ui-table.js`).
+- **Slower pace for opponents' turns online.** The worker pauses 0.9 s at a new turn and 1.5 s when a computer opponent attacks (`phaseShown`, `server/game-worker.mjs`).
 
 ## What version 22 changed
 
@@ -59,6 +65,9 @@ Each change was made on its own branch, tested, and then merged into `main`.
 - **Online: answering at any time.** Outside the Moment! windows and the new combat windows a player still can't answer when it isn't their decision (`FREE` in `server/engine-host.js`). A full "hold priority" online needs a server change.
 - **Online reaction timer.** In solo play a reaction window runs out by itself (`S.tmom`). Online, a stack item that hits another human is still a hard stop for that human until they decide (the clock per decision applies if the table has one).
 - **Moment! default.** If players still find the game slow online, check how often Moment! windows open for them (`momentOpen`, 5 s by default per window) before changing anything else.
+- **Mystic Confluence** can't pick the same mode more than once yet; the picks are distinct.
+- **Priority order online.** Computer opponents answer when an item first appears; humans get their window after that. True APNAP order between computers and humans is approximated, not exact.
+- **Feedback "nonblack ignores artifact creatures"**: not reproduced. `Creature.nonBlack` matches artifact creatures; the log showed Walking Skyscraper (hexproof while untapped) and Mechtitan Core (a creature only until end of turn). The spell's name is needed.
 - **Feedback** is stored but not mailed anywhere; the admin reads it in the admin center.
 
 - **Interrupts while it isn't your decision (online).** Only Moment! (`moment`, `mpass`), the stops and looking at cards are free commands (`FREE` in `server/engine-host.js`). Something like "hold priority at any time" would need a server change.
@@ -66,6 +75,15 @@ Each change was made on its own branch, tested, and then merged into `main`.
 - **Moxfield import** fails often because Moxfield blocks programs without permission (HTTP 403). Archidekt links work. The real Archidekt and Scryfall requests could not be tested from the cloud environment.
 - **Known engine gaps** (from `CLAUDE.md`): voting, goad, dungeons and initiative, day/night, regeneration shields on other cards, morph and disguise.
 - `node tools/trigger-check.js` finds no wrong automatic cards for its patterns now. Add patterns for other trigger phrases (for example "Whenever you draw", "Whenever you sacrifice") and spot-check each hit against `ora.json`.
+
+## Checks that ran on the merged version 23
+
+- `bash build.sh`, `bash tests/run.sh`: every rule test passes.
+- `bun test tests/server`: 86 pass.
+- Interface suites `u1` to `u8`, `u-plus.py`, `u-menu.js`: all pass (294 cases).
+- `nd.js 40`: computer games, all finished.
+- `tests/online.py` with a computer opponent: no hidden card leaked, no errors.
+- `soak.mjs`: no errors, no stalls.
 
 ## Checks that ran on the merged version 22
 
