@@ -233,6 +233,7 @@ test('a looked-up card goes along with a view only once that seat can see it', (
   const v = H.view(1);
   expect(v.lrn.map(e => e.t)).toEqual(['sf', 'cl']);  // now on the battlefield: the card and its translation
   expect(v.lrn[0].j.f[0].name).toBe(fake);
+});
 
 test('with show, the server stops for a moment when a spell goes on the stack for another human to see', () => {
   const H = table(), s = H.owner(), o = s === 0 ? 1 : 0;
