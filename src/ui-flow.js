@@ -435,6 +435,11 @@ function doTr(t, x = {}, nv) {
       return;
     }
     zielA(p, i);
+    // "Whenever ~ becomes the target of a spell": once per spell and target
+    if (t.f.tr === 'S' && !t.it.zsd?.includes(i.id)) {
+      for (const o of p.tr) if (o.s === t.s) o.it.zsd = [...(o.it.zsd || []), i.id];
+      queue(G.players[i.c], i, fl(i, 'zs'), { subj: info(i), xc: p.i });
+    }
     if (t.f.tr === 'S' && !t.it.stgd) {
       for (const o of p.tr) if (o.s === t.s) o.it.stgd = 1;
       stgFire(p, t.src, [i.id]);

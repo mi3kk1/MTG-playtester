@@ -1225,4 +1225,10 @@ T('sacrifice it unless you sacrifice two Swamps / discard a creature card (compu
   const d2=put('Mold Demon',1);E.etb(d2);run();A('the second one with one Swamp left is sacrificed',!on(d2),Q.bf.map(i=>i.k).join());
   Q.hand.push({id:id++,k:'Forest',o:1,c:1});const h=put('Hidden Horror',1);E.etb(h);run();A('Hidden Horror without a creature card in hand: sacrificed',!on(h));
 });
+T('connive puts the counter; valiant triggers read as once per turn and only for my spells',()=>{
+  const f=E.find('Heartfire Hero').fx.find(f=>f.tr==='zsa');A('Heartfire Hero: zsa?xy&o1',f&&f.cnd==='xy&o1',JSON.stringify(f));
+  A('Stormchaser Drake: spells I control',E.find('Stormchaser Drake').fx.some(f=>f.tr==='zs'&&f.cnd==='xy'));
+  const r=put('Raffine\'s Informant',1);A('Raffine\'s Informant connives with a counter',E.find('Raffine\'s Informant').fx.some(f=>f.op==='cn'));
+  Q.hand=[{id:id++,k:'Grizzly Bears',o:1,c:1}];Q.lib.unshift({id:id++,k:'Hill Giant',o:1,c:1});E.apply({tr:'e',op:'cn',a:['1']},Q,b(r),undefined,{id:r.id});A('computer discards a nonland card: counter',(b(r).p1||0)===1,JSON.stringify(b(r)));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
