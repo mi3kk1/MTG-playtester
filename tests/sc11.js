@@ -1211,4 +1211,12 @@ T('revolt, a card left the graveyard, a creature card went to the graveyard, war
   A('nothing left the graveyard yet',!E.cond('lgy',P,x,{}));E.move(E.byId(x.id)||P.gy.find(i=>i.id===x.id),'hand');A('now a card left my graveyard',E.cond('lgy',P,x,{}));
   A('Curious Obsession: sacrifice unless you attacked',E.find('Curious Obsession').fx.some(f=>f.tr==='z'&&f.cnd==='^rd'&&f.op==='ss'),JSON.stringify(E.find('Curious Obsession').fx.find(f=>f.op==='ss')));
 });
+T('prevent damage to ~ by some sources',()=>{
+  const l=put('Champion Lancer',0),y=put('Grizzly Bears',1),r=put('Ornithopter',1);
+  E.hurtCr(b(l),2,null,b(y));A('Champion Lancer: no damage from a creature',!(b(l).dmg>0));
+  E.hurtCr(b(l),2,null,{id:-5,k:'Lightning Bolt',o:1,c:1});A('but damage from a spell',b(l).dmg===2,b(l).dmg);
+  const t=put('Argothian Treefolk',0);E.hurtCr(b(t),1,null,b(r));A('Argothian Treefolk: no damage from an artifact',!(b(t).dmg>0));E.hurtCr(b(t),1,null,b(y));A('Bears hurt it',b(t).dmg===1);
+  const w=put('Wall of Vapor',0);g.cb={p:1,atks:[{id:y.id,def:0}],bl:{[y.id]:[w.id]},s:0};E.hurtCr(b(w),2,[],b(y));A('Wall of Vapor: the creature it blocks deals nothing',!(b(w).dmg>0));
+  g.cb={p:1,atks:[{id:r.id,def:0}],bl:{[r.id]:[w.id]},s:0};E.hurtCr(b(w),2,[],b(y));A('another creature does',b(w).dmg===2);g.cb=null;
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
