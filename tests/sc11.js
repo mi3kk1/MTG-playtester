@@ -1302,4 +1302,8 @@ T('discard a card at random as a cost',()=>{
   Q.hand.push({id:id++,k:'Forest',o:1,c:1},{id:id++,k:'Island',o:1,c:1});const h=put('Balduvian Horde',1);E.etb(h);run();A('Balduvian Horde stays, one card is discarded',on(h)&&Q.hand.length===1&&Q.gy.length===1,Q.hand.length+'/'+Q.gy.length);
   const x=E.extras('&D!1!!r');A('the cost reads as random',x.disc===1&&x.drnd===1);
 });
+T('if ~ would die, exile it instead; shuffle into the library from anywhere',()=>{
+  const w=put('Wildwood Escort',0);E.move(w,'gy');A('Wildwood Escort is exiled',P.ex.some(i=>i.id===w.id)&&!P.gy.some(i=>i.id===w.id));
+  const n=P.lib.length,b=put('Blightsteel Colossus',0);E.move(b,'gy');A('Blightsteel Colossus goes into the library',P.lib.length===n+1&&!P.gy.some(i=>i.id===b.id));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
