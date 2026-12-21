@@ -260,7 +260,7 @@ let PAYC=null;const withPay=(i,fn)=>{const o=PAYC;PAYC=i;try{return fn()}finally
 function sources(p){
   const r=[],st=all().flatMap(s=>card(s).fx.filter(f=>f.tr==='N'&&f.op==='l'&&(f.a[1]==='A'||s.c===p.i))),ex=p.bf.flatMap(s=>card(s).fx.filter(f=>f.tr==='N'&&f.op==='g'));
   const ln=p.bf.some(s=>card(s).fx.some(f=>f.op==='ln'));const LC={Plains:'W',Island:'U',Swamp:'B',Mountain:'R',Forest:'G'};
-  const gmL=stat(p,'gm'),nca=ncaOn(p.i);for(const i of p.bf){const c=card(i);if(nca&&c.cr)continue;let m=c.mana;if(gmL.length&&c.cr&&(!m||/^\d+$/.test(m.n))){const g=gmL.find(({f})=>fit(i,f.a[0],p));if(g&&(!m||+(g.f.a[2]||1)>+m.n))m={c:g.f.a[1],n:g.f.a[2]||'1',f:''};else if(g&&+(g.f.a[2]||1)===+m.n)m={...m,c:[...new Set(m.c+g.f.a[1])].join('')}}const add=c.land?[...new Set(st.map(f=>f.a[0]))]:[];
+  const gmL=stat(p,'gm'),nca=ncaOn(p.i);for(const i of p.bf){const c=card(i);if(nca&&c.cr||noAct(i)===2)continue;let m=c.mana;if(gmL.length&&c.cr&&(!m||/^\d+$/.test(m.n))){const g=gmL.find(({f})=>fit(i,f.a[0],p));if(g&&(!m||+(g.f.a[2]||1)>+m.n))m={c:g.f.a[1],n:g.f.a[2]||'1',f:''};else if(g&&+(g.f.a[2]||1)===+m.n)m={...m,c:[...new Set(m.c+g.f.a[1])].join('')}}const add=c.land?[...new Set(st.map(f=>f.a[0]))]:[];
     if(ln&&c.land)m={c:'WUBRG',n:m?.n||'1',f:m?.f||''};{const w=atts(i).flatMap(s=>card(s).fx.filter(f=>f.op==='isw'))[0];if(w)m={c:w.a[0]||'B',n:'1',f:''}} // "Enchanted land is a Swamp/Island …" (N:isw[,color])
     if(c.land)for(const s of atts(i))for(const f of card(s).fx)if(f.op==='lm'&&(!m||/^\d+$/.test(m.n)))m={c:[...new Set((m?.c||'')+f.a[0])].join(''),n:String(Math.max(+(m?.n||1),+(f.a[1]||1))),f:m?.f||''}; // an Aura: enchanted land has "{T}: Add …" (N:lm,colors,amount)
     if(add.length)m={c:[...new Set((m?.c||'')+add.map(t=>LC[t]).join(''))].join(''),n:m?.n||'1',f:m?.f||''};
@@ -976,7 +976,8 @@ const NOLOOP=new Set(['pk','dg','dev','kd','e','mo','fof','fg','fc','zx','cpg','
 const landMax=p=>1+all().reduce((a,s)=>a+card(s).fx.filter(f=>f.tr==='N'&&f.op==='xl'&&(f.a[1]==='A'||s.c===p.i)).reduce((b,f)=>b+ +f.a[0],0),0);
 const stat=(p,op)=>p.bf.flatMap(s=>card(s).fx.filter(f=>f.tr==='N'&&f.op===op&&(!f.cnd||cond(f.cnd,p,s))).map(f=>({s,f})));
 const sh2=s=>s.replace(/@/g,',');
-let GAc=null;const gaAll=()=>{const k=G.an+'/'+G.players.reduce((n,q)=>n+q.bf.length,0);if(GAc?.g!==G||GAc.k!==k)GAc={g:G,k,L:all().filter(s=>card(s).fx.some(f=>f.op==='ga'&&f.a[3]==='A'))};return GAc.L};
+/* changes when a permanent enters or leaves (cache key for whole-table scans) */const bfKey=()=>G.an+'/'+G.players.map(q=>q.bf.length+':'+(q.bf.at(-1)?.id??'')).join(',');
+let GAc=null;const gaAll=()=>{const k=bfKey();if(GAc?.g!==G||GAc.k!==k)GAc={g:G,k,L:all().filter(s=>card(s).fx.some(f=>f.op==='ga'&&f.a[3]==='A'))};return GAc.L};
 const grants=i=>{const r=[];const P=G.players[i.c];for(const s of[...P.bf,...gaAll().filter(s=>s.c!==i.c)])for(const f of card(s).fx)if(f.op==='ga'&&f.tr==='N'&&f.a[0]!=='X'&&(s.c===i.c||f.a[3]==='A')&&fit(i,f.a[0],P)&&!(f.a[2]&&s.id===i.id))r.push(pfx(sh2(f.a[1])));/* a[3]=A: "All Slivers have …" reaches every player's Slivers */for(const s of atts(i))for(const f of card(s).fx)if(f.op==='ga'&&f.tr==='N'&&f.a[0]==='X')r.push(pfx(sh2(f.a[1]))); // X: the enchanted or equipped creature
   for(const g of i.gx||[])r.push(pfx(g));return r};
 // ward: additional cost for opponents' targets
@@ -1418,10 +1419,13 @@ const SEA='Kraken/Leviathan/Octopus/Serpent/Whale',SEA4='Kraken/Leviathan/Octopu
 // all activated abilities, including those granted by Equipment
 const gyAb=i=>card(i).fx.filter(f=>f.tr[0]==='g'&&f.tr!=='gl');
 const ulkF=i=>{if(i.vr||i.t!=null)return[];const c=card0(i),o=c.back||c.front;return c.t.includes('Room')&&o?[{tr:'a'+o.cost+'|',op:'ulk',a:[o.n.replace(/,/g,'‚')],m:0}]:[]};
-const ncaOn=c=>G.players.some(q=>q.i!==c&&q.bf.some(s=>card(s).fx.some(f=>f.tr==='N'&&f.op==='nca')));
+const ncaOn=c=>G.players.some(q=>q.i!==c&&q.bf.some(s=>card(s).fx.some(f=>f.tr==='N'&&f.op==='nca'&&!f.a[0])));
+/* N:nca,FLT,A (Null Rod: artifacts, Cursed Totem: creatures; A = every player's): those activated abilities, mana abilities too, can't be activated */
+let NCc=null;const ncaL=()=>{const k=bfKey();if(NCc?.g!==G||NCc.k!==k)NCc={g:G,k,L:all().flatMap(s=>card(s).fx.filter(f=>f.tr==='N'&&f.op==='nca'&&f.a[0]).map(f=>({s,f})))};return NCc.L};
+/* 2: none of its activated abilities, 1: only its mana abilities (a[2]=n, Damping Matrix), 0: all */const noAct=i=>{const L=ncaL();let r=0;if(L.length)for(const{s,f}of L)if((f.a[1]==='A'||s.c!==i.c)&&fit(i,f.a[0],G.players[i.c])){if(f.a[2]!=='n')return 2;r=1}return r};
 // Conspicuous Snoop (N:snp,FILTER): has the activated abilities of the top library card while it matches
 const snpF=i=>{const f=card(i).fx.find(f=>f.tr==='N'&&f.op==='snp'),p=f&&G.players[i.c],t=p?.lib[0];return t&&t.k!==HIDK&&fit(t,f.a[0],p)?card(t).fx.filter(g=>g.tr[0]==='a'):[]};
-const abils=i=>card(i).cr&&ncaOn(i.c)?[]:[...ulkF(i),...snpF(i),...[...card(i).fx,...grants(i)].filter(f=>'aLq'.includes(f.tr[0])),...atts(i).flatMap(s=>card(s).fx.filter(f=>f.tr[0]==='G').map(f=>({...f,tr:f.tr.slice(1)})))];
+const abils=i=>{const n=noAct(i);return n===1?abils0(i).filter(f=>f.op==='M'):n?[]:abils0(i)};const abils0=i=>card(i).cr&&ncaOn(i.c)?[]:[...ulkF(i),...snpF(i),...[...card(i).fx,...grants(i)].filter(f=>'aLq'.includes(f.tr[0])),...atts(i).flatMap(s=>card(s).fx.filter(f=>f.tr[0]==='G').map(f=>({...f,tr:f.tr.slice(1)})))];
 function aiCycle(p){if(lands(p)<3&&G.round<5)return false;for(const h of p.hand)for(const f of card(h).fx)if(f.tr[0]==='y'&&f.tr.length>1){const c=card(h);if(c.land?lands(p)<5:c.cmc<=lands(p)+1)continue;const [m,e]=f.tr.slice(1).split('|'),pl=planPay(p,parseCost(m));if(!pl||extras(e).sac)continue;doPay(p,pl);cyc(p,h,f);return true}return false}
 function cyc(p,h,f){const c=card(h);if(f.op==='D'||f.op==='R'){evp('cy',p);for(const q of alive())evp('cyA',q,{xc:p.i})}{const xz=/^(sus|plt|fts)$/.test(f.op);move(h,xz?'ex':'gy',xz?{force:1}:{})}log(p.i,`${vai(p)?p.name+' uses':'You use'} ${f.op==='sus'?'Suspend':f.op==='U'?'Transmute':f.op==='D'||f.op==='R'?'Cycling':'the ability from hand'}: ${c.n}.`);queue(p,{...h},c.fx.filter(g=>g.tr===f.tr&&f.tr!=='y').map(g=>({...g,pay:null})),{x:h.cx});queue(p,{...h},c.fx.filter(g=>g.tr==='y'),{x:h.cx})}
 function aiAct(p){

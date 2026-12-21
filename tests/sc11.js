@@ -1255,4 +1255,10 @@ T('Kataki: every artifact has "sacrifice unless you pay {1}"',()=>{
   const m=put('Mind Stone',0),m2=put('Arcane Signet',0);g.prompts=[];E.startTurn(P);A('I am asked for each artifact',g.prompts.filter(x=>x.t==='due'&&(x.id===m.id||x.id===m2.id)).length===2,JSON.stringify(g.prompts));
   put('Kataki, War\'s Wage',0);g.prompts=[];E.startTurn(P);const d=g.prompts.find(x=>x.t==='due'&&x.id===m.id);A('two Katakis: pay {2}',d&&JSON.stringify(d.c).includes('2'),JSON.stringify(d));
 });
+T('Null Rod, Cursed Totem, Damping Matrix',()=>{
+  const r=put('Sol Ring',1),w=put('Prodigal Pyromancer',0);
+  A('before: Sol Ring and the Pyromancer have abilities',E.abils(b(w)).length>0);
+  const n=put('Null Rod',0);A('Null Rod: no artifact abilities, also the opponent\'s',E.abils(b(n)).length===0&&E.abils(b(r)).filter(f=>f.op!=='M').length===0);A('creatures still can',E.abils(b(w)).length>0);
+  E.move(b(n),'gy');put('Cursed Totem',1);A('Cursed Totem: no creature abilities, also mine',E.abils(b(w)).length===0);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
