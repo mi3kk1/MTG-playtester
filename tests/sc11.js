@@ -1272,4 +1272,10 @@ T('blocks: that creature goes back at end of combat / doesn\'t untap; Scrappy Br
   for(const f of E.find('Scrappy Bruiser').fx.filter(f=>f.tr==='k'))E.apply({...f,tg:f.op==='p'?m.id:f.tg},P,b(s),undefined,it);
   A('Scrappy Bruiser: the target returns, not Scrappy',b(m).eoc?.k==='h'&&!b(s).eoc,JSON.stringify([b(m),b(s)]));
 });
+T('Exquisite Blood; When you control no other creatures, sacrifice ~',()=>{
+  const run=()=>{for(let n=0;n<8&&(g.stack.length||Q.tr?.length);n++){E.advance();if(g.stack.length)E.resolve()}};
+  put('Exquisite Blood',1);const l0=Q.life;E.hurt(P,3,'Lightning Bolt',1);run();A('the opponent gains 3 when I lose 3',Q.life===l0+3,l0+' -> '+Q.life);
+  const l1=Q.life;E.hurt(Q,2,'Lightning Bolt',1);run();A('not when it loses life itself',Q.life===l1-2);
+  const c=put('Emperor Crocodile',0),x=put('Grizzly Bears',0);E.sba();A('with another creature it stays',on(c));E.move(b(x),'gy');E.sba();A('alone it is sacrificed',!on(c));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

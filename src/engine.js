@@ -495,7 +495,7 @@ function hurt(p,n,src,dmg){
   if(n<=0||p.dead||p.lk)return;{const A=G.players[G.active];if(A&&A!==p&&A.spd&&A.spd<4&&A.spt!==G.turns){A.spd++;A.spt=G.turns}}
   if(dmg&&(G.pva||[]).some(x=>x.t===G.turns&&(x.w==='ycy'&&x.p===p.i||src==='combat damage'&&(x.w==='Pc'||x.w==='yP'&&x.p===p.i)))){log(p.i,`Damage to ${nm(p)} is prevented.`,'q');return}
   if(dmg&&p.bf.some(i=>card(i).fx.some(f=>f.op==='S'&&f.tr==='N'))){log(p.i,`Damage prevented, ${n*2} cards milled.`);for(let k=n*2;k-->0&&p.lib.length;)move(p.lib[0],'gy',{force:1});return}
-  if(dmg)p.dmgd=(p.dmgd||0)+n;p.life-=n;p.lost=(p.lost||0)+n;if(!p.ai)stOf(p.i).dmg+=n;if(p.life<=0){lose(p,src||'0 life');return}evp('ll',p,{amt:n});if(dmg)evp('pdd',p,{amt:n});
+  if(dmg)p.dmgd=(p.dmgd||0)+n;p.life-=n;p.lost=(p.lost||0)+n;if(!p.ai)stOf(p.i).dmg+=n;if(p.life<=0){lose(p,src||'0 life');return}evp('ll',p,{amt:n});/* "Whenever an opponent loses life" (olz) */for(const q of G.players)if(q!==p&&!q.dead&&q.bf.some(s=>fl(s,'olz').length))evp('olz',q,{amt:n,xc:p.i});if(dmg)evp('pdd',p,{amt:n});
 }
 // cards exiled "until ~ leaves the battlefield" (xu) or returned by a leave trigger (rx) come back
 function xBack(id,m,sn){for(const q of G.players)for(const x of[...q.ex]){if(m==='u'?!(x.xu&&x.xw===id):x.xw!==id&&x.av!==id)continue;delete x.xw;delete x.xu;const n=card(x).n;if(m==='h'){move(x,'hand');log(x.o,`${n} returns to its owner's hand.`,'q')}else{const r=move(x,'bf',{c:x.o});if(r){log(x.o,`${n} returns to the battlefield.`,'q');etb(r)}}}}
