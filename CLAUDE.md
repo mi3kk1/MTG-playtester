@@ -2,6 +2,12 @@
 
 Commander table (Magic: The Gathering) in a single HTML file: one human against one to three computer opponents. Read `HANDOVER.md` for architecture, data format and rules shorthand. `reference/commands.md` lists every trigger and command.
 
+## Commander rules work (V23 baseline)
+
+For assigned rules work, read the relevant brief and the shared contracts in [the roadmap](reference/commander-v23/02-Roadmap.md). Use [the audit](reference/commander-v23/01-Audit.md) for evidence. Check current main for changes since the baseline.
+
+[1 Core](reference/commander-v23/Opus-1.md) · [2 Events](reference/commander-v23/Opus-2.md) · [3 Cards](reference/commander-v23/Opus-3.md) · [4 UI](reference/commander-v23/Opus-4.md)
+
 ## Working rules
 
 - Branches: `main` holds the latest shared version (18, with the new interface, online play and the extended card engine). Work in a branch and merge into `main` when it is tested.
