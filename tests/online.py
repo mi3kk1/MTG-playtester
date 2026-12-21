@@ -88,6 +88,11 @@ try:
         if not m.count():
           # a choice of cards (discard, sacrifice, targets): pick the first one that is allowed
           if pg.locator('.mb[disabled]').count() and 'Waiting' not in pg.locator('.mb').first.inner_text():
+            # the main button can be off for a good reason (not enough mana to pay): take the other choice then
+            alt=pg.locator('[data-a=dueno]:not([disabled])')
+            if alt.count():
+              try:alt.first.click(timeout=1500);clicks.append(who+':dueno');acted=True;done+=1;pg.wait_for_timeout(100);continue
+              except Exception:pass
             c=pg.locator('.det [data-a=mopt]:not([disabled]), .det [data-a=pkp]:not(.p), .hand .c.ok:not(.pkd), .fld .c.ok:not(.pkd), .foe .c.ok:not(.pkd)')
             if c.count():
               try:c.first.click(position={'x':9,'y':7},timeout=1500);clicks.append(who+':pick');acted=True;pg.wait_for_timeout(100)

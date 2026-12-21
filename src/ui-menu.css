@@ -14,6 +14,28 @@
   max-width: 560px;
   color: var(--dim);
 }
+.macct {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 18px;
+}
+.macct span {
+  color: var(--dim);
+  margin-right: 4px;
+}
+.macct .b {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1.2;
+  text-decoration: none;
+}
+.msec .macct {
+  justify-content: flex-start;
+  margin: 0 0 8px;
+}
 .mgrid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
