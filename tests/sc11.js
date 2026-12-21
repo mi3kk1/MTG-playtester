@@ -1245,4 +1245,9 @@ T('For Mirrodin!: a 2/2 red Rebel with the Equipment attached',()=>{
   const e=put('Goldwarden\'s Helm',0);E.apply(E.find('Goldwarden\'s Helm').fx.find(f=>f.op==='lw'),P,b(e),undefined,{id:e.id});
   const r=P.bf.find(i=>E.card(i).n==='Rebel'||/Rebel/.test(E.card(i).t||''));A('a Rebel token',!!r,P.bf.map(i=>E.card(i).n).join());A('2/2 red',r&&E.pow(r)===2&&E.tou(r)===3&&E.card(r).col?.includes('R')!==false,r&&E.pow(r)+'/'+E.tou(r));A('the Helm is attached',b(e).at===r?.id);
 });
+T('Overload: "target" becomes "each"',()=>{
+  const x=put('Grizzly Bears',1),y=put('Hill Giant',1),m=put('Llanowar Elves',0);
+  E.apply(E.find('Dynacharge').fx.find(f=>f.tr[0]==='o'),P,{id:-7,k:'Dynacharge',o:0,c:0},undefined,{});A('Dynacharge overloaded: my creatures +2/+0',E.pow(b(m))===3&&E.pow(b(x))===2,E.pow(b(m))+' '+E.pow(b(x)));
+  E.apply(E.find('Downsize').fx.find(f=>f.tr[0]==='o'),P,{id:-8,k:'Downsize',o:0,c:0},undefined,{});A('Downsize overloaded: opponents\' creatures -4/-0',E.pow(b(x))===0&&E.pow(b(y))===0&&E.pow(b(m))===3,[E.pow(b(x)),E.pow(b(y)),E.pow(b(m))].join());
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
