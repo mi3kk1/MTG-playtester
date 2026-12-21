@@ -1219,4 +1219,10 @@ T('prevent damage to ~ by some sources',()=>{
   const w=put('Wall of Vapor',0);g.cb={p:1,atks:[{id:y.id,def:0}],bl:{[y.id]:[w.id]},s:0};E.hurtCr(b(w),2,[],b(y));A('Wall of Vapor: the creature it blocks deals nothing',!(b(w).dmg>0));
   g.cb={p:1,atks:[{id:r.id,def:0}],bl:{[r.id]:[w.id]},s:0};E.hurtCr(b(w),2,[],b(y));A('another creature does',b(w).dmg===2);g.cb=null;
 });
+T('sacrifice it unless you sacrifice two Swamps / discard a creature card (computer player)',()=>{
+  const run=()=>{for(let n=0;n<8&&(g.stack.length||Q.tr?.length);n++){E.advance();if(g.stack.length)E.resolve()}};
+  put('Swamp',1);put('Swamp',1);put('Swamp',1);const d=put('Mold Demon',1);E.etb(d);run();A('Mold Demon stays, two Swamps go',on(d)&&Q.bf.filter(i=>i.k==='Swamp').length===1,Q.bf.map(i=>i.k).join());
+  const d2=put('Mold Demon',1);E.etb(d2);run();A('the second one with one Swamp left is sacrificed',!on(d2),Q.bf.map(i=>i.k).join());
+  Q.hand.push({id:id++,k:'Forest',o:1,c:1});const h=put('Hidden Horror',1);E.etb(h);run();A('Hidden Horror without a creature card in hand: sacrificed',!on(h));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
