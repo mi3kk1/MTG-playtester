@@ -151,6 +151,26 @@ test('actual ETB triggers mix AI and human seats in APNAP order', () => {
   expect(g.stack.map(it=>it.p)).toEqual([2,3,0]);
 });
 
+test('smart skips empty hands and offers a response to targeted removal', () => {
+  for(const respond of [false,true]){
+    const H=table(), g=H.G, a=g.players[0];
+    g.opts.stop='smart';
+    for(const p of g.players) H.act(p.i,'stops',{full:false});
+    const body={k:'Llanowar Elves',id:g.nid++,o:0,c:0,sick:1};
+    a.bf.push(body);
+    if(respond){
+      a.hand.push({k:'Counterspell',id:g.nid++,o:0,c:0});
+      a.pool={U:2};
+    }
+    spell(H,2,'Murder',{fx:[{tr:'S',op:'K',a:['c'],tg:body.id}]});
+    const state=H.drive();
+    if(respond){
+      expect(state).toBe('stack');
+      expect(H.owner()).toBe(0);
+    }else expect(g.stack.length).toBe(0);
+  }
+});
+
 test('APNAP affects only new triggers, keeps controller choice and separates the second pass', () => {
   const H=table(), g=H.G;
   const old=spell(H,1);
