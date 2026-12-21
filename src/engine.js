@@ -743,7 +743,7 @@ function apply0(f,p,src,n,it){
     case'm':G.mon=p.i;log(p.i,vai(p)?`${p.name} becomes the monarch.`:'You become the monarch.');break;
     case'k':{if(a[2]==='!'&&!t&&!p.ai){const i=byId(src.id);if(i)sacr(i);break}const L=p.bf.filter(i=>(a[1]?fit(i,a[1],p):card(i).land)&&i.id!==src.id),i=(a[3]==='o'&&t?.id===src.id?null:t)||L.sort((x,y)=>(y.tap||0)-(x.tap||0)||(card(x).t.startsWith('Basic')?-1:1))[0];if(i)move(i,'hand');else if(a[2]==='!'){const j=byId(src.id);if(j)sacr(j)}break}
     case'fu':{const me=byId(src.id);if(!me||me.vr!=='fd')break;delete me.vr;const m=morphOf(card(me));log(p.i,`${vai(p)?p.name+' turns':'You turn'} ${card(me).n} face up.`,'q');if(m?.a[1]==='m')put(me,'p1',1);queue(p,me,fl(me,'tu'),{subj:info(me)});break}
-    case'lw':{const me=byId(src.id),r=token(p,+parseFx('x:O,1,{Phyrexian Germ~0/0~B~~Token Creature Phyrexian Germ,Y').a[1],1);if(me&&r[0])attach(me,r[0]);break}
+    case'lw':{/* living weapon: a 0/0 Germ; with a token number (For Mirrodin!: a 2/2 Rebel) that token */const me=byId(src.id),r=token(p,a[0]?+a[0]:+parseFx('x:O,1,{Phyrexian Germ~0/0~B~~Token Creature Phyrexian Germ,Y').a[1],1);if(me&&r[0])attach(me,r[0]);break}
     case'vd':venture(p,0);break;
     case'ini':takeIni(p);break;
     case'rx':xBack(src.id,a[0]==='h'?'h':'',sn);break;

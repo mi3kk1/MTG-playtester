@@ -1241,4 +1241,8 @@ T('reveal an Elf card or the land enters tapped',()=>{
   const a={id:id++,k:'Gilt-Leaf Palace',o:0,c:0};P.hand.push(a,{id:id++,k:'Llanowar Elves',o:0,c:0});E.move(a,'bf');A('with an Elf in hand: untapped',!E.byId(a.id).tap);
   const b2={id:id++,k:'Gilt-Leaf Palace',o:0,c:0};P.hand=[b2,{id:id++,k:'Grizzly Bears',o:0,c:0}];E.move(b2,'bf');A('without: tapped',!!E.byId(b2.id).tap);
 });
+T('For Mirrodin!: a 2/2 red Rebel with the Equipment attached',()=>{
+  const e=put('Goldwarden\'s Helm',0);E.apply(E.find('Goldwarden\'s Helm').fx.find(f=>f.op==='lw'),P,b(e),undefined,{id:e.id});
+  const r=P.bf.find(i=>E.card(i).n==='Rebel'||/Rebel/.test(E.card(i).t||''));A('a Rebel token',!!r,P.bf.map(i=>E.card(i).n).join());A('2/2 red',r&&E.pow(r)===2&&E.tou(r)===3&&E.card(r).col?.includes('R')!==false,r&&E.pow(r)+'/'+E.tou(r));A('the Helm is attached',b(e).at===r?.id);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
