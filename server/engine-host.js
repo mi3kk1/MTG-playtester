@@ -81,6 +81,8 @@ const HOST = (() => {
         if (result) return result;
         continue;
       }
+      prepareStack();
+      if (G.prompts[0]?.t === 'trOrder') return 'prompt';
       if (show && shownOnStack()) return 'show';
       if (show) { const w = phaseShown(); if (w) return w; }
       const r = tableStep(() => advance(1));
@@ -99,7 +101,7 @@ const HOST = (() => {
     if (!it || it.shw || it.ok || it.mwx) return false;
     it.shw = 1;
     if (!G.players.some(q => !q.ai && !q.dead && !q.away)) return false;
-    if (momentOpen(it)) return false; // its own window and bar
+    if (momentOpen(it) || G.players.some(q => !q.ai && !q.dead && q.i !== it.p && G.mom?.[q.i] && canAnswer(q))) return false;
     const k = trKey(it);
     if (k) for (let j = G.stack.length - 2; j >= 0; j--) { const s = G.stack[j]; if (s.shw || trKey(s) !== k) break; s.shw = 1; }
     it.mwe = Date.now() + SHOW; it.mwt = SHOW;
@@ -185,6 +187,16 @@ const HOST = (() => {
     if (typeof n !== 'string' || !Object.hasOwn(CM, n)) return 'Unknown action.';
     if (G.over && !FREE.has(n)) return 'The game is over.';
     if (G.players[seat].ai || G.players[seat].dead) return 'You are no longer in this game.';
+    if (a?.windowSeq != null && a.windowSeq !== G.priority?.seq) return 'This priority window has closed.';
+    if (['cast','cycle','gyc','emerge','altl','abil'].includes(n) && splitSecondActive()) {
+      if (n !== 'abil') return 'Split second is active.';
+      const source = byId(a?.id);
+      const ability = source && abils(source).filter(f => f.tr === a?.tr);
+      if (!ability?.length || !ability.every(manaActivation)) return 'Split second is active.';
+    }
+    const pending = G.prompts[0]?.t;
+    if (pending === 'counterPay' && !['payun','skip','stops','unpeek'].includes(n)) return 'Payment decision pending.';
+    if (pending === 'trOrder' && !['trOrder','skip','stops','unpeek'].includes(n)) return 'Choose trigger order first.';
     if (owner() !== seat && !FREE.has(n)) return 'It is not your decision right now.';
     a = clean(a && typeof a === 'object' && !Array.isArray(a) ? a : {});
     if (!idsOk(seat, a)) return 'That card is not visible to you.';
@@ -264,7 +276,7 @@ const HOST = (() => {
   }
   function momentEnd() {
     const it = G?.stack.at(-1);
-    if (it?.mwe && !it.mwx && Date.now() >= it.mwe - 30) { it.mwx = 1; return true; }
+    if (it?.mwe && momentOpen(it) && Date.now() >= it.mwe - 30) return passStack(G.priority.seat);
     return false;
   }
   function away(seat, why) {

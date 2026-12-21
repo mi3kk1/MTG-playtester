@@ -144,13 +144,15 @@ function owner(){
   if(G.prompts.length){const P=G.prompts[0];if(!(P.t==='block'&&G.stack.length))return P.h??0}
   const n=G.players.length,a=Math.max(0,G.active);
   for(let k=0;k<n;k++){const q=G.players[(a+k)%n];if(!q.ai&&!q.dead&&q.tr.length)return q.i}
-  const it=G.stack.at(-1);if(it&&!it.ok)for(let k=1;k<=n;k++){const j=(it.p+k)%n;if(needMe(it,j))return j}
+  const it=G.stack.at(-1);
+  if(it) return G.priority?.id===it.id && G.priority?.wait==='stack' ? G.priority.seat : null;
   const st=stopNow();if(st)return st.w[0]; // a player's stop at this phase
   if(G.mine)return G.mine-1;
   return null}
 const onlineIds=()=>new Set((ON.room?.seats||[]).filter(s=>s.online).map(s=>s.id));
 // a command to the server; the next view shows its result (or an error explains why it was refused)
-function netSend(n,a){if(ON.ws?.readyState!==1){U.note='No connection to the server right now.';return render()}NET.wait=true;ON.ws.send(JSON.stringify({t:'act',n,a}));render()}
+function netSend(n,a){if(ON.ws?.readyState!==1){U.note='No connection to the server right now.';return render()}if(G.priority?.wait && G.stack.length) a={...a,windowSeq:G.priority.seq};
+  NET.wait=true;ON.ws.send(JSON.stringify({t:'act',n,a}));render()}
 const netOff=()=>{NET.spec=false;NET.srv=false;NET.wait=false;NET.seq=0;NET.fin=false;clearTimeout(timer)};
 // the host deals: the server builds the game from the decks at the table; this browser only looks up unknown cards first
 async function netDeal(m){
@@ -200,7 +202,7 @@ function netGo(){
     if(k==='mo'){const x=t.f.a[0];U.mode={k:'mo',t,ids:[],mx:Math.min(+x||1,t.opts.length)};U.sel=null}
     U.wait='ask';return render()}
   U.run=null;const it=G.stack.at(-1);
-  U.wait=it&&!it.ok&&needMe(it)?'stack':stopNow()?.w[0]===HU?'stop':G.mine?'main':null;render()}
+  U.wait=it&&G.priority?.wait==='stack'?'stack':stopNow()?.w[0]===HU?'stop':G.mine?'main':null;render()}
 // the bar above the table: whose turn, and leaving the game
 function netBar(){
   let b=$('#netbar');const de=document.documentElement.style;if(!G?.net||U.view!=='game'){if(b){b.remove();de.removeProperty('--nbh')}chatPanel();return}

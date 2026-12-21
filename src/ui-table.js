@@ -109,8 +109,8 @@ const TABLE=(()=>{
   // the game learns your stops and Moment! seconds whenever they differ from what it has
   function syncStops(){if(!G||G.over||G.net&&(!NET.srv||NET.spec||NET.wait)||U.view!=='game')return;const me=ME();if(!me||me.dead||me.ai)return;
     const b={};for(const p of G.players){const v=stops(rs(p)).reduce((s,k)=>s|1<<k,0);if(v)b[p.i]=v}
-    const m=momS(),key=JSON.stringify([b,m]);if(JSON.stringify([G.stops?.[HU]||{},+G.mom?.[HU]||0])===key||U.tstk===key&&G.net)return;
-    U.tstk=key;cmd('stops',{b,m})}
+    const m=momS(),full=!!S.fullPriority,key=JSON.stringify([b,m,full]);if(JSON.stringify([G.stops?.[HU]||{},+G.mom?.[HU]||0,!!G.fullPriority?.[HU]])===key||U.tstk===key&&G.net)return;
+    U.tstk=key;cmd('stops',{b,m,full})}
   // one strip of 7 phases above the player tiles; it shows and changes the stops of the tile picked below it
   function stopStrip(){const w=U.tsel??0,p=G.players.find(q=>rs(q)===w)||ME(),a=G.players[G.active],k0=a&&rs(a)===w?phaseNow():-1,L=stops(w),me=p.i===HU,m=momS();
     return`<div class="tsst"><span>Stops in <b style="color:${colOf(p)[1]}">${me?'your turn':esc(p.name)+'’s turn'}</b></span><div class="tseg" role="group" aria-label="Stops">${PH7.map((n,k)=>{const ok=okK(w,k),on=L.includes(k),now=(HIT[k0]||[k0]).includes(k);
@@ -119,6 +119,7 @@ const TABLE=(()=>{
   H.tsel=d=>{const r=+d.r;if(r>=0&&r<8){U.tsel=r;render()}};
   H.tstg=d=>{const w=U.tsel??0,k=+d.k;if(!okK(w,k))return;const o=S.tstop7&&typeof S.tstop7==='object'&&!Array.isArray(S.tstop7)?{...S.tstop7}:{},L=new Set(stops(w));L.has(k)?L.delete(k):L.add(k);o[w]=[...L].sort();S.tstop7=o;save();render()};
   H.tmom=()=>{S.tmom=MOM[(MOM.indexOf(momS())+1)%MOM.length];save();render()};
+  H.tpriority=()=>{S.fullPriority=!S.fullPriority;save();render()};
   H.tauto=()=>{U.tauto=!U.tauto;render();if(U.tauto&&!U.wait)return;if(U.tauto&&['step','stack','moment'].includes(U.wait))go()};
 
 

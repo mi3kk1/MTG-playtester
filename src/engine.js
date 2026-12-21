@@ -341,6 +341,11 @@ function tapMana(p,i,o={}){
   if(i.tap){const m=i.pm;if(m&&(p.pool[m.k]||0)>=m.n){p.pool[m.k]-=m.n;if(m.l)p.life++}i.pm=null;i.tap=0;return}
   const S=sources(p),s=S.find(x=>x.i===i);let c=s?.c,n=s?.n;
   if(s?.fee){const q=o.pl?null:feePlan(p,s,S);if(q){doPay(p,q);log(p.i,`${card(i).n}: ${s.fee} mana paid, ${s.n}× ${s.c} in the pool.`,'q')}else if(s.pl){c=s.pl;n=s.pn}else return}
+  if (s && G.priority?.seat === p.i) {
+    // Mana abilities resolve immediately but break the chain of passes.
+    G.priority = null;
+    G.priorityStart = p.i;
+  }
   i.tap=1;tmA(p,i);if(s){p.pool[c]=(p.pool[c]||0)+n;i.pm={k:c,n};if(card(i).mana?.f.includes('p')&&!c.includes('C')){i.pm.l=1;hurt(p,1,card(i).n)}if(s.s)sacr(i)}
 }
 const hasCmd=p=>p.bf.some(i=>i.cmd);
@@ -355,7 +360,7 @@ const topOk=(p,i)=>stat(p,'tp').some(({f})=>fit(i,f.a[0],p));
 const escL=(p,i)=>{if(card(i).land)return null;if(p.fcl===G.turns)return{k:'gc'};const s=stat(p,'esc').find(({f})=>fit(i,f.a[0],p));if(s)return{k:'Es',cost:card(i).cost+'|&G!!'+s.f.a[2]};if(p.esc?.t===G.turns&&fit(i,p.esc.flt,p))return{k:'Es',cost:p.esc.cost};return null};
 const gyInfo=(p,i)=>card(i).gy||(i.fbk===G.turns&&!card(i).land?{k:'Fl',cost:card(i).cost+'|'}:null)||(i.gc===G.turns?{k:'gc'}:null)||escL(p,i)||(G.active===p.i&&!card(i).land&&card(i).perm&&stat(p,'sp').some(({s,f})=>s.spt!==G.turns&&fit(i,f.a[0],p))?{k:'sp'}:null)||(card(i).t.includes('Artifact')&&p.bf.some(s=>card(s).fx.some(f=>f.op==='ua'))?{k:'Un',cost:'1BR|'}:null);
 function unearth(p,i,pl){doPay(p,pl);const r=move(i,'bf',{c:p.i});if(!r)return;r.kw='H';r.eot='x';log(p.i,`${card(r).n} returns with unearth until end of turn.`);etb(r)}
-function gyCast(p,i){const g=gyInfo(p,i);if(!g)return null;if(g.k==='sp'){const c=canCast(p,i),s=stat(p,'sp').find(({s,f})=>s.spt!==G.turns&&fit(i,f.a[0],p)),x=s?.f.a[2]?extras(s.f.a[2].slice(1)):null;if(x&&!exOk(p,x,i.id))return null;return c&&{...c,gk:'sp',...(x?{ex:x}:{})}}if(g.k==='gc'){if(g.flt&&p.bf.filter(x=>fit(x,g.flt,p)).length<(g.cnt||1))return null;const c=canCast(p,i);return c&&{...c,gk:'gc'}}
+function gyCast(p,i){if(splitSecondActive())return null;const g=gyInfo(p,i);if(!g)return null;if(g.k==='sp'){const c=canCast(p,i),s=stat(p,'sp').find(({s,f})=>s.spt!==G.turns&&fit(i,f.a[0],p)),x=s?.f.a[2]?extras(s.f.a[2].slice(1)):null;if(x&&!exOk(p,x,i.id))return null;return c&&{...c,gk:'sp',...(x?{ex:x}:{})}}if(g.k==='gc'){if(g.flt&&p.bf.filter(x=>fit(x,g.flt,p)).length<(g.cnt||1))return null;const c=canCast(p,i);return c&&{...c,gk:'gc'}}
   const [m,e]=g.cost.split('|'),x=extras(e);if(!exOk(p,x,i.id))return null;if(g.k==='Ha'){const C=parseCost(m),q=planPay(p,C);if(q)return{pl:q,x:0,gk:'Ha',ex:x};for(const h of p.bf.filter(h=>card(h).cr&&!h.tap).sort((a,b)=>pow(a)-pow(b))){h.tap=1;const y=planPay(p,C,-Math.min(C.g,pow(h)));h.tap=0;if(y)return{pl:y,x:0,gk:'Ha',ex:x,tp:[h.id]}}return null}const pl=planPay(p,parseCost(m));return pl?{pl,x:0,gk:g.k,ex:x}:null}
 const addL=c=>{const f=c.fx.find(f=>f.op==='ac');if(!f)return null;const L=f.a[0].split('/|').map((s,k)=>extras((k?'|'+s:s).split('|')[1]));if(f.a[1])L.push({...extras(''),m:f.a[1]});return L}; // m: mana paid instead of the additional cost
 const addc=(c,k)=>{const L=addL(c);return L?L[k||0]:null};
@@ -382,7 +387,17 @@ const altOf=(c,p,i)=>{const L=c.fx.filter(f=>f.tr==='N'&&f.op==='aw');if(morphOf
   return L};
 function forbid(p,c){if(p.rd===G.turns){const s=all().find(s=>s.c!==p.i&&card(s).fx.some(f=>f.tr==='N'&&f.op==='arb'));if(s)return s}if(p.nco!=null&&p.nco===G.turns)return G;if(p.ncs===G.turns&&p.sp>0)return p.bf.find(i=>card(i).fx.some(f=>f.op==='ncs'))||p.bf[0];if(G.ncp>=G.turns&&(c.cr||c.loy!=null))return G;for(const s of all())if(s.c!==p.i)for(const f of card(s).fx)if(f.op==='nc'&&f.tr==='N'&&costHit(c,f.a[0])&&(!f.cnd||cond(f.cnd,G.players[s.c],s)))return s;return null}
 // can it be cast? o: {kick, ac}
-function canCast(p,i,alt,o={}){return withPay(i,()=>canCast1(p,i,alt,o))}
+// CR 702.61. Generated from Oracle text by tools/build.mjs, also extended
+// when a newly looked-up card is taught. An ability from the same source
+// does not carry the spell's casting restriction.
+const splitSecondCards = new Set(["Angel's Grace","Diabolical Salvation","Extirpate","In Too Deep","Inventory Management","Krosan Grip","Legolas's Quick Reflexes","Quagnoth","Siege Smash","Stonewood Invocation","Sudden Death","Sudden Edict","Sudden Shock","Sudden Spoiling","Sudden Substitution","Take Possession","Trickbind","V.A.T.S.","Wipe Away","Word of Seizing"]);
+function splitSecondActive() {
+  return G.stack.some(it => !it.trig && !it.ab && it.c && splitSecondCards.has(card(it.c)?.n));
+}
+function manaActivation(f) {
+  return f.op === 'M' && /^[aqg]/.test(f.tr) && f.tg == null && f.tf == null && !f.tgs;
+}
+function canCast(p,i,alt,o={}){if(splitSecondActive())return null;return withPay(i,()=>canCast1(p,i,alt,o))}
 // "Cast this spell only during combat …" (N:cco,kind): atk = declare attackers step after you were attacked, cmb = during combat, pre = combat before blockers, post = after blockers
 function ccoOk(p,k){const b=G.cb;if(!b)return false;if(k==='atk')return!b.blk&&b.atks.some(a=>a.def===p.i);if(k==='pre')return!b.blk;if(k==='post')return!!b.blk;return true}
 function canCast1(p,i,alt,o={}){
@@ -906,7 +921,7 @@ function queue(p,src,fs,it={}){
   if(fs[0].pay){const F=fs.filter(f=>f.pay===fs[0].pay),q=payAI(p,src,F,it);if(q){if(q.sac)it.sac=q.sac;Object.assign(cxo(it),{did:1,dc:q.dc});for(const f of F)if(F[0].tgs)f.tgs=F[0].tgs}else{fs=fs.filter(f=>f.pay!==F[0].pay);if(!fs.length)return}fs=fs.map(f=>f.pay===F[0].pay?{...f,pay:null}:f)}
   const c0={...src,...it,id:src.id},tf=aim(p,fs,c0);if(G.fix?.id===src.id){const f=tf.find(f=>'KS'.includes(f.op));if(f){f.tg=G.fix.tg;f.tf=G.fix.tf;if(f.tgs)f.tgs=null}}for(const f of tf){if(f.tg!=null&&!wardPay(p,f.tg))f.tg=f.tgs=null;for(const id of f.tgs||(f.tg!=null?[f.tg]:[]))if(typeof id==='number')zielA(p,byId(id))}
   // triggered and activated abilities go on the stack (spell effects, statics and mana abilities don't), so players can respond
-  if(onStk(tf[0])||tf.some(f=>hits0(f,{p:p.i,it})))G.stack.push({id:G.nid++,p:p.i,c:{...src},trig:1,ab:isAb(tf[0])?1:0,fx:tf,ai:0,it});
+  if(onStk(tf[0])||tf.some(f=>hits0(f,{p:p.i,it})))G.stack.push(markAbility({id:G.nid++,p:p.i,c:{...src},trig:1,ab:isAb(tf[0])?1:0,fx:tf,ai:0,it}));
   else runFx(p,src,tf,{...it,id:src.id})
 }
 const needT2=f=>f.a.includes('T')||f.op==='cp';
@@ -1233,6 +1248,7 @@ function dues(p){for(const i of[...p.bf]){const d=dueOf(i);if(!d)continue;const 
 // ---------- Stack ----------
 const mgc=(p,c)=>{if(c.inst||c.sorc)for(const s of[...p.bf])queue(p,s,fl(s,'mg'),{subj:{id:-1,c:p.i,n:c.n,mv:c.cmc,t:c.t,p:0,q:0}})};
 function cast(p,i,o={}){
+  if(splitSecondActive())return null;
   // o: {pay, x, alt, f(face), gk(from the graveyard), em(emerge)}
   if(o.pay?.fd&&morphOf(card(i)))i.vr='fd';G.an=(G.an||0)+1;const w=where(i.id),c=o.f?card(i).back:card(i);let sc=o.sacs||[];
   const ms=c.fx.some(f=>f.op==='e'&&f.a[0]==='ms')?(o.pay?.pl?total(costOf(p,i))+(o.x||0)*(c.c.x||0):0):null;
@@ -1246,7 +1262,12 @@ function cast(p,i,o={}){
   if(o.f)it.c.f=1;if(it.x)it.c.x=it.x;
   if(p.ai){const fs=c.fx.filter(f=>o.alt?f.tr==='o'+o.alt:f.tr==='S');it.fx=aim(p,mdFx(c,it.md,fs.filter(f=>f.op!=='C')),it);if(o.fx)it.fx=o.fx;for(const f of it.fx){if(f.tg!=null&&!wardPay(p,f.tg))f.tg=f.tgs=null;const t=f.tg!=null&&byId(f.tg);if(t&&t.c===p.i)queue(p,t,fl(t,'hr'));if(t)zielt(p,t)}}
   else if(o.alt)it.alt=o.alt;
-  if(o.ctr!=null){it.ctr=o.ctr;it.ctl=G.stack.find(s=>s.id===o.ctr)?.p}
+  if(o.ctr!=null){
+    it.ctr=o.ctr;it.ctl=G.stack.find(s=>s.id===o.ctr)?.p;
+    const cost=c.fx.find(f=>f.tr==='S' && f.op==='C' && !f.m)?.a[1];
+    if(cost)it.un=num(cost,p,it);
+  }
+  G.priorityStart = p.i;
   G.stack.push(it);if(c.fx.some(f=>f.tr==='S'&&f.op==='cty')){it.ty=p.typ||'';if(!p.ai)G.prompts.unshift({t:'cty',h:p.i,s:c.n,st:it.id})} // "choose a creature type" on a spell: kept on the spell (it.ty)
   log(p.i,`${vai(p)?p.name+' casts':'You cast'} ${c.n}${it.x?` (X=${it.x})`:''}.`);
   const u={id:i.id,c:p.i,n:c.n,p:+c.p||0,q:+c.q||0,mv:c.cmc+it.x*(c.c.x||0),t:c.t},X={subj:u,fz:w.z,tgs:(it.fx||[]).flatMap(f=>f.tgs||(f.tg!=null?[f.tg]:[]))},S0=G.stack.length;
@@ -1277,10 +1298,10 @@ const csZiel=(p,w)=>[...G.stack].reverse().find(s=>(s.p===p.i||w==='a')&&!s.trig
 function aiKopie(it){const q=G.players[it.p];if(!q.ai||q.dead||it.trig||it.copy||it.ctr!=null||card(it.c).perm||csNur(card(it.c))||imp(it)<3)return false;
   for(const h of q.hand)if(card(h).inst&&csNur(card(h))){const pay=canCast(q,h);if(pay){cast(q,h,{pay,x:0});return true}}return false}
 const pdZ=p=>{const L=[...G.stack].reverse().filter(s=>!s.trig&&s.ctr==null&&!card(s.c).perm);return L.find(s=>s.p!==p.i)||L[0]};
-function aiCounter(it){
-  const who=G.players[it.p],order=[];for(let k=1;k<G.players.length;k++)order.push(G.players[(it.p+k)%G.players.length]);
-  for(const q of order){
-    if(!q.ai||q.dead)continue;if(smart(q)){if(kiCounter(it,q))return true;continue}const x=canCounter(q,it);if(!x)continue;
+function aiCounter(it,q){
+    const who=G.players[it.p];
+    if(smart(q))return kiCounter(it,q);
+    const x=canCounter(q,it);if(!x)return false;
     let go=false;
     if(it.ctr!=null){const t=G.stack.find(s=>s.id===it.ctr);go=!!t&&t.p===q.i&&imp(t)>=5&&rnd()<.75}
     else{
@@ -1290,7 +1311,6 @@ function aiCounter(it){
       go=s>=CT[G.opts.lvl]&&rnd()<[.6,.8,.95][G.opts.lvl];
     }
     if(go){const u=x.f.a[1];cast(q,x.h,{pay:x.pay,ctr:it.id,fx:aim(q,card(x.h).fx.filter(f=>f.tr==='S'&&f.op!=='C'&&!f.m),it)});if(u)G.stack.at(-1).un=numAI(u,q);return true}
-  }
   return false;
 }
 // can this human do anything at instant speed now: cast an instant or flash card, or use an ability that isn't a mana
@@ -1300,6 +1320,7 @@ function canAnswer(p){const k=[G.lc,G.nid,G.stack.length,p.i,p.hand.length,p.han
   const v=p.hand.some(h=>{const c=card(h);return(c.inst||c.kw.includes('f')||stat(p,'fls').some(({f})=>fit(h,f.a[0],p)))&&!!canCast(p,h)})||p.bf.some(i=>abils(i).some(f=>f.tr[0]==='a'&&f.op!=='M'&&!card(i).fx.some(g=>g.op==='sor')&&!!abil(p,i,f)));
   CAN={g:G,k,v};return v}
 function needMe(it,k=HU){
+  if (G.priority && G.priority.id === it.id && G.priority.seat !== k) return false;
   const me=G.players[k];if(me.ai||me.dead||it.okh?.[k])return false;if(it.hold?.[k])return true;
   if(it.p===k)return!it.trig&&!it.copy&&!card(it.c).perm&&!csNur(card(it.c))&&me.hand.some(h=>{const c=card(h);return(c.inst||c.kw.includes('f'))&&c.fx.some(f=>f.op==='cs')&&!!canCast(me,h)});
   if(!it.un&&G.opts.stop!=='all'&&!canAnswer(me))return false;
@@ -1319,7 +1340,7 @@ function resolve1(){
     if(it.hum){for(let k=it.k||1;k-->0;)for(const f of it.fx)apply(f,p,src,it.v,h);if(it.fx[0]?.op==='L')G.drain=h.drain??it.v;
       if(it.rest){if(p.ai){for(const t of it.rest)for(let k=t.k||1;k-->0;)apply({...t.f,pay:null},p,byId(t.s)||t.src,undefined,{...t.it,id:t.s})}else p.tr.unshift(...it.rest)}}else runFx(p,src,it.fx,h);return}
   const mdC=!p.ai&&!c.perm&&modalCtr(c); // a person's modal spell: "counter" is one of the modes, chosen when it resolves
-  if(it.ctr!=null&&!mdC)counterIt(p,it.ctr,it.un,c.n);
+  if(it.ctr!=null&&!mdC&&!it.counterPaid)counterIt(p,it.ctr,it.un,c.n);
   if(c.perm){
     const i={id:it.c.id,k:it.c.k,o:it.c.o,c:p.i,sick:1};if(G.hst?.[i.id]===G.turns)i.kw=(i.kw||'')+'H';if(it.c.cmd&&!it.copy)i.cmd=1;if(it.copy)i.tk=1;if(it.c.vr==='fd'||it.c.vr==='bw')i.vr=it.c.vr;if(it.spx)i.spx=1;if(it.c.f)i.f=1;
     if(it.c.pt)[i.bp,i.bq]=it.c.pt.split('/').map(Number);if(it.c.pt)i.prt=1;if(it.warp)i.eot='w';if(it.dash){i.eot='h';i.kw=(i.kw||'')+'H'}if(it.blz){i.eot='s';i.kw=(i.kw||'')+'H';(i.gx??=[]).push('dS:D,1,Y')}enter(i,it.x,{cast:{from:it.from,kick:it.kick,ms:it.ms}});p.bf.push(i);etb(i,it);
@@ -1373,7 +1394,7 @@ function playLand(p,i,f,pay){
   etb(n);G.plg=0;
 }
 const ncol=p=>new Set([...p.cmd,...p.bf,...p.gy,...p.ex,...p.hand].filter(c=>c.cmd).flatMap(c=>[...(dbk(c.k)?.ci||card(c).col)])).size||1;
-function abil(p,i,f,o={}){return withPay({ab:i},()=>abil1(p,i,f,o))} // restricted mana (mrs) knows it pays for an ability of i
+function abil(p,i,f,o={}){if(splitSecondActive()&&!manaActivation(f))return null;return withPay({ab:i},()=>abil1(p,i,f,o))} // restricted mana (mrs) knows it pays for an ability of i
 function abil1(p,i,f,o={}){
   if(f.tr[0]==='L'){if(i.used)return null;const k=f.tr.slice(1).replace(/[a-z]$/,''),d=k[1]==='X'?0:+k;if(i.loy+d<0)return null;return{loy:d}}
   if(!/^[aqg]/.test(f.tr))return null;if(locked(i,'x'))return null;
@@ -1830,15 +1851,123 @@ function nextP(i){for(let k=1;k<=G.players.length;k++){const q=G.players[(i+k)%G
 // window that seat gets when someone else's triggered ability is put on the stack (0 or missing: none).
 const STPB=[3,3,4,8,16,32,64];
 function stopSeats(k,a){const n=G.players.length,w=[];if(!G.stops)return w;
-  for(let j=0;j<n;j++){const q=G.players[(a+j)%n];if(q.ai||q.dead||q.i===a&&k!==1&&k!==6)continue;if((G.stops[q.i]?.[a]|0)&STPB[k])w.push(q.i)}return w}
-const stopNow=()=>{const t=G.tasks[0];return!G.mine&&!G.stack.length&&t?.t==='stp'&&t.w?.length?t:null};
+  for(let j=0;j<n;j++){const q=G.players[(a+j)%n];if(q.ai||q.dead||q.i===a&&k!==1&&k!==6)continue;if(G.fullPriority?.[q.i]||((G.stops[q.i]?.[a]|0)&STPB[k]))w.push(q.i)}return w}
+const stopNow=()=>{const t=G.tasks[0];return(!G.mine||t?.afterStack)&&!G.stack.length&&t?.t==='stp'&&t.w?.length?t:null};
 // Identical triggers of one card put on the stack together (Noxious Ghoul and 13 Zombies) share one window: the
 // first one opens it, the others below it in the same batch don't open their own (mwx).
 const trKey=it=>it.trig&&it.c?it.c.id+'|'+it.p+'|'+JSON.stringify((it.fx||[]).map(f=>[f.op,f.a])):null;
-function momentOpen(it){
-  if(!it.mw){it.mw=(it.trig||G.net)&&G.mom?G.players.filter(q=>!q.ai&&!q.dead&&q.i!==it.p&&G.mom[q.i]>0&&canAnswer(q)).map(q=>q.i):[];
-    const k=it.mw.length&&trKey(it);if(k)for(let j=G.stack.length-1;j>=0;j--){const s=G.stack[j];if(s===it)continue;if(s.mw||trKey(s)!==k)break;s.mw=[];s.mwx=1}}
-  return!it.mwx&&it.mw.some(s=>!it.okh?.[s]&&!G.players[s].ai&&!G.players[s].dead)}
+// CR 101.4, 603.3b. Only order newly collected triggered abilities.
+// Previously stacked objects, spells and activated abilities keep their positions.
+function apnapSeats(start = G.active) {
+  const n = G.players.length, seats = [];
+  for (let j = 0; j < n; j++) {
+    const k = (Math.max(0, start) + j) % n;
+    if (!G.players[k].dead) seats.push(k);
+  }
+  return seats;
+}
+function prepareStack() {
+  if (!G.pendingTriggers) return;
+  const seats = apnapSeats(), batch = [];
+  G.pendingTriggers = false;
+  G.stack = G.stack.filter(it => {
+    if (!it.pendingAP) return true;
+    delete it.pendingAP;
+    if (seats.includes(it.p)) batch.push(it);
+    return false;
+  });
+  // Stable sort preserves each controller's chosen order. Triggers on
+  // another ability triggering form the second APNAP pass.
+  const rank = it => (it.it?.onTrigger ? seats.length : 0) + seats.indexOf(it.p);
+  batch.sort((a,b) => rank(a) - rank(b));
+  for (const it of batch) G.stack.push(it);
+  // In manual mode controllers select their own resolution order.
+  const choices = [];
+  for (let i = 0; i < batch.length;) {
+    let end = i + 1;
+    while (end < batch.length && rank(batch[end]) === rank(batch[i])) end++;
+    const h = batch[i].p;
+    if (end > i + 1 && !G.players[h].ai && G.fullPriority?.[h]) {
+      const entries = batch.slice(i, end).reverse();
+      if (entries.some(x => trKey(x) !== trKey(entries[0]) || x.fx?.some(f => f.tg != null || f.tf != null)))
+        choices.push({t:'trOrder', h, entries:entries.map(x => x.id)});
+    }
+    i = end;
+  }
+  G.prompts.unshift(...choices);
+}
+function markAbility(it) {
+  if (it.ab) G.priorityStart = it.p;
+  else { it.pendingAP = true; G.pendingTriggers = true; }
+  return it;
+}
+
+// CR 117.3–4. A window belongs to a single visit to the top of the stack.
+// Passing on X before a response never passes on X after that response.
+function priorityWindow(it) {
+  if (G.priority && G.priority.id === it.id) return G.priority;
+  const start = G.priorityStart ?? (it.trig && !it.ab || it.copy ? G.active : it.p);
+  delete G.priorityStart;
+  const seat = apnapSeats(start)[0];
+  const stop = G.tasks[0];
+  if (stop?.t === 'stp' && stop.w) {
+    // An action during an empty-stack stop invalidates earlier passes.
+    stop.w = stop.afterStack ? apnapSeats().filter(k => !G.players[k].ai && G.fullPriority?.[k])
+             : stop.bw ? apnapSeats(stop.p).filter(k => !G.players[k].ai && canAnswer(G.players[k]))
+                     : stopSeats(stop.k, stop.p);
+  }
+  delete it.okh;
+  delete it.hold;
+  delete it.mw;
+  delete it.mwe;
+  delete it.mwt;
+  if (!it.grouped) delete it.mwx;
+  return G.priority = { id: it.id, seat, passed: [], seq: G.prioritySeq = (G.prioritySeq || 0) + 1 };
+}
+function passStack(seat) {
+  const it = G.stack.at(-1), w = G.priority;
+  if (!it || !w || w.id !== it.id || w.seat !== seat || w.passed.includes(seat)) return false;
+  w.passed.push(seat);
+  w.seat = nextP(seat);
+  w.wait = null;
+  delete it.hold;
+  delete it.mw;
+  delete it.mwe;
+  delete it.mwt;
+  return true;
+}
+function momentOpen(it) {
+  const w = G.priority;
+  return !!w && w.id === it.id && w.wait === 'moment' && it.mw?.[0] === w.seat &&
+    !G.players[w.seat].ai && !G.players[w.seat].dead;
+}
+function offerMoment(it, seat) {
+  if (it.grouped || !(it.trig || G.net) || it.p === seat || !G.mom?.[seat] || !canAnswer(G.players[seat])) return false;
+  const key = trKey(it);
+  if (key) for (let j = G.stack.length - 2; j >= 0; j--) {
+    const s = G.stack[j];
+    if (trKey(s) !== key) break;
+    s.grouped = true;
+  }
+  it.mw = [seat];
+  return true;
+}
+function stackRound(it) {
+  const w = priorityWindow(it);
+  for (const k of apnapSeats(w.seat)) {
+    if (w.passed.includes(k)) continue;
+    const player = G.players[k];
+    w.seat = k;
+    if (player.ai) {
+      if (!splitSecondActive() && (k === it.p ? aiKopie(it) : aiCounter(it, player))) return 'action';
+    } else {
+      if (G.fullPriority?.[k] || needMe(it, k)) return w.wait = 'stack';
+      if (offerMoment(it, k)) return w.wait = 'moment';
+    }
+    passStack(k);
+  }
+  return 'resolve';
+}
 // Checkpoint real table steps only. AI simulations use advance() directly.
 // A failed automatic step pauses the table. Reject a bad command without
 // letting one player's input lock the other seats out of the game.
@@ -1860,16 +1989,51 @@ function tableStep(run, command = false) {
 function advance(max=1e5){
   while(max-->0){
     if(G.over)return'over';
+    if(G.fault)return'paused';
     if(G.prompts.length&&!(G.prompts[0].t==='block'&&G.stack.length)){ // prompts that can't be fulfilled (e.g. a second sacrifice without a creature) are dropped
       const P=G.prompts[0],p=G.players[P.h??0],n=P.t==='sac'?p.bf.filter(i=>matches(i,P.ts)&&(!P.flt||fit(i,P.flt,p))).length:P.t==='keep'?p.bf.filter(i=>matches(i,P.ts)).length:'due shock'.includes(P.t)?(byId(P.id)?1:0):'tax bra'.includes(P.t)?99:P.t==='disc'||P.t==='bottom'||P.t==='top'?p.hand.length:P.t==='block'&&!G.cb?.atks.some(a=>a.def===(P.h??0))?0:99;
       if(!n){G.prompts.shift();continue}if(P.n>n&&'disc sac bottom top keep'.includes(P.t))P.n=n;return'prompt'}
-    const it=G.stack.at(-1);
-    if(it){
-      if(!it.ai){it.ai=1;if(aiCounter(it)||aiKopie(it))continue}
-      if(!it.ok&&G.players.some(q=>needMe(it,q.i)))return'stack';
-      if(!it.ok&&momentOpen(it))return'moment';
-      if(it.trig&&(G.tch=(G.tch||0)+1)>400){G.stack=G.stack.filter(s=>!s.trig);G.tch=0;log(-1,'An endless chain of triggered abilities was stopped.','q');continue}
-      resolve();if(!G.stack.length)G.tch=0;continue;
+    prepareStack();
+    if (G.prompts[0]?.t === 'trOrder') return 'prompt';
+    const it = G.stack.at(-1);
+    if (it) {
+      if (!it.ok) {
+        const result = stackRound(it);
+        if (result === 'action') continue;
+        if (result !== 'resolve') return result;
+      }
+      // "Unless its controller pays" is a choice during resolution,
+      // not a response that can consume the counterspell early.
+      const target = it.un && G.stack.find(x => x.id === it.ctr);
+      if (target && !it.paymentAsked && !G.players[target.p].ai && !G.players[target.p].dead) {
+        it.paymentAsked = true;
+        G.prompts.unshift({t:'counterPay', h:target.p, cost:it.un, entry:it.id});
+        return 'prompt';
+      }
+      G.priority = null;
+      delete G.priorityStart;
+      const size = G.stack.length;
+      resolve();
+      // Budget only a growing/non-shrinking chain. Never erase pending objects.
+      G.chainSteps = G.stack.length < size ? 0 : (G.chainSteps || 0) + 1;
+      if (G.chainSteps >= 1000) {
+        G.fault = 'chain-' + G.ev;
+        return 'paused';
+      }
+      if (G.stack.length) G.priorityStart = G.active;
+      else if (!G.over && G.tasks[0]?.t !== 'stp' && G.fullPriority) {
+        const w = apnapSeats().filter(k => !G.players[k].ai && G.fullPriority[k]);
+        if (w.length) G.tasks.unshift({t:'stp', p:w[0], w, afterStack:true});
+      }
+      continue;
+    }
+    G.priority = null;
+    delete G.priorityStart;
+    if (G.tasks[0]?.afterStack) {
+      const t = G.tasks[0];
+      t.w = t.w.filter(k => !G.players[k].ai && !G.players[k].dead);
+      if (t.w.length) return 'stop';
+      G.tasks.shift();
     }
     if(G.mine)return'main';
     const t=G.tasks.shift();G.ev=(G.ev||0)+1;

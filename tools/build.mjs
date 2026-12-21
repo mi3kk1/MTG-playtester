@@ -34,7 +34,11 @@ function syncAI() {
   const a = raw.indexOf(start), b = raw.indexOf(end);
   if (a < 0 || b < a) throw new Error('engine.js: markers /*AI-START*/ and /*AI-END*/ not found');
   const ai = readFileSync(join(SRC, 'ai.js'), 'utf8').replace(/\r\n?/g, '\n').replace(/\n/g, nl);
-  const next = raw.slice(0, a + start.length) + ai + raw.slice(b);
+  const split = Object.entries(JSON.parse(text('ora.json')))
+    .filter(([, fields]) => /^split second\b/im.test(fields[0]))
+    .map(([name]) => name).sort();
+  const next = (raw.slice(0, a + start.length) + ai + raw.slice(b))
+    .replace(/^const splitSecondCards = .*$/m, () => 'const splitSecondCards = new Set(' + JSON.stringify(split) + ');');
   if (next !== raw) writeFileSync(file, next);
 }
 

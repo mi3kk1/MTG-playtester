@@ -45,7 +45,7 @@ function go() {
     // runs out unless you press Respond; with Moment! off the game waits for you
     react = it => {
       const ms = 1000 * (+S.tmom || 0);
-      if (!ms || U.hold || it.p === HU) return halt('stack');
+      if (!ms || G.fullPriority?.[HU] || U.hold || it.p === HU) return halt('stack');
       U.mwTot = ms;
       U.mwEnd = Date.now() + ms;
       halt('stack');
@@ -135,14 +135,11 @@ function go() {
       if (T) return show(Math.min(500, T * 0.25));
       continue;
     }
+    prepareStack();
+    if (G.prompts[0]?.t === 'trOrder') return halt('prompt');
     const it = G.stack.at(-1);
     if (it && KL && !it.sh) {
       it.sh = 1;
-      if (!it.ai) {
-        it.ai = 1;
-        if (aiCounter(it)) continue;
-      }
-      if (!it.ok && needMe(it)) return react(it);
       // simple triggered abilities without targets pass by (they are in the log); activated abilities and targeted triggers
       // of others are shown: a reaction window if you can respond, otherwise a short animation while the game goes on
       const quiet = it.trig && !it.ab && !(it.fx || []).some(f => f.tg != null || f.tf != null);
@@ -152,13 +149,13 @@ function go() {
           fxToast(it);
           return show(1400);
         }
-        return it.p !== HU ? react(it) : halt('step');
+        return halt('step');
       }
     }
     if (it && T) {
       if (!it.sh) {
         it.sh = 1;
-        if (!(it.ai && !it.ok && needMe(it))) return show(T * (it.p !== HU ? 0.8 : G.stack.length > 1 ? 1 : 0.4));
+        if (!G.priority?.wait) return show(T * (it.p !== HU ? 0.8 : G.stack.length > 1 ? 1 : 0.4));
       }
       if (!it.fz && (it.fx || []).some(f => f.tg != null) && it.fx.every(f => f.tg == null || !byId(f.tg))) {
         it.fz = 1;
@@ -193,7 +190,7 @@ function go() {
       const it = G.stack.at(-1);
       // "Moment!" window for an opponent's triggered ability: not when skipping ahead or when the step was just shown
       if (U.fast || it.sth) {
-        it.mwx = 1;
+        passStack(HU);
         continue;
       }
       const ms = 1000 * (+G.mom?.[HU] || 0);
@@ -202,7 +199,7 @@ function go() {
       halt('moment');
       timer = setTimeout(() => {
         if (U.wait !== 'moment' || G.stack.at(-1) !== it) return;
-        it.mwx = 1;
+        passStack(HU);
         go();
       }, ms);
       return;
@@ -465,7 +462,7 @@ function doTr(t, x = {}, nv) {
     };
     let k = G.stack.length;
     while (k > 0 && G.stack[k - 1].hb && G.stack[k - 1].p === HU) k--;
-    G.stack.splice(k, 0, it);
+    G.stack.splice(k, 0, markAbility(it));
   } else {
     for (let k = t.k || 1; k-- > 0;) apply(f, p, src, v, h);
     if (t.f.op === 'L') G.drain = h.drain ?? v;
