@@ -1264,4 +1264,12 @@ T('Null Rod, Cursed Totem, Damping Matrix',()=>{
 T('Untap ~ during each other player\'s untap step',()=>{
   const w=put('Thousand Moons Infantry',0,{tap:1}),x=put('Grizzly Bears',0,{tap:1});E.startTurn(Q);A('it untaps in the opponent\'s untap step',!b(w).tap);A('other permanents do not',!!b(x).tap);
 });
+T('blocks: that creature goes back at end of combat / doesn\'t untap; Scrappy Bruiser returns its target',()=>{
+  const x=put('Grizzly Bears',1),w=put('Wall of Tears',0);
+  for(const f of E.find('Wall of Tears').fx.filter(f=>f.tr==='bk'))E.apply(f,P,b(w),undefined,{id:w.id,subj:{id:x.id,c:1}});A('marked for end of combat',b(x).eoc?.k==='h',JSON.stringify(b(x)));
+  const y=put('Hill Giant',1),c=put('Labyrinth Minotaur',0);for(const f of E.find('Labyrinth Minotaur').fx.filter(f=>f.tr==='bk'))E.apply(f,P,b(c),undefined,{id:c.id,subj:{id:y.id,c:1}});A('Labyrinth Minotaur: does not untap',!!b(y).frz);
+  const s=put('Scrappy Bruiser',0),m=put('Llanowar Elves',0);const it={id:s.id,g:id++,subj:{id:s.id,c:0}};
+  for(const f of E.find('Scrappy Bruiser').fx.filter(f=>f.tr==='k'))E.apply({...f,tg:f.op==='p'?m.id:f.tg},P,b(s),undefined,it);
+  A('Scrappy Bruiser: the target returns, not Scrappy',b(m).eoc?.k==='h'&&!b(s).eoc,JSON.stringify([b(m),b(s)]));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
