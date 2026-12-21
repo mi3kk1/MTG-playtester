@@ -288,7 +288,7 @@ function lac(c){let m='',fl='',ex=[];for(const p0 of c.split(/, (?:and )?/)){con
     if(/^(\{[^}]+\})+$/.test(p)){for(const x of p.match(/\{[^}]+\}/g)){if(x==='{T}')fl+='T';else if(/^\{(Q|E)\}$/.test(x))return null;else m+=lcost(x)}}
     else if(/^sacrifice (~|this \w+)$/i.test(p))fl+='s';else if(r=p.match(/^pay (\d+) life$/i))fl+='p'+r[1];
     else if(r=p.match(/^sacrifice (a|an|another|two|three|four|five) (.+)$/i)){q=lnp(r[2]);if(!q)return null;ex.push(`&S!${q.flt||'Permanent'}!${ln(r[1])||1}${/another/i.test(r[1])?'!o':''}`)}
-    else if(r=p.match(/^discard (a|an|two) (?:(\w+) )?cards?$/i)){let F='';if(r[2]){q=lnp(r[2]+' card');if(!q||/[!:;&]/.test(q.flt))return null;F=q.flt.replace(/\.?Card$/,'').replace(/^Card\.?/,'')}ex.push('&D!'+ln(r[1])+(F?'!'+F:''))}
+    else if(r=p.match(/^discard (a|an|two) cards? at random$/i))ex.push('&D!'+ln(r[1])+'!!r');else if(r=p.match(/^discard (a|an|two) (?:(\w+) )?cards?$/i)){let F='';if(r[2]){q=lnp(r[2]+' card');if(!q||/[!:;&]/.test(q.flt))return null;F=q.flt.replace(/\.?Card$/,'').replace(/^Card\.?/,'')}ex.push('&D!'+ln(r[1])+(F?'!'+F:''))}
     else if(r=p.match(/^exile (a|an|one|two|three|four|five|six|seven) (?:(.+?) )?cards? from your graveyard$/i)){let F='';if(r[2]){q=lnp(r[2]+' card');if(!q||/[!:;&]/.test(q.flt))return null;F=q.flt.replace(/\.?Card$/,'').replace(/^Card\.?/,'')}ex.push(`&G!${F}!${ln(r[1])}`)}
     else if(r=p.match(/^return (a|an|two) (.+?) you control to (?:its|their) owner's hand$/i)){q=lnp(r[2]);if(!q||/[!:;&]/.test(q.flt))return null;ex.push(`&R!${q.flt||'Permanent'}!${ln(r[1])}`)}
     else if(r=p.match(/^tap (a|an|two|three|four|five) untapped (.+?) you control$/i)){q=lnp(r[2]);if(!q||/[!:;&]/.test(q.flt))return null;ex.push(`&T!${q.flt||'Permanent'}!${ln(r[1])}`)}

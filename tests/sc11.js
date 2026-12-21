@@ -1297,4 +1297,9 @@ T('one spell each turn',()=>{
   put('Deafening Silence',1);const c=E.find('Lightning Bolt'),cr=E.find('Grizzly Bears');P.sp=1;P.spn=1;
   A('Deafening Silence: no second noncreature spell',!!E.forbid(P,c)&&!E.forbid(P,cr));put('Rule of Law',1);P.spn=0;A('Rule of Law: no second spell at all',!!E.forbid(P,cr));P.sp=0;A('first spell is fine',!E.forbid(P,c));
 });
+T('discard a card at random as a cost',()=>{
+  const run=()=>{for(let n=0;n<8&&(g.stack.length||Q.tr?.length);n++){E.advance();if(g.stack.length)E.resolve()}};
+  Q.hand.push({id:id++,k:'Forest',o:1,c:1},{id:id++,k:'Island',o:1,c:1});const h=put('Balduvian Horde',1);E.etb(h);run();A('Balduvian Horde stays, one card is discarded',on(h)&&Q.hand.length===1&&Q.gy.length===1,Q.hand.length+'/'+Q.gy.length);
+  const x=E.extras('&D!1!!r');A('the cost reads as random',x.disc===1&&x.drnd===1);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

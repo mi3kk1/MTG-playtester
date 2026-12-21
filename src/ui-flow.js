@@ -497,7 +497,7 @@ function askCost(ex, self, txt, go) {
   if (ex.hx) st.push({ ty: 'H', z: 'hand', flt: ex.hx.flt, n: ex.hx.n });
   if (ex.any === 1) st.push({ ty: 'M', z: 'bf', flt: ex.anyo ? 'Creature' : '', n: 1, o: ex.anyo });
   if (ex.each) st.push({ ty: 'K', z: 'bf', flt: 'Creature.p1c', n: ex.each });
-  if (ex.disc) st.push({ ty: 'D', z: 'hand', flt: ex.dfl, n: ex.disc });
+  if (ex.disc && !ex.drnd) st.push({ ty: 'D', z: 'hand', flt: ex.dfl, n: ex.disc });
   const got = { S: null, D: null };
   const nx = () => {
     const q = st.shift();
