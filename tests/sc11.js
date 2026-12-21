@@ -1321,4 +1321,8 @@ T('Platinum Angel: you can\'t lose',()=>{
   const a=put('Platinum Angel',0);P.life=3;E.hurt(P,5);E.sba();A('at -2 life with the Angel I stay in',!P.dead&&P.life===-2);
   E.move(a,'gy');E.sba();A('without the Angel I lose',!!P.dead);
 });
+T('creature spells can\'t be countered',()=>{
+  put('Gaea\'s Herald',1);const c={id:id++,k:'Grizzly Bears',o:0,c:0},b={id:id++,k:'Lightning Bolt',o:0,c:0};g.stack.push({id:900,c,p:0},{id:901,c:b,p:0});
+  A('the creature spell stays on the stack',E.counterIt(Q,900,0,'Test')===false&&g.stack.some(s=>s.id===900));A('the instant is countered',E.counterIt(Q,901,0,'Test')===true);g.stack=[];
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
