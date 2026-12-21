@@ -1283,4 +1283,9 @@ T('Eidolon of the Great Revel: whoever casts a cheap spell takes 2',()=>{
   put('Eidolon of the Great Revel',0);const l0=Q.life,c={id:id++,k:'Llanowar Elves',o:1,c:1};Q.hand.push(c);Q.pool={G:1};g.stack=[];E.cast(Q,c,{pay:{}});run();A('the caster takes 2',Q.life===l0-2,l0+' -> '+Q.life);
   const l1=Q.life,d={id:id++,k:'Craw Wurm',o:1,c:1};Q.hand.push(d);Q.pool={G:6};g.stack=[];E.cast(Q,d,{pay:{}});run();A('not for a 6-drop',Q.life===l1,l1+' -> '+Q.life);
 });
+T('tap all (other) creatures / artifacts',()=>{
+  const t=put('Thundermare',0),x=put('Grizzly Bears',0),y=put('Hill Giant',1),r=put('Sol Ring',1);
+  for(const f of E.find('Thundermare').fx.filter(f=>f.op==='tpo'))E.apply(f,P,b(t),undefined,{id:t.id});A('Thundermare taps every other creature, not itself',!b(t).tap&&b(x).tap&&b(y).tap&&!b(r).tap);
+  E.apply(E.find('Metal Fatigue').fx.find(f=>f.op==='tpo'),P,{id:-9,k:'Metal Fatigue',o:0,c:0},undefined,{});A('Metal Fatigue taps artifacts',!!b(r).tap);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
