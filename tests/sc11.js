@@ -1288,4 +1288,9 @@ T('tap all (other) creatures / artifacts',()=>{
   for(const f of E.find('Thundermare').fx.filter(f=>f.op==='tpo'))E.apply(f,P,b(t),undefined,{id:t.id});A('Thundermare taps every other creature, not itself',!b(t).tap&&b(x).tap&&b(y).tap&&!b(r).tap);
   E.apply(E.find('Metal Fatigue').fx.find(f=>f.op==='tpo'),P,{id:-9,k:'Metal Fatigue',o:0,c:0},undefined,{});A('Metal Fatigue taps artifacts',!!b(r).tap);
 });
+T('maximum hand size',()=>{
+  A('default 7',E.hsMax(P)===7);put('Gnat Miser',1);A('Gnat Miser: mine 6',E.hsMax(P)===6&&E.hsMax(g.players[1])===7);
+  put('Minamo Scrollkeeper',0);A('Scrollkeeper +1',E.hsMax(P)===7);put('Recycle',0);A('Recycle sets 2',E.hsMax(P)===2);
+  put('Folio of Fancies',1);A('Folio: none for everyone',E.hsMax(P)===Infinity);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
