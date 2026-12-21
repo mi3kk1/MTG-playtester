@@ -1237,4 +1237,8 @@ T('X your opponents control enter tapped',()=>{
   const z={id:id++,k:'Hill Giant',o:0,c:0};P.hand.push(z);E.move(z,'bf');A('mine does not',!E.byId(z.id)?.tap);
   const l={id:id++,k:'Forest',o:1,c:1};Q.hand.push(l);E.move(l,'bf');A('a land does not (only creatures)',!E.byId(l.id)?.tap);
 });
+T('reveal an Elf card or the land enters tapped',()=>{
+  const a={id:id++,k:'Gilt-Leaf Palace',o:0,c:0};P.hand.push(a,{id:id++,k:'Llanowar Elves',o:0,c:0});E.move(a,'bf');A('with an Elf in hand: untapped',!E.byId(a.id).tap);
+  const b2={id:id++,k:'Gilt-Leaf Palace',o:0,c:0};P.hand=[b2,{id:id++,k:'Grizzly Bears',o:0,c:0}];E.move(b2,'bf');A('without: tapped',!!E.byId(b2.id).tap);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
