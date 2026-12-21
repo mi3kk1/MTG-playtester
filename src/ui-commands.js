@@ -10,6 +10,7 @@ const trOf = id => ME().tr.find(x => x.id === id),
     if (t) ME().tr = ME().tr.filter(x => x !== t && !(g && t.f.pay && x.g && x.g === t.g));
   };
 const CM = {
+  textChoice(a) { textDecision(HU, a.seq, a.value); },
   legend(a) {
     const P = G.prompts[0];
     if (P?.t !== 'legend' || P.h !== HU || !P.ids.includes(a.id)) return;
@@ -777,6 +778,9 @@ function blkMerge(bl) {
   return R;
 }
 const H = {
+  textChoice(d) {
+    act('textChoice', { seq: +d.seq, value: d.word || +d.id });
+  },
   legend(d) { act('legend', { id: +d.id }); },
   trOrder(d) { act('trOrder', { entry: +d.entry }); },
   noop() {},

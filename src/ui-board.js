@@ -218,6 +218,14 @@ function step(){
     return{h:`<h2>${o===HU||NET.wait?'One moment …':o!=null?'Waiting for '+esc(G.players[o].name):esc(G.players[Math.max(0,G.active)].name)+'’s turn'}</h2><p class="dim">${off?'The connection is lost. The seat is kept for a while, then the computer plays on.':NET.wait?'Your action is on its way to the table.':'You can look around the table meanwhile. When it is your turn to decide, the buttons come back by themselves.'}</p>`+logs(12),main:['noop','Waiting …','disabled','n'],alt:[]}}
   if(P?.t==='counterPay')return{big,h:`<h2>Pay ${P.cost} mana?</h2><p>Pay to keep your spell from being countered.</p>`,
     main:['payun','Pay '+P.cost+' mana',planPay(me,{g:P.cost,pips:[],x:0})?'':'disabled'],alt:[['skip','Decline']]};
+  if(P?.t==='textChoice'){
+    const title=P.ids?'Choose a target permanent':P.from?'Replace '+P.from+' with…':'Choose a color word or basic land type';
+    const options=P.ids?P.ids.map(byId).filter(Boolean).map(i=>
+      `<button class="b" data-a="textChoice" data-seq="${P.seq}" data-id="${i.id}">${esc(card(i).n)} · ${esc(G.players[i.c].name)} #${i.id}</button>`):
+      wordGroups.filter(g=>!P.from||g.includes(P.from)).flat().filter(w=>w!==P.from).map(w=>
+      `<button class="b" data-a="textChoice" data-seq="${P.seq}" data-word="${w}">${w}</button>`);
+    return{big,h:'<h2>'+esc(title)+'</h2>'+options.join(''),main:['noop','Choose','disabled'],alt:[]};
+  }
   if(P?.t==='legend')return{big,h:'<h2>Legend rule</h2><p>Choose one '+esc(P.name)+' to keep. The others go to their owners’ graveyards.</p>'+
     P.ids.map(id=>byId(id)).filter(Boolean).map(i=>`<button class="b" data-a="legend" data-id="${i.id}">Keep #${i.id} · ${i.tap?'Tapped':'Untapped'}${i.cmd?' · Commander':''}${card(i).cr?' · '+pow(i)+'/'+tou(i):''}</button>`).join(''),
     main:['noop','Choose a permanent','disabled'],alt:[]};
