@@ -1317,4 +1317,8 @@ T('Grand Abolisher: nothing from opponents during my turn',()=>{
   put('Grand Abolisher',0);const r=put('Mind Stone',1);g.active=0;A('opponent can\'t cast on my turn',!!E.forbid(Q,E.find('Lightning Bolt')));A('…nor activate Mind Stone',E.abils(r).length===0);
   g.active=1;A('on their own turn they can',!E.forbid(Q,E.find('Lightning Bolt'))&&E.abils(r).length>0);g.active=0;
 });
+T('Platinum Angel: you can\'t lose',()=>{
+  const a=put('Platinum Angel',0);P.life=3;E.hurt(P,5);E.sba();A('at -2 life with the Angel I stay in',!P.dead&&P.life===-2);
+  E.move(a,'gy');E.sba();A('without the Angel I lose',!!P.dead);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
