@@ -1293,4 +1293,8 @@ T('maximum hand size',()=>{
   put('Minamo Scrollkeeper',0);A('Scrollkeeper +1',E.hsMax(P)===7);put('Recycle',0);A('Recycle sets 2',E.hsMax(P)===2);
   put('Folio of Fancies',1);A('Folio: none for everyone',E.hsMax(P)===Infinity);
 });
+T('one spell each turn',()=>{
+  put('Deafening Silence',1);const c=E.find('Lightning Bolt'),cr=E.find('Grizzly Bears');P.sp=1;P.spn=1;
+  A('Deafening Silence: no second noncreature spell',!!E.forbid(P,c)&&!E.forbid(P,cr));put('Rule of Law',1);P.spn=0;A('Rule of Law: no second spell at all',!!E.forbid(P,cr));P.sp=0;A('first spell is fine',!E.forbid(P,c));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
