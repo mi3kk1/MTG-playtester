@@ -2106,7 +2106,7 @@ function deathBonus(p,i){if(DB0)return 0;DB0=1;let v=0;const it={subj:info(i)};f
 function rageBonus(p,i,n){if(DB0||tou(i)-(i.dmg||0)<=n)return 0;DB0=1;let v=0;for(const f of card(i).fx)if(f.tr==='dd'&&f.flt==null)v+=Math.max(0,fxScore(p,f,{...i,subj:info(i)}));for(const s of p.bf)for(const f of card(s).fx)if(f.tr==='dd'&&f.flt!=null&&fit(i,f.flt,p))v+=.7;DB0=0;return Math.min(4,v)}
 function fxScore(p,f,it){return pure(()=>fxScore0(p,f,it))}
 function fxScore0(p,f,it){
-  const n=numAI(f.a[0],p,it);
+  const a=f.a,n=numAI(a[0],p,it);
   switch(f.op){
     case'K':{const t=bestTarget(p,f,it);if(t)return t.s>=2.2?t.s*.9:0;return f.a[0].includes('f')?1:0}
     case'tpo':return alive().filter(q=>q.i!==p.i).reduce((a,q)=>a+q.bf.filter(i=>card(i).cr&&!i.tap).length,0)*.6; // tap the opponents' creatures
@@ -3366,6 +3366,23 @@ function momentOpen(it){
   if(!it.mw){it.mw=(it.trig||G.net)&&G.mom?G.players.filter(q=>!q.ai&&!q.dead&&q.i!==it.p&&G.mom[q.i]>0&&canAnswer(q)).map(q=>q.i):[];
     const k=it.mw.length&&trKey(it);if(k)for(let j=G.stack.length-1;j>=0;j--){const s=G.stack[j];if(s===it)continue;if(s.mw||trKey(s)!==k)break;s.mw=[];s.mwx=1}}
   return!it.mwx&&it.mw.some(s=>!it.okh?.[s]&&!G.players[s].ai&&!G.players[s].dead)}
+// Checkpoint real table steps only. AI simulations use advance() directly.
+// A failed automatic step pauses the table. Reject a bad command without
+// letting one player's input lock the other seats out of the game.
+function tableStep(run, command = false) {
+  if (G.fault) return 'paused';
+  const before = structuredClone(G);
+  try {
+    return run();
+  } catch (error) {
+    G = before;
+    const id = 'E-' + Date.now().toString(36);
+    console.error('Game step failed', id, error);
+    if (command) return 'Action rejected. State restored (' + id + ').';
+    G.fault = id;
+    return 'paused';
+  }
+}
 // runs until it's your turn or you have to decide
 function advance(max=1e5){
   while(max-->0){
@@ -5446,6 +5463,14 @@ function render() {
   if (U.view === 'setup') return setup();
   if (U.view === 'home') return MENU.home();
   if (U.view === 'settings') return MENU.settings();
+  // Avoid reading the failed effect again while rendering the recovery screen.
+  if (G.fault) {
+    app.innerHTML = `<main style="padding:24px" role="alert"><h2>Game paused</h2>
+      <p>The last step failed. State restored. Reference ${esc(G.fault)}</p>
+      ${!G.net && undo.length ? '<button class="b p" data-a="undo">Undo last action</button>' : ''}
+      <button class="b" data-a="setup">${G.net ? 'Leave the table' : 'Change decks'}</button></main>`;
+    return;
+  }
   const keep = ['.hand', '.dlg', '.fld', '.det'].map(s => [s, $(s)?.scrollLeft || 0, $(s)?.scrollTop || 0]),
     F = foesAll(),
     ae = document.activeElement,
@@ -5583,6 +5608,7 @@ function go() {
       l => l.n > b && (l.k === 'bad' || l.k === 'dead' || (l.k === 'good' && l.p > 0) || / aktiviert /.test(l.s))
     );
   for (let n = 0; n < 20000; n++) {
+    if (G.fault) return halt('paused');
     if (G.over) {
       finish();
       return halt('over');
@@ -5590,7 +5616,7 @@ function go() {
     const p = ME(),
       t = p.tr[0];
     if (t && G.prompts.length && G.prompts[0].t !== 'block' && !U.mode && !U.dlg?.fx && !U.dlg?.sv) {
-      const q = advance(1);
+      const q = tableStep(() => advance(1));
       if (q === 'prompt' || q === 'over') return halt(q);
       continue;
     }
@@ -5645,14 +5671,7 @@ function go() {
         p.tr.shift();
         G.prompts.push({ t: 'disc', n: Math.min(p.hand.length, tnum(t) || 1), s: t.n });
       } else {
-        try {
-          doTr(t);
-        } catch (e) {
-          console.error(e);
-          p.tr = p.tr.filter(x => x !== t);
-          log(HU, `${t.n} could not be carried out. Please do it by hand.`, 'q');
-        }
-        sba();
+        if (tableStep(() => { doTr(t); sba(); }) === 'paused') return halt('paused');
       }
       if (T) return show(Math.min(500, T * 0.25));
       continue;
@@ -5703,15 +5722,8 @@ function go() {
     const b = G.lc,
       cb = G.cb,
       k0 = G.ks?.n;
-    let r;
-    try {
-      r = advance(1);
-    } catch (e) {
-      console.error(e);
-      const x = G.stack.pop();
-      log(-1, `An effect${x ? ' of ' + card(x.c).n : ''} could not be carried out and was skipped.`, 'q');
-      r = 'limit';
-    }
+    const r = tableStep(() => advance(1));
+    if (r === 'paused') return halt('paused');
     if (G.players.some(q => !q.ai && !q.dead && q.tr.length)) continue; // a human has triggers to handle (online: maybe someone else)
     // a stop the player set on this phase (the stop strip): "Skip ahead" passes it, auto-pass halts there
     if (r === 'stop' && U.fast && !U.tauto) {
@@ -5776,6 +5788,7 @@ function cmd(n, a = {}) {
   return true;
 } // a function: only for tests
 function act(n, a) {
+  if (G.fault) return;
   ksOff();
   clearTimeout(timer);
   if (!NET.srv) snap();
@@ -5783,7 +5796,11 @@ function act(n, a) {
   U.hold = false;
   U.mo = 0;
   U.ftm = null;
-  if (cmd(n, a)) sba();
+  if (NET.srv) cmd(n, a);
+  else {
+    const error = tableStep(() => { if (cmd(n, a)) sba(); }, true);
+    if (error) { toast(error, 1); return render(); }
+  }
   go();
 }
 function start() {
@@ -8098,10 +8115,10 @@ function onGo(p){
 
 // ---- the game over the network
 // the "Moment!" window that is open for this player now (someone else's triggered ability on the stack)
-const momentMine=()=>{const it=G?.stack.at(-1);return it&&!it.ok&&!G.over&&it.mw?.includes(HU)&&!it.okh?.[HU]&&momentOpen(it)?it:null};
+const momentMine=()=>{const it=G?.stack.at(-1);return it&&!it.ok&&!G.over&&!G.fault&&it.mw?.includes(HU)&&!it.okh?.[HU]&&momentOpen(it)?it:null};
 // whose decision is it? null: nobody's, the holder lets the computer opponents play on
 function owner(){
-  if(!G||G.over)return null;
+  if(!G||G.over||G.fault)return null;
   if(G.prompts.length){const P=G.prompts[0];if(!(P.t==='block'&&G.stack.length))return P.h??0}
   const n=G.players.length,a=Math.max(0,G.active);
   for(let k=0;k<n;k++){const q=G.players[(a+k)%n];if(!q.ai&&!q.dead&&q.tr.length)return q.i}
@@ -8144,6 +8161,7 @@ NET.clk=g.clock?{s:g.clock.s,end:Date.now()+g.clock.left}:null;
 // what this browser shows now: the player's own decision, or the table while others decide
 function netGo(){
   clearTimeout(timer);U.hv=null;if(!G)return;
+  if(G.fault){U.wait='paused';U.run=null;return render()}
   if(G.over){if(!NET.fin){NET.fin=true;finish()}U.wait='over';return render()}
   if(!NET.spec&&!NET.wait&&momentMine()){U.wait='moment';U.run=null;return render()}
   if(NET.spec||NET.wait||owner()!==HU){U.wait=null;U.run=null;return render()}
@@ -8166,7 +8184,7 @@ function netBar(){
   let b=$('#netbar');const de=document.documentElement.style;if(!G?.net||U.view!=='game'){if(b){b.remove();de.removeProperty('--nbh')}chatPanel();return}
   if(!b){b=document.createElement('div');b.id='netbar';b.setAttribute('aria-live','polite');document.body.prepend(b);b.addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(a&&H[a])H[a]()})}
   const o=owner(),nm=k=>esc(G.players[k]?.name||'?'),off=o!=null&&!onlineIds().has(G.net.ids[o]);
-  const t=G.over?(onHost()?'The game is over.':`The game is over. ${esc(ON.room?.seats.find(s=>s.id===ON.room.host)?.name||'The host')} can open the table again.`)
+  const t=G.fault?'Game paused ('+esc(G.fault)+')':G.over?(onHost()?'The game is over.':`The game is over. ${esc(ON.room?.seats.find(s=>s.id===ON.room.host)?.name||'The host')} can open the table again.`)
     :NET.spec?`<b>You are watching.</b> ${o!=null?`Waiting for ${nm(o)}. `:''}You get a seat when this game is over.`
     :G.players[HU]?.away?`<b>${G.players[HU].away===2?'Your connection was lost.':'Your time ran out.'}</b> The computer is playing for you.`+' <button class="b s p" data-a="netback">Take my seat back</button>'
     :NET.wait?'Sending …':o===HU?'<b>Your decision</b>':o!=null?`Waiting for <b>${nm(o)}</b>${off?' (connection lost, the seat is kept for a while)':''} …`:'The computer opponents are playing …';

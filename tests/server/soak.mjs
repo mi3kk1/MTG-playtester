@@ -63,7 +63,7 @@ while (Date.now() - t0 < SECS * 1000) {
   try {
     H.start({ code: 'SOAK00', opts: { lvl: String(Math.floor(Math.random() * 2)) }, players });
     for (; steps < 6000 && !H.over && H.G.round <= 25; steps++) {
-      H.drive();
+      if (H.drive() === 'paused') throw new Error('Paused ' + H.G.fault);
       const s = H.owner();
       if (s == null) continue;
       if (H.G.turns !== turn) { turn = H.G.turns; tried = new Set(); }

@@ -137,10 +137,10 @@ function onGo(p){
 
 // ---- the game over the network
 // the "Moment!" window that is open for this player now (someone else's triggered ability on the stack)
-const momentMine=()=>{const it=G?.stack.at(-1);return it&&!it.ok&&!G.over&&it.mw?.includes(HU)&&!it.okh?.[HU]&&momentOpen(it)?it:null};
+const momentMine=()=>{const it=G?.stack.at(-1);return it&&!it.ok&&!G.over&&!G.fault&&it.mw?.includes(HU)&&!it.okh?.[HU]&&momentOpen(it)?it:null};
 // whose decision is it? null: nobody's, the holder lets the computer opponents play on
 function owner(){
-  if(!G||G.over)return null;
+  if(!G||G.over||G.fault)return null;
   if(G.prompts.length){const P=G.prompts[0];if(!(P.t==='block'&&G.stack.length))return P.h??0}
   const n=G.players.length,a=Math.max(0,G.active);
   for(let k=0;k<n;k++){const q=G.players[(a+k)%n];if(!q.ai&&!q.dead&&q.tr.length)return q.i}
@@ -183,6 +183,7 @@ NET.clk=g.clock?{s:g.clock.s,end:Date.now()+g.clock.left}:null;
 // what this browser shows now: the player's own decision, or the table while others decide
 function netGo(){
   clearTimeout(timer);U.hv=null;if(!G)return;
+  if(G.fault){U.wait='paused';U.run=null;return render()}
   if(G.over){if(!NET.fin){NET.fin=true;finish()}U.wait='over';return render()}
   if(!NET.spec&&!NET.wait&&momentMine()){U.wait='moment';U.run=null;return render()}
   if(NET.spec||NET.wait||owner()!==HU){U.wait=null;U.run=null;return render()}
@@ -205,7 +206,7 @@ function netBar(){
   let b=$('#netbar');const de=document.documentElement.style;if(!G?.net||U.view!=='game'){if(b){b.remove();de.removeProperty('--nbh')}chatPanel();return}
   if(!b){b=document.createElement('div');b.id='netbar';b.setAttribute('aria-live','polite');document.body.prepend(b);b.addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(a&&H[a])H[a]()})}
   const o=owner(),nm=k=>esc(G.players[k]?.name||'?'),off=o!=null&&!onlineIds().has(G.net.ids[o]);
-  const t=G.over?(onHost()?'The game is over.':`The game is over. ${esc(ON.room?.seats.find(s=>s.id===ON.room.host)?.name||'The host')} can open the table again.`)
+  const t=G.fault?'Game paused ('+esc(G.fault)+')':G.over?(onHost()?'The game is over.':`The game is over. ${esc(ON.room?.seats.find(s=>s.id===ON.room.host)?.name||'The host')} can open the table again.`)
     :NET.spec?`<b>You are watching.</b> ${o!=null?`Waiting for ${nm(o)}. `:''}You get a seat when this game is over.`
     :G.players[HU]?.away?`<b>${G.players[HU].away===2?'Your connection was lost.':'Your time ran out.'}</b> The computer is playing for you.`+' <button class="b s p" data-a="netback">Take my seat back</button>'
     :NET.wait?'Sending …':o===HU?'<b>Your decision</b>':o!=null?`Waiting for <b>${nm(o)}</b>${off?' (connection lost, the seat is kept for a while)':''} …`:'The computer opponents are playing …';

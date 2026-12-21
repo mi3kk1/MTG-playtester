@@ -67,6 +67,7 @@ function go() {
       l => l.n > b && (l.k === 'bad' || l.k === 'dead' || (l.k === 'good' && l.p > 0) || / aktiviert /.test(l.s))
     );
   for (let n = 0; n < 20000; n++) {
+    if (G.fault) return halt('paused');
     if (G.over) {
       finish();
       return halt('over');
@@ -74,7 +75,7 @@ function go() {
     const p = ME(),
       t = p.tr[0];
     if (t && G.prompts.length && G.prompts[0].t !== 'block' && !U.mode && !U.dlg?.fx && !U.dlg?.sv) {
-      const q = advance(1);
+      const q = tableStep(() => advance(1));
       if (q === 'prompt' || q === 'over') return halt(q);
       continue;
     }
@@ -129,14 +130,7 @@ function go() {
         p.tr.shift();
         G.prompts.push({ t: 'disc', n: Math.min(p.hand.length, tnum(t) || 1), s: t.n });
       } else {
-        try {
-          doTr(t);
-        } catch (e) {
-          console.error(e);
-          p.tr = p.tr.filter(x => x !== t);
-          log(HU, `${t.n} could not be carried out. Please do it by hand.`, 'q');
-        }
-        sba();
+        if (tableStep(() => { doTr(t); sba(); }) === 'paused') return halt('paused');
       }
       if (T) return show(Math.min(500, T * 0.25));
       continue;
@@ -187,15 +181,8 @@ function go() {
     const b = G.lc,
       cb = G.cb,
       k0 = G.ks?.n;
-    let r;
-    try {
-      r = advance(1);
-    } catch (e) {
-      console.error(e);
-      const x = G.stack.pop();
-      log(-1, `An effect${x ? ' of ' + card(x.c).n : ''} could not be carried out and was skipped.`, 'q');
-      r = 'limit';
-    }
+    const r = tableStep(() => advance(1));
+    if (r === 'paused') return halt('paused');
     if (G.players.some(q => !q.ai && !q.dead && q.tr.length)) continue; // a human has triggers to handle (online: maybe someone else)
     // a stop the player set on this phase (the stop strip): "Skip ahead" passes it, auto-pass halts there
     if (r === 'stop' && U.fast && !U.tauto) {
@@ -260,6 +247,7 @@ function cmd(n, a = {}) {
   return true;
 } // a function: only for tests
 function act(n, a) {
+  if (G.fault) return;
   ksOff();
   clearTimeout(timer);
   if (!NET.srv) snap();
@@ -267,7 +255,11 @@ function act(n, a) {
   U.hold = false;
   U.mo = 0;
   U.ftm = null;
-  if (cmd(n, a)) sba();
+  if (NET.srv) cmd(n, a);
+  else {
+    const error = tableStep(() => { if (cmd(n, a)) sba(); }, true);
+    if (error) { toast(error, 1); return render(); }
+  }
   go();
 }
 function start() {

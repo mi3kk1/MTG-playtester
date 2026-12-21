@@ -579,7 +579,7 @@ function deathBonus(p,i){if(DB0)return 0;DB0=1;let v=0;const it={subj:info(i)};f
 function rageBonus(p,i,n){if(DB0||tou(i)-(i.dmg||0)<=n)return 0;DB0=1;let v=0;for(const f of card(i).fx)if(f.tr==='dd'&&f.flt==null)v+=Math.max(0,fxScore(p,f,{...i,subj:info(i)}));for(const s of p.bf)for(const f of card(s).fx)if(f.tr==='dd'&&f.flt!=null&&fit(i,f.flt,p))v+=.7;DB0=0;return Math.min(4,v)}
 function fxScore(p,f,it){return pure(()=>fxScore0(p,f,it))}
 function fxScore0(p,f,it){
-  const n=numAI(f.a[0],p,it);
+  const a=f.a,n=numAI(a[0],p,it);
   switch(f.op){
     case'K':{const t=bestTarget(p,f,it);if(t)return t.s>=2.2?t.s*.9:0;return f.a[0].includes('f')?1:0}
     case'tpo':return alive().filter(q=>q.i!==p.i).reduce((a,q)=>a+q.bf.filter(i=>card(i).cr&&!i.tap).length,0)*.6; // tap the opponents' creatures
@@ -1839,6 +1839,23 @@ function momentOpen(it){
   if(!it.mw){it.mw=(it.trig||G.net)&&G.mom?G.players.filter(q=>!q.ai&&!q.dead&&q.i!==it.p&&G.mom[q.i]>0&&canAnswer(q)).map(q=>q.i):[];
     const k=it.mw.length&&trKey(it);if(k)for(let j=G.stack.length-1;j>=0;j--){const s=G.stack[j];if(s===it)continue;if(s.mw||trKey(s)!==k)break;s.mw=[];s.mwx=1}}
   return!it.mwx&&it.mw.some(s=>!it.okh?.[s]&&!G.players[s].ai&&!G.players[s].dead)}
+// Checkpoint real table steps only. AI simulations use advance() directly.
+// A failed automatic step pauses the table. Reject a bad command without
+// letting one player's input lock the other seats out of the game.
+function tableStep(run, command = false) {
+  if (G.fault) return 'paused';
+  const before = structuredClone(G);
+  try {
+    return run();
+  } catch (error) {
+    G = before;
+    const id = 'E-' + Date.now().toString(36);
+    console.error('Game step failed', id, error);
+    if (command) return 'Action rejected. State restored (' + id + ').';
+    G.fault = id;
+    return 'paused';
+  }
+}
 // runs until it's your turn or you have to decide
 function advance(max=1e5){
   while(max-->0){

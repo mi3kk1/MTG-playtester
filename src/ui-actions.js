@@ -489,6 +489,14 @@ function render() {
   if (U.view === 'setup') return setup();
   if (U.view === 'home') return MENU.home();
   if (U.view === 'settings') return MENU.settings();
+  // Avoid reading the failed effect again while rendering the recovery screen.
+  if (G.fault) {
+    app.innerHTML = `<main style="padding:24px" role="alert"><h2>Game paused</h2>
+      <p>The last step failed. State restored. Reference ${esc(G.fault)}</p>
+      ${!G.net && undo.length ? '<button class="b p" data-a="undo">Undo last action</button>' : ''}
+      <button class="b" data-a="setup">${G.net ? 'Leave the table' : 'Change decks'}</button></main>`;
+    return;
+  }
   const keep = ['.hand', '.dlg', '.fld', '.det'].map(s => [s, $(s)?.scrollLeft || 0, $(s)?.scrollTop || 0]),
     F = foesAll(),
     ae = document.activeElement,

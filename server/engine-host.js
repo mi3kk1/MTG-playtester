@@ -66,27 +66,24 @@ const HOST = (() => {
   function drive(ms = 1e9, show = false) {
     const t0 = performance.now();
     for (let n = 0; n < 20000; n++) {
+      if (G.fault) return 'paused';
       if (G.over) return 'over';
       if (performance.now() - t0 > ms) return 'more';
       dropDecisionsOfAbsentSeats();
       if (G.prompts.length && !(G.prompts[0].t === 'block' && G.stack.length)) {
-        const r = advance(1);
+        const r = tableStep(() => advance(1));
         if (r !== 'limit') return r;
         continue;
       }
       const h = humanWithEffects();
       if (h) { // a human's own effects: the ones without a decision run here, as the browser does in solo play
-        if (runEffect(h) === 'ask') return 'ask';
+        const result = tableStep(() => runEffect(h));
+        if (result) return result;
         continue;
       }
       if (show && shownOnStack()) return 'show';
       if (show) { const w = phaseShown(); if (w) return w; }
-      let r;
-      try { r = advance(1); } catch (e) {
-        const x = G.stack.pop();
-        log(-1, `An effect${x ? ' of ' + card(x.c).n : ''} could not be carried out and was skipped.`, 'q');
-        r = 'limit';
-      }
+      const r = tableStep(() => advance(1));
       if (r !== 'limit') return r;
     }
     return 'limit';
@@ -157,10 +154,7 @@ const HOST = (() => {
       G.prompts.push({ t: 'disc', h: h.i, n: Math.min(h.hand.length, tnum(t) || 1), s: t.n });
       return '';
     }
-    try { doTr(t); } catch (e) {
-      h.tr = h.tr.filter(x => x !== t);
-      log(HU, `${t.n} could not be carried out. Please do it by hand.`, 'q');
-    }
+    doTr(t);
     sba();
     return '';
   }
@@ -186,6 +180,7 @@ const HOST = (() => {
   // a command from a player; returns an error text or ''
   function act(seat, n, a) {
     if (!G || !G.players[seat]) return 'There is no game.';
+    if (G.fault) return 'Game paused (' + G.fault + ').';
     if (n === 'back') return back(seat);
     if (typeof n !== 'string' || !Object.hasOwn(CM, n)) return 'Unknown action.';
     if (G.over && !FREE.has(n)) return 'The game is over.';
@@ -195,10 +190,12 @@ const HOST = (() => {
     if (!idsOk(seat, a)) return 'That card is not visible to you.';
     HU = seat;
     const note = handNote(seat, n, a);
-    try { CM[n](a); } catch (e) { log(-1, 'An action could not be carried out.', 'q'); }
-    if (note) log(-1, `${G.players[seat].name} by hand: ${note}.`, 'q');
-    sba();
-    return '';
+    return tableStep(() => {
+      CM[n](a);
+      if (note) log(-1, `${G.players[seat].name} by hand: ${note}.`, 'q');
+      sba();
+      return '';
+    }, true);
   }
 
   // A sandbox command done by hand to another player's card or to another player is written into the log for everyone,
@@ -261,7 +258,7 @@ const HOST = (() => {
   // the "Moment!" window of the top of the stack: ms left (it starts now if new), or -1 if no window is open
   function momentArm() {
     const it = G?.stack.at(-1);
-    if (!it || it.ok || !momentOpen(it)) return -1;
+    if (G?.fault || !it || it.ok || !momentOpen(it)) return -1;
     if (!it.mwe) it.mwe = Date.now() + 1000 * Math.max(0, ...it.mw.map(s => +G.mom?.[s] || 0));
     return Math.max(0, it.mwe - Date.now());
   }
@@ -291,6 +288,8 @@ const HOST = (() => {
 
   function view(seat) {
     const g = JSON.parse(JSON.stringify(G)), shown = new Set(), me = G.players[seat], pk = G.pk?.[seat];
+    // The card is private until its owner chooses to reveal it.
+    g.prompts = g.prompts.map(p => p.mir && p.h !== seat ? { t: 'waiting', h: p.h } : p);
     let k = 0;
     const hid = i => ({ id: -100000 - (++k), k: HIDK, o: i.o, c: i.c });
     const byName = L => [...L].sort((x, y) => card(x).n.localeCompare(card(y).n) || x.id - y.id);
