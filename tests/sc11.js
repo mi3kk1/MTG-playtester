@@ -1278,4 +1278,9 @@ T('Exquisite Blood; When you control no other creatures, sacrifice ~',()=>{
   const l1=Q.life;E.hurt(Q,2,'Lightning Bolt',1);run();A('not when it loses life itself',Q.life===l1-2);
   const c=put('Emperor Crocodile',0),x=put('Grizzly Bears',0);E.sba();A('with another creature it stays',on(c));E.move(b(x),'gy');E.sba();A('alone it is sacrificed',!on(c));
 });
+T('Eidolon of the Great Revel: whoever casts a cheap spell takes 2',()=>{
+  const run=()=>{for(let n=0;n<8&&(g.stack.length||Q.tr?.length||P.tr.length);n++){if(P.tr.length){const t=P.tr.shift();E.apply(t.f,P,E.byId(t.s)||t.src,undefined,{...t.it,id:t.s})}else{E.advance();if(g.stack.length)E.resolve()}}};
+  put('Eidolon of the Great Revel',0);const l0=Q.life,c={id:id++,k:'Llanowar Elves',o:1,c:1};Q.hand.push(c);Q.pool={G:1};g.stack=[];E.cast(Q,c,{pay:{}});run();A('the caster takes 2',Q.life===l0-2,l0+' -> '+Q.life);
+  const l1=Q.life,d={id:id++,k:'Craw Wurm',o:1,c:1};Q.hand.push(d);Q.pool={G:6};g.stack=[];E.cast(Q,d,{pay:{}});run();A('not for a 6-drop',Q.life===l1,l1+' -> '+Q.life);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
