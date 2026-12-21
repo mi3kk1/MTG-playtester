@@ -1,0 +1,70 @@
+// ---------- Evaluation ----------
+const FXV={K:2.2,W:4,C:1,D:1.2,O:1.1,L:.8,E:1.6,J:2.5,U:1.8,S:3,N:1.6,R:1,Z:5,G:.8,Q:1,B:2,H:.3,P:.6};
+const val=i=>{const c=card(i);if(c.land)return .6+c.fx.length*.2;if(i.t!=null||i.cu)return c.cr?pow(i)*.5+.3:.5;
+  return c.cmc*.5+(c.cr?pow(i)*.55:c.cmc*.25)+c.fx.filter(f=>'uzcCdnNaLkhHmX'.includes(f.tr[0])).reduce((a,f)=>a+(FXV[f.op]||.4),0)*.7+(c.eq?.6:0)+(i.p1||0)*.3+(i.cmd?1.5:0)+(i.loy||0)*.4+((i.qc||0)+Object.entries(i.ct||{}).reduce((a,[k,n])=>a+(k==='stun'||k==='finality'||k==='defense'?-.6:.6)*n,0))*.3};
+const board=p=>pure(()=>p.bf.reduce((a,i)=>a+val(i),0));
+function threat(p){return board(p)+Math.max(0,p.life)*.08+p.hand.length*.4+(!p.ai?[-4,0,5][G.opts.lvl]:0)}
+const isTop=p=>pure(()=>threat(p)>=Math.max(...alive().map(threat))-.01);
+const K=(c,op,tr)=>c.fx.filter(f=>f.op===op&&(tr==null||f.tr===tr));
+function worst(p){return [...p.hand].sort((a,b)=>hv(p,a)-hv(p,b))[0]}
+function hv(p,i){const c=card(i),l=p.bf.filter(x=>card(x).land).length;if(c.land)return l+p.hand.filter(x=>card(x).land).length>6?0:5-l*.4;return c.cmc<=l+2?c.cmc*.6+c.fx.length+1:1}
+function kills(i,m,p,it){
+  if(has(i,'X')&&i.c!==p.i)return false;
+  if(m==='d')return !has(i,'I');
+  if(m[0]==='#')return card(i).loy!=null?(i.loy<=numAI(m.slice(1),p,it)):tou(i)-(i.dmg||0)<=numAI(m.slice(1),p,it)&&!has(i,'I');
+  if(m[0]==='-')return tou(i)-(i.dmg||0)<=numAI(m.slice(1),p,it);
+  return true;
+}
+const srcC=it=>it?.c&&typeof it.c==='object'?card(it.c):it?.k||it?.t!=null?card(it):it?.self?card(it.self):null;
+const PCN={W:'White',U:'Blue',B:'Black',R:'Red',G:'Green'};
+function pcAI(p,i){const m={W:0,U:0,B:0,R:0,G:0};for(const s of G.stack)if(s.p!==p.i){const c=srcC(s);if(c)for(const x of c.col||'')if(x in m)m[x]+=5}for(const q of foes(p))for(const x of q.bf)if(!card(x).land)for(const y of card(x).col||'')if(y in m)m[y]++;return PCN[Object.keys(m).sort((a,b)=>m[b]-m[a])[0]]} // protection from the color of your choice: the color the opponents use most
+const protL=i=>[...fl(i,'N').filter(f=>f.op==='pr2'),...atts(i).flatMap(s=>card(s).fx.filter(f=>f.op==='xp'))];
+const prot=(i,it)=>{const L=protL(i);if(!L.length)return false;const c=srcC(it);return!!c&&L.some(f=>costHit(c,f.a[0]))};
+// how dangerous a creature is to p: power that can get through, lifelink, commander damage (only for opponents that think ahead)
+function danger(i,p){if(!G.opts.lvl||OLD(p)||!card(i).cr)return 0;const w=Math.max(0,pow(i))*(has(i,'2')?2:1);let v=w*(pure(()=>evas(i,p))?.35:.15);if(has(i,'L'))v+=w*.1;if(i.cmd)v+=((p.cd?.[i.id]||0)+w>=21?6:(p.cd?.[i.id]||0)/7);return v}
+function bestTarget(p,f,it,only){
+  const [ts,m,,ex,fx2]=f.a;let b=null,bs=0;
+  for(const q of foes(p)){const w=isTop(q)?1.25:1;
+    for(const i of q.bf){if(only&&!only(i))continue;if(!matches(i,ts)||!kills(i,m,p,it))continue;if(ex&&[...ex].some(x=>card(i).col.includes(x)))continue;if(fx2&&!fit(i,dynF(fx2,p,it),p))continue;if(locked(i,'a')&&locked(i,'b')&&m!=='d')continue;if(prot(i,it))continue;const wd=q.i!==p.i&&wardOf(i);if(wd&&!wardPay(p,i.id,1))continue;if(f.a[5]==='Y')continue;if(f.no?.includes(i.id)||f.a[6]==='D'&&f.no?.some(x=>byId(x)?.c===i.c))continue;
+      if(!(card(i).cr||card(i).loy!=null)&&/^[#-]/.test(m))continue;
+      const s=(val(i)+danger(i,p)+(q.ai?0:[-1.5,0,1][G.opts.lvl]))*w*(m==='h'?.75:1);if(s>bs){bs=s;b=i}}}
+  return b?{i:b,s:bs}:null;
+}
+function wipeDelta(p,f,it){
+  const [ts,m,sc,ft]=f.a;let mine=0,th=0;
+  for(const i of all()){if(!matches(i,ts)||(ft&&!fit(i,ft,p)))continue;const me=i.c===p.i;if(me&&sc==='O')continue;
+    const x={...i};if(m!=='q'&&m!=='x'&&m!=='h'&&m!=='s'&&!killsW(x,m,p,it))continue;
+    const v=val(i)*(m==='h'?.6:1);if(me)mine+=v;else th+=isTop(G.players[i.c])?v*1.1:v*.8}
+  return th-mine*1.4;
+}
+const killsW=(i,m,p,it)=>m==='d'?!has(i,'I'):m[0]==='#'?tou(i)-(i.dmg||0)<=numAI(m.slice(1),p,it)&&!has(i,'I'):m[0]==='-'?tou(i)<=numAI(m.slice(1),p,it):m[0]==='~'?tou(i)+ +m.split('/')[1]<=0:true;
+// benefit when one of your creatures dies (Atla's Eggs, Grave Pact …) or is dealt damage (enrage)
+let DB0=0;
+function deathBonus(p,i){if(DB0)return 0;DB0=1;let v=0;const it={subj:info(i)};for(const s of p.bf)for(const f of card(s).fx)if((f.tr==='dY'||f.tr==='dA')&&fit(i,f.flt,p))v+=Math.max(0,fxScore(p,f,it));for(const f of card(i).fx)if(f.tr==='dS')v+=Math.max(0,fxScore(p,f,it));DB0=0;return Math.min(5,v)}
+function rageBonus(p,i,n){if(DB0||tou(i)-(i.dmg||0)<=n)return 0;DB0=1;let v=0;for(const f of card(i).fx)if(f.tr==='dd'&&f.flt==null)v+=Math.max(0,fxScore(p,f,{...i,subj:info(i)}));for(const s of p.bf)for(const f of card(s).fx)if(f.tr==='dd'&&f.flt!=null&&fit(i,f.flt,p))v+=.7;DB0=0;return Math.min(4,v)}
+function fxScore(p,f,it){return pure(()=>fxScore0(p,f,it))}
+function fxScore0(p,f,it){
+  const a=f.a,n=numAI(a[0],p,it);
+  switch(f.op){
+    case'K':{const t=bestTarget(p,f,it);if(t)return t.s>=2.2?t.s*.9:0;return f.a[0].includes('f')?1:0}
+    case'tpo':return alive().filter(q=>q.i!==p.i).reduce((a,q)=>a+q.bf.filter(i=>card(i).cr&&!i.tap).length,0)*.6; // tap the opponents' creatures
+    case'W':{const d=wipeDelta(p,f,it);if(f.a[1]==='#1'){const e=p.bf.filter(i=>card(i).cr&&matches(i,f.a[0])).reduce((a,i)=>a+rageBonus(p,i,1),0);if(d+e>1.5)return d+e}return d>7?d:-6}
+    case'pds':{const y=pdZ(p);return y&&y.p!==p.i&&card(y.c).fx.some(f=>f.tr==='S'&&f.a.some(a=>(''+a)[0]==='#'))?4:0}case'zfk':return 1;case'bra':return 3;case'crf':return 2.4;case'hfr':return 3.2;case'stn':return .9;case'fcx':return 3;case'pbi':return 2;case'ncp':return 0;case'rfc':case'mc':return 0;case'brd':return 3.4;case'im':return n*1.1;case'pk':return f.a[3]==='bf'?3:1.5;case'dg':return f.a[2]==='bf'||f.a[2]==='cast'?3:1.3*numAI(f.a[1]||'1',p,it);case'fg':case'fc':return 3;case'cn':return .9*n;case'kb':{const m=Math.max(0,...foes(p).map(q=>q.bf.filter(i=>matches(i,f.a[0])).length))-p.bf.filter(i=>matches(i,f.a[0])).length;return m>2?m*2:-3}case'kp':return 8;case'tx':return .8;case'lw':return 2;case'vd':return 1.5;case'ini':return 3;case'mbk':{const me=byId(it?.id);return me&&foes(p).some(q=>q.bf.some(i=>card(i).cr&&!i.tap&&pow(me)>=tou(i)))?.8:-1}case'nbs':return foes(p).some(q=>q.bf.some(i=>card(i).cr&&!i.tap))?.6:-1;case'mbt':return .2;case'bpt':{if(f.a[2]==='T')return 1;const me=byId(it?.id);return me&&powR(me)<+f.a[0]&&G.cb?1:-.5}case'utl':return Math.min(n||1,p.bf.filter(i=>card(i).land&&i.tap).length)*.8;case'nby':return G.cb&&G.cb.p!==p.i&&G.cb.atks.some(a=>a.def===p.i)?1.5:-1;case'tlb':return -.5;case'sux':return -1;case'eoc':return -1;case'wt':{const L=f.a[0]==='p'?p.bf:foes(p).flatMap(q=>q.bf),b=L.filter(i=>matches(i,f.a[4]||'c')&&(!f.a[5]||fit(i,f.a[5],p))&&(f.a[0]!=='f'||!i.tap)&&(i.c===p.i||!has(i,'X'))).sort((x,y)=>val(y)-val(x))[0];return b?(f.a[0]==='s'?val(b)*1.2:f.a[0]==='f'?val(b)*.6:1):0}case'nbA':return G.active===p.i&&!G.cb&&p.bf.some(i=>card(i).cr&&!i.sick&&!i.tap)?2:-1;case'wgm':return 99;case'lgm':return -99;case'xse':return -.5;case'lac':return 1;case'nrt':return foes(p).some(q=>q.bf.some(i=>i.rg))?.8:-1;case'lkw':if(f.a[1]==='S')return .3;return foes(p).some(q=>q.bf.some(i=>card(i).cr&&[...f.a[0]].some(k=>has(i,k))))?1:-1;case'fu':{const me=byId(it?.id);return me?.vr==='fd'?Math.max(.5,val({...me,vr:null})-val(me)):0}case'ox':return numAI(f.a[2],p,it)*.7;case'fof':return 4;case'kd':return 3.5;case'shc':case'rg':return .3;case'gd':return f.a[0]==='O'?2.5:1.2;case'vtp':{const L=foes(p).flatMap(q=>q.bf).filter(i=>fit(i,a[1]||'nonLand',p));return L.length?Math.max(...L.map(val))*(a[0]==='x'?.8:.3):0}case'vt':{const sc=F=>F.reduce((s,g)=>s+fxScore0(p,g,it),0),A=sc(voteFx(f.a[3])),B=sc(voteFx(f.a[4]));return f.a[0]==='d'?(A+B)*alive().length/2:Math.min(A,B)*.6+Math.max(A,B)*.4}case'fz':return 1;case'obs':return 3;case'tsh':return 3;case'xi':return .5;case'ben':return 5;case'sa':return-1;case'dm':return 1;case'cln':return 2;case'ncO':return G.active===p.i?1.5:.3;case'cfd':return 0;case'tho':return num('vU',p,it)>=p.lib.length?50:-2;case'pvn':return G.cb||p.life<10?.8:.1;case'pva':return G.cb?1.2:.1;case'bre':return f.a[0]==='0'&&it?.k?Math.max(1,val(it)*.8):0;case'ss':return -val(it?.id!=null&&byId(it.id)||{k:'Forest',id:-1,o:0,c:0})*.6;case'pr':return 1;case'ep':return 1.4;case'D':return f.a[1]==='T'?n*.8:n*1.4;case'h':return p.gy.some(i=>fit(i,f.a[1],p))?1.8:0;case'v':case'w':return .5*n;case'm':return G.mon===p.i?0:3;case't':return .6;case'tpx':{const me=byId(it?.id),i=me&&byId(me.at);return!i||i.tap?0:i.c===p.i?-.6:.6}case'e':return f.a[0]==='1'?.8:-3;case'i':return 1.5;case'b':{const d=+f.a[1];if(d<0&&(!f.a[3]||f.a[3]==='I')){const i=byId(it?.id);if(!i||tou(i)+d<=0)return -3}if(!f.a[2]&&(+f.a[0]||0)<=0&&d<=0&&((+f.a[0]||0)<0||d<0))return -1;return .5}case'p':return f.a[2]==='A'&&!+f.a[0]&&!+f.a[1]?-1:.3;case'nec':return p.life>22&&p.hand.length<5?4:0;case'zg':return 0;case'pl':return p.hand.some(h=>card(h).land)?2.5:0;case'tf':return 3;case'qc':return 1;case'px':return 4;case'n':return .5;case'at':return 0;case'F':{const m=f.a[0]==='S'?it?.id!=null&&byId(it.id):p.bf.filter(i=>card(i).cr).sort((x,y)=>pow(y)-pow(x))[0];const P=m?pow(m):it?.self?+card(it.self).p||0:0;const b=foes(p).flatMap(q=>q.bf).filter(i=>card(i).cr&&!has(i,'X')&&tou(i)<=P);return b.length?Math.max(...b.map(val))*.8:0}case'dc':return numAI(f.a[0],p,it)*.9;case'du':return 4;case'et2':return 5;case'cp':{const L=(f.a[0]==='A'?all():p.bf).filter(i=>fit(i,f.a[1],p)&&!card(i).land);return f.a[0]==='S'?3:L.length?Math.max(...L.map(val))*(f.a[2]?.7:1)+1:0}case'ut':return .7;case'pa':{const L=p.hand.filter(h=>fit(h,f.a[1],p)&&card(h).perm);return L.length?Math.max(...L.map(val))*.9:0}case'cw':return 0;case'et':return -1;case'sv':return 3;case'dt':return (G.dt||[]).length>1?3:-2;case'R':return(f.a[1]==='b'?3:1.8)+(G.round<6?3:0);
+    case'O':return f.a[2]==='C'||f.a[2]==='E'?0:n*(TOK[+f.a[1]].cr?(+TOK[+f.a[1]].p||1)*.9+.3:.8);
+    case'L':return f.a[1]==='Y'?-.2:n*.5+(foes(p).some(q=>q.life<=n)?20:0);case'H':return f.a[0]==='a'?.5:n*.2;
+    case'E':return f.a[2]==='X'||f.a[2]==='P'?2:foes(p).some(q=>q.bf.some(i=>card(i).cr&&(!f.a[3]||fit(i,f.a[3],q))))?2.6:0;case'Q':return 1.5;
+    case'U':return f.a[0]==='t'?2.2:3.4;case'J':{const g=reanT(p,f);return g?val(g)*1.1:-3}
+    case'S':{const t=bestTarget(p,{a:[f.a[0],'x']});return t?t.s*(f.a[1]==='u'?.4:1.5):0}
+    case'G':{const g=Math.max(0,...foes(p).map(q=>q.gy.filter(i=>card(i).cr).length));return g>3?g*.6:.2}
+    case'B':return p.bf.filter(i=>card(i).cr&&!i.sick).length*numAI(f.a[0],p,it)*.5;
+    case'X':{const g=q=>gv(q)-q.bf.filter(i=>card(i).cr).reduce((a,i)=>a+val(i),0);const d=g(p)-Math.max(0,...foes(p).map(g));return d>5?d:-6}case'P':case'ct':case'dbc':{const w=ctWho(f),L=w==='A'?p.bf.filter(i=>card(i).cr).length:1,k=f.op==='ct'?1:f.op==='dbc'?3:Math.abs(n);return w==='T'&&f.op!=='ct'&&!ctAim(p,f,it).length?-1:k*.75*Math.min(8,L)}case'bol':case'adp':case'mons':return n*.75;case'spm':return n*(f.a[0]==='poison'?1.2:.4);case'sdl':return.2;case'brw':return 3;case'nop':return 6;case'xp':return n*1.1;case'kpa':return wipeDelta(p,{a:['caep','q','A','']},it)>4?5:-5;case'kln':return 2;case'dpw':return 1.5;case'emb':return 6;case'rng':return 1.2;case'wmf':return p.hand.length<3?3:-1;case'rsk':return 3;case'cgh':return 3.5;case'dar':return 2;case'xtf':return 2;case'ulk':return 2.2;case'win':return 50;case'htk':return 5;case'thl':return 2;case'xgy':case'grp':return 1.5;case'swp':return a0swp(p,f);case'bku':return 1.5+(+f.a[0]||1);case'grf':return .5;case'fba':return Math.min(6,p.gy.filter(i=>fit(i,f.a[0],p)&&!card(i).land).length*1.5);case'zar':return 4;case'anv':case'ana':return .3;case'mwc':return 0;case'lgi':return-5;case'jc1':return 1.5;case'j8':return 8;case'gxt':return .8;case'par':return 2;case'enc':return 4;case'cbn':return hasCmd(p)?-1:.2;case'mbs':return 2;case'fcl':return 1;case'ez':return 0;case'ren':return n*.75;case'van':return 0;case'rmc':return-.2;case'Z':return 9;case'N':return 2;default:return 0;
+  }
+}
+const reanT=(p,f)=>{const z=f.a[1]!=='A'?p.gy:G.players.flatMap(q=>q.gy);return z.filter(i=>f.a[2]?fit(i,f.a[2],p)&&card(i).perm:card(i).cr).sort((a,b)=>val(b)-val(a))[0]};
+function imp(it){ // how important is a spell on the stack?
+  const p=G.players[it.p],c=card(it.c);let s=c.cmc*.75+(it.c.cmd?1.5:0);
+  if(c.cr)s+=Math.max(0,(+c.p||c.cmc)-3)*.4;
+  for(const f of c.fx){if(f.m)continue;if(f.op==='W'||f.op==='X')s+=3.5;else if('JUSZ'.includes(f.op))s+=2;else if(f.op==='K'||f.op==='D')s+=.8;else if(f.op==='L'&&f.a[1]!=='Y')s+=numAI(f.a[0],p,it)*.35;else if(f.op==='N'||f.op==='B')s+=1}
+  return s;
+}
+

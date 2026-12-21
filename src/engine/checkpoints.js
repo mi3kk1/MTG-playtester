@@ -1,0 +1,113 @@
+// a battle without defense counters is defeated: a Siege is exiled and its controller casts it transformed for free
+function defeat(i){const c=card(i),p=G.players[i.c];log(p.i,`${c.n} is defeated.`);if(!/\bSiege\b/.test(c.t)||!c.back||isTok(i)){move(i,'gy');return}move(i,'ex');const w=where(i.id);if(w?.z!=='ex'||p.dead)return;if(G.sim){move(w.c,'bf',{c:p.i,f:1});return}freeCast(p,w.c,{f:1})} // the AI's look-ahead sees the back face at once
+// a battle whose protector is gone gets a new one, or goes to the graveyard
+function protChk(){for(const i of all()){const c=card(i);if(!c.bat||i.pr!=null&&G.players[i.pr]&&!G.players[i.pr].dead&&(i.pr!==i.c||!/\bSiege\b/.test(c.t)))continue;const p=G.players[i.c],n=protOf(p,c);if(n===i.c&&/\bSiege\b/.test(c.t)){log(p.i,`${c.n} has no one to protect it and goes to the graveyard.`,'q');move(i,'gy')}else{i.pr=n;log(p.i,`${G.players[n].name} now protects ${c.n}.`,'q')}}}
+// CR 704. Check all players from the same state before deciding the winner.
+function checkLosses(){
+  const losers = [];
+  for (const p of alive()) {
+    const why = p.life <= 0 ? '0 life' : p.failedDraw ? 'empty library'
+      : p.pm?.poison >= 10 ? '10 poison counters'
+      : Object.values(p.cd || {}).some(n => n >= 21) ? '21 commander damage' : null;
+    if (why) losers.push([p,why]);
+    delete p.failedDraw;
+  }
+  for(const [p,why] of losers) lose(p,why,true);
+  if(losers.some(([p])=>p.dead))checkWinners(losers[0][1]);
+  return losers.length > 0;
+}
+function sba(){
+  if(G.resolving || G.checking || G.over || G.prompts[0]?.t==='textChoice') return;
+  if(G.players.some(p=>!p.dead&&!p.ai&&p.tr.some(t=>t.nst || t.f?.tr==='S'))) return;
+  G.checking=true;
+  try {
+    for(let n=0; n<1000; n++){
+      const changed = checkLosses();
+      if(G.over) return;
+      commanderCheckpoint();
+      if(!sbaRound() && !changed && !G.commanderArrivals?.length) return;
+    }
+    throw new Error('State-based actions did not stabilize');
+  } finally { delete G.checking; }
+}
+// CR 704.5j. Ask all controllers before moving any of the affected objects.
+function legendLosses(){
+  const removed = new Set();
+  for(const seat of apnapSeats()){
+    const p=G.players[seat], groups=new Map();
+    for(const i of p.bf){
+      const c=card(i);
+      if(!c.leg || !c.n)continue;
+      if(!groups.has(c.n))groups.set(c.n,[]);
+      groups.get(c.n).push(i);
+    }
+    for(const [name,group] of groups){
+      if(group.length<2)continue;
+      const ids=group.map(i=>i.id), key=seat+'|'+ids.join(',');
+      let keep=G.legendKeep?.[key];
+      if(!ids.includes(keep)){
+        if(!p.ai&&!G.sim){
+          if(!G.prompts.some(t=>t.t==='legend'))G.prompts.unshift({t:'legend',h:seat,name,ids,key});
+          return null;
+        }
+        keep=group.reduce((a,b)=>val(a)>=val(b)?a:b).id;
+      }
+      for(const i of group)if(i.id!==keep)removed.add(i);
+    }
+  }
+  delete G.legendKeep;
+  return removed;
+}
+// Recompute the active transformation from all remaining Auras. Each
+// characteristic retains the last setter that actually specified it.
+function syncAuras(i){
+  const effects=[];
+  for(const s of atts(i)){
+    const f=card(s).fx.find(f=>f.op==='lza'||f.op==='moon');
+    if(f)effects.push({f,stamp:s.layerStamp||0});
+  }
+  if(!effects.length){
+    if(i.vr==='z'||i.vr==='m')i.vr=i.vr0||null;
+    delete i.vr0;delete i.vz;delete i.auraStamp;delete i.auraPT;
+    return;
+  }
+  if(i.vr!=='z'&&i.vr!=='m')i.vr0=i.vr;
+  effects.sort((a,b)=>a.stamp-b.stamp);
+  const fields=['','','',''];
+  delete i.auraPT;
+  for(const {f,stamp} of effects){
+    i.auraStamp=stamp;
+    if(f.op==='moon'){i.vr='m';continue}
+    i.vr='z';
+    for(let n=0;n<3;n++)if(f.a[n])fields[n]=f.a[n];
+    fields[3]=f.a[3]||'';
+    if(f.a[1]){
+      const [p,q]=f.a[1].split('/').map(Number);
+      i.auraPT={stamp,p,q};
+    }
+  }
+  i.vz=fields.join(',');
+}
+function sbaRound(){refreshLayers();ctlSync();protChk();
+  if(G.xq?.length){const L=G.xq;G.xq=[];for(const id of L)xBack(id,'u')}
+  {let L=null;for(const i of all()){const c=i.k?dbk(i.k):null;
+      if(i.vr==='m'||i.vr==='z')syncAuras(i);
+      if(c?.gd&&i.vr!=='m'&&i.vr!=='z'){const q=G.players[i.c],g=(num('v'+c.gd[0],q,i)||0)<+c.gd[1];if(g!==(i.vr==='g'))i.vr=g?'g':null}
+      const l=card(i).aL;if(l)((L??={})[l]??=[]).push(i.c)}G.los=L}
+  for(const i of all()){const n=card(i).nos;if(n&&!i.tk){const P=G.players[i.c];if(!P.bf.some(x=>x!==i&&fit(x,n,P))){log(i.c,`${card(i).n} is sacrificed (no ${n} under your control).`,'q');sacr(i)}}}
+  {
+    let detached=false;
+    const legends=legendLosses();
+    if(!legends)return false;
+    const d=pure(()=>all().filter(i=>{if(legends.has(i))return true;const c=card(i);if(c.cr){const q=tou(i);if(q<=0&&cpW(i))return false;return q<=0||((i.dmg||0)>=q&&!has(i,'I'))}return c.loy!=null&&i.loy<=0||!!c.bat&&!cnt(i,'defense')}));
+    for(const s of G.at?all():[])if(s.at!=null&&(!byId(s.at)||(card(s).aura?false:!card(byId(s.at)).cr))){detached=true;s.lat=s.at;s.at=null;if(s.vr==='bw'){delete s.vr;log(s.c,`${card(s).n} is no longer attached and becomes a creature again.`,'q')}else if(card(s).aura)move(s,'gy')}
+    if(!d.length)return detached || !!G.xq?.length;
+    together(()=>{for(const i of d){if(where(i.id)){
+      if(legends.has(i)){
+        log(i.c,card(i).n+' goes to the graveyard under the legend rule.','q');
+        move(i,'gy');continue;
+      }
+      if(card(i).bat&&!card(i).cr){defeat(i);continue}if(card(i).cr&&tou(i)>0&&umbra(i))continue;if(card(i).cr&&tou(i)>0&&i.rg){i.rg--;i.tap=1;i.dmg=0;log(i.c,`${card(i).n} regenerates.`);continue}log(i.c,`${card(i).n} dies.`);move(i,'gy')}}})
+    return true;
+  }
+}

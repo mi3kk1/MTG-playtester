@@ -1,0 +1,124 @@
+// stops: G.stops[seat]={active seat: bits of the phases} (1 untap, 2 upkeep, 4 draw, 8 main 1, 16 combat, 32 main 2, 64 end).
+// Each phase of a turn has a task {t:'stp',k,p}; there the game halts for every human with a stop on it, in turn order, until each passes.
+// On your own turn only untap/upkeep and end can stop (you decide in your main phases anyway). G.mom[seat]: seconds of the "Moment!"
+// window that seat gets when someone else's triggered ability is put on the stack (0 or missing: none).
+const STPB=[3,3,4,8,16,32,64];
+function stopSeats(k,a){const n=G.players.length,w=[];if(!G.stops)return w;
+  for(let j=0;j<n;j++){const q=G.players[(a+j)%n];if(q.ai||q.dead||q.i===a&&k!==1&&k!==6)continue;if(G.fullPriority?.[q.i]||((G.stops[q.i]?.[a]|0)&STPB[k]))w.push(q.i)}return w}
+const stopNow=()=>{const t=G.tasks[0];return(!G.mine||t?.afterStack)&&!G.stack.length&&t?.t==='stp'&&t.w?.length?t:null};
+// Identical triggers of one card put on the stack together (Noxious Ghoul and 13 Zombies) share one window: the
+// first one opens it, the others below it in the same batch don't open their own (mwx).
+const trKey=it=>it.trig&&it.c?it.c.id+'|'+it.p+'|'+JSON.stringify((it.fx||[]).map(f=>[f.op,f.a])):null;
+// CR 101.4, 603.3b. Only order newly collected triggered abilities.
+// Previously stacked objects, spells and activated abilities keep their positions.
+function apnapSeats(start = G.active) {
+  const n = G.players.length, seats = [];
+  for (let j = 0; j < n; j++) {
+    const k = (Math.max(0, start) + j) % n;
+    if (!G.players[k].dead) seats.push(k);
+  }
+  return seats;
+}
+function prepareStack() {
+  if (!G.pendingTriggers) return;
+  const seats = apnapSeats(), batch = [];
+  G.pendingTriggers = false;
+  G.stack = G.stack.filter(it => {
+    if (!it.pendingAP) return true;
+    delete it.pendingAP;
+    if (seats.includes(it.p)) batch.push(it);
+    return false;
+  });
+  // Stable sort preserves each controller's chosen order. Triggers on
+  // another ability triggering form the second APNAP pass.
+  const rank = it => (it.it?.onTrigger ? seats.length : 0) + seats.indexOf(it.p);
+  batch.sort((a,b) => rank(a) - rank(b));
+  for (const it of batch) G.stack.push(it);
+  // In manual mode controllers select their own resolution order.
+  const choices = [];
+  for (let i = 0; i < batch.length;) {
+    let end = i + 1;
+    while (end < batch.length && rank(batch[end]) === rank(batch[i])) end++;
+    const h = batch[i].p;
+    if (end > i + 1 && !G.players[h].ai && G.fullPriority?.[h]) {
+      const entries = batch.slice(i, end).reverse();
+      if (entries.some(x => trKey(x) !== trKey(entries[0]) || x.fx?.some(f => f.tg != null || f.tf != null)))
+        choices.push({t:'trOrder', h, entries:entries.map(x => x.id)});
+    }
+    i = end;
+  }
+  G.prompts.unshift(...choices);
+}
+function markAbility(it) {
+  bindTargets(it);
+  if (it.ab) G.priorityStart = it.p;
+  else { it.pendingAP = true; G.pendingTriggers = true; }
+  return it;
+}
+
+// CR 117.3–4. A window belongs to a single visit to the top of the stack.
+// Passing on X before a response never passes on X after that response.
+function priorityWindow(it) {
+  if (G.priority && G.priority.id === it.id) return G.priority;
+  const start = G.priorityStart ?? (it.trig && !it.ab || it.copy ? G.active : it.p);
+  delete G.priorityStart;
+  const seat = apnapSeats(start)[0];
+  const stop = G.tasks[0];
+  if (stop?.t === 'stp' && stop.w) {
+    // An action during an empty-stack stop invalidates earlier passes.
+    stop.w = stop.afterStack ? apnapSeats().filter(k => !G.players[k].ai && G.fullPriority?.[k])
+             : stop.bw ? apnapSeats(stop.p).filter(k => !G.players[k].ai && canAnswer(G.players[k]))
+                     : stopSeats(stop.k, stop.p);
+  }
+  delete it.okh;
+  delete it.hold;
+  delete it.mw;
+  delete it.mwe;
+  delete it.mwt;
+  if (!it.grouped) delete it.mwx;
+  return G.priority = { id: it.id, seat, passed: [], seq: G.prioritySeq = (G.prioritySeq || 0) + 1 };
+}
+function passStack(seat) {
+  const it = G.stack.at(-1), w = G.priority;
+  if (!it || !w || w.id !== it.id || w.seat !== seat || w.passed.includes(seat)) return false;
+  w.passed.push(seat);
+  w.seat = nextP(seat);
+  w.wait = null;
+  delete it.hold;
+  delete it.mw;
+  delete it.mwe;
+  delete it.mwt;
+  return true;
+}
+function momentOpen(it) {
+  const w = G.priority;
+  return !!w && w.id === it.id && w.wait === 'moment' && it.mw?.[0] === w.seat &&
+    !G.players[w.seat].ai && !G.players[w.seat].dead;
+}
+function offerMoment(it, seat) {
+  if (it.grouped || !(it.trig || G.net) || it.p === seat || !G.mom?.[seat] || !canAnswer(G.players[seat])) return false;
+  const key = trKey(it);
+  if (key) for (let j = G.stack.length - 2; j >= 0; j--) {
+    const s = G.stack[j];
+    if (trKey(s) !== key) break;
+    s.grouped = true;
+  }
+  it.mw = [seat];
+  return true;
+}
+function stackRound(it) {
+  const w = priorityWindow(it);
+  for (const k of apnapSeats(w.seat)) {
+    if (w.passed.includes(k)) continue;
+    const player = G.players[k];
+    w.seat = k;
+    if (player.ai) {
+      if (!splitSecondActive() && (k === it.p ? aiKopie(it) : aiCounter(it, player))) return 'action';
+    } else {
+      if (G.fullPriority?.[k] || needMe(it, k)) return w.wait = 'stack';
+      if (offerMoment(it, k)) return w.wait = 'moment';
+    }
+    passStack(k);
+  }
+  return 'resolve';
+}
