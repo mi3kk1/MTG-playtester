@@ -1306,4 +1306,7 @@ T('if ~ would die, exile it instead; shuffle into the library from anywhere',()=
   const w=put('Wildwood Escort',0);E.move(w,'gy');A('Wildwood Escort is exiled',P.ex.some(i=>i.id===w.id)&&!P.gy.some(i=>i.id===w.id));
   const n=P.lib.length,b=put('Blightsteel Colossus',0);E.move(b,'gy');A('Blightsteel Colossus goes into the library',P.lib.length===n+1&&!P.gy.some(i=>i.id===b.id));
 });
+T('you can\'t cast creature spells',()=>{
+  put('Steel Golem',0);A('Steel Golem stops my creature spells',!!E.forbid(P,E.find('Grizzly Bears'))&&!E.forbid(P,E.find('Lightning Bolt')));A('…not the opponent\'s',!E.forbid(Q,E.find('Grizzly Bears')));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
