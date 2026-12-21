@@ -1261,4 +1261,7 @@ T('Null Rod, Cursed Totem, Damping Matrix',()=>{
   const n=put('Null Rod',0);A('Null Rod: no artifact abilities, also the opponent\'s',E.abils(b(n)).length===0&&E.abils(b(r)).filter(f=>f.op!=='M').length===0);A('creatures still can',E.abils(b(w)).length>0);
   E.move(b(n),'gy');put('Cursed Totem',1);A('Cursed Totem: no creature abilities, also mine',E.abils(b(w)).length===0);
 });
+T('Untap ~ during each other player\'s untap step',()=>{
+  const w=put('Thousand Moons Infantry',0,{tap:1}),x=put('Grizzly Bears',0,{tap:1});E.startTurn(Q);A('it untaps in the opponent\'s untap step',!b(w).tap);A('other permanents do not',!!b(x).tap);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
