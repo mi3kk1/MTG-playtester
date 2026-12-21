@@ -32,7 +32,7 @@ neu();L('Forest',6);const cc=put('Communal Brewing');cc.qc=2;const cr=cast('Griz
 neu();L('Forest',4);const sy=put('Synchronized Charge','gy');const big=put('Colossal Dreadmaw');const gp=E.gyCast(P,sy);A('harmonize with power discount',!!gp?.tp,JSON.stringify(gp?.tp));
 neu();put('Canopy Gargantuan');const t6=put('Colossal Dreadmaw');E.evp('u',P);run();A('Gargantuan: counters = toughness',t6.p1===6);
 neu();const ch=put('Swarm Shambler','bf',0);ch.p1=1;L('Swamp',6,1);
-neu();Q.pm={poison:9};E.putP(Q,'poison',1);A('10 Gift = raus',Q.dead);
+neu();Q.pm={poison:9};E.putP(Q,'poison',1);A('poison waits for SBAs',!Q.dead);E.sba();A('10 Gift = raus',Q.dead);
 neu();put('Doubling Season');const d1=put('Grizzly Bears');E.put(d1,'p1',1);A('Doubling Season: 2 counters',d1.p1===2);E.token(P,E.TOK.findIndex(c=>c.n==='Zombie'&&c.cr),1);A('… 2 tokens',P.bf.filter(i=>i.t!=null).length===2);E.apply({tr:'S',op:'cp',a:['T','Creature','','','',''],tg:d1.id},P,d1,undefined,{});A('… 2 copies',P.bf.filter(i=>i.tk).length===2);
 neu();L('Plains',4);L('Forest',4);const oz=put('The Ozolith'),o1=put('Grizzly Bears');o1.p1=3;o1.ct={F:1};E.move(o1,'gy');run();A('Ozolith inherits 3 +1/+1 and flying',b(oz).p1===3&&b(oz).ct?.F===1);const o2=put('Grizzly Bears');E.evp('bc',P);run(()=>true,{tg:o2.id});A('… passes them on',o2.p1===3&&E.has(o2,'F')&&!b(oz).p1);
 neu();L('Wastes',6);const ec=put('Everflowing Chalice','hand'),ep=E.canCast(P,ec,null,{kick:2});E.cast(P,ec,{pay:ep,x:0,kick:2});E.advance();A('Chalice kicked 2×: 2 mana',b(ec)?.qc===2&&E.sources(P).find(s=>s.i.id===ec.id)?.n===2,JSON.stringify(b(ec)));

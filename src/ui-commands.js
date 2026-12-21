@@ -10,6 +10,12 @@ const trOf = id => ME().tr.find(x => x.id === id),
     if (t) ME().tr = ME().tr.filter(x => x !== t && !(g && t.f.pay && x.g && x.g === t.g));
   };
 const CM = {
+  legend(a) {
+    const P = G.prompts[0];
+    if (P?.t !== 'legend' || P.h !== HU || !P.ids.includes(a.id)) return;
+    (G.legendKeep ??= {})[P.key] = a.id;
+    G.prompts.shift();
+  },
   trOrder(a) {
     const P = G.prompts[0];
     if (P?.t !== 'trOrder' || P.h !== HU) return;
@@ -771,6 +777,7 @@ function blkMerge(bl) {
   return R;
 }
 const H = {
+  legend(d) { act('legend', { id: +d.id }); },
   trOrder(d) { act('trOrder', { entry: +d.entry }); },
   noop() {},
   start,

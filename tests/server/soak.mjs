@@ -20,6 +20,7 @@ function decide(H, s, tried) {
   const G = H.G, p = G.players[s], P = G.prompts[0];
   H.view(s);
   if (P && (P.h ?? 0) === s && !(P.t === 'block' && G.stack.length)) {
+    if (P.t === 'legend') return ['legend', { id: P.ids[0] }];
     if (P.t === 'mull') return ['keep', {}];
     if (P.t === 'block') return ['blk', { bl: {} }];
     if (['disc', 'bottom', 'top'].includes(P.t)) return ['picked', { ids: p.hand.slice(0, P.n).map(i => i.id) }];

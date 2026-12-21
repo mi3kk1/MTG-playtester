@@ -227,6 +227,7 @@ function go() {
 function finish() {
   if (G.done) return;
   G.done = 1;
+  if (G.over.draw) return;
   const r = LS.get('rec', {}),
     k = S.seats[0];
   r[k] ??= { w: 0, l: 0 };

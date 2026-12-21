@@ -195,6 +195,7 @@ const HOST = (() => {
       if (!ability?.length || !ability.every(manaActivation)) return 'Split second is active.';
     }
     const pending = G.prompts[0]?.t;
+    if (pending === 'legend' && !['legend','stops','unpeek'].includes(n)) return 'Choose a legendary permanent first.';
     if (pending === 'counterPay' && !['payun','skip','stops','unpeek'].includes(n)) return 'Payment decision pending.';
     if (pending === 'trOrder' && !['trOrder','skip','stops','unpeek'].includes(n)) return 'Choose trigger order first.';
     if (owner() !== seat && !FREE.has(n)) return 'It is not your decision right now.';
