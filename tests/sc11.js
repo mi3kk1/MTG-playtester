@@ -1309,4 +1309,8 @@ T('if ~ would die, exile it instead; shuffle into the library from anywhere',()=
 T('you can\'t cast creature spells',()=>{
   put('Steel Golem',0);A('Steel Golem stops my creature spells',!!E.forbid(P,E.find('Grizzly Bears'))&&!E.forbid(P,E.find('Lightning Bolt')));A('…not the opponent\'s',!E.forbid(Q,E.find('Grizzly Bears')));
 });
+T('riders on mana abilities: tapped for mana',()=>{
+  const t=put('Pristine Talisman',0),a=put('Ancient Tomb',0),l=P.life;E.doPay(P,{pool:{},over:{},tap:[t.id,a.id]});A('Pristine Talisman gains 1, Ancient Tomb deals 2',P.life===l-1,P.life-l);
+  const c=E.find('Cinder Marsh');A('Cinder Marsh (also taps for {C}) keeps the rider as a prompt',c.un>0);A('pain lands keep the damage flag',E.find('Adarkar Wastes').mana.f.includes('d'));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
