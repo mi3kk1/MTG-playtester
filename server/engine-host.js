@@ -124,10 +124,12 @@ const HOST = (() => {
     while (G.prompts.length) {
       const q = G.players[G.prompts[0].h ?? 0];
       if (!q?.dead && !q?.ai) break;
+      const pending = G.prompts[0];
+      if (pending.t === 'cmz' && answerCommander(pending.h, pending.un ? 'cmzret' : 'cmzcz', pending.objectId)) continue;
       const P = G.prompts.shift();
       if (P.t === 'block' && G.cb && !q.dead) aiBlock(q);
       if (P.t === 'mad') madGy({ id: P.id });
-      if (P.t === 'cmz') { const w = where(P.id); if (P.un) undyRet({ id: P.id }, P.c, P.un); else if (w && w.z === P.z) move(w.c, 'cmd', { force: 1 }); } // nobody there to choose: as the computer would
+
     }
   }
 
@@ -195,6 +197,9 @@ const HOST = (() => {
       if (!ability?.length || !ability.every(manaActivation)) return 'Split second is active.';
     }
     const pending = G.prompts[0]?.t;
+    if (['cmzret','cmzcz','cmzno'].includes(n)) {
+      if (!commanderDecision(seat, n, a?.objectId)) return 'Commander choice expired or unavailable.';
+    } else if (pending === 'cmz' && !['stops','unpeek'].includes(n)) return 'Choose a commander destination first.';
     if (pending === 'textChoice' && !['textChoice','stops','unpeek'].includes(n)) return 'Text change pending.';
     if (pending === 'legend' && !['legend','stops','unpeek'].includes(n)) return 'Choose a legendary permanent first.';
     if (pending === 'counterPay' && !['payun','skip','stops','unpeek'].includes(n)) return 'Payment decision pending.';

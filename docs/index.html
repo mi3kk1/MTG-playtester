@@ -2296,6 +2296,28 @@ function commanderChoice(n,z,extra={}){
   if(z==='gy'||z==='ex')(G.commanderArrivals??=[]).push(choice);
   else G.prompts.push(choice);
 }
+// A partner can be waiting in the same zone. Validate the specific arrival
+// and the available choices before consuming anything from the prompt queue.
+function commanderDecision(seat,action,objectId){
+  const choice=G.prompts[0];
+  if(choice?.t!=='cmz'||choice.h!==seat||objectId==null||choice.objectId!==objectId)return false;
+  if(action!=='cmzcz'&&action!==(choice.un?'cmzret':'cmzno'))return false;
+  const w=where(choice.id);
+  return w?.z===choice.z&&w.c.cmd&&w.c.o===seat&&w.c.objectId===objectId;
+}
+function answerCommander(seat,action,objectId){
+  if(!commanderDecision(seat,action,objectId))return false;
+  const choice=G.prompts.shift();
+  if(action==='cmzret')undyRet({id:choice.id},choice.c,choice.un);
+  else if(action==='cmzcz'){
+    move(where(choice.id).c,'cmd',{force:1});
+    log(seat,`${choice.s} goes to the command zone.`);
+  }else{
+    const zone={gy:'in the graveyard',ex:'in exile',hand:'in the hand',lib:'in the library'};
+    log(seat,`${choice.s} stays ${zone[choice.z]}.`);
+  }
+  return true;
+}
 function commanderCheckpoint(){
   if(!G.commanderArrivals?.length)return;
   const entries=G.commanderArrivals;
@@ -7131,23 +7153,9 @@ const CM = {
     }
   },
   // a commander with undying or persist died: return it, or put it into the command zone
-  cmzret() {
-    const P = G.prompts.shift();
-    if (P?.t === 'cmz') undyRet({ id: P.id }, P.c, P.un);
-  },
-  cmzcz() {
-    const P = G.prompts.shift(),
-      w = P?.t === 'cmz' && where(P.id);
-    if (w && w.z === (P.z || 'gy')) {
-      move(w.c, 'cmd', { force: 1 });
-      log(P.h, `${P.s} goes to the command zone.`);
-    }
-  },
-  // a commander went to a graveyard, exile, a hand or a library: leave it there
-  cmzno() {
-    const P = G.prompts.shift();
-    if (P?.t === 'cmz' && where(P.id)?.z === P.z) log(P.h, `${P.s} stays ${{ gy: 'in the graveyard', ex: 'in exile', hand: 'in the hand', lib: 'in the library' }[P.z]}.`);
-  },
+  cmzret(a) { answerCommander(HU, 'cmzret', a?.objectId); },
+  cmzcz(a) { answerCommander(HU, 'cmzcz', a?.objectId); },
+  cmzno(a) { answerCommander(HU, 'cmzno', a?.objectId); },
   madyes() {
     const P = G.prompts.shift(),
       w = where(P.id),
@@ -7915,13 +7923,13 @@ const H = {
     act('dueyes');
   },
   cmzret() {
-    act('cmzret');
+    act('cmzret', { objectId: G.prompts[0]?.objectId });
   },
   cmzno() {
-    act('cmzno');
+    act('cmzno', { objectId: G.prompts[0]?.objectId });
   },
   cmzcz() {
-    act('cmzcz');
+    act('cmzcz', { objectId: G.prompts[0]?.objectId });
   },
   madyes() {
     act('madyes');

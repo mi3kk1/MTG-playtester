@@ -28,7 +28,7 @@ function decide(H, s, tried) {
     if (P.t === 'due' || P.t === 'shock') return ['dueno', {}];
     if (P.t === 'bra') return ['braok', {}];
     if (P.t === 'vote') return ['vote', { b: Math.random() < .5 ? 0 : 1 }];
-    if (P.t === 'cmz') return [P.un || Math.random() < .5 ? 'cmzcz' : 'cmzno', {}];
+    if (P.t === 'cmz') return [P.un || Math.random() < .5 ? 'cmzcz' : 'cmzno', {objectId:P.objectId}];
     return ['skip', {}];
   }
   if (p.tr.length) return ['trdrop', { t: p.tr[0].id }];

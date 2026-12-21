@@ -223,23 +223,9 @@ const CM = {
     }
   },
   // a commander with undying or persist died: return it, or put it into the command zone
-  cmzret() {
-    const P = G.prompts.shift();
-    if (P?.t === 'cmz') undyRet({ id: P.id }, P.c, P.un);
-  },
-  cmzcz() {
-    const P = G.prompts.shift(),
-      w = P?.t === 'cmz' && where(P.id);
-    if (w && w.z === (P.z || 'gy')) {
-      move(w.c, 'cmd', { force: 1 });
-      log(P.h, `${P.s} goes to the command zone.`);
-    }
-  },
-  // a commander went to a graveyard, exile, a hand or a library: leave it there
-  cmzno() {
-    const P = G.prompts.shift();
-    if (P?.t === 'cmz' && where(P.id)?.z === P.z) log(P.h, `${P.s} stays ${{ gy: 'in the graveyard', ex: 'in exile', hand: 'in the hand', lib: 'in the library' }[P.z]}.`);
-  },
+  cmzret(a) { answerCommander(HU, 'cmzret', a?.objectId); },
+  cmzcz(a) { answerCommander(HU, 'cmzcz', a?.objectId); },
+  cmzno(a) { answerCommander(HU, 'cmzno', a?.objectId); },
   madyes() {
     const P = G.prompts.shift(),
       w = where(P.id),
@@ -1007,13 +993,13 @@ const H = {
     act('dueyes');
   },
   cmzret() {
-    act('cmzret');
+    act('cmzret', { objectId: G.prompts[0]?.objectId });
   },
   cmzno() {
-    act('cmzno');
+    act('cmzno', { objectId: G.prompts[0]?.objectId });
   },
   cmzcz() {
-    act('cmzcz');
+    act('cmzcz', { objectId: G.prompts[0]?.objectId });
   },
   madyes() {
     act('madyes');

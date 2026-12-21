@@ -769,6 +769,28 @@ function commanderChoice(n,z,extra={}){
   if(z==='gy'||z==='ex')(G.commanderArrivals??=[]).push(choice);
   else G.prompts.push(choice);
 }
+// A partner can be waiting in the same zone. Validate the specific arrival
+// and the available choices before consuming anything from the prompt queue.
+function commanderDecision(seat,action,objectId){
+  const choice=G.prompts[0];
+  if(choice?.t!=='cmz'||choice.h!==seat||objectId==null||choice.objectId!==objectId)return false;
+  if(action!=='cmzcz'&&action!==(choice.un?'cmzret':'cmzno'))return false;
+  const w=where(choice.id);
+  return w?.z===choice.z&&w.c.cmd&&w.c.o===seat&&w.c.objectId===objectId;
+}
+function answerCommander(seat,action,objectId){
+  if(!commanderDecision(seat,action,objectId))return false;
+  const choice=G.prompts.shift();
+  if(action==='cmzret')undyRet({id:choice.id},choice.c,choice.un);
+  else if(action==='cmzcz'){
+    move(where(choice.id).c,'cmd',{force:1});
+    log(seat,`${choice.s} goes to the command zone.`);
+  }else{
+    const zone={gy:'in the graveyard',ex:'in exile',hand:'in the hand',lib:'in the library'};
+    log(seat,`${choice.s} stays ${zone[choice.z]}.`);
+  }
+  return true;
+}
 function commanderCheckpoint(){
   if(!G.commanderArrivals?.length)return;
   const entries=G.commanderArrivals;
