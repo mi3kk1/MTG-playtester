@@ -1250,4 +1250,9 @@ T('Overload: "target" becomes "each"',()=>{
   E.apply(E.find('Dynacharge').fx.find(f=>f.tr[0]==='o'),P,{id:-7,k:'Dynacharge',o:0,c:0},undefined,{});A('Dynacharge overloaded: my creatures +2/+0',E.pow(b(m))===3&&E.pow(b(x))===2,E.pow(b(m))+' '+E.pow(b(x)));
   E.apply(E.find('Downsize').fx.find(f=>f.tr[0]==='o'),P,{id:-8,k:'Downsize',o:0,c:0},undefined,{});A('Downsize overloaded: opponents\' creatures -4/-0',E.pow(b(x))===0&&E.pow(b(y))===0&&E.pow(b(m))===3,[E.pow(b(x)),E.pow(b(y)),E.pow(b(m))].join());
 });
+T('Kataki: every artifact has "sacrifice unless you pay {1}"',()=>{
+  put('Kataki, War\'s Wage',1);const r=put('Ornithopter',1),c=put('Grizzly Bears',1);E.startTurn(Q);A('the computer without mana loses the artifact',!on(r)&&on(c));
+  const m=put('Mind Stone',0),m2=put('Arcane Signet',0);g.prompts=[];E.startTurn(P);A('I am asked for each artifact',g.prompts.filter(x=>x.t==='due'&&(x.id===m.id||x.id===m2.id)).length===2,JSON.stringify(g.prompts));
+  put('Kataki, War\'s Wage',0);g.prompts=[];E.startTurn(P);const d=g.prompts.find(x=>x.t==='due'&&x.id===m.id);A('two Katakis: pay {2}',d&&JSON.stringify(d.c).includes('2'),JSON.stringify(d));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

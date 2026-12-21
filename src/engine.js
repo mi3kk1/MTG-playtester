@@ -1227,8 +1227,8 @@ function apply1(f,p,src,n,it){ // true = done
   return true}
 // echo and cumulative upkeep
 const cuCost=(a,n)=>{const q=parseCost(/^\d+$/.test(a)?'':a);return{g:(/^\d+$/.test(a)?+a:q.g)*n,pips:Array.from({length:n},()=>q.pips).flat(),x:0}}; // cumulative upkeep: the cost once per age counter
-const dueOf=i=>{const c=card(i),e=c.fx.find(f=>f.op==='ec'&&f.tr==='N');if(e&&!i.ecd)return{c:e.a[0],e:1};const u=c.fx.find(f=>f.op==='cu'&&f.tr==='N');if(u)return{c:u.a[0].repeat((i.age||0)+1),u:1};const k=c.fx.find(f=>f.op==='up'&&f.tr==='N');if(k)return{c:k.a[0],k:1};return null};
-function dues(p){for(const i of[...p.bf]){const d=dueOf(i);if(!d)continue;const c=d.u?cuCost(card(i).fx.find(f=>f.op==='cu').a[0],(i.age||0)+1):parseCost(d.c);c.cmc??=c.g;if(d.e)i.ecd=1;else if(d.u)i.age=(i.age||0)+1;
+const dueOf=(i,U)=>{const c=card(i),e=c.fx.find(f=>f.op==='ec'&&f.tr==='N');if(e&&!i.ecd)return{c:e.a[0],e:1};const u=c.fx.find(f=>f.op==='cu'&&f.tr==='N');if(u)return{c:u.a[0].repeat((i.age||0)+1),u:1};const k=c.fx.find(f=>f.op==='up'&&f.tr==='N');if(k)return{c:k.a[0],k:1};/* N:upA,FLT,N (Kataki): every FLT permanent has that upkeep; several add up */if(U?.length){let n=0;for(const f of U)if(fit(i,f.a[0],G.players[i.c]))n+=+f.a[1]||0;if(n)return{c:String(n),k:1}}return null};
+function dues(p){const U=all().flatMap(s=>card(s).fx.filter(f=>f.op==='upA'&&f.tr==='N'));for(const i of[...p.bf]){const d=dueOf(i,U);if(!d)continue;const c=d.u?cuCost(card(i).fx.find(f=>f.op==='cu').a[0],(i.age||0)+1):parseCost(d.c);c.cmc??=c.g;if(d.e)i.ecd=1;else if(d.u)i.age=(i.age||0)+1;
   if(p.ai){const pl=planPay(p,c);if(pl&&(d.e?val(i)>3&&G.round>4:d.k?val(i)>=c.cmc*.5:i.age<4)){doPay(p,pl);log(p.i,`${p.name} pays for ${card(i).n}.`,'q')}else{log(p.i,`${card(i).n} is not paid for and is sacrificed.`,'q');sacr(i)}}
   else G.prompts.push({t:'due',h:p.i,id:i.id,c,s:card(i).n,w:d.e?'Echo':d.k?'Upkeep':'Cumulative upkeep'})}}
 
