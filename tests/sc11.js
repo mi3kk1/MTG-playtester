@@ -1231,4 +1231,10 @@ T('connive puts the counter; valiant triggers read as once per turn and only for
   const r=put('Raffine\'s Informant',1);A('Raffine\'s Informant connives with a counter',E.find('Raffine\'s Informant').fx.some(f=>f.op==='cn'));
   Q.hand=[{id:id++,k:'Grizzly Bears',o:1,c:1}];Q.lib.unshift({id:id++,k:'Hill Giant',o:1,c:1});E.apply({tr:'e',op:'cn',a:['1']},Q,b(r),undefined,{id:r.id});A('computer discards a nonland card: counter',(b(r).p1||0)===1,JSON.stringify(b(r)));
 });
+T('X your opponents control enter tapped',()=>{
+  put('Authority of the Consuls',0);
+  const x={id:id++,k:'Hill Giant',o:1,c:1};Q.hand.push(x);const y=E.move(x,'bf');A('the opponent\'s creature enters tapped',!!E.byId(x.id)?.tap,JSON.stringify(E.byId(x.id)));
+  const z={id:id++,k:'Hill Giant',o:0,c:0};P.hand.push(z);E.move(z,'bf');A('mine does not',!E.byId(z.id)?.tap);
+  const l={id:id++,k:'Forest',o:1,c:1};Q.hand.push(l);E.move(l,'bf');A('a land does not (only creatures)',!E.byId(l.id)?.tap);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
