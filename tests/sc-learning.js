@@ -58,3 +58,10 @@ neu();g.active=0;{const tb={id:id++,k:'Grizzly Bears',o:1,c:1,tap:1},ub={id:id++
  A('…and destroys it',Q.gy.some(i=>i.id===tb.id)&&g.players[2].bf.some(i=>i.id===ub.id));}
 A("Ajani's Response, Bitter Downfall and Magnificent End are automatic",["Ajani's Response",'Bitter Downfall','Magnificent End'].every(n=>!E.find(n).un));
 A('Fantastic Bounce keeps asking (its target is any nonland permanent)',!!E.find('Fantastic Bounce').un);
+
+// "III — Exile this Saga, then return it to the battlefield transformed under your control" (xtf)
+neu();g.active=0;{const s=put('Era of Enlightenment');E.etb(s);run(P);const fx=E.card(s).fx.find(f=>f.tr==='C3');A('Era of Enlightenment: chapter III is known',fx?.op==='xtf',fx&&fx.op);
+ if(fx){E.apply(fx,P,s,undefined,{id:s.id});run(P)}const b=P.bf.find(i=>E.card(i).n==='Hand of Enlightenment');
+ A('…and returns as Hand of Enlightenment, not sacrificed',!!b&&!P.gy.some(i=>i.k==='Era of Enlightenment'),P.bf.map(i=>E.card(i).n).join(','));}
+A('Era of Enlightenment, The Kami War and Sheoldred are automatic',['Era of Enlightenment','The Kami War','Sheoldred'].every(n=>!E.find(n).un));
+A('Fable of the Mirror-Breaker keeps asking (chapter II draws an unread number)',!!E.find('Fable of the Mirror-Breaker').un);
