@@ -1388,4 +1388,11 @@ T('"all other creatures get -N/-N" spares the source; conditional granted abilit
 T('"target creature an opponent controls": Reflector Mage only bounces an opponent\'s creature',()=>{
   const f=E.find('Reflector Mage').fx.find(f=>f.op==='K');A('controller limit O',f.a[5]==='O',f.a.join(','));
 });
+T('two abilities with the same cost stay two abilities',()=>{
+  const tr=n=>new Set(E.find(n).fx.filter(f=>f.tr[0]==='a').map(f=>f.tr));
+  A('Morphling: five activated abilities',tr('Morphling').size===5,[...tr('Morphling')].join(' '));
+  const c=E.find('Crown of Flames').fx.filter(f=>f.tr[0]==='a');A('Crown of Flames: the pump does not bounce the Aura',c.length===2&&c[0].tr!==c[1].tr);
+  const d=E.find('Dubious Delicacy').fx.filter(f=>f.tr[0]==='a');A('Dubious Delicacy: gain 3 or drain 3, not both',d.length===2&&d[0].tr!==d[1].tr);
+  A('Darkling Stalker: regenerate is there',E.find('Darkling Stalker').fx.some(f=>f.op==='rg'));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
