@@ -269,5 +269,42 @@ for (const n of ['Burning Cloak', 'Embrose, Dean of Shadow']) A(n + ' asks: "tha
   A('an unknown second sentence asks', ctx.X.learn({ ...card, o: o + '\\nWhenever you frobnicate, draw a card.' }).un.length === 1);
   hook.use(null);
 }
+T('hideaway: the exiled card is played for free once the condition holds', () => {
+  const bridge = put('Mosswort Bridge');
+  const hidden = { id: id++, k: 'Shivan Dragon', o: 0, av: bridge.id, fdx: 0 };
+  P.ex = [hidden];
+  const f = E.find('Mosswort Bridge').fx.find(f => f.op === 'hw');
+  put('Hill Giant');
+  A('power 3 is not enough', !E.cond(f.cnd, P, bridge, {}));
+  put('Shivan Dragon');
+  put('Grizzly Bears');
+  A('total power 10 is enough', E.cond(f.cnd, P, bridge, {}));
+});
+A('tokens are not recorded as entered this turn: cards that count them ask', ['Idol of Oblivion', 'Armory Mice', 'Gargoyle Flock', 'Bennie Bracks, Zoologist'].every(n => !auto(n)) && auto('Groundswell') && auto('Oath of Liliana'));
+T('Eldrazi Displacer returns the target tapped under its owner', () => {
+  const src = put('Eldrazi Displacer');
+  const bear = put('Grizzly Bears', 1);
+  const tr = E.find('Eldrazi Displacer').fx[0].tr;
+  run('Eldrazi Displacer', tr, f => (f.op === 'K' ? { tg: bear.id } : {}), src);
+  const back = Q.bf.find(i => i.k === 'Grizzly Bears');
+  A('back and tapped', back && back.tap === 1 && !P.bf.some(i => i.k === 'Grizzly Bears'), JSON.stringify(back));
+});
+T('Condemn: the owner library, its controller gains the toughness', () => {
+  const b = put('Hill Giant', 1);
+  const life = Q.life;
+  run('Condemn', 'S', f => (f.op === 'K' ? { tg: b.id } : {}));
+  A('on the bottom', !on(b) && Q.lib.at(-1).k === 'Hill Giant', Q.lib.at(-1)?.k);
+  A('three life for its controller', Q.life === life + 3 && P.life === 40, [Q.life, P.life].join());
+});
+T('a hole in the data is filled from the text', () => {
+  const b = put('Hill Giant', 1);
+  run('Death Mutation', 'S', f => (f.op === 'K' ? { tg: b.id } : {}));
+  A('one Saproling for each mana value', tokens(P, 'Saproling') === 4, tokens(P, 'Saproling'));
+  const a = put('Hill Giant');
+  run('Nantuko Mentor', E.find('Nantuko Mentor').fx[0].tr, () => ({ tg: a.id }));
+  A('+X/+X from its own power', E.pow(a) === 6 && E.tou(a) === 6, [E.pow(a), E.tou(a)].join());
+});
+A("the countered spell's mana value has no snapshot in the engine: these cards ask", ['Mystic Genesis', 'Hurl into History', 'Access Denied', 'Spell Swindle'].every(n => !auto(n)));
+
 console.log(`${ok} ok, ${bad} failed`);
 if (bad) process.exitCode = 1;

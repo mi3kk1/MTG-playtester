@@ -102,8 +102,25 @@ for(const l of A.split('\n')){
   // with Forge's help every sentence is read: that reading replaces the database's lossy version of the card
   if(FORGE[name]&&r.un.length&&REG[name]==null&&!HAND_PARTIAL.has(name)){HOOK.use(FORGE[name]);const z=X.learn({n:name,cost:f[1],t:f[2],pt:f[3],o:o[0]});HOOK.use(null);if(!z.un.length){r=z;forged=1;f[7]=z.fx.join(';');if(!f[6]&&z.mana)f[6]=z.mana;gs['read with Forge']=(gs['read with Forge']||0)+1;if(process.env.FORGE_DIFF)f.forge=z.fx.join(';')}}
   // operations the engine got later (requests 27 to 52): the database can't express them, so the text's complete reading replaces its version
-  const NEWOP=/[,./]oth(?=[,./;]|$)|,size,|:!*divide,|,bottom,[AY]|:!*t,[^,;]*,[^,;]*,\d|:!*amass,|,T,both|:!*Q,[^,;]+,[YTOA],r|,namedSelf|:!*C,A,[^,;]*,(?:multi|non|[A-Z])|N:(?:limit|flashCost),|N:(?:prepared|wither)(?:;|$)|N:e,spentColors|:!*e,1,,|:!*k,1,[^,;]*,,self|:!*rng(?:;|$)/;
-  if(!forged&&REG[name]==null&&!HAND_PARTIAL.has(name)&&!r.un.length&&NEWOP.test(r.fx.join(';'))){f[7]=r.fx.join(';');if(r.fx.includes('N:wither'))f[5]=f[5].replace('o','');if(!f[6]&&r.mana)f[6]=r.mana;gs['new engine operation from text']=(gs['new engine operation from text']||0)+1}
+  const hdr=x=>x.slice(0,x.indexOf(':')),bod=x=>x.slice(x.indexOf(':')+1).replace(/^!+/,''),TPM=/(^|,)[#-]?t[ptm](?=[,*]|$)/;
+  const UNSAFE=(F,T)=>F.some((q,i)=>{const h=hdr(q),b=bod(q),same=F.slice(0,i).filter(y=>hdr(y)===h).map(bod);
+   return/(?:^|[,#-])@/.test(b)||TPM.test(b)&&(same.some(y=>/^(?:E|p|P|b|J|h),/.test(y))||!/^[Saq]/.test(h)&&!same.some(y=>/^C,/.test(y))) // whose power is it?
+    ||/^W,c,#[^,]*,O(?:,|$)/.test(b) // "each creature that player controls"
+    ||h[0]==='S'&&/,X(?:,d)?$/.test(b) // a spell has no event player
+    ||/^(?:dS|lv)|\|[^:&?]*s/.test(h)&&/[#,-](?:qc|c:[a-z]+)(?=[,*]|$)/.test(b) // counters on ~ after it left
+    ||/,Z$/.test(b)&&same.some(y=>/^nbl,[2-9x]/.test(y)) // "goad them"
+    ||/^F,/.test(b)&&/creature or planeswalker/.test(T) // the fight's target list has no planeswalkers
+    ||/^S\?\^?ctl!/.test(h)&&F.some(y=>/^S:K,c,x,/.test(y)) // the condition is read before the exile
+    ||F.some((y,k)=>k!==i&&bod(y)===b&&hdr(y).replace(/\?.*$/,'')===h&&hdr(y)!==h)}) // the same part again under a condition: only one of them survives
+   ||/\bfor each other creature you control/.test(T)&&F.some(q=>/^N:A,/.test(q));
+  // an Aura's "-" (meant for an opponent's creature) is only in the database: keep it for the computer player
+  const auraSide=(old,F)=>/(?:^|;)N:K,-/.test(old)?F.map(q=>/^N:K,\+/.test(q)?(old.match(/N:K,-[^;]*/)||[q])[0]:q):F;
+  const NEWOP=/\?etc!1!token:|[,./]oth(?=[,./;]|$)|,size,|:!*divide,|,bottom,[AY]|:!*t,[^,;]*,[^,;]*,\d|:!*amass,|,T,both|:!*Q,[^,;]+,[YTOA],r|,namedSelf|:!*C,A,[^,;]*,(?:multi|non|[A-Z])|N:(?:limit|flashCost),|N:(?:prepared|wither)(?:;|$)|N:e,spentColors|:!*e,1,,|:!*k,1,[^,;]*,,self|:!*rng(?:;|$)/;
+  if(!forged&&REG[name]==null&&!HAND_PARTIAL.has(name)&&!r.un.length&&NEWOP.test(r.fx.join(';'))){f[7]=auraSide(f[7],r.fx).join(';');if(r.fx.includes('N:wither'))f[5]=f[5].replace('o','');if(!f[6]&&r.mana)f[6]=r.mana;gs['new engine operation from text']=(gs['new engine operation from text']||0)+1}
+  // the database's version has a hole (a grant without its keyword, an amount "?", a prompt) while the text reads completely: the text's version replaces it.
+  // Not for amounts that a later or earlier part of the same ability changes, or that belong to another object than the target
+  {const HOLE=/:!*[bp],0,0,(?:;|$)|(?:^|;)N:A,0,0,,?(?:;|$)|[,#+-]\?(?=[,;*]|$)|:!*\?,/;
+   if(!forged&&f[7]&&REG[name]==null&&!HAND_PARTIAL.has(name)&&!r.un.length&&!NEWOP.test(r.fx.join(';'))&&HOLE.test(f[7])&&!UNSAFE(r.fx,o[0]||'')){f[7]=auraSide(f[7],r.fx).join(';');if(!f[6]&&r.mana)f[6]=r.mana;gs['hole filled from text']=(gs['hole filled from text']||0)+1}}
   /* "at the beginning of your first (precombat) main phase": the data uses the upkeep trigger u, so mana added then empties before the main phase. Its own event is f1 (only when the text has no upkeep trigger) */
   {const T0=(o?.[0]||'').replace(/\([^)]*\)/g,''),op=x=>(x.slice(x.indexOf(':')+1).match(/^!*([A-Za-z0-9?]+)/)||[])[1],F1=new Set((r?.fx||[]).filter(y=>/^f1[:~?=]/.test(y)).map(op));if(F1.size&&/beginning of your (?:first|precombat) main phase/i.test(T0)&&!/beginning of (?:your|each)[^.]*upkeep|beginning of your draw step/i.test(T0)&&/(^|;)u[:~?=]/.test(f[7])){f[7]=f[7].split(';').map(q=>/^u[:~?=]/.test(q)&&F1.has(op(q))?'f1'+q.slice(1):q).join(';');gs['first main phase trigger']=(gs['first main phase trigger']||0)+1}}
   {const R=REG[name];if(R!=null){const q=typeof R==='string'?{fx:R}:R;f[7]=q.fx;if(/(^|\\n)As [^.]*? enters[^.]*?, choose a creature type\./.test(o[0]||'')&&!/(^|;)N:cct(;|$)/.test(f[7]))f[7]+=(f[7]?';':'')+'N:cct';if(q.kw!=null)f[5]=q.kw+(f[5].includes('!')?'!':'');if(q.mana!=null)f[6]=q.mana;fein(f,o[0],1);const qu=q.un||((f[7]||'').split(';').some(x=>/^[^:]*:!*\?(,|$)/.test(x))?1:'');f[9]=qu;if(qu)st.teil++;else st.voll++;out.push(f.join('\t').replace(/\t+$/,''));continue}}
@@ -515,6 +532,7 @@ for(const l of A.split('\n')){
   /* "target creature with power 2 or less can't be blocked": the filter belongs into the filter slot of p; one slot earlier the engine ignores it and offers every creature */f[7]=f[7].replace(/(:!*p,0,0,0,)(?=[A-Za-z]{2})/g,'$1,');
   /* "that creature" (sj) is the subject of a trigger; on a spell or an activated ability there is none, so nothing would be hit */if(!un&&/(^|;)[aSLC][^:;]*:!*sj,/.test(f[7])){un=1;gs['that creature without a trigger subject']=(gs['that creature without a trigger subject']||0)+1}
   /* "another target" on a trigger of the enchanted or equipped creature: oth leaves out the Aura or Equipment, not the creature */if(!un&&/(^|;)x[^:;]*:[^;]*[,./]oth(?=[,./;]|$)/.test(f[7])){un=1;gs['another target of the attached creature']=(gs['another target of the attached creature']||0)+1}
+  /* "entered under your control this turn" (etc): the engine doesn't record tokens there, so every filter that a token can match counts too little */if(!un&&/\?[^:;]*etc!\d+!(?!(?:Land|Planeswalker|Equipment\/Spacecraft)(?:[:&!]))/.test(f[7])){un=1;gs['entered this turn without tokens']=(gs['entered this turn without tokens']||0)+1}
   /* flash under a condition as a static bonus works only on the battlefield */if(!un&&/(^|;)N\?[^:;]*:B,0,0,f(?=[,;]|$)/.test(f[7])){un=1;gs['flash under a condition']=(gs['flash under a condition']||0)+1}
   /* a typo in the text (Saiba Trespassers discards "Siba Trespassers"): the ability would be read as one of the battlefield */if(!un&&/, Discard [A-Z]\w+ [A-Z]/.test(o?.[0]||'')&&/(^|;)a[^:;]*\|[^:;]*x/.test(f[7])){un=1;gs['discard itself unread']=(gs['discard itself unread']||0)+1}
   /* "another target …": the filter needs oth, unless the operation leaves ~ out by itself (F, k, rbi with o). After another target in the same sentence, "another" means that target, which no filter can say: the card asks */
