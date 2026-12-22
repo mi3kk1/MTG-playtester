@@ -85,6 +85,7 @@ function lvote(wa,wb,rest){const q=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),E=
   return P[wa].length||P[wb].length?`vt,d,${wa},${wb},${J(P[wa])},${J(P[wb])}`:null}
 function lcl(s,X){
   s=s.trim().replace(/\s*[.]$/,'').replace(/^(then|and|also) /i,'').replace(/^you may /i,'');let m,q,n;const L=s.toLowerCase();
+  /* "Until end of turn, target creature gets +1/+1 and gains trample" = "… until end of turn" */if((m=s.match(/^until end of turn, ((?:target creature|creatures you control|target creature you control) (?:gets?|gains?) [^"]+)$/i))&&!/\buntil\b|\bthis turn\b/i.test(m[1])){let w=m[1],q2;if(q2=w.match(/^(.+? gets? [+−-]\d+\/[+−-]\d+) for each (.+?) and gains? (.+)$/i))w=`${q2[1]} and gains ${q2[3]} until end of turn for each ${q2[2]}`;else if(q2=w.match(/^(.+?) gains? ([a-z ,]+?) and gets? ([+−-]X\/[+−-][X\d]+)(, where X is .+)$/i))w=`${q2[1]} gets ${q2[3]} and gains ${q2[2]} until end of turn${q2[4]}`;else w+=' until end of turn';return lcl(w,X)}
   const tail=(re)=>{const r=s.match(re);return r};
   if(m=s.match(/^~ deals (\d+) damage to that creature$/i))return['sj,#'+m[1]];
   if(m=s.match(/^(create .+? tokens?(?: with .+?)? that(?:'s| are) tapped and attacking)\. (sacrifice|exile) (?:them|it|that token|those tokens) at the beginning of the next end step$/i)){const r=lcl(m[1],X);if(!r||r.length!==1||!/^O,.*,a$/.test(r[0]))return null;return[r[0]+(/sac/i.test(m[2])?'s':'x')]}
