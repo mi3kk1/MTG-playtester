@@ -36,3 +36,15 @@ neu();const ks=put('Kavu Scout');A('Kavu Scout without lands: 0 power',E.pow(ks)
 put('Forest');put('Forest');put('Island');A('…Forest, Forest, Island: +2/+0',E.pow(ks)===2&&E.tou(ks)===2,E.pow(ks)+'/'+E.tou(ks));
 put('Mountain','bf',1);A("…an opponent's Mountain does not count",E.pow(ks)===2,E.pow(ks));
 A('Kavu Scout, Stratadon, Radiant Epicure and Leyline Binding are automatic',['Kavu Scout','Stratadon','Radiant Epicure','Leyline Binding'].every(n=>!E.find(n).un));
+
+// "If that spell is countered this way, put it … instead": the countered card goes to the named zone (request 19)
+for(const [k,z] of [['Memory Lapse','top'],['Remand','hand'],['Dissipate','ex'],['Liquify','ex']]){
+  neu();g.active=1;const B={id:id++,k:'Grizzly Bears',o:1,c:1};g.stack.push({id:id++,p:1,c:B,fx:[]});const sid=g.stack.at(-1).id;
+  for(const l of['Island','Island','Island'])put(l);const c=put(k,'hand'),q=E.canCast(P,c);
+  E.cast(P,c,{pay:q||{},ctr:sid});const h0=P.hand.length;E.resolve();run(P);
+  const where={top:Q.lib[0]?.id===B.id,hand:Q.hand.some(i=>i.id===B.id),ex:Q.ex.some(i=>i.id===B.id)};
+  A(`${k}: Grizzly Bears go to ${z}, not to the graveyard`,where[z]&&!Q.gy.some(i=>i.id===B.id)&&!g.stack.some(s=>s.id===sid),JSON.stringify(where));
+  if(k==='Remand')A('…and Remand draws a card',P.hand.length===h0+1,P.hand.length-h0);
+}
+neu();g.active=1;{const B={id:id++,k:'Serra Angel',o:1,c:1};g.stack.push({id:id++,p:1,c:B,fx:[]});const sid=g.stack.at(-1).id;for(const l of['Island','Island'])put(l);
+ const c=put('Liquify','hand'),q=E.canCast(P,c);if(q){E.cast(P,c,{pay:q,ctr:sid});E.resolve()}A('Liquify cannot counter a spell with mana value 5 (near miss)',g.stack.some(s=>s.id===sid)&&!Q.ex.some(i=>i.id===B.id));}
