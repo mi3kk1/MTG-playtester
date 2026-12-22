@@ -460,6 +460,10 @@ for(const l of A.split('\n')){
     if(T0.split(f[0]).join('~').split(f[0].split(',')[0]).join('~').match(/[Rr]eturn ~ from your graveyard to your hand/)&&L.some(q=>/^(?![ag])[^:;]*:i$/.test(q))){un=1;hit('graveyard trigger to hand')}
     /* populate after another targeted part of the same spell: the copy took the spell's first target (Sundering Growth copied the artifact it destroyed, request 67) */
     if(L.some(q=>/^S:cp,T,/.test(q))&&L.some(q=>/^S:K,/.test(q))){un=1;hit('populate after a target')}
+    /* "only once each turn" (o1) on two parts of the same ability: the first part uses up the turn, the second never happens (Academy Wall draws but doesn't discard, request 70) */
+    {const C={};for(const q of L){const h=q.slice(0,q.indexOf(':'));if(/\?(?:[^:]*&)?o1\b/.test(h))C[h]=(C[h]||0)+1}if(Object.values(C).some(v=>v>1)){un=1;hit('once each turn on two parts')}}
+    /* infect outside combat: the engine gives poison only for combat damage, so damage to a player from an ability is lost life instead (request 71) */
+    if(/(?:^|\n)Infect\b|\bInfect\b/.test(T0)&&/(?:^|,)n(?:,|$)/.test(f[5]||'')&&L.some(q=>/^[^:]*:(?:K,[a-z]*[pf][a-z]*,#|L,[^;]*,d$)/.test(q))){un=1;hit('infect outside combat')}
     /* battle cry: each other attacking creature, not every creature and ~ */
     if(/Battle cry/.test(T1))L=L.map(q=>q==='k:B,1,0,'?(hit('battle cry filter'),'k:B,1,0,,Creature.atkr,o'):q);
     /* afflict: when ~ becomes blocked, not when it attacks */
