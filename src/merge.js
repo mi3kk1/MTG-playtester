@@ -8,6 +8,8 @@ const swS=(T,key,rx)=>{const L=T.replace(/\([^)]*\)/g,'').split(/\\n|\n/);const 
   return((ls.join(' ').match(rx)||(lv?[ls.join(' ')]:null)||[''])[0]).trim().replace(/^\[[^\]]*\]: /,'').replace(/^.*— /,'').replace(/^(?:When|Whenever|At)[^,]*, /,'').replace(/^[^.:]*\}[^.:]*: /,'').replace(/,/g,'‚')};
 const raw=fs.readFileSync('raw.txt','utf8');X.loadDB(raw);const n0=X.TOK.length,ORA=JSON.parse(fs.readFileSync('ora.json','utf8')),[A,B]=raw.split('\n===\n');
 const REG=require('./rules.js');
+// sentences that tools/forge.js translated from Forge scripts for cards the text reader can't read completely
+const FORGE=JSON.parse(fs.readFileSync('forge.json','utf8')),HOOK=require('./forge-hook.js').install(ctx);
 // ---------- Details that can be derived from the original text ----------
 const TY={creature:'Creature',artifact:'Artifact',enchantment:'Enchantment',instant:'Instant',sorcery:'Sorcery',land:'Land',planeswalker:'Planeswalker',legendary:'Legendary',nonlegendary:'nonLegendary',permanent:'perm',aura:'Aura',equipment:'Equipment',white:'White',blue:'Blue',black:'Black',red:'Red',green:'Green',colorless:'Colorless',noncreature:'nonCreature',nonland:'nonLand',basic:'Basic'};
 function sflt(t){ // "basic Plains, Island, or Swamp" → filter, null if unclear, '' = any card
@@ -52,7 +54,7 @@ function fein(f,o,reg){
         if(U.length)fx=fx.map(x=>{const q=x.match(/^(.*:!{0,2})U(?:,([a-z]?))?(?:,(.*))?$/);if(!q)return x;const d=/on top(?: of (?:your|their) library)?/.test(st)?'t':q[2]||(/into your graveyard/.test(st)?'g':/onto the battlefield/.test(st)?'b':'h'),n=SR[0][2]?NW[SR[0][2]]||1:SR[0][3]?NW[SR[0][3]]||1:1;hit('card search');const o0=q[3]?.split(',')[1],FF=o0&&F&&o0!==F&&o0.split('/').every(a=>a.split('.').includes(F))?o0:F;return`${q[1]}U,${d},${q[3]?.split(',')[0]||n},${FF}`})}}
     // scope of targets
     const K=fx.filter(x=>/:!{0,2}K,/.test(x));const tg=[...T.matchAll(/(up to (\w+) |(two|three) )?(?:other )?targets? ([^.]*?)(an opponent controls|you don't control|your opponents control|defending player controls|you control)?(?=[.,;\n]| and | gets| deals|$)/g)];
-    if(K.length===1&&tg.length===1){fx=fx.map(x=>{if(!/:!{0,2}K,/.test(x))return x;const a=x.split(',');while(a.length<6)a.push('');const s=tg[0][5];if(!a[6]&&s&&K[0]===x)a[6]=s==='you control'?'Y':'O';const n=NW[tg[0][2]||tg[0][3]];if(n>1&&a[3]==='1')a[3]=String(n);if(a[6]||n>1)hit('target choice');return a.join(',').replace(/,+$/,y=>a.length>5&&a[6]?'':y)})}
+    if(K.length===1&&tg.length===1){fx=fx.map(x=>{if(!/:!{0,2}K,/.test(x))return x;const a=x.split(',');while(a.length<6)a.push('');const cut=tg[0][4].search(/ equal to | for each | number of /),s=cut<0||tg[0][5]!=='you control'?tg[0][5]:tg[0][4].slice(0,cut).match(/(an opponent controls|you don't control|your opponents control|defending player controls|you control)$/)?.[0];/* "damage to target creature equal to the number of Mountains you control": the end of that is not about the target */if(!a[6]&&s&&K[0]===x)a[6]=s==='you control'?'Y':'O';const n=NW[tg[0][2]||tg[0][3]];if(n>1&&a[3]==='1')a[3]=String(n);if(a[6]||n>1)hit('target choice');return a.join(',').replace(/,+$/,y=>a.length>5&&a[6]?'':y)})}
     // what exactly comes back
     const G1=fx.filter(x=>/:!{0,2}[Jh],/.test(x));if(G1.length===1&&!G1[0].split(',')[G1[0].includes(':h,')||/:!+h,/.test(G1[0])?2:3]){const q=T.match(/[Rr]eturn (?:up to \w+ |any number of )?(?:other )?(?:another target|target|all|an?|each|X target|two target) ([^.]*?cards?(?: with mana value (?:\d+|X) or (?:less|greater))?) from (?:your|a|their) graveyards?/),F=q&&sflt(q[1].replace(/cards/,'card').replace(/ card with/,' with').replace(/ card$/,''));if(F){fx=fx.map(x=>{if(x!==G1[0])return x;const a=x.split(','),k=/:!{0,2}h,/.test(x)?2:3;while(a.length<=k)a.push('');a[k]=F;return a.join(',')});hit('return filter')}}
     // only attacking or blocking creatures
@@ -82,7 +84,9 @@ const out=[],st={voll:0,hinweis:0,teil:0,nichts:0,ohne:0},agree={ja:0,nein:0},mi
 for(const l of A.split('\n')){
   const f=l.split('\t');while(f.length<10)f.push('');const name=f[0].replace(/^>/,''),o=ORA[name];
   if(!o){const R=REG[name];if(R){const q=typeof R==='string'?{fx:R}:R;f[7]=q.fx;if(q.kw!=null)f[5]=q.kw}out.push(f.join('\t').replace(/\t+$/,''));continue}
-  const r=X.learn({n:name,cost:f[1],t:f[2],pt:f[3],o:o[0]});
+  let r=X.learn({n:name,cost:f[1],t:f[2],pt:f[3],o:o[0]});
+  // with Forge's help every sentence is read: that reading replaces the database's lossy version of the card
+  if(FORGE[name]&&r.un.length&&REG[name]==null&&!HAND_PARTIAL.has(name)){HOOK.use(FORGE[name]);const z=X.learn({n:name,cost:f[1],t:f[2],pt:f[3],o:o[0]});HOOK.use(null);if(!z.un.length){r=z;f[7]=z.fx.join(';');if(!f[6]&&z.mana)f[6]=z.mana;gs['read with Forge']=(gs['read with Forge']||0)+1}}
   {const R=REG[name];if(R!=null){const q=typeof R==='string'?{fx:R}:R;f[7]=q.fx;if(/(^|\\n)As [^.]*? enters[^.]*?, choose a creature type\./.test(o[0]||'')&&!/(^|;)N:cct(;|$)/.test(f[7]))f[7]+=(f[7]?';':'')+'N:cct';if(q.kw!=null)f[5]=q.kw+(f[5].includes('!')?'!':'');if(q.mana!=null)f[6]=q.mana;fein(f,o[0],1);const qu=q.un||((f[7]||'').split(';').some(x=>/^[^:]*:!*\?(,|$)/.test(x))?1:'');f[9]=qu;if(qu)st.teil++;else st.voll++;out.push(f.join('\t').replace(/\t+$/,''));continue}}
   // a grant of nothing (+0/+0, no keyword) stands for a keyword the database could not convert: drop it so the line counts as missing
   const fx=f[7]?f[7].split(';').filter(x=>!/^N:N,[^,]*,0,0,,o?$/.test(x)):[],base=s=>{const t=s.slice(0,s.indexOf(':'));return/^[aLoqG]/.test(t)||/^y./.test(t)?t.replace(/\?[^~]*/,''):t.replace(/[=?~].*$/,'')},have=new Map();for(const x of fx){const b=base(x);have.set(b,(have.get(b)||[]).concat(x))}
