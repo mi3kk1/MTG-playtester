@@ -104,8 +104,15 @@ function advance(max=1e5){
       case'atkwin':if(G.cb)aiInstants('atk');break;
       // 508-510: after blockers are declared (and after first-strike damage) every player gets priority before damage.
       // Computer opponents may use removal; each human who can answer gets a stop, in turn order from the attacker.
-      case'bwin':{if(!G.cb)break;aiInstants('atk');if(!G.cb)break;const n=G.players.length,w=[];for(let k=0;k<n;k++){const q=G.players[(G.cb.p+k)%n];if(!q.ai&&!q.dead&&canAnswer(q))w.push(q.i)}if(w.length)G.tasks.unshift({t:'stp',k:4,p:G.cb.p,w,bw:t.fs?2:1});break}
-      case'block':if(!G.cb)break;emptyMana();for(const d of new Set(G.cb.atks.map(a=>a.def))){const q=G.players[d];if(q.ai)aiBlock(q);else if(G.cb.atks.some(a=>a.def===d))G.prompts.push({t:'block',h:d})}break;
+      case'bwin':{
+        if(!G.cb)break;
+        aiInstants('atk');
+        if(!G.cb)break;
+        const w=combatResponders(G.cb.p);
+        if(w.length)G.tasks.unshift({t:'stp',k:4,p:G.cb.p,w,bw:t.fs?2:1});
+        break;
+      }
+      case'block':if(!G.cb)break;emptyMana();for(const d of new Set(G.cb.atks.map(a=>a.def))){const q=G.players[d];if(q.ai)aiBlock(q);else if(!q.dead&&(G.fullPriority?.[d]||hasBlockChoice(q)))G.prompts.push({t:'block',h:d})}break;
       case'nj':blReq();if(G.cb)G.cb.blk=1;if(G.cb){const q=G.players[G.cb.p];if(q.ai)aiNinja(q);else if(njOpts(q).length)G.prompts.push({t:'nj',h:q.i})}break;
       case'dmg':if(G.cb&&!t.b&&!t.u&&unbl()){G.tasks.unshift({t:'dmg',u:1});break}if(G.cb&&!t.b&&Object.values(G.cb.bl).some(b=>b.length)){blocked();G.tasks.unshift({t:'dmg',b:1});break}if(G.cb&&!t.w&&!t.f){G.tasks.unshift({t:'bwin'},{t:'dmg',b:1,u:1,w:1});break} // blocking triggers first, then the window
         if(!t.f&&G.cb&&[...G.cb.atks.map(a=>a.id),...Object.values(G.cb.bl).flat()].some(id=>{const i=byId(id);return i&&(has(i,'1')||has(i,'2'))})){emptyMana();combatDmg([1]);if(G.cb&&!G.over){G.tasks.unshift({t:'bwin',fs:1},{t:'dmg',b:1,u:1,w:1,f:1});break}}

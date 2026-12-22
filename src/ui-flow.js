@@ -45,7 +45,10 @@ function go() {
     // runs out unless you press Respond; with Moment! off the game waits for you
     react = it => {
       const ms = 1000 * (+S.tmom || 0);
-      if (!ms || G.fullPriority?.[HU] || U.hold || it.p === HU) return halt('stack');
+      if (!ms || G.fullPriority?.[HU] || U.hold || it.hold?.[HU] || it.p === HU) {
+        U.mwEnd = null;
+        return halt('stack');
+      }
       U.mwTot = ms;
       U.mwEnd = Date.now() + ms;
       halt('stack');

@@ -2320,6 +2320,18 @@ function blReq(){if(!G.cb)return;const bl=G.cb.bl,on=b=>Object.keys(bl).find(k=>
 // switching power and toughness: the computer aims it at an opposing creature that dies from it (power 0), or at its own creature that hits harder
 const swpT=p=>foes(p).flatMap(q=>q.bf).filter(i=>card(i).cr&&!has(i,'X')&&powR(i)<=0&&touR(i)>0).sort((x,y)=>val(y)-val(x))[0]||null;
 const a0swp=(p,f)=>f.a[0]==='T'&&swpT(p)?4:0;
+// Smart skips only the declaration UI. The blockers step and priority still run.
+function hasBlockChoice(d){
+  return G.cb.atks.some(({id,def})=>{
+    if(def!==d.i)return false;
+    const a=byId(id);
+    if(!a)return false;
+    let need=has(a,'3')?3:has(a,'M')?2:1;
+    if(need>1&&has(a,'O'))return false;
+    for(const b of d.bf)if(canBlock(b,a)&&!--need)return true;
+    return false;
+  });
+}
 function aiBlock(d){if(smart(d))return kiBlock(d);return pure(()=>aiBlock0(d))}
 function aiBlock0(d){
   const A=G.cb.atks.filter(a=>a.def===d.i).map(a=>byId(a.id)).filter(Boolean).sort((a,b)=>pow(b)-pow(a));
@@ -2701,6 +2713,9 @@ function markAbility(it) {
 
 // CR 117.3–4. A window belongs to a single visit to the top of the stack.
 // Passing on X before a response never passes on X after that response.
+function combatResponders(start){
+  return apnapSeats(start).filter(k=>!G.players[k].ai&&(G.fullPriority?.[k]||canAnswer(G.players[k])));
+}
 function priorityWindow(it) {
   if (G.priority && G.priority.id === it.id) return G.priority;
   const start = G.priorityStart ?? (it.trig && !it.ab || it.copy ? G.active : it.p);
@@ -2710,7 +2725,7 @@ function priorityWindow(it) {
   if (stop?.t === 'stp' && stop.w) {
     // An action during an empty-stack stop invalidates earlier passes.
     stop.w = stop.afterStack ? apnapSeats().filter(k => !G.players[k].ai && G.fullPriority?.[k])
-             : stop.bw ? apnapSeats(stop.p).filter(k => !G.players[k].ai && canAnswer(G.players[k]))
+             : stop.bw ? combatResponders(stop.p)
                      : stopSeats(stop.k, stop.p);
   }
   delete it.okh;
@@ -2886,8 +2901,15 @@ function advance(max=1e5){
       case'atkwin':if(G.cb)aiInstants('atk');break;
       // 508-510: after blockers are declared (and after first-strike damage) every player gets priority before damage.
       // Computer opponents may use removal; each human who can answer gets a stop, in turn order from the attacker.
-      case'bwin':{if(!G.cb)break;aiInstants('atk');if(!G.cb)break;const n=G.players.length,w=[];for(let k=0;k<n;k++){const q=G.players[(G.cb.p+k)%n];if(!q.ai&&!q.dead&&canAnswer(q))w.push(q.i)}if(w.length)G.tasks.unshift({t:'stp',k:4,p:G.cb.p,w,bw:t.fs?2:1});break}
-      case'block':if(!G.cb)break;emptyMana();for(const d of new Set(G.cb.atks.map(a=>a.def))){const q=G.players[d];if(q.ai)aiBlock(q);else if(G.cb.atks.some(a=>a.def===d))G.prompts.push({t:'block',h:d})}break;
+      case'bwin':{
+        if(!G.cb)break;
+        aiInstants('atk');
+        if(!G.cb)break;
+        const w=combatResponders(G.cb.p);
+        if(w.length)G.tasks.unshift({t:'stp',k:4,p:G.cb.p,w,bw:t.fs?2:1});
+        break;
+      }
+      case'block':if(!G.cb)break;emptyMana();for(const d of new Set(G.cb.atks.map(a=>a.def))){const q=G.players[d];if(q.ai)aiBlock(q);else if(!q.dead&&(G.fullPriority?.[d]||hasBlockChoice(q)))G.prompts.push({t:'block',h:d})}break;
       case'nj':blReq();if(G.cb)G.cb.blk=1;if(G.cb){const q=G.players[G.cb.p];if(q.ai)aiNinja(q);else if(njOpts(q).length)G.prompts.push({t:'nj',h:q.i})}break;
       case'dmg':if(G.cb&&!t.b&&!t.u&&unbl()){G.tasks.unshift({t:'dmg',u:1});break}if(G.cb&&!t.b&&Object.values(G.cb.bl).some(b=>b.length)){blocked();G.tasks.unshift({t:'dmg',b:1});break}if(G.cb&&!t.w&&!t.f){G.tasks.unshift({t:'bwin'},{t:'dmg',b:1,u:1,w:1});break} // blocking triggers first, then the window
         if(!t.f&&G.cb&&[...G.cb.atks.map(a=>a.id),...Object.values(G.cb.bl).flat()].some(id=>{const i=byId(id);return i&&(has(i,'1')||has(i,'2'))})){emptyMana();combatDmg([1]);if(G.cb&&!G.over){G.tasks.unshift({t:'bwin',fs:1},{t:'dmg',b:1,u:1,w:1,f:1});break}}

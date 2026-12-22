@@ -78,6 +78,18 @@ function blReq(){if(!G.cb)return;const bl=G.cb.bl,on=b=>Object.keys(bl).find(k=>
 // switching power and toughness: the computer aims it at an opposing creature that dies from it (power 0), or at its own creature that hits harder
 const swpT=p=>foes(p).flatMap(q=>q.bf).filter(i=>card(i).cr&&!has(i,'X')&&powR(i)<=0&&touR(i)>0).sort((x,y)=>val(y)-val(x))[0]||null;
 const a0swp=(p,f)=>f.a[0]==='T'&&swpT(p)?4:0;
+// Smart skips only the declaration UI. The blockers step and priority still run.
+function hasBlockChoice(d){
+  return G.cb.atks.some(({id,def})=>{
+    if(def!==d.i)return false;
+    const a=byId(id);
+    if(!a)return false;
+    let need=has(a,'3')?3:has(a,'M')?2:1;
+    if(need>1&&has(a,'O'))return false;
+    for(const b of d.bf)if(canBlock(b,a)&&!--need)return true;
+    return false;
+  });
+}
 function aiBlock(d){if(smart(d))return kiBlock(d);return pure(()=>aiBlock0(d))}
 function aiBlock0(d){
   const A=G.cb.atks.filter(a=>a.def===d.i).map(a=>byId(a.id)).filter(Boolean).sort((a,b)=>pow(b)-pow(a));

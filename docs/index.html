@@ -3847,6 +3847,18 @@ function blReq(){if(!G.cb)return;const bl=G.cb.bl,on=b=>Object.keys(bl).find(k=>
 // switching power and toughness: the computer aims it at an opposing creature that dies from it (power 0), or at its own creature that hits harder
 const swpT=p=>foes(p).flatMap(q=>q.bf).filter(i=>card(i).cr&&!has(i,'X')&&powR(i)<=0&&touR(i)>0).sort((x,y)=>val(y)-val(x))[0]||null;
 const a0swp=(p,f)=>f.a[0]==='T'&&swpT(p)?4:0;
+// Smart skips only the declaration UI. The blockers step and priority still run.
+function hasBlockChoice(d){
+  return G.cb.atks.some(({id,def})=>{
+    if(def!==d.i)return false;
+    const a=byId(id);
+    if(!a)return false;
+    let need=has(a,'3')?3:has(a,'M')?2:1;
+    if(need>1&&has(a,'O'))return false;
+    for(const b of d.bf)if(canBlock(b,a)&&!--need)return true;
+    return false;
+  });
+}
 function aiBlock(d){if(smart(d))return kiBlock(d);return pure(()=>aiBlock0(d))}
 function aiBlock0(d){
   const A=G.cb.atks.filter(a=>a.def===d.i).map(a=>byId(a.id)).filter(Boolean).sort((a,b)=>pow(b)-pow(a));
@@ -4228,6 +4240,9 @@ function markAbility(it) {
 
 // CR 117.3–4. A window belongs to a single visit to the top of the stack.
 // Passing on X before a response never passes on X after that response.
+function combatResponders(start){
+  return apnapSeats(start).filter(k=>!G.players[k].ai&&(G.fullPriority?.[k]||canAnswer(G.players[k])));
+}
 function priorityWindow(it) {
   if (G.priority && G.priority.id === it.id) return G.priority;
   const start = G.priorityStart ?? (it.trig && !it.ab || it.copy ? G.active : it.p);
@@ -4237,7 +4252,7 @@ function priorityWindow(it) {
   if (stop?.t === 'stp' && stop.w) {
     // An action during an empty-stack stop invalidates earlier passes.
     stop.w = stop.afterStack ? apnapSeats().filter(k => !G.players[k].ai && G.fullPriority?.[k])
-             : stop.bw ? apnapSeats(stop.p).filter(k => !G.players[k].ai && canAnswer(G.players[k]))
+             : stop.bw ? combatResponders(stop.p)
                      : stopSeats(stop.k, stop.p);
   }
   delete it.okh;
@@ -4413,8 +4428,15 @@ function advance(max=1e5){
       case'atkwin':if(G.cb)aiInstants('atk');break;
       // 508-510: after blockers are declared (and after first-strike damage) every player gets priority before damage.
       // Computer opponents may use removal; each human who can answer gets a stop, in turn order from the attacker.
-      case'bwin':{if(!G.cb)break;aiInstants('atk');if(!G.cb)break;const n=G.players.length,w=[];for(let k=0;k<n;k++){const q=G.players[(G.cb.p+k)%n];if(!q.ai&&!q.dead&&canAnswer(q))w.push(q.i)}if(w.length)G.tasks.unshift({t:'stp',k:4,p:G.cb.p,w,bw:t.fs?2:1});break}
-      case'block':if(!G.cb)break;emptyMana();for(const d of new Set(G.cb.atks.map(a=>a.def))){const q=G.players[d];if(q.ai)aiBlock(q);else if(G.cb.atks.some(a=>a.def===d))G.prompts.push({t:'block',h:d})}break;
+      case'bwin':{
+        if(!G.cb)break;
+        aiInstants('atk');
+        if(!G.cb)break;
+        const w=combatResponders(G.cb.p);
+        if(w.length)G.tasks.unshift({t:'stp',k:4,p:G.cb.p,w,bw:t.fs?2:1});
+        break;
+      }
+      case'block':if(!G.cb)break;emptyMana();for(const d of new Set(G.cb.atks.map(a=>a.def))){const q=G.players[d];if(q.ai)aiBlock(q);else if(!q.dead&&(G.fullPriority?.[d]||hasBlockChoice(q)))G.prompts.push({t:'block',h:d})}break;
       case'nj':blReq();if(G.cb)G.cb.blk=1;if(G.cb){const q=G.players[G.cb.p];if(q.ai)aiNinja(q);else if(njOpts(q).length)G.prompts.push({t:'nj',h:q.i})}break;
       case'dmg':if(G.cb&&!t.b&&!t.u&&unbl()){G.tasks.unshift({t:'dmg',u:1});break}if(G.cb&&!t.b&&Object.values(G.cb.bl).some(b=>b.length)){blocked();G.tasks.unshift({t:'dmg',b:1});break}if(G.cb&&!t.w&&!t.f){G.tasks.unshift({t:'bwin'},{t:'dmg',b:1,u:1,w:1});break} // blocking triggers first, then the window
         if(!t.f&&G.cb&&[...G.cb.atks.map(a=>a.id),...Object.values(G.cb.bl).flat()].some(id=>{const i=byId(id);return i&&(has(i,'1')||has(i,'2'))})){emptyMana();combatDmg([1]);if(G.cb&&!G.over){G.tasks.unshift({t:'bwin',fs:1},{t:'dmg',b:1,u:1,w:1,f:1});break}}
@@ -5969,11 +5991,11 @@ function step(){
   if(P){const V=kampfV().filter(r=>r.d===HU),sp=V.reduce((s,r)=>s+(r.w!=null?0:r.p),0),st=V.reduce((s,r)=>s+(r.w!=null?0:r.t),0),m=new Map();for(const r of V){const a=byId(r.id),k=(G.cb.bl[r.id]||[]).length?r.id:stackKey(a)+r.p;m.has(k)?m.get(k).q++:m.set(k,{r,a,q:1})}
     return{big,h:`<h2>${esc(G.players[G.cb.p].name)} attacks you</h2><p>${U.blk?`Which attacker does ${esc(SHORT(byId(U.blk)))} block?`:'To block, click your creature first, then the attacker.'+(me.hand.some(respond)?' You can respond first with the cards that have a green border.':'')}</p><div class="bls">${[...m.values()].map(({r,a,q})=>{const K=[...new Set(card(a).kw+anthems(a).k)].filter(k=>'FTD1M2LI'.includes(k)).map(k=>KN[k]).join(', '),L=G.cb.bl[a.id]||[];return`<div class="bl">${cardEl(a,{bf:1,a:'blk',atk:1,q})}<div class="kr"><b>${esc(SHORT(a))}</b> <span class="dim">${r.k}${K?', '+K:''}</span>${L.length&&!r.g?`<span class="bad">${esc(SHORT(byId(L[0])))} alone isn’t enough, this takes two blockers</span>`:''}${kTxt(r,1,q)}</div></div>`}).join('')}</div>`,main:['blkgo',sp?`Take ${sp} damage${st?`<small>including ${st} trample</small>`:''}`:'Resolve combat','','r'],alt:[Object.keys(G.cb.bl).length?['blkno','Undo blocks']:['fog','Prevented']]}}
   if(U.wait==='stop'){const st=stopNow(),a=G.players[st?.p??G.active];return{big,h:(st?.afterStack?'<h2>Priority</h2><p>The stack is empty. Act now or pass priority.</p>':st?.bw?`<h2>${st.bw===2?'First-strike damage is dealt':'Blockers are declared'}</h2><p>Before ${st.bw===2?'regular':'combat'} damage: cast instants or activate abilities now, or go on.</p>`:`<h2>Stop: ${PHN[st?.k??0]} · ${a.i===HU?'your turn':esc(a.name)+'’s turn'}</h2><p>You set a stop here. Cast instants or activate abilities now, or go on.</p>`)+(me.hand.some(respond)?'<p class="dim">The cards with a green border can be cast now.</p>':'')+neu()+logs(10),main:['pass','Continue'],alt:[]}}
-  if(it&&U.wait==='moment'){const r=stRow(it),ms=Math.max(0,(U.mwEnd||0)-Date.now());return{big,h:`<div class="ci one bd" data-st="${it.id}">${cardEl(it.c,{a:'noop'})}<div><span class="dim">${esc(r.p?.name||'')} ${it.ab?'activates':'triggers'}</span><h2 lang="en">${esc(r.c.n)}</h2></div></div><p class="big">${esc(r.w)}</p>${mwBar()}<p class="dim">When time runs out you pass priority. Choose “Moment!” to respond.</p>`,main:['moment','Moment!'],alt:[['mpass','Pass priority']]}}
+  if(it&&U.wait==='moment'){const r=stRow(it),ms=Math.max(0,(U.mwEnd||0)-Date.now());return{big,h:`<div class="ci one bd" data-st="${it.id}">${cardEl(it.c,{a:'noop'})}<div><span class="dim">${esc(r.p?.name||'')} ${it.ab?'activates':'triggers'}</span><h2 lang="en">${esc(r.c.n)}</h2></div></div><p class="big">${esc(r.w)}</p>${mwBar()}<p class="dim">When time runs out you pass priority. Press Respond to act first.</p>`,main:['moment','Respond'],alt:[['mpass','Pass priority']]}}
   if(it){const r=stRow(it),wait=U.wait==='stack',one=G.stack.length===1,can=wait&&me.hand.some(h=>respond(h));
     const stp=U.wait==='step',h=(stp||wait?neu():'')+(one?`<div class="ci one ${r.mine?'me':hits1(it)?'bd':''}" data-st="${it.id}">${cardEl(it.c,{a:'noop'})}<div><span class="dim">${r.mine?(it.trig?(it.ab?'You activate':'Your ability triggers'):'You cast'):esc(r.p.name)+(it.trig?(it.ab?' activates':' triggers'):wait?' responds':' casts')}</span><h2 lang="en">${esc(r.c.n)}</h2></div></div>${r.d?.length?`<div class="ds">${r.d.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:`<p class="big">${esc(r.w)}</p>`}${manual(r.c)&&!it.trig?manBox(r.c,r.mine?0:0):''}${wait?`<p class="dim">${can?'You can respond with the cards that have a green border.':'You have no suitable response in hand right now.'}</p>`:''}`:`<h2>Order</h2>`+list());if(stp)return{big,h,main:['go','Continue'],alt:[['fast','Skip ahead']]};
     if(!wait)return{big,h,main:U.hold?['go','Continue']:['fast','Skip','','n'],alt:U.hold?[]:[['hold','Stop']]};
-    const rx=!G.net&&!G.fullPriority?.[HU]&&it.p!==HU&&!U.hold&&+S.tmom>0&&U.mwEnd>Date.now();
+    const rx=!G.net&&!G.fullPriority?.[HU]&&it.p!==HU&&!U.hold&&!it.hold?.[HU]&&+S.tmom>0&&U.mwEnd>Date.now();
     if(rx)return{big,h:h+mwBar()+'<p class="dim">You pass priority when time runs out. Press Respond to act first.</p>',main:['hold','Respond'],alt:[['ok','Pass priority']]};
     return{big,h,main:['ok','Pass priority'],alt:[]}}
   const sel=U.sel!=null&&where(U.sel);
@@ -6617,7 +6639,10 @@ function go() {
     // runs out unless you press Respond; with Moment! off the game waits for you
     react = it => {
       const ms = 1000 * (+S.tmom || 0);
-      if (!ms || G.fullPriority?.[HU] || U.hold || it.p === HU) return halt('stack');
+      if (!ms || G.fullPriority?.[HU] || U.hold || it.hold?.[HU] || it.p === HU) {
+        U.mwEnd = null;
+        return halt('stack');
+      }
       U.mwTot = ms;
       U.mwEnd = Date.now() + ms;
       halt('stack');

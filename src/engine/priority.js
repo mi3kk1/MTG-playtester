@@ -58,6 +58,9 @@ function markAbility(it) {
 
 // CR 117.3–4. A window belongs to a single visit to the top of the stack.
 // Passing on X before a response never passes on X after that response.
+function combatResponders(start){
+  return apnapSeats(start).filter(k=>!G.players[k].ai&&(G.fullPriority?.[k]||canAnswer(G.players[k])));
+}
 function priorityWindow(it) {
   if (G.priority && G.priority.id === it.id) return G.priority;
   const start = G.priorityStart ?? (it.trig && !it.ab || it.copy ? G.active : it.p);
@@ -67,7 +70,7 @@ function priorityWindow(it) {
   if (stop?.t === 'stp' && stop.w) {
     // An action during an empty-stack stop invalidates earlier passes.
     stop.w = stop.afterStack ? apnapSeats().filter(k => !G.players[k].ai && G.fullPriority?.[k])
-             : stop.bw ? apnapSeats(stop.p).filter(k => !G.players[k].ai && canAnswer(G.players[k]))
+             : stop.bw ? combatResponders(stop.p)
                      : stopSeats(stop.k, stop.p);
   }
   delete it.okh;

@@ -194,3 +194,49 @@ test('a command giving a commander a library destination resumes once',()=>{
   expect(H.G.players[2].lib.some(i=>i.id===c.id)).toBe(false);
   expect(H.G.prompts.length).toBe(0);
 });
+
+function attack(H,k='Serra Angel',def=0){
+  const g=H.G,a=permanent(H,2,k,{tap:1});
+  g.mine=0;
+  g.cb={p:2,atks:[{id:a.id,def}],bl:{},s:0};
+  g.tasks=[{t:'block'},{t:'nj'},{t:'dmg'},{t:'mine',p:2}];
+}
+test('smart skips impossible declarations but deals damage',()=>{
+  for(const [k,b] of [['Serra Angel',null],['Serra Angel','Grizzly Bears'],['Grizzly Bears','tapped'],['Boggart Brute','Grizzly Bears']]){
+    const H=table(),g=H.G,life=g.players[0].life;
+    attack(H,k);
+    if(b)permanent(H,0,b==='tapped'?'Grizzly Bears':b,{tap:b==='tapped'});
+    expect(H.drive()).toBe('main');
+    expect(g.players[0].life).toBeLessThan(life);
+  }
+});
+test('smart keeps reach, two blockers for menace and distinct defending seats',()=>{
+  for(const k of ['Serra Angel','Boggart Brute']){
+    const H=table();attack(H,k,1);
+    H.G.cb.atks.unshift({id:permanent(H,2,'Grizzly Bears').id,def:0});
+    permanent(H,1,k==='Serra Angel'?'Giant Spider':'Grizzly Bears');
+    if(k!=='Serra Angel')permanent(H,1,'Grizzly Bears');
+    expect(H.drive()).toBe('prompt');
+    expect(H.owner()).toBe(1);
+    expect(H.G.prompts.map(p=>p.h)).toEqual([1]);
+  }
+});
+test('no blockers still allows an instant before damage',()=>{
+  const H=table(),g=H.G,p=g.players[0],life=p.life;
+  attack(H);
+  permanent(H,0,'Plains');
+  p.hand.push({k:'Swords to Plowshares',id:g.nid++,o:0,c:0});
+  expect(H.drive()).toBe('stop');
+  expect(H.owner()).toBe(0);
+  expect(g.tasks[0].bw).toBe(1);
+  expect(p.life).toBe(life);
+});
+test('manual preserves empty block prompt and priority before damage',()=>{
+  const H=table(),g=H.G;attack(H);
+  g.fullPriority={0:1};
+  expect(H.drive()).toBe('prompt');
+  expect(g.prompts[0].t).toBe('block');
+  expect(H.act(0,'blk',{bl:{}})).toBe('');
+  expect(H.drive()).toBe('stop');
+  expect(g.tasks[0].bw).toBe(1);
+});
