@@ -103,3 +103,5 @@ A('Unequal -M/-N: Wring Flesh -3/-1, Fatal Fumes -4/-2; Wilderness Hypnotist (re
 A('Target filters from text: Rashida Scalebane destroys only an attacking or blocking Dragon, Dwarven Pony targets a Dwarf',/Dragon/.test(E.card({k:'Rashida Scalebane'}).fx[0].a[4]||'')&&/Dwarf/.test(E.card({k:'Dwarven Pony'}).fx[0].a[4]||''));
 neu();g.active=0;{const gc=put('Craw Wurm','gy');const r=put('Reclaim','hand');const f=E.card(r).fx[0];E.apply({...f,tgs:[gc.id]},P,r,undefined,{id:r.id});
  A('Reclaim puts the target card from the graveyard on top of the library',P.lib[0]?.id===gc.id&&!P.gy.includes(gc),f.op+' '+f.a.join(','));}
+neu();g.active=0;{P.bf=P.bf.filter(i=>!E.isLand?.(i)&&!/Land/.test(E.card(i).t));for(let n=0;n<4;n++)put('Mountain');const t={id:id++,k:'Craw Wurm',o:1,c:1};g.players[1].bf.push(t);const s=put('Stonefury','hand');const f=E.card(s).fx[0];E.apply({...f,tg:t.id},P,s,undefined,{id:s.id});run(P);
+ A('Stonefury deals damage equal to the lands you control (4 to Craw Wurm)',(t.dmg||0)===4||E.byId(t.id)?.dmg===4,JSON.stringify({d:t.dmg,lands:P.bf.filter(i=>/Land/.test(E.card(i).t)).length}));}
