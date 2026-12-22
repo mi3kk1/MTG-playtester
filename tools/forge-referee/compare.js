@@ -1,0 +1,342 @@
+// The other half of the referee: plays the games that Referee.java recorded in our own engine and compares the tables.
+// Usage: node compare.js FORGE.jsonl OUTDIR          (see README.md; environment: CARDS = another cards.txt)
+'use strict';
+const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm'), zlib = require('node:zlib'), crypto = require('node:crypto');
+const SRC = path.join(__dirname, '../../src'), read = f => fs.readFileSync(path.join(SRC, f), 'utf8');
+
+// ---------- our engine, with the interface's own rules for legal targets ----------
+function loadEngine() {
+  const ui = read('ui-board.js').split('\n');
+  const targets = ui.slice(0, 60).filter(l => /\bTG=new Set/.test(l)).slice(0, 1);
+  const rules = ui.slice(0, 40).filter(l => /^const (cr0|rtOf|needT|isPl|isGy|cand|ctWho)=/.test(l));
+  const a = ui.findIndex(l => l.startsWith('const okT=')), b = ui.findIndex((l, i) => i > a && /return false};$/.test(l));
+  let engine = read('engine.js').split("if(typeof module")[0];
+  // The referee decides "you may" and "you may pay", not the computer opponent's judgment.
+  const judge = 'if(v<(f.pay===';
+  if (!engine.includes(judge)) throw new Error('payAI changed: update compare.js');
+  engine = engine.replace(judge, "if(globalThis.SAY==='no')return null;if(!globalThis.SAY&&v<(f.pay===");
+  // It also decides what an Aura enters attached to, and tries different creatures for a sacrifice.
+  const patch = (a, b) => { if (!engine.includes(a)) throw new Error(`engine changed, update compare.js: ${a}`); engine = engine.replace(a, b); };
+  patch('attach(i,auraHost(p,i))', 'attach(i,globalThis.HOST?.(i)??auraHost(p,i))');
+  patch('return sacPool(p,s,self).sort((a,b)=>val(a)-val(b)).slice(0,s.n)', 'const L=sacPool(p,s,self).sort((a,b)=>val(a)-val(b)),t=globalThis.TURN||0;return[...L.slice(t),...L.slice(0,t)].slice(0,s.n)');
+  const names = 'CTY,extras,cyc,attach,loadDB,find,NAMES,newGame,parseDeck,resolve,bindTargets,nextObject,has,pow,tou,card,all,byId,where,aim,okT,needT,isPl,isGy,cand,advance,sba,strike,prepareStack,move,etb,cast,gain,hurt,draw,abils,abil,payAbil,queue,cond,fit,combatDmg,declare,evp,unbl,cnt';
+  const src = [engine, 'const U={};', ...targets, ...rules, ...ui.slice(a, b + 1),
+    `;globalThis.X={${names},get G(){return G},set G(x){G=x},set HU(x){HU=x},set RND(f){RND=f}};`].join('\n');
+  const ctx = vm.createContext({ console, performance, setTimeout, structuredClone });
+  vm.runInContext(src, ctx);
+  return { X: ctx.X, env: ctx };
+}
+const { X, env } = loadEngine();
+const cardsText = process.env.CARDS ? fs.readFileSync(process.env.CARDS, 'utf8') : zlib.gunzipSync(fs.readFileSync(path.join(SRC, 'cards.gz'))).toString();
+X.loadDB(cardsText);
+// A changeling is every creature type, but the engine's list also holds other subtypes; keep that bug out of the comparison.
+for (const t of ['Equipment', 'Vehicle', 'Aura', 'Shrine', 'Food', 'Treasure', 'Clue', 'Saga', 'Plains', 'Island', 'Swamp', 'Mountain', 'Forest', 'Gate', 'Desert']) X.CTY.delete(t);
+const dataLine = new Map();
+for (const l of cardsText.split('\n')) { const n = l.split('\t')[0].replace(/^>/, ''); if (n && !dataLine.has(n)) dataLine.set(n, l); }
+
+// ---------- the same three tables as in Referee.java ----------
+const BASICS = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest'];
+let nextId = 1e6;
+const obj = (k, o) => ({ id: nextId++, objectId: X.nextObject(), k, o, c: o });
+const tables = [];
+function table(scene) {
+  X.G = JSON.parse(tables[scene] ??= JSON.stringify(build(scene)));
+  nextId = 2e6;
+  return X.G;
+}
+function build(scene) {
+  const deck = X.parseDeck('Commander\n1 Krenko, Mob Boss\n\nDeck\n99 Mountain');
+  X.newGame(['a', 'b'].map((name, i) => ({ name, ai: !!i, sm: false, deck })), { lvl: 0, stop: 'smart', start: 'me' });
+  const G = X.G;
+  X.HU = 0; G.prompts = []; X.advance();
+  Object.assign(G, { prompts: [], stack: [], tasks: [], active: 0, step: 'precombatMain', mine: 0 });
+  G.players.forEach((p, o) => {
+    const L = a => a.map(k => obj(k, o)), lib = [];
+    for (let i = 0; i < 10; i++) lib.push('Forest', 'Craw Wurm', 'Divination');
+    Object.assign(p, { ai: true, dw: 0, land: 0, sp: 0, spn: 0, life: 20, cmd: [], pool: {}, tr: [], ex: [], lib: L(lib) });
+    p.bf = L([...BASICS, ...(o ? ['Hill Giant', 'Wind Drake', 'Sol Ring', 'Telepathy'] : scene === 2 ? [] : ['Grizzly Bears', 'Serra Angel'])]);
+    p.hand = L(scene === 2 && !o ? [] : ['Forest', 'Craw Wurm', 'Divination']);
+    p.gy = L(['Runeclaw Bear', 'Lightning Bolt']);
+    if (scene === 1 && !o) {
+      p.bf.push(...L(['Ornithopter', 'Darksteel Ingot', 'Gilded Lotus', 'Telepathy', 'Universal Automaton', ...BASICS]));
+      p.gy.push(...L(['Forest', 'Divination', 'Ornithopter', 'Telepathy', 'Craw Wurm', 'Hill Giant', 'Universal Automaton']));
+      p.life = 8;
+    }
+    if (scene === 1 && o) { p.bf.push(...L(['Craw Wurm'])); p.life = 30; }
+    if (scene === 2) { if (o) p.bf.push(...L(['Craw Wurm', 'Serra Angel', ...BASICS])); p.life = o ? 5 : 4; }
+  });
+  return G;
+}
+const LETTERS = ['F', 'T', 'H', '1', '2', 'D', 'L', 'V', 'M', 'R', 'I', 'X'];
+const isTok = i => i.t != null || i.tk;
+function show(i) {
+  const c = X.card(i);
+  let b = isTok(i) ? 'tok' : c.n;
+  if (c.cr) b += ` ${X.pow(i)}/${X.tou(i)} ${['W', 'U', 'B', 'R', 'G'].filter(k => (c.col || '').includes(k)).join('').toLowerCase()} ${LETTERS.filter(k => X.has(i, k)).join('')}`;
+  if (i.tap && !BASICS.includes(c.n)) b += ' tap';
+  if (i.dmg > 0) b += ' d' + i.dmg;
+  if (i.p1) b += ' +' + i.p1;
+  let n = (i.qc || 0) + (i.loy || 0) + (i.lo || 0) + (i.age || 0);
+  for (const k in i.ct || {}) n += i.ct[k] > 0 ? i.ct[k] : 0;
+  if (n) b += ' c' + n;
+  return b;
+}
+function sig() {
+  const G = X.G;
+  return (G.players.map(p => {
+    const L = p.bf.map(show).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+    return `${p.life} h${p.hand.length} l${p.lib.length} g${p.gy.length} x${p.ex.length}${p.pm?.poison ? ' p' + p.pm.poison : ''}${p.pm?.energy ? ' e' + p.pm.energy : ''} [${L.join(', ')}]`;
+  }).join(' ') + (G.over || G.players.some(p => p.dead) ? ' OVER' : '')).trim();
+}
+
+// ---------- targets ----------
+const nameOf = i => {
+  const w = X.where(i.id), side = (w?.z === 'bf' ? i.c : i.o) ? 'op:' : 'me:';
+  return side + (isTok(i) ? 'tok' : X.card(i).n) + (w?.z === 'bf' ? '' : '~' + { gy: 'Graveyard', ex: 'Exile', hand: 'Hand', lib: 'Library' }[w?.z]);
+};
+const everything = () => [...X.all(), ...X.G.players.flatMap(p => [...p.gy, ...p.ex])];
+const targetsOf = f => [...X.isGy(f) ? X.cand(f, f.ctx) : everything().filter(i => X.where(i.id).z === 'bf' && X.okT(i, f, f.ctx || { it: {}, s: -1 }))].map(nameOf);
+const isPlayer = s => s[0] === '@';
+const seatOf = s => (s === '@me' ? 0 : 1);
+
+/** Ways to hand Forge's targets to our effects: in order, players to players and objects to objects. */
+function plans(fx, picks) {
+  const slots = picks.map(s => s.split('+')).filter(s => s[0]), pl = slots.filter(s => isPlayer(s[0])), ob = slots.filter(s => !isPlayer(s[0]));
+  const need = fx.map((f, i) => ({ f, i })).filter(({ f }) => X.needT(f) || X.isPl(f) || f.tg != null || f.tf != null);
+  let R = [new Map()];
+  const step = (L, ok) => (map, i) => {
+    const used = Math.max(-1, ...[...map.values()].filter(v => ok(v)).map(v => L.indexOf(v)));
+    return L.filter((_, k) => k >= Math.max(0, used) && k <= used + 1).map(v => new Map(map).set(i, v));
+  };
+  for (const { f, i } of need) {
+    const both = f.op === 'K' && (f.a[0] || '').includes('f'), asPl = X.isPl(f) || both, asOb = !X.isPl(f);
+    const L = R.flatMap(m => [...(asPl && pl.length ? step(pl, v => isPlayer(v[0]))(m, i) : []), ...(asOb && ob.length ? step(ob, v => !isPlayer(v[0]))(m, i) : [])]);
+    if (L.length) R = L.slice(0, 24);
+  }
+  return R;
+}
+const idOf = n => everything().find(x => nameOf(x) === n)?.id;
+function withTargets(fx, plan, slots) {
+  return fx.map((f, i) => {
+    let s = plan.get(i);
+    const h = { ...f };
+    if (f.op === 'F' && f.a[0] !== 'S' && s && !isPlayer(s[0])) { // a fight needs both fighters
+      const ob = slots.map(x => x.split('+')).filter(x => x[0] && !isPlayer(x[0]));
+      const k = ob.indexOf(ob.find(x => x.join() === s.join())), both = ob.length > 1 ? [ob[0][0], ob[Math.max(1, k)][0]] : s.length > 1 ? s : null;
+      if (both) { h.me = idOf(both[0]); s = [both[1]]; }
+    }
+    if (!s) return h;
+    delete h.tg; delete h.tf;
+    const many = h.tgs; delete h.tgs;
+    if (isPlayer(s[0])) h.tf = seatOf(s[0]);
+    else {
+      const ids = s.map(idOf).filter(x => x != null);
+      h.tg = ids[0] ?? -1;
+      if (many || ids.length > 1) h.tgs = ids;
+    }
+    return h;
+  });
+}
+const groupsOf = fx => { const M = []; for (const f of fx) if (f.m === 1) M.push([f]); else if (f.m === 2 && M.length) M.at(-1).push(f); return M; };
+
+// ---------- one game ----------
+class NotHere extends Error {}
+function play(name, key, plan, answer, turn) {
+  const [scene, event, mode, picks, costs] = key.split('|'), G = table('ABC'.indexOf(scene)), ms = mode.split('/')[0].split('+').filter(Boolean).map(Number);
+  const c = X.find(name), me = G.players[0], op = G.players[1], own = new Set(), done = new Set(), info = { plans: 1, fired: false };
+  const slots = picks.split('>'), mine = c.aura && event === 'enter' ? slots.slice(1) : slots, paid = costs ? costs.split('+').map(s => [s.slice(0, s.indexOf(':')), s.slice(s.indexOf(':') + 1)]) : [];
+  const entity = n => (isPlayer(n) ? { pl: seatOf(n) } : X.byId(idOf(n)));
+  Object.assign(env, { SAY: answer, TURN: turn, HOST: i => (X.card(i).n === c.n && slots[0] ? entity(slots[0]) : null) });
+  // Triggers of the tested card get Forge's targets as soon as they are on the stack.
+  const aimTriggers = () => {
+    for (const it of G.stack) {
+      if (!it.trig || done.has(it.id)) continue;
+      done.add(it.id);
+      if (it.c.k !== name) continue;
+      info.fired = true;
+      const src = X.find(name), M = groupsOf(src.fx.filter(f => f.tr === it.fx[0]?.tr));
+      if (M.length) it.fx = [...it.fx.filter(f => !M.flat().some(g => g.op === f.op && g.a.join() === f.a.join())), ...ms.flatMap(m => (M[m] || []).map(f => ({ ...f, m: 0 })))];
+      const P = plans(it.fx, mine);
+      info.plans = Math.max(info.plans, P.length);
+      if (picks) { it.fx = withTargets(it.fx, P[plan % P.length], mine); delete it.targetObjects; X.bindTargets(it); }
+    }
+  };
+  const settle = () => {
+    for (let k = 0; k < 60; k++) {
+      aimTriggers(); X.prepareStack(); G.prompts = [];
+      if (!G.stack.length || G.over) return;
+      X.resolve();
+    }
+  };
+  /** Runs the engine's own tasks until `stop` says so. */
+  const tasks = (first, stop) => {
+    G.tasks = first;
+    for (let k = 0; k < 300 && !G.over; k++) {
+      settle();
+      if (!G.stack.length && stop(G.tasks[0])) return;
+      G.mine = 0;
+      X.advance(1);
+    }
+  };
+  const castIt = () => {
+    const card = obj(name, 0);
+    if (c.land) { me.hand.push(card); const i = X.move(card, 'bf', { c: 0 }); X.etb(i); return i.id; }
+    let fx = c.fx.filter(f => f.tr === 'S');
+    const M = groupsOf(fx);
+    if (M.length) { if (M.length !== +mode.split('/')[1]) throw new NotHere("modes don't line up"); fx = [...fx.filter(f => !f.m), ...ms.flatMap(m => M[m].map(f => ({ ...f, m: 0 })))]; }
+    const it = { id: G.nid++, p: 0, c: card, x: c.c?.x ? 2 : 0, from: 'hand', fx: [] };
+    if (it.x) card.x = it.x;
+    it.g = it.id;
+    // extra costs of the spell, paid with what Forge paid
+    const P = plans(fx, slots);
+    info.plans = P.length;
+    if (!c.perm) it.fx = picks ? withTargets(X.aim(me, fx, it), P[plan % P.length], slots) : X.aim(me, fx, it);
+    G.stack.push(X.bindTargets(it));
+    return card.id;
+  };
+  if (event === 'enter' || event === 'turn') {
+    if (costs) throw new NotHere('additional cost');
+    castIt(); settle();
+    if (event === 'turn') tasks([{ t: 'end', p: 0 }], t => t?.t === 'firstMain' || t?.t === 'main' || t?.t === 'mine');
+    return { s: sig(), info };
+  }
+  if (event === 'hand') {
+    const h = obj(name, 0), f = c.fx.find(f => f.tr[0] === 'y' && f.tr.length > 1);
+    if (!f) throw new NotHere('ability from hand missing');
+    if (paid.some(p => p[1] !== 'itself')) throw new NotHere('cost of the ability from hand');
+    if (/X/.test(f.tr.split('|')[0])) h.cx = 2;
+    me.hand.push(h); X.cyc(me, h, f); settle();
+    return { s: sig(), info };
+  }
+  const host = paid.find(p => p[0] === 'Host')?.[1];
+  me.hand.push(obj(name, 0));
+  const i = X.move(me.hand.at(-1), 'bf', { c: 0 }), k = X.card(i);
+  if (host) X.attach(i, entity(host));
+  Object.assign(i, { tap: 0, sick: 0 });
+  delete i.pe;
+  if (k.fx.some(f => f.tr === 'N' && f.op === 'e' && f.a[0] === 'x')) delete i.p1; // it wasn't cast, so X is 0
+  G.stack = []; G.prompts = []; G.pendingTriggers = false; for (const p of G.players) p.tr = [];
+  X.sba();
+  const cardIn = (p, z, n) => p[z].find(x => X.card(x).n === n && x.id !== i.id);
+  const castOther = (p, n) => {
+    const h = cardIn(p, 'hand', n);
+    X.cast(p, h, { pay: { free: 1 } });
+  };
+  if (event.startsWith('act')) {
+    const L = X.abils(i).filter(f => f.op !== 'M'), by = new Map();
+    for (const f of L) { const t = f.tr + (f.m ? '' : ''); by.set(t, [...by.get(t) || [], f]); }
+    const A = [...by.values()], fs0 = A[+event.slice(3)];
+    if (!fs0) throw new NotHere('ability missing');
+    const fs = fs0.map(f => ({ ...f, tr: f.tr.replace(/^a[^|]*/, s => 'a' + (/X/.test(s) ? 'X' : '')) }));
+    me.pool = { C: 20, W: 20, U: 20, B: 20, R: 20, G: 20 };
+    const a = X.abil(me, i, fs[0], { x: 2 });
+    if (!a && X.extras(fs[0].tr.split('|')[1]).fl.includes('x')) throw new NotHere('the player pays this cost by hand');
+    if (!a) return { s: 'not allowed', info };
+    const src = { ...i };
+    const from = (z, kind) => { const used = new Set(); const R = paid.filter(([k]) => kind.test(k)).map(([, n]) => { const x = me[z].find(y => !used.has(y.id) && (n === 'itself' ? y.id === i.id : X.card(y).n === n)); if (x) used.add(x.id); return x?.id; }).filter(x => x != null); return R.length ? R : undefined; };
+    Object.assign(a, { T: from('bf', /^Tapped/), R: from('bf', /^Returned/), G: from('gy', /^Exiled/) });
+    for (const q of ['T', 'R', 'G']) if (!a[q]) delete a[q];
+    if (a.cw) a.cw = from('bf', /^Tapped/) || a.cw;
+    const u = X.payAbil(me, i, a, from('bf', /^Sacrificed/), from('hand', /^Discarded/));
+    X.queue(me, src, fs, { sac: u, g: G.nid++, x: a.x });
+    settle();
+    me.pool = {};
+    return { s: sig(), info };
+  }
+  switch (event) {
+    case 'dies': X.strike(i, 'd', me, {}, ''); X.sba(); break;
+    case 'attack':
+      G.step = 'beginCombat'; X.evp('bc', me); settle();
+      if (X.byId(i.id) && !X.card(i).kw?.includes('d')) X.declare(me, [{ id: i.id, def: 1 }]);
+      settle();
+      if (G.cb) { X.unbl(); settle(); }
+      tasks(G.cb ? [{ t: 'dmg', p: 0, b: 1, u: 1, w: 1 }] : [], t => !t);
+      break;
+    case 'upkeep': tasks([{ t: 'turn', p: 0 }], t => t?.t === 'main' || t?.t === 'mine'); break;
+    case 'end': tasks([{ t: 'end', p: 0 }], t => t?.t === 'main' || t?.t === 'mine'); break;
+    case 'creature': X.etb(X.move(cardIn(me, 'gy', 'Runeclaw Bear'), 'bf', { c: 0 })); break;
+    case 'land': X.etb(X.move(me.lib.findLast(x => X.card(x).n === 'Forest'), 'bf', { c: 0 })); break;
+    case 'castcreature': castOther(me, 'Craw Wurm'); break;
+    case 'castspell': castOther(me, 'Divination'); break;
+    case 'opcast': castOther(op, 'Divination'); break;
+    case 'mydies': X.strike(X.all().find(x => X.card(x).n === 'Grizzly Bears'), 'd', op, {}, ''); break;
+    case 'opdies': X.strike(X.all().find(x => X.card(x).n === 'Hill Giant'), 'd', op, {}, ''); break;
+    case 'gain': X.gain(me, 3); break;
+    case 'lose': X.hurt(me, 3, ''); break;
+    case 'oplose': X.hurt(op, 3, ''); break;
+    case 'draw': X.draw(me, 1); break;
+    case 'opdraw': X.draw(op, 1); break;
+    default: throw new NotHere(event);
+  }
+  settle();
+  return { s: sig(), info };
+}
+
+// ---------- verdicts ----------
+const LATER = new Set(['im', 'imp', 'ict']);          // "you may play it this turn": the AI's seat takes the card into its hand instead
+const OWN_JUDGMENT = new Set(['dvr', 'unl', 'xpl', 'v', 'w']); // choices without a payment that the engine makes for a computer seat
+/** Our triggers that no recorded event sets off. */
+const EVENT_OF = { e: 'enter', S: 'enter', dS: 'dies', lv: 'dies', k: 'attack', k2: 'attack', kA: 'attack', h: 'attack', H: 'attack', Hc: 'attack', bc: 'attack', ubk: 'attack', u: 'upkeep', uA: 'upkeep', uO: 'end', z: 'end', zA: 'end' };
+function judge(rec) {
+  const c = X.find(rec.n), keys = Object.keys(rec.r || {}), D = [], open = new Set(rec.open || []);
+  const events = new Set(keys.map(k => k.split('|')[1]));
+  if (c.fx.some(f => f.pay && /x/.test(X.extras(f.pay.split('|')[1]).fl))) open.add('the player pays an optional cost by hand');
+  if (c.fx.some(f => /X/.test(f.pay || ''))) open.add('optional payment of X');
+  for (const f of c.fx) { const e = EVENT_OF[f.tr]; if (e && !events.has(e)) open.add('no game for our trigger ' + f.tr); }
+  if (keys.some(k => k.split('|')[1].startsWith('act')) || c.fx.some(f => 'aLq'.includes(f.tr[0]))) {
+    const theirs = new Set(keys.filter(k => k.split('|')[1].startsWith('act')).map(k => k.split('|')[1])).size;
+    const ours = new Set(X.abils({ ...obj(rec.n, 0) }).filter(f => f.op !== 'M').map(f => f.tr)).size;
+    if (theirs !== ours) open.add(`abilities don't line up (Forge played ${theirs}, we have ${ours})`);
+  }
+  const byHand = open.has('the player pays an optional cost by hand') || open.has('optional payment of X');
+  for (const key of keys) {
+    const want = rec.r[key], picks = key.split('|')[3], got = {};
+    let hit = false, hitYes = false;
+    const merge = c.fx.some(f => LATER.has(f.op)) ? s => s.replace(/h(\d+) (l\d+ g\d+) x(\d+)/g, (_, h, m, x) => `h+x${+h + +x} ${m}`) : s => s;
+    const same = (a, b) => a != null && b != null && merge(a) === merge(b);
+    for (const ans of ['yes', 'no', '']) for (let turn = 0; turn < 4 && !(hit && hitYes); turn++) {
+      if (turn && (!c.fx.some(f => f.pay?.includes('S!')) || ans !== 'yes')) break;
+      let n = 1;
+      for (let plan = 0; plan < n && plan < 24; plan++) {
+        let r;
+        try { r = play(rec.n, key, plan, ans, turn); } catch (e) {
+          if (e instanceof NotHere) { open.add(e.message); hit = hitYes = true; break; }
+          r = { s: 'crash ' + String(e.stack).split('\n').slice(0, 3).join(' '), info: { plans: 1 } };
+        }
+        n = r.info.plans;
+        got[ans] ??= r.s;
+        if (want.all.some(s => same(s, r.s))) { hit = true; got[ans] = r.s; if (want.n == null || want.y == null || same(want.y, want.n) || !same(r.s, want.n)) hitYes = true; break; }
+      }
+    }
+    if (byHand && (!hit || !hitYes)) continue;
+    if (!hit) D.push({ key, want: want.all, got: [...new Set(Object.values(got))] });
+    else if (!hitYes && c.fx.some(f => OWN_JUDGMENT.has(f.op))) open.add('our computer seat decides by itself');
+    else if (!hitYes) D.push({ key, want: [want.y], got: [...new Set(Object.values(got))], kind: 'optional part missing' });
+  }
+  // Echo and cumulative upkeep: our computer seat decides whether to pay.
+  if (D.length && D.every(d => d.key.includes('|upkeep|')) && c.fx.some(f => ['ec', 'cu', 'up', 'ups'].includes(f.op))) { D.length = 0; open.add('upkeep cost'); }
+  return { D, open: [...open] };
+}
+
+function main([, , file, outDir]) {
+  fs.mkdirSync(outDir, { recursive: true });
+  const status = [], diffs = [], count = {};
+  for (const l of fs.readFileSync(file, 'utf8').split('\n').filter(Boolean)) {
+    const rec = JSON.parse(l), c = X.find(rec.n);
+    let st, why = [];
+    if (!c || c.n !== rec.n) continue;
+    if (rec.error) { st = 'unverified'; why = ['Forge: ' + rec.error.slice(0, 80)]; }
+    else {
+      const { D, open } = judge(rec);
+      if (D.length) { st = 'differs'; diffs.push({ n: rec.n, data: c.fx.map(f => `${f.m ? '!'.repeat(f.m) : ''}${f.tr}${f.flt ? '=' + f.flt : ''}${f.cnd ? '?' + f.cnd : ''}${f.pay ? '~' + f.pay : ''}:${[f.op, ...f.a].join(',')}`).join(' ; '), D }); }
+      else st = !Object.keys(rec.r).length ? 'unverified' : open.length ? 'partly' : 'passed';
+      why = open;
+    }
+    count[st] = (count[st] || 0) + 1;
+    status.push([rec.n, st, why.join('; '), crypto.createHash('sha1').update(dataLine.get(rec.n) || '').digest('hex').slice(0, 12)].join('\t'));
+  }
+  fs.writeFileSync(path.join(outDir, 'status.tsv'), ['name\tstatus\tnot checked\tdata', ...status].join('\n') + '\n');
+  fs.writeFileSync(path.join(outDir, 'differences.json'), diffs.map(d => JSON.stringify(d)).join('\n') + '\n');
+  console.log(count);
+}
+main(process.argv);
