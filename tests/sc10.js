@@ -29,15 +29,17 @@ A('Ann is asked about the spell that hits her, Ben not',E.needMe(it,0)&&!E.needM
 if(it){it.okh={0:1};A('after Ann passes nobody is asked any more',!E.needMe(it,0)&&!E.needMe(it,1))}
 
 // combat: an AI attack on both humans asks each defender to block, one after the other
-g=game();g.prompts=[];g.tasks=[{t:'block',p:2}];g.active=2;
+g=game();g.prompts=[];g.tasks=[{t:'block',p:2}];g.active=2;g.turns=3;
+inst('Grizzly Bears',0,'bf');inst('Grizzly Bears',1,'bf');
 const a1=inst('Grizzly Bears',2,'bf'),a2=inst('Grizzly Bears',2,'bf');g.cb={p:2,atks:[{id:a1.id,def:0},{id:a2.id,def:1}],bl:{}};
 r=E.advance(1);
 A('both humans are asked to block',g.prompts.map(p=>p.t+p.h).join()==='block0,block1',JSON.stringify(g.prompts));
 
 // a human dies: the game goes on for the others
 g=game();g.prompts=[];E.advance();g.players[0].hand.splice(7);E.hurt(g.players[0],99,'test');
+A('loss waits for the SBA checkpoint',!g.players[0].dead);E.sba();
 A('the game continues after one human is out',g.players[0].dead&&!g.over,JSON.stringify(g.over));
-E.hurt(g.players[1],99,'test');
+E.hurt(g.players[1],99,'test');E.sba();
 A('the game ends when no human is left: the AI wins',!!g.over&&g.over.w===2,JSON.stringify(g.over));
 
 // solo games are unchanged: no G.net, HU 0 (also after an online game left it at another seat), "you" in the log

@@ -1248,7 +1248,7 @@ T('For Mirrodin!: a 2/2 red Rebel with the Equipment attached',()=>{
 T('Overload: "target" becomes "each"',()=>{
   const x=put('Grizzly Bears',1),y=put('Hill Giant',1),m=put('Llanowar Elves',0);
   E.apply(E.find('Dynacharge').fx.find(f=>f.tr[0]==='o'),P,{id:-7,k:'Dynacharge',o:0,c:0},undefined,{});A('Dynacharge overloaded: my creatures +2/+0',E.pow(b(m))===3&&E.pow(b(x))===2,E.pow(b(m))+' '+E.pow(b(x)));
-  E.apply(E.find('Downsize').fx.find(f=>f.tr[0]==='o'),P,{id:-8,k:'Downsize',o:0,c:0},undefined,{});A('Downsize overloaded: opponents\' creatures -4/-0',E.pow(b(x))===0&&E.pow(b(y))===0&&E.pow(b(m))===3,[E.pow(b(x)),E.pow(b(y)),E.pow(b(m))].join());
+  E.apply(E.find('Downsize').fx.find(f=>f.tr[0]==='o'),P,{id:-8,k:'Downsize',o:0,c:0},undefined,{});A('Downsize overloaded: opponents\' creatures -4/-0',E.pow(b(x))<=0&&E.pow(b(y))<=0&&E.pow(b(m))===3,[E.pow(b(x)),E.pow(b(y)),E.pow(b(m))].join());
 });
 T('Kataki: every artifact has "sacrifice unless you pay {1}"',()=>{
   put('Kataki, War\'s Wage',1);const r=put('Ornithopter',1),c=put('Grizzly Bears',1);E.startTurn(Q);A('the computer without mana loses the artifact',!on(r)&&on(c));

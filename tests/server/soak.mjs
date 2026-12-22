@@ -20,6 +20,8 @@ function decide(H, s, tried) {
   const G = H.G, p = G.players[s], P = G.prompts[0];
   H.view(s);
   if (P && (P.h ?? 0) === s && !(P.t === 'block' && G.stack.length)) {
+    if (P.t === 'rulePick') return ['rulePick',{seq:P.seq,pick:P.fallback}];
+    if (P.t === 'legend') return ['legend', { id: P.ids[0] }];
     if (P.t === 'mull') return ['keep', {}];
     if (P.t === 'block') return ['blk', { bl: {} }];
     if (['disc', 'bottom', 'top'].includes(P.t)) return ['picked', { ids: p.hand.slice(0, P.n).map(i => i.id) }];
@@ -27,7 +29,7 @@ function decide(H, s, tried) {
     if (P.t === 'due' || P.t === 'shock') return ['dueno', {}];
     if (P.t === 'bra') return ['braok', {}];
     if (P.t === 'vote') return ['vote', { b: Math.random() < .5 ? 0 : 1 }];
-    if (P.t === 'cmz') return [P.un || Math.random() < .5 ? 'cmzcz' : 'cmzno', {}];
+    if (P.t === 'cmz') return [P.un || Math.random() < .5 ? 'cmzcz' : 'cmzno', {objectId:P.objectId}];
     return ['skip', {}];
   }
   if (p.tr.length) return ['trdrop', { t: p.tr[0].id }];
@@ -63,7 +65,7 @@ while (Date.now() - t0 < SECS * 1000) {
   try {
     H.start({ code: 'SOAK00', opts: { lvl: String(Math.floor(Math.random() * 2)) }, players });
     for (; steps < 6000 && !H.over && H.G.round <= 25; steps++) {
-      H.drive();
+      if (H.drive() === 'paused') throw new Error('Paused ' + H.G.fault);
       const s = H.owner();
       if (s == null) continue;
       if (H.G.turns !== turn) { turn = H.G.turns; tried = new Set(); }

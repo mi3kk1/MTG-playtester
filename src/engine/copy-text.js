@@ -1,0 +1,124 @@
+// Layer 1 (CR 707.2). Copy only the current face and explicit copy
+// exceptions. Never snapshot counters, text changes or derived views.
+const copyFields=['k','k0','f','t2','copyCustom','copyDown','copyKW','noc','copyVehicle','bp','bq','prt'];
+const faceDownCopy=mkCard('\t\tCreature\t2/2');
+function copyInto(i,o,temporary=false){
+  if(i===o)return;
+  if(temporary&&!i.copyRestore){
+    i.copyRestore={};
+    for(const k of copyFields)if(i[k]!=null)i.copyRestore[k]=i[k];
+  }
+  const original=i.k0||i.k;
+  for(const k of copyFields)delete i[k];
+  if(original){i.k0=original;i.k=original}
+  if(o.vr==='fd'||o.copyDown)i.copyDown=true;
+  else{
+    if(o.t!=null||o.t2!=null)i.t2=o.t??o.t2;
+    else if(o.cu||o.copyCustom)i.copyCustom={...(o.cu||o.copyCustom)};
+    else {i.k=o.k;if(o.f)i.f=1}
+    if(o.prt){i.prt=1;i.bp=o.bp;i.bq=o.bq}
+    if(o.noc)i.noc=1;
+    if(o.copyVehicle)i.copyVehicle=true;
+    if(o.copyKW)i.copyKW=o.copyKW;
+  }
+}
+function restoreCopy(i){
+  if(!i.copyRestore)return;
+  for(const k of copyFields)delete i[k];
+  Object.assign(i,i.copyRestore);delete i.copyRestore;
+}
+const copiedViews=new WeakMap();
+function copyView(i,c){
+  if(!i.copyKW&&!i.copyVehicle&&!i.prt)return c;
+  const key=[i.copyKW,i.copyVehicle,i.bp,i.bq].join('|');
+  let views=copiedViews.get(c);
+  if(!views)copiedViews.set(c,views=new Map());
+  if(!views.has(key)){
+    const v={...c,kw:c.kw+(i.copyKW||'')};
+    if(i.prt){v.p=String(i.bp);v.q=String(i.bq)}
+    if(i.copyVehicle)Object.assign(v,{cr:false,t:(c.leg?'Legendary ':'')+'Artifact Vehicle',fx:[...c.fx,parseFx('a|:cw,3')]});
+    views.set(key,v);
+  }
+  return views.get(key);
+}
+// Layer 3. Replace typed words in the compiled rules, never mana symbols,
+// a card's name, free-form hints, or words granted by subsequent layers.
+const wordGroups=[['White','Blue','Black','Red','Green'],['Plains','Island','Swamp','Mountain','Forest']];
+const textViews=new WeakMap();
+const filterSlots={N:[0],l:[0],pr2:[0],gm:[0],bs:[0],B:[3],p:[4],S:[2],K:[2],W:[3],t:[1],cp:[1],cln:[0]};
+function textView(c,from,to){
+  let views=textViews.get(c);
+  if(!views)textViews.set(c,views=new Map());
+  const key=from+'>'+to;
+  if(views.has(key))return views.get(key);
+  const replace=s=>s?.split(/([./!&])/).map(x=>x===from?to:x).join('');
+  const v={...c,fx:c.fx.map(f=>{
+    if(f.op==='?')return f;
+    const g={...f,a:f.a.slice()};
+    if(f.flt)g.flt=replace(f.flt);
+    if(f.cnd&&/^(?:>|\^)*(?:ctl|hlt|gyc|atf|tgt|stg)!/.test(f.cnd))g.cnd=replace(f.cnd);
+    for(const n of filterSlots[f.op]||[])if(g.a[n])g.a[n]=replace(g.a[n]);
+    return g;
+  })};
+  if(c.land&&BLT.test(from)&&c.t.split(' ').includes(from)){
+    v.t=c.t.split(' ').map(x=>x===from?to:x).join(' ');
+    const colors='WUBRG',color=t=>colors[wordGroups[1].indexOf(t)];
+    if(c.mana&&c.mana.n==='1')v.mana={...c.mana,c:[...new Set(c.mana.c.replace(color(from),color(to)))].join('')};
+  }
+  views.set(key,v);return v;
+}
+function changeWord(i,from,to,temporary){
+  if(!i||from===to||!wordGroups.some(g=>g.includes(from)&&g.includes(to)))return;
+  (i.textChanges??=[]).push({from,to,temporary:!!temporary});
+  log(i.c,`${card(i).n}: ${from} → ${to}.`,'q');
+}
+function textTarget(p,src,i){
+  return !!i&&byId(i.id)===i&&(p.i===i.c||!has(i,'X'))&&!prot(i,src);
+}
+function setTextTarget(it,i){
+  const p=G.players[it.p];
+  if(!textTarget(p,it.c,i))return false;
+  const f={...card(it.c).fx.find(f=>f.op==='txt'),tg:i.id};
+  it.fx=[f];bindTargets(it);
+  if(!wardPay(p,i.id))f.tg=-1;
+  else{if(i.c===p.i)queue(p,i,fl(i,'hr'));zielt(p,i)}
+  return true;
+}
+function textDecision(seat,seq,value){
+  const P=G.prompts[0];
+  if(P?.t!=='textChoice'||P.h!==seat||P.seq!==seq)return false;
+  if(P.st!=null){
+    const it=G.stack.find(x=>x.id===P.st&&x.p===seat);
+    if(!it||!P.ids.includes(value)||!setTextTarget(it,byId(value)))return false;
+  }else{
+    const group=wordGroups.find(g=>g.includes(value));
+    if(!group)return false;
+    if(!P.from){P.from=value;return true}
+    if(!group.includes(P.from)||value===P.from)return false;
+    const i=byId(P.id);
+    if(i&&(i.objectId??0)===P.objectId)changeWord(i,P.from,value,P.temporary);
+  }
+  G.prompts.splice(G.prompts.indexOf(P),1);return true;
+}
+function resolveText(it,p,c){
+  const i=byId(it.fx?.[0]?.tg);
+  if(!textTarget(p,it.c,i))return;
+  const temporary=c.fx.find(f=>f.op==='txt').a[0]==='e';
+  if(!p.ai){
+    G.prompts.unshift({t:'textChoice',h:p.i,id:i.id,objectId:i.objectId??0,seq:G.nid++,temporary});
+    return;
+  }
+  const from=wordGroups[1].find(w=>card(i).t.split(' ').includes(w))||'White';
+  const to=from==='White'?'Blue':from==='Island'?'Mountain':'Island';
+  changeWord(i,from,to,temporary);
+}
+function card0(i){
+  if(i.dgn)return dgCard(i.dgn);
+  if(i.vr)return cardV(i);
+  const c=i.copyDown?faceDownCopy:i.copyCustom?CUSTOM({cu:i.copyCustom}):i.t2!=null?TOK[i.t2]:
+    i.sl>0?dbk(i.k).z:i.t!=null?TOK[i.t]:i.cu?CUSTOM(i):(i.f&&dbk(i.k).back)||dbk(i.k);
+  let v=copyView(i,c);
+  if(i.textChanges)for(const e of i.textChanges)v=textView(v,e.from,e.to);
+  return v;
+}
+const CUSTOM=i=>mkCard([i.cu.n,'','Token Creature '+i.cu.n,i.cu.pt,'',i.cu.kw||''].join('\t'));

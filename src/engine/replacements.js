@@ -1,0 +1,66 @@
+// CR 616.1. Suspend the current atomic step before committing its event.
+// Only serializable inputs and random draws survive a retry, never closures.
+// The host excludes the replay record and other seats' choices from views.
+let decisionFrame=null;
+const pendingRule=Symbol('waiting for an affected player');
+function stepRandom(){
+  const f=decisionFrame;
+  if(!f)return RND();
+  if(f.draw===f.tape.random.length)f.tape.random.push(RND());
+  return f.tape.random[f.draw++];
+}
+function rulePick(player,key,title,options,fallback=0){
+  const f=decisionFrame;
+  if(!f||G.sim||player.dead||options.length<2)return fallback;
+  const previous=f.tape.answers[f.index];
+  const sig=JSON.stringify([player.i,key,options]);
+  if(previous?.sig===sig){f.index++;return previous.pick}
+  if(player.ai)return fallback;
+  f.tape.answers.length=f.index;
+  f.pending={h:player.i,title,options,fallback,sig};
+  throw pendingRule;
+}
+function ruleAnswerOK(seat,a){
+  const P=G.prompts[0];
+  return P?.t==='rulePick'&&seat===P.h&&P.seq===a?.seq&&Number.isInteger(a.pick)&&a.pick>=0&&a.pick<P.options.length&&!!G.ruleReplay;
+}
+function answerRule(seat,a){
+  if(!ruleAnswerOK(seat,a))return 'Decision closed or invalid.';
+  const tape=G.ruleReplay;
+  G.prompts.shift();
+  tape.answers.push({sig:tape.sig,pick:a.pick});
+  delete tape.sig;
+  // An automatic step is still first in the queue. A command was consumed
+  // by the transport, so resume it explicitly under its original seat.
+  if(!tape.action)return '';
+  const {name,args,actor}=tape.action,old=HU;
+  try{
+    HU=actor;
+    return tableStep(()=>{CM[name](structuredClone(args));sba();return ''},true,tape.action);
+  }finally{HU=old}
+}
+function commanderDestination(i,z){
+  const owner=G.players[i.o];
+  if(!i.cmd||!owner||owner.dead||!['hand','lib','top'].includes(z))return z;
+  if(!decisionFrame&&!owner.ai)return z; // standalone imports retain the existing deferred choice
+  const to=z==='hand'?'hand':z==='top'?'top of library':'library';
+  return rulePick(owner,['commander',i.id,i.objectId,z],card(i).n+' would enter your '+to,
+    ['Command zone','Keep destination'])===0?'cmd':z;
+}
+function replaceAmount(p,kind,n,effects,preview=false){
+  // Independent, commuting operations require no prompt. A choice is
+  // meaningful when different orders can change the result.
+  const remaining=effects.slice();
+  while(n>0&&remaining.length){
+    const group=remaining[0].op[0];
+    const index=!preview&&remaining.some(e=>e.op[0]!==group)
+      ?rulePick(p,[kind,n,remaining.map(e=>e.id)],kind+' ('+n+'): apply first',
+        remaining.map(e=>e.name+' '+(e.op==='h'?'÷2':e.op))):0;
+    const {op,target}=remaining.splice(index,1)[0];
+    if(op==='prevent'){n=pvUse(target,n);continue}
+    n=op==='h'?Math.floor(n/2):op[0]==='x'?n*Number(op.slice(1)):n+Number(op);
+    if(!Number.isFinite(n))throw new Error('Invalid replacement amount');
+  }
+  return n;
+}
+const modifier=(s,op)=>({id:s.id,name:card(s).n,op:/^\d+$/.test(op)?'+'+op:op});

@@ -1,0 +1,95 @@
+// ---------- State ----------
+let G=null,RND=Math.random,HU=0; // HU: the human seat this browser plays (online games switch it)
+const rnd=()=>stepRandom(),pick=a=>a[Math.floor(rnd()*a.length)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+// Derived views belong to the exact card definition, never to its printed name.
+const crewViews=new WeakMap(),blankViews=new WeakMap();
+function crv(c){
+  if(!crewViews.has(c))crewViews.set(c,Object.assign({},c,{cr:true,t:/Creature/.test(c.t)?c.t:c.t+(c.t.includes('Artifact')?'':' Artifact')+' Creature'+(c.p==null?' Construct':''),p:c.p??'4',q:c.q??'4'}));
+  return crewViews.get(c);
+}
+function withoutAbilities(c){
+  if(!blankViews.has(c))blankViews.set(c,{...c,fx:[],kw:'',mana:null,aN:false,aL:null,
+    aT:false,aP:false,aM:false,aH:false,aD:false,gR:false,nos:null,unl:0,qn:null});
+  return blankViews.get(c);
+}
+const animationViews=new WeakMap(),anv=(c,s)=>{if(!animationViews.has(c))animationViews.set(c,new Map());const anC=animationViews.get(c),k=s;if(!anC.has(k)){const[p,q,kw,t,col]=s.split('~');anC.set(k,Object.assign({},c,{cr:true,p,q,kw:c.kw+kw,t:c.t+(c.cr?'':' Creature')+(t&&t!=='*'?' '+t:'')},col?{col:col==='C'?'':col}:{},t==='*'?{chg:true}:{}))}return anC.get(k)}; // P~Q~keywords~types~colors
+const noC=new Map(),nocv=c=>{if(!noC.has(c))noC.set(c,Object.assign({},c,{cr:false,p:null,q:null,t:(c.leg?'Legendary ':'')+'Artifact',mana:{c:'U',n:'1',f:''}}));return noC.get(c)};
+// CR 613.5: an effect begun in layer 4 still sets base P/T in 7b,
+// even if its source loses abilities in layer 6.
+const globalRules=new Map([['Opalescence','opal'],['Humility','hum'],
+  ['Life and Limb','limb'],['Blood Moon','moon'],['Magus of the Moon','moon']]);
+const opalViews=new WeakMap(),mountainViews=new WeakMap(),limbViews=new WeakMap();
+function refreshLayers(){
+  let rules;
+  for(const s of all()){
+    if(!globalRules.has(s.k)||s.vr==='fd'||s.copyDown||s.t!=null||s.t2!=null)continue;
+    const kind=globalRules.get(s.k);
+    if(!kind)continue;
+    const stamp=s.layerStamp||0;
+    rules??={opal:[],hum:-1,moon:null};
+    if(kind==='limb')rules.limb=Math.max(rules.limb??-1,stamp);
+    if(kind==='opal')rules.opal.push({id:s.id,stamp});
+    if(kind==='hum')rules.hum=Math.max(rules.hum,stamp);
+    if(kind==='moon')rules.moon=Math.max(rules.moon??-1,stamp);
+  }
+  G.layers=rules;
+}
+function opalStamp(i,c){
+  if(!c.t.includes('Enchantment')||c.aura)return -1;
+  let latest=-1;
+  for(const s of G.layers.opal)if(s.id!==i.id)latest=Math.max(latest,s.stamp);
+  return latest;
+}
+const landSubtypes=new Set("Cave Desert Gate Lair Locus Mine Monument Power-Plant Sphere Tower Town Urza’s Urza's".split(' '));
+function globalView(i,c){
+  const rules=G.layers;
+  // CR 613.8: a nonbasic land loses its printed ability before it
+  // could grant Swamp or Forest to every land.
+  if(rules.moon!=null&&c.land&&!/\bBasic\b/.test(c.t)){
+    if(!mountainViews.has(c)){
+      const t=c.t.split(' ').filter(x=>!BLT.test(x)&&!landSubtypes.has(x)).join(' ')+' Mountain';
+      mountainViews.set(c,{...withoutAbilities(c),t,mana:{c:'R',n:'1',f:''}});
+    }
+    c=mountainViews.get(c);
+  }
+  if(rules.limb!=null&&(isT(c,'Forest')||isT(c,'Saproling'))){
+    if(!limbViews.has(c)){
+      const words=new Set(c.t.split(' '));
+      for(const type of ['Land','Forest','Creature','Saproling'])words.add(type);
+      const mana=c.mana?{...c.mana,c:[...new Set(c.mana.c+'G')].join('')}:{c:'G',n:'1',f:''};
+      limbViews.set(c,{...c,t:[...words].join(' '),cr:true,land:true,col:'G',mana,limb:true});
+    }
+    c=limbViews.get(c);
+  }
+  if(!c.cr&&opalStamp(i,c)>=0){
+    if(!opalViews.has(c))opalViews.set(c,{...c,cr:true,t:c.t+' Creature'});
+    c=opalViews.get(c);
+  }
+  return c.cr&&rules.hum>=0?withoutAbilities(c):c;
+}
+function card(i){
+  const base=card0(i);
+  const c=i.noc?nocv(base):i.an&&(i.vr!=='z'&&i.vr!=='m'||i.anStamp>i.auraStamp)?anv(base,i.an):i.ac&&i.vr!=='m'&&i.vr!=='z'?crv(base):base;
+  const derived=G?.layers&&byId(i.id)===i?globalView(i,c):c;
+  return i.nul!=null&&i.nul===G?.turns?withoutAbilities(derived):derived;
+}
+const KC=new Map(),dbk=k=>{let c=KC.get(k);if(!c){c=DB.get(norm(k));if(c)KC.set(k,c)}return c};DB.set=function(k,v){KC.clear();return Map.prototype.set.call(this,k,v)};DB.clear=function(){KC.clear();return Map.prototype.clear.call(this)};
+// special states: m = Imprisoned in the Moon, b = both rooms unlocked, g = God without enough devotion, v = copy as a Vehicle
+const vrC=new Map(),MOON=()=>vrC.get('moon')||(vrC.set('moon',mkCard(['Moon Prison','','Land','','','','C:1:'].join('\t'))),vrC.get('moon'));
+function lzaCard(b,z){const[ty,pt,co,kw]=z.split(','),sup=(b.t.match(/^(Legendary |Snow )+/)||[''])[0];const t=ty?sup+(/ artifact$/i.test(ty)?'Artifact Creature '+ty.replace(/ artifact$/i,''):'Creature '+ty):b.t;const c=mkCard([b.n,b.cost||'',t,pt||(b.p!=null?b.p+'/'+b.q:''),co==='-'?'':co||'',kw||'','',''].join('\t'));c.col=co==='-'?'':co||b.col||'';c.src=b;return c}
+function cardV(i){if(i.vr==='m')return MOON();let b=card0({...i,vr:i.vr==='z'?i.vr0:null});
+  if(i.vr==='z'){
+    if(i.an&&!(i.anStamp>i.auraStamp))b=anv(b,i.an);
+    else if(i.ac)b=crv(b);
+  }
+  const k=i.vr+'|'+b.n+'|'+(i.f||0);let c=vrC.get(i.vr==='z'?k+'|'+(i.vz||''):k);if(c&&c.src===b)return c;
+  if(i.vr==='fd'){const m=morphOf(b),d=m?.a[1]==='d';c=mkCard(['Face-down creature','3','Creature','2/2','',d?'W':'','',[...(m?[`a${m.a[0]}|:fu`]:[]),...(d?['N:wd,2']:[])].join(';')].join('\t'))}
+  else if(i.vr==='b'){const o=b.back||b.front;c=Object.assign({},b,{n:(b.back?b.n+' // '+o.n:o.n+' // '+b.n),fx:b.back?[...b.fx,...o.fx]:[...o.fx,...b.fx]})}
+  else if(i.vr==='g')c=Object.assign({},b,{cr:false,t:b.t.replace('Creature ','')});
+  else if(i.vr==='z'){c=lzaCard(b,i.vz||'');vrC.set(k+'|'+(i.vz||''),c);return c} // an Aura: "loses all abilities and is a … with base power and toughness …" (N:lza,type,P/Q,colors,keywords)
+  else if(i.vr==='bw')c=Object.assign({},b,{cr:false,aura:true,p:null,q:null,t:b.t.replace(/Creature ?/,'').replace(/—.*$/,'').trim()+' — Aura',fx:[parseFx('N:K,+'),...b.fx.filter(f=>!(f.tr==='N'&&f.op==='aw'&&f.a[1]==='bw'))]});
+  else c=Object.assign({},b,{cr:false,leg:b.leg,t:(b.leg?'Legendary ':'')+'Artifact Vehicle',fx:[...b.fx,parseFx('a|:cw,3')]});
+  c.av=null;c.src=b;vrC.set(k,c);return c}
+// morph, megamorph, disguise: N:mph,COST[,m|d]; a face-down permanent has vr 'fd'
+const morphOf=c=>c.fx.find(f=>f.tr==='N'&&f.op==='mph');

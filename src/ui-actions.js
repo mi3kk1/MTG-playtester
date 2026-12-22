@@ -489,6 +489,14 @@ function render() {
   if (U.view === 'setup') return setup();
   if (U.view === 'home') return MENU.home();
   if (U.view === 'settings') return MENU.settings();
+  // Avoid reading the failed effect again while rendering the recovery screen.
+  if (G.fault) {
+    app.innerHTML = `<main style="padding:24px" role="alert"><h2>Game paused</h2>
+      <p>The last step failed. State restored. Reference ${esc(G.fault)}</p>
+      ${!G.net && undo.length ? '<button class="b p" data-a="undo">Undo last action</button>' : ''}
+      <button class="b" data-a="setup">${G.net ? 'Leave the table' : 'Change decks'}</button></main>`;
+    return;
+  }
   const keep = ['.hand', '.dlg', '.fld', '.det'].map(s => [s, $(s)?.scrollLeft || 0, $(s)?.scrollTop || 0]),
     F = foesAll(),
     ae = document.activeElement,
@@ -535,7 +543,7 @@ function render() {
           (ME().tax[i.id] ? `<span>+${ME().tax[i.id]} mana</span>` : '')
       )
       .join('') || '<span class="dim">Commander on the battlefield</span>'
-  }</div><div class="hand" id="hand">${hand()}</div><div class="act"><div class="alt">${s.alt.map(x => k(x)).join('')}</div>${k(s.main, 1)}</div></footer></div>${dlg()}<div id="arr" aria-hidden="true"></div>${p ? `<div id="pop" class="pop${U.mo ? ' wide' : ''}" role="dialog" aria-label="Actions">${p}</div>` : ''}`;
+  }</div><div class="hand" id="hand">${hand()}</div><div class="act"><div class="alt">${s.alt.map(x => k(x)).join('')}${NET.spec?'':`<button class="b tauto${S.fullPriority?' on':''}" data-a="tpriority" aria-pressed="${!!S.fullPriority}" title="Pause for every stack response, including your own spells">${S.fullPriority?'Priority: manual':'Priority: smart'}</button>`}</div>${k(s.main, 1)}</div></footer></div>${dlg()}<div id="arr" aria-hidden="true"></div>${p ? `<div id="pop" class="pop${U.mo ? ' wide' : ''}" role="dialog" aria-label="Actions">${p}</div>` : ''}`;
   for (const [q, l, t] of keep) {
     const e = $(q);
     if (e) {

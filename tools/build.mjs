@@ -1,6 +1,6 @@
 // Builds the game. Replaces the former src/sync-ai.sh and src/build.py, so a build needs only Node.
 //   1. src/merge.js        Forge data + learn.js + rules.js → src/cards.txt, src/cards.gz
-//   2. sync AI             src/ai.js → the block between /*AI-START*/ and /*AI-END*/ in src/engine.js
+//   2. engine              src/engine/*.js + src/ai.js + Oracle metadata → src/engine.js
 //   2b. decks             every file in decks/ → src/decks.js (the built-in decks, PRE)
 //   3. assemble            one HTML file with engine, decks, deck files (deckio.js), interface (ui.js with its parts
 //                          inserted at their markers, see src/ui-parts.js; ui.html with ui-plus.css, ui-table.css and
@@ -26,17 +26,8 @@ const replaceAll = (s, a, b) => s.split(a).join(b);
 // ---- 1. card data
 execFileSync(process.execPath, ['merge.js'], { cwd: SRC, stdio: 'inherit' });
 
-// ---- 2. copy the opponents from ai.js into engine.js (kept in sync so engine.js also runs on its own)
-syncAI();
-function syncAI() {
-  const file = join(SRC, 'engine.js'), raw = readFileSync(file, 'utf8');
-  const nl = raw.includes('\r\n') ? '\r\n' : '\n', start = '/*AI-START*/' + nl, end = '/*AI-END*/';
-  const a = raw.indexOf(start), b = raw.indexOf(end);
-  if (a < 0 || b < a) throw new Error('engine.js: markers /*AI-START*/ and /*AI-END*/ not found');
-  const ai = readFileSync(join(SRC, 'ai.js'), 'utf8').replace(/\r\n?/g, '\n').replace(/\n/g, nl);
-  const next = raw.slice(0, a + start.length) + ai + raw.slice(b);
-  if (next !== raw) writeFileSync(file, next);
-}
+// ---- 2. Assemble the shared engine for every runtime.
+createRequire(import.meta.url)('../src/engine/build.cjs').build();
 
 // ---- 2b. built-in decks: every file in decks/ becomes an entry of PRE in src/decks.js (kept in the repository, so Node tests can use it)
 // The player decks live in each account on the server, not in the repository. The tests use stand-ins with the same keys
