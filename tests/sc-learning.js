@@ -26,7 +26,6 @@ neu();g.active=0;for(const l of['Forest','Plains','Island','Swamp','Mountain'])p
 {const l0=Q.life,m0=P.life;castAll('Radiant Epicure');A('Radiant Epicure paid with five colors: opponents lose 5, you gain 5',l0-Q.life===5&&g.players[3].life===l0-5&&P.life-m0===5,`${l0-Q.life} ${P.life-m0}`);}
 neu();g.active=0;for(const l of['Swamp','Swamp','Swamp','Swamp','Swamp'])put(l);
 {const l0=Q.life;castAll('Radiant Epicure');A('…paid with black only: 1',l0-Q.life===1,l0-Q.life);}
-A('Woodland Wanderer keeps asking (entering counters for colors spent need engine support)',!!E.find('Woodland Wanderer').un);
 // domain cost reduction: Stratadon {10}, {1} less for each basic land type
 neu();g.active=0;for(const l of['Forest','Island','Swamp','Plains'])put(l);
 A('Stratadon with four lands of four types: 6 to pay, not castable',!E.canCast(P,put('Stratadon','hand')));
@@ -140,3 +139,4 @@ neu();g.active=0;{const f=E.find('Relentless Advance').fx[0],s=put('Relentless A
   has('Thorn Elemental','N:asUnblocked')&&E.find('Brassclaw Orcs').fx.some(f=>f.op==='blockBelow'&&f.a[0]==='2')&&has('Argivian Cavalier','N:enlist')&&has('Cut of the Profits','N:casualty,3')&&has('Powder Ganger','e:cp,S,kk')&&has('Powder Ganger','N:kk,2,m')&&has('Ghitu Fire','N:flashCost,2'),
   ['Thorn Elemental','Brassclaw Orcs','Argivian Cavalier','Cut of the Profits','Powder Ganger','Ghitu Fire'].map(n=>E.find(n).fx.map(f=>f.tr+':'+f.op+','+f.a.join(',')).join(';')+(E.find(n).un?' un':'')).join(' | '));}
 neu();g.active=1;{const o=put('Brassclaw Orcs'),a=put('Grizzly Bears','bf',1),b=put('Llanowar Elves','bf',1);A('Brassclaw Orcs blocks a 1-power creature but not a 2-power one',E.canBlock(o,b)&&!E.canBlock(o,a));}
+A("converge counters (request 27): Woodland Wanderer N:e,spentColors, Glinting Creeper spentColors*2",!E.find('Woodland Wanderer').un&&E.find('Woodland Wanderer').fx.some(f=>f.op==='e'&&f.a[0]==='spentColors')&&E.find('Glinting Creeper').fx.some(f=>f.op==='e'&&f.a[0]==='spentColors*2'));
