@@ -53,7 +53,7 @@ function build(scene) {
   G.players.forEach((p, o) => {
     const L = a => a.map(k => obj(k, o)), lib = [];
     for (let i = 0; i < 10; i++) lib.push('Forest', 'Craw Wurm', 'Divination');
-    Object.assign(p, { ai: true, dw: 0, land: 0, sp: 0, spn: 0, life: 20, cmd: [], pool: {}, tr: [], ex: [], lib: L(lib) });
+    Object.assign(p, { typ: 'Bear', ai: true, dw: 0, land: 0, sp: 0, spn: 0, life: 20, cmd: [], pool: {}, tr: [], ex: [], lib: L(lib) });
     p.bf = L([...BASICS, ...(o ? ['Hill Giant', 'Wind Drake', 'Sol Ring', 'Telepathy'] : scene === 2 ? [] : ['Grizzly Bears', 'Serra Angel'])]);
     p.hand = L(scene === 2 && !o ? [] : ['Forest', 'Craw Wurm', 'Divination']);
     p.gy = L(['Runeclaw Bear', 'Lightning Bolt']);
@@ -141,7 +141,7 @@ const groupsOf = fx => { const M = []; for (const f of fx) if (f.m === 1) M.push
 
 // ---------- one game ----------
 class NotHere extends Error {}
-function play(name, key, plan, answer, turn) {
+function play(name, key, plan, answer, turn, ability) {
   const [scene, event, mode, picks, costs] = key.split('|'), G = table('ABC'.indexOf(scene)), ms = mode.split('/')[0].split('+').filter(Boolean).map(Number);
   const c = X.find(name), me = G.players[0], op = G.players[1], own = new Set(), done = new Set(), info = { plans: 1, fired: false };
   const slots = picks.split('>'), mine = c.aura && event === 'enter' ? slots.slice(1) : slots, paid = costs ? costs.split('+').map(s => [s.slice(0, s.indexOf(':')), s.slice(s.indexOf(':') + 1)]) : [];
@@ -192,6 +192,7 @@ function play(name, key, plan, answer, turn) {
     info.plans = P.length;
     if (!c.perm) it.fx = picks ? withTargets(X.aim(me, fx, it), P[plan % P.length], slots) : X.aim(me, fx, it);
     G.stack.push(X.bindTargets(it));
+    X.queue(me, { ...card, bf: 0 }, c.fx.filter(f => f.tr === 'cs'), { subj: { id: card.id, c: 0, n: c.n, mv: c.cmc, t: c.t } });
     return card.id;
   };
   if (event === 'enter' || event === 'turn') {
@@ -214,7 +215,7 @@ function play(name, key, plan, answer, turn) {
   if (host) X.attach(i, entity(host));
   Object.assign(i, { tap: 0, sick: 0 });
   delete i.pe;
-  if (k.fx.some(f => f.tr === 'N' && f.op === 'e' && f.a[0] === 'x')) delete i.p1; // it wasn't cast, so X is 0
+  if (k.fx.some(f => f.tr === 'N' && f.op === 'e' && f.a[0] === 'x')) { delete i.p1; delete i.ct; delete i.qc; } // it wasn't cast, so X is 0
   G.stack = []; G.prompts = []; G.pendingTriggers = false; for (const p of G.players) p.tr = [];
   X.sba();
   const cardIn = (p, z, n) => p[z].find(x => X.card(x).n === n && x.id !== i.id);
@@ -224,9 +225,14 @@ function play(name, key, plan, answer, turn) {
   };
   if (event.startsWith('act')) {
     const L = X.abils(i).filter(f => f.op !== 'M'), by = new Map();
-    for (const f of L) { const t = f.tr + (f.m ? '' : ''); by.set(t, [...by.get(t) || [], f]); }
-    const A = [...by.values()], fs0 = A[+event.slice(3)];
+    for (const f of L) by.set(f.tr, [...by.get(f.tr) || [], f]);
+    let fs0 = [...by.values()][ability];
     if (!fs0) throw new NotHere('ability missing');
+    const M = groupsOf(fs0);
+    if (M.length) {
+      if (M.length !== +mode.split('/')[1]) throw new NotHere("modes don't line up");
+      fs0 = [...fs0.filter(f => !f.m), ...ms.flatMap(m => M[m].map(f => ({ ...f, m: 0 })))];
+    }
     const fs = fs0.map(f => ({ ...f, tr: f.tr.replace(/^a[^|]*/, s => 'a' + (/X/.test(s) ? 'X' : '')) }));
     me.pool = { C: 20, W: 20, U: 20, B: 20, R: 20, G: 20 };
     const a = X.abil(me, i, fs[0], { x: 2 });
@@ -273,6 +279,15 @@ function play(name, key, plan, answer, turn) {
 }
 
 // ---------- verdicts ----------
+/** Differences that say nothing about the card: which of your own lands or creatures the seat picks, and the like. */
+function tidy(c) {
+  const later = c.fx.some(f => LATER.has(f.op)), land = c.fx.some(f => f.op === 'k' || f.op === 'E');
+  return s => {
+    if (later) s = s.replace(/h(\d+) (l\d+ g\d+) x(\d+)/g, (_, h, m, x) => `h+x${+h + +x} ${m}`);
+    if (land) s = s.replace(/\[(.*?)\]/g, (_, l) => `[${l.split(', ').map(x => (BASICS.includes(x) ? 'Basic' : x)).sort().join(', ')}]`);
+    return s;
+  };
+}
 const LATER = new Set(['im', 'imp', 'ict']);          // "you may play it this turn": the AI's seat takes the card into its hand instead
 const OWN_JUDGMENT = new Set(['dvr', 'unl', 'xpl', 'v', 'w']); // choices without a payment that the engine makes for a computer seat
 /** Our triggers that no recorded event sets off. */
@@ -289,36 +304,63 @@ function judge(rec) {
     if (theirs !== ours) open.add(`abilities don't line up (Forge played ${theirs}, we have ${ours})`);
   }
   const byHand = open.has('the player pays an optional cost by hand') || open.has('optional payment of X');
-  for (const key of keys) {
-    const want = rec.r[key], picks = key.split('|')[3], got = {};
+  const merge = tidy(c), same = (a, b) => a != null && b != null && merge(a) === merge(b);
+  /** Plays one recorded game in ours, with every way to answer and to share out the targets, until one agrees. */
+  const check = (key, ability) => {
+    const want = rec.r[key], got = {};
     let hit = false, hitYes = false;
-    const merge = c.fx.some(f => LATER.has(f.op)) ? s => s.replace(/h(\d+) (l\d+ g\d+) x(\d+)/g, (_, h, m, x) => `h+x${+h + +x} ${m}`) : s => s;
-    const same = (a, b) => a != null && b != null && merge(a) === merge(b);
     for (const ans of ['yes', 'no', '']) for (let turn = 0; turn < 4 && !(hit && hitYes); turn++) {
       if (turn && (!c.fx.some(f => f.pay?.includes('S!')) || ans !== 'yes')) break;
       let n = 1;
       for (let plan = 0; plan < n && plan < 24; plan++) {
         let r;
-        try { r = play(rec.n, key, plan, ans, turn); } catch (e) {
-          if (e instanceof NotHere) { open.add(e.message); hit = hitYes = true; break; }
+        try { r = play(rec.n, key, plan, ans, turn, ability); } catch (e) {
+          if (e instanceof NotHere) return { hole: e.message };
           r = { s: 'crash ' + String(e.stack).split('\n').slice(0, 3).join(' '), info: { plans: 1 } };
         }
         n = r.info.plans;
         got[ans] ??= r.s;
-        if (want.all.some(s => same(s, r.s))) { hit = true; got[ans] = r.s; if (want.n == null || want.y == null || same(want.y, want.n) || !same(r.s, want.n)) hitYes = true; break; }
+        if (want.all.some(s => same(s, r.s))) {
+          hit = true; got[ans] = r.s;
+          if (want.n == null || want.y == null || same(want.y, want.n) || !same(r.s, want.n)) hitYes = true;
+          break;
+        }
       }
     }
-    if (byHand && (!hit || !hitYes)) continue;
-    if (!hit) D.push({ key, want: want.all, got: [...new Set(Object.values(got))] });
-    else if (!hitYes && c.fx.some(f => OWN_JUDGMENT.has(f.op))) open.add('our computer seat decides by itself');
-    else if (!hitYes) D.push({ key, want: [want.y], got: [...new Set(Object.values(got))], kind: 'optional part missing' });
+    if (hit && hitYes) return {};
+    if (byHand) return {};
+    if (hit && c.fx.some(f => OWN_JUDGMENT.has(f.op))) return { hole: 'our computer seat decides by itself' };
+    return { diff: { key, want: hit ? [want.y] : want.all, got: [...new Set(Object.values(got))], ...(hit ? { kind: 'optional part missing' } : {}) } };
+  };
+  const take = R => R.forEach(x => { if (x.hole) open.add(x.hole); if (x.diff) D.push(x.diff); });
+  // a target that was sacrificed for the cost is gone in both games, but only Forge remembers who it was
+  const usable = keys.filter(k => { const [, , , picks, costs] = k.split('|'); return !costs.split('+').some(x => /^Sacrificed:/.test(x) && picks.includes(':' + x.slice(11))); });
+  const acts = [...new Set(usable.map(k => k.split('|')[1]).filter(e => e.startsWith('act')))], used = new Set();
+  take(usable.filter(k => !k.split('|')[1].startsWith('act')).map(k => check(k)));
+  // The two engines may list a card's abilities in a different order: pair each with the one of ours that agrees.
+  for (const e of acts) {
+    const mineOwn = +e.slice(3), L = usable.filter(k => k.split('|')[1] === e);
+    let R = null;
+    for (const j of [mineOwn, ...acts.keys()]) {
+      if (used.has(j) || R && j === mineOwn) continue;
+      const r = L.map(k => check(k, j));
+      if (r.every(x => !x.diff && !x.hole)) { R = r; used.add(j); break; }
+      R ??= r;
+    }
+    take(R || [{ hole: 'ability missing' }]);
   }
   // Echo and cumulative upkeep: our computer seat decides whether to pay.
+  // Counters for a changing number: a card put onto the table directly has a different history.
+  if (D.length && !D.some(d => d.key.includes('|enter|')) && c.fx.some(f => f.tr === 'N' && f.op === 'e' && !/^\d+$/.test(f.a[0]))) { D.length = 0; open.add('enters with a changing number of counters'); }
+  if (D.length && c.fx.some(f => ['vd', 'ini'].includes(f.op))) { D.length = 0; open.add('dungeon room chosen by the seat'); }
+  if (D.length && c.fx.some(f => f.pay?.[0] === '^')) { D.length = 0; open.add('chooses cards while paying'); }
+  if (D.length && c.fx.some(f => f.op === 'dc')) { D.length = 0; open.add('cascade'); }
   if (D.length && D.every(d => d.key.includes('|upkeep|')) && c.fx.some(f => ['ec', 'cu', 'up', 'ups'].includes(f.op))) { D.length = 0; open.add('upkeep cost'); }
   return { D, open: [...open] };
 }
 
 function main([, , file, outDir]) {
+  table(0); // the engine needs a game before it can make card objects
   fs.mkdirSync(outDir, { recursive: true });
   const status = [], diffs = [], count = {};
   for (const l of fs.readFileSync(file, 'utf8').split('\n').filter(Boolean)) {

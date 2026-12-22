@@ -35,6 +35,7 @@ public class Referee extends AITest {
   /** What one game is supposed to do and what it saw. */
   static class Run {
     int variant, scene, mode = 0, modes = 0, slot = 0, asked = 0;
+    boolean optional = false, declined = false; // was there a yes or no question; was a search just declined
     String want, tested;                       // preferred target name; name of the tested card
     String chosen = "";                         // the modes that were chosen, by their place on the card
     List<String> picks = new ArrayList<>(), all = new ArrayList<>(), costs = new ArrayList<>();
@@ -54,8 +55,11 @@ public class Referee extends AITest {
   static class Seat extends PlayerControllerAi {
     final Run r; final Player me;
     Seat(Game g, Player p, Player first, Run r) { super(g, p, p.getLobbyPlayer()); this.r = r; this.me = first; }
-    void tick() { if (++r.asked > 150) throw new IllegalStateException("endless choice"); }
-    boolean pick(boolean ai) { tick(); return r.variant == 0 ? ai : r.variant == 1 || r.variant != 2 && r.random.nextBoolean(); }
+    void tick() {
+      if (++r.asked > 60) r.variant = 0; // a choice that keeps coming back: let Forge's AI end it
+      if (r.asked > 400) throw new IllegalStateException("endless choice");
+    }
+    boolean pick(boolean ai) { tick(); r.optional = true; return r.variant == 0 ? ai : r.variant == 1 || r.variant != 2 && r.random.nextBoolean(); }
 
     @Override public List<SpellAbility> chooseSpellAbilityToPlay() { note(getGame(), r); return null; }
     @Override public void declareAttackers(Player attacker, Combat combat) {
@@ -70,6 +74,7 @@ public class Referee extends AITest {
     @Override public boolean confirmAction(SpellAbility sa, PlayerActionConfirmMode m, String s, List<String> o, Card c, Map<String, Object> q) {
       boolean d = true;
       try { d = super.confirmAction(sa, m, s, o, c, q); } catch (RuntimeException e) { /* Forge's AI has no opinion */ }
+      if (r.declined) { r.declined = false; return true; } // "really stop searching?"
       return pick(d);
     }
     @Override public boolean confirmTrigger(WrappedAbility w) { return pick(super.confirmTrigger(w)); }
@@ -77,7 +82,8 @@ public class Referee extends AITest {
     @Override public <T extends GameEntity> T chooseSingleEntityForEffect(forge.util.collect.FCollectionView<T> L, DelayedReveal dr, SpellAbility sa, String t, boolean opt, Player tp, Map<String, Object> q) {
       tick();
       if (r.variant == 0 || L.isEmpty()) return super.chooseSingleEntityForEffect(L, dr, sa, t, opt, tp, q);
-      if (r.variant == 2 && opt) return null;
+      if (opt) r.optional = true;
+      if (r.variant == 2 && opt) { r.declined = true; return null; }
       return L.get(r.variant == 1 ? 0 : r.variant == 2 ? L.size() - 1 : (r.variant - 2) % L.size());
     }
     CardCollection some(CardCollectionView L, int mn, int mx) {
@@ -90,12 +96,16 @@ public class Referee extends AITest {
       tick(); return r.variant == 0 ? super.choosePermanentsToSacrifice(sa, mn, mx, L, m) : some(L, mn, mx);
     }
     @Override public CardCollectionView chooseCardsForEffect(CardCollectionView L, SpellAbility sa, String t, int mn, int mx, boolean opt, Map<String, Object> q) {
-      tick(); return r.variant == 0 ? super.chooseCardsForEffect(L, sa, t, mn, mx, opt, q) : some(L, opt ? 0 : mn, mx);
+      r.optional |= opt; tick(); return r.variant == 0 ? super.chooseCardsForEffect(L, sa, t, mn, mx, opt, q) : some(L, opt ? 0 : mn, mx);
+    }
+    @Override public String chooseSomeType(String kind, SpellAbility sa, Collection<String> valid, boolean opt) {
+      return kind.equals("Creature") && (valid == null || valid.isEmpty() || valid.contains("Bear")) ? "Bear" : super.chooseSomeType(kind, sa, valid, opt);
     }
     @Override public Card chooseSingleCardForZoneChange(ZoneType to, List<ZoneType> from, SpellAbility sa, CardCollection L, DelayedReveal dr, String t, boolean opt, Player d) {
       tick();
       if (r.variant == 0 || L.isEmpty()) return super.chooseSingleCardForZoneChange(to, from, sa, L, dr, t, opt, d);
-      if (r.variant == 2 && opt) return null;
+      if (opt) r.optional = true;
+      if (r.variant == 2 && opt) { r.declined = true; return null; }
       return L.get(r.variant <= 2 ? 0 : (r.variant - 2) % L.size());
     }
     @Override public boolean chooseBinary(SpellAbility sa, String q, BinaryChoiceType k, Boolean d) { tick(); return r.variant == 0 ? super.chooseBinary(sa, q, k, d) : r.variant % 2 == 1; }
@@ -195,7 +205,7 @@ public class Referee extends AITest {
       me.setLife(8, null); op.setLife(30, null);
     }
     if (r.scene == 2) { put(op, "Craw Wurm", "Serra Angel"); for (String l : BASICS) addCard(l, op); me.setLife(4, null); op.setLife(5, null); }
-    for (Player p : g.getPlayers()) { p.setLifeLostThisTurn(0); p.setLifeGainedThisTurn(0); }
+    for (Player p : g.getPlayers()) { p.setLifeLostThisTurn(0); p.setLifeGainedThisTurn(0); p.setDescended(0); }
     me.dangerouslySetController(new Seat(g, me, me, r));
     op.dangerouslySetController(new Seat(g, op, me, r));
     g.getPhaseHandler().devModeSet(PhaseType.MAIN1, me);
@@ -208,7 +218,7 @@ public class Referee extends AITest {
   static String table(Game g) {
     StringBuilder s = new StringBuilder();
     for (int k = 1; k >= 0; k--) {
-      Player p = g.getPlayers().get(k);
+      Player p = g.getRegisteredPlayers().get(k); // also one who has just lost
       s.append(p.getLife()).append(" h").append(p.getCardsIn(ZoneType.Hand).size()).append(" l").append(p.getCardsIn(ZoneType.Library).size())
         .append(" g").append(p.getCardsIn(ZoneType.Graveyard).size()).append(" x").append(p.getCardsIn(ZoneType.Exile).size());
       if (p.getPoisonCounters() > 0) s.append(" p").append(p.getPoisonCounters());
@@ -274,7 +284,7 @@ public class Referee extends AITest {
     sa.setActivatingPlayer(me);
     if (sa.getPayCosts().hasXInAnyCostPart()) sa.setXManaCostPaid(2);
     if (!aim(sa, r, me)) throw new Skip("no legal target");
-    if (!sa.getPayCosts().hasOnlySpecificCostType(forge.game.cost.CostPartMana.class)) pay(sa, me, r);
+    if (!sa.getPayCosts().hasOnlySpecificCostType(forge.game.cost.CostPartMana.class)) { pay(sa, me, r); r.costs.add("Extra:cost"); }
     me.getZone(ZoneType.Hand).remove(c);
     c = g.getAction().moveToStack(c, sa);
     sa.setHostCard(c);
@@ -534,6 +544,7 @@ public class Referee extends AITest {
       for (int w = 0; w < todo.size() && games < 80; w++) {
         String want = todo.get(w)[0]; int mode = Integer.parseInt(todo.get(w)[1]);
         Map<String, Map<Integer, String>> out = new LinkedHashMap<>();
+        Set<String> maybe = new HashSet<>();
         for (int v = 0; v < VARIANTS; v++) {
           Run r = new Run(); r.variant = v; r.scene = sc; r.want = want; r.mode = mode; r.tested = name;
           RUN.set(r);
@@ -551,13 +562,14 @@ public class Referee extends AITest {
           Collections.sort(r.costs);
           String k = scenes.get(sc) + "|" + ev + "|" + (r.modes > 0 ? r.chosen : "0") + "/" + r.modes + "|" + String.join(">", r.picks) + "|" + String.join("+", r.costs) + "|" + (w == 0 || want == null ? String.join(";", r.all) : "");
           out.computeIfAbsent(k, x -> new LinkedHashMap<>()).put(v, res);
+          if (v == 2 && r.optional) maybe.add(k);
           if (r.asked == 0) break;
         }
         for (Map.Entry<String, Map<Integer, String>> e : out.entrySet()) {
           Map<Integer, String> m = e.getValue();
           o.append(o.length() > 0 ? "," : "").append(q(e.getKey())).append(":{");
           if (m.containsKey(1)) o.append("\"y\":").append(q(m.get(1))).append(",");
-          if (m.containsKey(2)) o.append("\"n\":").append(q(m.get(2))).append(",");
+          if (m.containsKey(2) && maybe.contains(e.getKey())) o.append("\"n\":").append(q(m.get(2))).append(",");
           List<String> L = new ArrayList<>();
           for (String s : new LinkedHashSet<>(m.values())) L.add(q(s));
           o.append("\"all\":[").append(String.join(",", L)).append("]}");
@@ -587,7 +599,7 @@ public class Referee extends AITest {
     for (String name : names) F.add(ex.submit(() -> {
       String s;
       try { s = r.card(name); }
-      catch (Throwable e) { StackTraceElement[] st = e.getStackTrace(); s = "{\"n\":" + q(name) + ",\"error\":" + q(e + (st.length > 0 ? " at " + st[0] : "")) + "}"; }
+      catch (Throwable e) { StackTraceElement[] st = e.getStackTrace(); if (System.getenv("TRACE") != null) e.printStackTrace(); s = "{\"n\":" + q(name) + ",\"error\":" + q(e + (st.length > 0 ? " at " + st[0] : "")) + "}"; }
       if (done.add(name)) synchronized (out) { out.println(s); if (++n[0] % 1000 == 0) System.err.println(n[0] + " cards, " + (System.currentTimeMillis() - t) / 1000 + " s"); }
     }));
     for (int i = 0; i < F.size(); i++) try { F.get(i).get(60, TimeUnit.SECONDS); }
