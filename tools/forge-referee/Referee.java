@@ -290,7 +290,7 @@ public class Referee extends AITest {
     SpellAbility sa = c.getFirstSpellAbility();
     if (sa == null) {
       if (!c.isLand()) throw new Skip("no spell");
-      Card l = g.getAction().moveToPlay(c, me, null, AbilityKey());
+      Card l = enter(g, c, me);
       return l;
     }
     sa.setActivatingPlayer(me);
@@ -302,6 +302,15 @@ public class Referee extends AITest {
     sa.setHostCard(c);
     g.getStack().add(sa);
     return c;
+  }
+  /** Puts a card onto the battlefield, with the "one or more ... enter" triggers that Forge fires separately. */
+  static Card enter(Game g, Card c, Player p) {
+    Map<forge.game.ability.AbilityKey, Object> params = AbilityKey();
+    CardZoneTable moved = new CardZoneTable(g.getLastStateBattlefield(), g.getLastStateGraveyard());
+    forge.game.ability.AbilityKey.addCardZoneTableParams(params, moved);
+    Card there = g.getAction().moveToPlay(c, p, null, params);
+    moved.triggerChangesZoneAll(g, null);
+    return there;
   }
   static Map<forge.game.ability.AbilityKey, Object> AbilityKey() { return forge.game.ability.AbilityKey.newMap(); }
   static void pay(SpellAbility sa, Player me, Run r) {
@@ -428,7 +437,7 @@ public class Referee extends AITest {
       case "creature": case "land": {
         Card x = null;
         for (Card y : me.getCardsIn(event.equals("land") ? ZoneType.Library : ZoneType.Graveyard)) if (y.getName().equals(event.equals("land") ? "Forest" : "Runeclaw Bear")) x = y;
-        g.getAction().moveToPlay(x, me, null, AbilityKey());
+        enter(g, x, me);
         settle(g, r);
         break;
       }
