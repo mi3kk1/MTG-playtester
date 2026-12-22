@@ -6,6 +6,11 @@ function transferControl(i,seat){
   const from=G.players[i.c],at=from.bf.indexOf(i);
   if(at<0)return;
   from.bf.splice(at,1);
+  delete i.ring;
+  if(i.prepared!=null){
+    const w=where(i.prepared);
+    if(w?.z==='ex'){w.p.ex.splice(w.i,1);w.c.c=w.c.o=seat;q.ex.push(w.c)}
+  }
   i.c=seat;i.sick=1;q.bf.push(i);
   if(G.cb){
     G.cb.atks=G.cb.atks.filter(a=>a.id!==i.id);

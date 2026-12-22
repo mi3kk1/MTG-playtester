@@ -27,6 +27,8 @@ function apnapSeats(start = G.active) {
   return seats;
 }
 function prepareStack() {
+  // A skipped or declined last instruction can leave the queue without apply().
+  if(G.spellEnds)sba();
   if (!G.pendingTriggers) return;
   const seats = apnapSeats(), batch = [];
   G.pendingTriggers = false;
@@ -109,8 +111,8 @@ function momentOpen(it) {
   return !!w && w.id === it.id && w.wait === 'moment' && it.mw?.[0] === w.seat &&
     !G.players[w.seat].ai && !G.players[w.seat].dead;
 }
-function offerMoment(it, seat) {
-  if (it.grouped || !(it.trig || G.net) || it.p === seat || !G.mom?.[seat] || !canAnswer(G.players[seat])) return false;
+function offerMoment(it, seat, available) {
+  if (it.grouped || !(it.trig || G.net) || it.p === seat || !G.mom?.[seat] || !available()) return false;
   const key = trKey(it);
   if (key) for (let j = G.stack.length - 2; j >= 0; j--) {
     const s = G.stack[j];
@@ -144,8 +146,12 @@ function stackRound(it) {
     if (player.ai) {
       if (!splitSecondActive() && (k === it.p ? aiKopie(it) : aiCounter(it, player))) return 'action';
     } else {
-      if (forced || G.fullPriority?.[k] || needMe(it, k)) return w.wait = 'stack';
-      if (offerMoment(it, k)) return w.wait = 'moment';
+      // Share the probe only during this seat's uninterrupted decision.
+      // A mana payment or a different stack target can change the next one.
+      let answer;
+      const available=()=>answer??=canAnswer(player);
+      if (forced || G.fullPriority?.[k] || needMe(it, k, available)) return w.wait = 'stack';
+      if (offerMoment(it, k, available)) return w.wait = 'moment';
     }
     passStack(k);
   }

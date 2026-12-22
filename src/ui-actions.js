@@ -81,14 +81,14 @@ function pop() {
       cx = c.c.x,
       md = c.fx.some(f => f.m === 1 && f.op !== 'C'), // a modal spell with other modes than "counter": castable without a target spell
       ct = K(c, 'C', 'S').length,
-      ctr = ct && !md && top && top.p !== HU && !top.trig,
+      ctr = ct && !md && counterTargets(c)[0],
       al = c.fx.find(f => f.op === 'al');
     if (ct && !md && !ctr) note = 'There is nothing to counter right now.';
     else {
       m.push(
         B(
           'cast',
-          (ctr ? `Counter ${esc(SHORT(top.c))}` : 'Cast') + (q.free ? ' (free)' : ` for ${q.n}${q.ab ? '+' : ''} mana`),
+          (ctr ? counterTargets(c).length>1 ? "Choose spell to counter" : `Counter ${esc(SHORT(ctr.c))}` : 'Cast') + (q.free ? ' (free)' : ` for ${q.n}${q.ab ? '+' : ''} mana`),
           id + (q.ok ? '' : ' disabled'),
           1
         )
@@ -191,12 +191,12 @@ function pop() {
     return `<div class="row">${U.dlg.sv === 'o' ? '' : U.dlg.sv === 'v' ? B('mv', 'To graveyard', id + ' data-z="gy"', 1) : B('mv', 'To bottom of library', id + ' data-z="lib"', 1)}${B('mv', 'To top', id + ' data-z="top"')}</div>`;
   const XP = w.z !== 'bf' && w.z !== 'hand' && xpL(p).some(x => x.id === i.id);
   if (XP && !U.dlg) {
-    if (stat(p, 'wsp').some(({ s }) => s.wst !== G.turns) && w.z === 'ex' && !c.land)
+    if (i.preparedBy==null && stat(p, 'wsp').some(({ s }) => s.wst !== G.turns) && w.z === 'ex' && !c.land)
       m.push(B('wsp', 'Free (Warped Space)', id, 1));
     castB();
     if (c.back?.land) m.push(B('landb', 'As land ' + esc(c.back.n), id));
     mv(
-      w.p.i === HU
+      w.p.i === HU && i.preparedBy==null
         ? [
             ['gy', 'To graveyard'],
             ['hand', 'To hand']
@@ -250,7 +250,7 @@ function pop() {
     ]);
     mkS();
     x.push(B('tmp', '+1/+1 until end of turn', id), B('cpy', 'Copy as token', id));
-    if (c.back || c.front) x.push(B('flip', 'Transform', id));
+    if (c.mode!=='Pre' && (c.back || c.front)) x.push(B('flip', 'Transform', id));
     if (c.mana?.n && !/^\d+$/.test(c.mana.n)) x.push(B('pl', 'Mana by hand', `data-p="${HU}"`));
   } else if (own && (w.z === 'hand' || w.z === 'cmd')) {
     castB();

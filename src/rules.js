@@ -549,7 +549,7 @@ module.exports={
 "Goblin Piledriver":`k:b,oat.Goblin*2,0,`,
 "Mana Echoes":`nA=Creature:M,C,sct`,
 "Overwhelming Stampede":`S:B,gp,gp,T`,
-"Noxious Gearhulk":`e:K,c,d,1,,Creature;e:?,If a creature is destroyed this way‚ you gain life equal to its toughness.`,
+"Noxious Gearhulk":`e:K,c,d,1,,Creature.oth;e:H,tt`,
 "Pact of the Serpent":`S:cty;S:D,tn.Creature.@,T;S:L,tn.Creature.@,T`,
 "Aurelia's Vindicator":{fx:`N:wd,2;N:mph,X3W,d;tu:K,c,x,x,,Creature;lv:rx,h`,un:1},
 "Iroas, God of Victory":`N:god,RW,7;N:N,,0,0,M,;N:sd,0,A,Y,,,Creature.atkr`,

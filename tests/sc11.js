@@ -286,7 +286,11 @@ T('overnight batch A: rebound, evoke, spawn, dig, threshold, power filter',()=>{
   A('Collected Company digs onto the battlefield',E.find('Collected Company').fx.some(f=>f.op==='dg'&&f.a[2]==='bf'&&f.a[4]==='Creature.lt4'));
   A('Mystic Crusader has threshold',E.find('Mystic Crusader').fx.some(f=>f.cnd==='gy7'));
   A('Terashi\'s Verdict: power 3 or less',E.find("Terashi's Verdict").fx.some(f=>f.op==='K'&&/pl4/.test(f.a[4])));
-  const h={id:id++,k:'Ephemerate',o:0,c:0};P.hand.push(h);const c=put('Grizzly Bears',0);E.cast(P,h,{pay:{}});g.stack.at(-1).fx=[{...E.find('Ephemerate').fx.find(f=>f.op==='e'),tg:c.id}];E.resolve();
+  const h={id:id++,k:'Ephemerate',o:0,c:0};P.hand.push(h);const c=put('Grizzly Bears',0);E.cast(P,h,{pay:{}});E.resolve();
+  const j=P.tr.findIndex(t=>t.s===h.id&&t.f.op==='e');
+  A('rebound waits for the human target',j>=0&&!P.ex.some(i=>i.id===h.id)&&!P.gy.some(i=>i.id===h.id));
+  const [t]=P.tr.splice(j,1);
+  E.apply({...t.f,tg:c.id},P,t.src,undefined,{...t.it,id:t.s});E.sba();
   A('rebound: exiled, waiting for the next upkeep',P.ex.some(i=>i.id===h.id&&i.rbd),JSON.stringify(P.ex.map(i=>[i.k,i.rbd])));
 },2);
 T('overnight batch B: staples',()=>{
@@ -1357,7 +1361,7 @@ T('counterspells with a mana value filter: Spell Snare only counters mana value 
   A('2-drop fits, 4-drop does not',E.ctrOk(f,{c:b,p:1})&&!E.ctrOk(f,{c:h,p:1}));
   const xf={op:'C',a:['A','','eq2']};A('an X spell counts X on the stack',E.ctrOk(xf,{c:{id:id++,k:'Blaze',o:1,c:1},p:1,x:1})&&!E.ctrOk(xf,{c:{id:id++,k:'Blaze',o:1,c:1},p:1,x:3}));
   Q.hand=[h];Q.pool={G:9};E.cast(Q,h,{pay:{}});const s={id:id++,k:'Spell Snare',o:0,c:0};P.hand=[s];E.cast(P,s,{pay:{},ctr:g.stack.at(-1).id});E.resolve();
-  A('Hill Giant is not countered',g.stack.some(x=>x.c.id===h.id));while(g.stack.length)E.resolve();
+  A('Hill Giant is not countered',g.stack.some(x=>x.c.id===h.id)||Q.bf.some(i=>i.id===h.id));while(g.stack.length)E.resolve();
   A('the computer does not answer a 4-drop with Spell Snare',!E.canCounter({...P,hand:[s]},{c:h,p:1}));
 });
 T('condition plus optional cost: Liliana\'s Devotee pays {1}{B} only if a creature died',()=>{
