@@ -296,7 +296,8 @@ function tidy(c) {
 }
 const LATER = new Set(['im', 'imp', 'ict']);          // "you may play it this turn": the AI's seat takes the card into its hand instead
 const OWN_JUDGMENT = new Set(['dvr', 'unl', 'xpl', 'v', 'w', 'pr', 'wld']); // choices without a payment that the engine makes for a computer seat
-const SEAT_DECIDES = [[['t$'], 'our computer seat decides whether to pay life'], [['dvr'], 'our computer seat decides what to devour'], [['zg', 'fg'], 'casts a card from a graveyard'], [['tx'], 'an opponent decides whether to pay']];
+const SEAT_DECIDES = [[['t$'], 'our computer seat decides whether to pay life'], [['dvr'], 'our computer seat decides what to devour'], [['zg', 'fg'], 'casts a card from a graveyard'], [['tx'], 'an opponent decides whether to pay'],
+  [['fof', 'cgh'], 'an opponent decides'], [['wld'], 'the seat chooses X'], [['cwp'], 'a random card'], [['mnf', 'moon'], 'the engines name the changed card differently'], [['xcb'], 'a second combat']];
 /** Our triggers that no recorded event sets off. */
 const EVENT_OF = { e: 'enter', S: 'enter', dS: 'dies', lv: 'dies', k: 'attack', k2: 'attack', kA: 'attack', h: 'attack', H: 'attack', Hc: 'attack', bc: 'attack', ubk: 'attack', u: 'upkeep', uA: 'upkeep', uO: 'end', z: 'end', zA: 'end' };
 function judge(rec) {
@@ -365,6 +366,7 @@ function judge(rec) {
   if (D.length && !D.some(d => d.key.includes('|enter|')) && c.fx.some(f => f.tr === 'N' && f.op === 'e' && !/^\d+$/.test(f.a[0]))) { D.length = 0; open.add('enters with a changing number of counters'); }
   for (const [ops, why] of SEAT_DECIDES) if (D.length && c.fx.some(f => ops.includes(f.op === 't' && f.tr === 'N' ? 't' + (f.a[0] || '') : f.op))) { D.length = 0; open.add(why); }
   if (D.length && c.fx.some(f => f.op === 'v' || f.op === 'w') && D.every(d => explain(d.want[0], d.got[0]).kinds.every(k => k === 'library' || k === 'graveyard'))) { D.length = 0; open.add('which cards go to the graveyard is up to the seat'); }
+  if (D.length && c.fx.some(f => /pC/.test(f.tr)) && D.every(d => d.want.every(w => w === 'not allowed'))) { D.length = 0; open.add('needs a commander'); }
   if (D.length && c.fx.some(f => f.a.includes('chc'))) { D.length = 0; open.add('chosen color'); }
   // Riot: a choice as the creature enters, which a card put onto the table directly has not made in our engine.
   if (D.length && !D.some(d => d.key.includes('|enter|')) && c.fx.some(f => f.tr === 'e' && f.op === 'P' && f.a[1] === 'S' && !f.cnd) && c.fx.length < 3) { D.length = 0; open.add('counters as it enters'); }
