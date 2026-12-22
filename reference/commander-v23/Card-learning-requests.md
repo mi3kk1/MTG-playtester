@@ -130,6 +130,14 @@ Conjure (`MakeCard`) 96, `Seek` 48, Contraptions 45, `Draft` from a spellbook 27
 | 36 | Astra | "~ enters prepared" | Adventurous Eater enters prepared: while it is prepared, its controller may cast a copy of its spell half once, which unprepares it. No engine state for prepared; the data has the keyword `Pre` without effect. | 33+ | Adventurous Eater, Blazing Firesinger, Blossom-Blessed Angel |
 | 37 | Astra | "You may cast ~ as though it had flash if you pay {N} more" | Ghitu Fire cast in an opponent's end step for {2} more. No alternative timing with an extra cost. | 6 | Ghitu Fire, Harbinger of the Tides, Mystical Tether, Rout |
 
+## Status for the next card-learning session (2026-12-22)
+
+- Finished data: 16,692 of 34,056 cards fully automatic (49.0 %); text reader alone 15,308 of 33,182 (46.1 %). OsiDeluxe's STRICT_UNREAD downgrades about 5,050 cards whose data covers a sentence the reader can't read.
+- Audits that found wrong automatic cards and are now merge rules (src/merge.js): mixed pumps (+N/-M, -N/-M from the text instead of Forge's -M/-M), mode grouping (`!`/`!!` from the text, run twice), `S:shs` (Beacons, Zeniths), target filters the data lacks (Rashida Scalebane, Dwarven Pony), `N:mxu` from the text.
+- Reader guards: "choose one at random", "choose up to X / that many", "that hasn't been chosen" (without "this turn") always ask.
+- Largest groups among the downgraded cards that need no engine work are small (3 to 6 cards each). List them with `UNREAD_LIST=file node tools/build.mjs`, then group the one unread sentence per card. Most others need the engine requests above (divided damage, card named ~, graveyard to library bottom, up to N targets, prepared).
+- Known approximation, not fixed: Soul Link gives the enchanted creature lifelink (the aura's controller should gain the life); Tranquil Frillback's hand rule chooses modes by payment count, not freely.
+
 ## For Astra to review
 
 - `src/engine/checkpoints.js`, `checkLosses`: returns `losers.some(([p])=>p.dead)` instead of `true` when someone would lose. With Platinum Angel ("You can't lose the game") the player stays alive, nothing changes, and the old `true` made the state-based loop repeat until "SBA did not stabilize". Please confirm this fits the deferred SBA design.
