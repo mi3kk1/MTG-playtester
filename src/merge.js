@@ -448,6 +448,8 @@ for(const l of A.split('\n')){
     if(/Instant|Sorcery/.test(f[2])&&L.some(q=>/^!*S[^:]*:!*xs$/.test(q))&&!un){un=1;hit('spell exiles itself (58)')}
     /* a trigger whose event creature's power/toughness/mana value sizes a targeted effect ("it deals damage equal to its power to any target"): since request 52 the amount reads the target instead (request 59) */
     if(L.some(q=>{const h=q.slice(0,q.indexOf(':')).replace(/^!+/,''),b=q.slice(q.indexOf(':')+1).replace(/^!+/,'');return !/^[SaqN]/.test(h)&&/^(K|E|L|p|P|B),/.test(b)&&/(^|,)[#-]?t[ptm](,|$)/.test(b)&&/,(T|1|c[a-z]*,[#-]?t[ptm])(,|$)/.test(b)})&&!un){un=1;hit('event amount on a targeted effect (59)')}
+    /* "Its controller may search their library for a basic land": the target's controller searches (R with Z), not you */
+    if(/(?:[Ii]ts|[Tt]hat (?:creature|permanent)'s) controller (?:may )?search(?:es)? their library/.test(T0))L=L.map(q=>{const m=q.match(/^([^:]*:!*R,[^,;]*,b,[^,;]*)(?:,([^,;]*))?$/);return m?(hit('its controller searches'),m[1]+','+(m[2]||'')+',Z'):q});
     /* battle cry: each other attacking creature, not every creature and ~ */
     if(/Battle cry/.test(T1))L=L.map(q=>q==='k:B,1,0,'?(hit('battle cry filter'),'k:B,1,0,,Creature.atkr,o'):q);
     /* afflict: when ~ becomes blocked, not when it attacks */

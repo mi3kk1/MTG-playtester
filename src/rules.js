@@ -815,7 +815,7 @@ module.exports={
 "Balance of Power":`S:D,diff!targetHand!hn,T,Y`,
 // sample-deck cards checked by hand against the text: the data is complete although the text reader asks (Fateful Absence: its controller investigates)
 "An Offer You Can't Refuse":`S:C,n,;S:O,2,45,C`,
-"Assassin's Trophy":`S:K,caepl,d,1,,,O;S:R,1,b,Basic,u`,
+"Assassin's Trophy":`S:K,caepl,d,1,,,O;S:R,1,b,Basic,u,Z`,
 "Beast Within":`S:K,caepl,d,1,,;S:O,1,115,C`,
 "Bojuka Bog":`e:G,P`,
 "Craterhoof Behemoth":`e:B,nCreature,nCreature,T`,
