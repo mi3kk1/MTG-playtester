@@ -727,4 +727,5 @@ module.exports={
 "Null Champion":`N?lvl!1!3:B,3,1,;N?lvl!4:B,6,2,;a3|:qc,1;N:qn,level;aB|?lvl!4:rg`,
 "Masked Vandal":`N:chg;e~|&G!Creature!1:K,ae,x,1,,Artifact/Enchantment,O`,
 "Phyrexian Swarmlord":{fx:`u:O,po,748,Y`,kw:'n'},
+"Profaner of the Dead":{fx:`e~|&S!Creature!1:?,Return to their owners' hands all creatures your opponents control with toughness less than the exploited creature's toughness.`,un:1},
 };
