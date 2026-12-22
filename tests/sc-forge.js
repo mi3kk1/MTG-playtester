@@ -135,7 +135,12 @@ A('Micromancer keeps the mana value', E.find('Micromancer').fx[0].a[2] === 'eq1.
   const open = new Set(fs.readFileSync('cards.txt', 'utf8').split('\n===\n')[0].split('\n').map(l => l.split('\t')).filter(f => f[9]).map(f => f[0].replace(/^>/, '')));
   // a translation only of sentences the text reader reads itself is not used: amass (request 38), the Ring tempts you (request 33), target player draws and loses life, ~ gets ±N/±N for each card in your hand
   const F = JSON.parse(fs.readFileSync('forge.json', 'utf8')), onlyAmass = n => { const k = Object.values(F[n]).flatMap(v => Object.keys(v || {})); return k.length && k.every(x => /^amass |^the ring tempts you$|^target (?:player|opponent) draws \w+ cards? and loses \w+ life$|^~ gets [+-]\d+\/[+-]\d+ for each card in your hand$/.test(x)); };
-  const early = names.filter(n => passed[n] == null && !open.has(n) && !onlyAmass(n));
+  // more generally: when the text reader alone reads every sentence of the card, merge.js never uses the translation
+  const vm = require('vm'), ctx = vm.createContext({ console, performance }), ORA = JSON.parse(fs.readFileSync('ora.json', 'utf8'));
+  vm.runInContext(fs.readFileSync('engine.js', 'utf8').split('if(typeof module')[0] + fs.readFileSync('learn.js', 'utf8') + ';globalThis.X={learn,loadDB,find};', ctx);
+  ctx.X.loadDB(fs.readFileSync('cards.txt', 'utf8'));
+  const readsAlone = n => { const c = ctx.X.find(n), o = ORA[n]; if (!c || !o) return false; return !ctx.X.learn({ n, cost: c.cost || '', t: c.t || '', pt: c.p != null ? c.p + '/' + c.q : '', o: o[0] }).un.length; };
+  const early = names.filter(n => passed[n] == null && !open.has(n) && !onlyAmass(n) && !readsAlone(n));
   A('no translated card without a passed comparison', !early.length, early.slice(0, 5).join());
 }
 // often played cards read by the text reader
