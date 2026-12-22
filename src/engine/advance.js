@@ -14,9 +14,11 @@ function tableStep(run, command = false, action = null) {
   try {
     return run();
   } catch (error) {
+    const interruptedStep=G.step;
     G = before;
     if(error===pendingRule&&frame.pending){
       const {sig,...choice}=frame.pending;
+      if(interruptedStep)choice.step=interruptedStep;
       G.ruleReplay={...tape,sig};
       G.ruleSeq=(G.ruleSeq||0)+1;
       G.prompts.unshift({t:'rulePick',seq:G.ruleSeq,...choice});
@@ -90,7 +92,7 @@ function advance(max=1e5){
     if(p.dead&&t.t!=='next'){if(t.t==='turn')G.tasks.unshift({t:'turn',p:nextP(t.p)});continue}
     switch(t.t){
       case'turn':startTurn(p,t.x);if(p.dead)break;G.tasks.unshift({t:'stp',k:1,p:p.i},{t:'t2',p:p.i});break;
-      case'stp':t.w=(t.w??stopSeats(t.k,t.p)).filter(i=>!G.players[i].ai&&!G.players[i].dead);if(t.w.length){G.tasks.unshift(t);return'stop'}break;
+      case'stp':if(!t.bw&&!t.afterStack&&!G.inCleanup&&[3,5].includes(t.k))G.step=t.k===3?'precombatMain':'postcombatMain';t.w=(t.w??stopSeats(t.k,t.p)).filter(i=>!G.players[i].ai&&!G.players[i].dead);if(t.w.length){G.tasks.unshift(t);return'stop'}break;
       case'mine':G.mine=p.i+1;break;
       case'decl':if(G.active===p.i&&!G.cb){const A=(t.A||[]).filter(a=>{const i=byId(a.id);return i&&i.c===p.i&&!i.tap&&G.players[a.def]&&!G.players[a.def].dead});if(A.length)declare(p,A);else G.mine=p.i+1}break;
       case't2':{
@@ -101,8 +103,8 @@ function advance(max=1e5){
       }
       case'firstMain':firstMain(p);if(p.dead)break;if(p.ai)G.tasks.unshift({t:'main',p:p.i,n:0},{t:'stp',k:3,p:p.i},{t:'attack',p:p.i},{t:'main',p:p.i,n:0,m2:1},{t:'stp',k:5,p:p.i},{t:'end',p:p.i});else G.tasks.unshift({t:'mine',p:p.i},{t:'end',p:p.i});break;
       case'main':if(t.m2)main2(p);if(t.n<14&&aiAct(p))G.tasks.unshift({t:'main',p:p.i,n:t.n+1});break;
-      case'attack':emptyMana();aiSaddle(p);evp('bc',p);G.tasks.unshift({t:'attack2',p:p.i});break;
-      case'attack2':aiAttack(p);break;
+      case'attack':G.step='beginCombat';emptyMana();aiSaddle(p);evp('bc',p);G.tasks.unshift({t:'attack2',p:p.i});break;
+      case'attack2':G.step='declareAttackers';aiAttack(p);break;
       case'atkwin':if(G.cb)aiInstants('atk');break;
       // 508-510: after blockers are declared (and after first-strike damage) every player gets priority before damage.
       // Computer opponents may use removal; each human who can answer gets a stop, in turn order from the attacker.
@@ -114,12 +116,19 @@ function advance(max=1e5){
         if(w.length)G.tasks.unshift({t:'stp',k:4,p:G.cb.p,w,bw:t.fs?2:1});
         break;
       }
-      case'block':if(!G.cb)break;emptyMana();for(const d of new Set(G.cb.atks.map(a=>a.def))){const q=G.players[d];if(q.ai)aiBlock(q);else if(!q.dead&&(G.fullPriority?.[d]||hasBlockChoice(q)))G.prompts.push({t:'block',h:d})}break;
+      case'block':if(!G.cb)break;G.step='declareBlockers';emptyMana();for(const d of new Set(G.cb.atks.map(a=>a.def))){const q=G.players[d];if(q.ai)aiBlock(q);else if(!q.dead&&(G.fullPriority?.[d]||hasBlockChoice(q)))G.prompts.push({t:'block',h:d})}break;
       case'nj':blReq();if(G.cb)G.cb.blk=1;if(G.cb){const q=G.players[G.cb.p];if(q.ai)aiNinja(q);else if(njOpts(q).length)G.prompts.push({t:'nj',h:q.i})}break;
       case'dmg':if(G.cb&&!t.b&&!t.u&&unbl()){G.tasks.unshift({t:'dmg',u:1});break}if(G.cb&&!t.b&&Object.values(G.cb.bl).some(b=>b.length)){blocked();G.tasks.unshift({t:'dmg',b:1});break}if(G.cb&&!t.w&&!t.f){G.tasks.unshift({t:'bwin'},{t:'dmg',b:1,u:1,w:1});break} // blocking triggers first, then the window
         if(!t.f&&G.cb&&[...G.cb.atks.map(a=>a.id),...Object.values(G.cb.bl).flat()].some(id=>{const i=byId(id);return i&&(has(i,'1')||has(i,'2'))})){emptyMana();combatDmg([1]);if(G.cb&&!G.over){G.tasks.unshift({t:'bwin',fs:1},{t:'dmg',b:1,u:1,w:1,f:1});break}}
-        emptyMana();combatDmg(t.f?[2]:undefined);if(p&&!p.ai&&!p.dead)G.mine=p.i+1;break;
-      case'end':emptyMana();G.bc=0;if(p.ai&&p.bf.some(i=>i.eot&&val(i)>1.5))for(const i of[...p.bf]){const f=abils(i).find(f=>f.op==='et'),a=f&&abil(p,i,f);if(a){payAbil(p,i,a);apply(f,p,i);break}}
+        emptyMana();combatDmg([2],true);
+        G.tasks.unshift({t:'combatEnd',p:p.i},{t:'combatDone',p:p.i});
+        manualCombatStop(p);break;
+      case'combatEnd':finishCombatStep();manualCombatStop(p);break;
+      case'combatDone':
+        if(!G.xc)main2(p);
+        if(!p.ai&&!p.dead)G.mine=p.i+1;
+        break;
+      case'end':G.step='end';emptyMana();G.bc=0;if(p.ai&&p.bf.some(i=>i.eot&&val(i)>1.5))for(const i of[...p.bf]){const f=abils(i).find(f=>f.op==='et'),a=f&&abil(p,i,f);if(a){payAbil(p,i,a);apply(f,p,i);break}}
         if(G.ett){G.ett=0;G.tasks.unshift({t:'end2',p:p.i});break}
         for(const i of all())if(i.eot){if(i.eot==='s')sacr(i);else{const z=i.eot,id=i.id;i.eot=null;move(i,z==='h'?'hand':'ex',{force:1});if(z==='w'){const w=where(id);if(w?.z==='ex'){w.c.xp={p:w.c.o,t:null};log(w.c.o,`${card(w.c).n} goes to exile and can be cast from there (warp).`,'q')}}}}
         for(const z of(G.ez||[]).splice(0)){const q=G.players[z.p];if(!q.dead)apply(z.f,q,z.src,undefined,{g:G.nid++})}
@@ -127,6 +136,7 @@ function advance(max=1e5){
         phase('z',p);if(G.mon===p.i)draw(p,1);if(p.nec){draw(p,p.nec);p.nec=0}G.tasks.unshift({t:'stp',k:6,p:p.i},{t:'ei',n:0},{t:'end2',p:p.i});break;
       case'ei':if(!p.dead&&aiInstants('end')&&t.n<5)G.tasks.unshift({t:'ei',n:t.n+1});break;
       case'end2':{
+        G.step='cleanup';
         emptyMana();
         const L=hsMax(p);
         if(p.hand.length>L){

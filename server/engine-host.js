@@ -192,7 +192,23 @@ const HOST = (() => {
   }
 
   // a command from a player; returns an error text or ''
-  function act(seat, n, a) {
+  // Worker requests must carry the decision that was displayed at input time.
+  function onlineAct(seat,n,a){
+    if(!['back','stops','unpeek'].includes(n)&&!Number.isSafeInteger(a?.decisionId))
+      return 'Missing decision number. Reload the game.';
+    return act(seat,n,a);
+  }
+  function act(seat,n,a){
+    const gameAction=!['back','stops','unpeek'].includes(n);
+    if(G&&gameAction&&a?.decisionId!=null){
+      const current=decisionFields();
+      if(a.decisionId!==current.decisionId||seat!==current.decisionSeat)return 'This decision has closed.';
+    }
+    const error=applyAction(seat,n,a);
+    if(!error&&gameAction)invalidateDecision();
+    return error;
+  }
+  function applyAction(seat, n, a) {
     if (!G || !G.players[seat]) return 'There is no game.';
     if (G.fault) return 'Game paused (' + G.fault + ').';
     if (n === 'back') return back(seat);
@@ -322,6 +338,7 @@ const HOST = (() => {
     const g = JSON.parse(JSON.stringify(G)), shown = new Set(), me = G.players[seat], pk = G.pk?.[seat];
     // The card is private until its owner chooses to reveal it.
     delete g.ruleReplay;
+    Object.assign(g,decisionFields());
     g.prompts = g.prompts.map(p => (p.mir || p.t === 'rulePick') && p.h !== seat ? { t: 'waiting', h: p.h } : p);
     let k = 0;
     const hid = i => ({ id: -100000 - (++k), k: HIDK, o: i.o, c: i.c });
@@ -392,7 +409,7 @@ const HOST = (() => {
   }
 
   return {
-    start, drive, act, leave, away, clock, view, passStop, momentArm, momentEnd,
+    start, drive, act, onlineAct, leave, away, clock, view, passStop, momentArm, momentEnd,
     owner: () => owner(), card: i => card(i),
     get over() { return G?.over || null; }, get G() { return G; },
   };

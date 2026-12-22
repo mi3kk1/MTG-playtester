@@ -58,6 +58,10 @@ function markAbility(it) {
 
 // CR 117.3–4. A window belongs to a single visit to the top of the stack.
 // Passing on X before a response never passes on X after that response.
+function manualCombatStop(p){
+  const w=apnapSeats(p.i).filter(k=>!G.players[k].ai&&G.fullPriority?.[k]);
+  if(w.length)G.tasks.unshift({t:'stp',p:p.i,k:4,w,afterStack:true});
+}
 function combatResponders(start){
   return apnapSeats(start).filter(k=>!G.players[k].ai&&(G.fullPriority?.[k]||canAnswer(G.players[k])));
 }

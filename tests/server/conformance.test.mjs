@@ -240,3 +240,69 @@ test('manual preserves empty block prompt and priority before damage',()=>{
   expect(H.drive()).toBe('stop');
   expect(g.tasks[0].bw).toBe(1);
 });
+
+test('empty stack priority has a stable ID across seats and a fresh ID for the same seat',()=>{
+  const H=table(),g=H.G;
+  g.mine=0;
+  g.tasks=[3,5].map(k=>({t:'stp',k,p:2,w:[0]}));
+  expect(H.drive()).toBe('stop');
+  const first=H.view(0);
+  expect(first).toMatchObject({step:'precombatMain',activeSeat:2,prioritySeat:0,decisionSeat:0});
+  expect(first.stack).toHaveLength(0);
+  const a={decisionId:first.decisionId};
+  expect(H.view(-1).decisionId).toBe(a.decisionId);
+  expect(H.view(1).decisionId).toBe(a.decisionId);
+  expect(H.onlineAct(0,'pass',{})).not.toBe('');
+  expect(H.onlineAct(1,'pass',a)).not.toBe('');
+  expect(H.onlineAct(0,'pass',a)).toBe('');
+  expect(H.drive()).toBe('stop');
+  const second=H.view(0);
+  expect(second.step).toBe('postcombatMain');
+  expect(second.decisionId).toBeGreaterThan(a.decisionId);
+  expect(H.onlineAct(0,'pass',a)).not.toBe('');
+  expect(H.owner()).toBe(0);
+  expect(H.view(0).decisionId).toBe(second.decisionId);
+});
+test('combat distinguishes declaration from priority and first strike damage',()=>{
+  const H=table(),g=H.G;
+  attack(H,'White Knight');
+  g.fullPriority={0:1};
+  g.tasks.unshift({t:'stp',p:2,k:4,w:[0]});
+  g.step='declareAttackers';
+  expect(H.drive()).toBe('stop');
+  const one=H.view(0);
+  expect(one).toMatchObject({step:'declareAttackers',prioritySeat:0});
+  expect(H.onlineAct(0,'pass',{decisionId:one.decisionId})).toBe('');
+  expect(H.drive()).toBe('prompt');
+  const two=H.view(0);
+  expect(two).toMatchObject({step:'declareBlockers',prioritySeat:null,decisionSeat:0});
+  expect(H.onlineAct(0,'blk',{bl:{},decisionId:two.decisionId})).toBe('');
+  expect(H.drive()).toBe('stop');
+  const three=H.view(0);
+  expect(three).toMatchObject({step:'declareBlockers',prioritySeat:0});
+  expect(H.onlineAct(0,'pass',{decisionId:three.decisionId})).toBe('');
+  expect(H.drive()).toBe('stop');
+  const four=H.view(0);
+  expect(four).toMatchObject({step:'firstStrikeDamage',prioritySeat:0});
+  expect(H.onlineAct(0,'pass',{decisionId:three.decisionId})).not.toBe('');
+  expect(H.onlineAct(0,'pass',{decisionId:four.decisionId})).toBe('');
+  for(const step of ['combatDamage','endCombat']){
+    expect(H.drive()).toBe('stop');
+    const view=H.view(0);
+    expect(view.step).toBe(step);
+    expect(view.prioritySeat).toBe(0);
+    expect(H.onlineAct(0,'pass',{decisionId:view.decisionId})).toBe('');
+  }
+  expect(H.drive()).toBe('main');
+  expect(H.view(2)).toMatchObject({step:'postcombatMain',prioritySeat:2});
+});
+test('consecutive identical prompts cannot share a click',()=>{
+  const H=table(),g=H.G;
+  g.prompts=[{t:'block',h:0},{t:'block',h:0}];
+  attack(H);
+  const a={decisionId:H.view(0).decisionId,bl:{}};
+  expect(H.onlineAct(0,'blk',a)).toBe('');
+  expect(H.onlineAct(0,'blk',a)).not.toBe('');
+  expect(g.prompts).toHaveLength(1);
+  expect(H.view(0).decisionId).toBeGreaterThan(a.decisionId);
+});

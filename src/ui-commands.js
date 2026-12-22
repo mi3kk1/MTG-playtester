@@ -415,6 +415,7 @@ const CM = {
     log(HU, `You pay ${P.cost} for ${card(it.c).n}.`);
   },
   bc() {
+    G.step = 'beginCombat';
     G.bc = 1;
     evp('bc', ME());
   },
@@ -1783,7 +1784,12 @@ function quick(id) {
   }
   return false;
 }
+let pressedDecision;
+app.addEventListener('pointerdown',()=>{pressedDecision=U.view==='game'?G?.decisionId:undefined},true);
 app.addEventListener('click', e => {
+  const pressed=pressedDecision;
+  pressedDecision=undefined;
+  if(e.detail&&pressed!==undefined&&pressed!==G?.decisionId)return;
   if (lpd) {
     lpd = 0;
     return;

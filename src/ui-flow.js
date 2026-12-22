@@ -251,7 +251,7 @@ function act(n, a) {
   if (G.fault) return;
   ksOff();
   clearTimeout(timer);
-  if (!NET.srv) snap();
+  if (!NET.srv) { snap(); invalidateDecision(); }
   U.seen = G.lc;
   U.hold = false;
   U.mo = 0;
