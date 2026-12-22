@@ -119,6 +119,7 @@ Station 47, Mutate 34, Aftermath 27, Partner with 27, Sneak 27, Soulbond 24, Bar
 
 Conjure (`MakeCard`) 96, `Seek` 48, Contraptions 45, `Draft` from a spellbook 27, Stickers 24, Starting intensity 20, Attractions 17, Double team 17.
 | 27 | Astra | Colors spent for "enters with a counter for each color of mana spent" | Cast Woodland Wanderer with {G}{W}{U}{B}: it enters with four +1/+1 counters. `entC` counts with `num(f.a[0],p,{x,id,kick,ms})`, so `spentColors` does not see the cast's receipt yet (the permanent gets `spent` later). Triggers after it enters work (Radiant Epicure). | 9 | Woodland Wanderer, Tajuru Stalwart, Chamber Sentry, Glinting Creeper, Prism Array |
+| 28 | Astra | "Target player discards N cards at random" | Hymn to Tourach on an opponent with five cards: two of that player's cards, chosen at random, go to the graveyard. `Q` mode `r` discards from the caster's own hand, and `Q,2,T` lets the computer pick the worst cards, so the data (`S:Q,2,T`) plays wrong and the cards ask. | 10+ | Hymn to Tourach, Mind Shatter, Greel, Mind Raker, Resounding Scream, Insidious Bookworms |
 
 ## For Astra to review
 
