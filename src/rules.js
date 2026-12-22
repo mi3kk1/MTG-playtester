@@ -754,6 +754,7 @@ module.exports={
 // the database dropped a qualifier or a sign of a sweep
 "Leonin Bladetrap":`a2|s:W,c,#2,A,Creature.atkr.nofly`,
 "Rollick of Abandon":`S:W,c,~2/-2,A,`,
+"Mogg Squad":`N:B,-aCreature+-1,-aCreature+-1,`,
 "Serene Heart":`S:W,e,d,A,Aura`,
 "Static Snare":`e:K,ac,x,1,,,O,U;N:r,aCreature.atkr`,
 "Wither and Bloom":`S:K,c,-3,1,,;a1B|x?srs:P,1,T`,
