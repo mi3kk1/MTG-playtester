@@ -70,3 +70,4 @@ A('Fable of the Mirror-Breaker keeps asking (chapter II draws an unread number)'
 A('Thorntooth Witch gives +3/-3 (p,3,-3), Blightcaster -2/-2',E.card({k:'Thorntooth Witch'}).fx.some(f=>f.op==='p'&&f.a[0]==='3'&&f.a[1]==='-3')&&E.card({k:'Blightcaster'}).fx.some(f=>f.op==='K'&&f.a[1]==='-2'));
 neu();g.active=0;{const t={id:id++,k:'Craw Wurm',o:1,c:1};g.players[1].bf.push(t);const w=put('Thorntooth Witch');const f=E.card(w).fx.find(f=>f.op==='p');E.apply({...f,tg:t.id},P,w,undefined,{id:w.id});run(P);
  A('…Craw Wurm (6/4) becomes 9/1',E.pow(t)===9&&E.tou(t)===1,E.pow(t)+'/'+E.tou(t));}
+A('Mixed pumps keep their power and keyword: Flowstone Strike +1/-1 and haste, Auger Spree +4/-4',(f=>f&&f.a[0]==='1'&&f.a[1]==='-1'&&f.a[2]==='H')(E.card({k:'Flowstone Strike'}).fx.find(f=>f.op==='p'))&&E.card({k:'Auger Spree'}).fx.some(f=>f.op==='p'&&f.a[0]==='4'&&f.a[1]==='-4'));

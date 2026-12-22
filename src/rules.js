@@ -794,8 +794,6 @@ module.exports={
 "Swan Song":`S:C,i,;S:O,1,534,C`,
 "Fateful Absence":`S:K,cp,d,1,,Creature/Planeswalker;S:O,1,33,C`,
 "Tainted Strike":`S:p,1,0,n`,
-// +3/-3 on the target: the database has -3/-3 (K,c,-3), which drops the +3 power
-"Thorntooth Witch":`c=Treefolk:p,3,-3,`,
 // the database draws one card; the card looks at X cards and keeps one
 "Shrine of Piercing Vision":{fx:`u:qc,1;c=Blue:qc,1;a|Ts:?,Look at the top X cards of your library‚ where X is the number of charge counters on ~. Put one of those cards into your hand and the rest on the bottom of your library in any order.;N:qn,charge`,un:1},
 };
