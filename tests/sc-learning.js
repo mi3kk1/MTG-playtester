@@ -48,3 +48,56 @@ for(const [k,z] of [['Memory Lapse','top'],['Remand','hand'],['Dissipate','ex'],
 }
 neu();g.active=1;{const B={id:id++,k:'Serra Angel',o:1,c:1};g.stack.push({id:id++,p:1,c:B,fx:[]});const sid=g.stack.at(-1).id;for(const l of['Island','Island'])put(l);
  const c=put('Liquify','hand'),q=E.canCast(P,c);if(q){E.cast(P,c,{pay:q,ctr:sid});E.resolve()}A('Liquify cannot counter a spell with mana value 5 (near miss)',g.stack.some(s=>s.id===sid)&&!Q.ex.some(i=>i.id===B.id));}
+
+// "This spell costs {3} less to cast if it targets a tapped creature": the price depends on the chosen target (request 2)
+neu();g.active=0;{const tb={id:id++,k:'Grizzly Bears',o:1,c:1,tap:1},ub={id:id++,k:'Silvercoat Lion',o:2,c:2};Q.bf.push(tb);g.players[2].bf.push(ub);
+ put('Plains');put('Plains');const c=put("Ajani's Response",'hand');
+ A("Ajani's Response with two lands: the untapped creature is not affordable",E.canCast(P,c,undefined,{target:ub.id})==null);
+ const q=E.canCast(P,c,undefined,{target:tb.id});A('…the tapped one is ({1}{W})',!!q);
+ if(q){E.cast(P,c,{pay:q});E.advance();while(g.stack.length)E.resolve();run(P)}
+ A('…and destroys it',Q.gy.some(i=>i.id===tb.id)&&g.players[2].bf.some(i=>i.id===ub.id));}
+A("Ajani's Response, Bitter Downfall and Magnificent End are automatic",["Ajani's Response",'Bitter Downfall','Magnificent End'].every(n=>!E.find(n).un));
+A('Fantastic Bounce keeps asking (its target is any nonland permanent)',!!E.find('Fantastic Bounce').un);
+
+// "III — Exile this Saga, then return it to the battlefield transformed under your control" (xtf)
+neu();g.active=0;{const s=put('Era of Enlightenment');E.etb(s);run(P);const fx=E.card(s).fx.find(f=>f.tr==='C3');A('Era of Enlightenment: chapter III is known',fx?.op==='xtf',fx&&fx.op);
+ if(fx){E.apply(fx,P,s,undefined,{id:s.id});run(P)}const b=P.bf.find(i=>E.card(i).n==='Hand of Enlightenment');
+ A('…and returns as Hand of Enlightenment, not sacrificed',!!b&&!P.gy.some(i=>i.k==='Era of Enlightenment'),P.bf.map(i=>E.card(i).n).join(','));}
+A('Era of Enlightenment, The Kami War and Sheoldred are automatic',['Era of Enlightenment','The Kami War','Sheoldred'].every(n=>!E.find(n).un));
+A('Fable of the Mirror-Breaker keeps asking (chapter II draws an unread number)',!!E.find('Fable of the Mirror-Breaker').un);
+
+// "you may have target creature get +3/-3 until end of turn": a mixed pump, not -3/-3
+A('Thorntooth Witch gives +3/-3 (p,3,-3), Blightcaster -2/-2',E.card({k:'Thorntooth Witch'}).fx.some(f=>f.op==='p'&&f.a[0]==='3'&&f.a[1]==='-3')&&E.card({k:'Blightcaster'}).fx.some(f=>f.op==='K'&&f.a[1]==='-2'));
+neu();g.active=0;{const t={id:id++,k:'Craw Wurm',o:1,c:1};g.players[1].bf.push(t);const w=put('Thorntooth Witch');const f=E.card(w).fx.find(f=>f.op==='p');E.apply({...f,tg:t.id},P,w,undefined,{id:w.id});run(P);
+ A('…Craw Wurm (6/4) becomes 9/1',E.pow(t)===9&&E.tou(t)===1,E.pow(t)+'/'+E.tou(t));}
+A('Mixed pumps keep their power and keyword: Flowstone Strike +1/-1 and haste, Auger Spree +4/-4',(f=>f&&f.a[0]==='1'&&f.a[1]==='-1'&&f.a[2]==='H')(E.card({k:'Flowstone Strike'}).fx.find(f=>f.op==='p'))&&E.card({k:'Auger Spree'}).fx.some(f=>f.op==='p'&&f.a[0]==='4'&&f.a[1]==='-4'));
+
+// "you may put a land card from your hand onto the battlefield" (untapped) vs "... tapped"
+neu();g.active=0;{const w=put('White Tiger, Amulet Keeper','gy');const l=put('Forest','hand');const f=E.card(w).fx.find(f=>f.op==='pl');E.apply(f,P,w,undefined,{id:w.id});run(P);const x=P.bf.find(i=>i.k==='Forest');
+ A('White Tiger puts the Forest in untapped',!!x&&!x.tap,x&&x.tap);}
+neu();g.active=0;{const w=put('Arboreal Grazer');put('Forest','hand');const f=E.card(w).fx.find(f=>f.op==='pa'||f.op==='pl');E.apply(f,P,w,undefined,{id:w.id});run(P);const x=P.bf.find(i=>i.k==='Forest');
+ A('Arboreal Grazer puts it in tapped',!!x&&!!x.tap);}
+
+// "Each player discards their hand, then draws seven cards"
+neu();g.active=0;{put('Island','hand',1);put('Island','hand',1);for(let k=0;k<3;k++)put('Mountain');const c=put('Wheel of Fortune','hand');put('Forest','hand');const q=E.canCast(P,c);A('Wheel of Fortune is castable with three Mountains',!!q);
+ if(q){E.cast(P,c,{pay:q});while(g.stack.length)E.resolve();run(P)}
+ A('…every player has seven cards, the Forest and the Islands are in graveyards',g.players.every(q=>q.dead||q.hand.length===7)&&P.gy.some(i=>i.k==='Forest')&&g.players[1].gy.filter(i=>i.k==='Island').length===2,g.players.map(q=>q.hand.length).join(','));}
+
+// "Draw four cards, then put two cards from your hand on top of your library in any order"
+neu();g.active=0;P.ai=1;{for(let k=0;k<3;k++)put('Island');const c=put('Brainsurge','hand');const h=P.hand.length,l=P.lib.length,q=E.canCast(P,c);
+ if(q){E.cast(P,c,{pay:q});while(g.stack.length)E.resolve();run(P)}
+ A('Brainsurge: hand +4 -2 (and the card itself), library -4 +2',P.hand.length===h-1+2&&P.lib.length===l-2,P.hand.length-h+','+(P.lib.length-l));}
+neu();g.active=0;{const h=g.players.map(q=>q.hand.length),lf=g.players.map(q=>q.life);const s=put('Lore Broker');for(let k=0;k<2;k++)for(const q of g.players)q.hand.push({id:id++,k:'Island',o:q.i,c:q.i});const fx=E.card(s).fx.filter(f=>f.tr==='a');for(const f of fx)E.apply(f,P,s,undefined,{id:s.id});run(P);
+ A('Lore Broker: every player draws one and discards one',g.players.every((q,k)=>q.hand.length===h[k]+2),g.players.map((q,k)=>q.hand.length-h[k]).join(','));}
+A('Modes keep their grouping from the text: Junji has two modes of two effects, Rankle three modes',E.card({k:'Junji, the Midnight Sky'}).fx.filter(f=>f.m).map(f=>f.m).join('')==='1212'&&E.card({k:'Rankle, Master of Pranks'}).fx.filter(f=>f.m).map(f=>f.m).join('')==='1121');
+
+// "Shuffle ~ into its owner's library" after a spell (Beacons, Zeniths)
+neu();g.active=0;P.ai=1;{for(let k=0;k<4;k++)put('Forest');const c=put('Beacon of Creation','hand');const q=E.canCast(P,c);if(q){E.cast(P,c,{pay:q});while(g.stack.length)E.resolve();run(P)}
+ A("Beacon of Creation ends in the library, not the graveyard",!!q&&P.lib.some(i=>i.id===c.id)&&!P.gy.some(i=>i.id===c.id),q?(P.gy.some(i=>i.id===c.id)?'gy':'?'):'not castable');}
+A("\"choose one that hasn't been chosen this turn\": Galadriel gets N:mxu, The Vision (two modes start with b) and Gandalf (\"hasn't been chosen\" ever) ask",E.card({k:'Galadriel, Light of Valinor'}).fx.some(f=>f.op==='mxu')&&!E.find('Galadriel, Light of Valinor').un&&!!E.find('The Vision').un&&!!E.find('Gandalf the Grey').un);
+A('"choose one at random" and "choose up to X" ask (no such mode count in the engine)',!!E.find('Umaro, Raging Yeti').un&&!!E.find('Cult of Skaro').un&&!!E.find('The Ruinous Wrecking Crew').un);
+A('Temur Charm: +1/+1 and fight are one mode; Insidious Fungus: draw and land drop are one mode',E.card({k:'Temur Charm'}).fx.filter(f=>f.m).map(f=>f.m).join('')==='1211'&&E.card({k:'Insidious Fungus'}).fx.filter(f=>f.m).map(f=>f.m).join('')==='1112');
+neu();g.active=0;{const t={id:id++,k:'Craw Wurm',o:1,c:1};g.players[1].bf.push(t);const w=put('Agony Warp','hand');const f=E.card(w).fx.filter(f=>f.op==='p')[1];E.apply({...f,tg:t.id},P,w,undefined,{id:w.id});run(P);
+ A('Agony Warp\'s -0/-3 leaves Craw Wurm at 6/1, not 3/1',E.pow(t)===6&&E.tou(t)===1,E.pow(t)+'/'+E.tou(t));}
+A('Unequal -M/-N: Wring Flesh -3/-1, Fatal Fumes -4/-2; Wilderness Hypnotist (red or green) keeps asking',(f=>f&&f.a[0]==='-3'&&f.a[1]==='-1')(E.card({k:'Wring Flesh'}).fx[0])&&E.card({k:'Fatal Fumes'}).fx[0].a[1]==='-2'&&!!E.find('Wilderness Hypnotist').un);
+A('Target filters from text: Rashida Scalebane destroys only an attacking or blocking Dragon, Dwarven Pony targets a Dwarf',/Dragon/.test(E.card({k:'Rashida Scalebane'}).fx[0].a[4]||'')&&/Dwarf/.test(E.card({k:'Dwarven Pony'}).fx[0].a[4]||''));
