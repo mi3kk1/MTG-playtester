@@ -464,6 +464,8 @@ for(const l of A.split('\n')){
     {const C={};for(const q of L){const h=q.slice(0,q.indexOf(':'));if(/\?(?:[^:]*&)?o1\b/.test(h))C[h]=(C[h]||0)+1}if(Object.values(C).some(v=>v>1)){un=1;hit('once each turn on two parts')}}
     /* infect outside combat: the engine gives poison only for combat damage, so damage to a player from an ability is lost life instead (request 71) */
     if(/(?:^|\n)Infect\b|\bInfect\b/.test(T0)&&/(?:^|,)n(?:,|$)/.test(f[5]||'')&&L.some(q=>/^[^:]*:(?:K,[a-z]*[pf][a-z]*,#|L,[^;]*,d$)/.test(q))){un=1;hit('infect outside combat')}
+    /* "Whenever ~ deals damage to a player" (not only combat damage): dpS fires for every damage, h only for combat damage (Niv-Mizzet, Dracogenius) */
+    if(!/combat damage/.test(T0)&&T0.split(f[0]).join('~').split(f[0].split(',')[0]).join('~').match(/Whenever ~ deals damage to a player\b/))L=L.map(q=>/^h[?:~]/.test(q)?(hit('damage to a player, not only combat'),'dpS'+q.slice(1)):q);
     /* battle cry: each other attacking creature, not every creature and ~ */
     if(/Battle cry/.test(T1))L=L.map(q=>q==='k:B,1,0,'?(hit('battle cry filter'),'k:B,1,0,,Creature.atkr,o'):q);
     /* afflict: when ~ becomes blocked, not when it attacks */
