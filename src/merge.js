@@ -115,7 +115,7 @@ for(const l of A.split('\n')){
       if(!tr.length)continue}
     const add=a.fx.filter(x=>tr.includes(base(x)));fx.push(...add);added++;if(a.ok)cov++;else{un++;hint++;addQ++}}
   // lines without a recognized trigger
-  const ab=new Set(r.ab.map(a=>a.txt));let loose=r.un.filter(u=>!ab.has(u)).length;const extra=[...have.keys()].filter(k=>k!=='N'&&!r.ab.some(a=>a.tr.includes(k))).length;loose=Math.max(0,loose-extra);un+=loose;
+  const ab=new Set(r.ab.map(a=>a.txt));let loose=r.un.filter(u=>!ab.has(u)).length;const extra=[...have.keys()].filter(k=>k!=='N'&&!r.ab.some(a=>a.tr.includes(k))).length;/* a database trigger the text reader didn't find no longer cancels an open sentence: spot checks showed most such pairs miss part of the sentence (Kitt Kanto, Hand That Feeds, Quark's Bar) */if(loose&&extra)gs['open sentence next to a database trigger']=(gs['open sentence next to a database trigger']||0)+1;un+=loose;
   for(const u of r.un)if(!ab.has(u)){const k=u.replace(/~/g,'~').split(/[,.:]/)[0].replace(/\d+/g,'#').slice(0,60);unT[k]=(unT[k]||0)+1}
   {const q=r.fx.find(x=>x.startsWith('N:qn'));if(q)fx.push(q);for(const k of'nowsKQPAEeOhLYkJN356j7')if(r.kw.includes(k)&&!f[5].includes(k))f[5]+=k}
   // "as long as …, ~ gets/has …": the database sometimes made the bonus unconditional; keep only the text's conditional version
