@@ -135,7 +135,7 @@ Conjure (`MakeCard`) 96, `Seek` 48, Contraptions 45, `Draft` from a spellbook 27
 
 ## Status for the next card-learning session (2026-12-22, evening)
 
-- Finished data: 16,825+ of 34,056 cards fully automatic (49.4 %); text reader alone 15,465+ of 33,182 (46.6 %). About 5,000 cards are downgraded by STRICT_UNREAD (data covers a sentence the reader can't read): `UNREAD_LIST=file node tools/build.mjs` lists them.
+- Finished data: 16,148 of 34,056 cards fully automatic (47.4 %; it was 16,825 before cards with "another target" were set to ask, request 40); text reader alone 15,465 of 33,182 (46.6 %). About 5,000 cards are downgraded by STRICT_UNREAD (data covers a sentence the reader can't read): `UNREAD_LIST=file node tools/build.mjs` lists them.
 - What paid off most today: rewriting a sentence into a form the reader already knows, inside `lcl0` ("deals damage to T equal to the number of …" → "deals X damage …, where X is …": 37 cards; "(you may) have SUBJECT VERB …" → "SUBJECT VERBs …": about 50), and fixing how the card's name is found (Alchemy A-Name, names without their comma: 50; he/she/him/her on legendary creatures: 30).
 - Audits that found wrong automatic cards, now merge rules (src/merge.js): mixed pumps (+N/-M, -N/-M), mode grouping (run twice), `S:shs`, target filters the data lacks, extra conditions the data lacks (delirium/metalcraft cost reductions were applied twice), `N:mxu`. Reader fixes: once per turn (`o1`) on dealt damage, cycle, surveil, counters put.
 - Checked and correct: "that creature's controller" (L/I/Q with T) hits the target's controller.
