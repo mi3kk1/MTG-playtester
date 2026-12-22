@@ -1401,4 +1401,9 @@ T('level up: abilities of a level only work at that level',()=>{
   A('level 1: 1 damage yes, 3 damage no',!!E.abil(P,m,F[0])&&!E.abil(P,m,F[1]));
   m.qc=3;A('level 3: 3 damage yes, 1 damage no',!E.abil(P,m,F[0])&&!!E.abil(P,m,F[1]));
 });
+T('second trigger of the same kind and the mana-spent condition',()=>{
+  A('Marsh Crocodile: both enter triggers',E.find('Marsh Crocodile').fx.filter(f=>f.tr==='e').length===2);
+  A('Archdemon of Unx: sacrifices a non-Zombie before the Zombie',E.find('Archdemon of Unx').fx.some(f=>f.op==='E'));
+  A('Court Hussar: "unless {W} was spent" is not automatic',!!E.find('Court Hussar').un);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
