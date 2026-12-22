@@ -1351,4 +1351,13 @@ T('toughness filters: Valorous Stance only destroys toughness 4 or greater',()=>
   const f=E.find('Valorous Stance').fx.find(f=>f.op==='K');const a=put('Grizzly Bears',1),w=put('Wall of Omens',1);
   A('a 2/2 does not fit, a 0/4 does',!E.fit(a,f.a[4],Q)&&E.fit(w,f.a[4],Q),f.a[4]);A('Errant Doomsayers: toughness 2 or less',E.fit(a,'tq3',Q)&&!E.fit(w,'tq3',Q));
 });
+T('counterspells with a mana value filter: Spell Snare only counters mana value 2',()=>{
+  const f=E.find('Spell Snare').fx.find(f=>f.op==='C');A('learned filter',f.a[2]==='eq2',f.a.join(','));
+  const b={id:id++,k:'Grizzly Bears',o:1,c:1},h={id:id++,k:'Hill Giant',o:1,c:1};
+  A('2-drop fits, 4-drop does not',E.ctrOk(f,{c:b,p:1})&&!E.ctrOk(f,{c:h,p:1}));
+  const xf={op:'C',a:['A','','eq2']};A('an X spell counts X on the stack',E.ctrOk(xf,{c:{id:id++,k:'Blaze',o:1,c:1},p:1,x:1})&&!E.ctrOk(xf,{c:{id:id++,k:'Blaze',o:1,c:1},p:1,x:3}));
+  Q.hand=[h];Q.pool={G:9};E.cast(Q,h,{pay:{}});const s={id:id++,k:'Spell Snare',o:0,c:0};P.hand=[s];E.cast(P,s,{pay:{},ctr:g.stack.at(-1).id});E.resolve();
+  A('Hill Giant is not countered',g.stack.some(x=>x.c.id===h.id));while(g.stack.length)E.resolve();
+  A('the computer does not answer a 4-drop with Spell Snare',!E.canCounter({...P,hand:[s]},{c:h,p:1}));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

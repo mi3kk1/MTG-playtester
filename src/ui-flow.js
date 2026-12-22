@@ -556,7 +556,7 @@ function castMe(i, o = {}, xv) {
     sacs: o.ch?.S,
     discs: o.ch?.D,
     ch: o.ch,
-    ctr: K(c, 'C', 'S').length && top && top.p !== HU ? top.id : undefined
+    ctr: top && top.p !== HU && K(c, 'C', 'S').some(f => ctrOk(f, top)) ? top.id : undefined
   });
 }
 const setCx = (it, v) => {
