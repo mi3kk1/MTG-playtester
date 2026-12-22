@@ -18,13 +18,13 @@
 //   server → client  {t:'welcome', v, id, token}   {t:'left'}   {t:'pong'}   {t:'error', code, msg}
 //                    {t:'room', code, host, playing, seats:[{id, name, online, ready, deck}], ai:[{name, deck}], watch:[names]}
 //                    joining while a game runs makes you a spectator (view with seat -1: no hands, no libraries)
-//                    {t:'decks', opts, players:[{id, name, ai, deck:{label, text, c}}]}  to the host after 'start'
+//                    {t:'decks', opts, players:[{id, name, ai, deck:{label, c}}], unknown:[names]}  to the host after 'start': the cards to look up, never the lists
 //                    {t:'view', seq, seat, g}   the game as this player may see it, after every change
 //                    {t:'chat', from, id, text, at}   {t:'chatlog', lines:[…]}  (the last 30 lines, on joining or coming back)
 // A player who loses the connection keeps the seat for `grace` milliseconds and can take it back with the
 // token from 'welcome' (the browser keeps it per tab). The token is secret; ids are shown to everyone.
 import { randomUUID, randomBytes, getRandomValues } from 'node:crypto';
-import { createGame } from './game.mjs';
+import { createGame, unknownCards } from './game.mjs';
 
 export const PROTOCOL = 3;
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 letters without 0/O and 1/I: easy to read out loud
@@ -50,7 +50,7 @@ function cleanDeck(m) {
   return { label, text: m.text, c };
 }
 
-export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, perAccount = 6, grace = 60_000, keep = 3 * 3600_000, rate = { n: 20, per: 10_000 }, stateRate = { n: 80, per: 10_000 }, now = Date.now, code = roomCode, game = createGame, botDeck = null } = {}) {
+export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, perAccount = 6, grace = 60_000, keep = 3 * 3600_000, rate = { n: 20, per: 10_000 }, stateRate = { n: 80, per: 10_000 }, now = Date.now, code = roomCode, game = createGame, botDeck = null, unknown = unknownCards } = {}) {
   const clients = new Map(), rooms = new Map(), tokens = new Map();
 
   const send = (c, msg) => { if (c?.send) c.send(typeof msg === 'string' ? msg : JSON.stringify(msg)); };
@@ -228,7 +228,8 @@ export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, per
       for (const p of P) p.ready = false;
       const opts = m.opts && typeof m.opts === 'object' && !Array.isArray(m.opts) ? Object.fromEntries(Object.entries(m.opts).filter(([k, v]) => /^\w{1,12}$/.test(k) && typeof v === 'string' && v.length < 20).slice(0, 8)) : {};
       r.deal = { opts, players: [...P.map(p => ({ id: p.id, name: p.name, ai: false, deck: p.deck })), ...r.ai.map(a => ({ id: null, name: a.name, ai: true, deck: a.deck }))] };
-      send(c, { t: 'decks', ...r.deal });
+      // the host gets the names of the cards to look up, never the lists: other players' decks stay on the server
+      send(c, { t: 'decks', opts, players: r.deal.players.map(p => ({ id: p.id, name: p.name, ai: p.ai, deck: { label: p.deck.label, c: p.deck.c } })), unknown: unknown(r.deal.players.map(p => p.deck.text)) });
       broadcast(r);
     },
     end(c) {

@@ -9345,8 +9345,7 @@ function netSend(n,a){if(ON.ws?.readyState!==1){U.note='No connection to the ser
 const netOff=()=>{NET.spec=false;NET.srv=false;NET.wait=false;NET.seq=0;NET.fin=false;clearTimeout(timer)};
 // the host deals: the server builds the game from the decks at the table; this browser only looks up unknown cards first
 async function netDeal(m){
-  const mk=d=>{const x=parseDeck(d.text);if(d.c&&x.can.includes(d.c)&&x.cmd[0]!==d.c)setCmd(x,d.c);return x};
-  const miss=[...new Set(m.players.flatMap(p=>mk(p.deck).unknown.map(u=>u.n)))];
+  const miss=[...new Set((Array.isArray(m.unknown)?m.unknown:[]).filter(n=>typeof n==='string'&&n.length<=150))];
   // wait for a lookup that is already running (it would skip ours), and try once more if Scryfall failed
   for(let k=0;k<2&&miss.some(n=>!find(n));k++){for(let n=0;lst.busy&&n<100;n++)await pause(200);await learnNew(miss.filter(n=>!find(n)));if(lst.off)for(const n of miss)tried.delete(norm(n))}
   const want=new Set(miss.map(norm)),nm=e=>e.n??e.j?.f?.[0]?.name??'';
