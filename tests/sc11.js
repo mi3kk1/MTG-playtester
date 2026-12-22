@@ -1459,6 +1459,7 @@ T('a spell whose database kept only part of it takes the rest from the text (Ins
   E.cast(P,lb,{tg:s.id,pay:{}});while(g.stack.length)E.resolve();for(let n=0;n<4&&P.tr.length;n++){const x=P.tr.shift();E.apply({...x.f,tg:s.id},P,x.src,undefined,x.it)}
   A('Last Breath: the exiled creature\'s controller gains 4 life',Q.life===24&&!Q.bf.includes(s),Q.life);
   for(const n of ['Reprieve','Dredge','Wild Hypothesis','Glacial Grasp'])A(n+' asks: the data lacks a part',!!E.find(n).un);
+  A('Immobilizing Ink: enchanted creature doesn\'t untap',E.find('Immobilizing Ink').fx.some(f=>f.op==='A'&&f.a[2]==='e'));A('Corrupted Conscience grants infect',E.find('Corrupted Conscience').fx.some(f=>f.op==='A'&&f.a[2]==='n'));
   A('Ponder keeps its draw and looks at three',E.find('Ponder').fx.map(f=>f.op).join()==='w,D');
 });
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
