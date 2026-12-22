@@ -22,6 +22,7 @@ Owner: **A2** = Agent 2 (DSL, events, triggers), **Astra** = core (state, costs,
 | 12 | A2 | Filter "spell that has an Adventure" | Edgewall Innkeeper draws only for creature spells with an Adventure. | 1+ | Edgewall Innkeeper |
 | 13 | A2 | Amounts "for each creature blocking it" and other per-object counts in pump and cost operations | Gang of Elk blocked by two creatures gets +4/+4. Fettergeist with three other creatures asks for {3}. The data reads a fixed number; 29 such cards now ask instead. | 29 | Gang of Elk, Fettergeist, Growth Cycle, Gyre Sage |
 | 14 | A2 | Triggers: another creature leaves the battlefield, a player draws, taps, sacrifices | The most common single blocking sentences that need a new event rather than a new pattern. | many | see `node tools/coverage.js` |
+| 15 | Astra | "Its controller" (player `Z`) on activated and loyalty abilities | Ajani, Inspiring Leader −3 exiles a creature of player 1: player 1 gains 2 life. Spells get a group context (`it.g`) that remembers the target; abilities don't, so `H,2,Z` finds nobody. | 5+ | Ajani, Inspiring Leader, Ajani Unyielding |
 
 ## For Astra to review
 

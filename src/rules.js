@@ -736,4 +736,8 @@ module.exports={
 "Shark Shredder, Killer Clone":{fx:`h:J,1,A,Creature.opp`,kw:'1',un:1},
 "Zareth San, the Trickster":{fx:`h:J,1,A,perm.opp,t`,kw:'f',un:1},
 'Drag the Canal':'S:O,1,260,Y;S?die:H,2;S?die:v,2;S?die:O,1,33,Y',
+'Arbalest Elite':'a2W|T:K,c,#3,1,,Creature.atkr/Creature.blkr;a2W|T:fz,m',
+'Gwyllion Hedge-Mage':'e?ctl!Plains!2:O,1,187,Y;e?ctl!Swamp!2:P,-1,T',
+"Stitcher's Apprentice":'a1U|T:O,1,622,Y;a1U|T:E,c,1,Y',
+"Ajani, Inspiring Leader":{fx:`L+2:H,2;L+2:P,2,T;L-3:K,c,x,1,,Creature;L-3:?,Its controller gains 2 life.;L-10:B,0,0,F2`,un:1},
 };

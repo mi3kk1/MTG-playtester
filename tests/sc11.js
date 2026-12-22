@@ -1462,4 +1462,9 @@ T('a spell whose database kept only part of it takes the rest from the text (Ins
   A('Immobilizing Ink: enchanted creature doesn\'t untap',E.find('Immobilizing Ink').fx.some(f=>f.op==='A'&&f.a[2]==='e'));A('Corrupted Conscience grants infect',E.find('Corrupted Conscience').fx.some(f=>f.op==='A'&&f.a[2]==='n'));
   A('Ponder keeps its draw and looks at three',E.find('Ponder').fx.map(f=>f.op).join()==='w,D');
 });
+T('hand-checked: parts the database lost on permanents (Ajani −3, Arbalest Elite, Stitcher\'s Apprentice)',()=>{
+  A('Ajani −3: the life for the controller isn\'t tracked for abilities, so it asks',!!E.find('Ajani, Inspiring Leader').un);
+  A('Arbalest Elite stays tapped',E.find('Arbalest Elite').fx.some(f=>f.op==='fz'&&f.a[0]==='m'));
+  A('Stitcher\'s Apprentice sacrifices a creature',E.find("Stitcher's Apprentice").fx.some(f=>f.op==='E'));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
