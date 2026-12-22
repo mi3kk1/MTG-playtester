@@ -17,7 +17,7 @@ function checkLosses(){
   return losers.length > 0;
 }
 function sba(){
-  if(G.resolving || G.checking || G.over || G.prompts[0]?.t==='textChoice') return;
+  if(G.cleanupDiscard || G.resolving || G.checking || G.over || G.prompts[0]?.t==='textChoice') return;
   if(G.players.some(p=>!p.dead&&!p.ai&&p.tr.some(t=>t.nst || t.f?.tr==='S'))) return;
   G.checking=true;
   try {
@@ -26,6 +26,7 @@ function sba(){
       if(G.over) return;
       commanderCheckpoint();
       if(!sbaRound() && !changed && !G.commanderArrivals?.length) return;
+      if(G.inCleanup)G.cleanupChanged=true;
     }
     throw new Error('State-based actions did not stabilize');
   } finally { delete G.checking; }

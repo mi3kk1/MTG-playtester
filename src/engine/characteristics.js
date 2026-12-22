@@ -17,6 +17,7 @@ function layer7(i,toughness){
   let setter=temp&&(!a.b||(temp.stamp||0)>=a.b.stamp)?temp:a.b;
   if(G.layers&&byId(i.id)===i){
     const stamp=opalStamp(i,c),hum=G.layers.hum;
+    if(c.limb&&(!setter||G.layers.limb>=setter.stamp))setter={stamp:G.layers.limb,p:1,q:1};
     if(stamp>=0&&stamp>=hum&&(!setter||stamp>=setter.stamp))setter={stamp,p:c.cmc,q:c.cmc};
     if(hum>=0&&hum>stamp&&(!setter||hum>=setter.stamp))setter={stamp:hum,p:1,q:1};
   }

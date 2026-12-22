@@ -10,6 +10,7 @@ const trOf = id => ME().tr.find(x => x.id === id),
     if (t) ME().tr = ME().tr.filter(x => x !== t && !(g && t.f.pay && x.g && x.g === t.g));
   };
 const CM = {
+  rulePick(a) { return answerRule(HU,a); },
   textChoice(a) { textDecision(HU, a.seq, a.value); },
   legend(a) {
     const P = G.prompts[0];
@@ -320,6 +321,9 @@ const CM = {
     p.hand = p.lib.splice(0, 7);
   },
   picked(a) {
+    const current=G.prompts[0];
+    if(current?.cleanup&&(!Array.isArray(a.ids)||new Set(a.ids).size!==current.n||
+      a.ids.length!==current.n||a.ids.some(id=>!ME().hand.some(i=>i.id===id))))return;
     const P = G.prompts.shift(),
       ids = a.ids || [];
     if (P.dv != null) {
@@ -362,8 +366,10 @@ const CM = {
         else move(i, 'gy');
       }
     }
+    if(P.cleanup)finishCleanup(ME());
   },
   skip() {
+    if(G.prompts[0]?.cleanup)return;
     G.prompts.shift();
   },
   // stops: pass at a phase where you set a stop; set your stops (bits per seat whose turn it is) and your "Moment!" seconds
@@ -764,6 +770,7 @@ function blkMerge(bl) {
   return R;
 }
 const H = {
+  rulePick(d) { act('rulePick',{seq:+d.seq,pick:+d.pick}); },
   textChoice(d) {
     act('textChoice', { seq: +d.seq, value: d.word || +d.id });
   },

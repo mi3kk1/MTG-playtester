@@ -1,6 +1,6 @@
 // ---------- State ----------
 let G=null,RND=Math.random,HU=0; // HU: the human seat this browser plays (online games switch it)
-const rnd=()=>RND(),pick=a=>a[Math.floor(rnd()*a.length)];
+const rnd=()=>stepRandom(),pick=a=>a[Math.floor(rnd()*a.length)];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 // Derived views belong to the exact card definition, never to its printed name.
 const crewViews=new WeakMap(),blankViews=new WeakMap();
@@ -18,8 +18,8 @@ const noC=new Map(),nocv=c=>{if(!noC.has(c))noC.set(c,Object.assign({},c,{cr:fal
 // CR 613.5: an effect begun in layer 4 still sets base P/T in 7b,
 // even if its source loses abilities in layer 6.
 const globalRules=new Map([['Opalescence','opal'],['Humility','hum'],
-  ['Blood Moon','moon'],['Magus of the Moon','moon']]);
-const opalViews=new WeakMap(),mountainViews=new WeakMap();
+  ['Life and Limb','limb'],['Blood Moon','moon'],['Magus of the Moon','moon']]);
+const opalViews=new WeakMap(),mountainViews=new WeakMap(),limbViews=new WeakMap();
 function refreshLayers(){
   let rules;
   for(const s of all()){
@@ -28,6 +28,7 @@ function refreshLayers(){
     if(!kind)continue;
     const stamp=s.layerStamp||0;
     rules??={opal:[],hum:-1,moon:null};
+    if(kind==='limb')rules.limb=Math.max(rules.limb??-1,stamp);
     if(kind==='opal')rules.opal.push({id:s.id,stamp});
     if(kind==='hum')rules.hum=Math.max(rules.hum,stamp);
     if(kind==='moon')rules.moon=Math.max(rules.moon??-1,stamp);
@@ -51,6 +52,15 @@ function globalView(i,c){
       mountainViews.set(c,{...withoutAbilities(c),t,mana:{c:'R',n:'1',f:''}});
     }
     c=mountainViews.get(c);
+  }
+  if(rules.limb!=null&&(isT(c,'Forest')||isT(c,'Saproling'))){
+    if(!limbViews.has(c)){
+      const words=new Set(c.t.split(' '));
+      for(const type of ['Land','Forest','Creature','Saproling'])words.add(type);
+      const mana=c.mana?{...c.mana,c:[...new Set(c.mana.c+'G')].join('')}:{c:'G',n:'1',f:''};
+      limbViews.set(c,{...c,t:[...words].join(' '),cr:true,land:true,col:'G',mana,limb:true});
+    }
+    c=limbViews.get(c);
   }
   if(!c.cr&&opalStamp(i,c)>=0){
     if(!opalViews.has(c))opalViews.set(c,{...c,cr:true,t:c.t+' Creature'});

@@ -255,7 +255,8 @@ function act(n, a) {
   U.ftm = null;
   if (NET.srv) cmd(n, a);
   else {
-    const error = tableStep(() => { if (cmd(n, a)) sba(); }, true);
+    const action = typeof n === 'string' ? {name:n,args:a,actor:HU} : null;
+    const error = n === 'rulePick' ? answerRule(HU,a) : tableStep(() => { if (cmd(n, a)) sba(); }, true, action);
     if (error) { toast(error, 1); return render(); }
   }
   go();

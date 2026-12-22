@@ -130,10 +130,11 @@ function toZone(c,z){ // move a card from the stack to a zone
   if(c.cmd)n.cmd=1;
   if(c.f&&z==='gy'&&card({k:c.k}).mode==='Adv'){z='ex';n.adv=1}
   if(z==='gy')for(const s of all())for(const f of card(s).fx)if(f.op==='Y'&&(f.a[0]==='A'||s.c!==c.o))z='ex';
+  z=commanderDestination(n,z);
   own[z].push(n);
   if(n.cmd && !own.dead && z!=='cmd'){
     if(own.ai&&z!=='gy'&&z!=='ex')move(n,'cmd',{force:1});
-    else commanderChoice(n,z);
+    else if(!decisionFrame||z==='gy'||z==='ex')commanderChoice(n,z);
   }
 }
 

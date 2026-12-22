@@ -7,7 +7,7 @@ const { Script } = require('node:vm');
 const parts = Object.freeze([
   'cards', 'decklists', 'views', 'copy-text', 'state',
   'anthems', 'conditions', 'characteristics', 'values', 'counters',
-  'mana', 'casting-costs', 'zones', 'control', 'checkpoints',
+  'mana', 'casting-costs', 'replacements', 'zones', 'control', 'checkpoints',
   'tokens', 'evaluation', 'targeting', 'effects', 'damage',
   'triggers', 'payments', 'extended-effects', 'stack', 'actions',
   'combat', 'ai', 'turns', 'priority', 'advance',

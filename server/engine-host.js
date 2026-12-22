@@ -125,6 +125,16 @@ const HOST = (() => {
       const q = G.players[G.prompts[0].h ?? 0];
       if (!q?.dead && !q?.ai) break;
       const pending = G.prompts[0];
+      if (pending.cleanup) {
+        G.prompts.shift();
+        delete G.cleanupDiscard;
+        G.tasks.unshift({t:'end2',p:q.i});
+        continue;
+      }
+      if (pending.t === 'rulePick' && G.ruleReplay) {
+        answerRule(pending.h,{seq:pending.seq,pick:pending.fallback});
+        continue;
+      }
       if (pending.t === 'cmz' && answerCommander(pending.h, pending.un ? 'cmzret' : 'cmzcz', pending.objectId)) continue;
       const P = G.prompts.shift();
       if (P.t === 'block' && G.cb && !q.dead) aiBlock(q);
@@ -197,6 +207,9 @@ const HOST = (() => {
       if (!ability?.length || !ability.every(manaActivation)) return 'Split second is active.';
     }
     const pending = G.prompts[0]?.t;
+    if (n === 'rulePick') return answerRule(seat,a);
+    if (pending === 'rulePick') return 'Decision pending.';
+    if (G.prompts[0]?.cleanup && !['picked','stops','unpeek'].includes(n)) return 'Discard to the hand size limit first.';
     if (['cmzret','cmzcz','cmzno'].includes(n)) {
       if (!commanderDecision(seat, n, a?.objectId)) return 'Commander choice expired or unavailable.';
     } else if (pending === 'cmz' && !['stops','unpeek'].includes(n)) return 'Choose a commander destination first.';
@@ -214,7 +227,7 @@ const HOST = (() => {
       if (note) log(-1, `${G.players[seat].name} by hand: ${note}.`, 'q');
       sba();
       return '';
-    }, true);
+    }, true, {name:n,args:a,actor:seat});
   }
 
   // A sandbox command done by hand to another player's card or to another player is written into the log for everyone,
@@ -308,7 +321,8 @@ const HOST = (() => {
   function view(seat) {
     const g = JSON.parse(JSON.stringify(G)), shown = new Set(), me = G.players[seat], pk = G.pk?.[seat];
     // The card is private until its owner chooses to reveal it.
-    g.prompts = g.prompts.map(p => p.mir && p.h !== seat ? { t: 'waiting', h: p.h } : p);
+    delete g.ruleReplay;
+    g.prompts = g.prompts.map(p => (p.mir || p.t === 'rulePick') && p.h !== seat ? { t: 'waiting', h: p.h } : p);
     let k = 0;
     const hid = i => ({ id: -100000 - (++k), k: HIDK, o: i.o, c: i.c });
     const byName = L => [...L].sort((x, y) => card(x).n.localeCompare(card(y).n) || x.id - y.id);

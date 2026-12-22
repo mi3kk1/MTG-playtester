@@ -4,7 +4,7 @@
 // window that seat gets when someone else's triggered ability is put on the stack (0 or missing: none).
 const STPB=[3,3,4,8,16,32,64];
 function stopSeats(k,a){const n=G.players.length,w=[];if(!G.stops)return w;
-  for(let j=0;j<n;j++){const q=G.players[(a+j)%n];if(q.ai||q.dead||q.i===a&&k!==1&&k!==6)continue;if(G.fullPriority?.[q.i]||((G.stops[q.i]?.[a]|0)&STPB[k]))w.push(q.i)}return w}
+  for(let j=0;j<n;j++){const q=G.players[(a+j)%n];if(q.ai||q.dead||q.i===a&&k!==1&&k!==2&&k!==6)continue;if(G.fullPriority?.[q.i]||((G.stops[q.i]?.[a]|0)&STPB[k]))w.push(q.i)}return w}
 const stopNow=()=>{const t=G.tasks[0];return(!G.mine||t?.afterStack)&&!G.stack.length&&t?.t==='stp'&&t.w?.length?t:null};
 // Identical triggers of one card put on the stack together (Noxious Ghoul and 13 Zombies) share one window: the
 // first one opens it, the others below it in the same batch don't open their own (mwx).
@@ -106,7 +106,22 @@ function offerMoment(it, seat) {
   it.mw = [seat];
   return true;
 }
+// CR 733.4. Prove a closed token loop from a live source and an actual
+// token produced on the previous pass. Additional rule text, intervening
+// triggers and optional actions disqualify this proof. A limit is never a draw.
+function forcedTokenLoop(it){
+  if(!it.trig||it.ab||it.copy||it.rest?.length||it.fx?.length!==1||G.prompts.length||
+     G.players.some(p=>p.tr.length)||G.layers?.limb==null)return false;
+  const f=it.fx[0],source=byId(it.c.id),token=byId(it.it?.subj?.id);
+  if(!source||source.c!==it.p||card(source).n!=='Sporemound'||!token||token.c!==it.p||
+     token.t!==+f.a[1]||TOK[token.t]?.n!=='Saproling'||!card(token).land||!card(token).limb)return false;
+  if(f.op!=='O'||f.tr!=='n'||f.flt!=='Land'||f.a[0]!=='1'||f.a[2]!=='Y'||f.pay||f.cnd||f.m)return false;
+  if(!card(source).fx.some(g=>g.tr==='n'&&g.op==='O'&&g.flt==='Land'&&!g.pay&&!g.cnd&&g.a.join()===f.a.join()))return false;
+  return all().every(i=>!i.gx?.length&&(i===source||!card(i).fx.length))&&
+    G.players.every(q=>!q.gy.some(i=>card(i).gR));
+}
 function stackRound(it) {
+  const forced=forcedTokenLoop(it);
   const w = priorityWindow(it);
   for (const k of apnapSeats(w.seat)) {
     if (w.passed.includes(k)) continue;
@@ -115,7 +130,7 @@ function stackRound(it) {
     if (player.ai) {
       if (!splitSecondActive() && (k === it.p ? aiKopie(it) : aiCounter(it, player))) return 'action';
     } else {
-      if (G.fullPriority?.[k] || needMe(it, k)) return w.wait = 'stack';
+      if (forced || G.fullPriority?.[k] || needMe(it, k)) return w.wait = 'stack';
       if (offerMoment(it, k)) return w.wait = 'moment';
     }
     passStack(k);
