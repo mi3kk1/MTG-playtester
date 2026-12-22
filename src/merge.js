@@ -432,6 +432,10 @@ for(const l of A.split('\n')){
     if(/Instant|Sorcery/.test(f[2])&&L.some(q=>/^S[^:]*[?&]\^?csp\b/.test(q))&&!un){un=1;hit('spell counts itself as cast')}
     /* an instant or sorcery that shuffles itself into the library (S:shs) or returns itself to the hand (S:i): the engine keeps the spell off every zone while it resolves, so it lands in the graveyard (request 58) */
     if(/Instant|Sorcery/.test(f[2])&&L.some(q=>/^S:shs$/.test(q)||/^S[^:;]*:i$/.test(q))&&!un){un=1;hit('spell moves itself (58)')}
+    /* "exile ~" on an instant or sorcery: since the request-55 change the spell is in no zone while it resolves, so it ends in the graveyard (request 58) */
+    if(/Instant|Sorcery/.test(f[2])&&L.some(q=>/^!*S[^:]*:!*xs$/.test(q))&&!un){un=1;hit('spell exiles itself (58)')}
+    /* a trigger whose event creature's power/toughness/mana value sizes a targeted effect ("it deals damage equal to its power to any target"): since request 52 the amount reads the target instead (request 59) */
+    if(L.some(q=>{const h=q.slice(0,q.indexOf(':')).replace(/^!+/,''),b=q.slice(q.indexOf(':')+1).replace(/^!+/,'');return !/^[SaqN]/.test(h)&&/^(K|E|L|p|P|B),/.test(b)&&/(^|,)[#-]?t[ptm](,|$)/.test(b)&&/,(T|1|c[a-z]*,[#-]?t[ptm])(,|$)/.test(b)})&&!un){un=1;hit('event amount on a targeted effect (59)')}
     /* battle cry: each other attacking creature, not every creature and ~ */
     if(/Battle cry/.test(T1))L=L.map(q=>q==='k:B,1,0,'?(hit('battle cry filter'),'k:B,1,0,,Creature.atkr,o'):q);
     /* afflict: when ~ becomes blocked, not when it attacks */
