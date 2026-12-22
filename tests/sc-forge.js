@@ -103,8 +103,9 @@ T('two events in one trigger', () => {
   A('Archon of Redemption: itself and other fliers', E.find('Archon of Redemption').fx.some(f => f.tr === 'n' && f.flt === 'fly.Creature'));
 });
 A('Fires of Victory: the damage does not depend on the kicker', auto('Fires of Victory') && E.find('Fires of Victory').fx.some(f => f.op === 'K' && !f.cnd));
+A('Addendum: only in the main phase', E.find("Sentinel's Mark").fx.some(f => f.op === 'b' && f.cnd === 'mp'));
 // sentences of which the engine or the translator covers only a part
-for (const n of ['Tymna the Weaver', 'Charismatic Conqueror', 'Catacomb Dragon', 'Spire Serpent', 'Thryx, the Sudden Storm', 'Sneaky Homunculus', 'Lo and Li, Twin Tutors', 'Sea Gate Restoration', 'Pyrophobia', 'Giggling Skitterspike', 'Jadzia Dax, Living Legacy', 'Simic Manipulator', 'Whiplash, Vengeful Engineer', 'Dreadhorde Invasion', 'Metallurgic Summonings']) A(n + ' still asks', !auto(n));
+for (const n of ['Tymna the Weaver', 'Charismatic Conqueror', 'Catacomb Dragon', 'Spire Serpent', 'Thryx, the Sudden Storm', 'Sneaky Homunculus', 'Lo and Li, Twin Tutors', 'Sea Gate Restoration', 'Pyrophobia', 'Giggling Skitterspike', 'Simic Manipulator', 'Whiplash, Vengeful Engineer', 'Dreadhorde Invasion', 'Metallurgic Summonings']) A(n + ' still asks', !auto(n));
 // found by playing the same cards in Forge: computed token sizes, "one or more colors"
 for (const n of ['Seed Guardian', 'Spoils of Blood', 'Promise of Power', 'Barad-dûr', 'Reach of Shadows', 'Ugin\'s Construct']) A(n + ' asks', !auto(n));
 A('no automatic card makes a token with a computed size', !E.NAMES.some(n => auto(n) && E.find(n).fx.some(f => f.op === 'O' && /[a-z*]/i.test(E.TOK[+f.a[1]]?.p || ''))));

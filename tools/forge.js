@@ -1153,7 +1153,7 @@ function trigger(P, E) {
       const w = P.get('ValidPlayer');
       const s = w === 'You' ? 0 : w == null || w === 'Player' ? 1 : /^(Opponent|Player\.Opponent)$/.test(w) ? 2 : w === 'Player.EnchantedController' && ph === 'Upkeep' ? 3 : no('phase of ' + w);
       if (s === 3) return { codes: ['xu'], kind: 'xu' };
-      const c = { Upkeep: ['u', 'uA', 'uO'], 'End of Turn': ['z', 'zA', 'zO'], BeginCombat: ['bc'], Main2: ['M'], Main1: ['u'], Draw: ['u'] }[ph]?.[s] || no(`phase ${ph} ${w || ''}`);
+      const c = { Upkeep: ['u', 'uA', 'uO'], 'End of Turn': ['z', 'zA', 'zO'], BeginCombat: ['bc'], Main2: ['M'], Main1: ['f1'], Draw: ['u'] }[ph]?.[s] || no(`phase ${ph} ${w || ''}`);
       return { codes: [c], kind: c };
     }
     case 'SpellCast': {
@@ -1250,7 +1250,9 @@ function selfMatch(q, E) {
 function triggerExtras(P, E) {
   const L = conditions(P, E);
   if (P.has('ActivationLimit')) L.push(P.get('ActivationLimit') === '1' ? 'o1' : no('ActivationLimit'));
-  if (P.only('PlayerTurn', 'True')) L.push('my');
+  const during = P.o.Mode !== 'Phase' && P.get('Phase');
+  if (during && (during !== 'Main1,Main2' || P.o.PlayerTurn !== 'True')) no('during ' + during);
+  if (P.only('PlayerTurn', 'True')) L.push(during ? 'mp' : 'my');
   if (P.only('OpponentTurn', 'True')) L.push('^my');
   if (new Set(L).size !== L.length) return [...new Set(L)];
   return L;

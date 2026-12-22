@@ -43,7 +43,15 @@ Order of work: cards that are actually played come first (the sample decks, then
 - The checks near the end of merge.js ("sentence the data lacks", "condition the data lacks", "target filter from text", "opponents count from text") must run on every source, including Forge.
 
 ## 5. Forge path
-The second card-learning thread is building a strict translator from the Forge card scripts to the shorthand (`tools/forge.mjs`, `src/forge.json`, a hook in `merge.js`). It outputs a card only when it understood every parameter, and it only fills cards that aren't automatic. Until it lands on `card-learning`, ask in `Card-learning-requests.md` before you work on the same cards.
+
+For a sentence our text reader can't read, Forge's card script often has the same thing in a structured form.
+
+1. `node tools/forge.js FORGE_DIR` translates the scripts of cards that are not automatic and writes `src/forge.json` (generated: sentence → shorthand). A script line with any part it doesn't know is refused with a reason. `--check` compares translations with sentences the reader knows.
+2. `src/merge.js` offers those sentences to the reader (`src/forge-hook.js`). Only a card whose every sentence is then read counts as translated. The hand rules in `rules.js` win.
+3. Such a card still asks until it passes the comparison: `node tools/forge-passed.js [--forge DIR]` builds the data as if all had passed, runs `tools/forge-referee`, and stores every card with status `passed` in `src/forge-passed.json`, together with its exact data. If the data changes later, the card asks again until the next run (`--all` compares every card again).
+4. `node tools/build.mjs`, then the tests. Commit `src/forge.json` and `src/forge-passed.json` with the build.
+
+`passed` is not proof. The comparison can't see: who may be chosen as a target, limits on how often an ability can be used, and errors that our data shares with Forge. Read a random sample of the new cards against their text (first sample on 2026-12-22: 4 of 100 wrong, all from two such groups).
 
 ## 6. Engine changes
 Card learning changes no engine files (`src/engine/`, `src/engine.js`, `src/ai.js`). Astra (core) and Agent 2 (events, triggers) build engine support. Their answers so far are in `Card-learning-engine.md` (for example the spent receipt `?spent!W`, `surge`, counter destinations `S:C,A,,,top`, `revealTop`, `diff!A!B`, `domain`, `spentColors`). Add each missing capability to the numbered table in `Card-learning-requests.md`, with an owner, a minimal scenario, a card count and examples. Until it exists, the cards keep their prompt. When new engine work lands on `main`, merge `main` into `card-learning`, read the new interfaces, and use them in learn.js and merge.js.
@@ -52,7 +60,7 @@ Card learning changes no engine files (`src/engine/`, `src/engine.js`, `src/ai.j
 - Each AI works on its own branch and merges into `card-learning` after a fresh fetch. Push small packages often.
 - Current owners:
   - "Teach the engine more cards" (branch `claude/project-thread-ebyzu5`): `learn.js`, the honesty checks in `merge.js`, and finding cards that silently play wrong.
-  - "Win back cards for automatic play" (branch `claude/project-thread-alri2h`): the Forge translator (`tools/forge.mjs`, `src/forge.json`, the hook in merge.js).
+  - "Win back cards for automatic play" (branch `claude/project-thread-alri2h`): the Forge translator (`tools/forge.js`, `src/forge.json`, the hook in merge.js).
   - "Find a better way to learn cards": the Forge referee (comparison tool). It sends its differences, sorted by pattern, to the learning threads.
   - A new AI takes its own class of mechanics. It announces the class in `Card-learning-requests.md` under a heading "In progress", with its branch, before it starts, and edits `rules.js` only for its own cards.
 - Don't change the per-card loop head in merge.js without telling the other threads.
