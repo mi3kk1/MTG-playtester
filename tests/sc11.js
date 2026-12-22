@@ -1337,4 +1337,7 @@ T('Meekstone, Choke: those permanents don\'t untap',()=>{
 T('Heavy Arbalest: equipped creature doesn\'t untap',()=>{
   const c=put('Grizzly Bears',0,{tap:1});put('Heavy Arbalest',0,{at:c.id});g.at=1;E.startTurn(P);A('the equipped Bears stay tapped',!!b(c).tap);
 });
+T('Mirari: pay {3} to copy the spell',()=>{
+  const f=E.find('Mirari').fx[0];A('cast trigger, pays {3}, copies',f.tr==='c'&&f.flt==='Instant/Sorcery'&&f.op==='cs'&&/3/.test(f.pay||''),JSON.stringify(f));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
