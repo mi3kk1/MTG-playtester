@@ -744,4 +744,6 @@ module.exports={
 "Uneasy Alliance":{fx:`a5|s?srs:?,Exile enchanted creature.;a5|s?srs:O,1,235,Y;N:K,-;N:A,0,0,,ab`,un:1},
 "Sigarda's Imprisonment":`N:K,-;N:A,0,0,,ab;a4W|:enx,x;a4W|:O,1,3,Y`,
 "Benthicore":`e:O,2,120,Y;a|&T!Merfolk!2:us;a|&T!Merfolk!2:b,0,0,X`,
+"Gate to the Afterlife":`a2|Ts?gyc!Creature!6:U,b;dY=Creature.nontoken:H,1;dY=Creature.nontoken~|x:Q,1,Y`,
+"Titan of Industry":{fx:`e:!K,ae,d,1,,Artifact/Enchantment;e:!?,Target player gains 5 life.;e:!O,1,219,Y;e:!?,Put a shield counter on a creature you control.;N:mx,2`,un:1},
 };
