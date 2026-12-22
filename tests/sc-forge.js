@@ -107,7 +107,7 @@ A('Addendum: only in the main phase', E.find("Sentinel's Mark").fx.some(f => f.o
 // sentences of which the engine or the translator covers only a part
 for (const n of ['Tymna the Weaver', 'Charismatic Conqueror', 'Catacomb Dragon', 'Spire Serpent', 'Thryx, the Sudden Storm', 'Sneaky Homunculus', 'Lo and Li, Twin Tutors', 'Sea Gate Restoration', 'Pyrophobia', 'Giggling Skitterspike', 'Simic Manipulator', 'Whiplash, Vengeful Engineer', 'Dreadhorde Invasion', 'Metallurgic Summonings']) A(n + ' still asks', !auto(n));
 // found by playing the same cards in Forge: computed token sizes, "one or more colors"
-for (const n of ['Seed Guardian', 'Spoils of Blood', 'Promise of Power', 'Barad-dûr', 'Reach of Shadows', 'Ugin\'s Construct']) A(n + ' asks', !auto(n));
+for (const n of ['Reach of Shadows', 'Ugin\'s Construct']) A(n + ' asks', !auto(n));
 A('no automatic card makes a token with a computed size', !E.NAMES.some(n => auto(n) && E.find(n).fx.some(f => f.op === 'O' && /[a-z*]/i.test(E.TOK[+f.a[1]]?.p || ''))));
 T('tapped artifacts and creatures only', () => {
   const src = put('Aang and Katara', 0);
@@ -207,7 +207,40 @@ T('another creature leaves the battlefield: one counter', () => {
 T('its own "becomes tapped" trigger with "tap it" asks', () => {
   A('Immersturm Predator', !auto('Immersturm Predator') && auto('Iron-Shield Elf'));
 });
-A('a land tapped for mana starts no "becomes tapped" trigger: asks', !auto('Pooling Venom') && !auto('Chronic Flooding'));
+A('a land tapped for mana starts its "becomes tapped" trigger', ['Pooling Venom', 'Chronic Flooding'].every(auto));
+// engine requests 27 to 53
+T('amass makes an Army of the named type', () => {
+  run('Lazotep Reaver', 'e');
+  const army = P.bf.find(i => i.t != null);
+  A('one Army with one counter', army && /Army/.test(E.card(army).t) && E.pow(army) === 1, JSON.stringify(P.bf));
+});
+T('another target leaves out the source', () => {
+  const clue = put('Kelpie Guide', 0);
+  const f = E.find('Kelpie Guide').fx.find(f => f.op === 'ut');
+  A('filter says another', /oth/.test(f.a[0]) && /mine/.test(f.a[0]), JSON.stringify(f));
+  A('source stays on', on(clue));
+});
+T('random discard', () => {
+  Q.hand = P.library?.splice(0, 0) || [];
+  A('both players of the text', E.find('Hymn to Tourach').fx.some(f => f.op === 'Q' && f.a[0] === '2' && f.a[1] === 'T' && f.a[2] === 'r') && E.find('Desperate Ravings').fx.some(f => f.op === 'Q' && f.a[1] === 'Y' && f.a[2] === 'r'));
+});
+T('a token whose size is counted', () => {
+  for (let i = 0; i < 3; i++) put('Forest', 0);
+  put('Grizzly Bears', 0);
+  run('Miming Slime', 'S');
+  const ooze = P.bf.find(i => i.t != null);
+  A('as big as the greatest power', ooze && E.pow(ooze) === 2 && E.tou(ooze) === 2, ooze && E.pow(ooze));
+});
+T('"can\'t be blocked" keeps the filter of its target', () => {
+  for (const n of ['Goblin Tunneler', 'Clammy Prowler', 'Passenger Ferry', "Bessie, the Doctor's Roadster"]) {
+    const f = E.find(n).fx.find(f => f.op === 'p');
+    A(n, auto(n) && f && !f.a[3] && !!f.a[4], JSON.stringify(f));
+  }
+});
+A('activation limits', ['Fire-Belly Changeling', 'Hazard of the Dunes', 'Aerial Doombot'].every(n => auto(n) && E.find(n).fx.some(f => f.op === 'limit')));
+A('Relic Crush destroys up to two', auto('Relic Crush'));
+for (const n of ['Treasured Find', 'Temporal Mastery', 'Experimental Overload']) A(n + ' asks: a resolving spell cannot exile itself', !auto(n));
+for (const n of ['Burning Cloak', 'Embrose, Dean of Shadow']) A(n + ' asks: "that creature" without a trigger', !auto(n));
 // a translation answers only for exactly the text it was made from
 {
   const vm = require('vm');

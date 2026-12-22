@@ -98,11 +98,13 @@ function othT(r){
 // sentences of often played cards, each with commands the engine already has
 function lplay(s,X){
   let m,q,n;/* X: the count after "where X is", else the X that was paid */const wh=s.match(/^(.+?),? where X is (.+)$/i),W0=wh?wh[1]:s,cx=wh?lcount(wh[2]):'x';const F=q=>q.flt==='caepl'||/^(Creature|Artifact|Enchantment|Planeswalker|Land|\/)*$/.test(q.flt)?'':q.flt;
+  if(m=s.match(/^destroy target artifact or enchantment and up to one other target artifact or enchantment$/i))return['K,ae,d,2,,Artifact/Enchantment'];
   /* "another target X", "target X other than ~", "up to one other target X": read it as "target X", then keep ~ out of the choice with oth (request 40) */
   if(/\banother target\b|\bother target\b|\btarget [^.,]+? other than ~/i.test(s)){
-    if((s.match(/\btarget\b/gi)||[]).length>1&&!/^target creature you control fights another target creature/i.test(s)||/\btarget (?:player|opponent)\b/i.test(s))return null;
-    const t=s.replace(/\banother target\b/gi,x=>x[0]==='A'?'Target':'target').replace(/\bup to one other target\b/gi,x=>x[0]==='U'?'Up to one target':'up to one target').replace(/(\btarget [^.,]+?) other than ~/i,'$1');
-    if(/\bother target\b/i.test(t))return null;return othT(lcl(t,X))}
+    if((s.match(/\btarget\b/gi)||[]).length>1&&!/^target creature you control fights another target creature/i.test(s)||/\btarget (?:player|opponent)\b|\bany other target\b/i.test(s))return undefined;
+    const t=s.replace(/\banother target\b/gi,x=>x[0]==='A'?'Target':'target').replace(/\b(up to (?:one|two|three)) other target\b/gi,'$1 target').replace(/(\btarget [^.,]+?) other than ~/i,'$1');
+    if(/\bother target\b/i.test(t))return undefined;
+    /* blink: e,1 with a filter; the exile and return pair (rbi) would return the trigger's subject instead of the target */if(m=t.match(/^exile (?:up to one )?target (creature|permanent|nonland permanent) you (?:control|own),? (?:then|and) return (?:it|that card) to the battlefield under (?:its owner's|your) control$/i))return['e,1,,'+(/creature/i.test(m[1])?'Creature.oth':'oth')];return othT(lcl(t,X))}
   /* damage divided at will, any targets (request 30) */
   if(m=W0.match(/^~ deals (\w+) damage divided as you choose among (one or two|one, two, or three|any number of|up to (?:two|three|four)) targets$/i)){n=ln(m[1]);const k=/any/i.test(m[2])?'':{one:m[2].length>10?3:2,two:2,three:3,four:4}[m[2].split(' ')[/^up/i.test(m[2])?2:0].toLowerCase().replace(',','')];if(wh&&!/^x$/i.test(n))return null;n=/^x$/i.test(n)?cx:n;return n&&/^(\d+|x|n?[A-Za-z][\w./]*)$/i.test(n)?['divide,'+n+(k?','+k:'')]:null}
   if(m=s.match(/^target (player|opponent) discards (a|two|three|four|X) cards? at random$/i))return(n=ln(m[2]))?[`Q,${String(n).toLowerCase()},T,r`]:null;
@@ -132,7 +134,6 @@ function lplay(s,X){
   if(m=s.match(/^((?:destroy|exile) target [^.]+)\. (?:its|that (?:creature|land|permanent|artifact|enchantment)'s) controller may search their library for a basic land card, put it onto the battlefield( tapped)?, then shuffle(?:\. you may search your library for a basic land card, put it onto the battlefield( tapped)?, then shuffle)?$/i)){const r=lcl(m[1],X);return r&&r.length===1&&/^K,[^,]*,[dx],1,/.test(r[0])?[r[0],`R,1,b,Basic,${m[2]?'':'u'},Z`,...(/\. you may search/i.test(s)?[`R,1,b,Basic,${m[3]?'':'u'}`]:[])]:null}
   if(m=s.match(/^(destroy|exile) (two|three|four|five|six) target ([^.]+)$/i)){const w=m[3].split(/ (and|or) /);q=lnp('target '+m[3].replace(/\b(creatures|artifacts|enchantments|lands|permanents|planeswalkers)\b/gi,x=>x.slice(0,-1)));return w.length<4&&q&&q.who!=='Y'&&!q.other&&!/another|other|different/.test(m[3])?[`K,${q.ts},${/des/i.test(m[1])?'d':'x'},${ln(m[2])},,${F(q)}${q.who==='O'?',O':''}`]:null}
   if(m=s.match(/^return (two|three|four|five|six) target ([^.]+?) to their owners' hands$/i)){if(/graveyard|other/.test(m[2]))return null;q=lnp('target '+m[2].replace(/s$/,''));return q&&q.who!=='Y'?[`K,${q.ts},h,${ln(m[1])},,${F(q)}${q.who==='O'?',O':''}`]:null}
-  if(m=s.match(/^destroy target artifact or enchantment and up to one other target artifact or enchantment$/i))return['K,ae,d,2,,Artifact/Enchantment'];
   if(m=s.match(/^~ deals (\d+|x) damage to each creature (without flying |with flying )?and each planeswalker$/i))return[`W,cp,#${m[1].toLowerCase()},A,${m[2]?`Creature.${/out/.test(m[2])?'nofly':'fly'}/Planeswalker`:''}`];
   if(/^destroy all creatures you don't control and all planeswalkers you don't control$/i.test(s))return['W,cp,d,O,'];
   // "Destroy target artifact. Create X tokens, where X is that artifact's mana value": the value of the target (Tm), not of an event
@@ -227,7 +228,7 @@ function lcl0(s,X){
   if(R("target creature can't block ~ this turn"))return['nbs'];
   if(R("target creature blocks ~ this turn if able"))return['mbk'];
   if(R("target creature loses ([a-z ,]+?) until end of turn")){let k='';for(const w of m[1].split(/,? and |, /)){const x=LK[w];if(!x||!'FRTDL12IXMVH'.includes(x)||w==='shroud')return null;k+=x}return k?['lkw,'+k]:null}
-  if(R("(.+?) can't (be blocked|block) this turn")){const k=m[2]==='block'?'j':'0',w=m[1].toLowerCase();if(/^(~|this creature)$/.test(w))return[`b,0,0,${k}`];q=lnp(w);if(!q||!/^c$/.test(q.ts))return null;if(/^target /.test(w)&&q.flt==='Creature')return k==='0'?[`p,0,0,0`]:q.who!=='Y'?['nbl,1']:null;if(/^target /.test(w)&&k==='0'&&q.who!=='O'&&!/[!:;,]/.test(q.flt))return[`p,0,0,0,${q.flt}`];if(/^creatures you control$/.test(w)&&k==='0')return['B,0,0,0'];return null}
+  if(R("(.+?) can't (be blocked|block) this turn")){const k=m[2]==='block'?'j':'0',w=m[1].toLowerCase();if(/^(~|this creature)$/.test(w))return[`b,0,0,${k}`];q=lnp(w);if(!q||!/^c$/.test(q.ts))return null;if(/^target /.test(w)&&q.flt==='Creature')return k==='0'?[`p,0,0,0`]:q.who!=='Y'?['nbl,1']:null;if(/^target /.test(w)&&k==='0'&&q.who!=='O'&&!/[!:;,]/.test(q.flt))return[`p,0,0,0,,${q.flt}`];if(/^creatures you control$/.test(w)&&k==='0')return['B,0,0,0'];return null}
   // "Target opponent reveals their hand. You choose a … card from it. That player discards that card." → Q,1,T,c,FILTER
   // the same, but the chosen card is exiled (Castigate, Tidehollow Sculler) → Q,1,T,c,FILTER,x
   if(m=s.match(/^target (?:opponent|player) reveals their hand(?:\.| and) you choose (a|an) (nonland card|card|nonland, noncreature card|noncreature, nonland card|creature card) from it(?: and exile that card|\. exile that card)(?:\. (.+))?$/i)){const w=m[2].replace(/^(non\w+), (non\w+)/,'$1 $2');const F=/^card$/i.test(w)?'':lnp(w)?.flt;if(F==null)return null;const D=`Q,1,T,c,${F==='caepl'?'':F},x`;if(!m[3])return[D];const r=lcl(m[3],X);return r&&[D,...r]}
@@ -290,7 +291,7 @@ function lcl0(s,X){
   if(R("tap target creature(?: an opponent controls)?\\. (?:it|that creature) doesn't untap during its controller's next untap step"))return['fz'];
   if(R('venture into the dungeon'))return['vd'];if(R('you take the initiative'))return['ini'];
   if(R('attach (?:it|~) to target creature you control'))return['at'];
-  if(R('untap (.+)')){const w=m[1].toLowerCase();if(/^(~|it|this \w+|that creature)$/.test(w))return['us'+(w==='it'?',I':w==='that creature'?',C':'')];q=lnp(w);return!q?null:/target/.test(w)?[`ut,${q.flt}`]:q.who==='Y'?[`n,${q.flt}`]:null}
+  if(R('untap (.+)')){const w=m[1].toLowerCase();if(/^(~|it|this \w+|that creature)$/.test(w))return['us'+(w==='it'?',I':w==='that creature'?',C':'')];q=lnp(w);return!q?null:/target/.test(w)?[`ut,${q.who==='Y'&&q.flt!=='Creature'&&!/[/!]/.test(q.flt)?(q.flt?q.flt+'.':'')+'mine':q.flt}`]:q.who==='Y'?[`n,${q.flt}`]:null}
   if(m=s.match(/^tap (?:up to one )?(target .+?) and put (a|two|three) stun counters? on (?:it|that creature)$/i)){q=lnp(m[1]);return q&&q.who!=='Y'?[`t,${q.ts}`,`ct,stun,${ln(m[2])},Z`]:null}
   if(R('tap (up to (?:one|two) )?(target .+)')){q=lnp(m[2]);if(/two/.test(m[1]||'')||!q||q.who==='Y'||q.other)return null;const F=[...q.flt.split('/').length>1?[]:q.flt.split('.').filter(x=>x&&!/^(Creature|Artifact|Land|Enchantment|Permanent|Planeswalker)$/.test(x)),...(q.who==='O'?['opp']:[])].join('.');if(q.flt.includes('/')&&q.flt.split('/').some(x=>x.includes('.')))return null;return[`t,${q.ts}${F?','+F:''}`]}
   if(R('(?:you may )?tap or untap (target (?:creature|permanent|artifact|land|artifact or creature|artifact, creature, or land))')){q=lnp(m[1]);return q&&q.who==='A'?[`tou,${q.ts}`]:null}
@@ -307,6 +308,7 @@ function lcl0(s,X){
   // graveyard
   if(R('return target card from your graveyard to your hand'))return['h,1,,h'];
   /* "put target (creature) card from your graveyard on top of your library" (Reclaim): h with t */if(R('put target (?:(.+?) )?card from your graveyard on top of your library')){const q2=m[1]?lnp(m[1]+' card'):{flt:''};if(!q2||/[!:;,]/.test(q2.flt)||m[1]&&!q2.flt)return null;return[`h,1,${q2.flt.replace(/\.Card\b|^Card$/g,'')},t`]}
+  if(/^return all /.test(L)&&/from your graveyard to your hand/.test(L))return null; // h returns a number of chosen cards, not all
   if(R('return (?:up to (?:one|two|three) )?(?:# )?(?:other )?(target )?(.+?) cards?(?: with .+?)? from your graveyard to (the battlefield|your hand|the top of your library)(?: tapped)?')){if(/ with (?!mana value)/.test(L))return null;/* only "with mana value N", "N or less", "X" or "X or less": anything else ("less than X") stays open */if(/ with mana value/.test(L)&&!/ with mana value (\d+|x)( or less)? from /i.test(L))return null;const mv=L.match(/with mana value (\d+|x)( or less)? from /i),mvt=mv?(/x/i.test(mv[1])?(mv[2]?'lt#x+1':'eq#x'):mv[2]?'lt'+(+mv[1]+1):'eq'+mv[1]):'';q=lnp(m[3].replace(/^(a|an) /i,''));if(!q)return null;const f=mvt?(q.flt||'perm').split('/').map(x=>x+'.'+mvt).join('/'):q.flt||'',k=L.match(/up to (two|three|four|five|x)\b|^return (two|three|four|five|x)\b/i);n=k?ln(k[1]||k[2]):'1';/* "… to the battlefield tapped": J's fourth field t */return/battlefield/.test(m[4])?[`J,${n},Y,${f}${/ tapped$/i.test(L)?',t':''}`]:[`h,${n},${f},${/hand/.test(m[4])?'h':'t'}`]}
   if(R('put target (.+?) card from (?:a|any) graveyard onto the battlefield under your control')){q=lnp(m[1]);return q&&[`J,1,A,${q.flt}`]}
   if(R('return (?:~|it|this card) (?:from your graveyard )?to (?:your|its owner\'s) hand'))return['i'];
@@ -544,7 +546,12 @@ function learn(d){
     const k0=Q[0].slice(0,Q[0].indexOf(':'));if(k0.includes('?')||/^[aqL]/.test(k0))continue;const old=a.fx.filter(x=>x!==Q[0]);if(old.some(x=>x.slice(0,x.indexOf(':'))!==k0))continue;
     const C=m[2];if(/^(?:it|its|that|they|their|those)\b/i.test(C)&&!/^it(?:'s| is) (?:not )?your turn$/i.test(C)&&!/^it was kicked$/i.test(C))continue;const c=/^(?:~|it|this spell) was kicked$/i.test(C)?'kik':lasl(C);if(!c||/^(?:it|that|they)\b/i.test(m[3]))continue;const r=leff(m[3]);if(!r.ok||r.pay||r.cnd||!r.fx.length||r.fx.some(x=>/^\?/.test(x)))continue;
     const nw=r.fx.map(x=>k0+'?'+c+':'+x);const at=fx.indexOf(Q[0]);if(at<0)continue;fx.splice(at,1,...nw);ab[i]={...a,fx:[...old,...nw],ok:1};const u=un.indexOf(a.txt);if(u>=0)un.splice(u,1)}
+  /* divide only exists for spells, namedSelf only for triggers and abilities; ~ has no power any more when it dies (op), its last known power is tp */
+  for(const L of[fx,...ab.map(x=>x.fx||[])])L.forEach((x,k)=>{if(/^dS[^:]*:/.test(x))L[k]=x.replace(/([,#])op(?=,|$)/g,'$1tp')});
+  if(fx.some(x=>/^(?!S)[^:]*:!*divide,/.test(x)||/^S[^:]*:!*U,.*namedSelf/.test(x)))un.push(lines.find(l=>/divided as you choose|named ~/i.test(l))||lines[0]);
   for(const[t,k]of LIM){const a=ab.filter(x=>x.txt.trim()===t&&x.ok&&x.fx?.length&&x.fx.every(f=>/^a/.test(f)));if(!a.length){if(!un.includes(t))un.push(t);continue}for(const g of new Set(a.flatMap(x=>x.fx.map(f=>f.split(':')[0].split('?')[0]))))fx.push(`N:limit,${g},${k}`)}
+  /* on a spell oth would mean the spell itself, never an earlier target: no filter */if(spell)for(const L of[fx,...ab.map(x=>x.fx||[])])L.forEach((x,k)=>{if(/^S[^:]*:/.test(x))L[k]=x.replace(/\.oth(?=[,/.]|$)/g,'').replace(/,oth(?=,|$)/g,',')});
+  /* "return a creature you control to its owner's hand" on a creature's own trigger may return ~ itself (request 47) */if(/Creature/.test(d.t)&&!/\b(?:an)?other\b/i.test(o))for(const L of[fx,...ab.map(x=>x.fx||[])])L.forEach((x,k)=>{if(/^[ue][^:]*:!*k,1,[^,;]*$/.test(x)&&!/Land/.test(x))L[k]=x+',,self'});
   if(spell&&lines.some(l=>/^Wither$/i.test(l))&&kw.includes('o')){kw=kw.replace('o','');fx.push('N:wither')}
   return{kw:[...new Set(kw)].join(''),fx:[...new Set(fx)],mana,un,ab}}
 // static effects
@@ -584,6 +591,8 @@ function lstat(l,d){const r=lstat0(l,d);if(r)return r;let s=l.replace(/\.$/,'');
     const g=x.match(/^~ gets ([+−-]\d+)\/([+−-]\d+)(?:,? and (.+))?$/),sg=v=>v.replace('−','-').replace('+','');if(g){let k='';if(g[3]){const t=lstat0('~ '+g[3].replace(/^has /,'has '),d);if(!t||!t.kw||t.fx?.length)return null;k=t.kw}fx.push(`N?${c}:B,${sg(g[1])},${sg(g[2])},${k}`);continue}
     if(/^~ /.test(x)){const t=lstat0(x,d);if(t&&t.kw&&!t.fx?.length){fx.push(`N?${c}:B,0,0,${t.kw}`);continue}}const t=lstat0(x.replace(/^creatures you control/i,'Creatures you control'),d);if(!t||t.kw||!t.fx?.length||!t.fx.every(f=>/^N:(N|B|A),/.test(f)))return null;fx.push(...t.fx.map(f=>'N?'+c+':'+f.slice(2)))}return{fx}}
 function lstat0(l,d){let m,q,k;let s=l.replace(/\.$/,'');
+  if(/^~ enters with a \+1\/\+1 counter on it for each color of mana spent to cast it$/i.test(s))return{fx:['N:e,spentColors']};
+  if(/^Sunburst$/i.test(s))return{fx:/Creature/.test(d.t)?['N:e,spentColors']:['N:e,spentColors,qc','N:qn,charge']};
   if(/^~ enters prepared$/i.test(s))return{fx:['N:prepared']};
   if(m=s.match(/^You may cast ~ as though it had flash if you pay \{(\d)\} more to cast it$/i))return{fx:['N:flashCost,'+m[1]]};
   if(/^A deck can have any number of cards named ~$/.test(s))return{fx:[]};
