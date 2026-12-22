@@ -751,6 +751,12 @@ module.exports={
 "Vault 21: House Gambit":{fx:`C1:Q,1,Y;C1:D,1,Y;C2:Q,1,Y;C2:D,1,Y;C3:?,Reveal up to five nonland cards from your hand. For each of those cards that has the same mana value as another card revealed this way‚ create a Treasure token.`,un:1},
 "Geistcatcher's Rig":`e:K,c,#4,1,,Creature.fly`,
 "Lys Alana Bowmaster":`c=Elf:K,c,#2,1,,Creature.fly`,
+// the database dropped a qualifier or a sign of a sweep
+"Leonin Bladetrap":`a2|s:W,c,#2,A,Creature.atkr.nofly`,
+"Rollick of Abandon":`S:W,c,~2/-2,A,`,
+"Serene Heart":`S:W,e,d,A,Aura`,
+"Static Snare":`e:K,ac,x,1,,,O,U;N:r,aCreature.atkr`,
+"Wither and Bloom":`S:K,c,-3,1,,;a1B|x?srs:P,1,T`,
 "Tainted Strike":`S:p,1,0,n`,
 // the database draws one card; the card looks at X cards and keeps one
 "Shrine of Piercing Vision":{fx:`u:qc,1;c=Blue:qc,1;a|Ts:?,Look at the top X cards of your library‚ where X is the number of charge counters on ~. Put one of those cards into your hand and the rest on the bottom of your library in any order.;N:qn,charge`,un:1},

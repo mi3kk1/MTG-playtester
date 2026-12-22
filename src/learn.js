@@ -48,7 +48,7 @@ function lnp(s){
     if(!noun&&i<parts.length-1&&mods.length){pre.push(mods);continue}
     if(!noun&&!mods.length)return null;
     let k=tk||'caepl';if(mods.includes('nonLand'))k=k.replace('l','');if(mods.includes('nonCreature'))k=k.replace('c','');
-    for(const p of[...pre,mods]){const q=p===mods?mods:[...p,...mods.filter(x=>!lcol[x.toLowerCase()]&&!/^(atkr|blkr|tapped)$/.test(x))];out.push([...q,...ad].join('.'))}pre=[];for(const x of k)ts.add(x)}
+    for(const p of[...pre,mods]){const q=p===mods?mods:[...p,...mods.filter(x=>!lcol[x.toLowerCase()]&&!/^(atkr|blkr|tapped)$/.test(x))];/* "artifact, enchantment, or creature with flying": flying, keywords, power and toughness qualify only the creature */out.push([...q,...ad.filter(x=>!(parts.length>1&&(tk!=='c'||q.includes('Battle'))&&/^(?:fly|nofly|n?kw.|pw|pl|tg|tq)/.test(x)))].join('.'))}pre=[];for(const x of k)ts.add(x)}
   if(!out.length)return null;
   return{flt:out.includes('')?'':[...new Set(out)].join('/'),ts:[...ts].join(''),who,other}}
 const lkw=s=>{let o='';for(const k of s.toLowerCase().split(/,? and |, /)){const c=LK[k.trim().replace(/ until end of turn$/,'')]||(k.trim()==='attacks each combat'?'A':null);if(!c)return null;o+=c}return o};
