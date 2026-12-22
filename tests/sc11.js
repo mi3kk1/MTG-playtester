@@ -1451,4 +1451,14 @@ T('"discard two cards unless you discard an X card" (thr) and an unread "unless"
   const pr=g.prompts.find(x=>x.t==='disc');A('the human is asked for two cards or one artifact',pr&&pr.n===2&&pr.bl==='Artifact',JSON.stringify(g.prompts));g.prompts=[];
   A('Compulsive Research asks',!!E.find('Compulsive Research').un);A('Demanding Dragon asks',!!E.find('Demanding Dragon').un);
 });
+T('a spell whose database kept only part of it takes the rest from the text (Instill Infection, Last Breath); others ask',()=>{
+  P.bf=[];for(let n=0;n<4;n++)put('Swamp',0);const b=put('Colossal Dreadmaw',1);const h={id:id++,k:'Instill Infection',o:0,c:0};P.hand=[h];P.lib=[{id:id++,k:'Forest',o:0,c:0}];const hn=1;
+  E.cast(P,h,{tg:b.id,pay:{}});while(g.stack.length)E.resolve();for(let n=0;n<4&&P.tr.length;n++){const x=P.tr.shift();E.apply({...x.f,tg:b.id},P,x.src,undefined,x.it)}
+  A('Instill Infection puts a -1/-1 counter and draws',(b.m?.['-1/-1']||b.cn?.['-1/-1']||E.pow(b)===5)&&P.hand.length===hn,JSON.stringify(b)+P.hand.length);
+  P.bf=[];put('Plains',0);const s=put('Savannah Lions',1),Q=g.players[1];Q.life=20;const lb={id:id++,k:'Last Breath',o:0,c:0};P.hand=[lb];
+  E.cast(P,lb,{tg:s.id,pay:{}});while(g.stack.length)E.resolve();for(let n=0;n<4&&P.tr.length;n++){const x=P.tr.shift();E.apply({...x.f,tg:s.id},P,x.src,undefined,x.it)}
+  A('Last Breath: the exiled creature\'s controller gains 4 life',Q.life===24&&!Q.bf.includes(s),Q.life);
+  for(const n of ['Reprieve','Dredge','Wild Hypothesis','Glacial Grasp'])A(n+' asks: the data lacks a part',!!E.find(n).un);
+  A('Ponder keeps its draw and looks at three',E.find('Ponder').fx.map(f=>f.op).join()==='w,D');
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
