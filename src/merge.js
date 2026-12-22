@@ -82,7 +82,7 @@ for(const l of A.split('\n')){
   const f=l.split('\t');while(f.length<10)f.push('');const name=f[0].replace(/^>/,''),o=ORA[name];
   if(!o){const R=REG[name];if(R){const q=typeof R==='string'?{fx:R}:R;f[7]=q.fx;if(q.kw!=null)f[5]=q.kw}out.push(f.join('\t').replace(/\t+$/,''));continue}
   const r=X.learn({n:name,cost:f[1],t:f[2],pt:f[3],o:o[0]});
-  {const R=REG[name];if(R!=null){const q=typeof R==='string'?{fx:R}:R;f[7]=q.fx;if(/(^|\\n)As [^.]*? enters[^.]*?, choose a creature type\./.test(o[0]||'')&&!/(^|;)N:cct(;|$)/.test(f[7]))f[7]+=(f[7]?';':'')+'N:cct';if(q.kw!=null)f[5]=q.kw+(f[5].includes('!')?'!':'');if(q.mana!=null)f[6]=q.mana;fein(f,o[0],1);f[9]=q.un||'';if(q.un)st.teil++;else st.voll++;out.push(f.join('\t').replace(/\t+$/,''));continue}}
+  {const R=REG[name];if(R!=null){const q=typeof R==='string'?{fx:R}:R;f[7]=q.fx;if(/(^|\\n)As [^.]*? enters[^.]*?, choose a creature type\./.test(o[0]||'')&&!/(^|;)N:cct(;|$)/.test(f[7]))f[7]+=(f[7]?';':'')+'N:cct';if(q.kw!=null)f[5]=q.kw+(f[5].includes('!')?'!':'');if(q.mana!=null)f[6]=q.mana;fein(f,o[0],1);const qu=q.un||((f[7]||'').split(';').some(x=>/^[^:]*:!*\?(,|$)/.test(x))?1:'');f[9]=qu;if(qu)st.teil++;else st.voll++;out.push(f.join('\t').replace(/\t+$/,''));continue}}
   // a grant of nothing (+0/+0, no keyword) stands for a keyword the database could not convert: drop it so the line counts as missing
   const fx=f[7]?f[7].split(';').filter(x=>!/^N:N,[^,]*,0,0,,o?$/.test(x)):[],base=s=>{const t=s.slice(0,s.indexOf(':'));return/^[aLoqG]/.test(t)||/^y./.test(t)?t.replace(/\?[^~]*/,''):t.replace(/[=?~].*$/,'')},have=new Map();for(const x of fx){const b=base(x);have.set(b,(have.get(b)||[]).concat(x))}
   // "if it was kicked, it deals M damage instead": the text's kM/N amount replaces the database's unknown amount
@@ -283,6 +283,7 @@ for(const l of A.split('\n')){
   {const fx=f[7]?f[7].split(';'):[];for(let k=0;k<fx.length;k++){const z=fx[k].match(/^e:bku,(\d+),([^,]*),(.*)$/);if(!z)continue;const own=fx.filter((x,j)=>j!==k),G=[];let bad=0;
     for(const g0 of z[3].split('^').filter(Boolean)){const g=g0.replace(/@/g,',');if(own.includes(g)){G.push(g0);continue}const t=g.slice(0,g.indexOf(':')),c=own.filter(x=>x.slice(0,x.indexOf(':'))===t);if(c.length===1&&!/[@^]/.test(c[0]))G.push(c[0].replace(/,/g,'@'));else bad=1}
     if(bad){fx.splice(k,1);un++;k--}else fx[k]=`e:bku,${z[1]},${z[2]},${G.join('^')}`}f[7]=fx.join(';')}
+  /* a prompt ("?") anywhere means the card is not fully automatic */if(!un&&(f[7]||'').split(';').some(x=>/^[^:]*:!*\?(,|$)/.test(x))){un=1;gs['prompt in data']=(gs['prompt in data']||0)+1}
   f[9]=un||'';if(!f[0].startsWith('>')){if(!o[0])st.ohne++;else if(!un)st.voll++;else if(hint&&hint>=un)st.hinweis++;else if(cov||fx.length)st.teil++;else st.nichts++}
   out.push(f.join('\t').replace(/\t+$/,''))}
 // append new tokens and resolve references
