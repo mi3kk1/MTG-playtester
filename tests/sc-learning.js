@@ -123,3 +123,9 @@ A("\"target creature with power 2 or less can't be blocked\": the filter is a[4]
  A("typed counterspells (request 39): Dispel counters Shock but not Divination; Red Elemental Blast a blue spell only; Unyaro Griffin a red instant",
   E.ctrOk(C('Dispel'),sp('Shock'))&&!E.ctrOk(C('Dispel'),sp('Divination'))&&E.ctrOk(C('Red Elemental Blast'),sp('Divination'))&&!E.ctrOk(C('Red Elemental Blast'),sp('Shock'))&&E.ctrOk(C('Unyaro Griffin'),sp('Shock'))&&!E.ctrOk(C('Unyaro Griffin'),sp('Divination'))&&!E.ctrOk(C('Unyaro Griffin'),sp('Goblin Guide')),
   ['Dispel','Red Elemental Blast','Unyaro Griffin'].map(n=>C(n).a.join(',')).join(' | '));}
+{const fx=n=>E.find(n).fx.map(f=>f.op+','+f.a.join(',')),ok=(n,x)=>!E.find(n).un&&fx(n).includes(x);
+ A("engine requests 28/29/31/34/35 from the text: Hymn to Tourach Q,2,T,r; Secret Rendezvous D,3,T,both; Grazing Kelpie h,1,,bottom,A; Downpour t,c,,3; Avarax U,h,1,namedSelf",
+  ok('Hymn to Tourach','Q,2,T,r')&&ok('Secret Rendezvous','D,3,T,both')&&ok('Grazing Kelpie','h,1,,bottom,A')&&ok('Downpour','t,c,,3')&&ok('Avarax','U,h,1,namedSelf'),
+  ['Hymn to Tourach','Secret Rendezvous','Grazing Kelpie','Downpour','Avarax'].map(n=>fx(n).join(';')+(E.find(n).un?' un':'')).join(' | '));}
+neu();g.active=0;{Q.hand=[put('Island','hand',1),put('Swamp','hand',1),put('Mountain','hand',1)];const h=put('Hymn to Tourach','hand');E.apply({...E.find('Hymn to Tourach').fx[0],tf:Q.i},P,h,undefined,{id:h.id});
+ A('Hymn to Tourach: the target opponent discards two of three cards',Q.hand.length===1&&Q.gy.length===2,Q.hand.length+' '+Q.gy.length);}
