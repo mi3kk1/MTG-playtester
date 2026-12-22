@@ -248,6 +248,8 @@ for(const l of A.split('\n')){
   out.push(f.join('\t').replace(/\t+$/,''))}
 // append new tokens and resolve references
 // token specs follow a comma and contain no closing brace; prompt texts with {X} and ~ are left alone
+// learned tokens keep the index they had in the last build (saved games and undo refer to them); a new one goes to the end
+if(fs.existsSync('cards.gz')){const old=zlib.gunzipSync(fs.readFileSync('cards.gz')).toString('utf8').split('\n===\n')[1];if(old)for(const l of old.split('\n').slice(n0)){const[n,col,t,pt,kw]=l.split('\t');if(n)vm.runInContext('tokIx',ctx)('{'+[n,pt,col,kw,t].join('~'))}}
 let lines=out.map(l=>l.replace(/(?<=[,@])\{[^,;@§\t}]*~[^,;@§\t}]*/g,s=>String(vm.runInContext('tokIx',ctx)(s))));
 const tk=[...B.split('\n'),...X.TOK.slice(n0).map(c=>[c.n,c.col,c.t,c.p!=null?c.p+'/'+c.q:'',c.kw,c.mana?c.mana.c+':'+c.mana.n+':'+c.mana.f:''].join('\t'))];
 // g[9]=3: gzip header says Unix on every platform, so cards.gz is byte-identical wherever it is built
