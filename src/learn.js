@@ -124,26 +124,28 @@ function lcl0(s,X){
   // amount suffix
   if(m=s.match(/^search your library for up to X basic land cards, where X is the number of (.+?)[,.] put (?:them|those cards) onto the battlefield tapped(?:, then shuffle)?$/i)){const c=lcount(m[1]);return c?[`R,${c},b,Basic`]:null}
   let cnt=null;if(m=s.match(/^(.*?),? (?:where x is|for each) (.+)$/i)){cnt=lcount(m[2]);if(!cnt)return null;s=m[1];LCL_CNT=1}
-  else if(m=s.match(/^(.*?) (?:cards |life |damage )?equal to (.+?)( to [^.]+)?$/i)){cnt=lcount(m[2]);if(!cnt)return null;const h=m[1],w=m[3]||'';
+  else if(m=s.match(/^(.*?) (?:cards |life |damage )?equal to (.+?)( to [^.]+)?$/i)){cnt=lcount(m[2]);if(!cnt)return null;const h=m[1],w=m[3]||'',ct=m[2];
     if(m=h.match(/^(?:you )?(gain|lose|draw|mill)$/i))return[({gain:'H,',lose:'L,',draw:'D,',mill:'I,'})[m[1].toLowerCase()]+cnt+(/gain/i.test(m[1])?'':',Y')];
     if(m=h.match(/^(each opponent|target (?:player|opponent)|each player|that player|its controller) (loses|mills|gains|draws)$/i)){const a=lwho(m[1]);return a&&m[2]!=='gains'?[({loses:'L,',mills:'I,',draws:'D,'})[m[2].toLowerCase()]+cnt+','+a]:null}
+    /* "~ deals damage equal to its power": its = ~, not a target (and ~ may be sacrificed as the cost), so not read */if(/^(~|this creature) deals$/i.test(h)&&/^its (power|toughness)$/i.test(ct.trim()))return null;
     if(/^(~|it|that creature|this creature) deals$/i.test(h)&&w)return ldmg(cnt,w.slice(4));return null}
   const N=v=>{const k=ln(v);if(k==null)return null;if(!cnt)return k;LCL_CNT=0;return k==='1'||k==='x'?cnt:cnt+'*'+k};
+  /* a second amount: X takes the count too ("draw X cards and lose X life, where X is …"), a number stays */const NX=v=>{const k=ln(v);return k==='x'&&cnt?(LCL_CNT=0,cnt):k};
   const R=re=>m=s.match(new RegExp('^(?:'+re.replace(/#/g,LNR)+')$','i'));
   if(R("~ deals # damage to ([^.]+)")||R('it deals # damage to ([^.]+)')||R('this creature deals # damage to ([^.]+)'))return(n=N(m[1]))&&ldmg(n,m[2]);
   if(R('prevent all damage that would be dealt to (target creature|~) this turn'))return[`pvn,${m[1]==='~'?'S':'c'},*`];if(R('prevent all combat damage that would be dealt to players this turn'))return['pva,Pc'];if(R('prevent all (?:combat )?damage that would be dealt to you this turn by attacking creatures|prevent all combat damage that would be dealt to you this turn'))return['pva,yP'];if(R('prevent the next # damage that would be dealt to (any target|target creature or player|target creature|target player|you|~) this turn')){n=N(m[1]);const w=m[2].toLowerCase();return n&&[`pvn,${/any|or player/.test(w)?'cpf':w==='target creature'?'c':w==='target player'?'f':w==='you'?'Y':'S'},${n}`]}
   if(/^your opponents can't cast spells this turn$/i.test(s))return['ncO'];if(/^target player can't cast spells this turn$/i.test(s))return['ncO,T'];
   if(R("(?:you )?draw # cards? at the beginning of the next turn's upkeep"))return(n=N(m[1]))&&[`nu,D,${n},Y`];
   if(R('draw # (?:additional )?cards?')||R('you draw # cards?'))return(n=N(m[1]))&&[`D,${n},Y`];
-  if(R('draw # cards?,? (?:and|then) discard # cards?'))return[`D,${N(m[1])},Y`,`Q,${ln(m[2])},Y`];
+  if(R('draw # cards?,? (?:and|then) discard # cards?'))return[`D,${N(m[1])},Y`,`Q,${NX(m[2])},Y`];
   if(R('discard # cards?,? then draw # cards?'))return[`Q,${ln(m[1])},Y`,`D,${N(m[2])},Y`];
-  if(R('draw # cards? and (?:you )?lose # life'))return[`D,${N(m[1])},Y`,`L,${ln(m[2])},Y`];
+  if(R('draw # cards? and (?:you )?lose # life'))return[`D,${N(m[1])},Y`,`L,${NX(m[2])},Y`];
   if(R('(.+?) (draws|discards|loses|mills|gains) # (?:cards?|life)(?: and (you) gain # life)?')){const w=lwho(m[1]);n=N(m[3]);if(!w||!n)return null;const a=({draws:'D',discards:'Q',loses:'L',mills:'I',gains:'H'})[m[2].toLowerCase()];if(!a||a==='H'&&(w==='Y'||/opponent/i.test(m[1])&&w==='T'))return null;return[`${a},${n},${w}`,...(m[4]?[`H,${N(m[5])}`]:[])]}
   if(R('(.+?) (?:discards|discard) (?:their|your|his or her) hands?')){const w=lwho(m[1]);return w&&[`Q,9,${w}`]}if(R('discard your hand'))return['Q,9,Y'];
   if(R('discard # cards?'))return[`Q,${N(m[1])},Y`];
   if(R('(?:you )?gain # life')||R('you gain # life'))return(n=N(m[1]))&&['H,'+n];
   if(R('(?:you )?gain # life and draw # cards?'))return['H,'+N(m[1]),`D,${N(m[2])},Y`];
-  if(R('you draw # cards? and you lose # life')||R('you draw # cards? and lose # life'))return[`D,${N(m[1])},Y`,`L,${ln(m[2])},Y`];
+  if(R('you draw # cards? and you lose # life')||R('you draw # cards? and lose # life'))return[`D,${N(m[1])},Y`,`L,${NX(m[2])},Y`];
   if(R('(?:you )?lose # life'))return(n=N(m[1]))&&[`L,${n},Y`];
   if(R('(?:you )?mill # cards?')||R('put the top # cards? of your library into your graveyard')||R('(?:you )?mill a card'))return[`I,${N(m[1]||'1')},Y`];
   if(R('surveil (\\d+|x)'))return['v,'+N(m[1])];if(R('scry (\\d+|x)'))return['w,'+N(m[1])];if(R('look at the top (two|three|four|five|six|seven|\\d+|x) cards of your library, then put them back in any order'))return['w,'+N(m[1])+',o'];
@@ -281,12 +283,14 @@ function leff(t){
   const t0=t;  if(X.imp)t=t.replace(/\s*(?:You may (?:play|cast) (?:it|that card|those cards|them)[^.]*\.|Until (?:the )?end of (?:turn|your next turn),? you may (?:play|cast)[^.]*\.)/gi,'');if(X.imp&&!t.trim())return{fx:[QT(t0)],ok:0,pay,cnd};
   const out=[];let whole=lcl(t,X);/* a pattern that read only the first sentence and ignored the rest */if(whole){const S=t.split(/(?<=\.)\s+/).filter(x=>x.trim());if(S.length>1&&(S.slice(1).some(x=>{const q=x.match(/^If ([^,]+), /);return q&&!/\bwould\b|\binstead\b|^If you do|^If you don't/i.test(x)&&(/was kicked$/i.test(q[1])||!/^(?:it|that|they|its)\b/i.test(q[1])&&lasl(q[1]))})&&whole.length<S.length))whole=null;/* "If this spell was kicked, … instead", "Then if …", "Create …" or a cast permission that the match ignored */if(whole&&S.length>1&&S.slice(1).some(x=>/^If (?:~|this spell|it) was kicked, .*\binstead\b/i.test(x)||!/^(?:It's still a land|(?:It|They|That token|Those tokens) (?:has|have) ")/i.test(x))){const f1=lcl(S[0],X);if(f1&&JSON.stringify(f1)===JSON.stringify(whole)){const r2=leff(S.slice(1).join(' '));whole=r2.ok&&!r2.pay&&!r2.cnd&&!r2.fx.some(y=>/^\?/.test(y))?[...f1,...r2.fx]:null}}}if(whole)return{fx:whole,ok:1,pay,cnd};
   for(const s of t.split(/(?<=\.)\s+/)){if(!s.trim())continue;if(/^(if|unless|otherwise|for each|choose|each time|until|whenever|when|at the)\b/i.test(s))return may0?{fx:[QT(t)],ok:0,pay,cnd}:{fx:[...out,QT(t)],ok:0,part:out.length,pay,cnd};
-    let r=lcl(s,X);if(!r){const ps=s.split(/, then |,? and then | and (?=(?:you |each |target |draw|gain|lose|create|put|mill|discard|scry|surveil|untap|tap|goad|~|it ))|, (?=(?:draw|create|then|scry|surveil))/i);if(ps.length>1){const a=ps.map(x=>lcl(x,X));if(a.every(Boolean))r=a.flat()}}
+    let r=lcl(s,X);if(!r){const ps=s.split(/, then |,? and then | and (?=(?:you |each |target |draw|gain|lose|create|put|mill|discard|scry|surveil|untap|tap|goad|~|it ))|, (?=(?:draw|create|then|scry|surveil))/i);if(ps.length>1){/* "gain X life and put X counters …, where X is …": every part with X gets the count */const tl=s.match(/,? where X is [^.]+\.?$/i);if(tl)for(let i=0;i<ps.length-1;i++)if(/\bX\b/.test(ps[i]))ps[i]=ps[i].replace(/\.?$/,'')+tl[0];const a=ps.map(x=>lcl(x,X));if(a.every(Boolean))r=a.flat()}}
     if(!r)return{fx:[QT(t)],ok:0,pay,cnd};
     // "destroy target creature. Its controller loses 2 life": the controller of that target (Z), not of the source (X)
-    if(/^(?:its|that creature's|that permanent's) controller\b/i.test(s)&&/\btarget (?:creature|permanent|artifact|enchantment|land|nonland permanent|planeswalker)/i.test(t.slice(0,t.indexOf(s))))r=r.map(x=>/^(L|D|Q),[^,]*,X(,|$)/.test(x)?x.replace(/^((?:L|D|Q),[^,]*,)X/,'$1Z'):x);
+    if(/^(?:its|that creature's|that permanent's) controller\b/i.test(s)&&/\btarget (?:creature|permanent|artifact|enchantment|land|nonland permanent|planeswalker)/i.test(t.slice(0,t.indexOf(s))))r=r.map(x=>/^(L|D|Q|H),[^,]*,X(,|$)/.test(x)?x.replace(/^((?:L|D|Q|H),[^,]*,)X/,'$1Z'):x);
     // "attach it to target creature you control. That creature gains …": the target (Z)
     if(/^that creature (?:gains?|gets?)\b/i.test(s)&&/\btarget creature\b/i.test(t.slice(0,t.indexOf(s))))r=r.map(x=>/^b,.*,C$/.test(x)?x.replace(/,C$/,',Z'):x);
+    // "You draw cards equal to the sacrificed creature's power, then you gain life equal to its toughness": its = the sacrificed creature
+    if(/\b(?:its|that creature's) (?:power|toughness)\b/i.test(s)&&/\bsacrificed creature\b/i.test(t.slice(0,t.indexOf(s))+s.replace(/\b(?:its|that creature's) (?:power|toughness)[\s\S]*$/i,'')))r=r.map(x=>x.replace(/(^|,)tp(?=,|$)/g,'$1sp').replace(/(^|,)tt(?=,|$)/g,'$1st'));
     out.push(...r)}
   return{fx:out,ok:1,pay,cnd}}
 const lcost=s=>[...s.matchAll(/\{([^}]+)\}/g)].map(x=>x[1].replace(/\//g,'').toUpperCase()).map(x=>x.length===1?x:'('+x+')').join('');
