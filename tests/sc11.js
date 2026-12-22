@@ -1340,4 +1340,8 @@ T('Heavy Arbalest: equipped creature doesn\'t untap',()=>{
 T('Mirari: pay {3} to copy the spell',()=>{
   const f=E.find('Mirari').fx[0];A('cast trigger, pays {3}, copies',f.tr==='c'&&f.flt==='Instant/Sorcery'&&f.op==='cs'&&/3/.test(f.pay||''),JSON.stringify(f));
 });
+T('reveal an Elf card from your hand or pay {3}',()=>{
+  const f=E.find("Wren's Run Vanquisher").fx.find(f=>f.op==='ac');A('additional cost: reveal an Elf or pay {3}',f&&/&V!Elf!1/.test(f.a[0])&&f.a[1]==='3',JSON.stringify(f));
+  const x=E.extras('&V!Elf!1');P.hand=[{id:id++,k:'Forest',o:0,c:0}];A('without an Elf in hand it can\'t be revealed',!E.exOk(P,x,-1));P.hand.push({id:id++,k:'Llanowar Elves',o:0,c:0});A('with an Elf it can',E.exOk(P,x,-1));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
