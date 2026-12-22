@@ -25,6 +25,7 @@ Owner: **A2** = Agent 2 (DSL, events, triggers), **Astra** = core (state, costs,
 | 15 | Astra | "Its controller" (player `Z`) on activated and loyalty abilities | Ajani, Inspiring Leader −3 exiles a creature of player 1: player 1 gains 2 life. Spells get a group context (`it.g`) that remembers the target; abilities don't, so `H,2,Z` finds nobody. | 5+ | Ajani, Inspiring Leader, Ajani Unyielding |
 | 16 | A2 | Delayed trigger "when that creature dies this turn" | Searing Blood deals 2 damage to a 2/2: it dies, then 3 damage to its controller. Nothing can set up a trigger for one object for the rest of the turn. | 40+ | Searing Blood, Felonious Rage, Skeletonize, Scintillating Encore, Massacre Girl |
 | 17 | A2 | "Exile target X. Return it at the beginning of the next end step" with a target filter | Flickerwisp exiles an opponent's land: it comes back at the next end step. `xse,T` exists but has no target filter, so these cards' data only exiles (the card would stay exiled for good). | 24 | Flickerwisp, Galepowder Mage, Otherworldly Journey, Turn to Mist, Sudden Disappearance |
+| 18 | A2 | "Exile instead if it would die this turn" for sweeps | Anger of the Gods deals 3 damage to each creature: the ones that die are exiled. `K` has flag X for one target; `W` (each creature) has none. | 8+ | Anger of the Gods, Yamabushi's Storm, Crush the Weak, Flaying Tendrils, Malicious Eclipse |
 
 ## For Astra to review
 
