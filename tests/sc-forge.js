@@ -153,6 +153,61 @@ T('indestructible for all permanents', () => {
   run('Heroic Intervention', 'S');
   A('Sol Ring is indestructible and hexproof', E.has(ring, 'I') && E.has(ring, 'X'));
 });
+// the second round of often played cards: conditions on the mana spent, vehicles, taxes
+const lands = (k, n) => Array.from({ length: n }, () => put(k, 0));
+const castNow = k => {
+  const i = { id: id++, k, o: 0, c: 0 };
+  g.phase = 'main1';
+  P.hand.push(i);
+  E.cast(P, i, { pay: E.canCast(P, i), x: 0 });
+  for (let n = 0; n < 9 && (g.stack.length || P.tr.length); n++) {
+    while (P.tr.length) {
+      const x = P.tr.shift();
+      if (!x.f.cnd || E.cond(x.f.cnd.replace(/^>/, ''), P, x.src, x.it)) E.apply(x.f, P, x.src, x.f.tg ?? undefined, x.it);
+    }
+    if (g.stack.length) E.resolve();
+  }
+  return i;
+};
+T('sacrificed unless blue mana was spent', () => {
+  lands('Plains', 3);
+  P.life = 20;
+  const a = castNow('Azorius Herald');
+  A('white mana only: sacrificed', !P.bf.some(i => i.k === 'Azorius Herald'), P.bf.map(i => i.k).join());
+  start();
+  lands('Plains', 2);
+  lands('Island', 1);
+  castNow('Azorius Herald');
+  A('with blue mana it stays', P.bf.some(i => i.k === 'Azorius Herald'));
+});
+T('adamant', () => {
+  lands('Plains', 4);
+  put('Serra Angel', 0);
+  const l = P.life;
+  castNow('Rally for the Throne');
+  A('three white mana: 3 life for 3 creatures', P.life === l + 3, P.life - l);
+  start();
+  lands('Mountain', 2);
+  lands('Plains', 1);
+  const l2 = P.life;
+  castNow('Rally for the Throne');
+  A('one white mana: no life', P.life === l2 && tokens(P, 'Human') === 2, P.life - l2);
+});
+T('untap the number the text names', () => {
+  for (const n of ['Argothian Elder', 'Ley Weaver']) A(n, E.find(n).fx.some(f => f.op === 'ut' && f.a[1] === '2'), JSON.stringify(E.find(n).fx));
+});
+T("can't block creatures with power 2 or greater", () => {
+  const orc = put('Ironclaw Orcs', 0);
+  A('not a Serra Angel sized attacker', !E.canBlock(orc, put('Hill Giant', 1)));
+  A('a 1/1 yes', E.canBlock(orc, put('Mons\'s Goblin Raiders', 1)));
+});
+T('another creature leaves the battlefield: one counter', () => {
+  A('one trigger only', ['Ninth Bridge Patrol', 'Flaming Fist Officer'].every(n => E.find(n).fx.filter(f => f.op === 'P').length === 1));
+});
+T('its own "becomes tapped" trigger with "tap it" asks', () => {
+  A('Immersturm Predator', !auto('Immersturm Predator') && auto('Iron-Shield Elf'));
+});
+A('a land tapped for mana starts no "becomes tapped" trigger: asks', !auto('Pooling Venom') && !auto('Chronic Flooding'));
 // a translation answers only for exactly the text it was made from
 {
   const vm = require('vm');
