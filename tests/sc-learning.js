@@ -167,3 +167,5 @@ A("\"return up to N target …s to their owners' hands\" reads like \"N target\"
  A("\"~ gets ±N/±N for each …\" keeps size, sign and \"other\": Dread Slag -hn*4, Grim Strider -hn, Boneclub Berserker nGoblin+-1*2, Earth Servant 0,nMountain",
   nb('Dread Slag')==='-hn*4,-hn*4'&&nb('Grim Strider')==='-hn,-hn'&&nb('Boneclub Berserker')==='nGoblin+-1*2,0'&&nb('Earth Servant')==='0,nMountain'&&!E.find('Dread Slag').un,
   ['Dread Slag','Grim Strider','Boneclub Berserker','Earth Servant'].map(nb).join(' | '));}
+A("\"deals N damage to each of (up to) two targets / target creatures\": Furious Reprisal K,cpf,#2,2; Cast into the Fire keeps two targets (the database had one)",
+  E.find('Furious Reprisal').fx.some(f=>f.op==='K'&&f.a[0]==='cpf'&&f.a[1]==='#2'&&f.a[2]==='2')&&!E.find('Furious Reprisal').un&&E.find('Cast into the Fire').fx.some(f=>f.op==='K'&&f.a[0]==='c'&&f.a[2]==='2'));

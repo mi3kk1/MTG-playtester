@@ -100,15 +100,15 @@ const isPlayer = s => s[0] === '@';
 const seatOf = s => (s === '@me' ? 0 : 1);
 
 /** Ways to hand Forge's targets to our effects: in order, players to players and objects to objects. */
-function plans(fx, picks) {
+function plans(fx, picks, any = false) { // any: a trigger may own a later target, because the earlier ones belong to another trigger
   const slots = picks.map(s => s.split('+')).filter(s => s[0]), pl = slots.filter(s => isPlayer(s[0])), ob = slots.filter(s => !isPlayer(s[0]));
-  const need = fx.map((f, i) => ({ f, i })).filter(({ f }) => X.needT(f) || X.isPl(f) || f.tg != null || f.tf != null);
+  const need = fx.map((f, i) => ({ f, i })).filter(({ f }) => f.op !== 'pa' && (X.needT(f) || X.isPl(f) || f.tg != null || f.tf != null)); // "put a card from your hand" picks when it resolves
   if (slots.some(s => s.length > 1 && s.some(isPlayer))) throw new NotHere('several targets with a player among them');
   const inGrave = ob.filter(s => s[0].includes('~')), onTable = ob.filter(s => !s[0].includes('~'));
   let R = [new Map()];
   const step = (L, ok, far = 1) => (map, i) => {
     const used = Math.max(-1, ...[...map.values()].filter(v => ok(v)).map(v => L.indexOf(v)));
-    return L.filter((_, k) => k >= Math.max(0, used) && k <= used + far).map(v => new Map(map).set(i, v));
+    return L.filter((_, k) => k >= Math.max(0, used) && (k <= used + far || any && used < 0)).map(v => new Map(map).set(i, v));
   };
   for (const { f, i } of need) {
     const both = f.op === 'K' && (f.a[0] || '').includes('f'), asPl = X.isPl(f) || both, asOb = !X.isPl(f), of = X.isGy(f) ? inGrave : onTable.length ? onTable : ob;
@@ -161,7 +161,7 @@ function play(name, key, plan, answer, turn, ability) {
       info.fired = true;
       const src = X.find(name), M = groupsOf(src.fx.filter(f => f.tr === it.fx[0]?.tr));
       if (M.length) it.fx = [...it.fx.filter(f => src.fx.some(g => !g.m && g.tr === f.tr && g.op === f.op) || !M.flat().some(g => g.op === f.op)), ...ms.flatMap(m => (M[m] || []).map(f => ({ ...f, m: 0 })))];
-      const P = plans(it.fx, mine);
+      const P = plans(it.fx, mine, true);
       const which = Math.floor(plan / share) % P.length;
       share *= P.length;
       info.plans = Math.max(info.plans, share);
@@ -298,7 +298,7 @@ function play(name, key, plan, answer, turn, ability) {
 // ---------- verdicts ----------
 /** Differences that say nothing about the card: which of your own lands or creatures the seat picks, and the like. */
 function tidy(c) {
-  const later = c.fx.some(f => LATER.has(f.op)), count = c.fx.some(f => f.op === 'E' || f.op === 'k');
+  const later = c.fx.some(f => LATER.has(f.op)), count = c.fx.some(f => ['E', 'k', 'sux'].includes(f.op));
   const paysMana = c.fx.some(f => /^[^|]*[\dWUBRGC]/.test(f.pay || '') || f.tr[0] === 'y');
   const prepared = c.fx.some(f => f.op === 'prepared');
   return s => {
@@ -313,7 +313,7 @@ const LATER = new Set(['im', 'imp', 'ict']);          // "you may play it this t
 const OWN_JUDGMENT = new Set(['dvr', 'unl', 'xpl', 'v', 'w', 'pr', 'wld']); // choices without a payment that the engine makes for a computer seat
 const SEAT_DECIDES = [[['t$'], 'our computer seat decides whether to pay life'], [['dvr'], 'our computer seat decides what to devour'], [['zg', 'fg'], 'casts a card from a graveyard'], [['tx'], 'an opponent decides whether to pay'],
   [['fof', 'cgh'], 'an opponent decides'], [['wld'], 'the seat chooses X'], [['cwp', 'wc'], 'a random card'], [['mnf', 'moon'], 'the engines name the changed card differently'], [['xcb'], 'a second combat'], [['tou'], 'the seat chooses to tap or untap'],
-  [['vtp', 'vt'], 'a vote'], [['enlist'], 'the seat chooses who enlists'], [['kd'], 'the seat divides the damage'], [['hw'], 'we check the condition when activating, Forge when resolving']];
+  [['vtp', 'vt'], 'a vote'], [['enlist'], 'the seat chooses who enlists'], [['upA'], 'the seat chooses what to pay for'], [['nec'], 'the seat chooses how often to pay life'], [['kd'], 'the seat divides the damage'], [['hw'], 'we check the condition when activating, Forge when resolving']];
 /** Creatures of the test tables: attacking with "the" Serra Angel is ambiguous when there are two. */
 const ON_TABLE = new Set(['Grizzly Bears', 'Serra Angel', 'Hill Giant', 'Wind Drake', 'Ornithopter', 'Universal Automaton', 'Craw Wurm']);
 /** Our triggers that no recorded event sets off. */
@@ -345,7 +345,7 @@ function judge(rec) {
           if (e instanceof NotHere) return { hole: e.message };
           r = { s: 'crash ' + String(e.stack).split('\n').slice(0, 3).join(' '), info: { plans: 1 } };
         }
-        n = r.info.plans;
+        n = Math.max(n, r.info.plans);
         got[ans] ??= r.s;
         if (want.all.some(s => same(s, r.s))) {
           hit = true; got[ans] = r.s;
@@ -363,7 +363,7 @@ function judge(rec) {
   // a target that was sacrificed for the cost is gone in both games, but only Forge remembers who it was
   // An object that the first part of a spell or the cost removed is no target for the second part.
   // Finding nothing on purpose is allowed in Forge; our searches always find a card.
-  const searches = c.fx.some(f => f.op === 'R');
+  const searches = c.fx.some(f => f.op === 'R' || f.op === 'U');
   const costsCounter = c.fx.some(f => /&C!/.test(f.tr)), twice = c.fx.some(f => f.op === 'K') && c.fx.some(f => f.op === 'P');
   const usable = keys.filter(k => { const [, e, , picks, costs] = k.split('|'), P = picks.split('>'); if (costsCounter && e.startsWith('act') && P.includes('me:' + rec.n)) return false; if (twice && P[1] && P[0] === P[1]) return false; if (searches && rec.r[k].y == null && rec.r[k].n != null) return false; if (e === 'attack' && ON_TABLE.has(rec.n)) return false; return !costs.split('+').some(x => /^Sacrificed:/.test(x) && picks.includes(':' + (x.slice(11) === 'itself' ? rec.n : x.slice(11)))); });
   const acts = [...new Set(usable.map(k => k.split('|')[1]).filter(e => e.startsWith('act')))], used = new Set();
