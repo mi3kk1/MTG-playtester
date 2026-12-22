@@ -30,7 +30,7 @@ function hand(H,seat,k){
   const g=H.G,i={k,id:g.nid++,objectId:g.nid++,o:seat,c:seat};
   g.players[seat].hand.push(i);return i;
 }
-function rules(H,i,...fx){H.card(i).fx=fx}
+function rules(H,i,...fx){const c=H.card(i);c.fx=fx;delete c.un} // hand-written rules for the test: the card counts as automatic
 const op=(tr,op,...a)=>({tr,op,a});
 function send(H,seat,n,a={}){
   const v=H.view(seat);
