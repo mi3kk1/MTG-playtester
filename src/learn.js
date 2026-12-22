@@ -488,6 +488,7 @@ function learn(d){
     if(m=l.match(/^([^":]+): Return ~ from your graveyard to the battlefield( tapped)?( with a finality counter on it)?\.( Activate only as a sorcery\.)?$/)){const c=lac(m[1]);if(c&&/^[ag]/.test(c)){const f='g'+c.slice(1)+(m[4]?'?srs':'')+':bre,0,'+(m[2]?'t':'')+(m[3]?',f':'');fx.push(f);ab.push({tr:[f.split(':')[0].replace(/\?.*$/,'')],fx:[f],ok:1,txt:l});continue}}
     // "You may cast ~ as though it had flash if you pay {N} more to cast it" on any card, also instants and sorceries' sorcery-speed cousins (request 37)
     if(m=l.match(/^You may cast ~ as though it had flash if you pay \{(\d+)\} more to cast it\.$/)){fx.push('N:flashCost,'+m[1]);ab.push({tr:['N'],fx:['N:flashCost,'+m[1]],ok:1,txt:l});continue}
+    /* "Reinforce N—COST": COST, discard ~: put N +1/+1 counters on target creature */if(m=l.match(/^Reinforce (\d+)\s*[—-]\s*((?:\{[0-9WUBRGC]\})+)$/)){const c=`y${lcost(m[2])}|`,L=c+`:P,${m[1]},T`;fx.push(L);ab.push({tr:[c],fx:[L],ok:1,txt:l});continue}
     // keywords
     if(m=l.match(/^Flashback\s*[—-]\s*((?:\{[0-9WUBRGC]\})+), ([^.]+)\.?$/)){const c=lac(m[2]);if(c){const ex=c.split('|')[1];fx.push(`N:f,Fl,${lcost(m[1])}|${ex}`);ab.push({tr:['N'],fx:[`N:f,Fl,${lcost(m[1])}|${ex}`],ok:1,txt:l});continue}}
     if(/^[A-Z][^.]*$/.test(l)&&!/^(When|At|Sacrifice|Discard|Pay|Choose)/.test(l)&&!/: /.test(l)){let ok=1,k2='',f2=[],bad=0;

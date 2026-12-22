@@ -168,3 +168,5 @@ A("\"return up to N target …s to their owners' hands\" reads like \"N target\"
   ['Dread Slag','Grim Strider','Boneclub Berserker','Earth Servant'].map(nb).join(' | '));}
 A("\"deals N damage to each of (up to) two targets / target creatures\": Furious Reprisal K,cpf,#2,2; Cast into the Fire keeps two targets (the database had one)",
   E.find('Furious Reprisal').fx.some(f=>f.op==='K'&&f.a[0]==='cpf'&&f.a[1]==='#2'&&f.a[2]==='2')&&!E.find('Furious Reprisal').un&&E.find('Cast into the Fire').fx.some(f=>f.op==='K'&&f.a[0]==='c'&&f.a[2]==='2'));
+A("reinforce: Burrenton Bombardier y2W|:P,2,T (discard it for {2}{W}: two +1/+1 counters on target creature), automatic",
+  E.find('Burrenton Bombardier').fx.some(f=>f.tr==='y2W|'&&f.op==='P'&&f.a[0]==='2'&&f.a[1]==='T')&&!E.find('Burrenton Bombardier').un);
