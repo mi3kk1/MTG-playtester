@@ -96,16 +96,31 @@ function aiCounter(it,q){
   return false;
 }
 // can this human do anything at instant speed now: cast an instant or flash card, or use an ability that isn't a mana
-// ability. Without that the game does not stop for them (stop 'all' still does). Cached per game event.
-let CAN=null;
-function canAnswer(p){const k=[G.lc,G.nid,G.stack.length,G.step,p.i,p.life,p.hand.length,p.hand[0]?.id,p.bf.length,p.bf.reduce((n,i)=>n+(i.tap?1:0),0),JSON.stringify(p.pool||0)].join('|');if(CAN?.g===G&&CAN.k===k)return CAN.v;
-  const v=p.hand.some(h=>{const c=card(h);return(G.stack.length||!csNur(c))&&(c.inst||c.kw.includes('f')||stat(p,'fls').some(({f})=>fit(h,f.a[0],p)))&&!!canCast(p,h,null,{checkAlternatives:true})})||p.bf.some(i=>abils(i).some(f=>f.tr[0]==='a'&&f.op!=='M'&&!card(i).fx.some(g=>g.op==='sor')&&!!abil(p,i,f)));
-  CAN={g:G,k,v};return v}
-function needMe(it,k=HU){
+// ability. Only skip a response when we can rule it out. The coarse 's'
+// encoding includes ability counters; 'i' also covers some enchantments.
+function smartStackTarget(c){
+  if(c.un||c.back||c.fx.some(f=>f.m||f.tr[0]==='y'||f.tr[0]==='o'||f.op==='?'))return true;
+  const counter=c.fx.find(f=>f.tr==='S'&&f.op==='C'&&!f.cnd);
+  if(!counter)return !csNur(c)||G.stack.length>0;
+  const kind=counter.a[0];
+  if(!['A','c','n'].includes(kind))return true;
+  // Even an uncounterable spell can be targeted. Check below the top too.
+  return G.stack.some(s=>!s.trig&&!s.ab&&(kind==='A'||!!card(s.c).cr===(kind==='c')));
+}
+function canAnswer(p){
+  if(splitSecondActive())return false;
+  let flash;
+  return p.hand.some(h=>{
+    const c=card(h);
+    if(!c.inst&&!c.kw.includes('f')&&!(flash??=stat(p,'fls')).some(({f})=>fit(h,f.a[0],p)))return false;
+    return smartStackTarget(c)&&!!canCast(p,h,null,{checkAlternatives:true});
+  })||p.bf.some(i=>abils(i).some(f=>f.tr[0]==='a'&&!manaActivation(f)&&!card(i).fx.some(g=>g.op==='sor')&&!!abil(p,i,f)));
+}
+function needMe(it,k=HU,available=()=>canAnswer(G.players[k])){
   if (G.priority && G.priority.id === it.id && G.priority.seat !== k) return false;
   const me=G.players[k];if(me.ai||me.dead||it.okh?.[k])return false;if(it.hold?.[k])return true;
   if(it.p===k)return!it.trig&&!it.copy&&!card(it.c).perm&&!csNur(card(it.c))&&me.hand.some(h=>{const c=card(h);return(c.inst||c.kw.includes('f'))&&c.fx.some(f=>f.op==='cs')&&!!canCast(me,h)});
-  if(!it.un&&G.opts.stop!=='all'&&!canAnswer(me))return false;
+  if(G.opts.stop!=='all'&&!available())return false;
   if(it.ctr!=null&&G.stack.find(s=>s.id===it.ctr)?.p===k)return true;
   if((it.fx||[]).some(f=>hits0(f,it,k)))return true;
   if(it.trig)return G.opts.stop==='all'&&it.p!==k&&me.hand.some(h=>{const c=card(h);return(c.inst||c.kw.includes('f'))&&!!canCast(me,h)});

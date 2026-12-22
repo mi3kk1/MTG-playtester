@@ -95,7 +95,7 @@ const HOST = (() => {
   // spells and activated or targeted abilities; plain triggers without targets only go to the log
   // Every spell and triggered ability is shown with a bar that runs out (SHOW ms); identical triggers of one card
   // put on the stack together share one bar. When someone can answer, the "Moment!" window takes its place.
-  const SHOW = 2000;
+  const SHOW = 2000, SMART_SHOW = 750;
   function shownOnStack() {
     const it = G.stack.at(-1);
     if (!it || it.shw || it.ok || it.mwx) return false;
@@ -104,7 +104,10 @@ const HOST = (() => {
     if (momentOpen(it) || G.players.some(q => !q.ai && !q.dead && q.i !== it.p && G.mom?.[q.i] && canAnswer(q))) return false;
     const k = trKey(it);
     if (k) for (let j = G.stack.length - 2; j >= 0; j--) { const s = G.stack[j]; if (s.shw || trKey(s) !== k) break; s.shw = 1; }
-    it.mwe = Date.now() + SHOW; it.mwt = SHOW;
+    // Display only. The player's actual decision timer starts separately.
+    const manual = G.opts.stop === 'all' || G.players.some(q => !q.ai && !q.dead && G.fullPriority?.[q.i]);
+    it.mwt = manual ? SHOW : SMART_SHOW;
+    it.mwe = Date.now() + it.mwt;
     return true;
   }
   // a new turn, and a computer opponent's attack: stop a moment so everyone sees it (PH: what was last shown)
