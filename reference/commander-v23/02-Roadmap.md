@@ -58,3 +58,8 @@ node tools/trigger-check.js
 ```
 
 Run affected Playwright tests per CLAUDE.md. Check soak JSON for zero errors, stalls and leaks. Explain refusals. Regenerate artifacts through the build. Report commit, finding IDs, passed and unrun cases, interfaces, remaining risks and denominator changes.
+
+## Handoffs between agents
+
+- [Card-learning requests](Card-learning-requests.md): engine support that card learning (Opus 3) needs from Agent 2 and Astra, with minimal scenarios and card counts, plus one SBA change for Astra to review. Check it before planning engine work.
+- [Decision fields](Decision-fields.md): gameplay state for Opus 4.
