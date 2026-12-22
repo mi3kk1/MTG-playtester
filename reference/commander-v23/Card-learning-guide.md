@@ -11,7 +11,7 @@ For an AI that joins the card-learning work alongside the others. Short on purpo
 ## 2. The rule since 2026-12-22: two keys per card
 A card runs automatically only when **both** hold:
 1. The text reader understands every sentence of the card, or a hand-checked rule in `rules.js` covers it. merge.js enforces this: an unread sentence on an ability the data covers makes the card ask (`STRICT_UNREAD`, on by default).
-2. The comparison with Forge (the "Forge referee" from the thread "Find a better way to learn cards") gives the same result in every situation it can check. A card it can't check counts as **unchecked**, not as passed.
+2. The comparison with Forge (the Forge referee, `node tools/forge-referee/run.mjs`, see [its README](../../tools/forge-referee/README.md)) gives the same result in every situation it can check. A card it can't check counts as **unchecked**, not as passed.
 
 Order of work: cards that are actually played come first (the sample decks, then the most played Commander cards). Fix differences by pattern, since one cause often covers several cards, and rerun the comparison after each fix because a wrong fix also hits several cards.
 

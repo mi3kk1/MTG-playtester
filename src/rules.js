@@ -758,6 +758,9 @@ module.exports={
 "Serene Heart":`S:W,e,d,A,Aura`,
 "Static Snare":`e:K,ac,x,1,,,O,U;N:r,aCreature.atkr`,
 "Wither and Bloom":`S:K,c,-3,1,,;a1B|x?srs:P,1,T`,
+// "return all … cards from your graveyard to your hand": the count is every matching card (g…), not one
+"Crystal Chimes":`a3|Ts:h,gEnchantment,Enchantment,h`,
+"Lychguard":`a3B|s:h,gLegendary.Creature,Legendary.Creature,h`,
 // built on the core's answers to the card-learning requests (reference/commander-v23/Card-learning-engine.md), checked against the text
 "Court Hussar":`e:dg,3,1,hand,bot;e?^spent!W:ss`,
 "Reckless Bushwhacker":`N?csp:aw,1R|,surge;e?surge:B,1,0,H,,o`,
@@ -777,7 +780,6 @@ module.exports={
 "Bojuka Bog":`e:G,P`,
 "Craterhoof Behemoth":`e:B,nCreature,nCreature,T`,
 "Cultivate":`S:R,1,b;S:R,1,h`,
-"Dispel":`S:C,i,`,
 "Fireblast":`S:K,cpf,#4,1,;N:aw,|&S!Mountain!2`,
 "Force of Will":`S:C,A,;N:aw,|p1&H!Blue!1`,
 "Gempalm Incinerator":`y1R|:D,1,Y;y:K,c,#aGoblin,1,,`,
@@ -792,8 +794,9 @@ module.exports={
 "Resculpt":`S:K,ca,x,1,,Creature/Artifact;S:O,1,281,C`,
 "Resplendent Angel":`a3WWW|:b,2,2,L;zA?gl!5:O,1,313,Y`,
 "Shamanic Revelation":`S:D,nCreature,Y;S:H,nCreature.pw4*4`,
-"Swan Song":`S:C,i,;S:O,1,534,C`,
 "Fateful Absence":`S:K,cp,d,1,,Creature/Planeswalker;S:O,1,33,C`,
+// the database ties the damage to the kicker
+"Fires of Victory":`N:kk,2U;S?kik:D,1,Y;S:K,cp,#hn,1,,`,
 "Tainted Strike":`S:p,1,0,n`,
 // the database draws one card; the card looks at X cards and keeps one
 "Shrine of Piercing Vision":{fx:`u:qc,1;c=Blue:qc,1;a|Ts:?,Look at the top X cards of your library‚ where X is the number of charge counters on ~. Put one of those cards into your hand and the rest on the bottom of your library in any order.;N:qn,charge`,un:1},
