@@ -124,7 +124,7 @@ function lcl0(s,X){
   // amount suffix
   if(m=s.match(/^search your library for up to X basic land cards, where X is the number of (.+?)[,.] put (?:them|those cards) onto the battlefield tapped(?:, then shuffle)?$/i)){const c=lcount(m[1]);return c?[`R,${c},b,Basic`]:null}
   let cnt=null;if(m=s.match(/^(.*?),? (?:where x is|for each) (.+)$/i)){cnt=lcount(m[2]);if(!cnt)return null;s=m[1];LCL_CNT=1}
-  else if(m=s.match(/^(.*?) (?:cards |life |damage )?equal to (.+?)( to .+)?$/i)){cnt=lcount(m[2]);if(!cnt)return null;const h=m[1],w=m[3]||'';
+  else if(m=s.match(/^(.*?) (?:cards |life |damage )?equal to (.+?)( to [^.]+)?$/i)){cnt=lcount(m[2]);if(!cnt)return null;const h=m[1],w=m[3]||'';
     if(m=h.match(/^(?:you )?(gain|lose|draw|mill)$/i))return[({gain:'H,',lose:'L,',draw:'D,',mill:'I,'})[m[1].toLowerCase()]+cnt+(/gain/i.test(m[1])?'':',Y')];
     if(m=h.match(/^(each opponent|target (?:player|opponent)|each player|that player|its controller) (loses|mills|gains|draws)$/i)){const a=lwho(m[1]);return a&&m[2]!=='gains'?[({loses:'L,',mills:'I,',draws:'D,'})[m[2].toLowerCase()]+cnt+','+a]:null}
     if(/^(~|it|that creature|this creature) deals$/i.test(h)&&w)return ldmg(cnt,w.slice(4));return null}
