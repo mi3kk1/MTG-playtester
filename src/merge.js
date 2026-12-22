@@ -157,6 +157,7 @@ for(const l of A.split('\n')){
   /* a database effect that is only "?" (Forge's saga chapter "exile and return transformed"), and the text reader has exactly one known effect for that trigger: take it */for(let k=0;k<fx.length;k++){const q=fx[k].match(/^([^:]+):\?$/);if(!q)continue;const L=r.fx.filter(y=>y.startsWith(q[1]+':'));if(L.length===1&&!/:!*\?(,|$)/.test(L[0])){fx[k]=L[0];gs['bare prompt from text']=(gs['bare prompt from text']||0)+1}}
   {const y=r.fx.filter(x=>/^N:r,/.test(x));if(y.length===1){const k=fx.findIndex(x=>/^N:r,/.test(x));if(k>=0&&fx[k]!==y[0]&&fx.filter(x=>/^N:r,/.test(x)).length===1){fx[k]=y[0];gs['cost reduction from text']=(gs['cost reduction from text']||0)+1}}}
   // "target creature gets -N/-0": the database wrote the power change without its minus sign
+  /* "~ gets -1/-1 for each …": the database often drops the minus of a counted static bonus (N:B,hn,hn for -hn) */for(const y of r.fx){const q=y.match(/^N:B,(-?)([^,]+),(-?)([^,]+),$/);if(!q||!q[1]&&!q[3])continue;const bare=`N:B,${q[2]},${q[4]},`,k=fx.indexOf(bare);if(k>=0&&bare!==y){fx[k]=y;gs['minus sign from text']=(gs['minus sign from text']||0)+1}}
   for(const y of r.fx){const q=y.match(/^([^:]*):(!*)p,-(\d+),(-?\d+),/);if(!q)continue;const k=fx.findIndex(x=>x.startsWith(q[1]+':'+q[2]+'p,'+q[3]+','+q[4]+','));if(k>=0&&!fx.includes(y)){fx[k]=y;gs['minus sign from text']=(gs['minus sign from text']||0)+1}}
   // the same for "~ gets -1/-1" and "target creature gets -1/+1" ({0}: shrink abilities and the like)
   {const t=(o[0]||'').replace(/−/g,'-').split(f[0]).join('~');for(const m of t.matchAll(/(?:~|this creature|(?:up to one |another )?target [a-z ]*?creature(?: an opponent controls| you don't control)?) gets ([+-])(\d+)\/([+-])(\d+)(?=(?: and [^.]*?)? until end of turn|[^.]*\.)/gi)){if(m[1]==='+'&&m[3]==='+')continue;if(t.includes('+'+m[2]+'/+'+m[4]))continue;const sg=(s,n)=>(s==='-'&&n!=='0'?'-':'')+n;
@@ -433,7 +434,7 @@ for(const l of A.split('\n')){
     /* "you may sacrifice a creature. When you do, …" without a cost in the data: the effect would happen for free */
     if(/you may sacrifice [^.]*\. When you do\b/.test(T0)&&!L.some(q=>/~[^:;|]*\|/.test(q))&&!un){un=1;hit('reflexive sacrifice without cost')}
     /* "Return target … to its owner's hand. Then that player discards": the owner of the target, not a target player */
-    if(/Return target [^.]*to (?:its|their) owner's hand\. (?:Then )?that player discards/.test(T0))L=L.map(q=>/^S:Q,\d+,T$/.test(q)?(hit('that player discards'),q.slice(0,-1)+'Z'):q);
+    if(/[Rr]eturn target [^.]*to (?:its|their) owner's hand(?:\. (?:Then )?|, then )that player discards/.test(T0))L=L.map(q=>/^[^:;]*:Q,\d+,T$/.test(q)?(hit('that player discards'),q.slice(0,-1)+'Z'):q);
     /* "You may discard a card. If you do, …" without a discard cost: the effect would be free */
     if(/You may discard (?:a|two) cards?\. If you do\b/.test(T0)&&!L.some(q=>/&D!/.test(q))&&!un){un=1;hit('optional discard without cost')}
     /* "Infusion — If you gained life this turn, …" without any condition in the data */
@@ -466,6 +467,10 @@ for(const l of A.split('\n')){
     if(/(?:^|\n)Infect\b|\bInfect\b/.test(T0)&&/(?:^|,)n(?:,|$)/.test(f[5]||'')&&L.some(q=>/^[^:]*:(?:K,[a-z]*[pf][a-z]*,#|L,[^;]*,d$)/.test(q))){un=1;hit('infect outside combat')}
     /* "Whenever ~ deals damage to a player" (not only combat damage): dpS fires for every damage, h only for combat damage (Niv-Mizzet, Dracogenius) */
     if(!/combat damage/.test(T0)&&T0.split(f[0]).join('~').split(f[0].split(',')[0]).join('~').match(/Whenever ~ deals damage to a player\b/))L=L.map(q=>/^h[?:~]/.test(q)?(hit('damage to a player, not only combat'),'dpS'+q.slice(1)):q);
+    /* "Return all … cards from your graveyard to the battlefield": J,9 (all), not one card (Summon: Titan) */
+    if(/[Rr]eturn all [^.]*cards from your graveyard to the battlefield/.test(T0))L=L.map(q=>/^[^:;]*:!*J,1,Y,/.test(q)?(hit('return all from graveyard'),q.replace(/J,1,Y,/,'J,9,Y,')):q);
+    /* "At the beginning of each player's end step, that player …": zA already covers your own end step; a z entry with the same operation fires a second time (Stoneshaker Shaman) */
+    if(/[Aa]t the beginning of each (?:player's )?end step/.test(T0)&&!/your end step/.test(T0)){const op=q=>q.slice(q.indexOf(':')+1).split(',')[0],za=new Set(L.filter(q=>/^zA[:?]/.test(q)).map(op)),n1=L.length;L=L.filter(q=>!(/^z[:?]/.test(q)&&za.has(op(q))));if(L.length<n1)hit('each end step copy')}
     /* battle cry: each other attacking creature, not every creature and ~ */
     if(/Battle cry/.test(T1))L=L.map(q=>q==='k:B,1,0,'?(hit('battle cry filter'),'k:B,1,0,,Creature.atkr,o'):q);
     /* afflict: when ~ becomes blocked, not when it attacks */

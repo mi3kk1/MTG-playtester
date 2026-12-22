@@ -162,3 +162,7 @@ A("sunburst keyword: Etched Oracle N:e,spentColors (+1/+1 counters), Pentad Pris
 neu();g.active=0;g.phase=3;P.ai=false;{const h=put('Etched Oracle','hand');P.pool={W:1,U:1,R:1,C:1};E.cast(P,h,{pay:E.canCast(P,h)});for(let n=0;g.stack.length&&n<20;n++)E.resolve();const b=P.bf.find(x=>x.id===h.id);A('Etched Oracle cast with three colors enters with three +1/+1 counters',b?.p1===3,String(b?.p1));}
 A("\"return up to N target …s to their owners' hands\" reads like \"N target\" (the engine lets the player pick 0 to N): Quicksilver Geyser K,caep,h,2 nonLand, Marang River Regent keeps \"other\"",
   E.find('Quicksilver Geyser').fx.some(f=>f.op==='K'&&f.a[2]==='2'&&f.a[1]==='h'&&f.a[4]==='nonLand')&&!E.find('Quicksilver Geyser').un&&E.find('Marang River Regent').fx.some(f=>f.op==='K'&&f.a[4]==='nonLand.oth'));
+{const nb=n=>E.find(n).fx.filter(f=>f.op==='B'&&f.tr==='N').map(f=>f.a.slice(0,2).join(',')).join(';');
+ A("\"~ gets ±N/±N for each …\" keeps size, sign and \"other\": Dread Slag -hn*4, Grim Strider -hn, Boneclub Berserker nGoblin+-1*2, Earth Servant 0,nMountain",
+  nb('Dread Slag')==='-hn*4,-hn*4'&&nb('Grim Strider')==='-hn,-hn'&&nb('Boneclub Berserker')==='nGoblin+-1*2,0'&&nb('Earth Servant')==='0,nMountain'&&!E.find('Dread Slag').un,
+  ['Dread Slag','Grim Strider','Boneclub Berserker','Earth Servant'].map(nb).join(' | '));}
