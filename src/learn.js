@@ -255,8 +255,8 @@ function ldmg(n,w){w=w.toLowerCase().trim();let q;{const d=w.match(/^(.+?) and (
 const QT=s=>'?,'+s.replace(/,/g,'‚').replace(/;/g,';').replace(/[\t\n]/g,' ').slice(0,260);
 // whole effect text → {fx, ok}
 function leff(t){
-  t=t.trim();let m,pay='',cnd='';t=t.replace(/\s*(Activate (?:this ability )?only [^.]*\.|This ability triggers only once each turn\.|Do this only once each turn\.)/gi,x=>{if(/once each turn/i.test(x)&&/trigger|Do this/i.test(x))cnd='?o1';return''}).trim();
-  if(m=t.match(/^you may exert ~\. (?:If|When) you do, (.+)$/is)){const r=leff(m[1]);return r.ok&&!r.pay&&!r.cnd?{...r,fx:['exr',...r.fx],pay:'~|'}:{fx:[QT(t)],ok:0}}
+  t=t.trim().replace(/^([^.]+?) and you (scry|surveil) (one|two|three|\d+)\.?$/i,(_,x,k,n)=>x+'. '+k[0].toUpperCase()+k.slice(1)+' '+n+'.');let m,pay='',cnd='';t=t.replace(/\s*(Activate (?:this ability )?only [^.]*\.|This ability triggers only once each turn\.|Do this only once each turn\.)/gi,x=>{if(/once each turn/i.test(x)&&/trigger|Do this/i.test(x))cnd='?o1';return''}).trim();
+  if(m=t.match(/^you may exert ~\. (?:If|When) you do, (.+)$/is)){const r=leff(m[1].replace(/^it (?=can't|gets|gains|has)/i,'~ '));return r.ok&&!r.pay&&!r.cnd?{...r,fx:['exr',...r.fx],pay:'~|'}:{fx:[QT(t)],ok:0}}
   if(m=t.match(/^copy target instant or sorcery spell( you control)?\. You may choose new targets for the copy\.?$/i))return{fx:[m[1]?'cs':'cs,a'],ok:1};
   {const W=t.replace(/\.?\s*$/,''),F=q=>{if(/^(Creature|Artifact|Land|Enchantment|Permanent)(\/(Creature|Artifact|Land|Enchantment|Permanent))*$/.test(q.flt))return q.who==='Y'?'mine':q.who==='O'?'opp':'';const L=[...new Set([...q.flt.split('.').filter(x=>!/^(Creature|Artifact|Land|Permanent|Enchantment)$/.test(x)),...(q.who==='Y'?['mine']:q.who==='O'?['opp']:[])])];return L.join('.')};let q,mm;
     if(mm=W.match(/^target (.+?) (?:gets ([+-]\d+)\/([+-]\d+)(?: and has ([a-z ]+))?|has ([a-z ]+)) for as long as ~ remains tapped$/i)){q=lnp(mm[1]);const k=mm[4]||mm[5]?lkw(mm[4]||mm[5]):'';if(q&&k!=null&&q.ts==='c'&&!q.other&&!/other|\//.test(mm[1]+q.flt))return{fx:[`wt,p,${mm[2]||''},${mm[3]||''},${k},c,${F(q)}`],ok:1}}
