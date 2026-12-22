@@ -1406,4 +1406,9 @@ T('second trigger of the same kind and the mana-spent condition',()=>{
   A('Archdemon of Unx: sacrifices a non-Zombie before the Zombie',E.find('Archdemon of Unx').fx.some(f=>f.op==='E'));
   A('Court Hussar: "unless {W} was spent" is not automatic',!!E.find('Court Hussar').un);
 });
+T('a sweep that lost its qualifier asks instead of hitting everything',()=>{
+  A('Turn to Slag: no "destroy all creatures"',!E.find('Turn to Slag').fx.some(f=>f.op==='W'));
+  A('Oblivion Stone: the sweep is a prompt',E.find('Oblivion Stone').fx.some(f=>f.op==='?')&&!E.find('Oblivion Stone').fx.some(f=>f.op==='W'));
+  A('Righteous Fury: only tapped creatures',E.find('Righteous Fury').fx.some(f=>f.op==='W'&&/tapped/.test(f.a[3])));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

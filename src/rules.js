@@ -728,4 +728,5 @@ module.exports={
 "Masked Vandal":`N:chg;e~|&G!Creature!1:K,ae,x,1,,Artifact/Enchantment,O`,
 "Phyrexian Swarmlord":{fx:`u:O,po,748,Y`,kw:'n'},
 "Profaner of the Dead":{fx:`e~|&S!Creature!1:?,Return to their owners' hands all creatures your opponents control with toughness less than the exploited creature's toughness.`,un:1},
+"Righteous Fury":`S:W,c,d,A,Creature.tapped;S:H,?`,
 };
