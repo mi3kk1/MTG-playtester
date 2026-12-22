@@ -1,7 +1,7 @@
 // Card learning: shared text patterns, checked by resolving the finished card data. Run from src (tests/run.sh does).
 const E=require('../src/engine.js'),{preList}=require('./test-decks.js');E.loadDB(require('fs').readFileSync('cards.txt','utf8'));
 let id=9e5,g,P,Q;const A=(n,c,x='')=>console.log(c?'ok  ':'FAIL',n,x);
-const neu=()=>{E.RND=Math.random;E.newGame([0,1,2,3].map(i=>({name:'P'+i,ai:i>0,deck:E.parseDeck(preList(i?'rith':'shil'))})),{lvl:0,stop:'smart',start:'me'});g=E.G;g.prompts=[];for(const p of g.players){p.bf=[];p.hand=[];p.tr=[]}[P,Q]=g.players};
+const neu=()=>{E.RND=Math.random;E.newGame([0,1,2,3].map(i=>({name:'P'+i,ai:i>0,deck:E.parseDeck(preList(i?'rith':'shil'))})),{lvl:0,stop:'smart',start:'me'});g=E.G;g.prompts=[];g.turns=g.turns||1;for(const p of g.players){p.bf=[];p.hand=[];p.tr=[]}[P,Q]=g.players};
 const put=(k,z='bf',o=0)=>{if(!E.find(k))throw k;const i={id:id++,k,o,c:o};g.players[o][z].push(i);return i};
 const run=p=>{for(let n=0;n<30&&p.tr.length;n++){const t=p.tr.shift();for(let k=t.k||1;k--;)E.apply(t.f,p,E.byId(t.s)||t.src,undefined,{...t.it,id:t.s})}};
 const qc=i=>E.byId(i.id)?.qc||0;
@@ -18,3 +18,21 @@ A('Shrine of Burning Rage is automatic',!E.find('Shrine of Burning Rage').un);
 A('Voice of Resurgence keeps asking',!!E.find('Voice of Resurgence').un);
 A('Old Rutstein keeps asking (unknown effect beside known triggers)',!!E.find('Old Rutstein').un);
 A("Shrine of Piercing Vision keeps asking (the database's draw is not the card's look at X)",!!E.find('Shrine of Piercing Vision').un);
+
+// engine counts from Card-learning-engine.md: "for each color of mana spent to cast it" (spentColors), domain
+const castAll=k=>{const c=put(k,'hand'),q=E.canCast(P,c);if(!q)return false;E.cast(P,c,{pay:q});E.advance();while(g.stack.length)E.resolve();run(P);return true};
+// "when ~ enters, each opponent loses X life and you gain X life, where X is the number of colors of mana spent"
+neu();g.active=0;for(const l of['Forest','Plains','Island','Swamp','Mountain'])put(l);
+{const l0=Q.life,m0=P.life;castAll('Radiant Epicure');A('Radiant Epicure paid with five colors: opponents lose 5, you gain 5',l0-Q.life===5&&g.players[3].life===l0-5&&P.life-m0===5,`${l0-Q.life} ${P.life-m0}`);}
+neu();g.active=0;for(const l of['Swamp','Swamp','Swamp','Swamp','Swamp'])put(l);
+{const l0=Q.life;castAll('Radiant Epicure');A('…paid with black only: 1',l0-Q.life===1,l0-Q.life);}
+A('Woodland Wanderer keeps asking (entering counters for colors spent need engine support)',!!E.find('Woodland Wanderer').un);
+// domain cost reduction: Stratadon {10}, {1} less for each basic land type
+neu();g.active=0;for(const l of['Forest','Island','Swamp','Plains'])put(l);
+A('Stratadon with four lands of four types: 6 to pay, not castable',!E.canCast(P,put('Stratadon','hand')));
+put('Forest');put('Forest');A('…six lands of four types: castable',castAll('Stratadon')&&P.bf.some(i=>i.k==='Stratadon'));
+neu();const mr=put('Matca Rioters');put('Mountain');put('Forest');put('Forest');A('Matca Rioters: 2/2 with Mountain, Forest, Forest',E.pow(mr)===2&&E.tou(mr)===2,E.pow(mr)+'/'+E.tou(mr));
+neu();const ks=put('Kavu Scout');A('Kavu Scout without lands: 0 power',E.pow(ks)===0,E.pow(ks));
+put('Forest');put('Forest');put('Island');A('…Forest, Forest, Island: +2/+0',E.pow(ks)===2&&E.tou(ks)===2,E.pow(ks)+'/'+E.tou(ks));
+put('Mountain','bf',1);A("…an opponent's Mountain does not count",E.pow(ks)===2,E.pow(ks));
+A('Kavu Scout, Stratadon, Radiant Epicure and Leyline Binding are automatic',['Kavu Scout','Stratadon','Radiant Epicure','Leyline Binding'].every(n=>!E.find(n).un));

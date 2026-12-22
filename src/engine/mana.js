@@ -79,37 +79,81 @@ function smartManaPlan(p,pips,g,S,base){
   }
   return best;
 }
-// act = lands such Cabal Coffers whose cost is paid beforehand
+// Mana provenance stays with the pool when the source has left play.
+// Plans contain debits only. Evaluating a preview must not consume mana.
+function manaOrigin(i,n){
+  return {id:i?.id,type:i?card(i).t:'',n};
+}
+function floatMana(p,key,n,i){
+  if(!(n>0))return;
+  p.pool[key]=(p.pool[key]||0)+n;
+  ((p.manaOrigins??={})[key]??=[]).push(manaOrigin(i,n));
+}
+function spendReceipt(p,pl,spell){
+  const colors={},sources=[];
+  function record(origin,key,pip,n){
+    if(!spell||!n)return;
+    const available=[...key].filter(c=>'WUBRGC'.includes(c)&&(!pip||pip.includes(c)));
+    if(!available.length)return;
+    const choice=available.length>1&&card(spell).fx.some(f=>f.cnd?.includes('spent!'))?
+      rulePick(p,['mana',spell.id,origin.id,sources.length],'Choose mana for '+card(spell).n,available):0;
+    const color=available[choice];
+    colors[color]=(colors[color]||0)+n;
+    sources.push({...origin,color,n});
+  }
+  for(const d of pl.debits||[]){
+    if(d.add){((p.manaOrigins??={})[d.key]??=[]).push(manaOrigin(byId(d.id),d.add));continue}
+    if(d.id!=null){if(!d.fee)record(manaOrigin(byId(d.id),1),d.key,d.pip,1);continue}
+    const list=p.manaOrigins?.[d.key],origin=list?.[0];
+    if(!d.fee)record(origin||{type:''},d.key,d.pip,1);
+    if(origin&&!--origin.n)list.shift();
+  }
+  return {colors,sources};
+}
+// act = lands such as Cabal Coffers whose cost is paid beforehand
 function planP(p,pips0,g,src,act=[],prefer=null){
   const pool={...p.pool},use=[],fz=[];let life=0;const left=src.map(s=>s.n);
+  const debits=[];
+  const debit=(key,pip,id,fee=false)=>{if(p.hand)debits.push({key,pip,id,fee})};
   const pips=[...pips0].sort((a,b)=>a.length-b.length);
   const pip1=pip=>{
-    const pk=Object.keys(pool).filter(k=>pool[k]>0&&[...pip].some(q=>k.includes(q))).sort((a,b)=>a.length-b.length)[0];if(pk){pool[pk]--;return true}
-    for(let j=0;j<src.length;j++)if(left[j]>0&&[...pip].some(k=>src[j].c.includes(k))){left[j]--;if(!use.includes(j))use.push(j);if(src[j].d&&!/C/.test(pip))life++;if(src[j].z&&!/C/.test(pip))fz.push(src[j].i.id);return true}
+    const pk=Object.keys(pool).filter(k=>pool[k]>0&&[...pip].some(q=>k.includes(q))).sort((a,b)=>a.length-b.length)[0];if(pk){debit(pk,pip);pool[pk]--;return true}
+    for(let j=0;j<src.length;j++)if(left[j]>0&&[...pip].some(k=>src[j].c.includes(k))){debit(src[j].c,pip,src[j].i.id);left[j]--;if(!use.includes(j))use.push(j);if(src[j].d&&!/C/.test(pip))life++;if(src[j].z&&!/C/.test(pip))fz.push(src[j].i.id);return true}
     if(pip.includes('P')&&p.life>6){life+=2;return true}return false};
-  const gen=g=>{
-    for(const j of use)while(g>0&&left[j]>0){left[j]--;g--}
-    if(prefer)for(const k of Object.keys(pool))while(g>0&&pool[k]>0&&prefer.spare[k]>0){pool[k]--;prefer.spare[k]--;g--}
-    for(const k of Object.keys(pool).sort((a,b)=>(prefer?prefer.weight(a)-prefer.weight(b):0)||(a!=='C')-(b!=='C')||a.length-b.length))while(g>0&&pool[k]>0){pool[k]--;g--}
+  const gen=(g,fee=false)=>{
+    for(const j of use)while(g>0&&left[j]>0){debit(src[j].c,null,src[j].i.id,fee);left[j]--;g--}
+    if(prefer)for(const k of Object.keys(pool))while(g>0&&pool[k]>0&&prefer.spare[k]>0){debit(k,null,null,fee);pool[k]--;prefer.spare[k]--;g--}
+    for(const k of Object.keys(pool).sort((a,b)=>(prefer?prefer.weight(a)-prefer.weight(b):0)||(a!=='C')-(b!=='C')||a.length-b.length))while(g>0&&pool[k]>0){debit(k,null,null,fee);pool[k]--;g--}
     const rest=src.map((s,j)=>j).filter(j=>!use.includes(j)).sort((a,b)=>src[a].s-src[b].s||(prefer?prefer.rank(src[a])-prefer.rank(src[b]):0)||(src[a].c!=='C')-(src[b].c!=='C')||src[a].c.length-src[b].c.length);
     while(g>0){
       if(!rest.length)return false;
       const fit=rest.filter(j=>left[j]<=g&&!src[j].s),pool1=fit.length?fit:rest.filter(j=>!src[j].s).length?rest.filter(j=>!src[j].s):rest;
       let j=prefer&&fit.length?fit.find(j=>!prefer.rank(src[j])):undefined;
       j??=fit.length?fit.reduce((a,b)=>left[b]>left[a]?b:a):pool1.reduce((a,b)=>left[b]<left[a]?b:a);
-      rest.splice(rest.indexOf(j),1);use.push(j);while(g>0&&left[j]>0){left[j]--;g--}}
+      rest.splice(rest.indexOf(j),1);use.push(j);while(g>0&&left[j]>0){debit(src[j].c,null,src[j].i.id,fee);left[j]--;g--}}
     return true};
   const ac=act.map(s=>s.c).join(''),late=act.length?pips.filter(q=>[...q].some(k=>ac.includes(k))):[];
   for(const q of pips)if(!late.includes(q)&&!pip1(q))return null;
-  for(const s of act){if(!gen(s.fee))return null;pool[s.c]=(pool[s.c]||0)+s.n}
+  for(const s of act){if(!gen(s.fee,true))return null;debits.push({add:s.n,id:s.i.id,key:s.c});pool[s.c]=(pool[s.c]||0)+s.n}
   for(const q of late)if(!pip1(q))return null;
   if(!gen(g))return null;
-  const over={};use.forEach(j=>{if(left[j]>0){const k=src[j].c;over[k]=(over[k]||0)+left[j]}});
-  return{tap:[...use.map(j=>src[j].i.id),...act.map(s=>s.i.id)],pool,life,over,...(fz.length?{fz}:{})};
+  const over={},surplus=[];
+  for(const j of use)if(left[j]>0){
+    const key=src[j].c;
+    over[key]=(over[key]||0)+left[j];
+    surplus.push({key,id:src[j].i.id,n:left[j]});
+  }
+  return{debits,surplus,tap:[...use.map(j=>src[j].i.id),...act.map(s=>s.i.id)],pool,life,over,...(fz.length?{fz}:{})};
 }
 const tmA=(p,i)=>{for(const f of card(i).fx)if(f.tr==='tm'&&(!f.cnd||cond(f.cnd,p,i)))apply(f,p,i,undefined,{id:i.id})};
-function doPay(p,pl){
-  p.pool=pl.pool;if(!p.ai)for(const k in pl.over)p.pool[k]=(p.pool[k]||0)+pl.over[k];
+function doPay(p,pl,spell){
+  const spent=spendReceipt(p,pl,spell);
+  p.pool={...pl.pool};
+  if(!p.ai){
+    if(pl.surplus)for(const x of pl.surplus)floatMana(p,x.key,x.n,byId(x.id));
+    else for(const k in pl.over)floatMana(p,k,pl.over[k]);
+  }
   if(pl.life)hurt(p,pl.life,'pain land');/* mana flag z: tapped for colored mana, it doesn't untap during the next untap step (Cinder Marsh) */for(const id of pl.fz||[]){const i=byId(id);if(i)i.frz=1}
   for(const id of pl.tap){const i=byId(id);if(!i)continue;i.tap=1;i.tpa=G.an;i.pm=null;tmA(p,i);for(const s of atts(i))queue(G.players[s.c],s,fl(s,'xt'),{xc:p.i});if(card(i).mana?.f.includes('s'))sacr(i);else if(card(i).land&&all().some(s=>card(s).fx.some(f=>f.op==='sca')))move(i,'hand')}
+  return spent;
 }

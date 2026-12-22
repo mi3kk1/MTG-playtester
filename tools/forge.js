@@ -137,6 +137,7 @@ function prop(p, E) {
   if (p === 'HasCounters') return { w: 'ctr' };
   if (p === 'Historic') return { w: 'hist' };
   if (p === 'MultiColor') return { w: 'multi' };
+  if (p === 'nonColorless') no('filter one or more colors'); // the engine's "non…" filters only know card types and colors
   if (p === 'MonoColor') return { w: 'mono' };
   if (p === 'modified') return { w: 'mod' };
   if (p === 'IsCommander') return { w: 'cmd' };
@@ -1002,7 +1003,8 @@ function token(name, pw, tf, extra, E) {
   const C = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
   const col = (g('Colors') || '').split(',').filter(Boolean).map(x => C[x] || no('token colour')).join('');
   const pt = g('PT').split('/');
-  if (/\*/.test(pt.join('')) && !(pw && tf)) no('token size');
+  // the engine has no computed token sizes: "x/x" or a count would enter as 1/1
+  if (![pw || pt[0], tf || pt[1]].every(v => /^\d+$/.test(v))) no('token size');
   return X.tokSpec(nm, (pw || pt[0]) + '/' + (tf || pt[1]), col, kw, 'Token ' + types);
 }
 

@@ -4,6 +4,10 @@ Kept up to date by the card-learning work (branch `card-learning`). Each row is 
 
 Owner: **A2** = Agent 2 (DSL, events, triggers), **Astra** = core (state, costs, casting, SBA).
 
+## Core handoff
+
+[Core encodings, tests and remaining card work](Card-learning-engine.md) for requests 1, 2, 4, 8, 10, 15, 19, 21, 22 and the deferred loss review. Keep tracking production card coverage separately.
+
 ## Open requests
 
 | # | Owner | Capability | Minimal scenario and expected state | Cards | Examples |
@@ -114,6 +118,7 @@ Station 47, Mutate 34, Aftermath 27, Partner with 27, Sneak 27, Soulbond 24, Bar
 ### Low priority: digital-only and joke-set mechanics
 
 Conjure (`MakeCard`) 96, `Seek` 48, Contraptions 45, `Draft` from a spellbook 27, Stickers 24, Starting intensity 20, Attractions 17, Double team 17.
+| 27 | Astra | Colors spent for "enters with a counter for each color of mana spent" | Cast Woodland Wanderer with {G}{W}{U}{B}: it enters with four +1/+1 counters. `entC` counts with `num(f.a[0],p,{x,id,kick,ms})`, so `spentColors` does not see the cast's receipt yet (the permanent gets `spent` later). Triggers after it enters work (Radiant Epicure). | 9 | Woodland Wanderer, Tajuru Stalwart, Chamber Sentry, Glinting Creeper, Prism Array |
 
 ## For Astra to review
 
