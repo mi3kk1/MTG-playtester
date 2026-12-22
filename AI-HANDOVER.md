@@ -2,6 +2,19 @@
 
 This file is for the AI assistants of the other contributors. It says what changed in versions 21 to 23, why, and what is still open. Read `CLAUDE.md` and `HANDOVER.md` first; they describe the working rules and the architecture.
 
+## After version 23 (security review, 2026-12-22)
+
+- **Decklists stay on the server.** The `decks` message to the host carries names, deck labels and `unknown` (names of cards the card data doesn't know, from `unknownCards` in `server/game.mjs`), never the lists. `netDeal` in `src/ui-online.js` looks up only those names.
+- **`PROXY_TOKEN`** (optional, `server/config.mjs`, `viaProxy` in `server/app.mjs`): with it set, the game server refuses every request that does not carry Caddy's secret header; only a bare `/healthz` still answers. Steps in `deploy/README.md` (4b).
+- **Interface test cases live only in `tests/u1.json` to `u8.json`.** The old generators `u1.py` to `u8.py` were removed; they had fallen behind the JSON files.
+- **Card data:** compared with the current Forge card folder; the only missing playable card was Shark Pup (added on `card-learning`, appended at the end so no other card's position or image id moves). The 430 other names are planes, schemes, vanguards, conspiracies and attractions.
+
+Known and accepted for a group of friends (not fixed):
+- The host's browser looks up unknown cards and the server trusts that lookup for names the card data doesn't know, so a host could invent a card under an unknown name.
+- Manual corrections ("by hand", for example another player's life) are allowed online and written into everyone's log (audit F02).
+- After five wrong passwords the login says the account is locked, which tells a guesser the name exists.
+- `/api/deck` (deck links on the setup page) has one shared limit of 30 lookups a minute for the whole server.
+
 ## What version 23 changed
 
 - **Modal spells with a counter mode** (Cryptic Command, Sublime Epiphany, Archmage's Charm, Mystic Confluence). Two causes: `castB` in `src/ui-actions.js` gave no Cast button to any card with a counter effect while no opposing spell was on the stack, and the engine countered the top spell (`it.ctr`) whatever modes were chosen. Now a modal card with other modes is castable at any time, the counter mode is offered and resolves only when chosen (`modalCtr`, `counterIt`, `it.mdc` in `src/engine.js`). Farewell is unchanged. New op `tpo` (tap all creatures your opponents control). Rules for Cryptic Command and Sublime Epiphany in `src/rules.js`; Sublime's "counter target ability" mode stays a `?` prompt. Tests: `tests/sc-modes.js`, eight cases at the end of `tests/u1.json`.
