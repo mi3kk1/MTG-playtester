@@ -349,8 +349,7 @@ function judge(rec) {
         got[ans] ??= r.s;
         if (want.all.some(s => same(s, r.s))) {
           hit = true; got[ans] = r.s;
-          if (want.n == null || want.y == null || same(want.y, want.n) || !same(r.s, want.n)) hitYes = true;
-          break;
+          if (want.n == null || want.y == null || same(want.y, want.n) || !same(r.s, want.n)) { hitYes = true; break; }
         }
       }
     }
