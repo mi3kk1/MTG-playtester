@@ -66,27 +66,26 @@ const HOST = (() => {
   function drive(ms = 1e9, show = false) {
     const t0 = performance.now();
     for (let n = 0; n < 20000; n++) {
+      if (G.fault) return 'paused';
       if (G.over) return 'over';
       if (performance.now() - t0 > ms) return 'more';
       dropDecisionsOfAbsentSeats();
       if (G.prompts.length && !(G.prompts[0].t === 'block' && G.stack.length)) {
-        const r = advance(1);
+        const r = tableStep(() => advance(1));
         if (r !== 'limit') return r;
         continue;
       }
       const h = humanWithEffects();
       if (h) { // a human's own effects: the ones without a decision run here, as the browser does in solo play
-        if (runEffect(h) === 'ask') return 'ask';
+        const result = tableStep(() => runEffect(h));
+        if (result) return result;
         continue;
       }
+      prepareStack();
+      if (G.prompts[0]?.t === 'trOrder') return 'prompt';
       if (show && shownOnStack()) return 'show';
       if (show) { const w = phaseShown(); if (w) return w; }
-      let r;
-      try { r = advance(1); } catch (e) {
-        const x = G.stack.pop();
-        log(-1, `An effect${x ? ' of ' + card(x.c).n : ''} could not be carried out and was skipped.`, 'q');
-        r = 'limit';
-      }
+      const r = tableStep(() => advance(1));
       if (r !== 'limit') return r;
     }
     return 'limit';
@@ -102,7 +101,7 @@ const HOST = (() => {
     if (!it || it.shw || it.ok || it.mwx) return false;
     it.shw = 1;
     if (!G.players.some(q => !q.ai && !q.dead && !q.away)) return false;
-    if (momentOpen(it)) return false; // its own window and bar
+    if (momentOpen(it) || G.players.some(q => !q.ai && !q.dead && q.i !== it.p && G.mom?.[q.i] && canAnswer(q))) return false;
     const k = trKey(it);
     if (k) for (let j = G.stack.length - 2; j >= 0; j--) { const s = G.stack[j]; if (s.shw || trKey(s) !== k) break; s.shw = 1; }
     it.mwe = Date.now() + SHOW; it.mwt = SHOW;
@@ -125,10 +124,22 @@ const HOST = (() => {
     while (G.prompts.length) {
       const q = G.players[G.prompts[0].h ?? 0];
       if (!q?.dead && !q?.ai) break;
+      const pending = G.prompts[0];
+      if (pending.cleanup) {
+        G.prompts.shift();
+        delete G.cleanupDiscard;
+        G.tasks.unshift({t:'end2',p:q.i});
+        continue;
+      }
+      if (pending.t === 'rulePick' && G.ruleReplay) {
+        answerRule(pending.h,{seq:pending.seq,pick:pending.fallback});
+        continue;
+      }
+      if (pending.t === 'cmz' && answerCommander(pending.h, pending.un ? 'cmzret' : 'cmzcz', pending.objectId)) continue;
       const P = G.prompts.shift();
       if (P.t === 'block' && G.cb && !q.dead) aiBlock(q);
       if (P.t === 'mad') madGy({ id: P.id });
-      if (P.t === 'cmz') { const w = where(P.id); if (P.un) undyRet({ id: P.id }, P.c, P.un); else if (w && w.z === P.z) move(w.c, 'cmd', { force: 1 }); } // nobody there to choose: as the computer would
+
     }
   }
 
@@ -157,10 +168,7 @@ const HOST = (() => {
       G.prompts.push({ t: 'disc', h: h.i, n: Math.min(h.hand.length, tnum(t) || 1), s: t.n });
       return '';
     }
-    try { doTr(t); } catch (e) {
-      h.tr = h.tr.filter(x => x !== t);
-      log(HU, `${t.n} could not be carried out. Please do it by hand.`, 'q');
-    }
+    doTr(t);
     sba();
     return '';
   }
@@ -186,19 +194,40 @@ const HOST = (() => {
   // a command from a player; returns an error text or ''
   function act(seat, n, a) {
     if (!G || !G.players[seat]) return 'There is no game.';
+    if (G.fault) return 'Game paused (' + G.fault + ').';
     if (n === 'back') return back(seat);
     if (typeof n !== 'string' || !Object.hasOwn(CM, n)) return 'Unknown action.';
     if (G.over && !FREE.has(n)) return 'The game is over.';
     if (G.players[seat].ai || G.players[seat].dead) return 'You are no longer in this game.';
+    if (a?.windowSeq != null && a.windowSeq !== G.priority?.seq) return 'This priority window has closed.';
+    if (['cast','cycle','gyc','emerge','altl','abil'].includes(n) && splitSecondActive()) {
+      if (n !== 'abil') return 'Split second is active.';
+      const source = byId(a?.id);
+      const ability = source && abils(source).filter(f => f.tr === a?.tr);
+      if (!ability?.length || !ability.every(manaActivation)) return 'Split second is active.';
+    }
+    const pending = G.prompts[0]?.t;
+    if (n === 'rulePick') return answerRule(seat,a);
+    if (pending === 'rulePick') return 'Decision pending.';
+    if (G.prompts[0]?.cleanup && !['picked','stops','unpeek'].includes(n)) return 'Discard to the hand size limit first.';
+    if (['cmzret','cmzcz','cmzno'].includes(n)) {
+      if (!commanderDecision(seat, n, a?.objectId)) return 'Commander choice expired or unavailable.';
+    } else if (pending === 'cmz' && !['stops','unpeek'].includes(n)) return 'Choose a commander destination first.';
+    if (pending === 'textChoice' && !['textChoice','stops','unpeek'].includes(n)) return 'Text change pending.';
+    if (pending === 'legend' && !['legend','stops','unpeek'].includes(n)) return 'Choose a legendary permanent first.';
+    if (pending === 'counterPay' && !['payun','skip','stops','unpeek'].includes(n)) return 'Payment decision pending.';
+    if (pending === 'trOrder' && !['trOrder','skip','stops','unpeek'].includes(n)) return 'Choose trigger order first.';
     if (owner() !== seat && !FREE.has(n)) return 'It is not your decision right now.';
     a = clean(a && typeof a === 'object' && !Array.isArray(a) ? a : {});
     if (!idsOk(seat, a)) return 'That card is not visible to you.';
     HU = seat;
     const note = handNote(seat, n, a);
-    try { CM[n](a); } catch (e) { log(-1, 'An action could not be carried out.', 'q'); }
-    if (note) log(-1, `${G.players[seat].name} by hand: ${note}.`, 'q');
-    sba();
-    return '';
+    return tableStep(() => {
+      CM[n](a);
+      if (note) log(-1, `${G.players[seat].name} by hand: ${note}.`, 'q');
+      sba();
+      return '';
+    }, true, {name:n,args:a,actor:seat});
   }
 
   // A sandbox command done by hand to another player's card or to another player is written into the log for everyone,
@@ -261,13 +290,13 @@ const HOST = (() => {
   // the "Moment!" window of the top of the stack: ms left (it starts now if new), or -1 if no window is open
   function momentArm() {
     const it = G?.stack.at(-1);
-    if (!it || it.ok || !momentOpen(it)) return -1;
+    if (G?.fault || !it || it.ok || !momentOpen(it)) return -1;
     if (!it.mwe) it.mwe = Date.now() + 1000 * Math.max(0, ...it.mw.map(s => +G.mom?.[s] || 0));
     return Math.max(0, it.mwe - Date.now());
   }
   function momentEnd() {
     const it = G?.stack.at(-1);
-    if (it?.mwe && !it.mwx && Date.now() >= it.mwe - 30) { it.mwx = 1; return true; }
+    if (it?.mwe && momentOpen(it) && Date.now() >= it.mwe - 30) return passStack(G.priority.seat);
     return false;
   }
   function away(seat, why) {
@@ -291,6 +320,9 @@ const HOST = (() => {
 
   function view(seat) {
     const g = JSON.parse(JSON.stringify(G)), shown = new Set(), me = G.players[seat], pk = G.pk?.[seat];
+    // The card is private until its owner chooses to reveal it.
+    delete g.ruleReplay;
+    g.prompts = g.prompts.map(p => (p.mir || p.t === 'rulePick') && p.h !== seat ? { t: 'waiting', h: p.h } : p);
     let k = 0;
     const hid = i => ({ id: -100000 - (++k), k: HIDK, o: i.o, c: i.c });
     const byName = L => [...L].sort((x, y) => card(x).n.localeCompare(card(y).n) || x.id - y.id);

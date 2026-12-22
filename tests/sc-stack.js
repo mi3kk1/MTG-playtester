@@ -31,8 +31,8 @@ g.stack.push({id:2,p:0,c:{...v},trig:1,hum:1,fx:[{tr:'e',op:'D',a:['1','Y']}],k:
 E.resolve();A('your ability resolves',P.hand.length===h1+1);
 A('its next step waits for you',P.tr.length===1&&P.tr[0].nst===1);
 
-// an endless chain of triggers is stopped
+// A long but finite batch must resolve without silently discarding entries.
 neu();put('Elvish Visionary','bf',1);for(let k=0;k<450;k++)g.stack.push({id:id++,p:1,c:{k:'Elvish Visionary',id:id++},trig:1,fx:[],ai:1,ok:1,it:{}});
-g.mine=1;E.advance(2000);A('an endless chain is stopped',!g.stack.length&&g.log.some(l=>/endless chain/.test(l.s)));
+g.mine=1;const startEvent=g.ev||0;E.advance(2000);A('all 450 triggers resolve',!g.stack.length&&g.ev-startEvent===450);
 
 process.exit(bad?1:0);

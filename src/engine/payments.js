@@ -1,0 +1,69 @@
+// ---------- Extended rules ----------
+// shared context of all effects of a trigger: target hit (tg), milled cards (ml), discarded cards (dc), new token (tok)
+const cxo=it=>it?.g!=null?((G.cx??={})[it.g]??={}):{};
+const dynF=(flt,p,it)=>flt&&flt.includes('#')?flt.replace(/#([\w@]+(?:[*+]-?\d+)?)/g,(_,c)=>num(c,p,it)??0):flt;
+const tgo=x=>typeof x==='string'?{tf:+x.slice(1),tg:null}:{tg:x,tf:null};
+const NOLOOP=new Set(['pk','dg','dev','kd','e','mo','fof','fg','fc','zx','cpg','gsh','brd','brw','kpa','dar','gxt','mbs']);
+const landMax=p=>1+all().reduce((a,s)=>a+card(s).fx.filter(f=>f.tr==='N'&&f.op==='xl'&&(f.a[1]==='A'||s.c===p.i)).reduce((b,f)=>b+ +f.a[0],0),0);
+const stat=(p,op)=>p.bf.flatMap(s=>card(s).fx.filter(f=>f.tr==='N'&&f.op===op&&(!f.cnd||cond(f.cnd,p,s))).map(f=>({s,f})));
+const sh2=s=>s.replace(/@/g,',');
+let GAc=null;const gaAll=()=>{const k=G.an+'/'+G.players.reduce((n,q)=>n+q.bf.length,0);if(GAc?.g!==G||GAc.k!==k)GAc={g:G,k,L:all().filter(s=>card(s).fx.some(f=>f.op==='ga'&&f.a[3]==='A'))};return GAc.L};
+const grants=i=>{const r=[];const P=G.players[i.c];for(const s of[...P.bf,...gaAll().filter(s=>s.c!==i.c)])for(const f of card(s).fx)if(f.op==='ga'&&f.tr==='N'&&f.a[0]!=='X'&&(s.c===i.c||f.a[3]==='A')&&fit(i,f.a[0],P)&&!(f.a[2]&&s.id===i.id))r.push(pfx(sh2(f.a[1])));/* a[3]=A: "All Slivers have …" reaches every player's Slivers */for(const s of atts(i))for(const f of card(s).fx)if(f.op==='ga'&&f.tr==='N'&&f.a[0]==='X')r.push(pfx(sh2(f.a[1]))); // X: the enchanted or equipped creature
+  for(const g of i.gx||[])r.push(pfx(g));return r};
+// ward: additional cost for opponents' targets
+function wardOf(i){const c=card(i);let f=c.fx.find(f=>f.op==='wd'&&f.tr==='N');if(f)return f.a[0];const P=G.players[i.c];for(const s of P.bf)for(const g of card(s).fx)if(g.op==='wa'&&fit(i,g.a[0],P)&&!(g.a[2]&&s.id===i.id))return g.a[1];return null}
+function wardPay(p,id,dry){const i=id!=null&&byId(id);if(!i||i.c===p.i)return true;const w=wardOf(i);if(!w)return true;const[m,e]=w.split('|'),x=extras(e),pl=planPay(p,parseCost(m));if(!pl||!exOk(p,x,null))return false;if(!dry){doPay(p,pl);exPay(p,x,null);log(p.i,`${vai(p)?p.name+' pays':'You pay'} the ward cost of ${card(i).n}.`,'q')}return true}
+// check and pay additional costs
+const tapPool=(p,t)=>p.bf.filter(i=>fit(i,t.flt,p)&&!i.tap).sort((a,b)=>val(a)-val(b));
+const eachPick=p=>p.bf.filter(i=>card(i).cr&&i.p1>0).sort((a,b)=>(tou(a)<2)-(tou(b)<2)||b.p1-a.p1);
+function exOk(p,x,self){if(x.ssf&&where(self)?.z!=='bf')return false;
+  if(x.sac&&sacPool(p,x.sac,x.sac.o?self:null).length<x.sac.n)return false;if(x.ret&&p.bf.filter(i=>fit(i,x.ret.flt,p)).length<x.ret.n)return false;
+  if(x.tapc&&tapPool(p,x.tapc).length<x.tapc.n)return false;if(x.gyx&&p.gy.filter(i=>fit(i,x.gyx.flt,p)&&i.id!==self).length<x.gyx.n)return false;
+  if(x.zx&&p.bf.filter(i=>i.id!==self&&fit(i,x.zx.flt,p)).length<x.zx.n)return false;
+  if(x.hx&&p.hand.filter(h=>h.id!==self&&fit(h,x.hx.flt,p)).length<x.hx.n)return false;
+  if(x.ctr&&cnt(byId(self),x.ctr.k)<x.ctr.n||x.en&&(p.pm?.energy||0)<x.en||x.each&&eachPick(p).length<x.each||x.any&&anyPick(p,x.anyo,self).reduce((a,i)=>a+allC(i)-(i.loy||0)-(i.lo||0),0)<x.any)return false;
+  if(x.disc>p.hand.filter(h=>h.id!==self&&(!x.dfl||fit(h,x.dfl,p))).length)return false;if(x.life&&x.life>=p.life)return false;if(x.fl.includes('X')&&where(self)?.z!=='gy')return false;return true}
+function exPay(p,x,self,ch={}){
+  const r={};if(x.ssf){const i=byId(self);if(i&&where(i.id)?.z==='bf'){r.sac=info(i);log(p.i,`${card(i).n} is sacrificed.`,'q');sacr(i)}}if(x.life)hurt(p,x.life,'life payment');if(x.ctr)take(byId(self),x.ctr.k,x.ctr.n);if(x.en)p.pm.energy-=x.en;for(let k=0;k<(x.any||0);k++){const i=byId(ch.M?.[k])||anyPick(p,x.anyo,self)[0],z=i&&anyKind(i);if(z){take(i,z,1);log(p.i,`Removed a counter from ${card(i).n}.`,'q')}}
+  if(x.each)for(const id of ch.K||eachPick(p).slice(0,x.each).map(i=>i.id)){const i=byId(id);if(i){take(i,'p1',1);log(p.i,`Removed a +1/+1 counter from ${card(i).n}.`,'q')}}
+  if(x.tapc)for(const id of ch.T||tapPool(p,x.tapc).slice(0,x.tapc.n).map(i=>i.id)){const i=byId(id);if(i){i.tap=1;r.sac=info(i);btEv(p,i)}}
+  if(x.ret)for(const id of ch.R||p.bf.filter(i=>fit(i,x.ret.flt,p)).sort((a,b)=>(b.tap||0)-(a.tap||0)||val(a)-val(b)).slice(0,x.ret.n).map(i=>i.id)){const i=byId(id);if(i)move(i,'hand')}
+  if(x.gyx)for(const i of ch.G?ch.G.map(id=>where(id)?.c).filter(Boolean):p.gy.filter(i=>fit(i,x.gyx.flt,p)&&i.id!==self).sort((a,b)=>val(a)-val(b)).slice(0,x.gyx.n)){log(p.i,`${card(i).n} is exiled from the graveyard.`,'q');move(i,'ex',{force:1})}
+  if(x.sac)for(const id of ch.S?.length?ch.S:aiSac(p,x.sac,x.sac.o?self:null).map(i=>i.id)){const i=byId(id);if(i){log(p.i,`${card(i).n} is sacrificed.`,'q');r.sac=sacr(i)}}
+  if(x.disc){r.dc=[];for(let k=0;k<x.disc;k++){const h=ch.D?.length?where(ch.D[k])?.c:p.hand.filter(h=>h.id!==self&&(!x.dfl||fit(h,x.dfl,p))).sort((a,b)=>hv(p,a)-hv(p,b))[0];if(h){r.dc.push(info(h));log(p.i,`${card(h).n} is discarded.`,'q');move(h,'gy')}}}
+  if(x.zx){r.zx=[];for(const id of ch.Z||p.bf.filter(i=>i.id!==self&&fit(i,x.zx.flt,p)).sort((a,b)=>val(a)-val(b)).slice(0,x.zx.n).map(i=>i.id)){const i=byId(id);if(i){log(p.i,`${card(i).n} is exiled.`,'q');move(i,'ex',{force:1});r.zx.push(id)}}G.zxl=r.zx}
+  if(x.hx)for(const id of ch.H||p.hand.filter(h=>h.id!==self&&fit(h,x.hx.flt,p)).sort((a,b)=>hv(p,a)-hv(p,b)).slice(0,x.hx.n).map(h=>h.id)){const h=where(id)?.c;if(h){log(p.i,`${card(h).n} is exiled from hand.`,'q');move(h,'ex',{force:1})}}
+  if(x.fl.includes('X')){const w=where(self);if(w)move(w.c,'ex',{force:1})}
+  return r}
+const payStr=(p,f)=>{let m=f.pay.split('|')[0].replace('^','');if(m==='T'){const w=where(f.tgs?.[0]??f.tg);m=String(w?card(w.c).cmc:0)}return m.replace('X','')};
+// the AI pays for "you may …, then"
+function payAI(p,src,F,h){
+  const f=F[0],x=extras(f.pay.split('|')[1]);
+  if(f.pay[0]==='^'){const L=reanL(p,f,h).filter(i=>i.id!==src.id),n=Math.max(1,numAI(f.a[0],p,h)||1),pick=payStr(p,{...f,tgs:null})==='0'&&f.pay.startsWith('^T')?L.filter(i=>planPay(p,parseCost(String(card(i).cmc)))):L;f.tgs=pick.slice(0,n).map(i=>i.id);if(!f.tgs.length)return null}
+  if(!exOk(p,x,src.id))return null;const pl=planPay(p,parseCost(payStr(p,f)));if(!pl)return null;
+  const S=x.sac?aiSac(p,x.sac,x.sac.o?src.id:null):[],v=f.tgs?f.tgs.reduce((a,id)=>a+val(where(id).c),0):F.reduce((a,g)=>a+fxScore(p,g,{...src,...h}),0);
+  if(v<(f.pay==='|'?.1:1.2)+S.reduce((a,i)=>a+val(i)*.8,0)+pl.tap.length*.25+(x.life||0)*(p.life<12?.8:.2)+(x.disc||0)+(x.ssf?val(src)*.8:0))return null;
+  doPay(p,pl);return exPay(p,x,src.id)}
+function runFx(p,src,fs,h){const D={};for(const f of fs){if(f.pay){if(!(f.pay in D)){D[f.pay]=f.cnd?.[0]==='>'&&!cond(f.cnd,p,src,h)?null:payAI(p,src,fs.filter(g=>g.pay===f.pay),h);if(D[f.pay]){Object.assign(h,D[f.pay].sac?{sac:D[f.pay].sac}:{});Object.assign(cxo(h),{did:1,dc:D[f.pay].dc})}}if(!D[f.pay])continue}apply({...f,pay:null},p,src,undefined,h)}}
+const reanL=(p,f,it)=>{const z=f.a[1]!=='A'?p.gy:G.players.flatMap(q=>q.gy),F=dynF(f.a[2],p,it);return z.filter(i=>F?fit(i,F,p)&&card(i).perm:card(i).cr).sort((a,b)=>val(b)-val(a))};
+// candidates for a choice from the graveyard, milled cards or cards on top
+function pool(f,p,it){const X=cxo(it);switch(f.op){
+  case'pk':if(f.a[0]==='ex')return p.ex.filter(i=>i.av===it?.id&&fit(i,f.a[1],p));return(X.ml||[]).map(id=>where(id)).filter(w=>w?.z==='gy'&&fit(w.c,dynF(f.a[1],p,it),p)).map(w=>w.c);
+  case'dg':{const F=dynF(f.a[4],p,it);return p.lib.slice(0,num(f.a[0],p,it)||0).filter(i=>!F||fit(i,F,p))}
+  case'fg':return(f.a[0]==='X'?[G.players[it?.xc??it?.subj?.c??-1]].filter(Boolean):f.a[0]==='Y'?[p]:foes(p)).flatMap(q=>q.gy).filter(i=>!card(i).land&&fit(i,dynF(f.a[1],p,it),p));
+  case'fc':return p.hand.filter(i=>!card(i).land&&!K(card(i),'C','S').length&&fit(i,dynF(f.a[0],p,it),p));
+  case'crf':return[...p.gy.filter(i=>fit(i,f.a[0],p)),...p.bf.filter(i=>fit(i,f.a[0],p)&&i.id!==it?.id)];case'brd':return p.lib.filter(i=>card(i).n!=='Burning-Rune Demon');case'eva':return p.hand.filter(i=>card(i).aura&&card(i).cmc<=(it?.x||0));
+  case'zx':return p.gy.filter(i=>card(i).inst);
+  case'cpg':return p.gy.filter(i=>fit(i,dynF(f.a[0],p,it),p));
+  case'grp':return G.players.flatMap(q=>q.gy).filter(i=>i.gd===G.turns);
+  case'xgy':return foes(p).flatMap(q=>q.gy).filter(i=>fit(i,f.a[0],p));
+  case'nrf':return G.players.flatMap(q=>q.gy).filter(i=>card(i).cr||card(i).loy!=null);
+  case'j8':return alive().flatMap(q=>q.lib).filter(i=>!card(i).land);
+  case'zar':return(G.players[it?.def??-1]?.hand||[]).filter(i=>card(i).cr);
+  case'dar':return p.hand.filter(h=>h.id!==it?.id);
+  case'gsh':return p.gy}return[]}
+function freeCast(p,i,o={}){const c=card(i);if(c.land)return;const w=where(i.id);if(!w)return;log(p.i,`${c.n} is cast for free.`,'q');cast(p,w.c,{pay:{},x:0,...o})}
+// cast a copy of a spell without moving the card
+function castCopy(p,k,o={}){const n={id:G.nid++,k,o:p.i,c:p.i,tmpc:1};p.ex.push(n);cast(p,n,{pay:{},x:0,copy:1,...o})}
+const isAtkE=i=>!!G.cb?.atks.some(a=>a.id===i.id);
+const tokEx=(p,ix,P,Q,kw,eot,atk)=>{const r=token(p,ix,1,atk);const i=r[0];if(!i)return;if(P!=null){i.bp=P;i.bq=Q}if(kw)i.kx=kw;if(eot)i.eot=eot;if(atk&&G.cb&&G.cb.p===p.i){const d=G.cb.atks[0]?.def??foes(p)[0]?.i;G.cb.atks.push({id:i.id,def:d})}sba();return i};

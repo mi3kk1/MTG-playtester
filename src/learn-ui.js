@@ -5,6 +5,7 @@ const mana3=c=>c.mana?c.mana.c+':'+c.mana.n+':'+c.mana.f:'';
 const besser=e=>{const c=find(e.n);return!!c&&!c.neu&&!c.ein&&stand(c)==='v'&&/:!{0,2}\?/.test(e.fx)};
 function teach(e,neu){
   if(e.t==='cl'){const c=find(e.n);if(!c)return;if(!neu&&besser(e))return c;const o=norm(c.n)===norm(e.n)||!c.back?c:c.back,n=mkCard([o.n,o.cost,o.t,o.loy??(o.p!=null?o.p+'/'+o.q:''),o.ci,o.kw,mana3(o),e.fx,o.mode].join('\t'));if(o===c){if(c.back){n.back=c.back;c.back.front=n}for(const[k,v]of DB)if(v===c)DB.set(k,n)}else{c.back=n;n.front=c}return n}
+  for (const face of e.j.f) if (/^split second\b/im.test(face.oracle_text || '')) splitSecondCards.add(face.name);
   const j=e.j,F=j.f,L=F.map(f=>mkCard(learnLine({color_identity:j.ci},f).l));if(L[1]){L[0].back=L[1];L[1].front=L[0];L[0].mode=j.m||'';L[1].mode=j.m||'';if(!DB.has(norm(L[1].n)))DB.set(norm(L[1].n),L[0])}
   L[0].neu=1;DB.set(norm(L[0].n),L[0]);NAMES.push(L[0].n);return L[0]}
 const slim=c=>({ci:c.color_identity||[],m:{modal_dfc:'Mod',transform:'Dou'}[c.layout]||(c.card_faces?.length>1?'Spl':''),f:(c.card_faces?.length>1?c.card_faces:[c]).slice(0,2).map(f=>({name:f.name,mana_cost:f.mana_cost||'',type_line:f.type_line||c.type_line,oracle_text:f.oracle_text||'',power:f.power,toughness:f.toughness,loyalty:f.loyalty}))});

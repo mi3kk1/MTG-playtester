@@ -1,0 +1,88 @@
+// ---------- Flow ----------
+// ---------- dungeons and the initiative ----------
+// p.dg = {d, r}: the dungeon and room a player is in; p.dgc: completed dungeons; G.ini: the seat with the initiative.
+// Rooms: [name, effects, next rooms]. Effects that the engine can't do are '?' prompts with the room's text.
+const DGN={
+  lmp:{n:'Lost Mine of Phandelver',R:[['Cave Entrance',['w,1'],[1,2]],['Goblin Lair',['O,1,{Goblin~1/1~R~~Token Creature Goblin,Y'],[3,4]],['Mine Tunnels',['O,1,{Treasure~~~~,Y'],[4,5]],['Storeroom',['P,1,T'],[6]],['Dark Pool',['L,1,O','H,1'],[6]],['Fungi Cavern',['?,Target creature gets -4/-0 until your next turn.'],[6]],['Temple of Dumathoin',['D,1,Y'],[]]]},
+  mad:{n:'Dungeon of the Mad Mage',R:[['Yawning Portal',['H,1'],[1]],['Dungeon Level',['w,1'],[2,3]],['Goblin Bazaar',['O,1,{Treasure~~~~,Y'],[4]],['Twisted Caverns',["?,Target creature can't attack until your next turn."],[4]],['Lost Level',['w,2'],[5,6]],['Runestone Caverns',['?,Exile the top two cards of your library. You may play them.'],[7]],["Muiral's Graveyard",['O,2,{Skeleton~1/1~B~~Token Creature Skeleton,Y'],[7]],['Deep Mines',['w,3'],[8]],["Mad Wizard's Lair",['D,3,Y','?,Reveal the three cards you drew. You may cast one of them without paying its mana cost.'],[]]]},
+  tomb:{n:'Tomb of Annihilation',R:[['Trapped Entry',['L,1,A'],[1,2]],['Veils of Fear',['?,Each player loses 2 life unless they discard a card.'],[3]],['Oubliette',['?,Discard a card and sacrifice an artifact‚ a creature‚ and a land.'],[4]],['Sandfall Cell',['?,Each player loses 2 life unless they sacrifice an artifact‚ a creature‚ or a land.'],[4]],['Cradle of the Death God',['O,1,{God Horror~4/4~B~D~Token Creature God Horror,Y'],[]]]},
+  und:{n:'Undercity',R:[['Secret Entrance',['R,1,h'],[1,2]],['Forge',['P,2,T'],[3,4]],['Lost Well',['w,2'],[4,5]],['Trap!',['L,5,T'],[6]],['Arena',['gd,T,'],[6,7]],['Stash',['O,1,{Treasure~~~~,Y'],[7]],['Archives',['D,1,Y'],[8]],['Catacombs',['O,1,{Skeleton~4/1~B~M~Token Creature Skeleton,Y'],[8]],['Throne of the Dead Three',['?,Reveal the top ten cards of your library. Put a creature card from among them onto the battlefield with three +1/+1 counters on it. It gains hexproof until your next turn. Then shuffle.'],[]]]}};
+// a player with hexproof (N:phx) can't be the target of opponents' spells and abilities
+const pHx=q=>!!q&&stat(q,'phx').length>0;
+const dgFx=(d,r)=>DGN[d].R[r][1].map(x=>parseFx('dg:'+x)),dgCard=d=>vrC.get('dg|'+d)||(vrC.set('dg|'+d,mkCard([DGN[d].n,'','Dungeon'].join('\t'))),vrC.get('dg|'+d));
+function dgEnter(p,d,r){const D=DGN[d],R=D.R[r];p.dg={d,r};log(p.i,`${vai(p)?p.name+' ventures':'You venture'} into ${R[0]} (${D.n}).`,'q');
+  queue(p,{id:-900-p.i,dgn:d,o:p.i,c:p.i},dgFx(d,r),{});
+  if(!R[2].length){p.dg=null;(p.dgc??=[]).push(d);log(p.i,`${vai(p)?p.name+' completes':'You complete'} ${D.n}.`,'q')}}
+function venture(p,und){if(p.dead)return;
+  if(!p.dg){if(und)return dgEnter(p,'und',0);if(!p.ai){G.prompts.push({t:'dgs',h:p.i});return}return dgEnter(p,(p.dgc||[]).includes('lmp')?'mad':'lmp',0)}
+  const{d,r}=p.dg,nx=DGN[d].R[r][2];if(!nx.length){p.dg=null;return venture(p,und)}
+  if(nx.length>1&&!p.ai){G.prompts.push({t:'dgr',h:p.i,d,o:nx});return}
+  const sc=x=>dgFx(d,x).reduce((a,f)=>a+fxScore(p,f,{}),0);dgEnter(p,d,nx.length>1?[...nx].sort((x,y)=>sc(y)-sc(x))[0]:nx[0])}
+function takeIni(p){if(p.dead)return;if(G.ini!==p.i){G.ini=p.i;log(p.i,`${vai(p)?p.name+' takes':'You take'} the initiative.`,'q')}venture(p,1)}
+// day and night: daybound permanents show their front by day and their back by night
+const dnB=i=>{if(i.t!=null||i.cu||!(i.k0||i.k))return false;const b=dbk(i.k0||i.k);return!!b?.back&&b.fx.some(f=>f.tr==='N'&&f.op==='dbd')};
+function dnSet(v){if(G.dn===v)return;G.dn=v;log(-1,v==='night'?'It becomes night.':'It becomes day.','q');for(const i of all())if(dnB(i)){i.f=v==='night'?1:0;queue(G.players[i.c],i,fl(i,'tfi'),{subj:info(i)})}}
+function emptyMana(){
+  for(const q of G.players){
+    q.pool=q.pool?.R&&stat(q,'krm').length?{R:q.pool.R}:{};
+    for(const i of q.bf)if(i.pm)delete i.pm;
+  }
+}
+function startTurn(p,x){
+  emptyMana();
+  if(!x&&G.dn&&G.active>=0){const n=G.players[G.active]?.sp||0;if(G.dn==='day'&&!n)dnSet('night');else if(G.dn==='night'&&n>=2)dnSet('day')}
+  if(!x&&!G.turns)for(const q of G.players)for(const i of q.hand.filter(i=>card(i).fx.some(f=>f.op==='ley'&&f.tr==='N')))move(i,'bf',{c:q.i});
+  if(!x){G.turns=(G.turns||0)+1}if(G.grud)for(const k in G.grud)G.grud[k]*=.9;
+  if(!x){const o=(p.i-G.start+G.players.length)%G.players.length;if(G.lo==null||o<=G.lo)G.round++;G.lo=o}
+  G.active=p.i;if(!x)for(const i of all())if(i.gd){i.gd=i.gd.filter(k=>k!==p.i);if(!i.gd.length)delete i.gd}p.land=0;p.hold=null;
+  let un=0;const orb=all().some(s=>card(s).fx.some(f=>f.op==='o'&&f.tr==='N'));
+  G.xc=0;G.nohx=null;G.exd=[];if(!G.stack.length&&!G.players.some(q=>q.tr.length))G.cx={};const wtH=new Set(p.bf.filter(i=>i.tap&&card(i).fx.some(f=>f.op==='nun')&&i.wtn!=null&&all().some(x=>wtOn(x.fzt)&&x.fzt.s===i.id||x.controlEffects?.some(e=>e.s===i.id&&e.n!=null&&wtOn(e))||x.wtp?.some(e=>e.s===i.id&&wtOn(e)))).map(i=>i.id)),wtF=new Set(p.bf.filter(i=>wtOn(i.fzt)).map(i=>i.id));for(const i of wtH)if(!p.ai){const x=byId(i);G.prompts.push({t:'nun',h:p.i,id:i,s:card(x).n})}
+  for(const i of p.bf){if(wtH.has(i.id)||wtF.has(i.id)){}else if(i.frz||i.fzb&&byId(i.fzb)){i.frz=0}else if(i.tap&&has(i,'e')){}else if(i.tap){unt(i);if(!i.tap)un++}i.sick=0;i.used=0;i.pm=null}for(const q of G.players)if(q!==p&&!q.dead)for(const s of q.bf)for(const f of card(s).fx)if(f.tr==='N'&&f.op==='sdu')for(const i of q.bf)if(i.tap&&!i.frz&&!has(i,'e')&&fit(i,f.a[0]||'Permanent',q))unt(i);
+  G.spl={n:G.players.reduce((a,q)=>a+(q.sp||0),0),mx:Math.max(0,...G.players.map(q=>q.sp||0))}; // spells cast last turn (werewolves)
+  for(const q of G.players){q.ns=0;q.isc=0;q.le=0;q.ht=0;q.vz=0;q.nx=0;q.dw=0;q.lost=0;q.dmgd=0;q.gained=0;q.sp=0;q.spn=0;q.zh=0;q.cdd=0}G.died=0;G.dt=[];G.once={};for(const i of G.players.flatMap(q=>q.gy))if(i.gc)i.gc=0;
+  log(p.i,`Round ${G.round}: ${vai(p)?p.name:'Your turn'}${x?' (extra turn)':''}`,'turn');
+  if(orb&&un){log(p.i,`Mesmeric Orb: ${vai(p)?p.name+' mills':'you mill'} ${un}.`,'q');while(un-->0&&p.lib.length)move(p.lib[0],'gy',{force:1})}
+  dues(p);if(G.ini===p.i&&!x)venture(p,1);phase('u',p);
+  for(const d of(G.nu||[]).splice(0)){const q=G.players[d.p];if(!q.dead)apply(d.f,q,d.src,undefined,{g:G.nid++})}
+  for(const i of[...p.ex])if(i.rbd){delete i.rbd;log(p.i,`${card(i).n} rebounds.`,'q');freeCast(p,i)}
+  for(const i of[...p.ex])if(i.sus){i.sus--;log(p.i,`${card(i).n}: ${i.sus} time counters left.`,'q');if(!i.sus){delete i.sus;freeCast(p,i)}}
+}
+function drawStep(p){
+  emptyMana();
+  if(p.bf.some(i=>card(i).fx.some(f=>f.tr==='N'&&f.op==='skd')))log(p.i,'Draw step skipped.','q');else { draw(p,1);return true }
+  return false;
+}
+function firstMain(p){
+  emptyMana();
+  for(const i of[...p.bf])if(i.lo&&!i.end){i.lo++;chapter(i)}evp('f1',p);
+  for(const i of[...p.bf])if(i.end&&i.end++>1){log(p.i,`${card(i).n} is complete.`,'q');move(i,'gy')}
+}
+function phase(k,p){ // upkeep and end step with everyone involved
+  evp(k,p);for(const q of alive()){evp(k+'A',q);if(q!==p)evp(k+'O',q);
+    for(const s of[...q.bf])if(s.at!=null&&byId(s.at)?.c===p.i||s.atp===p.i)queue(q,s,fl(s,'x'+k),{xc:p.i})}
+}
+// CR 514. Discard before simultaneous damage removal and expiry.
+function finishCleanup(p){
+  delete G.cleanupDiscard;
+  cleanup();
+  G.inCleanup=true;
+  try{sba()}finally{delete G.inCleanup}
+  const repeat=G.cleanupChanged||G.stack.length||G.prompts.length||G.players.some(q=>q.tr.length);
+  delete G.cleanupChanged;
+  if(repeat){
+    G.tasks.unshift({t:'end2',p:p.i});
+    if(!G.stack.length&&!G.players.some(q=>q.tr.length)){
+      const w=apnapSeats().filter(k=>!G.players[k].ai&&(G.fullPriority?.[k]||canAnswer(G.players[k])));
+      if(w.length)G.tasks.unshift({t:'stp',k:6,p:p.i,w});
+    }
+  }else G.tasks.unshift({t:'turn',p:nextP(p.i)});
+}
+function cleanup(){ctlSync(true);
+  for(const i of all()){restoreCopy(i);
+    if(i.textChanges){
+      i.textChanges=i.textChanges.filter(e=>!e.temporary);
+      if(!i.textChanges.length)delete i.textChanges;
+    }
+    for(const k of ['bt','swp','lkw','nul','nulStamp'])if(i[k]!=null)delete i[k];
+    i.dmg=0;i.mp=0;i.mq=0;i.rg=0;if(i.an){if(i.anp){i.an=i.anp;i.anStamp=i.anpStamp}else{delete i.an;delete i.anStamp}}if(i.gx)delete i.gx;if(i.ac&&!i.acp)i.ac=0;if(i.kw)i.kw='';delete i.kwStamp}for(const q of G.players)q.lk=0;G.fog=0;refreshLayers()}
+function nextP(i){for(let k=1;k<=G.players.length;k++){const q=G.players[(i+k)%G.players.length];if(!q.dead)return q.i}return i}

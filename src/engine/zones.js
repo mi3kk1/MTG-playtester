@@ -1,0 +1,217 @@
+// ---------- Zones ----------
+// id stays stable for the physical card, tax, damage and linked returns.
+// Each new zone object gets a different identity even after a round trip.
+function nextObject(){return G.objectSeq=(G.objectSeq||0)+1}
+function bindTargets(entry){
+  for(const f of entry.fx||[]){
+    if(!f)continue;
+    for(const id of f.tgs||[f.tg]){
+      if(typeof id!=='number')continue;
+      const obj=where(id)?.c;
+      if(obj)(entry.targetObjects??={})[id]=obj.objectId??0;
+    }
+  }
+  return entry;
+}
+function checkTargets(entry){
+  if(!entry.targetObjects)return;
+  const valid=id=>{
+    if(!(id in entry.targetObjects))return true;
+    const w=where(id);
+    return !!w && (w.c.objectId??0)===entry.targetObjects[id];
+  };
+  entry.fx=entry.fx.map(f=>{
+    if(f.tgs){
+      const tgs=f.tgs.filter(valid);
+      return {...f,tgs,tg:tgs[0]??-1};
+    }
+    return f.tg!=null&&!valid(f.tg)?{...f,tg:-1}:f;
+  });
+}
+// CR 903.9a. The option belongs only to the object that just arrived.
+function commanderChoice(n,z,extra={}){
+  const choice={t:'cmz',h:n.o,id:n.id,objectId:n.objectId,z,s:card(n).n,...extra};
+  if(z==='gy'||z==='ex')(G.commanderArrivals??=[]).push(choice);
+  else G.prompts.push(choice);
+}
+// A partner can be waiting in the same zone. Validate the specific arrival
+// and the available choices before consuming anything from the prompt queue.
+function commanderDecision(seat,action,objectId){
+  const choice=G.prompts[0];
+  if(choice?.t!=='cmz'||choice.h!==seat||objectId==null||choice.objectId!==objectId)return false;
+  if(action!=='cmzcz'&&action!==(choice.un?'cmzret':'cmzno'))return false;
+  const w=where(choice.id);
+  return w?.z===choice.z&&w.c.cmd&&w.c.o===seat&&w.c.objectId===objectId;
+}
+function answerCommander(seat,action,objectId){
+  if(!commanderDecision(seat,action,objectId))return false;
+  const choice=G.prompts.shift();
+  if(action==='cmzret')undyRet({id:choice.id},choice.c,choice.un);
+  else if(action==='cmzcz'){
+    move(where(choice.id).c,'cmd',{force:1});
+    log(seat,`${choice.s} goes to the command zone.`);
+  }else{
+    const zone={gy:'in the graveyard',ex:'in exile',hand:'in the hand',lib:'in the library'};
+    log(seat,`${choice.s} stays ${zone[choice.z]}.`);
+  }
+  return true;
+}
+function commanderCheckpoint(){
+  if(!G.commanderArrivals?.length)return;
+  const entries=G.commanderArrivals;
+  delete G.commanderArrivals;
+  for(const seat of apnapSeats())for(const entry of entries){
+    if(entry.h!==seat)continue;
+    const w=where(entry.id);
+    if(w?.z!==entry.z || w.c.objectId!==entry.objectId)continue;
+    if(G.players[seat].ai)move(w.c,'cmd',{force:1});
+    else G.prompts.push(entry);
+  }
+}
+function move(i,z,o={}){
+  const w=where(i.id);if(!w)return;i=w.c;
+  if(i.tmpc)return;
+  if(i.cmd)G.prompts=G.prompts.filter(t=>t.t!=='cmz'||t.id!==i.id);
+  if(!o.force)z=commanderDestination(i,z);
+  const from=w.z,ctrl=G.players[i.c],c=card(i),u=from==='bf'?info(i):null,un=from==='bf'&&z==='gy'&&c.cr&&!isTok(i)&&((has(i,'u')&&!(i.p1>0))?1:(has(i,'p')&&!(i.p1<0))?-1:0);
+  const A=from==='bf'?atts(i):[];if(from==='bf'&&z==='gy'&&!isTok(i)&&(cnt(i,'finality')||i.spx||i.xit===G.turns)){z='ex';if(i.spx)gain(ctrl,2)}if(from==='hand'&&z==='gy'&&stat(G.players[i.o],'dx').length)z='ex';let mad=null;if(from==='hand'&&z==='gy'&&!isTok(i)&&G.active>=0&&!o.nomad){mad=c.fx.find(f=>f.op==='mad'&&f.tr==='N');if(mad)z='ex'}w.p[w.z].splice(w.i,1);
+  if(from==='bf'&&G.layers&&globalRules.has(i.k))refreshLayers();
+  const own=G.players[i.o];
+  const wa=from==='bf'&&!!G.cb?.atks.some(a=>a.id===i.id);if(from==='bf'&&G.cb){G.cb.atks=G.cb.atks.filter(a=>a.id!==i.id);for(const k in G.cb.bl)G.cb.bl[k]=G.cb.bl[k].filter(x=>x!==i.id)}
+  if(z==='gy'&&!isTok(i)&&dbk(i.k0||i.k)?.fx.some(f=>f.op==='shl')){z='lib';log(i.o,`${c.n} is shuffled into the library.`,'q');own.shl=1}
+  if(z==='gy'&&!isTok(i)&&(own.fcl===G.turns))z='ex';
+  if(z==='gy'&&!isTok(i)){for(const s of all())for(const f of card(s).fx)if(f.op==='Y'&&(f.a[0]==='A'||s.c!==i.o))z='ex'}
+  /* per-turn marks: revolt, a nonland permanent left, a card left your graveyard, a creature card went to your graveyard */if(from==='bf'){ctrl.rvt=G.turns;if(!c.land)G.nlb=G.turns}if(from==='gy'&&z!=='gy')own.lgy=G.turns;if(z==='gy'&&c.cr&&!isTok(i))own.cgy=G.turns;
+  if(from==='bf'){if(c.aura&&i.ra&&i.at!=null){const h=byId(i.at);if(h)sacr(h)}for(const s of A)if(byId(s.id))queue(G.players[s.c],s,fl(s,'xlv'),{subj:u,xc:ctrl.i});ev('lb',ctrl,i,u)}
+  if(from==='bf'&&fl(i,'lv').length)queue(ctrl,{...i},fl(i,'lv'),{subj:u});if(from==='bf'&&G.players.some(q=>q.ex.some(x=>x.xu&&x.xw===i.id)))(G.xq??=[]).push(i.id);
+  const snap=wa?{...i,wa:1}:{...i},died=from==='bf'&&(z==='gy'||(isTok(i)&&z==='gy'));let ret;
+  if(!isTok(i)){
+    const n={id:i.id,objectId:nextObject(),k:i.k0||i.k,o:i.o,c:i.o};if(i.cmd)n.cmd=1;
+    if(i.mel!=null){const m=where(i.mel);if(m?.z==='ex'){m.p.ex.splice(m.i,1);G.players[m.c.o][z==='bf'?'bf':z==='top'||z==='lib'?'lib':z].push(m.c)}}
+    if(from==='gy'&&z!=='gy'&&!own.dead)evp('gl',own,{subj:{...info(i),t:c.t},gf:i});
+    if(from==='bf'&&z==='hand'&&!c.cr)evp('rb',ctrl);
+    if(z==='bf'){Object.assign(n,{c:o.c??i.o,sick:1});if(i.f)n.f=i.f;if(o.f)n.f=1;if(o.tf)n.f=1;n.ff=from;enter(n,o.x??i.x,o);G.players[n.c].bf.push(n)}
+    else if(n.cmd&&un&&!o.force&&z==='gy'&&from==='bf')own.gy.push(n); // a commander with undying/persist: the owner chooses below (903.9a)
+    // a commander going anywhere else: a person chooses between that zone and the command zone (903.9), the computer takes the command zone
+    else if(n.cmd&&!o.force&&z!=='cmd'&&from!=='cmd'&&((own.ai&&z!=='gy'&&z!=='ex')||own.dead||!/^(gy|ex|hand|lib|top)$/.test(z))){own.cmd.push(n);if(from==='bf')log(own.i,`${c.n} goes to the command zone.`)}
+    else if(z==='top')own.lib.unshift(n);else if(z==='lib')own.lib.push(n);
+    else own[z].push(n);
+    if(n.cmd&&!o.force&&from!=='cmd'&&!own.dead&&!(un&&died) &&
+       (z==='gy'||z==='ex'||(!decisionFrame&&!own.ai&&/^(hand|lib|top)$/.test(z))))commanderChoice(n,z==='top'?'lib':z);
+    if(z==='ex'&&from==='bf'&&SRC?.id!=null&&SRC.id!==i.id)n.xw=SRC.id;
+    if(z==='bf')ret=n;
+    if(own.shl){own.shl=0;shuffle(own.lib)}if(z==='gy'){if(from==='hand'||from==='lib')n.gd=G.turns;if(dbk(n.k)?.perm)own.dsc=G.turns;if(G.active>=0&&!own.dead)for(const s of[...own.bf]){if(s.iga!=null&&s.iga===G.an)continue;const L=fl(s,'ig').filter(f=>fit(n,f.flt,own));if(L.length){s.iga=G.an;queue(own,s,L,{subj:{...info(n),t:dbk(n.k)?.t||''}})}}}if(died)(G.dt??=[]).push(i.id);if(from==='hand'&&(z==='gy'||z==='ex'&&(mad||stat(own,'dx').length))&&!own.dead&&G.active>=0){evp('wx',own);for(const q of foes(own))evp('wxO',q,{xc:own.i})};if(mad)madness(own,n,mad.a[0]);
+  }
+  if(died){if(c.cr){G.died=(G.died||0)+1;ctrl.cdd=(ctrl.cdd||0)+1}fireDeath(snap,ctrl,u,A);if(LBK)LBK.push({s:snap,c:ctrl.i});
+    if(un&&where(i.id)?.z==='gy'){
+      // a commander dies into the graveyard; its owner may put it into the command zone (rule 903.9a). Left in the
+      // graveyard, undying or persist returns it. The computer always lets it return; a person is asked.
+      if(i.cmd&&!own.ai&&!own.dead)commanderChoice(where(i.id).c,'gy',{c:ctrl.i,un});
+      else undyRet(i,ctrl.i,un)}}
+  return ret;
+}
+// how a permanent enters the battlefield
+// CR 614.12: existing continuous effects also affect how a permanent enters.
+const enteringView=i=>G.layers?globalView(i,card0(i)):card(i);
+function enter(n,x,o={}){
+  const c=enteringView(n),p=G.players[n.c];if(c.sl){n.sl=c.sl;n.tap=1}
+  if(c.kw.includes('t')||o.tap)n.tap=1;if(x)n.x=x;
+  if(c.loy!=null)n.loy=c.loy;
+  if(c.bat){rawC(n,'defense',c.dfn);n.pr=protOf(p,c);if(n.pr!==p.i&&G.active>=0)log(p.i,`${G.players[n.pr].name} protects ${c.n}.`,'q')}
+  for(const f of c.fx)if(f.tr==='N'){if(f.op==='y')n.loy=num(f.a[0],p)||0;
+    if(f.op==='t'&&c.land&&!o.tap){const k=f.a[0],L=p.bf.filter(i=>card(i).land&&i.id!==n.id);
+      if(k[0]==='$'){if(p.ai?p.life>12&&G.round<9:o.pay){hurt(p,+k.slice(1)||2,c.n)}else{n.tap=1;if(!p.ai&&o.pay===undefined&&G.active>=0)G.prompts.push({t:'shock',h:p.i,id:n.id,n:+k.slice(1)||2,s:c.n})}}
+      else if(k[0]==='#'?L.filter(i=>card(i).t.includes(k.slice(1,-1))).length<+k.at(-1):k==='b2'?L.filter(i=>card(i).t.startsWith('Basic')).length<2:k==='o2'?foes(p).length<2:k==='l13'?!alive().some(q=>q.life<=13):k==='ol8'?foes(p).reduce((a,q)=>a+lands(q),0)<8:k==='lc'?!p.bf.some(i=>card(i).cr&&card(i).leg):k==='f2'?L.length>2:k==='s2'?L.length<2:k[0]==='h'?!p.hand.some(h=>k.split('/').slice(1).some(t=>card(h).t.includes(t))):!k.split('/').some(t=>L.some(i=>card(i).t.includes(t))))n.tap=1}}
+  if(c.unl&&c.cr){if(p.ai){if(!(p.life<15&&G.round>4))rawC(n,'p1',1)}else if(G.active>=0)G.prompts.push({t:'unl',h:p.i,id:n.id,s:c.n})}
+  entC(n,p,x,o.cast);if(c.p==='0'&&c.cr&&x&&!n.p1)n.p1=n.pe=x;
+  if(c.cr&&all().some(s=>s.atp===n.c&&card(s).fx.some(f=>f.op==='tt')))n.tap=1;if(ttO(n,p))n.tap=1;if(n.tap&&stat(p,'av').some(({f})=>!f.a[0]||fit(n,f.a[0],p)))n.tap=0;if(c.fx.some(f=>f.op==='spd'))p.spd??=1;
+}
+const ttO=(n,p)=>foes(p).some(q=>q.bf.some(s=>card(s).fx.some(f=>f.op==='tto'&&fit(n,f.a[0],p))));
+// madness: the discarded card waits in exile; it is cast for its madness cost or put into the graveyard
+function madness(p,n,cost){const c=parseCost(cost),nm=card(n).n;c.cmc??=c.g+c.pips.length;if(p.dead){madGy(n);return}
+  if(p.ai){const pl=planPay(p,c);if(pl){log(p.i,`${p.name} casts ${nm} for its madness cost.`,'q');cast(p,n,{pay:{pl},x:0});return}madGy(n);return}
+  G.prompts.push({t:'mad',h:p.i,id:n.id,c,s:nm,k:cost})}
+// miracle: the first card drawn this turn may be cast right away for its miracle cost
+// miracle with {X}: X is the largest amount the player can pay, as for normal casts
+function mirPay(p,c){if(!c.x){const pl=planPay(p,c);return pl&&{pl,x:0}}for(let x=Math.floor((avail(p)-c.cmc)/c.x);x>0;x--){const pl=planPay(p,c,0,x);if(pl)return{pl,x}}return null}
+function miracle(p,h,cost){const c=parseCost(cost),nm=card(h).n;c.cmc??=c.g+c.pips.length;
+  if(p.ai){const q=mirPay(p,c),f=card(h).fx.filter(f=>f.tr==='S');if(q&&!card(h).land&&f.reduce((a,f)=>a+fxScore(p,f,{}),0)>0){log(p.i,`${p.name} reveals ${nm} and casts it for its miracle cost${q.x?` with X=${q.x}`:''}.`,'q');cast(p,h,{pay:{pl:q.pl},x:q.x})}return}
+  G.prompts.push({t:'mad',mir:1,h:p.i,id:h.id,c,s:nm,k:cost})}
+// undying / persist: back onto the battlefield with a +1/+1 or -1/-1 counter
+function undyRet(i,c,un){const w=where(i.id);if(w?.z!=='gy')return;const n=move(w.c,'bf',{c});if(!n)return;(un>0?put:rawC)(n,'p1',un);log(c,`${card(n).n} returns (${un>0?'Undying':'Persist'}).`);etb(n)}
+function madGy(n){const w=where(n.id);if(w?.z==='ex')move(w.c,'gy',{force:1,nomad:1})}
+function sacr(i){const p=G.players[i.c],u=info(i),tk=isTok(i),sn={...i};if(!tk)p.snt=G.turns;move(i,'gy');ev('X',p,sn,u);for(const q of alive())ev('XA',q,sn,u);return u}
+// life gain replacements (Rhox Faithmender, Angel of Vitality): "plus N" first, then doubling, the order that helps the player most
+function lgMod(p,n){
+  const mods=stat(p,'lgm').map(({s,f})=>modifier(s,f.a[0]));
+  mods.sort((a,b)=>Number(a.op[0]==='x')-Number(b.op[0]==='x'));
+  return replaceAmount(p,'Life gain',n,mods);
+}
+function gain(p,n){if(n<=0||p.dead||p.lk)return;if(G.players.some(q=>stat(q,'ngl').some(({f})=>f.a[0]==='A'||q!==p)))return;n=lgMod(p,n);p.life+=n;p.gained=(p.gained||0)+n;evp('lg',p,{amt:n});if(p.vz)for(const q of foes(p))hurt(q,n*p.vz,'Vizkopa Guildmage')}
+// Offer eligible dredge cards before inspecting the library.
+function replaceDraw(p){
+  if(p.ai||G.sim||!decisionFrame||G.active<0||p.dead||!p.gy.length)return false;
+  const eligible=[];
+  for(const i of p.gy){
+    const d=card(i).fx.find(f=>f.op==='drg');
+    if(d&&p.lib.length>=+d.a[0])eligible.push({i,count:+d.a[0]});
+  }
+  if(!eligible.length)return false;
+  const pick=rulePick(p,['dredge',eligible.map(e=>e.i.id)],'Replace your next draw?',
+    ['Draw a card',...eligible.map(e=>card(e.i).n+' · dredge '+e.count)]);
+  if(!pick)return false;
+  const {i,count}=eligible[pick-1],milled=p.lib.slice(0,count);
+  together(()=>{for(const x of milled)move(x,'gy')});
+  if(p.gy.includes(i))move(i,'hand');
+  log(p.i,`Dredge: ${card(i).n}, ${count} milled.`);
+  return true;
+}
+function draw(p,n){
+  for(let k=0;k<n;k++){if(!p.lib.length){if(!p.dead&&stat(p,'lmw').length){apply({tr:'N',op:'win',a:[]},p,stat(p,'lmw')[0].s,undefined,{});return}if(!p.dead)p.failedDraw=1;return}if(replaceDraw(p))continue;
+    const dh=p.lib.shift();dh.objectId=nextObject();p.hand.push(dh);if(G.active>=0&&!p.dead){p.dw=(p.dw||0)+1;if(p.dw===1&&!G.sim){const mr=card(dh).fx.find(f=>f.op==='mir'&&f.tr==='N');if(mr)miracle(p,dh,mr.a[0])}evp('wd',p);if(p.dw===2)evp('w2',p);for(const q of foes(p))evp('wO',q,{xc:p.i})}}
+}
+function lose(p,why,batch=false){
+  if(p.dead)return;{const g=stat(p,'gth')[0];if(g){move(g.s,'ex');p.life=1;log(p.i,`${card(g.s).n} prevents the loss: ${vai(p)?p.name+' has':'You have'} 1 life.`,'good');return}}p.dead=true;log(p.i,vai(p)?`${p.name} is out (${why}).`:`You are out (${why}).`,'dead');
+  G.stack=G.stack.filter(s=>s.p!==p.i && (s.trig || s.copy || s.c?.o!==p.i));
+  if(G.cb){G.cb.atks=G.cb.atks.filter(a=>a.def!==p.i);if(G.cb.p===p.i)G.cb=null}
+  // Owned objects leave the game, even under someone else's control.
+  // End control-changing effects before exiling objects still controlled by p.
+  for(const q of G.players)q.bf=q.bf.filter(i=>i.o!==p.i);
+  ctlSync();
+  for(const i of [...p.bf]){
+    const back=i.rb??i.wtc?.o??i.wts?.o??i.cto??i.originalController;
+    const recipient=G.players[back??i.o];
+    if(!recipient || recipient.dead)continue;
+    if(back!=null || i.ff==null){
+      delete i.rb;delete i.wtc;delete i.wts;delete i.cto;delete i.cts;
+      i.c=recipient.i;i.sick=1;recipient.bf.push(i);
+    }else move(i,'ex');
+  }
+  for(const z of ['bf','hand','gy','lib','ex','cmd','tr'])p[z]=[];
+  G.prompts=G.prompts.filter(t=>(t.h??0)!==p.i);
+  if (!batch) checkWinners(why);
+}
+function checkWinners(why){
+  const a=alive();
+  if (!a.length) { G.over={win:false,draw:true,w:-1,why:'All players lost simultaneously.'}; return; }
+  const p=G.players[HU];
+  if(!G.net && p?.dead && !p.ai)G.over={win:false,why};
+  else if(a.length===1)G.over={win:!a[0].ai,why,w:a[0].i};
+  else if(G.net&&!a.some(q=>!q.ai))G.over={win:false,why,w:-1}; // online: the game goes on while a human is still in it
+}
+// "becomes tapped": the permanent's own triggers and those of auras on it
+function btEv(p,i){queue(p,i,fl(i,'bt'));if(G.at)for(const s of atts(i))queue(G.players[s.c],s,fl(s,'xbt'),{subj:info(i),xc:i.c})}
+function preventPlayerHit(p,n,src){
+  if((G.pva||[]).some(x=>x.t===G.turns&&(x.w==='ycy'&&x.p===p.i||src==='combat damage'&&(x.w==='Pc'||x.w==='yP'&&x.p===p.i)))){log(p.i,`Damage to ${nm(p)} is prevented.`,'q');return true}
+  if(p.bf.some(i=>card(i).fx.some(f=>f.op==='S'&&f.tr==='N'))){log(p.i,`Damage prevented, ${n*2} cards milled.`);for(let k=n*2;k-->0&&p.lib.length;)move(p.lib[0],'gy',{force:1});return true}
+  return false;
+}
+function hurt(p,n,src,dmg,checked=false){
+  if(n<=0||p.dead||p.lk)return;{const A=G.players[G.active];if(A&&A!==p&&A.spd&&A.spd<4&&A.spt!==G.turns){A.spd++;A.spt=G.turns}}
+  if(dmg && !checked && preventPlayerHit(p,n,src))return;
+  if(dmg)p.dmgd=(p.dmgd||0)+n;p.life-=n;p.lost=(p.lost||0)+n;if(!p.ai)stOf(p.i).dmg+=n;evp('ll',p,{amt:n});if(dmg)evp('pdd',p,{amt:n});
+}
+// cards exiled "until ~ leaves the battlefield" (xu) or returned by a leave trigger (rx) come back
+function xBack(id,m,sn){for(const q of G.players)for(const x of[...q.ex]){if(m==='u'?!(x.xu&&x.xw===id):x.xw!==id&&x.av!==id)continue;delete x.xw;delete x.xu;const n=card(x).n;if(m==='h'){move(x,'hand');log(x.o,`${n} returns to its owner's hand.`,'q')}else{const r=move(x,'bf',{c:x.o});if(r){log(x.o,`${n} returns to the battlefield.`,'q');etb(r)}}}}
+// a clone whose "enter as a copy" choice is still waiting is not a 0/0 yet
+const cpW=i=>i.k0==null&&card(i).fx.some(f=>f.op==='cln'&&f.tr==='e')&&(G.players.some(q=>q.tr.some(t=>t.s===i.id&&t.f.op==='cln'))||G.stack.some(s=>s.c?.id===i.id&&s.fx?.some(f=>f.op==='cln')));

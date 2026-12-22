@@ -1,0 +1,70 @@
+const lands=p=>p.bf.filter(i=>card(i).land).length;
+const star=(v,i)=>{if(/^-?\d+$/.test(v))return +v;const f=card(i).fx.find(f=>f.tr==='N'&&f.op==='p');if(f)return (num(f.a[0],G.players[i.c],i)||0)+(parseInt(v)||0);return (i.star??Math.max(1,card(i).cmc))+(parseInt(v)||0)};
+// "for as long as ~ remains tapped": a tie names its source and the source's tap session (wtn)
+const wtOn=e=>{const x=e&&byId(e.s);return!!x&&!!x.tap&&x.wtn===e.n},wtB=(i,k)=>{let s=0;for(const e of i.wtp)if(wtOn(e))s+=k?e.q:e.p;return s};
+// CR 613.4. Keep layer order independent of battlefield array order and card IDs.
+function nextLayerStamp(){return G.layerSeq=(G.layerSeq||0)+1}
+function animatePermanent(i,spec){
+  i.an=spec;
+  i.anStamp=nextLayerStamp();
+}
+function setBasePT(i,p,q){i.bt={t:G.turns,stamp:nextLayerStamp(),p,q}}
+function layer7(i,toughness){
+  const c=card(i);
+  if(!c.cr)return 0;
+  const a=anthems(i),temp=i.bt?.t===G.turns?i.bt:null;
+  // 7b replaces 7a, so skip evaluating a superseded characteristic.
+  let setter=temp&&(!a.b||(temp.stamp||0)>=a.b.stamp)?temp:a.b;
+  if(G.layers&&byId(i.id)===i){
+    const stamp=opalStamp(i,c),hum=G.layers.hum;
+    if(c.limb&&(!setter||G.layers.limb>=setter.stamp))setter={stamp:G.layers.limb,p:1,q:1};
+    if(stamp>=0&&stamp>=hum&&(!setter||stamp>=setter.stamp))setter={stamp,p:c.cmc,q:c.cmc};
+    if(hum>=0&&hum>stamp&&(!setter||hum>=setter.stamp))setter={stamp:hum,p:1,q:1};
+  }
+  if(i.auraPT&&(!setter||i.auraPT.stamp>=setter.stamp))setter=i.auraPT;
+  if(i.an&&i.anStamp&&(!setter||i.anStamp>setter.stamp)){
+    const [p,q]=i.an.split('~');
+    setter={p:star(p,i),q:star(q,i)};
+  }
+  const base=toughness?setter?.q??i.bq??star(c.q,i):setter?.p??i.bp??star(c.p,i);
+  // 7c includes counters and duration-bound modifiers.
+  return base+(i.p1||0)+(toughness?(i.mq||0)+a.q:(i.mp||0)+a.p)+(i.wtp?wtB(i,toughness):0);
+}
+const powR=i=>layer7(i,false),touR=i=>layer7(i,true);
+// Keep negative power. Only damage assignment floors it at zero.
+const pow=i=>layer7(i,i.swp===G.turns);
+const combatPower=i=>Math.max(0,pow(i));
+const tou=i=>layer7(i,i.swp!==G.turns);
+const KWN={d:'defender',F:'flying',R:'reach',T:'trample',D:'deathtouch',L:'lifelink',1:'first strike',2:'double strike',I:'indestructible',X:'hexproof',M:'menace',V:'vigilance',H:'haste'};
+// CR 613.6-8. An ability granted after a loss survives it. A prohibition still wins.
+function survivesLoss(i,k,stamp=0){
+  if(G.layers&&stamp<=G.layers.hum&&byId(i.id)===i&&card(i).cr)return false;
+  if(i.nul===G.turns&&k!=='j'&&stamp<=(i.nulStamp||0))return false;
+  if((i.vr==='z'||i.vr==='m')&&stamp<(i.auraStamp||0))return false;
+  return !(i.lkw?.t===G.turns&&i.lkw.k.includes(k)&&stamp<=(i.lkw.at?.[k]||0));
+}
+function grantUntilCleanup(i,keys){
+  if(!keys)return;
+  i.kw=(i.kw||'')+keys;
+  const stamp=nextLayerStamp();
+  for(const k of keys)(i.kwStamp??={})[k]=stamp;
+}
+function loseKeywords(i,keys){
+  if(i.lkw?.t!==G.turns)i.lkw={t:G.turns,k:'',at:{}};
+  const stamp=nextLayerStamp();
+  i.lkw.k+=keys;
+  for(const k of keys)(i.lkw.at??={})[k]=stamp;
+}
+function grantStatic(r,i,s,keys){
+  if(!keys)return;
+  for(const k of keys)if(survivesLoss(i,k,s.layerStamp))r.k+=k;
+}
+function has(i,k,partial){
+  if(G.los?.[k]?.some(o=>o!==i.c)||k==='X'&&G.nohx!=null&&i.c!==G.nohx)return false;
+  if((i.kw||'').includes(k)&&survivesLoss(i,k,i.kwStamp?.[k]))return true;
+  if(i.ct?.[k]>0&&survivesLoss(i,k,i.counterStamp?.[k]))return true;
+  if(i.wtp?.some(e=>e.k?.includes(k)&&wtOn(e)&&survivesLoss(i,k,e.stamp)))return true;
+  if(i.an&&i.an.split('~')[2]?.includes(k)&&survivesLoss(i,k,i.anStamp))return true;
+  if(card(i).kw.includes(k)&&survivesLoss(i,k,i.vr==='z'?i.auraStamp:0))return true;
+  return (i.kx||'').includes(k)&&survivesLoss(i,k)||(partial||anthems(i)).k.includes(k);
+}

@@ -10,26 +10,26 @@ const T=(n,f)=>{try{neu();f()}catch(e){bad++;console.log('FAIL',n,String(e.stack
 const z=i=>E.where(i.id)?.z;
 
 T('a person is asked: the commander with undying waits in the graveyard',()=>{
-  const c=put('Flayer of the Hatebound',0,{cmd:1});E.move(c,'gy');
+  const c=put('Flayer of the Hatebound',0,{cmd:1});E.move(c,'gy');E.sba();
   A('in the graveyard',z(c)==='gy',z(c));A('owner is asked',g.prompts[0]?.t==='cmz'&&g.prompts[0].un===1,JSON.stringify(g.prompts[0]));
   E.undyRet({id:c.id},0,1);A('undying returns it with a +1/+1 counter',z(c)==='bf'&&E.byId(c.id).p1===1)});
 T('the commander zone instead: no undying',()=>{
-  const c=put('Flayer of the Hatebound',0,{cmd:1});E.move(c,'gy');g.prompts.shift();E.move(E.where(c.id).c,'cmd',{force:1});
+  const c=put('Flayer of the Hatebound',0,{cmd:1});E.move(c,'gy');E.sba();g.prompts.shift();E.move(E.where(c.id).c,'cmd',{force:1});
   A('in the command zone',z(c)==='cmd',z(c));A('not on the battlefield',!P.bf.some(i=>i.id===c.id))});
 T('a computer opponent lets its commander return',()=>{
-  const c=put('Kitchen Finks',1,{cmd:1});E.move(c,'gy');
+  const c=put('Kitchen Finks',1,{cmd:1});E.move(c,'gy');E.sba();
   A('persist returns it at once',z(c)==='bf'&&E.byId(c.id).p1===-1,z(c));A('nobody is asked',!g.prompts.length)});
 const asked=(c,zz)=>{const p=g.prompts[0];A('owner is asked about '+zz,p?.t==='cmz'&&!p.un&&p.z===zz&&p.id===c.id&&p.h===0,JSON.stringify(p));A('it waits in '+zz,z(c)===zz,z(c))};
 T('a dying commander: its owner chooses (graveyard or command zone)',()=>{
-  const c=put('Grizzly Bears',0,{cmd:1});E.move(c,'gy');asked(c,'gy')});
+  const c=put('Grizzly Bears',0,{cmd:1});E.move(c,'gy');E.sba();asked(c,'gy')});
 T('exiled, returned to the hand or put into the library: the owner is asked each time',()=>{
-  for(const [to,zz] of [['ex','ex'],['hand','hand'],['lib','lib'],['top','lib']]){g.prompts=[];const c=put('Grizzly Bears',0,{cmd:1});E.move(c,to);asked(c,zz)}});
+  for(const [to,zz] of [['ex','ex'],['hand','hand'],['lib','lib'],['top','lib']]){g.prompts=[];const c=put('Grizzly Bears',0,{cmd:1});E.move(c,to);E.sba();asked(c,zz)}});
 T('a commander with a +1/+1 counter does not come back with undying: the plain choice',()=>{
-  const c=put('Flayer of the Hatebound',0,{cmd:1,p1:1});E.move(c,'gy');asked(c,'gy')});
+  const c=put('Flayer of the Hatebound',0,{cmd:1,p1:1});E.move(c,'gy');E.sba();asked(c,'gy')});
 T('a computer opponent always takes the command zone',()=>{
-  for(const to of ['gy','ex','hand','lib']){const c=put('Grizzly Bears',1,{cmd:1});E.move(c,to);A(to+': command zone',z(c)==='cmd',z(c))}
+  for(const to of ['gy','ex','hand','lib']){const c=put('Grizzly Bears',1,{cmd:1});E.move(c,to);E.sba();A(to+': command zone',z(c)==='cmd',z(c))}
   A('nobody is asked',!g.prompts.length)});
 T('flickered: back on the battlefield before the choice, nothing left to choose',()=>{
-  const c=put('Grizzly Bears',0,{cmd:1});E.move(c,'ex');const n=E.move(E.where(c.id).c,'bf');
-  A('on the battlefield',z(c)==='bf',z(c));A('the question is moot',g.prompts[0]?.z==='ex'&&E.where(g.prompts[0].id)?.z!=='ex')});
+  const c=put('Grizzly Bears',0,{cmd:1});E.move(c,'ex');const n=E.move(E.where(c.id).c,'bf');E.sba();
+  A('on the battlefield',z(c)==='bf',z(c));A('the question is moot',!g.prompts.some(t=>t.t==='cmz'))});
 console.log(`${gut} ok, ${bad} failed`);

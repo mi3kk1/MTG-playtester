@@ -10,6 +10,27 @@ const trOf = id => ME().tr.find(x => x.id === id),
     if (t) ME().tr = ME().tr.filter(x => x !== t && !(g && t.f.pay && x.g && x.g === t.g));
   };
 const CM = {
+  rulePick(a) { return answerRule(HU,a); },
+  textChoice(a) { textDecision(HU, a.seq, a.value); },
+  legend(a) {
+    const P = G.prompts[0];
+    if (P?.t !== 'legend' || P.h !== HU || !P.ids.includes(a.id)) return;
+    (G.legendKeep ??= {})[P.key] = a.id;
+    G.prompts.shift();
+  },
+  trOrder(a) {
+    const P = G.prompts[0];
+    if (P?.t !== 'trOrder' || P.h !== HU) return;
+    const i = P.entries.indexOf(a.entry);
+    if (i < 0) return;
+    const first = G.stack.findIndex(x => x.id === P.entries[0]);
+    const pick = G.stack.findIndex(x => x.id === a.entry);
+    if (pick < 0 || first < 0 || G.stack[pick].p !== HU || G.stack[first].p !== HU) return;
+    [G.stack[first], G.stack[pick]] = [G.stack[pick], G.stack[first]];
+    [P.entries[0], P.entries[i]] = [P.entries[i], P.entries[0]];
+    P.entries.shift();
+    if (P.entries.length < 2) G.prompts.shift();
+  },
   trdrop(a) {
     const t0 = trOf(a.t);
     if (a.peek != null && t0 && 'vw'.includes(t0.f.op) && t0.f.a[1] !== 'n' && t0.f.a[1] !== 'o')
@@ -203,23 +224,9 @@ const CM = {
     }
   },
   // a commander with undying or persist died: return it, or put it into the command zone
-  cmzret() {
-    const P = G.prompts.shift();
-    if (P?.t === 'cmz') undyRet({ id: P.id }, P.c, P.un);
-  },
-  cmzcz() {
-    const P = G.prompts.shift(),
-      w = P?.t === 'cmz' && where(P.id);
-    if (w && w.z === (P.z || 'gy')) {
-      move(w.c, 'cmd', { force: 1 });
-      log(P.h, `${P.s} goes to the command zone.`);
-    }
-  },
-  // a commander went to a graveyard, exile, a hand or a library: leave it there
-  cmzno() {
-    const P = G.prompts.shift();
-    if (P?.t === 'cmz' && where(P.id)?.z === P.z) log(P.h, `${P.s} stays ${{ gy: 'in the graveyard', ex: 'in exile', hand: 'in the hand', lib: 'in the library' }[P.z]}.`);
-  },
+  cmzret(a) { answerCommander(HU, 'cmzret', a?.objectId); },
+  cmzcz(a) { answerCommander(HU, 'cmzcz', a?.objectId); },
+  cmzno(a) { answerCommander(HU, 'cmzno', a?.objectId); },
   madyes() {
     const P = G.prompts.shift(),
       w = where(P.id),
@@ -314,6 +321,9 @@ const CM = {
     p.hand = p.lib.splice(0, 7);
   },
   picked(a) {
+    const current=G.prompts[0];
+    if(current?.cleanup&&(!Array.isArray(a.ids)||new Set(a.ids).size!==current.n||
+      a.ids.length!==current.n||a.ids.some(id=>!ME().hand.some(i=>i.id===id))))return;
     const P = G.prompts.shift(),
       ids = a.ids || [];
     if (P.dv != null) {
@@ -356,14 +366,16 @@ const CM = {
         else move(i, 'gy');
       }
     }
+    if(P.cleanup)finishCleanup(ME());
   },
   skip() {
+    if(G.prompts[0]?.cleanup)return;
     G.prompts.shift();
   },
   // stops: pass at a phase where you set a stop; set your stops (bits per seat whose turn it is) and your "Moment!" seconds
   pass() {
     const t = stopNow();
-    if (t) t.w = t.w.filter(i => i !== HU);
+    if (t?.w[0] === HU) t.w.shift();
   },
   stops(a) {
     const b = {},
@@ -374,32 +386,33 @@ const CM = {
       if (G.players[j] && v > 0 && v < 128) b[j] = v;
     }
     (G.stops ??= {})[HU] = b;
+    if (typeof a.full === 'boolean') (G.fullPriority ??= {})[HU] = a.full;
     (G.mom ??= {})[HU] = Math.max(0, Math.min(10, Math.round(+a.m) || 0));
   },
   // "Moment!": while the window for someone else's triggered ability is open, halt it to respond (or let it go)
   moment() {
     const it = G.stack.at(-1);
-    if (!it || it.ok || !it.mw?.includes(HU) || !momentOpen(it) || it.okh?.[HU]) return;
-    it.hold = { ...it.hold, [HU]: 1 };
-    it.mwx = 1;
+    if (!it || !momentOpen(it) || G.priority.seat !== HU) return;
+    it.hold = { [HU]: 1 };
+    delete it.mwe;
+    G.priority.wait = 'stack';
   },
   mpass() {
     const it = G.stack.at(-1);
-    if (it?.mw?.includes(HU)) it.okh = { ...it.okh, [HU]: 1 };
+    if (it && momentOpen(it)) passStack(HU);
   },
   ok() {
-    const it = G.stack.at(-1);
-    if (!it) return;
-    if (G.net) {
-      it.okh = { ...it.okh, [HU]: 1 };
-      if (!G.players.some(q => needMe(it, q.i))) it.ok = 1;
-    } else it.ok = 1;
+    if (G.priority?.wait === 'stack') passStack(HU);
   },
   payun() {
-    const it = G.stack.pop();
-    doPay(ME(), planPay(ME(), { g: it.un, pips: [], x: 0 }));
-    log(HU, `You pay ${it.un}, ${card(it.c).n} fizzles.`);
-    toZone(it.c, 'gy');
+    const P = G.prompts[0], it = G.stack.at(-1);
+    if (P?.t !== 'counterPay' || P.h !== HU || !it || it.id !== P.entry) return;
+    const plan = planPay(ME(), { g: P.cost, pips: [], x: 0 });
+    if (!plan) return;
+    G.prompts.shift();
+    doPay(ME(), plan);
+    it.counterPaid = true;
+    log(HU, `You pay ${P.cost} for ${card(it.c).n}.`);
   },
   bc() {
     G.bc = 1;
@@ -535,7 +548,7 @@ const CM = {
     if (!j) return;
     const F = (where(j.id).z === 'gy' ? gyAb(j) : abils(j)).filter(f => f.tr === a.tr),
       g = a.g || {};
-    if (!F.length) return;
+    if (!F.length || (splitSecondActive() && !F.every(manaActivation))) return;
     const c = card(j);
     if (F[0].op === 'at') {
       const b = abil(p, j, F[0]);
@@ -587,6 +600,7 @@ const CM = {
     cast(ME(), w.c, { pay: q, x: q.x || 0, sacs: g.S || [], discs: g.D, ch: g });
   },
   cycle(a) {
+    if (splitSecondActive()) return;
     const p = ME(),
       w = where(a.id);
     if (!w) return;
@@ -756,6 +770,12 @@ function blkMerge(bl) {
   return R;
 }
 const H = {
+  rulePick(d) { act('rulePick',{seq:+d.seq,pick:+d.pick}); },
+  textChoice(d) {
+    act('textChoice', { seq: +d.seq, value: d.word || +d.id });
+  },
+  legend(d) { act('legend', { id: +d.id }); },
+  trOrder(d) { act('trOrder', { entry: +d.entry }); },
   noop() {},
   start,
   resume() {
@@ -980,13 +1000,13 @@ const H = {
     act('dueyes');
   },
   cmzret() {
-    act('cmzret');
+    act('cmzret', { objectId: G.prompts[0]?.objectId });
   },
   cmzno() {
-    act('cmzno');
+    act('cmzno', { objectId: G.prompts[0]?.objectId });
   },
   cmzcz() {
-    act('cmzcz');
+    act('cmzcz', { objectId: G.prompts[0]?.objectId });
   },
   madyes() {
     act('madyes');
