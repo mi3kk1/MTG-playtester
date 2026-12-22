@@ -287,17 +287,19 @@ const PLUS = (() => {
     if (b?.app !== 'commander-playtester' || !b.setup) throw 0;
     const s = b.setup;
     // lists from a backup are new lists for the account; one already here (same server id) is not doubled
-    const inAcct = new Set(Object.values(S.lists).map(l => l.sid).filter(Boolean));
+    const inAcct = new Set(
+      Object.values(S.lists)
+        .map(l => l.sid)
+        .filter(Boolean)
+    );
     for (const [k, l] of Object.entries(s.lists || {})) {
       if (l?.sid && inAcct.has(l.sid)) continue;
       const x = { ...l };
       for (const f of ['sid', 'rev', 'h', 'err', 'eh']) delete x[f];
       S.lists[S.lists[k] ? newId() : k] = x;
     }
-    for (const k of ['names', 'lvl', 'stop', 'start', 'mull', 'tempo', 'theme', 'noPre'])
-      if (s[k] != null) S[k] = s[k];
-    if (Array.isArray(s.seats))
-      S.seats = s.seats.map((k, j) => (k && (S.lists[k] || PRE[k]) ? k : S.seats[j]));
+    for (const k of ['names', 'lvl', 'stop', 'start', 'mull', 'tempo', 'theme', 'noPre']) if (s[k] != null) S[k] = s[k];
+    if (Array.isArray(s.seats)) S.seats = s.seats.map((k, j) => (k && (S.lists[k] || PRE[k]) ? k : S.seats[j]));
     const have = new Set(LV.map(e => JSON.stringify(e)));
     for (const e of b.learn || [])
       if (!have.has(JSON.stringify(e))) {
@@ -391,7 +393,13 @@ const PLUS = (() => {
     ['Lands', c => c.land],
     ['Other', () => true]
   ];
-  const grpOf = c => (c.land && !c.cr ? 'Lands' : TYG.find(([, f]) => f(c))[0]);
+  // Corrections by the player for a card the automatic sorting gets wrong, for all decks in this browser:
+  // ty = type group, ro = role, br = bracket mark (x extra turn, m mass land denial, n neither).
+  // They only sort and count in the editor; the rules of the game never use them.
+  const fixOf = c => S.fix?.[c.n] || {};
+  const typeOf = c => (c.land && !c.cr ? 'Lands' : TYG.find(([, f]) => f(c))[0]);
+  const grpOf = c => fixOf(c).ty || typeOf(c);
+  const isLand = c => grpOf(c) === 'Lands';
   const basic = c => /^Basic\b/.test(c.t) || /any number of cards named/i.test(descr(c).join(' '));
   const canCmd = c => c && ((c.leg && c.cr) || c.kw.includes('!'));
   function openEditor(k) {
@@ -408,9 +416,12 @@ const PLUS = (() => {
       mv: '',
       ci: true,
       pv: d.cmd[0] || null,
-      dirty: !k || !isOwn(k),
+      dirty: false,
       conf: 0,
-      lib: U.lib
+      lib: U.lib,
+      combo: !!S.lists[k]?.combo,
+      tab: 'b',
+      sm: { n: 20 }
     };
     U.lib = null;
     render();
@@ -429,11 +440,137 @@ const PLUS = (() => {
       }
       return t;
     };
+  // Game Changers: the official list of Wizards of the Coast, as of 14 December 2026 (59 cards).
+  // magic.wizards.com/en/news/announcements/commander-brackets-beta-update-december-14-2026
+  const GCH = new Set(
+    'Ad Nauseam|Ancient Tomb|Aura Shards|Bolas’s Citadel|Braids, Cabal Minion|Chrome Mox|Crop Rotation|Cyclonic Rift|Demonic Consultation|Demonic Tutor|Displacer Kitten|Drannith Magistrate|Enlightened Tutor|Entomb|Farewell|Field of the Dead|Fierce Guardianship|Force of Will|Gaea’s Cradle|Gamble|Gemstone Caverns|Gifts Ungiven|Glacial Chasm|Grand Arbiter Augustin IV|Grim Monolith|Griselbrand|Humility|Imperial Seal|Intuition|Jeska’s Will|Lion’s Eye Diamond|Mana Drain|Mana Vault|Mishra’s Workshop|Mox Amber|Mox Diamond|Mox Opal|Mystical Tutor|Narset, Parter of Veils|Natural Order|Necropotence|Notion Thief|Opposition Agent|Orcish Bowmasters|Rhystic Study|Seedborn Muse|Serra’s Sanctum|Smothering Tithe|Survival of the Fittest|Sylvan Primordial|Tainted Pact|Teferi’s Protection|Tergrid, God of Fright|Thassa’s Oracle|The One Ring|The Tabernacle at Pendrell Vale|Underworld Breach|Vampiric Tutor|Worldly Tutor'
+      .split('|')
+      .map(norm)
+  );
+  // what a card can do, read from its rules in the card data; a card can have several of these
+  const does = (c, ...o) => c.fx.some(f => f.tr !== 'N' && o.includes(f.op));
+  const USES = {
+    gc: ['Game changers', c => GCH.has(norm(c.n))],
+    // a search that only finds lands is ramp, not a tutor
+    tu: [
+      'Tutors',
+      c =>
+        c.fx.some(f =>
+          f.op === 'U' ? f.tr !== 'N' && !/^(Basic|Land$)/.test(f.a[2] || '') : f.op === '?' && TUT.test(f.a.join(' '))
+        )
+    ],
+    ma: ['Mana and ramp', c => !c.land && (!!c.mana || does(c, 'M', 'R'))],
+    dr: ['Card draw', c => does(c, 'D')],
+    re: ['Removal', c => does(c, 'K', 'S')],
+    wi: ['Board wipes', c => does(c, 'W', 'X')],
+    co: ['Counterspells', c => does(c, 'C')],
+    to: ['Tokens', c => does(c, 'O')],
+    xt: ['Extra turns', c => markOf(c) === 'x'],
+    ml: ['Mass land denial', c => markOf(c) === 'm']
+  };
+  // a role chosen by the player replaces the automatic one in the search, too
+  const USEROLE = { tu: 'Tutors', ma: 'Mana', dr: 'Card draw', re: 'Removal', wi: 'Board wipes', to: 'Tokens' };
+  function hasUse(c, k) {
+    const ro = fixOf(c).ro,
+      u = USEROLE[k];
+    if (ro && u && ro !== autoRole(c)) {
+      if (u === ro) return true;
+      if (u === autoRole(c)) return false;
+    }
+    return USES[k][1](c);
+  }
+  // ---------- Commander brackets, same source and date as the list of game changers ----------
+  const FAST = new Set(
+    'Ancient Tomb|Chrome Mox|Gaea’s Cradle|Gemstone Caverns|Grim Monolith|Lion’s Eye Diamond|Mana Vault|Mishra’s Workshop|Mox Amber|Mox Diamond|Mox Opal|Serra’s Sanctum'
+      .split('|')
+      .map(norm)
+  );
+  // Mass land denial: destroys, exiles or returns all lands (read from the card data), or keeps lands tapped or changes
+  // their mana (these by name, the card data does not show it).
+  const MLD = new Set(
+    'Apocalypse|Back to Basics|Blood Moon|Boom // Bust|Cataclysm|Catastrophe|Contamination|Death Cloud|Destructive Force|Dimensional Breach|Epicenter|Global Ruin|Hall of Gemstone|Harbinger of the Seas|Hokori, Dust Drinker|Impending Disaster|Infernal Darkness|Keldon Firebombers|Limited Resources|Magus of the Moon|Mana Vortex|Naked Singularity|Planar Overlay|Quicksilver Fountain|Razia’s Purification|Reality Twist|Rising Waters|Ritual of Subdual|Soulscour|Stasis|Static Orb|Sundering Titan|Tectonic Break|Thoughts of Ruin|Upheaval|Urza’s Sylex|Wave of Vitriol|Wildfire|Burning of Xinye|Winter Moon|Winter Orb|Worldfire|Worldpurge|Worldslayer'
+      .split('|')
+      .map(norm)
+  );
+  const XT = /(?<!that player |that player‚ )\b(take|takes) (an|two|three|that many|X) extra turns?/i;
+  const landWipe = c =>
+    c.fx.some(
+      f =>
+        f.op === 'W' &&
+        f.tr[0] !== 'L' &&
+        'dxh'.includes(f.a[1]) &&
+        (f.a[0] === 'l' || /Land(?!\w)/.test((f.a[3] || '').replace(/nonLand/g, '')))
+    );
+  const autoMark = c =>
+    c.fx.some(f => f.op === 'Z' || (f.op === '?' && XT.test(f.a.join(' '))))
+      ? 'x'
+      : MLD.has(norm(c.n)) || landWipe(c)
+        ? 'm'
+        : 'n';
+  const markOf = c => fixOf(c).br || autoMark(c);
+  const MARKS = { x: 'Extra turn', m: 'Mass land denial', n: 'None' };
+  // no, name, game changers, of these fast mana, more than one extra turn and combos, mass land denial, turns
+  const BRK = [
+    [1, 'Exhibition', 0, 0, false, false, 9],
+    [2, 'Battlecruiser', 0, 0, false, false, 8],
+    [3, 'Clash', 3, 0, false, false, 7],
+    [4, 'High-Power', 6, 3, true, false, 5],
+    [5, 'Unlimited', Infinity, Infinity, true, true, 0]
+  ];
+  function bracket() {
+    const E = U.ed,
+      L = [...E.cmd, ...E.cards.map(x => x[0])].map(find).filter(Boolean),
+      gc = L.filter(c => GCH.has(norm(c.n))),
+      fast = gc.filter(c => FAST.has(norm(c.n))),
+      xt = L.filter(c => markOf(c) === 'x'),
+      ml = L.filter(c => markOf(c) === 'm');
+    const rows = BRK.map(([no, name, g, f, more, land, t]) => ({
+      no,
+      name,
+      t,
+      L: [
+        [gc.length <= g, g === Infinity ? 'Any game changers' : g ? `Up to ${g} game changers` : 'No game changers'],
+        [
+          fast.length <= f,
+          f === Infinity ? 'Any fast mana' : f ? `Up to ${f} of them fast mana` : 'None of the fast mana'
+        ],
+        [more || xt.length < 2, more ? 'Any extra turns' : 'One extra turn at most'],
+        [more || !E.combo, more ? 'Two-card combos' : 'No two-card combos'],
+        [land || !ml.length, land ? 'Mass land denial' : 'No mass land denial']
+      ]
+    }));
+    for (const b of rows) b.ok = b.L.every(x => x[0]);
+    const lo = rows.find(b => b.ok);
+    return {
+      gc,
+      fast,
+      xt,
+      ml,
+      rows,
+      no: lo.no === 1 ? '1–2' : String(lo.no),
+      name: lo.no === 1 ? 'Exhibition or Battlecruiser' : lo.name
+    };
+  }
+  function bracketHtml() {
+    const b = bracket(),
+      any = U.ed.cards.length + U.ed.cmd.length;
+    return `<div class="est ebr"><section class="ebs"><h3>Lowest bracket that fits</h3><p><b class="ebn">${any ? b.no : '–'}</b> ${any ? b.name : ''}</p>
+    <label class="row chk"><input type="checkbox" data-c="edcombo"${U.ed.combo ? ' checked' : ''}> Has a two-card combo</label><p class="s dim">Combos and speed are yours to judge.</p></section>${b.rows
+      .map(
+        x =>
+          `<section class="ebc${any && x.ok ? ' ok' : ''}${any && (b.no === '1–2' ? x.no < 3 : b.no === String(x.no)) ? ' on' : ''}"><h3>${x.no} · ${x.name}</h3><ul>${x.L.map(([ok, t]) => `<li class="${ok ? '' : 'bad'}">${ok ? '✓' : '✗'} ${t}</li>`).join('')}<li class="dim">${x.t ? `Lasts about ${x.t} turns` : 'No set speed'}</li></ul></section>`
+      )
+      .join('')}</div>`;
+  }
+  // a search for anything but lands, in the original text of a part the game does not play by itself
+  const TUT =
+    /search your library for (?!(an?|two|three|up to \w+|any number of)? ?(basic|snow|tapped)? ?((Plains|Island|Swamp|Mountain|Forest),? ?(or )?)*(land|card with a basic|Plains|Island|Swamp|Mountain|Forest))/i;
   let NN = null;
   const nnames = () => {
     if (!NN || NN.length !== NAMES.length) NN = NAMES.map(norm);
     return NN;
   };
+  const MAXR = 120;
   function results() {
     const E = U.ed,
       q = norm(E.q),
@@ -450,11 +587,12 @@ const PLUS = (() => {
           } else if (E.ty === 'Land' ? !c.land : E.ty === 'Creature' ? !c.cr : !c.t.includes(E.ty)) return false;
         }
         if (E.mv !== '' && (E.mv === '7' ? c.cmc < 7 : c.cmc !== +E.mv || c.land)) return false;
+        if (E.use && !hasUse(c, E.use)) return false;
         if (tx && !tx.every(w => txOf(c).includes(w))) return false;
         if (E.ci && E.cmd.length && E.ty !== 'cmd' && ![...c.ci].every(x => ci.has(x))) return false;
         return true;
       };
-    if (!q && !E.ty && E.mv === '' && !tx.length) return [];
+    if (!q && !E.ty && !E.use && E.mv === '' && !tx.length) return [];
     const pre = [],
       mid = [];
     for (let i = 0; i < NAMES.length && pre.length < 160; i++) {
@@ -465,7 +603,7 @@ const PLUS = (() => {
       (a.startsWith(q) ? pre : mid).push(NAMES[i]);
       if (mid.length > 400 && pre.length > 60) break;
     }
-    for (const n of [...pre, ...mid]) if (R.length < 120) R.push(n);
+    for (const n of [...pre, ...mid]) if (R.length < MAXR) R.push(n);
     return R;
   }
   const inDeck = n => U.ed.cards.find(x => x[0] === n);
@@ -473,15 +611,195 @@ const PLUS = (() => {
     const E = U.ed,
       R = results();
     if (!R.length)
-      return `<p class="dim s edhint">${E.q || E.tx || E.ty || E.mv !== '' ? 'No card found.' : 'Type a card name, or pick a type, to search all ' + NAMES.length.toLocaleString('en') + ' cards. Drag a card into the deck, double-click it or use +.'}</p>`;
-    return R.map(n => {
-      const c = find(n),
-        x = inDeck(n),
-        cm = E.cmd.includes(n);
-      return `<div class="er" draggable="true" data-n="${esc(n)}" data-src="s"><button class="b s" data-a="edAdd" data-n="${esc(n)}" aria-label="Add ${esc(n)}">+</button><button class="enm" data-a="edPv" data-n="${esc(n)}">${esc(n)}</button>${x || cm ? `<b class="eq">${cm ? '★' : x[1]}</b>` : ''}<span class="ep">${c.cost ? pips(c.cost) : ''}</span><span class="dim et">${esc(c.t.replace(/^Legendary /, 'Leg. '))}</span></div>`;
-    }).join('');
+      return `<p class="dim s edhint">${E.q || E.tx || E.ty || E.use || E.mv !== '' ? 'No card found.' : 'Type a card name, or pick a type, to search all ' + NAMES.length.toLocaleString('en') + ' cards. Drag a card into the deck, double-click it or use +.'}</p>`;
+    return (
+      R.map(n => {
+        const c = find(n),
+          x = inDeck(n),
+          cm = E.cmd.includes(n);
+        return `<div class="er" draggable="true" data-n="${esc(n)}" data-src="s"><button class="b s" data-a="edAdd" data-n="${esc(n)}" aria-label="Add ${esc(n)}">+</button><button class="enm" data-a="edPv" data-n="${esc(n)}">${esc(n)}</button>${x || cm ? `<b class="eq">${cm ? '★' : x[1]}</b>` : ''}<span class="ep">${c.cost ? pips(c.cost) : ''}</span><span class="dim et">${esc(c.t.replace(/^Legendary /, 'Leg. '))}</span></div>`;
+      }).join('') +
+      (R.length < MAXR
+        ? ''
+        : `<p class="dim s edhint">Only the first ${MAXR} cards are shown. Narrow the search down.</p>`)
+    );
+  }
+  // ---------- Card stacks: the whole deck as overlapping cards, sized so that all of it is visible without scrolling ----------
+  // Only on a screen with room for it; smaller ones keep the list below.
+  const wideQ = matchMedia('(min-width:1360px) and (min-height:640px)'),
+    wide = () => wideQ.matches;
+  wideQ.addEventListener('change', () => U.ed && render());
+  addEventListener('resize', () => U.ed && wide() && stackFit());
+  const ROLES = ['Lands', 'Mana', 'Tutors', 'Card draw', 'Removal', 'Board wipes', 'Tokens', 'Other'];
+  // what a card is there for; a card with several uses counts for the first one that fits
+  const roleOf = c => fixOf(c).ro || autoRole(c);
+  function autoRole(c) {
+    if (isLand(c)) return 'Lands';
+    const h = (...o) => does(c, ...o);
+    return h('W', 'X')
+      ? 'Board wipes'
+      : h('K', 'C', 'S')
+        ? 'Removal'
+        : c.mana || h('M', 'R')
+          ? 'Mana'
+          : USES.tu[1](c)
+            ? 'Tutors'
+            : h('D')
+              ? 'Card draw'
+              : h('O')
+                ? 'Tokens'
+                : 'Other';
+  }
+  const GROUPS = { mv: 'Mana', ty: 'Type', ro: 'Role', br: 'Bracket' };
+  const BRG = ['Fast mana', 'Game changers', 'Extra turns', 'Land denial', 'All others'];
+  const brgOf = c => BRG[FAST.has(norm(c.n)) ? 0 : GCH.has(norm(c.n)) ? 1 : { x: 2, m: 3, n: 4 }[markOf(c)]];
+  function deckGroupsBy(k) {
+    const m = new Map(),
+      put = (g, x) => (m.get(g) || m.set(g, []).get(g)).push(x);
+    if (k === 'mv') for (const g of ['0–1', '2', '3', '4', '5', '6+', 'Lands']) m.set(g, []);
+    else
+      for (const g of k === 'ty' ? TYG.map(x => x[0]) : k === 'br' ? BRG : ROLES.slice(1).concat('Lands')) m.set(g, []);
+    for (const [n, q] of U.ed.cards) {
+      const c = find(n);
+      if (!c) continue;
+      const g =
+        k === 'ty'
+          ? grpOf(c)
+          : k === 'ro'
+            ? roleOf(c)
+            : k === 'br'
+              ? brgOf(c)
+              : isLand(c)
+                ? 'Lands'
+                : c.cmc < 2
+                  ? '0–1'
+                  : c.cmc > 5
+                    ? '6+'
+                    : String(c.cmc);
+      put(g, [n, q, c]);
+    }
+    for (const L of m.values()) L.sort((a, b) => a[2].cmc - b[2].cmc || !a[2].cr - !b[2].cr || abc(a[0], b[0]));
+    return [...m].filter(([, L]) => L.length);
+  }
+  // one card with its own name line: some printings show another name on the picture
+  function skCard(n, q, src, bad = '') {
+    const c = find(n),
+      u = imgFor(n);
+    return `<div class="skc${bad ? ' warn' : ''}" tabindex="0" role="button" draggable="true" data-a="edPv" data-n="${esc(n)}" data-src="${src}"${bad ? ` title="${bad}"` : ''} aria-label="${esc(n)}${q > 1 ? ', ' + q + ' copies' : ''}"><span class="skn"><b>${esc(n)}</b>${q > 1 ? `<i>×${q}</i>` : ''}<span class="ep">${c.cost ? pips(c.cost) : ''}</span></span>${u ? `<span class="ski" style="background-image:url(&quot;${esc(u)}&quot;)"></span>` : `<span class="skt">${esc(c.t)}</span>`}</div>`;
+  }
+  const cardBad = (n, q, c, ci) =>
+    U.ed.cmd.length && ![...c.ci].every(x => ci.has(x))
+      ? 'Outside the commander’s colors'
+      : q > 1 && !basic(c)
+        ? 'More than one copy'
+        : '';
+  function stackHtml() {
+    const E = U.ed,
+      ci = cmdCI(E.cmd),
+      G0 = deckGroupsBy(S.edg || 'mv');
+    return `<div class="skcol" data-drop="cmd"><h3>Commander</h3>${E.cmd.map(n => skCard(n, 1, 'c')).join('') || '<p class="dim s">Drag a legendary creature here.</p>'}</div>${G0.map(
+      ([g, L]) =>
+        `<div class="skcol skg" data-n0="${L.length}"><h3>${g} <span class="dim">· ${L.reduce((a, x) => a + x[1], 0)}</span></h3><div class="sks">${L.map(([n, q, c]) => skCard(n, q, 'd', cardBad(n, q, c, ci))).join('')}</div></div>`
+    ).join(
+      ''
+    )}${E.cards.length ? '' : '<p class="dim edhint">The deck is empty. Drag cards from the search on the left into this area.</p>'}`;
+  }
+  // the largest card size at which every group fits; long groups continue in a second pile next to the first
+  function stackFit() {
+    const a = $('#edd');
+    if (!a?.classList.contains('stk')) return;
+    const cs = getComputedStyle(a),
+      W = a.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight),
+      H0 = a.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 30,
+      N = [...a.querySelectorAll('.skg')].map(e => +e.dataset.n0),
+      two = U.ed.cmd.length > 1,
+      bar = () => Math.round(Math.min(30, Math.max(22, w * 0.115)));
+    let w = 260,
+      gap = 12,
+      strip = 24,
+      per = 1;
+    const cols = () => 1 + N.reduce((x, n) => x + Math.ceil(n / per), 0),
+      ok = () => {
+        const h = w / 0.7177;
+        strip = bar() + 2;
+        per = Math.floor((H0 - h) / strip) + 1;
+        return per > 0 && (two ? 2 : 1) * h + 8 <= H0 && cols() * (w + gap) - gap <= W;
+      };
+    while (!ok() && w > 70) w -= 2;
+    per = Math.max(1, per);
+    const most = Math.max(1, ...N.map(n => Math.ceil(n / Math.ceil(n / per))));
+    // use the height that is left, but keep all piles alike
+    strip = Math.min(w * 0.3, Math.max(strip, most > 1 ? (H0 - w / 0.7177) / (most - 1) : strip));
+    a.style.setProperty('--nh', bar() + 'px');
+    a.style.setProperty('--w', w + 'px');
+    // spread the groups over the width, but keep them together when there are only a few
+    a.style.columnGap =
+      Math.max(gap, Math.min(56, gap + (W - cols() * (w + gap) + gap) / Math.max(1, N.length))) + 'px';
+    a.style.setProperty('--st', Math.floor(strip) + 'px');
+    for (const g of a.querySelectorAll('.skg')) {
+      const L = [...g.querySelectorAll('.skc')],
+        k = Math.ceil(L.length / per),
+        m = Math.ceil(L.length / k);
+      g.querySelector('.sks').replaceChildren(
+        ...Array.from({ length: k }, (_, i) => {
+          const d = document.createElement('div');
+          d.className = 'skp';
+          d.append(...L.slice(i * m, i * m + m));
+          return d;
+        })
+      );
+    }
+    a.classList.toggle('over', cols() * (w + gap) - gap > W + 1);
+  }
+  // large card next to the pointer; a click keeps it open with buttons for the number of copies
+  let pinEl = null;
+  function peek(n, el, pin) {
+    const e = $('#edpv');
+    if (!e) return;
+    U.ed.pin = pin ? n : null;
+    if (!n || !el) return void (e.className = 'edfl');
+    U.ed.pv = n;
+    pinEl = el;
+    const x = inDeck(n),
+      cm = U.ed.cmd.includes(n),
+      A = `data-n="${esc(n)}"`,
+      c = find(n);
+    e.innerHTML =
+      preview() +
+      (pin
+        ? `<div class="row edpb">${cm ? `<b>Commander</b>${B('edUncmd', 'Back into the deck', A)}${B('edRm', 'Remove', A)}` : `${x ? B('edDec', '−', A + ' aria-label="One less"') : ''}<b>${x ? x[1] : 0} in deck</b>${B('edAdd', '+', A + ' aria-label="One more"')}${canCmd(c) ? B('edCmd', '★ Commander', A) : ''}`}</div>${fixHtml(n)}`
+        : '');
+    e.className = 'edfl on' + (pin ? ' pin' : '');
+    const r = el.getBoundingClientRect(),
+      w = e.offsetWidth,
+      h = e.offsetHeight,
+      L = r.right + 10 + w <= innerWidth ? r.right + 10 : Math.max(8, r.left - w - 10);
+    e.style.left = L + 'px';
+    e.style.top = Math.max(8, Math.min(r.top - 20, innerHeight - h - 8)) + 'px';
+  }
+  // the player's corrections for one card
+  function fixHtml(n) {
+    const c = n && find(n);
+    if (!c) return '';
+    const f = fixOf(c),
+      sel = (k, t, au, o) =>
+        `<label><span>${t}</span><select data-c="edfix" data-k="${k}" data-n="${esc(c.n)}"${f[k] ? ' class="set"' : ''}><option value="">Automatic (${au})</option>${o.map(([v, x]) => `<option value="${v}"${f[k] === v ? ' selected' : ''}>${x}</option>`).join('')}</select></label>`,
+      same = L => L.map(x => [x, x]);
+    return `<div class="efx">${sel('ty', 'Type', typeOf(c), same(TYG.map(x => x[0])))}${sel('ro', 'Role', autoRole(c), same(ROLES))}${GCH.has(norm(c.n)) ? '<p class="s">Official game changer.</p>' : sel('br', 'Bracket', MARKS[autoMark(c)], Object.entries(MARKS))}</div>`;
+  }
+  function setFix(n, k, v) {
+    const f = { ...S.fix?.[n], [k]: v };
+    if (!v) delete f[k];
+    S.fix = { ...S.fix, [n]: f };
+    if (!Object.keys(f).length) delete S.fix[n];
+    save();
+    const d = U.ed.dirty;
+    edUp();
+    U.ed.dirty = d; // the deck itself did not change
+    if (!wide()) edPv(n);
   }
   function deckRows() {
+    if (wide()) return U.ed.tab === 't' ? '' : stackHtml();
     const E = U.ed,
       ci = cmdCI(E.cmd),
       G0 = {};
@@ -509,6 +827,7 @@ const PLUS = (() => {
     ${cnt ? '' : '<p class="dim edhint">The deck is empty. Drag cards from the search on the left into this area.</p>'}`;
   }
   function stats() {
+    if (wide() && S.edg === 'br') return bracketHtml();
     const E = U.ed,
       cnt = E.cards.reduce((a, x) => a + x[1], 0) + E.cmd.length,
       cv = Array(8).fill(0),
@@ -522,7 +841,7 @@ const PLUS = (() => {
       if (!c) continue;
       const g = grpOf(c);
       ty[g] = (ty[g] || 0) + q;
-      if (c.land && !c.cr) {
+      if (isLand(c)) {
         lands += q;
         continue;
       }
@@ -538,22 +857,45 @@ const PLUS = (() => {
       ci = cmdCI(E.cmd);
     const out = E.cmd.length ? E.cards.filter(([n]) => ![...find(n).ci].every(x => ci.has(x))).length : 0,
       dup = E.cards.filter(([n, q]) => q > 1 && !basic(find(n))).length;
-    return `<div class="est"><div class="ecn${cnt === 100 ? ' gd' : ' bad'}"><b>${cnt}</b>/100 cards</div>
-    <div class="ecv" aria-label="Mana curve">${cv.map((n, k) => `<div><i style="height:${Math.round((100 * n) / mx)}%"></i><b>${n || ''}</b><span>${k === 7 ? '7+' : k}</span></div>`).join('')}</div>
-    <p class="s">Lands ${lands} · average mana value ${nl ? (mv / nl).toFixed(2) : '–'}</p>
-    <div class="ecl">${Object.entries(col)
+    const ro = Object.fromEntries(ROLES.map(x => [x, 0]));
+    for (const [n, q] of E.cards) if (find(n)) ro[roleOf(find(n))] += q;
+    const rm = Math.max(1, ...Object.values(ro)),
+      odds = handOdds(lands, cnt - E.cmd.length),
+      { gc, no } = bracket(),
+      note = (x, t) => (x ? `<p class="s bad">${t}</p>` : '');
+    return `<div class="est"><section><div class="ecn${cnt === 100 ? ' gd' : ' bad'}"><b>${cnt}</b>/100 cards</div>
+    <p class="s">Average mana value ${nl ? (mv / nl).toFixed(2) : '–'}</p>${E.cmd.length && cnt < 100 ? `<button class="b s" data-a="edFill">Fill up with ${100 - cnt} basic land${100 - cnt > 1 ? 's' : ''}</button>` : ''}</section>
+    <section><h3>Mana curve</h3><div class="ecv" aria-label="Mana curve">${cv.map((n, k) => `<div><b>${n || ''}</b><i style="height:${((3.2 * n) / mx).toFixed(2)}rem"></i><span>${k === 7 ? '7+' : k}</span></div>`).join('')}</div></section>
+    <section><h3>What the deck has</h3><div class="ero">${ROLES.map(r => `<span>${r}</span><i style="--p:${Math.round((100 * ro[r]) / rm)}%"></i><b>${ro[r]}</b>`).join('')}</div></section>
+    <section class="egrow"><h3>Mana symbols</h3><div class="ecl">${Object.entries(col)
       .filter(([, n]) => n)
       .map(
         ([k, n]) =>
           `<span style="flex:${n}" class="p${k}" title="${n} ${k} symbols">${Math.round((100 * n) / cs)}%</span>`
       )
-      .join('')}</div>
-    <p class="s">${Object.entries(ty)
+      .join('')}</div><p class="s dim">${Object.entries(ty)
       .map(([g, n]) => `${g} ${n}`)
-      .join(' · ')}</p>
-    ${tot ? `<div class="lv"><i style="width:${(100 * r.v) / tot}%"></i><i class="h" style="width:${(100 * r.h.length) / tot}%"></i></div><p class="s">${r.v} of ${tot} cards run fully automatically.</p>` : ''}
-    ${E.cmd.length && cnt < 100 ? `<button class="b s" data-a="edFill">Fill up with ${100 - cnt} basic land${100 - cnt > 1 ? 's' : ''}</button>` : ''}
-    ${!E.cmd.length && cnt ? '<p class="s bad">No commander chosen.</p>' : ''}${out ? `<p class="s bad">${out} card${out > 1 ? 's' : ''} outside the commander’s colors.</p>` : ''}${dup ? `<p class="s bad">${dup} card${dup > 1 ? 's' : ''} with more than one copy.</p>` : ''}</div>`;
+      .join(' · ')}</p></section>
+    <section><h3>Check</h3>${note(!E.cmd.length && cnt, 'No commander chosen.')}${note(out, `${out} card${out > 1 ? 's' : ''} outside the commander’s colors.`)}${note(dup, `${dup} card${dup > 1 ? 's' : ''} with more than one copy.`)}${note(E.unk.length, `<span title="${esc(E.unk.join(', '))}">${E.unk.length} unknown card${E.unk.length > 1 ? 's' : ''}, looked up when you save.</span>`)}${E.cmd.length && !out && !dup ? '<p class="s">✓ Colors and copies are fine.</p>' : ''}
+    <p class="s"${gc.length ? ` title="${esc(gc.map(c => c.n).join(', '))}"` : ''}>${cnt ? `Bracket ${no}, ` : ''}${gc.length || (cnt ? 'no' : 'No')} game changer${gc.length === 1 ? '' : 's'}.</p>
+    ${tot ? `<p class="s">${r.v} of ${tot} cards run fully automatically.</p><div class="lv"><i style="width:${(100 * r.v) / tot}%"></i><i class="h" style="width:${(100 * r.h.length) / tot}%"></i></div>` : ''}</section>
+    ${odds == null ? '' : `<section><h3>Opening hand</h3><p class="s"><b class="eod">${odds} %</b> have 2 to 4 lands</p>${wide() ? B('edTest', 'Draw a test hand') : ''}</section>`}</div>`;
+  }
+  // chance that 7 cards out of n hold 2 to 4 of the k lands
+  function handOdds(k, n) {
+    if (n < 40) return null;
+    const C = (a, b) => {
+      let r = 1;
+      for (let i = 0; i < b; i++) r = (r * (a - i)) / (i + 1);
+      return r;
+    };
+    return Math.round((100 * [2, 3, 4].reduce((a, x) => a + C(k, x) * C(n - k, 7 - x), 0)) / C(n, 7));
+  }
+  function handUp() {
+    const e = $('#edth'),
+      l = $('#tdl');
+    if (e) e.innerHTML = handHtml();
+    if (l) l.innerHTML = testDeckRows();
   }
   // sample opening hand: 7 random cards of the deck, draw more one by one
   function testHand() {
@@ -564,16 +906,54 @@ const PLUS = (() => {
       [L[i], L[j]] = [L[j], L[i]];
     }
     E.th = { L, n: Math.min(7, L.length) };
-    want(L.slice(0, 12));
   }
   function handHtml() {
     const T = U.ed.th,
-      H0 = T.L.slice(0, T.n),
-      la = H0.filter(n => find(n)?.land).length;
-    return `<div class="eth"><div class="row"><b>Test hand</b><span class="dim s">${la} land${la === 1 ? '' : 's'}, ${T.n} cards, ${T.L.length - T.n} left</span><span class="grow"></span>${B('edDraw', 'Draw', '', 0)}${B('edHand', 'New hand')}${B('edHandx', 'Close')}</div><div class="ethg">${H0.map((n, i) => cardEl({ id: -300 - i, k: n }, { a: 'noop' })).join('')}</div></div>`;
+      H0 = T ? T.L.slice(0, T.n) : [],
+      la = H0.map(find).filter(c => c && (fixOf(c).ty ? isLand(c) : c.land)).length;
+    return `<div class="eth"><div class="row"><h2>Opening hand</h2><span class="dim s">${T ? `${la} land${la === 1 ? '' : 's'}, ${T.n} cards, ${T.L.length - T.n} left` : 'Add cards to the deck first.'}</span><span class="grow"></span>${T ? B('edDraw', 'Draw next card') : ''}${B('edHand', 'New hand', '', 1)}</div><div class="ethg" style="--n:${Math.max(7, H0.length)}">${H0.map(n => skCard(n, 1, 'h')).join('')}</div></div>`;
+  }
+  // ---------- Test side of the editor: opening hands and a series of games with the deck as it is right now ----------
+  function testDeckRows() {
+    const T = U.ed.th,
+      on = new Set(T ? T.L.slice(0, T.n) : []),
+      row = (n, q) =>
+        `<div class="tdr${on.has(n) ? ' on' : ''}" data-n="${esc(n)}"><b>${q}</b><span>${esc(n)}</span><span class="ep">${find(n)?.cost ? pips(find(n).cost) : ''}</span></div>`;
+    return (
+      `<h3>Commander</h3>${U.ed.cmd.map(n => row(n, 1)).join('')}` +
+      deckGroupsBy('ty')
+        .map(
+          ([g, L]) =>
+            `<h3>${g} <span class="dim">${L.reduce((a, x) => a + x[1], 0)}</span></h3>${L.map(([n, q]) => row(n, q)).join('')}`
+        )
+        .join('')
+    );
+  }
+  // the list uses the largest line height at which it needs no scrolling
+  function testFit() {
+    const e = $('#tdl');
+    if (!e || !wide()) return;
+    for (let h = 26; h >= 15; h--) {
+      e.style.setProperty('--rh', h + 'px');
+      if (e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1) return;
+    }
+  }
+  function testHtml() {
+    const E = U.ed,
+      M = E.sm,
+      opt = (j, v, t) => `<option value="${esc(v)}"${(S.seats[j] || '') === v ? ' selected' : ''}>${esc(t)}</option>`;
+    return `${wide() ? `<section class="tdl" id="tdl">${testDeckRows()}</section>` : ''}<div class="tst"><section id="edth">${handHtml()}</section>
+    <section class="row edvs"><h3>Against</h3>${[1, 2, 3]
+      .map(
+        j =>
+          `<select id="seat${j}" data-c="seat" data-j="${j}" aria-label="Opponent ${j}"${M.run ? ' disabled' : ''}>${opt(j, '', 'Empty seat')}${deckGroups()
+            .map(([g, L]) => `<optgroup label="${esc(g)}">${L.map(x => opt(j, x, dname(x))).join('')}</optgroup>`)
+            .join('')}</select>`
+      )
+      .join('')}</section>
+    <section class="tse"><div class="row"><h2>Series</h2><span class="dim s">The computer plays all seats, your deck included.</span><span class="grow"></span><label class="row">Games <select id="edsn" data-c="edsn">${[10, 20, 50, 100].map(n => `<option${M.n === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label>${M.run ? B('edSimStop', 'Stop') : B('edSim', M.res ? 'Run again' : 'Run', '', 1)}</div><div id="simr" class="${M.res ? 'two' : ''}">${simRes(M)}</div></section></div>`;
   }
   function preview() {
-    if (U.ed.th) return handHtml();
     const n = U.ed.pv,
       c = n && find(n);
     if (!c) return '<p class="dim s">Click or hover a card to see it here.</p>';
@@ -588,16 +968,25 @@ const PLUS = (() => {
     const E = U.ed;
     if (!E) return '';
     const sel = (id, v, o) =>
-      `<select id="${id}" data-c="${id}" aria-label="${id === 'edty' ? 'Type' : 'Mana value'}">${o.map(([a, t]) => `<option value="${a}"${v === a ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
-    return `<div class="dlg ed" role="dialog" aria-modal="true" aria-label="Deck editor"><div class="edw">
+      `<select id="${id}" data-c="${id}" aria-label="${{ edty: 'Type', edmv: 'Mana value', eduse: 'What the card does' }[id]}">${o.map(([a, t]) => `<option value="${a}"${v === a ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
+    const seg = (a, k, v, o) =>
+      `<div class="seg" role="group">${o.map(([x, t]) => `<button class="b${x === v ? ' on' : ''}" data-a="${a}" data-k="${x}" aria-pressed="${x === v}">${t}</button>`).join('')}</div>`;
+    const test = E.tab === 't';
+    return `<div class="dlg ed" role="dialog" aria-modal="true" aria-label="Deck editor"><div class="edw${wide() ? ' wide' : ''}${test ? ' tt' : ''}">
     <header class="edh"><input id="edn" data-c="edn" value="${esc(E.n)}" aria-label="Deck name" maxlength="60"><span class="grow"></span>
-      ${B('edSave', E.k ? 'Save' : 'Save to library', '', 1)}${B('edPlay', 'Save and play')}<details class="pex"><summary class="b">Export</summary><div class="pexm">${Object.entries(
+      ${wide() && !test ? seg('edGrp', 'k', S.edg || 'mv', Object.entries(GROUPS)) : ''}${seg('edTab', 'k', E.tab, [
+        ['b', 'Build'],
+        ['t', 'Test']
+      ])}<details class="pex"><summary class="b">Import, export</summary><div class="pexm">${B('edImp', 'Open file')}${B('edText', 'Edit as text')}${Object.entries(
         DIO.FMT
       )
-        .map(([f, x]) => B('edExp', esc(x.n), `data-f="${f}"`))
-        .join('')}</div></details>${B('edTest', 'Test hand')}${B('edImp', 'Open file')}${B('edText', 'Edit as text')}
+        .map(([f, x]) => B('edExp', 'Export: ' + esc(x.n), `data-f="${f}"`))
+        .join('')}</div></details>${B('edSave', E.k ? 'Save' : 'Save to library')}${B('edPlay', 'Play', '', 1)}
       ${E.conf ? B('edClose', 'Discard changes?', '').replace('class="b', 'class="b r') : B('edClose', 'Close')}</header>
-    <section class="eds" data-drop="search"><input id="edq" data-c="edq" value="${esc(E.q)}" placeholder="Search card name" autocomplete="off" aria-label="Search cards">
+    ${
+      test
+        ? testHtml()
+        : `<section class="eds" data-drop="search"><input id="edq" data-c="edq" value="${esc(E.q)}" placeholder="Search card name" autocomplete="off" aria-label="Search cards">
       <input id="edtx" data-c="edtx" value="${esc(E.tx || '')}" placeholder="Rules contain, e.g. draw, flying, token" autocomplete="off" aria-label="Search in what the cards do">
       <div class="row edf">${sel('edty', E.ty, [
         ['', 'Any type'],
@@ -610,11 +999,12 @@ const PLUS = (() => {
         ['Planeswalker', 'Planeswalker'],
         ['Land', 'Land'],
         ['Battle', 'Battle']
-      ])}${sel('edmv', E.mv, [['', 'Any mana value'], ...[0, 1, 2, 3, 4, 5, 6].map(n => [String(n), 'Mana value ' + n]), ['7', '7 or more']])}
+      ])}${sel('edmv', E.mv, [['', 'Any mana value'], ...[0, 1, 2, 3, 4, 5, 6].map(n => [String(n), 'Mana value ' + n]), ['7', '7 or more']])}${sel('eduse', E.use || '', [['', 'Any use'], ...Object.entries(USES).map(([k, x]) => [k, x[0]])])}
       <label class="row chk"><input type="checkbox" data-c="edci"${E.ci ? ' checked' : ''}${E.cmd.length ? '' : ' disabled'}> Only the commander’s colors</label></div>
       <div class="edr" id="edr">${resRows()}</div></section>
-    <section class="edd" data-drop="deck" id="edd">${deckRows()}</section>
-    <aside class="edx"><div id="edpv">${preview()}</div><div id="edst">${stats()}</div></aside></div></div>`;
+    <section class="edd${wide() ? ' stk' : ''}" data-drop="deck" id="edd">${deckRows()}</section>
+    ${wide() ? `<div id="edst">${stats()}</div><div id="edpv" class="edfl"></div>` : `<aside class="edx"><div id="edpv">${preview() + fixHtml(E.pv)}</div><div id="edst">${stats()}</div></aside>`}`
+    }</div></div>`;
   }
   const edUp = r => {
     const E = U.ed;
@@ -626,6 +1016,7 @@ const PLUS = (() => {
     if (a) {
       a.innerHTML = deckRows();
       a.scrollTop = s;
+      stackFit();
     }
     const t = $('#edst');
     if (t) t.innerHTML = stats();
@@ -639,12 +1030,17 @@ const PLUS = (() => {
     }
     const c = $('[data-c=edci]');
     if (c) c.disabled = !E.cmd.length;
+    // the pinned card stays open while its number changes; its element was just drawn again
+    if (wide() && E.pin) {
+      const el = [...document.querySelectorAll('.ed [data-src]')].find(x => x.dataset.n === E.pin);
+      peek(el ? E.pin : null, el, !!el);
+    }
   };
   const edPv = n => {
-    if (n !== U.ed.pv) U.ed.th = null;
+    if (wide()) return;
     U.ed.pv = n;
     const e = $('#edpv');
-    if (e) e.innerHTML = preview();
+    if (e) e.innerHTML = preview() + fixHtml(n);
     for (const r of document.querySelectorAll('.edd .er')) r.classList.toggle('on', r.dataset.n === n);
   };
   // fill the deck to 100 with basic lands, split by the colored mana symbols within the commander's colors
@@ -743,12 +1139,21 @@ const PLUS = (() => {
   }
   const edDeck = () => ({ cmd: U.ed.cmd, cards: U.ed.cards });
   function edSave(play) {
+    // a sample deck that was only looked at or tested needs no copy
+    if (play && !U.ed.dirty && U.ed.src && !U.ed.k) {
+      const k = U.ed.src;
+      U.ed.sm.stopNow = true;
+      U.ed = null;
+      return useSeat(k, 0);
+    }
     if (!U.ed.cards.length && !U.ed.cmd.length) return toast('Add some cards first.', 1);
     const E = U.ed,
       n = (E.n || '').trim() || E.cmd[0] || 'My deck',
       t = DIO.write(edDeck(), n, 'txt') + (E.unk.length ? E.unk.map(u => '1 ' + u).join('\n') + '\n' : '');
     const id = E.k || newId();
     S.lists[id] = { ...(S.lists[id] || {}), n: n.slice(0, 60), t, c: E.cmd[0] || null, at: now() };
+    if (E.combo) S.lists[id].combo = 1;
+    else delete S.lists[id].combo;
     E.k = id;
     E.n = n;
     E.dirty = false;
@@ -759,6 +1164,7 @@ const PLUS = (() => {
     if (E.unk.length) learnNew(E.unk);
     toast(play ? `${n} saved and chosen as your deck.` : `${n} saved.`);
     if (play) {
+      E.sm.stopNow = true;
       U.ed = null;
     }
     render();
@@ -769,6 +1175,7 @@ const PLUS = (() => {
       E.conf = 1;
       return render();
     }
+    E.sm.stopNow = true;
     U.ed = null;
     if (E.lib) U.lib = E.lib;
     render();
@@ -779,8 +1186,20 @@ const PLUS = (() => {
     const r = $('.ed');
     if (!r || r._w) return;
     r._w = 1;
+    stackFit();
+    testFit();
+    pinEl = null;
+    U.ed.pin = null;
+    // a card that only happens to lie under the resting pointer after a click does not open
+    let at = null;
+    r.addEventListener('pointermove', e => (at = [e.screenX, e.screenY]));
+    // a click beside the open card closes it
+    r.addEventListener('click', e => {
+      if (U.ed?.pin && !e.target.closest('#edpv,[data-src]')) peek(null);
+    });
     r.addEventListener('dragstart', e => {
-      const x = e.target.closest?.('.er[draggable]');
+      const x = e.target.closest?.('[draggable][data-src]');
+      if (wide()) peek(null);
       if (!x) return;
       edDrag = { n: x.dataset.n, src: x.dataset.src };
       e.dataTransfer.setData('text/plain', x.dataset.n);
@@ -822,13 +1241,20 @@ const PLUS = (() => {
     });
     r.addEventListener('dblclick', e => {
       const x = e.target.closest?.('.er');
-      if (!x) return;
-      if (x.dataset.src === 's') add(x.dataset.n);
-      else if (x.dataset.src === 'd') add(x.dataset.n);
+      if (x && ['s', 'd'].includes(x.dataset.src)) add(x.dataset.n);
     });
     r.addEventListener('mouseover', e => {
+      if (!matchMedia('(hover:hover)').matches || edDrag) return;
+      if (wide()) {
+        const x = e.target.closest?.('[data-src]');
+        clearTimeout(r._t);
+        if (U.ed?.pin || e.target.closest?.('#edpv')) return;
+        if (!x) return peek(null);
+        r._t = setTimeout(() => at && U.ed && !U.ed.pin && x.isConnected && peek(x.dataset.n, x), 90);
+        return;
+      }
       const x = e.target.closest?.('.er');
-      if (x && !U.ed?.th && x.dataset.n !== U.ed?.pv && matchMedia('(hover:hover)').matches) {
+      if (x && x.dataset.n !== U.ed?.pv) {
         clearTimeout(r._t);
         r._t = setTimeout(() => U.ed && edPv(x.dataset.n), 90);
       }
@@ -836,23 +1262,28 @@ const PLUS = (() => {
   }
 
   // ---------- Simulated games: all seats are played by the computer, your deck included ----------
-  async function simRun() {
-    const M = U.sim;
+  // M: the state of the run, from the window "Simulate games" or from the deck editor. deck: play with this deck instead of
+  // the one on the first seat (the editor tests the deck as it is, saved or not).
+  async function simRun(M = U.sim, deck = null) {
     if (M.run) return;
+    const alive = () => U.sim === M || U.ed?.sm === M;
     const ds = S.seats
       .map((k, j) =>
-        k && getDeck(k).n >= 40
-          ? { k, j, name: j ? nam(j, k) || 'Opponent ' + j : 'You', ai: true, deck: getDeck(k) }
-          : null
+        deck && !j
+          ? { k: null, j, name: 'You', ai: true, deck }
+          : k && getDeck(k).n >= 40
+            ? { k, j, name: j ? nam(j, k) || 'Opponent ' + j : 'You', ai: true, deck: getDeck(k) }
+            : null
       )
       .filter(Boolean);
     if (ds.length < 2 || ds[0].j !== 0)
       return toast('Choose your deck and at least one opponent, each with 40 cards or more.', 1);
     const g0 = G,
       h0 = HU;
+    if (M.res?.n) M.prev = { n: M.res.n, w: M.res.seats[0].w };
     M.run = true;
     M.res = {
-      seats: ds.map(d => ({ j: d.j, name: d.name, deck: dname(d.k), w: 0 })),
+      seats: ds.map(d => ({ j: d.j, name: d.name, deck: d.k ? dname(d.k) : U.ed?.n || 'This deck', w: 0 })),
       n: 0,
       len: [],
       cast: {},
@@ -875,7 +1306,7 @@ const PLUS = (() => {
           if (performance.now() - t > 40) {
             await new Promise(z => setTimeout(z));
             t = performance.now();
-            if (M.stopNow || !U.sim) break;
+            if (M.stopNow || !alive()) break;
           }
         }
         const R = M.res;
@@ -893,9 +1324,9 @@ const PLUS = (() => {
               R.cast[n] = (R.cast[n] || 0) + 1;
             }
           }
-        if (U.sim === M) {
+        if (alive()) {
           const e = $('#simr');
-          if (e) e.innerHTML = simRes();
+          if (e) e.innerHTML = simRes(M);
         }
       }
     } catch (e) {
@@ -905,22 +1336,22 @@ const PLUS = (() => {
       G = g0;
       HU = h0;
       M.run = false;
-      if (U.sim === M) render();
+      if (alive()) render();
     }
   }
-  function simRes() {
-    const M = U.sim,
-      R = M.res;
+  function simRes(M = U.sim) {
+    const R = M.res;
     if (!R)
       return '<p class="dim">Each game runs in a few tenths of a second. The opponents play simply (like “Relaxed”), so the numbers show how fast and how often a deck gets there, not how it does against perfect play.</p>';
     const avg = L => (L.length ? (L.reduce((a, b) => a + b, 0) / L.length).toFixed(1) : '–'),
       top = Object.entries(R.cast)
         .sort((a, b) => b[1] - a[1])
         .slice(0, 10);
-    return `<p><b>${R.n}</b> of ${M.n} games played${M.run ? ' …' : ''}${R.stop ? `, ${R.stop} without a winner after 40 rounds` : ''}. A game lasts ${avg(R.len)} rounds on average.</p>
-    <div class="simb">${R.seats.map((x, i) => `<div class="${i ? '' : 'me'}"><span>${esc(x.name)} <span class="dim">${esc(x.deck)}</span></span><i style="width:${R.n ? (100 * x.w) / R.n : 0}%"></i><b>${x.w} win${x.w === 1 ? '' : 's'}${R.n ? ` (${Math.round((100 * x.w) / R.n)} %)` : ''}</b></div>`).join('')}</div>
-    ${R.wr.length ? `<p>Your deck wins in round ${avg(R.wr)} on average (fastest ${Math.min(...R.wr)}).</p>` : ''}
-    ${top.length ? `<h3>Your most cast cards</h3><p class="s">${top.map(([n, c]) => `${esc(n)} <span class="dim">${c}×</span>`).join(' · ')}</p>` : ''}`;
+    const pc = (w, n) => Math.round((100 * w) / n);
+    return `<div><p><b>${R.n}</b> of ${M.n} games played${M.run ? ' …' : ''}${R.stop ? `, ${R.stop} without a winner after 40 rounds` : ''}. A game lasts ${avg(R.len)} rounds on average.</p>
+    <div class="simb">${R.seats.map((x, i) => `<div class="${i ? '' : 'me'}"><span>${esc(x.name)} <span class="dim">${esc(x.deck)}</span></span><u><i style="width:${R.n ? (100 * x.w) / R.n : 0}%"></i></u><b>${x.w} win${x.w === 1 ? '' : 's'}${R.n ? ` (${pc(x.w, R.n)} %)` : ''}</b></div>`).join('')}</div>
+    ${R.wr.length ? `<p>Your deck wins in round ${avg(R.wr)} on average (fastest ${Math.min(...R.wr)}).</p>` : ''}${M.prev ? `<p class="dim">The run before: ${M.prev.w} of ${M.prev.n} games won (${pc(M.prev.w, M.prev.n)} %).</p>` : ''}</div>
+    ${top.length ? `<div><h3>Your most cast cards</h3><ol class="simt">${top.map(([n, c]) => `<li><span>${esc(n)}</span><b>${c}×</b></li>`).join('')}</ol></div>` : ''}`;
   }
   function simDlg() {
     const M = U.sim;
@@ -1043,6 +1474,10 @@ const PLUS = (() => {
     const t = e.target,
       c = t.dataset.c;
     if (!c) return;
+    if (c === 'edsn') {
+      U.ed.sm.n = +t.value;
+      return;
+    }
     if (c === 'simn') {
       U.sim.n = +t.value;
       return;
@@ -1051,10 +1486,15 @@ const PLUS = (() => {
       S.noPre = !t.checked;
       save();
       render();
-    } else if (c === 'edty' || c === 'edmv') {
-      U.ed[c === 'edty' ? 'ty' : 'mv'] = t.value;
+    } else if (['edty', 'edmv', 'eduse'].includes(c)) {
+      U.ed[c.slice(2)] = t.value;
       const x = $('#edr');
       if (x) x.innerHTML = resRows();
+    } else if (c === 'edfix') {
+      setFix(t.dataset.n, t.dataset.k, t.value);
+    } else if (c === 'edcombo') {
+      U.ed.combo = t.checked;
+      edUp(false);
     } else if (c === 'edci') {
       U.ed.ci = t.checked;
       const x = $('#edr');
@@ -1181,28 +1621,48 @@ const PLUS = (() => {
       uncmd(d.n);
     },
     edPv(d) {
-      edPv(d.n);
+      if (!wide()) return edPv(d.n);
+      const L = [...document.querySelectorAll('.ed [data-src]')].filter(x => x.dataset.n === d.n);
+      const el = L.includes(pinEl) ? pinEl : L.at(-1);
+      if (U.ed.tab === 't') return;
+      peek(U.ed.pin === d.n ? null : d.n, el, true);
+    },
+    edGrp(d) {
+      S.edg = d.k;
+      save();
+      render();
+    },
+    edTab(d) {
+      U.ed.tab = d.k;
+      if (d.k === 't' && U.ed.cards.length) testHand();
+      render();
     },
     edTest() {
       if (!U.ed.cards.length) return toast('The deck is empty.', 1);
-      testHand();
-      edPv(U.ed.pv);
+      H.edTab({ k: 't' });
     },
     edHand() {
+      if (!U.ed.cards.length) return toast('The deck is empty.', 1);
       testHand();
-      edPv(U.ed.pv);
+      handUp();
     },
     edDraw() {
       const T = U.ed.th;
       if (T && T.n < T.L.length) {
         T.n++;
-        want([T.L[T.n - 1]]);
-        edPv(U.ed.pv);
+        handUp();
       }
     },
-    edHandx() {
-      U.ed.th = null;
-      edPv(U.ed.pv);
+    edSim() {
+      const E = U.ed,
+        d = { cmd: [...E.cmd], cards: E.cards.map(x => [...x]), unknown: [], can: [] };
+      d.n = d.cards.reduce((a, x) => a + x[1], 0) + d.cmd.length;
+      if (d.n < 40) return toast('Your deck needs at least 40 cards for a game.', 1);
+      E.sm.n = +($('#edsn')?.value || E.sm.n);
+      simRun(E.sm, d);
+    },
+    edSimStop() {
+      U.ed.sm.stopNow = true;
     },
     edSave() {
       edSave(0);
@@ -1238,6 +1698,7 @@ const PLUS = (() => {
             unk: d.unknown.map(u => u.n),
             n: r.name || U.ed.n,
             dirty: true,
+            th: null,
             pv: d.cmd[0] || null
           });
           render();
@@ -1593,7 +2054,11 @@ const PLUS = (() => {
       save();
       setTimeout(() => {
         if (U.view === 'game' && G && !G.over)
-          toast(fine.matches ? 'Tip: drag cards from your hand onto the battlefield, onto the graveyard, or a creature onto an opponent to attack. Press ? for all shortcuts, or try the tutorial in the main menu.' : 'Tip: tap a card to see what you can do with it, hold it to see it large. The tutorial in the main menu shows the rest.');
+          toast(
+            fine.matches
+              ? 'Tip: drag cards from your hand onto the battlefield, onto the graveyard, or a creature onto an opponent to attack. Press ? for all shortcuts, or try the tutorial in the main menu.'
+              : 'Tip: tap a card to see what you can do with it, hold it to see it large. The tutorial in the main menu shows the rest.'
+          );
       }, 600);
     }
     const on = U.view === 'game' && !calm.matches && !D?.on && !!$('.game');
@@ -1661,8 +2126,14 @@ const PLUS = (() => {
   ];
   const RULES = [
     ['Life', 'Everyone starts with 40 life.'],
-    ['Deck', '100 cards including the commander, one copy of each card except basic lands, only cards in the commander’s colors.'],
-    ['Commander', 'Starts in the command zone and can be cast from there. Each further cast from there costs 2 more (commander tax).'],
+    [
+      'Deck',
+      '100 cards including the commander, one copy of each card except basic lands, only cards in the commander’s colors.'
+    ],
+    [
+      'Commander',
+      'Starts in the command zone and can be cast from there. Each further cast from there costs 2 more (commander tax).'
+    ],
     ['Commander damage', '21 combat damage from the same commander makes a player lose.'],
     ['Mulligan', 'The first mulligan is free; after that, put one card on the bottom for each further one.']
   ];
@@ -1718,6 +2189,10 @@ const PLUS = (() => {
       return;
     }
     if (U.view === 'setup') {
+      if (e.key === 'Escape' && U.ed?.pin) {
+        e.preventDefault();
+        return peek(null);
+      }
       if (e.key === 'Escape' && U.ed) {
         e.preventDefault();
         return edClose();
