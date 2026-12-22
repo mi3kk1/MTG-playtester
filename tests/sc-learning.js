@@ -48,3 +48,13 @@ for(const [k,z] of [['Memory Lapse','top'],['Remand','hand'],['Dissipate','ex'],
 }
 neu();g.active=1;{const B={id:id++,k:'Serra Angel',o:1,c:1};g.stack.push({id:id++,p:1,c:B,fx:[]});const sid=g.stack.at(-1).id;for(const l of['Island','Island'])put(l);
  const c=put('Liquify','hand'),q=E.canCast(P,c);if(q){E.cast(P,c,{pay:q,ctr:sid});E.resolve()}A('Liquify cannot counter a spell with mana value 5 (near miss)',g.stack.some(s=>s.id===sid)&&!Q.ex.some(i=>i.id===B.id));}
+
+// "This spell costs {3} less to cast if it targets a tapped creature": the price depends on the chosen target (request 2)
+neu();g.active=0;{const tb={id:id++,k:'Grizzly Bears',o:1,c:1,tap:1},ub={id:id++,k:'Silvercoat Lion',o:2,c:2};Q.bf.push(tb);g.players[2].bf.push(ub);
+ put('Plains');put('Plains');const c=put("Ajani's Response",'hand');
+ A("Ajani's Response with two lands: the untapped creature is not affordable",E.canCast(P,c,undefined,{target:ub.id})==null);
+ const q=E.canCast(P,c,undefined,{target:tb.id});A('…the tapped one is ({1}{W})',!!q);
+ if(q){E.cast(P,c,{pay:q});E.advance();while(g.stack.length)E.resolve();run(P)}
+ A('…and destroys it',Q.gy.some(i=>i.id===tb.id)&&g.players[2].bf.some(i=>i.id===ub.id));}
+A("Ajani's Response, Bitter Downfall and Magnificent End are automatic",["Ajani's Response",'Bitter Downfall','Magnificent End'].every(n=>!E.find(n).un));
+A('Fantastic Bounce keeps asking (its target is any nonland permanent)',!!E.find('Fantastic Bounce').un);
