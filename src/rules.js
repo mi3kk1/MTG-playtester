@@ -199,7 +199,8 @@ module.exports={
 "Aloy, Savior of Meridian":`k2=Artifact.Creature:?,discover X‚ where X is the greatest power among them.`,
 "Bitter Triumph":`S:K,cp,d,1,,Creature/Planeswalker;N:ac,|&D!1/|p3`,
 "Brinelin, the Moon Kraken":`e~|:K,caep,h,1,,nonLand;c=mv6~|:K,caep,h,1,,nonLand`,
-"Hullbreaker Horror":`c=:!rs;c=:!K,caep,h,1,,nonLand`,
+// until request 57: the engine runs both modes of a cast trigger, so the second mode asks
+"Hullbreaker Horror":`c=:!rs;c=:!?,Return target nonland permanent to its owner's hand (choose one mode only).`,
 "Masked Vandal":`e~|&G!Creature!1:K,ae,x,1,,Artifact/Enchantment,O`,
 "Whelming Wave":`S:W,c,h,A,${SEA.split('/').map(x=>'non'+x).join('.')}`,
 "Wrexial, the Risen Deep":{fx:`h~|:fg,X,Instant/Sorcery`,kw:'sw'},
