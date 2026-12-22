@@ -2140,11 +2140,62 @@ const avail=p=>{const S=sources(p);let a=S.reduce((a,s)=>a+(s.fee?0:s.n),0)+Obje
 const fits=(pip,c)=>[...pip].some(x=>x==='P'||x==='2'||c.includes(x));
 // returns a plan {tap:[ids],pool,life} or null
 function planPay(p,cost,extra=0,x=0){
-  const S=sources(p),F=S.filter(s=>s.fee).sort((a,b)=>b.n-a.n),g=Math.max(0,cost.g+extra+cost.x*x);if(!F.length)return planP(p,cost.pips,g,S);
+  const S=sources(p),F=S.filter(s=>s.fee).sort((a,b)=>b.n-a.n),g=Math.max(0,cost.g+extra+cost.x*x);if(!F.length)return smartManaPlan(p,cost.pips,g,S,planP(p,cost.pips,g,S));
   const N=S.filter(s=>!s.fee),pl=L=>L.filter(s=>s.pl).map(s=>({...s,n:s.pn,c:s.pl})),ok=planP(p,cost.pips,g,N)||planP(p,cost.pips,g,[...N,...pl(F)]);if(ok)return ok;
   for(let k=1;k<=F.length;k++){const r=planP(p,cost.pips,g,[...N,...pl(F.slice(k))],F.slice(0,k));if(r)return r}return null}
-// act = lands such as Cabal Coffers whose cost is paid beforehand
-function planP(p,pips0,g,src,act=[]){
+// Compare legal payments using only this seat's hand. Keep the original plan
+// on ties. Preview mana affordability, never cast a spell or mutate a source.
+function smartManaPlan(p,pips,g,S,base){
+  if(!base||!PAYC||PAYC.ab||G.sim||!g||!p.hand.length)return base;
+  const poolCount=Object.values(p.pool).reduce((a,b)=>a+b,0);
+  const remaining=S.reduce((n,s)=>n+s.n,poolCount)-g-pips.length;
+  if(!base.tap.length&&Object.keys(p.pool).length<2)return base;
+  const goals=[],restricted=p.bf.some(i=>!i.tap&&card(i).fx.some(f=>f.op==='mrs'));
+  if(remaining<1&&!restricted)return base;
+  for(const h of p.hand){
+    if(h.id===PAYC.id||card(h).land||!card(h).c?.pips.length)continue;
+    const {cost,extra}=costOf(p,h);
+    const generic=Math.max(0,cost.g+extra);
+    if(cost.x||!cost.pips.length||(!restricted&&generic+cost.pips.length>remaining))continue;
+    const src=restricted?withPay(h,()=>sources(p)).filter(s=>!s.fee):S;
+    goals.push({pips:cost.pips,generic,src});
+  }
+  if(!goals.length)return base;
+  function score(pl){
+    const used=new Set(pl.tap),pool={...pl.pool};
+    if(!p.ai)for(const k in pl.over)pool[k]=(pool[k]||0)+pl.over[k];
+    const after={pool,life:p.life-pl.life};
+    let count=0;
+    for(const goal of goals){
+      const next=planP(after,goal.pips,goal.generic,goal.src.filter(s=>!used.has(s.i.id)));
+      if(next&&!next.life)count++;
+    }
+    return count;
+  }
+  let best=base,high=score(base);
+  const seen=new Set(),sacrifices=pl=>S.filter(s=>s.s&&pl.tap.includes(s.i.id)).length;
+  const limit=sacrifices(base);
+  for(const goal of goals){
+    if(high===goals.length||seen.size>=12)break;
+    const key=goal.pips.join('/');
+    if(seen.has(key))continue;
+    seen.add(key);
+    const weight=c=>goal.pips.reduce((n,pip)=>n+Number([...pip].some(k=>c.includes(k))),0);
+    // Reserve individual pips, e.g. one W and one U out of WWUU.
+    const reserve=planP(p,goal.pips,0,goal.src);
+    if(!reserve)continue;
+    const ids=new Set(reserve.tap);
+    const rank=s=>Number(ids.has(s.i.id));
+    const ordered=S.slice().sort((a,b)=>a.s-b.s||rank(a)-rank(b));
+    const pl=planP(p,pips,g,ordered,[],{rank,weight,spare:reserve.pool});
+    if(!pl||pl.life>base.life||sacrifices(pl)>limit)continue;
+    const n=score(pl);
+    if(n>high){best=pl;high=n}
+  }
+  return best;
+}
+// act = lands such Cabal Coffers whose cost is paid beforehand
+function planP(p,pips0,g,src,act=[],prefer=null){
   const pool={...p.pool},use=[];let life=0;const left=src.map(s=>s.n);
   const pips=[...pips0].sort((a,b)=>a.length-b.length);
   const pip1=pip=>{
@@ -2153,12 +2204,14 @@ function planP(p,pips0,g,src,act=[]){
     if(pip.includes('P')&&p.life>6){life+=2;return true}return false};
   const gen=g=>{
     for(const j of use)while(g>0&&left[j]>0){left[j]--;g--}
-    for(const k of Object.keys(pool).sort((a,b)=>(a!=='C')-(b!=='C')||a.length-b.length))while(g>0&&pool[k]>0){pool[k]--;g--}
-    const rest=src.map((s,j)=>j).filter(j=>!use.includes(j)).sort((a,b)=>src[a].s-src[b].s||(src[a].c!=='C')-(src[b].c!=='C')||src[a].c.length-src[b].c.length);
+    if(prefer)for(const k of Object.keys(pool))while(g>0&&pool[k]>0&&prefer.spare[k]>0){pool[k]--;prefer.spare[k]--;g--}
+    for(const k of Object.keys(pool).sort((a,b)=>(prefer?prefer.weight(a)-prefer.weight(b):0)||(a!=='C')-(b!=='C')||a.length-b.length))while(g>0&&pool[k]>0){pool[k]--;g--}
+    const rest=src.map((s,j)=>j).filter(j=>!use.includes(j)).sort((a,b)=>src[a].s-src[b].s||(prefer?prefer.rank(src[a])-prefer.rank(src[b]):0)||(src[a].c!=='C')-(src[b].c!=='C')||src[a].c.length-src[b].c.length);
     while(g>0){
       if(!rest.length)return false;
       const fit=rest.filter(j=>left[j]<=g&&!src[j].s),pool1=fit.length?fit:rest.filter(j=>!src[j].s).length?rest.filter(j=>!src[j].s):rest;
-      let j=fit.length?fit.reduce((a,b)=>left[b]>left[a]?b:a):pool1.reduce((a,b)=>left[b]<left[a]?b:a);
+      let j=prefer&&fit.length?fit.find(j=>!prefer.rank(src[j])):undefined;
+      j??=fit.length?fit.reduce((a,b)=>left[b]>left[a]?b:a):pool1.reduce((a,b)=>left[b]<left[a]?b:a);
       rest.splice(rest.indexOf(j),1);use.push(j);while(g>0&&left[j]>0){left[j]--;g--}}
     return true};
   const ac=act.map(s=>s.c).join(''),late=act.length?pips.filter(q=>[...q].some(k=>ac.includes(k))):[];
