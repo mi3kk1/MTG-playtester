@@ -2,7 +2,7 @@
 const E=require('../src/engine.js'),{preList}=require('./test-decks.js');E.loadDB(require('fs').readFileSync('cards.txt','utf8'));
 let id=9e5,g,P,Q;const A=(n,c,x='')=>console.log(c?'ok  ':'FAIL',n,x);
 const neu=()=>{E.RND=Math.random;E.newGame([0,1,2,3].map(i=>({name:'P'+i,ai:i>0,deck:E.parseDeck(preList(i?'rith':'shil'))})),{lvl:0,stop:'smart',start:'me'});g=E.G;g.prompts=[];g.turns=g.turns||1;for(const p of g.players){p.bf=[];p.hand=[];p.tr=[]}[P,Q]=g.players};
-const put=(k,z='bf',o=0)=>{if(!E.find(k))throw k;const i={id:id++,k,o,c:o};g.players[o][z].push(i);return i};
+const put=(k,z='bf',o=0)=>{if(!E.find(k))throw k;const i={id:id++,objectId:id++,k,o,c:o};g.players[o][z].push(i);return i};
 const run=p=>{for(let n=0;n<30&&p.tr.length;n++){const t=p.tr.shift();for(let k=t.k||1;k--;)E.apply(t.f,p,E.byId(t.s)||t.src,undefined,{...t.it,id:t.s})}};
 const qc=i=>E.byId(i.id)?.qc||0;
 
@@ -105,7 +105,7 @@ neu();g.active=0;{const gc=put('Craw Wurm','gy');const r=put('Reclaim','hand');c
  A('Reclaim puts the target card from the graveyard on top of the library',P.lib[0]?.id===gc.id&&!P.gy.includes(gc),f.op+' '+f.a.join(','));}
 neu();g.active=0;{P.bf=P.bf.filter(i=>!E.isLand?.(i)&&!/Land/.test(E.card(i).t));for(let n=0;n<4;n++)put('Mountain');const t={id:id++,k:'Craw Wurm',o:1,c:1};g.players[1].bf.push(t);const s=put('Stonefury','hand');const f=E.card(s).fx[0];E.apply({...f,tg:t.id},P,s,undefined,{id:s.id});run(P);
  A('Stonefury deals damage equal to the lands you control (4 to Craw Wurm)',(t.dmg||0)===4||E.byId(t.id)?.dmg===4,JSON.stringify({d:t.dmg,lands:P.bf.filter(i=>/Land/.test(E.card(i).t)).length}));}
-A('Dispel counters instants only (request 38); Swan Song asks',!E.find('Dispel').un&&E.find('Dispel').fx.some(f=>f.op==='C'&&f.a[2]==='Instant')&&!!E.find('Swan Song').un);
+A('Dispel counters instants only (C,A,,Instant, request 39); Swan Song still asks for its Bird token sentence',!E.find('Dispel').un&&E.find('Dispel').fx.some(f=>f.op==='C'&&f.a[2]==='Instant')&&!!E.find('Swan Song').un);
 A('"you may have it deal / target opponent discard / target creature gain": Goblin Arsonist, Brutal Nightstalker, Kinsbaile Balloonist read',!E.find('Goblin Arsonist').un&&!E.find('Brutal Nightstalker').un&&!E.find('Kinsbaile Balloonist').un&&E.card({k:'Brutal Nightstalker'}).fx[0].op==='Q');
 A('Alchemy rebalances (A-Name) and names written without the comma read as ~: A-Celebrity Fencer, Vogar',!E.find('A-Celebrity Fencer').un&&!E.find('Vogar, Necropolis Tyrant').un);
 A('Characters as he/she: Hercules reads, and "is dealt damage for the first time each turn" keeps once per turn',!E.find('Hercules, Olympian Hero').un&&E.card({k:'Hercules, Olympian Hero'}).fx.some(f=>f.tr==='dd'&&f.cnd==='o1'),E.card({k:'Hercules, Olympian Hero'}).fx.map(f=>f.tr).join(','));
@@ -113,3 +113,19 @@ neu();g.active=0;{const s=put('Whispering Snitch');const l0=P.life,q0=Q.life;E.e
  A('Whispering Snitch: first surveil each turn drains 1 (both effects), the second does nothing',l1===l0+1&&q1===q0-1&&P.life===l1&&Q.life===q1,[l0,l1,P.life,q0,q1,Q.life].join(','));}
 A('Delirium cost reduction only once and only with delirium (Dusk Feaster): one N?del:r,2, no unconditional N:r',(c=>c.fx.filter(f=>f.op==='r').length===1&&c.fx.find(f=>f.op==='r').cnd==='del')(E.card({k:'Dusk Feaster'})));
 A('Sundial of the Infinite only during your turn, Scavenged Brawler only as a sorcery',E.card({k:'Sundial of the Infinite'}).fx[0].cnd==='my'&&E.card({k:'Scavenged Brawler'}).fx[0].cnd==='srs');
+A("\"another target\" reads as a target filter with oth (request 40): Aeronaut Cavalry P,1,T,Soldier.oth, Schismotivate (another than the first target) asks",
+  E.find('Aeronaut Cavalry').fx.some(f=>f.op==='P'&&f.a[2]==='Soldier.oth')&&!E.find('Aeronaut Cavalry').un&&!!E.find('Schismotivate').un);
+neu();g.active=0;P.ai=1;{const s=put('Ascendant Dustspeaker');E.etb(s);for(let n=0;g.stack.length&&n<9;n++)E.resolve();run(P);const alone=E.cnt(E.byId(s.id),'p1');
+ P.bf=[];const s2=put('Ascendant Dustspeaker'),b=put('Grizzly Bears');E.etb(s2);for(let n=0;g.stack.length&&n<9;n++)E.resolve();run(P);
+ A("Ascendant Dustspeaker: no counter on itself, the Bears get it",alone===0&&E.cnt(E.byId(s2.id),'p1')===0&&E.cnt(E.byId(b.id),'p1')===1,alone+' '+E.cnt(E.byId(s2.id),'p1')+' '+E.cnt(E.byId(b.id),'p1'));}
+A("\"target creature with power 2 or less can't be blocked\": the filter is a[4], where p reads it (Access Tunnel p,0,0,0,,Creature.pl4)",E.find('Access Tunnel').fx.some(f=>f.op==='p'&&f.a[4]==='Creature.pl4'&&!f.a[3]));
+{const C=n=>E.find(n).fx.find(f=>f.op==='C'),sp=k=>({c:{id:id++,k,o:1,c:1},p:1});
+ A("typed counterspells (request 39): Dispel counters Shock but not Divination; Red Elemental Blast a blue spell only; Unyaro Griffin a red instant",
+  E.ctrOk(C('Dispel'),sp('Shock'))&&!E.ctrOk(C('Dispel'),sp('Divination'))&&E.ctrOk(C('Red Elemental Blast'),sp('Divination'))&&!E.ctrOk(C('Red Elemental Blast'),sp('Shock'))&&E.ctrOk(C('Unyaro Griffin'),sp('Shock'))&&!E.ctrOk(C('Unyaro Griffin'),sp('Divination'))&&!E.ctrOk(C('Unyaro Griffin'),sp('Goblin Guide')),
+  ['Dispel','Red Elemental Blast','Unyaro Griffin'].map(n=>C(n).a.join(',')).join(' | '));}
+{const fx=n=>E.find(n).fx.map(f=>f.op+','+f.a.join(',')),ok=(n,x)=>!E.find(n).un&&fx(n).includes(x);
+ A("engine requests 28/29/31/34/35 from the text: Hymn to Tourach Q,2,T,r; Secret Rendezvous D,3,T,both; Grazing Kelpie h,1,,bottom,A; Downpour t,c,,3; Avarax U,h,1,namedSelf",
+  ok('Hymn to Tourach','Q,2,T,r')&&ok('Secret Rendezvous','D,3,T,both')&&ok('Grazing Kelpie','h,1,,bottom,A')&&ok('Downpour','t,c,,3')&&ok('Avarax','U,h,1,namedSelf'),
+  ['Hymn to Tourach','Secret Rendezvous','Grazing Kelpie','Downpour','Avarax'].map(n=>fx(n).join(';')+(E.find(n).un?' un':'')).join(' | '));}
+neu();g.active=0;{Q.hand=[put('Island','hand',1),put('Swamp','hand',1),put('Mountain','hand',1)];const h=put('Hymn to Tourach','hand');E.apply({...E.find('Hymn to Tourach').fx[0],tf:Q.i},P,h,undefined,{id:h.id});
+ A('Hymn to Tourach: the target opponent discards two of three cards',Q.hand.length===1&&Q.gy.length===2,Q.hand.length+' '+Q.gy.length);}

@@ -302,7 +302,8 @@ module.exports={
 "Scourge of the Throne":`k?dth:P,1,S;k?dth&o1:xcb`,
 "Skyline Despot":`e:m;u?mon:O,1,${DR},Y`,
 "Teeka's Dragon":`bl:ramp,4`,
-"Terror of the Peaks":`n=Creature:K,cpf,#tp,1,;N:wd,|p3`,
+// until request 59: "its power" on a targeted effect reads the target, so these ask
+"Terror of the Peaks":`n=Creature:K,cpf,#tp,1,;n=Creature:?,check the damage: it equals the entering creature's power.;N:wd,|p3`,
 "Tyrant's Familiar":`N?cmd:B,2,2,;k?cmd:K,c,#7,1,,,O`,
 "Verix Bladewing":`N:kk,3;e?kik:O,1,{Karox Bladewing~4/4~R~F~Token Legendary Creature Dragon,Y`,
 "Dragon's Hoard":`n=Dragon:qc,1;a|TQ1:D,1,Y`,
@@ -450,7 +451,7 @@ module.exports={
 "Trumpeting Carnosaur":`e:dc,5;y2R|:K,cp,#3,1,`,
 "Untimely Malfunction":`S:!K,a,d,1,,Artifact;S:!rt;S:!nbl,2`,
 "War Room":`a3|TpC:D,1,Y`,
-"Warstorm Surge":`n=Creature:K,cpf,#tp,1,,`,
+"Warstorm Surge":`n=Creature:K,cpf,#tp,1,,;n=Creature:?,check the damage: it equals the entering creature's power.`,
 "Wild-Magic Sorcerer":`c=?fex&o1:dc,tm+-1`,
 // ---------- Shorikai ----------
 "Shorikai, Genesis Engine":`a1|T:D,2,Y;a1|T:Q,1,Y;a1|T:O,1,{Pilot~1/1~~,Y;a|:cw,8`,

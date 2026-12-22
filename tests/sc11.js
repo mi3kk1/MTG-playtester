@@ -339,7 +339,8 @@ T('overnight batch G: tapped triggers, battalion, attached and tribal pumps',()=
   const fb=E.find('Firebreathing').fx.find(f=>f.op==='b');A('Firebreathing pumps the enchanted creature',fb&&fb.a[3]==='X',JSON.stringify(fb));
   const au={id:id++,k:'Firebreathing',o:0,c:0},c=put('Grizzly Bears',0);au.at=c.id;P.bf.push(au);E.apply(fb,P,au,undefined,{});A('enchanted creature gets +1/+0',E.pow(b(c))===3,E.pow(b(c)));
   A('Goblin General: Goblins you control',E.find('Goblin General').fx.some(f=>f.op==='B'&&f.a[3]==='Goblin'));
-  A('Restless Ridgeline pumps another attacking creature',!E.find('Restless Ridgeline').un&&E.find('Restless Ridgeline').fx.some(f=>f.op==='p'&&/atkr.*oth/.test(f.a[4])));
+  A('Restless Ridgeline: "another target attacking creature" gets +2/+0 (filter oth, request 40)',!E.find('Restless Ridgeline').un&&E.find('Restless Ridgeline').fx.some(f=>f.op==='p'&&f.a[4]==='atkr.Creature.oth'));
+  A('Burning-Yard Trainer: another target Knight you control',!E.find('Burning-Yard Trainer').un&&E.find('Burning-Yard Trainer').fx.some(f=>f.op==='p'&&f.a[4]==='Knight.mine.oth'));
 },2);
 T('overnight batch H: more triggers',()=>{
   A('Howling Mine: each draw step while untapped',E.find('Howling Mine').fx.some(f=>f.tr==='uA'&&f.cnd==='ut'&&f.op==='D'));
