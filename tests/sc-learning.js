@@ -105,7 +105,7 @@ neu();g.active=0;{const gc=put('Craw Wurm','gy');const r=put('Reclaim','hand');c
  A('Reclaim puts the target card from the graveyard on top of the library',P.lib[0]?.id===gc.id&&!P.gy.includes(gc),f.op+' '+f.a.join(','));}
 neu();g.active=0;{P.bf=P.bf.filter(i=>!E.isLand?.(i)&&!/Land/.test(E.card(i).t));for(let n=0;n<4;n++)put('Mountain');const t={id:id++,k:'Craw Wurm',o:1,c:1};g.players[1].bf.push(t);const s=put('Stonefury','hand');const f=E.card(s).fx[0];E.apply({...f,tg:t.id},P,s,undefined,{id:s.id});run(P);
  A('Stonefury deals damage equal to the lands you control (4 to Craw Wurm)',(t.dmg||0)===4||E.byId(t.id)?.dmg===4,JSON.stringify({d:t.dmg,lands:P.bf.filter(i=>/Land/.test(E.card(i).t)).length}));}
-A('Dispel (instant only) and Swan Song (also enchantments) ask: C has no such spell type',!!E.find('Dispel').un&&!!E.find('Swan Song').un);
+A('Dispel counters instants only (C,A,,Instant, request 39); Swan Song still asks for its Bird token sentence',!E.find('Dispel').un&&E.find('Dispel').fx.some(f=>f.op==='C'&&f.a[2]==='Instant')&&!!E.find('Swan Song').un);
 A('"you may have it deal / target opponent discard / target creature gain": Goblin Arsonist, Brutal Nightstalker, Kinsbaile Balloonist read',!E.find('Goblin Arsonist').un&&!E.find('Brutal Nightstalker').un&&!E.find('Kinsbaile Balloonist').un&&E.card({k:'Brutal Nightstalker'}).fx[0].op==='Q');
 A('Alchemy rebalances (A-Name) and names written without the comma read as ~: A-Celebrity Fencer, Vogar',!E.find('A-Celebrity Fencer').un&&!E.find('Vogar, Necropolis Tyrant').un);
 A('Characters as he/she: Hercules reads, and "is dealt damage for the first time each turn" keeps once per turn',!E.find('Hercules, Olympian Hero').un&&E.card({k:'Hercules, Olympian Hero'}).fx.some(f=>f.tr==='dd'&&f.cnd==='o1'),E.card({k:'Hercules, Olympian Hero'}).fx.map(f=>f.tr).join(','));
@@ -119,3 +119,7 @@ neu();g.active=0;P.ai=1;{const s=put('Ascendant Dustspeaker');E.etb(s);for(let n
  P.bf=[];const s2=put('Ascendant Dustspeaker'),b=put('Grizzly Bears');E.etb(s2);for(let n=0;g.stack.length&&n<9;n++)E.resolve();run(P);
  A("Ascendant Dustspeaker: no counter on itself, the Bears get it",alone===0&&E.cnt(E.byId(s2.id),'p1')===0&&E.cnt(E.byId(b.id),'p1')===1,alone+' '+E.cnt(E.byId(s2.id),'p1')+' '+E.cnt(E.byId(b.id),'p1'));}
 A("\"target creature with power 2 or less can't be blocked\": the filter is a[4], where p reads it (Access Tunnel p,0,0,0,,Creature.pl4)",E.find('Access Tunnel').fx.some(f=>f.op==='p'&&f.a[4]==='Creature.pl4'&&!f.a[3]));
+{const C=n=>E.find(n).fx.find(f=>f.op==='C'),sp=k=>({c:{id:id++,k,o:1,c:1},p:1});
+ A("typed counterspells (request 39): Dispel counters Shock but not Divination; Red Elemental Blast a blue spell only; Unyaro Griffin a red instant",
+  E.ctrOk(C('Dispel'),sp('Shock'))&&!E.ctrOk(C('Dispel'),sp('Divination'))&&E.ctrOk(C('Red Elemental Blast'),sp('Divination'))&&!E.ctrOk(C('Red Elemental Blast'),sp('Shock'))&&E.ctrOk(C('Unyaro Griffin'),sp('Shock'))&&!E.ctrOk(C('Unyaro Griffin'),sp('Divination'))&&!E.ctrOk(C('Unyaro Griffin'),sp('Goblin Guide')),
+  ['Dispel','Red Elemental Blast','Unyaro Griffin'].map(n=>C(n).a.join(',')).join(' | '));}
