@@ -785,6 +785,7 @@ module.exports={
 "Spirit of the Aldergard":`e:R,1,h,Snow.Land;N:B,nSnow+-1,0,`,
 "Tezzeret's Gatebreaker":`e:dg,5,1,hand,bot,Blue/Artifact;a5U|Ts:B,0,0,0`,
 "Quandrix Apprentice":`mg:dg,3,1,hand,bot,Land`,
+"Leela, Sevateem Warrior":`wO:?,put a +1/+1 counter on Leela unless this is the first card that player draws in their draw step.`,
 "Angelic Benediction":`k=Creature?al:p,1,1,,J;k=Creature?al:t,c`,
 "Nefarox, Overlord of Grixis":`k=Creature?al:p,1,1,,J;k?al:E,c,1,F,Creature`,
 "Ant-Man, Reformed Rogue":`c=Green:b,1,0,T;c=Blue:b,-1,0,;c=Blue:?,Ant-Man can't be blocked this turn.;h:D,1,Y`,
