@@ -4622,6 +4622,7 @@ function lcl(s,X){
   // bite: one creature deals damage equal to its power to another
   if(/^target creature you control deals damage equal to its power to (?:target|up to one target) creature(?: or planeswalker)?(?: you don't control| an opponent controls)$/i.test(s))return['F,C,,1'];
   // amount suffix
+  if(m=s.match(/^search your library for up to X basic land cards, where X is the number of (.+?)[,.] put (?:them|those cards) onto the battlefield tapped(?:, then shuffle)?$/i)){const c=lcount(m[1]);return c?[`R,${c},b,Basic`]:null}
   let cnt=null;if(m=s.match(/^(.*?),? (?:where x is|for each) (.+)$/i)){cnt=lcount(m[2]);if(!cnt)return null;s=m[1]}
   else if(m=s.match(/^(.*?) (?:cards |life |damage )?equal to (.+?)( to .+)?$/i)){cnt=lcount(m[2]);if(!cnt)return null;const h=m[1],w=m[3]||'';
     if(m=h.match(/^(?:you )?(gain|lose|draw|mill)$/i))return[({gain:'H,',lose:'L,',draw:'D,',mill:'I,'})[m[1].toLowerCase()]+cnt+(/gain/i.test(m[1])?'':',Y')];
@@ -4731,7 +4732,7 @@ function lcl(s,X){
   if(R('(.+?) sacrifices? # (.+)')){const w=lwho(m[1]);q=lnp(m[3].replace(/ of (?:their|his or her) choice$/,''));return w&&q?[`E,${q.ts},${N(m[2])},${w},${/^(Creature|Artifact|Enchantment|Planeswalker|Land|\/)*$/.test(q.flt)?'':q.flt}`]:null}
   // search the library
   if(R('search your library for (?:up to )?# (.+?) cards?( with (?:mana value|power|toughness) \\w+ or (?:less|greater))?,(?: reveal (?:it|that card|them|those cards),)? (?:and )?put (?:it|that card|them|those cards|one|that permanent) (onto the battlefield|into your hand|into your graveyard|on top)( tapped)?(?:.*)')){n=ln(m[1]);const wq=m[3]||'';m.splice(3,1);const k=m[2].toLowerCase(),h=/hand/i.test(m[3]),b=/battlefield/i.test(m[3]);if(wq&&/land|plains|island|swamp|mountain|forest/.test(k))return null;if(/land|plains|island|swamp|mountain|forest/.test(k))return b||h?[`R,${n},${b?'b':'h'}`]:null;const z=b?'b':h?'h':/graveyard/i.test(m[3])?'g':'t';if(m[4]&&b)return null;let F='';if(!/^cards?$/.test(k)||wq){const q2=lnp((/^cards?$/.test(k)?'card':k+' card')+wq);if(!q2||/[!:;,]/.test(q2.flt))return null;F=q2.flt==='caepl'?'':q2.flt.replace(/\.Card\b/g,'')}return[`U,${z},${n},${F}`]}
-  if(R('search your library for (?:a|an) (.+?) card,(?: reveal it,)? then shuffle and put that card on top')){const q2=m[1]==='card'?{flt:''}:lnp(m[1]+' card');if(!q2||/[!:;,]/.test(q2.flt))return null;return[`U,t,1,${q2.flt==='caepl'?'':q2.flt}`]}
+  if(R('search your library for (?:a|an) (?:(.+?) )?card,(?: reveal it,)? then shuffle and put (?:that|the) card on top')){const q2=!m[1]?{flt:''}:lnp(m[1]+' card');if(!q2||/[!:;,]/.test(q2.flt))return null;return[`U,t,1,${q2.flt==='caepl'?'':q2.flt}`]}
   if(R('search your library for a card, put (?:it|that card) into your hand')||R('search your library for a card and put that card into your hand'))return['U'];
   // graveyard
   if(R('return target card from your graveyard to your hand'))return['h,1,,h'];
