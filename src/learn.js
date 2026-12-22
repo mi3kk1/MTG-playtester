@@ -361,8 +361,9 @@ function ltrig0(s){const t=s.trim().replace(/ (?:the|onto the) battlefield( unde
 const SPL=/\b(Instant|Sorcery)\b/;
 // learn a card. d: {n, cost, t, pt, o}. Returns {kw, fx, mana, un, ab}
 function learn(d){
-  const sh=d.n.split(',')[0].replace(/ (?:of|the) .*/,m=>d.t.includes('Legendary')&&d.n.includes(',')?m:m),esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');let o=(d.o||'').replace(/\r/g,'').replace(/\\n/g,'\n');
-  o=o.split(d.n).join('~');o=o.replace(/\b([Cc]reature) (spells?|cards?)( you cast)? of the chosen type/g,(m,a,b,c)=>`chosentype ${a.toLowerCase()} ${b}${c||''}`);if(d.n.includes(',')&&sh.length>3)o=o.replace(new RegExp('\\b'+esc(sh)+'\\b','g'),'~');else if(d.t.includes('Legendary')){const f=d.n.split(' ')[0];if(f.length>3&&!/^(The|When|Each|This)$/.test(f))o=o.replace(new RegExp('\\b'+esc(f)+'\\b','g'),'~')}
+  /* an Alchemy rebalance (A-Name) calls itself by the plain name */const nm=d.n.replace(/^A-/,'');
+  const sh=nm.split(',')[0].replace(/ (?:of|the) .*/,m=>d.t.includes('Legendary')&&d.n.includes(',')?m:m),esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');let o=(d.o||'').replace(/\r/g,'').replace(/\\n/g,'\n');
+  o=o.split(nm).join('~');if(nm.includes(','))o=o.split(nm.replace(/,/g,'')).join('~');o=o.replace(/\b([Cc]reature) (spells?|cards?)( you cast)? of the chosen type/g,(m,a,b,c)=>`chosentype ${a.toLowerCase()} ${b}${c||''}`);if(nm.includes(',')&&sh.length>3)o=o.replace(new RegExp('\\b'+esc(sh)+'\\b','g'),'~');else if(d.t.includes('Legendary')){const f=nm.split(' ')[0];if(f.length>3&&!/^(The|When|Each|This)$/.test(f))o=o.replace(new RegExp('\\b'+esc(f)+'\\b','g'),'~')}
   /* exploit: "When ~ exploits a creature, X" is "When ~ enters, you may sacrifice a creature. If you do, X" */if(/(^|\n)When ~ exploits a creature, /.test(o)&&/(^|\n)Exploit\b/.test(o))o=o.replace(/(^|\n)Exploit(?: \([^)]*\))?(?=\n|$)/,'').replace(/^\n/,'').replace(/(^|\n)When ~ exploits a creature, /,'$1When ~ enters, you may sacrifice a creature. If you do, ');
   o=o.replace(/Whenever ~ becomes blocked, it gets ([+-]\d+\/[+-]\d+) until end of turn for each creature blocking it\./g,'Whenever ~ becomes blocked by a creature, ~ gets $1 until end of turn.'); // one trigger per blocker
   o=o.replace(/(When ~ dies, )(put|shuffle) it (on top of|into) its owner's library/g,'$1$2 ~ $3 its owner\'s library'); // "it" is ~ itself here

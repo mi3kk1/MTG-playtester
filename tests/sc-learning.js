@@ -107,3 +107,4 @@ neu();g.active=0;{P.bf=P.bf.filter(i=>!E.isLand?.(i)&&!/Land/.test(E.card(i).t))
  A('Stonefury deals damage equal to the lands you control (4 to Craw Wurm)',(t.dmg||0)===4||E.byId(t.id)?.dmg===4,JSON.stringify({d:t.dmg,lands:P.bf.filter(i=>/Land/.test(E.card(i).t)).length}));}
 A('Dispel (instant only) and Swan Song (also enchantments) ask: C has no such spell type',!!E.find('Dispel').un&&!!E.find('Swan Song').un);
 A('"you may have it deal / target opponent discard / target creature gain": Goblin Arsonist, Brutal Nightstalker, Kinsbaile Balloonist read',!E.find('Goblin Arsonist').un&&!E.find('Brutal Nightstalker').un&&!E.find('Kinsbaile Balloonist').un&&E.card({k:'Brutal Nightstalker'}).fx[0].op==='Q');
+A('Alchemy rebalances (A-Name) and names written without the comma read as ~: A-Celebrity Fencer, Vogar',!E.find('A-Celebrity Fencer').un&&!E.find('Vogar, Necropolis Tyrant').un);
