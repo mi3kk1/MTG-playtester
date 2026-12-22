@@ -219,6 +219,7 @@ function play(name, key, plan, answer, turn, ability) {
   const i = X.move(me.hand.at(-1), 'bf', { c: 0 }), k = X.card(i);
   if (host) X.attach(i, entity(host));
   Object.assign(i, { tap: 0, sick: 0 });
+  me.etl = { t: G.turns, L: [{ id: i.id, k: i.k, c: i.c, o: i.o }] }; // Forge counts the tested card as entered this turn, the rest of the table not
   delete i.pe;
   if (k.fx.some(f => f.tr === 'N' && f.op === 'e' && f.a[0] === 'x')) { delete i.p1; delete i.ct; delete i.qc; } // it wasn't cast, so X is 0
   G.stack = []; G.prompts = []; G.pendingTriggers = false; for (const p of G.players) p.tr = [];
@@ -349,8 +350,10 @@ function judge(rec) {
   const take = R => R.forEach(x => { if (x.hole) open.add(x.hole); if (x.diff) D.push(x.diff); });
   // a target that was sacrificed for the cost is gone in both games, but only Forge remembers who it was
   // An object that the first part of a spell or the cost removed is no target for the second part.
+  // Finding nothing on purpose is allowed in Forge; our searches always find a card.
+  const searches = c.fx.some(f => f.op === 'R');
   const costsCounter = c.fx.some(f => /&C!/.test(f.tr)), twice = c.fx.some(f => f.op === 'K') && c.fx.some(f => f.op === 'P');
-  const usable = keys.filter(k => { const [, e, , picks, costs] = k.split('|'), P = picks.split('>'); if (costsCounter && e.startsWith('act') && P.includes('me:' + rec.n)) return false; if (twice && P[1] && P[0] === P[1]) return false; if (e === 'attack' && ON_TABLE.has(rec.n)) return false; return !costs.split('+').some(x => /^Sacrificed:/.test(x) && picks.includes(':' + (x.slice(11) === 'itself' ? rec.n : x.slice(11)))); });
+  const usable = keys.filter(k => { const [, e, , picks, costs] = k.split('|'), P = picks.split('>'); if (costsCounter && e.startsWith('act') && P.includes('me:' + rec.n)) return false; if (twice && P[1] && P[0] === P[1]) return false; if (searches && rec.r[k].y == null && rec.r[k].n != null) return false; if (e === 'attack' && ON_TABLE.has(rec.n)) return false; return !costs.split('+').some(x => /^Sacrificed:/.test(x) && picks.includes(':' + (x.slice(11) === 'itself' ? rec.n : x.slice(11)))); });
   const acts = [...new Set(usable.map(k => k.split('|')[1]).filter(e => e.startsWith('act')))], used = new Set();
   take(usable.filter(k => !k.split('|')[1].startsWith('act')).map(k => check(k)));
   // The two engines may list a card's abilities in a different order: pair each with the one of ours that agrees.
@@ -375,6 +378,7 @@ function judge(rec) {
   if (D.length && c.fx.some(f => f.op === 'v' || f.op === 'w') && D.every(d => explain(d.want[0], d.got[0]).kinds.every(k => k === 'library' || k === 'graveyard'))) { D.length = 0; open.add('which cards go to the graveyard is up to the seat'); }
   if (D.length && c.fx.some(f => /pC/.test(f.tr)) && D.every(d => d.want.every(w => w === 'not allowed'))) { D.length = 0; open.add('needs a commander'); }
   if (D.length && c.fx.some(f => f.tr === 'e' && f.m === 1 && f.op === 'P' && f.a[1] === 'S') && c.fx.some(f => f.tr === 'e' && f.m === 1 && f.op === 'O')) { D.length = 0; open.add('fabricate: the seat chooses'); }
+  if (D.length && c.fx.some(f => f.tr === 'N' && /^etc!.*!o$/.test(f.cnd || ''))) { D.length = 0; open.add('what entered this turn'); }
   if (D.length && c.fx.some(f => f.a.includes('chc'))) { D.length = 0; open.add('chosen color'); }
   // Riot: a choice as the creature enters, which a card put onto the table directly has not made in our engine.
   if (D.length && !D.some(d => d.key.includes('|enter|')) && c.fx.some(f => f.tr === 'e' && f.op === 'P' && f.a[1] === 'S' && !f.cnd) && c.fx.length < 3) { D.length = 0; open.add('counters as it enters'); }
