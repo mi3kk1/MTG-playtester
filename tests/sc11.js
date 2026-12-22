@@ -1360,4 +1360,7 @@ T('counterspells with a mana value filter: Spell Snare only counters mana value 
   A('Hill Giant is not countered',g.stack.some(x=>x.c.id===h.id));while(g.stack.length)E.resolve();
   A('the computer does not answer a 4-drop with Spell Snare',!E.canCounter({...P,hand:[s]},{c:h,p:1}));
 });
+T('condition plus optional cost: Liliana\'s Devotee pays {1}{B} only if a creature died',()=>{
+  const f=E.find("Liliana's Devotee").fx.find(f=>f.tr==='z');A('trigger keeps the condition and the cost',!!f&&/die/.test(JSON.stringify(f))&&/1B/.test(JSON.stringify(f)),JSON.stringify(f));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
