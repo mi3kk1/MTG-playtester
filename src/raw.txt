@@ -34924,6 +34924,7 @@ Zygon Infiltrator	2U	Creature Alien Shapeshifter Soldier	3/2	U			a2U|:t,c
 Xeketh, Revenist Faithful	1BGU	Legendary Creature Squid Warlock	*/*	UBG			N:E;ne:D,2,Y;ne:Q,1,Y
 The Noble Serpent	5BGU	Legendary Creature Serpent Noble	7/9	UBG			z:J,1,Y,Creature.Kraken/Creature.Leviathan/Creature.Octopus/Creature.Serpent/Creature.Whale
 Zethi, Arcane Blademaster	1WU	Legendary Creature Human Soldier	3/3	WU			e:G,1
+Shark Pup	R	Creature Shark Pirate	1/1	R	M
 ===
 Construct		Artifact Creature Construct	1/1		
 Servo		Artifact Creature Servo	1/1		
