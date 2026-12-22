@@ -1465,6 +1465,7 @@ T('a spell whose database kept only part of it takes the rest from the text (Ins
 T('hand-checked: parts the database lost on permanents (Ajani −3, Arbalest Elite, Stitcher\'s Apprentice)',()=>{
   A('Ajani −3: the life for the controller isn\'t tracked for abilities, so it asks',!!E.find('Ajani, Inspiring Leader').un);
   A('Arbalest Elite stays tapped',E.find('Arbalest Elite').fx.some(f=>f.op==='fz'&&f.a[0]==='m'));
+  A('Eldrazi Displacer and Uneasy Alliance ask',!!E.find('Eldrazi Displacer').un&&!!E.find('Uneasy Alliance').un);A('Sigarda\'s Imprisonment exiles the creature',E.find("Sigarda's Imprisonment").fx.some(f=>f.op==='enx'));A('Benthicore untaps itself',E.find('Benthicore').fx.some(f=>f.op==='us'));
   A('Stitcher\'s Apprentice sacrifices a creature',E.find("Stitcher's Apprentice").fx.some(f=>f.op==='E'));
 });
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

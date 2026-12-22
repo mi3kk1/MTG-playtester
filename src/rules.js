@@ -314,7 +314,7 @@ module.exports={
 // ---------- Dakkon ----------
 "Iridescent Vinelasher":`N:kk,2;e?kik:cp,S,,,,1/1;n=Land:L,1,T`,
 "Uyo, Silent Prophet":`a2|&R!Land!2:cs,a`,
-"Korlash, Heir to Blackblade":`N:p,nSwamp;a1B|:rg`,
+"Korlash, Heir to Blackblade":{fx:`N:p,nSwamp;a1B|:rg`,un:1},
 "Fact or Fiction":`S:fof,5`,
 "Sire of Stagnation":`m=Land:xi,2,X;m=Land:D,2,Y`,
 "The Reality Chip":`q2U|:at;N?att:tp,`,
@@ -740,4 +740,8 @@ module.exports={
 'Gwyllion Hedge-Mage':'e?ctl!Plains!2:O,1,187,Y;e?ctl!Swamp!2:P,-1,T',
 "Stitcher's Apprentice":'a1U|T:O,1,622,Y;a1U|T:E,c,1,Y',
 "Ajani, Inspiring Leader":{fx:`L+2:H,2;L+2:P,2,T;L-3:K,c,x,1,,Creature;L-3:?,Its controller gains 2 life.;L-10:B,0,0,F2`,un:1},
+"Eldrazi Displacer":{fx:`a2C|:K,c,x,1,,Creature;a2C|:?,Then return it to the battlefield tapped under its owner's control.`,un:1},
+"Uneasy Alliance":{fx:`a5|s?srs:?,Exile enchanted creature.;a5|s?srs:O,1,235,Y;N:K,-;N:A,0,0,,ab`,un:1},
+"Sigarda's Imprisonment":`N:K,-;N:A,0,0,,ab;a4W|:enx,x;a4W|:O,1,3,Y`,
+"Benthicore":`e:O,2,120,Y;a|&T!Merfolk!2:us;a|&T!Merfolk!2:b,0,0,X`,
 };
