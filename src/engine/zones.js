@@ -71,6 +71,8 @@ function commanderCheckpoint(){
 function move(i,z,o={}){
   const w=where(i.id);if(!w)return;i=w.c;
   if(i.tmpc)return;
+  if(i.prepared!=null){const h=where(i.prepared);if(h?.z==='ex')h.p.ex.splice(h.i,1);delete i.prepared}
+  if(i.preparedBy!=null){const s=preparedSource(i);if(s)delete s.prepared;w.p.ex.splice(w.i,1);return}
   if(i.cmd)G.prompts=G.prompts.filter(t=>t.t!=='cmz'||t.id!==i.id);
   if(!o.force)z=commanderDestination(i,z);
   const from=w.z,ctrl=G.players[i.c],c=card(i),u=from==='bf'?info(i):null,un=from==='bf'&&z==='gy'&&c.cr&&!isTok(i)&&((has(i,'u')&&!(i.p1>0))?1:(has(i,'p')&&!(i.p1<0))?-1:0);

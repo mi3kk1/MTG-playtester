@@ -135,6 +135,8 @@ function unbl(){ // "attacks and isn't blocked" triggers; returns how many were 
 function blocked(){ // triggers on blocking
   blTax();
   const cb=G.cb,p=G.players[cb.p];for(const k in cb.bl){const a=byId(+k),B=cb.bl[k].map(byId).filter(Boolean);if(!a||!B.length)continue;const d=cb.atks.find(x=>x.id===a.id)?.def,it={subj:info(a),def:d,xc:p.i};
+    if(a.ring&&p.ring>=3)for(const b of B)
+      G.stack.push(markAbility({id:G.nid++,trig:1,p:p.i,c:{...a},fx:[{tr:'bb',op:'ringDelay',a:[]}],it:{blocker:b.id,object:b.objectId}}));
     queue(p,a,fl(a,'bl').filter(f=>f.flt==null),it);for(const s of[...p.bf])queue(p,s,fl(s,'bl').filter(f=>f.flt!=null&&fit(a,f.flt,p)),it);
     if(has(a,'h'))for(const b of B)if(!has(b,'h')){b.mp=(b.mp||0)-1;b.mq=(b.mq||0)-1;log(p.i,`Flanking: ${card(b).n} gets -1/-1.`,'q')}
     for(const b of B)queue(p,a,fl(a,'bb').filter(f=>!f.flt||fit(b,f.flt,p)),{subj:info(b),def:d,xc:b.c});
@@ -211,5 +213,9 @@ function combatDmg(ps=[1,2],deferEnd=false){ // ps: the damage steps to run now 
 }
 function finishCombatStep(){
   G.step='endCombat';
+  for(const d of G.ringDelays||[]){
+    if(!G.players[d.seat].dead)G.stack.push(markAbility({id:G.nid++,trig:1,p:d.seat,c:d.src,fx:[{tr:'endCombat',op:'ringSac',a:[]}],it:d}));
+  }
+  delete G.ringDelays;
   G.once={};for(const i of all())if(i.my)move(i,'ex');for(const i of all())if(i.dec===G.turns){delete i.dec;strike(i,'d',G.players[i.c],null,'End of combat')}for(const i of all())if(i.eoc?.t===G.turns){const k=i.eoc.k;delete i.eoc;const q=G.players[i.c];if(k==='q'){log(q.i,`End of combat: ${card(i).n} is sacrificed.`,'q');sacr(i)}else if(k==='d')strike(i,'d',q,null,'End of combat');else if(k==='h'){log(q.i,`End of combat: ${card(i).n} returns to hand.`,'q');move(i,'hand')}else if(k==='r'&&cnt(i,'p1')){take(i,'p1',1);log(q.i,`End of combat: ${card(i).n} loses a +1/+1 counter.`,'q')}}G.cb=null;sba();
 }

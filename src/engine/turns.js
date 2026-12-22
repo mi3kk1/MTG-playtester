@@ -62,7 +62,7 @@ function firstMain(p){
   for(const i of[...p.bf])if(i.end&&i.end++>1){log(p.i,`${card(i).n} is complete.`,'q');move(i,'gy')}
 }
 function phase(k,p){ // upkeep and end step with everyone involved
-  evp(k,p);for(const q of alive()){evp(k+'A',q);if(q!==p)evp(k+'O',q);
+  evp(k,p);for(const q of alive()){evp(k+'A',q,{xc:p.i});if(q!==p)evp(k+'O',q,{xc:p.i});
     for(const s of[...q.bf])if(s.at!=null&&byId(s.at)?.c===p.i||s.atp===p.i)queue(q,s,fl(s,'x'+k),{xc:p.i})}
 }
 // CR 514. Discard before simultaneous damage removal and expiry.

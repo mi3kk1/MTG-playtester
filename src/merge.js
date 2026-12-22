@@ -1,9 +1,11 @@
 // Merges the Forge database (raw.txt) with the text understanding from learn.js → cards.txt/gz
 const fs=require('fs'),vm=require('vm'),zlib=require('zlib');
-const code=fs.readFileSync('engine.js','utf8').split("if(typeof module")[0]+fs.readFileSync('learn.js','utf8')+';globalThis.X={loadDB,DB,TOK,mkCard,learn,learnLine,find,norm};';
+const code=fs.readFileSync('engine.js','utf8').split("if(typeof module")[0]+fs.readFileSync('learn.js','utf8')+';globalThis.X={loadDB,DB,TOK,tokIx,mkCard,learn,learnLine,find,norm};';
 const ctx=vm.createContext({console});vm.runInContext(code,ctx);const X=ctx.X;
 const raw=fs.readFileSync('raw.txt','utf8');X.loadDB(raw);const n0=X.TOK.length,ORA=JSON.parse(fs.readFileSync('ora.json','utf8')),[A,B]=raw.split('\n===\n');
 const REG=require('./rules.js');
+const faceColors=require('./face-colors.json');
+const prepareFaces=require('./prepare-faces.json');
 // ---------- Details that can be derived from the original text ----------
 const TY={creature:'Creature',artifact:'Artifact',enchantment:'Enchantment',instant:'Instant',sorcery:'Sorcery',land:'Land',planeswalker:'Planeswalker',legendary:'Legendary',nonlegendary:'nonLegendary',permanent:'perm',aura:'Aura',equipment:'Equipment',white:'White',blue:'Blue',black:'Black',red:'Red',green:'Green',colorless:'Colorless',noncreature:'nonCreature',nonland:'nonLand',basic:'Basic'};
 function sflt(t){ // "basic Plains, Island, or Swamp" → filter, null if unclear, '' = any card
@@ -75,6 +77,10 @@ const cap1=s=>s[0].toUpperCase()+s.slice(1);
 const out=[],st={voll:0,hinweis:0,teil:0,nichts:0,ohne:0},agree={ja:0,nein:0},mis={},unT={};let added=0,addQ=0;
 for(const l of A.split('\n')){
   const f=l.split('\t');while(f.length<10)f.push('');const name=f[0].replace(/^>/,''),o=ORA[name];
+  if(Object.hasOwn(faceColors,name))f[10]=faceColors[name];
+  if(f[8]==='Pre'&&f[0][0]!=='>'){
+    if(prepareFaces[name])f[11]=prepareFaces[name];
+  }
   if(!o){const R=REG[name];if(R){const q=typeof R==='string'?{fx:R}:R;f[7]=q.fx;if(q.kw!=null)f[5]=q.kw}out.push(f.join('\t').replace(/\t+$/,''));continue}
   const r=X.learn({n:name,cost:f[1],t:f[2],pt:f[3],o:o[0]});
   {const R=REG[name];if(R!=null){const q=typeof R==='string'?{fx:R}:R;f[7]=q.fx;if(/(^|\\n)As [^.]*? enters[^.]*?, choose a creature type\./.test(o[0]||'')&&!/(^|;)N:cct(;|$)/.test(f[7]))f[7]+=(f[7]?';':'')+'N:cct';if(q.kw!=null)f[5]=q.kw+(f[5].includes('!')?'!':'');if(q.mana!=null)f[6]=q.mana;fein(f,o[0],1);f[9]=q.un||'';if(q.un)st.teil++;else st.voll++;out.push(f.join('\t').replace(/\t+$/,''));continue}}
@@ -237,6 +243,8 @@ for(const l of A.split('\n')){
 // append new tokens and resolve references
 // token specs follow a comma and contain no closing brace; prompt texts with {X} and ~ are left alone
 let lines=out.map(l=>l.replace(/(?<=[,@])\{[^,;@§\t}]*~[^,;@§\t}]*/g,s=>String(vm.runInContext('tokIx',ctx)(s))));
+// Append army types after all existing token references have been resolved.
+for(const type of ['Orc','Zombie'])X.tokIx('{'+type+' Army~0/0~B~~Creature '+type+' Army');
 const tk=[...B.split('\n'),...X.TOK.slice(n0).map(c=>[c.n,c.col,c.t,c.p!=null?c.p+'/'+c.q:'',c.kw,c.mana?c.mana.c+':'+c.mana.n+':'+c.mana.f:''].join('\t'))];
 // g[9]=3: gzip header says Unix on every platform, so cards.gz is byte-identical wherever it is built
 const txt=lines.join('\n')+'\n===\n'+tk.join('\n');fs.writeFileSync('cards.txt',txt);const g=zlib.gzipSync(txt,{level:9});g[9]=3;fs.writeFileSync('cards.gz',g);

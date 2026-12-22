@@ -50,3 +50,36 @@ Use these after integrating the corresponding engine commit. Preserve existing u
 - 26 — `N:blockBelow,2` for Brassclaw Orcs and Ironclaw Orcs. Test against current power 1 and 2. This restricts the blocker.
 
 Regression fixtures live in `tests/server/learning-core.test.mjs`. They isolate mechanics and do not change production card data or measure coverage.
+
+## Requests 27–50
+
+Test each encoding against the merged card with a positive and a negative case. Retain manual markers for missing clauses, choices or costs. Existing learned rules remain in place.
+
+| Request | Interface and checks |
+|---|---|
+| 43 | AI resolves spell effects before graveyard entry. Recheck graveyard counts. |
+| 45 | Pump amounts use one snapshot. Test self-targeting with `p,op,op`. |
+| 46 | `P` on cast and upkeep triggers follows the event player. Test a nonactive caster. |
+| 49 | Changeling excludes noncreature subtypes such as Equipment and Island. |
+| 40 | Use `Creature.oth` in the target filter, including graveyard searches for another creature card. |
+| 42 | Face colors now use Forge indicators and devoid. Commander identity stays separate. |
+| 44 | `O,1,<token>,Y,,size,x` freezes X/X on creation. Supply a second expression for unequal toughness. A distinct cost such as removing counters for Ooze Flux must also supply X. |
+| 39 | `S:C,A,,Instant`, `Sorcery`, `Artifact/Enchantment`, `Creature/Planeswalker`, `Instant/Sorcery/Enchantment`, `Red` or `multi` in the filter slot. Replace broad overrides. Check secondary clauses separately. |
+| 27 | `N:e,spentColors` counts payment on entry. |
+| 28 | `S:Q,2,T,r` discards randomly from the selected hand. |
+| 29 | `S:D,3,T,both` draws for caster and one opponent. |
+| 30 | `S:divide,2,2` or `S:divide,x` for any targets. Shares are announced before payment. Keep restricted target sets and special copy rules manual. |
+| 31 | `h,1,,bottom,A` from any graveyard, Y for own. |
+| 32 | Add `N:limit,aB|,twice`. Match the activation trigger string exactly. |
+| 33 | `rng` chooses the bearer, grants legendary and schedules sacrifice of each blocker at level 3. |
+| 34 | `S:t,c,,3,freeze` taps up to three. Omit freeze for plain tap. |
+| 35 | `e:U,h,1,namedSelf` searches by source name. Check optional search and count separately. |
+| 36 | `N:prepared` on a Pre front. Verify the back's effects and cost. Re-preparing under another condition requires its own rule. |
+| 37 | `N:flashCost,2` adds two generic mana when flash is required. |
+| 38 | `e:amass,2,Zombie` or `e:amass,2,Orc`. Replace the old plain Army token effect. |
+| 41 | Add `N:limit,a4W|,power` or `N:limit,a3R|,exhaust` using the exact activation. Test entry turn, later turn and blink. Check complex mana symbols separately. |
+| 47 | `u:k,,Creature.Red,,self` permits returning the source. Keep land defaults. |
+| 48 | `S:W,c,d,A,Creature.lt#x+1` includes mana value X. |
+| 50 | `N:wither` plus normal spell damage, e.g. `S:K,cpf,#3,1`. |
+
+Build with `node tools/build.mjs`. Run `bun test tests/server/learning-27.test.mjs` from the root and `node ../tests/sc-learning-27.js` from src. These tests inject rules in isolated games. For a Forge data refresh run `node tools/face-colors.cjs <forge-checkout>` before rebuilding. Preserve the existing token order.

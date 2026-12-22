@@ -74,7 +74,7 @@ const CM = {
   pk(a) {
     const t = trOf(a.t);
     if (!t) return;
-    if(t.f.op==='ut'){
+    if(t.f.op==='ut'||t.f.op==='t'&&+t.f.a[2]>0){
       const spec=multi(t);
       if(!spec||!Array.isArray(a.ids)||a.ids.length>spec.max||new Set(a.ids).size!==a.ids.length||
           a.ids.some(id=>!spec.L.some(i=>i.id===id)))return;
@@ -87,7 +87,8 @@ const CM = {
   tg(a) {
     const t = trOf(a.t);
     if (!t) return;
-    if(t.f.op==='ut'&&+t.f.a[1]>1)return;
+    if(t.f.op==='ut'&&+t.f.a[1]>1||t.f.op==='t'&&+t.f.a[2]>0)return;
+    if(t.f.op==='h'&&t.f.a[2]==='bottom'&&!cand(t.f,t).some(i=>i.id===a.id))return;
     if (a.me != null) t.f.me = a.me;
     doTr(t, { tg: a.id, ...(a.ctl ? { ctl: byId(a.id)?.c } : {}) });
   },
@@ -119,6 +120,7 @@ const CM = {
   tp(a) {
     const t = trOf(a.t);
     if (!t) return;
+    if(t.f.op==='D'&&t.f.a[2]==='both'&&!foes(ME()).some(q=>q.i===a.p&&!pHx(q)))return;
     if (t.f.op === 'at') {
       dropTr(t);
       const i = byId(t.s);
@@ -569,7 +571,7 @@ const CM = {
     if (!b) return;
     const src = { ...j };
     log(HU, `You activate ${c.n}.`);
-    const u = payAbil(p, j, Object.assign(b, g), g.S, g.D),
+    const u = payAbil(p, j, Object.assign(b, g, {limitKey:b.limitKey}), g.S, g.D),
       it = { sac: u, g: G.nid++, x: b.x };
     if (b.dc) setCx(it, { dc: b.dc });
     if (F.every(f => ['M', 'cw', 'et', 'sr', 'cs', 'rg', 'stn'].includes(f.op) && !needT(f))) {
@@ -654,6 +656,7 @@ const CM = {
       p = ME();
     if (!w || w.p !== p || w.z !== 'lib') return;
     const i = w.c;
+    if(f.op==='U'&&f.a[2]?.startsWith('name:')&&!fit(i,f.a[2],p))return;
     if (f.a[0] === 't') {
       CM.unpeek();
       shuffle(p.lib);
@@ -1780,7 +1783,7 @@ function quick(id) {
         H.land({ id });
         return true;
       }
-    } else if (kann(w.c) && !(K(c, 'C', 'S').length && !(G.stack.at(-1)?.p > 0))) {
+    } else if (kann(w.c) && (!K(c, 'C', 'S').length || modalCtr(c) || counterTargets(c).length)) {
       H.cast(canCast(ME(), w.c) ? { id } : { id, aw: altJ(w.c) });
       return true;
     }
