@@ -1491,7 +1491,7 @@ A('Penumbra Kavu: the token is yours',E.find('Penumbra Kavu').fx.some(f=>f.op===
 A('Battle cry pumps the other attackers',E.find('Kuldotha Ringleader').fx.some(f=>f.op==='B'&&f.a[3]==='Creature.atkr'));
 A('Afflict on becoming blocked',E.find('Khenra Eternal').fx.some(f=>f.tr==='bl'&&f.op==='L'));
 A('Consign to the Pit hurts the target\'s controller',E.find('Consign to the Pit').fx.some(f=>f.op==='L'&&f.a[1]==='Z'));
-A('Part the Veil returns only your creatures',E.find('Part the Veil').fx.some(f=>f.op==='W'&&f.a[2]==='Y'));
+A('Part the Veil returns only your creatures',E.find('Part the Veil').fx.some(f=>f.op==='W'&&/mine/.test(f.a[3]||'')));
 A('Fractal Summoning: the counters go on the new token',E.find('Fractal Summoning').fx.some(f=>f.op==='P'&&f.a[1]==='N'));
 A('Each upkeep fires once on your own upkeep (Celestial Force)',E.find('Celestial Force').fx.filter(f=>f.op==='H').length===1);
 A('Turret Ogre: another creature with power 4',E.find('Turret Ogre').fx.some(f=>/!o$/.test(f.cnd||'')||/ctl!Creature.pw4!1!o/.test(JSON.stringify(f))));

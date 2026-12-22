@@ -405,7 +405,7 @@ for(const l of A.split('\n')){
     /* "Target creature gets … Put a … counter on it": the counter goes on the target, not on the spell */
     if(/Instant|Sorcery/.test(f[2])&&/\bcounter on (?:it|that creature)\b/i.test(T0)&&L.some(q=>/^S:(p|t),/.test(q)))L=L.map(q=>/^S:ct,[^;]*,S$/.test(q)?(hit('counter on the target'),q.slice(0,-1)+'Z'):q);
     /* "Return all … you control": only your permanents */
-    if(/\ball [^.]* you control to their owner's hand/i.test(T0))L=L.map(q=>/^S:W,[^;]*,h,A(,|$)/.test(q)?(hit('return all you control'),q.replace(/,h,A(?=,|$)/,',h,Y')):q);
+    if(/\ball [^.]* you control to their owner's hand/i.test(T0))L=L.map(q=>{const m=q.match(/^(S:W,[^,;]*,h,A,?)([^,;]*)$/);return m?(hit('return all you control'),m[1].replace(/,?$/,',')+(m[2]?m[2]+'.mine':'mine')):q});
     /* "if you control another X": ~ itself doesn't count */
     if(/if you control another /.test(T0))L=L.map(q=>q.replace(/\?ctl!([^!:;~|]+)!1(?=[:~|])/,x=>(hit('control another'),x+'!o')));
     /* "… damage to that creature's controller" / "its controller loses": the target's controller (Z), not a target player */
@@ -417,14 +417,16 @@ for(const l of A.split('\n')){
     /* "… then double the number of +1/+1 counters on it": on the target */
     if(/double the number of \+1\/\+1 counters on (?:it|that creature)\b/i.test(T0)&&L.some(q=>/:P,[^;]*,T$/.test(q)))L=L.map(q=>/^[^:]*:dbc,J$/.test(q)?(hit('double counters on the target'),q.slice(0,-1)+'T'):q);
     /* "Whenever one or more other creatures you control die": not ~ itself */
-    if(/one or more other creatures you control die/i.test(T0))L=L.map(q=>/^dY=[^:]*\?(?![^:]*oth)[^:]*:/.test(q)?(hit('other creatures die'),q.replace(/^(dY=[^?:]*\?[^:]*)(:)/,'$1&oth$2')):q);
+    if(/one or more other (?:nontoken )?creatures (?:you control )?die/i.test(T0))L=L.map(q=>/^d[YA]=[^:]*\?(?![^:]*oth)[^:]*:/.test(q)?(hit('other creatures die'),q.replace(/^(d[YA]=[^?:]*\?[^:]*)(:)/,'$1&oth$2')):/^d[YA]=[^?:]*:/.test(q)?(hit('other creatures die'),q.replace(/^(d[YA]=[^?:]*)(:)/,'$1?oth$2')):q);
     /* each upkeep: uA already includes your own upkeep, a u copy fires twice */
-    if(/at the beginning of each upkeep/i.test(T0)){const ua=new Set(L.filter(q=>/^uA:/.test(q)).map(q=>q.slice(3)));const n1=L.length;L=L.filter(q=>!(/^u:/.test(q)&&ua.has(q.slice(2))));if(L.length<n1)hit('each upkeep copy')}
+    if(/at the beginning of each upkeep/i.test(T0)){const nb=x=>x.replace(/^(O,[^,]*,)([^,]*)/,(m0,a1,t)=>a1+(t[0]==='{'?t.slice(1).split('~')[0]:(X.TOK[+t]||{}).n));const ua=new Set(L.filter(q=>/^uA:/.test(q)).map(q=>nb(q.slice(3))));const n1=L.length;L=L.filter(q=>!(/^u:/.test(q)&&ua.has(nb(q.slice(2)))));if(L.length<n1)hit('each upkeep copy')}
     if(L.join(';')!==n0)f[7]=L.join(';')}
   /* typecycling: "Plainscycling {2}" searches for a Plains card, the data's R searches any basic land. A land type goes into the filter; another type ("Wizardcycling") asks, because R finds only lands */
   {const m=(o?.[0]||'').match(/(?:^|\\n|[^A-Za-z])([A-Z][a-z]+)cycling\b/);if(m&&!/^(Basic|Land)$/.test(m[1])&&!REG[f[0]]&&/(^|;)y[^:;]*:R,1,h(;|$)/.test(f[7])){if(/^(Plains|Island|Swamp|Mountain|Forest|Desert|Gate|Cave|Sphere|Town)$/.test(m[1])){f[7]=f[7].replace(/(^|;)(y[^:;]*:R,1,h)(?=;|$)/,'$1$2,'+m[1]);gs['typecycling filter']=(gs['typecycling filter']||0)+1}else if(!un){un=1;gs['typecycling (not a land type)']=(gs['typecycling (not a land type)']||0)+1}}}
   /* "another target …": no filter can leave ~ out of a target choice yet (request 40), so the card could pick itself: it asks */
   if(!un&&!REG[f[0]]&&/\banother target\b/i.test((o?.[0]||'').replace(/\([^)]*\)/g,''))){un=1;gs['another target (request 40)']=(gs['another target (request 40)']||0)+1}
+  /* each upkeep (again at the end: later steps can add the reader's copy) */
+  if(!REG[f[0]]&&/at the beginning of each upkeep/i.test(o?.[0]||'')){const nb=x=>x.replace(/^(O,[^,]*,)([^,]*)/,(m0,a1,t)=>a1+(t[0]==='{'?t.slice(1).split('~')[0]:(X.TOK[+t]||{}).n));const L=f[7].split(';'),ua=new Set(L.filter(q=>/^uA:/.test(q)).map(q=>nb(q.slice(3)))),nw=L.filter(q=>!(/^u:/.test(q)&&ua.has(nb(q.slice(2)))));if(nw.length<L.length){f[7]=nw.join(';');gs['each upkeep copy (late)']=(gs['each upkeep copy (late)']||0)+1}}
   /* two keys: a card is automatic only when its whole text is read. A sentence the reader can't read makes the card ask even when no data ability shares its trigger (part of STRICT_UNREAD) */
   if(STRICT_UNREAD&&!un&&r&&r.un&&r.un.length&&!REG[f[0]]){un=1;UNREAD.push(f[0]);gs['unread sentence without data ability']=(gs['unread sentence without data ability']||0)+1}
   f[9]=un||'';if(!f[0].startsWith('>')){if(!o[0])st.ohne++;else if(!un)st.voll++;else if(hint&&hint>=un)st.hinweis++;else if(cov||fx.length)st.teil++;else st.nichts++}
