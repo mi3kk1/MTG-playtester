@@ -764,6 +764,7 @@ module.exports={
 "Cloud of Darkness":`e:K,c,-gperm,1,,,O`,
 "Into the North":`S:R,1,b,Snow.Land`,
 "Bestial Menace":`S:O,1,{Snake~1/1~G~~Token Creature Snake,Y;S:O,1,{Wolf~2/2~G~~Token Creature Wolf,Y;S:O,1,{Elephant~3/3~G~~Token Creature Elephant,Y`,
+"Thor Odinson":`c=nonCreature:b,2,2,`,
 "Goblin King":`N:N,Goblin,1,1,Q,o`,
 "Elvish Champion":`N:N,Elf,1,1,K,o`,
 "Rest in Peace":`e:G,A;N:Y,A`,
