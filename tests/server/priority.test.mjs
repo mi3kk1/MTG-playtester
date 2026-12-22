@@ -34,6 +34,93 @@ function passes(H, seats) {
   }
 }
 
+function smartTable(k) {
+  const H=table(), g=H.G;
+  for(const p of g.players) {
+    H.act(p.i,'stops',{full:false,m:p.i===0?3:0,b:{}});
+    p.tr=[]; p.pool={};
+  }
+  if(k) {
+    g.players[0].hand=[{id:g.nid++,k,o:0,c:0}];
+    g.players[0].pool={U:5};
+  }
+  return H;
+}
+
+for(const [answer,target,extra] of [
+  ['Counterspell','Sol Ring',{trig:1}],
+  ['Counterspell','Sol Ring',{trig:1,ab:1}],
+  ['Negate','Grizzly Bears',{}],
+  ['Essence Scatter','Sol Ring',{}]
+]) test('Smart passes an impossible '+answer+' vs '+target+JSON.stringify(extra),()=>{
+  const H=smartTable(answer);
+  spell(H,2,target,extra);
+  expect(H.drive()).toBe('main');
+  expect(H.G.stack).toHaveLength(0);
+});
+
+test('Smart skips both combat windows for Counterspell alone on an empty stack',()=>{
+  const H=smartTable('Counterspell'), g=H.G;
+  for(let n=0;n<2;n++)g.players[0].bf.push({id:g.nid++,k:'Island',o:0,c:0});
+  const a={id:g.nid++,k:'Grizzly Bears',c:2,o:2};
+  g.players[2].bf.push(a);
+  const life=g.players[0].life;
+  H.view(2);
+  expect(H.act(2,'atk',{A:[{id:a.id,def:0}]})).toBe('');
+  expect(H.drive()).toBe('main');
+  expect(g.players[0].life).toBe(life-2);
+});
+
+for(const [answer,target,extra] of [
+  ['Cryptic Command','Sol Ring',{trig:1}],
+  ['Negate','Sol Ring',{}],
+  ['Essence Scatter','Grizzly Bears',{}],
+  ['Counterspell','Sol Ring',{nc:1}]
+]) test('Smart preserves possible '+answer+' vs '+target,()=>{
+  const H=smartTable(answer);
+  spell(H,2,target,extra);
+  expect(['moment','stack']).toContain(H.drive());
+  expect(H.G.priority.seat).toBe(0);
+});
+
+test('Smart still sees a spell below a trigger',()=>{
+  const H=smartTable('Counterspell');
+  spell(H,2);
+  spell(H,2,'Sol Ring',{trig:1});
+  expect(H.drive()).toBe('moment');
+  expect(H.G.stack).toHaveLength(2);
+});
+
+test('Smart goes directly to Mana Leak payment when no one can respond',()=>{
+  const H=smartTable(), g=H.G;
+  const target=spell(H,2);
+  g.players[2].pool={C:3};
+  const leak=spell(H,0,'Mana Leak',{ctr:target.id,un:3});
+  expect(H.drive()).toBe('prompt');
+  expect(H.owner()).toBe(2);
+  expect(H.view(2).prompts[0].t).toBe('counterPay');
+  expect(g.stack.at(-1)).toBe(leak);
+  expect(H.act(2,'payun',{})).toBe('');
+  expect(H.drive()).toBe('main');
+  expect(g.players[2].pool.C||0).toBe(0);
+  expect(g.players[2].bf.some(i=>i.k==='Sol Ring')).toBe(true);
+});
+
+test('Smart shortens display only, preserving configured moments and manual displays',()=>{
+  for(const full of [false,true]){
+    const H=smartTable();
+    H.act(0,'stops',{full,m:3});
+    const it=spell(H,2);
+    expect(H.drive(1e9,true)).toBe('show');
+    expect(it.mwt).toBe(full?2000:750);
+  }
+  const H=smartTable('Negate');
+  spell(H,2);
+  const result=H.drive(1e9,true);
+  expect(result==='turn'?H.drive(1e9,true):result).toBe('moment');
+  expect(H.momentArm()).toBeGreaterThan(2500);
+});
+
 test('C retains priority, A responds, Y resolves alone, X gets a fresh round from C', () => {
   const H=table(), g=H.G;
   const x=spell(H,2);

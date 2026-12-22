@@ -244,7 +244,7 @@ test('with show, every spell and trigger stops with a bar that everyone sees', (
   H.G.stack.push({ p: o, c: H.G.players[o].hand[0] || { id: 999999, k: 'Sol Ring' }, fx: [] });
   expect(H.drive(1e9, true)).toBe('show');           // seen once
   expect(H.G.stack.at(-1).shw).toBe(1);
-  expect(H.G.stack.at(-1).mwt).toBe(2000);           // with a bar of two seconds for everyone
+  expect(H.G.stack.at(-1).mwt).toBe(750);            // Smart display, no decision timer
   // identical triggers of one card put on the stack together share one bar
   const tr = () => ({ p: o, c: { id: 999998, k: 'Sol Ring' }, trig: 1, fx: [{ op: 'D', a: ['1', 'Y'] }] });
   const a = tr(), b = tr(), c = tr();

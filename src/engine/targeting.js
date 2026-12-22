@@ -5,9 +5,9 @@ const hits0=(f,it,k=HU)=>{ // does the effect hit you (seat k)?
   switch(f.op){
     case'K':case'S':{const t=f.tg!=null&&byId(f.tg);return f.tf===k||!!(t&&t.c===k)}
     case'W':return me.bf.some(i=>matches(i,f.a[0])&&(!f.a[3]||fit(i,f.a[3],me)));case'X':return true;
-    case'E':case'Q':{const w=f.a[WI[f.op]];return(w==='O'||w==='A'||f.tf===k||(w==='X'&&(it.it?.xc??it.it?.subj?.c)===k)||(w==='P'&&G.active===k)||(w==='F'&&it.it?.def===k))&&(f.op==='Q'?me.hand.length>0:me.bf.some(i=>matches(i,f.a[0])&&(!f.a[3]||fit(i,f.a[3],me))))}
+    case'E':case'Q':{const w=f.a[WI[f.op]];return(w==='O'||w==='A'||f.tf===k||(w==='X'&&(it.it?.xc??it.it?.subj?.c)===k)||(w==='P'&&(it.it?.xc??G.active)===k)||(w==='F'&&it.it?.def===k))&&(f.op==='Q'?me.hand.length>0:me.bf.some(i=>matches(i,f.a[0])&&(!f.a[3]||fit(i,f.a[3],me))))}
     case'G':return (f.a[0]==='A'||f.tf===k)&&me.gy.length>0;
-    case'L':return f.tf===k;
+    case'L':return f.tf===k||f.a[1]==='P'&&(it.it?.xc??G.active)===k;
     default:return false;
   }
 };
@@ -24,6 +24,15 @@ function aim(p,fs,it){ // the AI picks targets
   const pw=M.length&&srcC(it)?.fx.find(f=>f.op==='pw')?.a.map(Number);
   if(pw){let best=[0,[]];const S=M.map(g=>g.reduce((a,f)=>a+fxScore(p,f,it),0)),go=(k,rest,sum,L)=>{if(sum>best[0])best=[sum,L];for(let j=k;j<M.length;j++)if(pw[j+1]<=rest&&S[j]>0)go(j,rest-pw[j+1],sum+S[j],[...L,j])};go(0,pw[0],0,[]);for(const j of best[1])r.push(...M[j].map(f=>({...f,m:0})))}
   else if(M.length){const c=srcC(it),x=c?.fx.find(f=>f.op==='mx')?.a[0],mx=x==='k'?(it?.kick?2:1):x==='e'?(it?.kick?M.length:1):x==='c'?(hasCmd(p)?2:1):+(x||1),b=M.map(g=>[g.reduce((a,f)=>a+fxScore(p,f,it),0),g]).sort((a,b)=>b[0]-a[0]);b.slice(0,mx).forEach(([s,g],k)=>{if(!k||s>1.5||(x==='2'&&k<2)||x==='e'&&it?.kick){if(mu1)muAdd(mu1,g[0].op);r.push(...g.map(f=>({...f,m:0})))}})}
+  // Select before resolution so both instructions refer to the same object.
+  if(r.length===2&&r[1].needsTarget){
+    const f=r[0];
+    if(f.op==='t')f.tg=foes(p).flatMap(q=>q.bf)
+      .filter(i=>matches(i,f.a[0])&&fit(i,f.a[1],p)&&!has(i,'X')&&!prot(i,it))
+      .sort((a,b)=>Number(!!a.tap)-Number(!!b.tap)||val(b)-val(a))[0]?.id;
+    if(f.op==='J')f.tg=reanT(p,f)?.id;
+    if(f.op==='h')f.tg=p.gy.filter(i=>fit(i,f.a[1],p)).sort((a,b)=>hv(p,b)-hv(p,a))[0]?.id;
+  }
   for(const f of r){
     if(f.op==='K'){const t=bestTarget(p,f,it);if(f.a[0].includes('f')&&f.a[1][0]==='#'){const n=numAI(f.a[1].slice(1),p,it),q=foes(p).find(q=>q.life<=n&&!pHx(q));if(q||!t)f.tf=(q||topT(p)).i}if(t&&f.tf==null&&f.a[2]==='eo'){const g={...f,a:[...f.a]};g.a[2]='1';f.tgs=[];for(const q of foes(p)){const y=bestTarget(p,g,it,i=>i.c===q.i);if(y)f.tgs.push(y.i.id)}f.tg=f.tgs[0]??null;if(!f.tgs.length)f.tgs=null}else if(t&&f.tf==null){f.tg=t.i.id;const k=numAI(f.a[2]||'1',p,it);if(k>1){f.tgs=[f.tg];while(f.tgs.length<k){const y=bestTarget(p,{...f,no:f.tgs},it);if(!y)break;f.tgs.push(y.i.id)}}}}
     else if(f.op==='S'){const t=bestTarget(p,{a:[f.a[0],'x','1','',f.a[2]||'']},it);if(t)f.tg=t.i.id;if(t&&f.a[3]){f.tgs=[];for(const q of foes(p)){const y=bestTarget(p,{a:[f.a[0],'x','1','',f.a[2]||'']},it,i=>i.c===q.i);if(y)f.tgs.push(y.i.id)}}}
@@ -45,6 +54,13 @@ function aim(p,fs,it){ // the AI picks targets
     else if(f.op==='G'&&f.a[0]!=='A'){const q=[...foes(p)].sort((a,b)=>gv(b)-gv(a))[0];if(q)f.tf=q.i}
     else if(ctWho(f)==='T'){const L=ctAim(p,f,it),k=f.op==='P'?numAI(f.a[3]||'1',p,it):1;if(L[0]){f.tg=L[0].id;if(k>1&&L.length>1&&f.a[4]!=='d')f.tgs=L.slice(0,k).map(i=>i.id)}}
     else if(f.op==='P'&&f.a[1]==='G')f.tf=f.a[0][0]==='-'?topT(p).i:p.i;
+    else if(f.op==='D'&&f.a[1]==='T'&&f.a[2]!=='Y'){
+      f.tf=foes(p).filter(q=>!pHx(q)).sort((a,b)=>threat(a)-threat(b))[0]?.i;
+    }
+    else if(f.op==='t'&&+f.a[2]>0){
+      f.tgs=foes(p).flatMap(q=>q.bf).filter(i=>matches(i,f.a[0])&&fit(i,f.a[1],p)&&!has(i,'X')&&(!i.tap||f.a[3]==='freeze')&&!prot(i,it))
+        .sort((a,b)=>val(b)-val(a)).slice(0,+f.a[2]).map(i=>i.id);
+    }
     else if(f.op==='fz'){const t=bestTarget(p,{a:['c','x']},it);if(t)f.tg=t.i.id}
     else if(f.op==='H'&&f.a[1]==='T')f.tf=p.i;
     else if(f.op==='O'&&f.a[2]==='T')f.tf=foes(p).sort((a,b)=>threat(a)-threat(b))[0]?.i;
@@ -54,7 +70,7 @@ function aim(p,fs,it){ // the AI picks targets
 }
 const gv=q=>q.gy.filter(i=>card(i).cr).reduce((a,i)=>a+val(i),0);
 const top=p=>[...foes(p)].sort((a,b)=>threat(b)-threat(a))[0]||p,topT=p=>[...foes(p)].filter(q=>!pHx(q)).sort((a,b)=>threat(b)-threat(a))[0]||top(p);
-const whoP=(w,p,f,it)=>w==='O'?foes(p):w==='A'?alive():w==='Y'?[p]:w==='P'?[G.players[G.active]]:w==='X'?[G.players[it?.xc??it?.subj?.c??-1]].filter(Boolean):w==='F'?[G.players[it?.def??-1]].filter(Boolean):w==='U'?[G.players[cxo(it).tp??p.i]]:w==='Z'?[G.players[cxo(it).tg?.c??it?.targetController??-1]].filter(Boolean):f.tf!=null?[G.players[f.tf]]:[];
+const whoP=(w,p,f,it)=>w==='O'?foes(p):w==='A'?alive():w==='Y'?[p]:w==='P'?[G.players[it?.xc??G.active]].filter(q=>q&&!q.dead):w==='X'?[G.players[it?.xc??it?.subj?.c??-1]].filter(Boolean):w==='F'?[G.players[it?.def??-1]].filter(Boolean):w==='U'?[G.players[cxo(it).tp??p.i]]:w==='Z'?[G.players[cxo(it).tg?.c??it?.targetController??-1]].filter(Boolean):f.tf!=null?[G.players[f.tf]]:[];
 // n overrides the number (you can adjust it)
 const MI={v:(f,p,it)=>.35*numAI(f.a[0],p,it),w:(f,p,it)=>.3*numAI(f.a[0],p,it),Z:()=>10,nu:f=>f.a[0]==='D'&&f.a[3]!=='C'?1.8*f.a[1]:0,hi:()=>1,im:(f,p,it)=>-.6*numAI(f.a[0],p,it),lvu:()=>1.5,slv:()=>1,dg:f=>f.a[2]==='hand'?.9:0,pk:()=>.9,sus:()=>2,hx:()=>1,U:f=>f.a[0]==='t'?2.2:f.a[0]==='x'?2.4:0};
 let AD=0;

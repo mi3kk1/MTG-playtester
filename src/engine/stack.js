@@ -1,9 +1,50 @@
 // ---------- Stack ----------
 const mgc=(p,c)=>{if(c.inst||c.sorc)for(const s of[...p.bf])queue(p,s,fl(s,'mg'),{subj:{id:-1,c:p.i,n:c.n,mv:c.cmc,t:c.t,p:0,q:0}})};
+// CR 601.2d. Announce the division before paying. Store one ordinary
+// target per share so a departed target never redirects its damage.
+function divideDamage(p,i,f,x){
+  let left=num(f.a[0],p,{id:i.id,x}),limit=+f.a[1]||left;
+  if(!Number.isSafeInteger(left)||left<1||limit<1)return [];
+  const targets=all().filter(t=>(card(t).cr||card(t).loy!=null||card(t).bat)&&!prot(t,i)&&(t.c===p.i||!has(t,'X')))
+    .map(t=>({tg:t.id,label:card(t).n+' #'+t.id+' ('+G.players[t.c].name+')',own:t.c===p.i,need:card(t).cr?Math.max(1,tou(t)-(t.dmg||0)):Infinity}));
+  for(const q of alive())if(q===p||!pHx(q))targets.push({tf:q.i,label:q.name,own:q===p.i,need:Math.max(1,q.life)});
+  const result=[];
+  while(left&&targets.length&&limit>0){
+    const key=['divide',i.id,result.length,left];
+    let best=targets.findIndex(t=>!t.own&&t.need<=left);
+    if(best<0)best=targets.findIndex(t=>!t.own&&t.tf!=null);
+    const j=rulePick(p,key,card(i).n+' — '+left+' damage left',targets.map(t=>t.label),p.ai?Math.max(0,best):0);
+    const t=targets.splice(j,1)[0];limit--;
+    let n=left;
+    if(limit&&targets.length&&left>1){
+      if(p.ai)n=Math.min(left,t.need);
+      else {
+        // A page is bounded even when a large X was announced.
+        let lo=1,hi=left;
+        while(hi-lo>=32){
+          const mid=lo+Math.floor((hi-lo)/2);
+          if(rulePick(p,[...key,lo,hi],'Damage to '+t.label,[lo+'–'+mid,(mid+1)+'–'+hi]))lo=mid+1;else hi=mid;
+        }
+        n=lo+rulePick(p,[...key,lo],'Damage to '+t.label,Array.from({length:hi-lo+1},(_,k)=>String(lo+k)));
+      }
+    }
+    result.push({tr:'S',op:'K',a:['cpf','#'+n,'1'],...(t.tf!=null?{tf:t.tf}:{tg:t.tg})});
+    left-=n;
+  }
+  return result;
+}
 function cast(p,i,o={}){
   if(splitSecondActive())return null;
+  if(o.f&&card(i).mode==='Pre')return null;
+  const prepared=i.preparedBy!=null?preparedSource(i):null;
+  if(i.preparedBy!=null&&(!prepared||prepared.c!==p.i||!p.ex.includes(i)||!o.pay?.pl||!canCast(p,i)))return null;
+  const requiredCounter=K(o.f?card(i).back:card(i),'C','S').find(f=>!f.m&&!f.cnd);
+  if(requiredCounter&&!o.alt&&!o.copy&&!ctrOk(requiredCounter,G.stack.find(s=>s.id===o.ctr)))return null;
   // o: {pay, x, alt, f(face), gk(from the graveyard), em(emerge)}
   if(o.pay?.fd&&morphOf(card(i)))i.vr='fd';G.an=(G.an||0)+1;const w=where(i.id),c=o.f?card(i).back:card(i);let sc=o.sacs||[];
+  const split=c.fx.find(f=>f.tr==='S'&&f.op==='divide');
+  const shares=split&&divideDamage(p,i,split,o.x??o.pay?.x??0);
+  if(split&&!shares.length&&num(split.a[0],p,{x:o.x??0})!==0)return null;
   const casualty=!o.copy&&(c.inst||c.sorc)&&c.fx.find(f=>f.tr==='N'&&f.op==='casualty');
   let victim;
   if(casualty){
@@ -21,8 +62,17 @@ function cast(p,i,o={}){
   const paidCasualty=victim&&byId(victim.id)===victim&&sacr(victim);
   const it={id:G.nid++,p:p.i,c:{id:i.id,objectId:nextObject(),k:i.k,o:i.o,c:p.i,cmd:i.cmd,t:i.t},x:o.x||0,from:w.z};if(i.vr==='fd'){it.c.vr='fd';delete i.vr}if(o.pay?.bw)it.c.vr='bw';if(ms!=null)it.ms=ms;if(o.pay?.pt)it.c.pt=o.pay.pt;if(o.pay?.ev)it.evk=1;if(o.pay?.warp){it.warp=1;G.wrp=G.turns}if(o.pay?.dash)it.dash=1;if(o.pay?.blz)it.blz=1;if(o.pay?.tp)it.cvo=o.pay.tp;if((c.inst||c.sorc)&&p.ovm){it.nc=1;p.ovm=0}it.g=it.id;if(spent&&!o.copy)it.spent=spent;if(o.pay?.surge)it.surge=true;if(ep.sac)it.sac=ep.sac;if(o.kick||o.pay?.kick)it.kick=squadOf(c)?o.pay?.kick||0:o.kick||o.pay.kick;if(o.copy)it.copy=1;if(o.pay?.md)it.md=o.pay.md;if(o.ex)it.fb=1;if(o.pay?.gk==='sp')it.spx=stat(p,'sp').some(({f})=>f.a[1])?1:0;if(!c.cr)p.ns=(p.ns||0)+1;if(c.inst||c.sorc)p.isc=(p.isc||0)+1;
   if(o.pay?.gk==='Fl'||o.pay?.gk==='Ha'||o.pay?.gk==='Js'||(w.z==='gy'&&!c.perm&&!i.gc&&o.pay?.gk!=='Es'&&o.pay?.gk!=='Rt')||i.xp?.ex||c.fx.some(f=>f.op==='fbx'))it.fb=1;if(o.em)it.em=1;p.sp=(p.sp||0)+1;if(!c.cr)p.spn=(p.spn||0)+1;
+  if(prepared){delete prepared.prepared;it.c.f=1;it.copy=1;it.prepareCast=true}
   if(o.f)it.c.f=1;if(it.x)it.c.x=it.x;
-  if(o.pay?.target!=null&&c.fx.some(f=>f.op==='targetLess')){
+  if(split){
+    it.divided=true;it.shareCount=shares.length;it.fx=shares;
+    for(const f of shares)if(f.tg!=null){
+      const t=byId(f.tg);zielt(p,t);
+      if(t.c===p.i)queue(p,t,fl(t,'hr'));
+      if(!wardPay(p,t.id))it.wardFailed=true;
+    }
+  }
+  else if(o.pay?.target!=null&&c.fx.some(f=>f.op==='targetLess')){
     const id=o.pay.target,t=byId(id);
     it.priced=true;
     it.fx=c.fx.filter(f=>f.tr==='S').map(f=>f.op==='K'?{...f,tg:id}:{...f});
@@ -46,7 +96,7 @@ function cast(p,i,o={}){
   }
   if(c.fx.some(f=>f.tr==='S'&&f.op==='cty')){it.ty=p.typ||'';if(!p.ai)G.prompts.unshift({t:'cty',h:p.i,s:c.n,st:it.id})} // "choose a creature type" on a spell: kept on the spell (it.ty)
   log(p.i,`${vai(p)?p.name+' casts':'You cast'} ${c.n}${it.x?` (X=${it.x})`:''}.`);
-  const u={id:i.id,c:p.i,n:c.n,p:+c.p||0,q:+c.q||0,mv:c.cmc+it.x*(c.c.x||0),t:c.t},X={subj:u,fz:w.z,tgs:(it.fx||[]).flatMap(f=>f.tgs||(f.tg!=null?[f.tg]:[]))},S0=G.stack.length;
+  const u={id:i.id,c:p.i,n:c.n,p:+c.p||0,q:+c.q||0,mv:c.cmc+it.x*(c.c.x||0),t:c.t},X={subj:u,xc:p.i,fz:w.z,tgs:(it.fx||[]).flatMap(f=>f.tgs||(f.tg!=null?[f.tg]:[]))},S0=G.stack.length;
   queue(p,{...it.c,bf:0},c.fx.filter(f=>f.tr==='cs'),X);
   if(!p.ai)for(const t of[...p.tr])if(t.f.op==='cq'&&t.s===i.id&&!t.f.pay){p.tr=p.tr.filter(y=>y!==t);apply(t.f,p,{...it.c},undefined,{...t.it})}
   for(const q of alive())for(const s of[...q.bf]){if(s.sl>0&&q===p){s.sl--;if(!s.sl)log(p.i,`${card(s).n} awakens.`)}
@@ -65,7 +115,11 @@ function stgFire(p,sp,ids){const c=card(sp);if(!c)return;for(const s of[...p.bf]
 const zielA=(p,i)=>{if(i)queue(G.players[i.c],i,fl(i,'zsa'),{subj:info(i),xc:p.i})};
 const zielt=(p,i)=>{queue(G.players[i.c],i,fl(i,'zs'),{subj:info(i),xc:p.i});zielA(p,i);if(i.c===p.i)return;const P=G.players[i.c];for(const s of[...P.bf])queue(P,s,fl(s,'zi').filter(f=>fit(i,f.flt,P)),{subj:info(i)})};
 /* a counter effect can hit this spell: its kind (a[0]) and an optional filter (a[2], "spell with mana value 2") */
-const ctrOk=(f,it)=>{const c=card(it.c),k=f.a[0];return(k==='A'||(k==='c'&&c.cr)||(k==='n'&&!c.cr)||(k==='i'&&(c.inst||c.sorc))||(k==='s'&&!c.cr&&!c.land))&&(!f.a[2]||costHit(c.c?.x&&it.x?{...c,cmc:c.cmc+it.x*c.c.x}:c,f.a[2],G.players[it.p],it.c))}; /* on the stack an X spell's mana value includes X */
+const ctrOk=(f,it)=>{if(!it||it.trig||it.ab)return false;const c=card(it.c),k=f.a[0];return(k==='A'||(k==='c'&&c.cr)||(k==='n'&&!c.cr)||(k==='i'&&(c.inst||c.sorc))||(k==='s'&&!c.cr&&!c.land))&&(!f.a[2]||costHit(c.c?.x&&it.x?{...c,cmc:c.cmc+it.x*c.c.x}:c,f.a[2],G.players[it.p],it.c))}; /* on the stack an X spell's mana value includes X */
+function counterTargets(c){
+  const modes=K(c,'C','S');
+  return G.stack.filter(s=>modes.some(f=>ctrOk(f,s))).reverse();
+}
 function canCounter(q,it){
   const c=card(it.c);if(ucnt(it))return null;
   const L=[];
@@ -97,16 +151,31 @@ function aiCounter(it,q){
   return false;
 }
 // can this human do anything at instant speed now: cast an instant or flash card, or use an ability that isn't a mana
-// ability. Without that the game does not stop for them (stop 'all' still does). Cached per game event.
-let CAN=null;
-function canAnswer(p){const k=[G.lc,G.nid,G.stack.length,G.step,p.i,p.life,p.hand.length,p.hand[0]?.id,p.bf.length,p.bf.reduce((n,i)=>n+(i.tap?1:0),0),JSON.stringify(p.pool||0)].join('|');if(CAN?.g===G&&CAN.k===k)return CAN.v;
-  const v=p.hand.some(h=>{const c=card(h);return(G.stack.length||!csNur(c))&&(c.inst||c.kw.includes('f')||stat(p,'fls').some(({f})=>fit(h,f.a[0],p)))&&!!canCast(p,h,null,{checkAlternatives:true})})||p.bf.some(i=>abils(i).some(f=>f.tr[0]==='a'&&f.op!=='M'&&!card(i).fx.some(g=>g.op==='sor')&&!!abil(p,i,f)));
-  CAN={g:G,k,v};return v}
-function needMe(it,k=HU){
+// ability. Only skip a response when we can rule it out. The coarse 's'
+// encoding includes ability counters; 'i' also covers some enchantments.
+function smartStackTarget(c){
+  if(c.un||c.back||c.fx.some(f=>f.m||f.tr[0]==='y'||f.tr[0]==='o'||f.op==='?'))return true;
+  const counter=c.fx.find(f=>f.tr==='S'&&f.op==='C'&&!f.cnd);
+  if(!counter)return !csNur(c)||G.stack.length>0;
+  const kind=counter.a[0];
+  if(!['A','c','n'].includes(kind))return true;
+  // Even an uncounterable spell can be targeted. Check below the top too.
+  return G.stack.some(s=>ctrOk(counter,s));
+}
+function canAnswer(p){
+  if(splitSecondActive())return false;
+  let flash;
+  return [...p.hand,...p.ex.filter(i=>i.preparedBy!=null)].some(h=>{
+    const c=card(h);
+    if(!c.inst&&!c.kw.includes('f')&&!c.fx.some(f=>f.op==='flashCost')&&!(flash??=stat(p,'fls')).some(({f})=>fit(h,f.a[0],p)))return false;
+    return smartStackTarget(c)&&!!canCast(p,h,null,{checkAlternatives:true});
+  })||p.bf.some(i=>abils(i).some(f=>f.tr[0]==='a'&&!manaActivation(f)&&!card(i).fx.some(g=>g.op==='sor')&&!!abil(p,i,f)));
+}
+function needMe(it,k=HU,available=()=>canAnswer(G.players[k])){
   if (G.priority && G.priority.id === it.id && G.priority.seat !== k) return false;
   const me=G.players[k];if(me.ai||me.dead||it.okh?.[k])return false;if(it.hold?.[k])return true;
   if(it.p===k)return!it.trig&&!it.copy&&!card(it.c).perm&&!csNur(card(it.c))&&me.hand.some(h=>{const c=card(h);return(c.inst||c.kw.includes('f'))&&c.fx.some(f=>f.op==='cs')&&!!canCast(me,h)});
-  if(!it.un&&G.opts.stop!=='all'&&!canAnswer(me))return false;
+  if(G.opts.stop!=='all'&&!available())return false;
   if(it.ctr!=null&&G.stack.find(s=>s.id===it.ctr)?.p===k)return true;
   if((it.fx||[]).some(f=>hits0(f,it,k)))return true;
   if(it.trig)return G.opts.stop==='all'&&it.p!==k&&me.hand.some(h=>{const c=card(h);return(c.inst||c.kw.includes('f'))&&!!canCast(me,h)});
@@ -130,6 +199,20 @@ function resolve1(){
     const h={...it.it,id:it.c.id,g:it.it?.g??it.id};
     if(it.hum){for(let k=it.k||1;k-->0;)for(const f of it.fx)apply(f,p,src,it.v,h);if(it.fx[0]?.op==='L')G.drain=h.drain??it.v;
       if(it.rest){for(const t of it.rest)t.it={...t.it,g:h.g,targetController:h.targetController};if(p.ai){for(const t of it.rest)for(let k=t.k||1;k-->0;)apply({...t.f,pay:null},p,byId(t.s)||t.src,undefined,{...t.it,id:t.s})}else p.tr.unshift(...it.rest)}}else runFx(p,src,it.fx,h);return}
+  if(it.divided){
+    const shares=it.fx.filter(f=>{
+      if(f.tf!=null)return !G.players[f.tf].dead&&(p.i===f.tf||!pHx(G.players[f.tf]));
+      const t=byId(f.tg);
+      return t&&(card(t).cr||card(t).loy!=null||card(t).bat)&&!prot(t,it.c)&&(t.c===p.i||!has(t,'X'));
+    });
+    if(!it.wardFailed&&(shares.length||it.shareCount===0)){
+      together(()=>runFx(p,it.c,shares,it));
+      const rest=c.fx.filter(f=>f.tr==='S'&&f.op!=='divide');
+      if(rest.length)queue(p,it.c,rest,it);
+    }
+    if(!it.copy)spDone(it,c);
+    return;
+  }
   if(it.priced){
     const f=it.fx.find(f=>f.op==='K'),target=byId(f.tg);
     if(!it.wardFailed&&costTargetLegal(p,it.c,f,target))
@@ -149,14 +232,38 @@ function resolve1(){
     if(it.c.pt)[i.bp,i.bq]=it.c.pt.split('/').map(Number);if(it.c.pt)i.prt=1;if(it.warp)i.eot='w';if(it.dash){i.eot='h';i.kw=(i.kw||'')+'H'}if(it.blz){i.eot='s';i.kw=(i.kw||'')+'H';(i.gx??=[]).push('dS:D,1,Y')}enter(i,it.x,{cast:{from:it.from,kick:it.kick,ms:it.ms}});p.bf.push(i);etb(i,it);
     if(byId(i.id)&&!c.land)aiInstants('perm',i);
   }else{
-    if(p.ai){if(!it.copy&&!c.fx.some(f=>f.op==='sus'))spDone(it,c);for(const f of it.fx||[])if(f.tg!=null)it.ctl=byId(f.tg)?.c??it.ctl;runFx(p,it.c,(it.fx||[]).filter(f=>!f.cnd||f.cnd[0]==='>'||cond(f.cnd,p,it.c,it)),it);if(!it.copy&&c.fx.some(f=>f.op==='sus')){toZone(it.c,'gy');apply(c.fx.find(f=>f.op==='sus'),p,it.c,undefined,it)}}
+    if(p.ai){for(const f of it.fx||[])if(f.tg!=null)it.ctl=byId(f.tg)?.c??it.ctl;runFx(p,it.c,(it.fx||[]).filter(f=>!f.cnd||f.cnd[0]==='>'||cond(f.cnd,p,it.c,it)),it);if(!it.copy)spDone(it,c)}
     else{if(mdC)it.mdc=1;queue(p,it.c,mdFx(c,it.md,c.fx.filter(f=>(it.alt?f.tr==='o'+it.alt:f.tr==='S')&&(f.op!=='C'||mdC&&f.m))),it);if(!it.copy)hint(p,it.c,c);if(!it.copy)spDone(it,c)}
     if(!p.ai&&c.fx.some(f=>f.op==='W'))G.wiped=1;
   }
   sba();
 }
 // where a resolved instant or sorcery goes: flashback exile, buyback hand, rebound exile (cast again next upkeep)
-function spDone(it,c){const rb=!it.fb&&it.from==='hand'&&c.fx.some(f=>f.tr==='N'&&f.op==='rbd');toZone(it.c,it.fb||rb?'ex':it.kick&&kickOf(c)?.a[1]==='b'?'hand':'gy');if(rb){const w=where(it.c.id);if(w?.z==='ex')w.c.rbd=1}}
+// The stack entry is already popped, but a human may still have to choose
+// targets or finish later instructions. Keep the card out of all zones until then.
+function spellPending(end){
+  const p=G.players[end.p];
+  return !p.dead&&(p.tr.some(t=>t.it?.g===end.g&&t.s===end.c.id)||
+    G.prompts.some(t=>t.t!=='block'));
+}
+function spDone(it,c){
+  const rb=!it.fb&&it.from==='hand'&&c.fx.some(f=>f.tr==='N'&&f.op==='rbd');
+  const end={p:it.p,g:it.g,c:it.c,rb,z:it.fb||rb?'ex':it.kick&&kickOf(c)?.a[1]==='b'?'hand':'gy'};
+  if(spellPending(end))(G.spellEnds??=[]).push(end);
+  else finishSpell(end);
+}
+function finishSpell(end){
+  toZone(end.c,end.z);
+  if(end.rb){const w=where(end.c.id);if(w?.z==='ex')w.c.rbd=1}
+}
+function finishReadySpells(){
+  const pending=G.spellEnds;
+  delete G.spellEnds;
+  for(const end of pending){
+    if(spellPending(end))(G.spellEnds??=[]).push(end);
+    else finishSpell(end);
+  }
+}
 function toZone(c,z){ // move a card from the stack to a zone
   if(c.t!=null)return;const own=G.players[c.o],n={id:c.id,objectId:nextObject(),k:c.k,o:c.o,c:c.o};
   if(c.cmd)n.cmd=1;

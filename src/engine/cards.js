@@ -15,10 +15,16 @@ function parseFx(s){const i=s.indexOf(':');let b=s.slice(i+1),m=0;if(b.startsWit
 const pfxC=new Map(),pfx=s=>{if(!pfxC.has(s))pfxC.set(s,parseFx(s));return pfxC.get(s)};
 // every creature type seen in the card data, so a changeling counts as each of them
 const CTY=new Set();
+// Mixed type lines also contain subtypes of other card types (CR 205.3).
+const nonCreatureTypes=new Set(("Artifact Enchantment Land Planeswalker Battle Kindred Legendary Snow Basic World "+
+  "Attraction Blood Bobblehead Book Clue Communicator Contraption Equipment Food Fortification Gold Heartwood Incubator Infinity Junk Lander Map Mutagen Powerstone Spacecraft Stone Treasure Vehicle Vibranium "+
+  "Aura Background Cartouche Case Class Curse Plan Role Room Rune Saga Shard Shrine "+
+  "Cave Desert Forest Gate Island Lair Locus Mine Mountain Plains Planet Power-Plant Sphere Swamp Tower Town Urza's Urza’s Siege").split(' '));
 function mkCard(l){
-  const [n,cost='',t='',pt='',ci='',kw='',mana='',fx='',mode='',un='']=l.split('\t');
+  const [n,cost='',t='',pt='',ci='',kw='',mana='',fx='',mode='',un='',indicator='']=l.split('\t');
   const c={n:n.replace(/^>/,''),cost,t,ci,kw,mode,un:+un||0,c:parseCost(cost)};
   c.cmc=c.c.cmc;
+  if(mode==='Pre'&&l[0]!=='>')c.prepareName=l.split('\t')[11];
   if(t.includes('Planeswalker'))c.loy=parseInt(pt)||3;
   else if(/\bBattle\b/.test(t)){c.bat=1;c.dfn=parseInt(pt)||0}
   else if(pt){const [a,b]=pt.split('/');c.p=a;c.q=b}
@@ -29,11 +35,11 @@ function mkCard(l){
       f.op='txt';f.a=[n==='Whim of Volrath'?'e':''];
     }
   }
-  c.cr=t.includes('Creature');if(c.cr)for(const x of(t.split('Creature ')[1]||'').replace(/^— /,'').split(' '))if(x)CTY.add(x);c.chg=c.fx.some(f=>f.tr==='N'&&f.op==='chg');c.land=/\bLand\b/.test(t);c.inst=t.includes('Instant');c.sorc=t.includes('Sorcery');
+  c.cr=t.includes('Creature');if(c.cr)for(const x of(t.split('Creature ')[1]||'').replace(/^— /,'').split(' '))if(x&&!nonCreatureTypes.has(x))CTY.add(x);c.chg=c.fx.some(f=>f.tr==='N'&&f.op==='chg');c.land=/\bLand\b/.test(t);c.inst=t.includes('Instant');c.sorc=t.includes('Sorcery');
   c.perm=!c.inst&&!c.sorc;c.qn=c.fx.find(f=>f.op==='qn')?.a[0];c.aT=c.fx.some(f=>f.op==='tdb');c.aP=c.fx.some(f=>f.tr==='pc'||f.tr==='pco'||f.tr==='pcs');c.aM=c.fx.some(f=>f.op==='cm');c.aH=c.fx.some(f=>f.tr==='H'||f.tr==='Hc');c.aD=c.fx.some(f=>f.op==='sd');c.gR=c.fx.some(f=>f.op==='bre'&&!/^[ag]/.test(f.tr));c.aL=c.fx.find(f=>f.op==='los')?.a[0];c.gd=c.fx.find(f=>f.op==='god')?.a;c.aN=c.fx.some(f=>f.tr==='N'&&(f.op==='N'||f.op==='bs'||f.op==='coa'));c.aura=/\bAura\b/.test(t);c.eq=c.fx.some(f=>f.op==='at');
   for(const f of c.fx)if(f.tr==='N'&&f.op==='nos')c.nos=f.a[0];if(c.fx.some(f=>f.tr==='N'&&f.op==='unl'))c.unl=1;for(const f of c.fx)if(f.tr==='N'&&f.op==='f')c.gy={k:f.a[0],cost:f.a[1],flt:f.a[2],cnt:+f.a[3]||1};
   c.sl=+(c.fx.find(f=>f.tr==='N'&&f.op==='z')?.a[0]||0);if(c.sl){c.z=Object.assign(Object.create(Object.getPrototypeOf(c)),c,{cr:false,land:true,t:t.replace('Creature','Land')})}c.leg=t.includes('Legendary');
-  c.col=[...'WUBRG'].filter(x=>cost.includes(x)).join('');
+  c.col=indicator==='-'?'':indicator||[...'WUBRG'].filter(x=>cost.includes(x)).join('');
   return c;
 }
 // find or create a token from its description '{Name~p/q~Colors~Abilities~Type'
@@ -44,6 +50,10 @@ function loadDB(txt){
     const c=mkCard(l);
     if(l[0]==='>'){if(last){last.back=c;c.front=last;const k=norm(c.n);if(!DB.has(k))DB.set(k,last)}continue}
     last=c;DB.set(norm(c.n),c);NAMES.push(c.n);
+  }
+  for(const [key,c] of DB)if(c.prepareName&&!c.back&&key===norm(c.n)){
+    const face=DB.get(norm(c.prepareName));
+    if(face&&(face.inst||face.sorc))c.back={...face,mode:'Pre',front:c};
   }
   DB.set(norm(HIDK),mkCard(HIDK+'\t\tCard'));
 }

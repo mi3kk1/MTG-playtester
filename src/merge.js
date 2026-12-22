@@ -1,7 +1,7 @@
 // Merges the Forge database (raw.txt) with the text understanding from learn.js → cards.txt/gz
 /* checked by hand: the data lacks part of these cards (a "for each" read as a fixed number, a delayed "when that creature dies this turn", a copy token, a life gain, a lost target qualifier such as "tapped" or "attacking") */const HAND_PARTIAL=new Set(["Alien Invasion", "Fog of War", "Inspire Awe", "Sorcerer's Wand", "From Father to Son", "Flames of the Blood Hand", "Cyclone", "Siren's Ruse", "Splash Portal", "Barreling Attack", "Chief Magistrate of Mercadia", "Círdan the Shipwright", "Collapsing Borders", "Compound Fracture", "Elrond of the White Council", "Elvish Berserker", "Exotic Pets", "Fettergeist", "Gang of Elk", "Goblin Polka Band", "Gran Pulse Ochu", "Grave Consequences", "Growth Cycle", "Gyre Sage", "Intrude on the Mind", "Iroh, Tea Master", "Living Laser", "Mysterious Stranger", "Outlaw Stitcher", "Rabid Elephant", "Raging River", "Rakdos, the Showstopper", "Song of Blood", "Sparring Golem", "Stand or Fall", "Twisted Sewer-Witch", "Unexpected Conversion", "Death Frenzy", "Devouring Tendrils", "Lorehold Excavation", "Spiritualize", "Spoils of Evil", "Time to Feed", "Ardyn, the Usurper", "Blessed Defiance", "Blue Sun's Twilight", "Felonious Rage", "Gnawing Crescendo", "Gyrus, Waker of Corpses", "Hour of Eternity", "Kaya, Intangible Slayer", "Make Your Mark", "Nexus of Becoming", "Otherworldly Outburst", "Red Sun's Twilight", "Scarblade's Malice", "Skeletonize", "Supplant Form", "Faerie Artisans", "The Disciple of Vess", "Treasure Map", "Assassin's Blade", "Broken Visage", "Dauthi Cutthroat", "Exile", "Gideon's Defeat", "Magus of the Abyss", "Merfolk Assassin", "Rathi Assassin", "Surge of Righteousness", "Swallow Whole", "The Abyss", "Treva's Charm", "Trip Wire", "Artillery Blast", "Burning Palm Efreet", "Combust", "Dizzying Gaze", "Goblin Skycutter", "Sonar Strike", "Summon: Primal Garuda", "Vertigo", "Alchemist's Gift", "Fire Nation Turret", "Riding Red Hare", "Kaya, Orzhov Usurper", "Nullmage Advocate", "Spurnmage Advocate"]);
 const fs=require('fs'),vm=require('vm'),zlib=require('zlib');
-const code=fs.readFileSync('engine.js','utf8').split("if(typeof module")[0]+fs.readFileSync('learn.js','utf8')+';globalThis.X={loadDB,DB,TOK,mkCard,learn,learnLine,find,norm,lasl,leff,lcount};';
+const code=fs.readFileSync('engine.js','utf8').split("if(typeof module")[0]+fs.readFileSync('learn.js','utf8')+';globalThis.X={loadDB,DB,TOK,tokIx,mkCard,learn,learnLine,find,norm,lasl,leff,lcount};';
 const ctx=vm.createContext({console});vm.runInContext(code,ctx);const X=ctx.X;
 // the card's sentence that a prompt shows instead of a wrong sweep: for a loyalty ability its own line, otherwise the first sentence that matches
 const swS=(T,key,rx)=>{const L=T.replace(/\([^)]*\)/g,'').split(/\\n|\n/);const lv=key.match(/^L([+-]?)(\w+)/);let ls=L;if(lv){const w=lv[1]==='-'?'[−'+lv[2]+']':lv[1]==='+'?'[+'+lv[2]+']':'['+lv[2]+']';const h=L.filter(l=>l.startsWith(w)||l.startsWith(w.replace('−','-')));if(h.length)ls=h}ls=ls.map(l=>/[.)"]$/.test(l.trim())?l:l+'.');
@@ -14,6 +14,8 @@ const FORGE=JSON.parse(fs.readFileSync('forge.json','utf8')),HOOK=require('./for
 const PASSED=process.env.FORGE_ALL?new Proxy({},{get:(_,n)=>FORGED.at(-1).slice(n.length+1)}):JSON.parse(fs.readFileSync('forge-passed.json','utf8')),FORGED=[];
 // switch for the check "unread sentence on a data ability" (see below); off: STRICT_UNREAD=0 node merge.js
 const STRICT_UNREAD=process.env.STRICT_UNREAD!=='0',UNREAD=[];
+const faceColors=require('./face-colors.json');
+const prepareFaces=require('./prepare-faces.json');
 // ---------- Details that can be derived from the original text ----------
 const TY={creature:'Creature',artifact:'Artifact',enchantment:'Enchantment',instant:'Instant',sorcery:'Sorcery',land:'Land',planeswalker:'Planeswalker',legendary:'Legendary',nonlegendary:'nonLegendary',permanent:'perm',aura:'Aura',equipment:'Equipment',white:'White',blue:'Blue',black:'Black',red:'Red',green:'Green',colorless:'Colorless',noncreature:'nonCreature',nonland:'nonLand',basic:'Basic'};
 /* modes: the same effects, but Forge starts a new mode (!) where the text continues the previous one (!!), e.g. Junji's "discards two cards and loses 2 life": take the text's grouping. pa and pl (a land from hand) count as the same operation */
@@ -89,6 +91,10 @@ const cap1=s=>s[0].toUpperCase()+s.slice(1);
 const out=[],st={voll:0,hinweis:0,teil:0,nichts:0,ohne:0},agree={ja:0,nein:0},mis={},unT={};let added=0,addQ=0;
 for(const l of A.split('\n')){
   const f=l.split('\t');while(f.length<10)f.push('');const name=f[0].replace(/^>/,''),o=ORA[name];
+  if(Object.hasOwn(faceColors,name))f[10]=faceColors[name];
+  if(f[8]==='Pre'&&f[0][0]!=='>'){
+    if(prepareFaces[name])f[11]=prepareFaces[name];
+  }
   if(!o){const R=REG[name];if(R){const q=typeof R==='string'?{fx:R}:R;f[7]=q.fx;if(q.kw!=null)f[5]=q.kw}out.push(f.join('\t').replace(/\t+$/,''));continue}
   let r=X.learn({n:name,cost:f[1],t:f[2],pt:f[3],o:o[0]});
   let forged=0;
@@ -397,10 +403,10 @@ for(const l of A.split('\n')){
   /* "When ~ dies / enters, create …" with the owner C: on ~'s own triggers C finds nobody, the controller of ~ is you (Y) */
   if(!REG[f[0]]&&!/\bcreates\b/i.test(o?.[0]||'')&&/(^|;)(e|dS|lv)[^:;]*:O,[^,;]*,[^,;]*,C(?=[,;]|$)/.test(f[7])){f[7]=f[7].split(';').map(q=>/^(e|dS|lv)[^:;]*:O,/.test(q)?q.replace(/(:O,[^,;]*,[^,;]*,)C(?=,|$)/,'$1Y'):q).join(';');gs['own trigger token C to Y']=(gs['own trigger token C to Y']||0)+1}
   /* the engine plays these wrong (Forge comparison; Card-learning-requests.md 45 to 50): they ask until the engine can */
-  if(!un&&!REG[f[0]]){const T1=o?.[0]||'';const why=/Max speed —/.test(T1)&&!/spd|msp/.test(f[7])?'max speed condition missing':/leaves the battlefield, that player gains/i.test(T1)?'that player from the enters trigger':/(^|;)S:J,9,/.test(f[7])&&/mana value X|If you do/.test(T1)?'return all with a condition':/(^|;)[^:;]*:b,op,op,/.test(f[7])?'X/X from power (45)':/(^|;)u[^:;]*:k,\d+,[^;]*Creature/.test(f[7])||/(^|;)e[^:;]*:k,\d+,(White|Blue|Black|Red|Green)\.Creature/.test(f[7])?'return a creature may return ~ (47)':'';if(why){un=1;gs['ask: '+why]=(gs['ask: '+why]||0)+1}
+  if(!un&&!REG[f[0]]){const T1=o?.[0]||'';const why=/Max speed —/.test(T1)&&!/spd|msp/.test(f[7])?'max speed condition missing':/leaves the battlefield, that player gains/i.test(T1)?'that player from the enters trigger':/(^|;)S:J,9,/.test(f[7])&&/mana value X|If you do/.test(T1)?'return all with a condition':/(^|;)u[^:;]*:k,\d+,[^;]*Creature/.test(f[7])||/(^|;)e[^:;]*:k,\d+,(White|Blue|Black|Red|Green)\.Creature/.test(f[7])?'return a creature may return ~ (47)':'';if(why){un=1;gs['ask: '+why]=(gs['ask: '+why]||0)+1}
     /* "Target creature gets …" two or three times on one spell: one target per sentence, the data has one */
     if(!un&&/Instant|Sorcery/.test(f[2])){const k=(T1.match(/(?:^|\. |\\n)(?:Target creature gets|Put an? [^.]* counter on target creature)/g)||[]).length,d=f[7].split(';').filter(q=>/^S:(p|P),/.test(q)).length;if(k>=2&&d<k){un=1;gs['ask: several targets, one entry']=(gs['ask: several targets, one entry']||0)+1}}}
-  if(!un&&!REG[f[0]]){const T1=o?.[0]||'';const why=/Instant|Sorcery/.test(f[2])&&/(^|\\n)Wither\b/.test(T1)?'wither on a spell (50)':/(^|;)c[AO][^:;]*:[^;]*,P(,|;|$)/.test(f[7])&&/that player/.test(T1)?'that player on a cast trigger (46)':/\.lt#x\+1/.test(f[7])&&/(^|;)S:W,/.test(f[7])?'X in a mass filter (48)':/(^|;)S:p,(op|tp),(op|tp),/.test(f[7])||/:p,op,op,/.test(f[7])?'X/X from power (45)':'';if(why){un=1;gs['engine: '+why]=(gs['engine: '+why]||0)+1}}
+  if(!un&&!REG[f[0]]){const T1=o?.[0]||'';/* 45, 46 and 48 are supported by the engine now; wither needs N:wither in the data (50) */const why=/Instant|Sorcery/.test(f[2])&&/(^|\\n)Wither\b/.test(T1)&&!/(^|;)N:wither/.test(f[7])?'wither on a spell (50)':'';if(why){un=1;gs['engine: '+why]=(gs['engine: '+why]||0)+1}}
   /* Forge comparison patterns (card-learning, 2026-12-22) */
   if(!REG[f[0]]){const T0=(o?.[0]||'').replace(/\([^)]*\)/g,''),T1=o?.[0]||'';let L=f[7].split(';');const n0=L.join(';'),hit=k=>gs[k]=(gs[k]||0)+1;
     /* "tapped artifact, creature, and land": a lower-case modifier in front of a list of types belongs to every type of the list */
@@ -413,10 +419,6 @@ for(const l of A.split('\n')){
     if(/You may discard (?:a|two) cards?\. If you do\b/.test(T0)&&!L.some(q=>/&D!/.test(q))&&!un){un=1;hit('optional discard without cost')}
     /* "Infusion — If you gained life this turn, …" without any condition in the data */
     if(/— If you gained life this turn/.test(T0)&&!L.some(q=>/\?/.test(q.slice(0,q.indexOf(':'))))&&!un){un=1;hit('infusion without condition')}
-    /* "Target creature … Each other creature you control gets …": the engine's "other" leaves out ~, not the target (request 52) */
-    if(/[Tt]arget creature[^.]*\.\s*(?:Each )?[Oo]ther creatures? you control gets?/.test(T0)&&!un){un=1;hit('other than the target')}
-    /* "When ~ enters, … target … equal to its power/toughness/mana value": on an enter trigger the engine reads ~ itself, not the target (request 52) */
-    if(/enters[^.]*target[^.]*\.[^.]*equal to (?:its|that (?:creature|card)'s) (?:power|toughness|mana value)/i.test(T0)&&L.some(q=>/^e[^:]*:[^;]*(?<![A-Za-z])#?t[ptm](?![A-Za-z])/.test(q))&&!un){un=1;hit('enter trigger amount from the target')}
     /* a spell whose first part counts the target's toughness before the part that targets it: reorder */
     if(/Instant|Sorcery/.test(f[2])&&L.length>1&&/^S:[^;]*,#?t[ptm](?:,|$)/.test(L[0])&&L.slice(1).some(q=>/^S:[^;]*,T(?:,|$)/.test(q))){L=[...L.slice(1),L[0]];hit('target amount after the target')}
     /* an instant or sorcery that counts its own graveyard: the engine puts the spell into the graveyard before its effects, so it counts itself (request 55) */
@@ -430,6 +432,8 @@ for(const l of A.split('\n')){
     if(L.some(q=>/^c[^:;]*:!/.test(q))&&!un){un=1;hit('modal cast trigger')}
     /* "if you've cast another spell this turn" on a spell: the spell counts itself (request 55) */
     if(/Instant|Sorcery/.test(f[2])&&L.some(q=>/^S[^:]*[?&]\^?csp\b/.test(q))&&!un){un=1;hit('spell counts itself as cast')}
+    /* an instant or sorcery that shuffles itself into the library (S:shs) or returns itself to the hand (S:i): the engine keeps the spell off every zone while it resolves, so it lands in the graveyard (request 58) */
+    if(/Instant|Sorcery/.test(f[2])&&L.some(q=>/^S:shs$/.test(q)||/^S[^:;]*:i$/.test(q))&&!un){un=1;hit('spell moves itself (58)')}
     /* battle cry: each other attacking creature, not every creature and ~ */
     if(/Battle cry/.test(T1))L=L.map(q=>q==='k:B,1,0,'?(hit('battle cry filter'),'k:B,1,0,,Creature.atkr,o'):q);
     /* afflict: when ~ becomes blocked, not when it attacks */
@@ -468,6 +472,8 @@ for(const l of A.split('\n')){
 // learned tokens keep the index they had in the last build (saved games and undo refer to them); a new one goes to the end
 if(fs.existsSync('cards.gz')){const old=zlib.gunzipSync(fs.readFileSync('cards.gz')).toString('utf8').split('\n===\n')[1];if(old)for(const l of old.split('\n').slice(n0)){const[n,col,t,pt,kw]=l.split('\t');if(n)vm.runInContext('tokIx',ctx)('{'+[n,pt,col,kw,t].join('~'))}}
 let lines=out.map(l=>l.replace(/(?<=[,@])\{[^,;@§\t}]*~[^,;@§\t}]*/g,s=>String(vm.runInContext('tokIx',ctx)(s))));
+// Append army types after all existing token references have been resolved.
+for(const type of ['Orc','Zombie'])X.tokIx('{'+type+' Army~0/0~B~~Creature '+type+' Army');
 const tk=[...B.split('\n'),...X.TOK.slice(n0).map(c=>[c.n,c.col,c.t,c.p!=null?c.p+'/'+c.q:'',c.kw,c.mana?c.mana.c+':'+c.mana.n+':'+c.mana.f:''].join('\t'))];
 // g[9]=3: gzip header says Unix on every platform, so cards.gz is byte-identical wherever it is built
 const txt=lines.join('\n')+'\n===\n'+tk.join('\n');fs.writeFileSync('cards.txt',txt);const g=zlib.gzipSync(txt,{level:9});g[9]=3;fs.writeFileSync('cards.gz',g);
