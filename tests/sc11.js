@@ -1380,4 +1380,9 @@ T('"with mana value X": Disembowel hits only mana value X, Plaguebearer keeps no
 T('"Outlaw" is Assassin, Mercenary, Pirate, Rogue or Warlock',()=>{
   const r=put('Changeling Outcast',0),b=put('Grizzly Bears',0);A('a Rogue is an outlaw, a Bear is not',E.fit(r,'Creature.Outlaw',P)&&!E.fit(b,'Creature.Outlaw',P));
 });
+T('"all other creatures get -N/-N" spares the source; conditional granted abilities (threshold)',()=>{
+  A('Shefet Archfiend: other',E.find('Shefet Archfiend').fx.some(f=>f.op==='W'&&f.a[4]==='o'));
+  A('Gloomdrifter: a sweep of nonblack creatures, not one target',E.find('Gloomdrifter').fx.some(f=>f.op==='W'&&/nonBlack/.test(f.a[3])&&f.cnd));
+  A('Cephalid Sage: the enter trigger needs threshold',E.find('Cephalid Sage').fx.every(f=>f.tr!=='e'||f.cnd));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
