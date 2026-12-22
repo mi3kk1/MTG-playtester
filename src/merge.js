@@ -392,6 +392,9 @@ for(const l of A.split('\n')){
   /* "When ~ dies / enters, create …" with the owner C: on ~'s own triggers C finds nobody, the controller of ~ is you (Y) */
   if(!REG[f[0]]&&!/\bcreates\b/i.test(o?.[0]||'')&&/(^|;)(e|dS|lv)[^:;]*:O,[^,;]*,[^,;]*,C(?=[,;]|$)/.test(f[7])){f[7]=f[7].split(';').map(q=>/^(e|dS|lv)[^:;]*:O,/.test(q)?q.replace(/(:O,[^,;]*,[^,;]*,)C(?=,|$)/,'$1Y'):q).join(';');gs['own trigger token C to Y']=(gs['own trigger token C to Y']||0)+1}
   /* the engine plays these wrong (Forge comparison; Card-learning-requests.md 45 to 50): they ask until the engine can */
+  if(!un&&!REG[f[0]]){const T1=o?.[0]||'';const why=/Max speed —/.test(T1)&&!/spd|msp/.test(f[7])?'max speed condition missing':/leaves the battlefield, that player gains/i.test(T1)?'that player from the enters trigger':/(^|;)S:J,9,/.test(f[7])&&/mana value X|If you do/.test(T1)?'return all with a condition':/(^|;)[^:;]*:b,op,op,/.test(f[7])?'X/X from power (45)':/(^|;)u[^:;]*:k,\d+,[^;]*Creature/.test(f[7])||/(^|;)e[^:;]*:k,\d+,(White|Blue|Black|Red|Green)\.Creature/.test(f[7])?'return a creature may return ~ (47)':'';if(why){un=1;gs['ask: '+why]=(gs['ask: '+why]||0)+1}
+    /* "Target creature gets …" two or three times on one spell: one target per sentence, the data has one */
+    if(!un&&/Instant|Sorcery/.test(f[2])){const k=(T1.match(/(?:^|\. |\\n)(?:Target creature gets|Put an? [^.]* counter on target creature)/g)||[]).length,d=f[7].split(';').filter(q=>/^S:(p|P),/.test(q)).length;if(k>=2&&d<k){un=1;gs['ask: several targets, one entry']=(gs['ask: several targets, one entry']||0)+1}}}
   if(!un&&!REG[f[0]]){const T1=o?.[0]||'';const why=/Instant|Sorcery/.test(f[2])&&/(^|\\n)Wither\b/.test(T1)?'wither on a spell (50)':/(^|;)c[AO][^:;]*:[^;]*,P(,|;|$)/.test(f[7])&&/that player/.test(T1)?'that player on a cast trigger (46)':/\.lt#x\+1/.test(f[7])&&/(^|;)S:W,/.test(f[7])?'X in a mass filter (48)':/(^|;)S:p,(op|tp),(op|tp),/.test(f[7])||/:p,op,op,/.test(f[7])?'X/X from power (45)':'';if(why){un=1;gs['engine: '+why]=(gs['engine: '+why]||0)+1}}
   /* Forge comparison patterns (card-learning, 2026-12-22) */
   if(!REG[f[0]]){const T0=(o?.[0]||'').replace(/\([^)]*\)/g,''),T1=o?.[0]||'';let L=f[7].split(';');const n0=L.join(';'),hit=k=>gs[k]=(gs[k]||0)+1;
@@ -404,9 +407,19 @@ for(const l of A.split('\n')){
     /* "Return all … you control": only your permanents */
     if(/\ball [^.]* you control to their owner's hand/i.test(T0))L=L.map(q=>/^S:W,[^;]*,h,A(,|$)/.test(q)?(hit('return all you control'),q.replace(/,h,A(?=,|$)/,',h,Y')):q);
     /* "if you control another X": ~ itself doesn't count */
-    {const m=T0.match(/if you control another ([A-Z][a-z]+)/);if(m)L=L.map(q=>q.replace(new RegExp('\\?ctl!'+m[1]+'!1(?=[:~|])'),x=>(hit('control another'),x+'!o')))}
+    if(/if you control another /.test(T0))L=L.map(q=>q.replace(/\?ctl!([^!:;~|]+)!1(?=[:~|])/,x=>(hit('control another'),x+'!o')));
     /* "… damage to that creature's controller" / "its controller loses": the target's controller (Z), not a target player */
     if(/\d+ damage to (?:that creature's|its) controller|(?:that creature's|its) controller loses \d/i.test(T0)&&!/target (?:player|opponent)/i.test(T0))L=L.map(q=>/^[^:]*:L,\d+,T(,d)?$/.test(q)?(hit('damage to its controller'),q.replace(/,T(?=,d$|$)/,',Z')):q);
+    /* "Create a 0/0 Fractal token. Put X +1/+1 counters on it": the counters go on the new token (N), not on ~ or the spell */
+    if(/create [^.]*token[^.]*\.\s*(?:then )?put [^.]*counters? on (?:it|that token|the token)\b/i.test(T0)){const hd=q=>q.slice(0,q.indexOf(':'));L=L.map((q,i)=>/^[^:]*:(P|ct),[^;]*,S$/.test(q)&&L.slice(0,i).some(y=>hd(y)===hd(q)&&/:O,/.test(y))?(hit('counters on the new token'),q.slice(0,-1)+'N'):q)}
+    /* "tap target … . Put a stun counter on it": on the target */
+    if(/\btap (?:up to one )?target [^.]*\.\s*put an? [\w+\/-]+ counters? on (?:it|that (?:creature|permanent))\b/i.test(T0))L=L.map(q=>/^[^:]*:ct,[^;]*,S$/.test(q)?(hit('counter on the tapped target'),q.slice(0,-1)+'Z'):q);
+    /* "… then double the number of +1/+1 counters on it": on the target */
+    if(/double the number of \+1\/\+1 counters on (?:it|that creature)\b/i.test(T0)&&L.some(q=>/:P,[^;]*,T$/.test(q)))L=L.map(q=>/^[^:]*:dbc,J$/.test(q)?(hit('double counters on the target'),q.slice(0,-1)+'T'):q);
+    /* "Whenever one or more other creatures you control die": not ~ itself */
+    if(/one or more other creatures you control die/i.test(T0))L=L.map(q=>/^dY=[^:]*\?(?![^:]*oth)[^:]*:/.test(q)?(hit('other creatures die'),q.replace(/^(dY=[^?:]*\?[^:]*)(:)/,'$1&oth$2')):q);
+    /* each upkeep: uA already includes your own upkeep, a u copy fires twice */
+    if(/at the beginning of each upkeep/i.test(T0)){const ua=new Set(L.filter(q=>/^uA:/.test(q)).map(q=>q.slice(3)));const n1=L.length;L=L.filter(q=>!(/^u:/.test(q)&&ua.has(q.slice(2))));if(L.length<n1)hit('each upkeep copy')}
     if(L.join(';')!==n0)f[7]=L.join(';')}
   /* typecycling: "Plainscycling {2}" searches for a Plains card, the data's R searches any basic land. A land type goes into the filter; another type ("Wizardcycling") asks, because R finds only lands */
   {const m=(o?.[0]||'').match(/(?:^|\\n|[^A-Za-z])([A-Z][a-z]+)cycling\b/);if(m&&!/^(Basic|Land)$/.test(m[1])&&!REG[f[0]]&&/(^|;)y[^:;]*:R,1,h(;|$)/.test(f[7])){if(/^(Plains|Island|Swamp|Mountain|Forest|Desert|Gate|Cave|Sphere|Town)$/.test(m[1])){f[7]=f[7].replace(/(^|;)(y[^:;]*:R,1,h)(?=;|$)/,'$1$2,'+m[1]);gs['typecycling filter']=(gs['typecycling filter']||0)+1}else if(!un){un=1;gs['typecycling (not a land type)']=(gs['typecycling (not a land type)']||0)+1}}}
