@@ -296,6 +296,7 @@ for(const l of A.split('\n')){
   /* checked by hand: a "for each" amount these cards' data reads as a fixed number */if(!un&&FE_FIXED.has(f[0])){un=1;gs['for each read as fixed']=(gs['for each read as fixed']||0)+1}
   /* "Choose one —" with more modes in the text than mode entries in the data: a mode is missing, so the card asks */
   if(!un){const T=(o?.[0]||'').replace(/\\n/g,'\n'),M=[...T.matchAll(/(?:^|\n)[^\n]*?[Cc]hoose (?:one|two|three|one or both|one or more|any number)[^\n]*—((?:\n•[^\n]*)+)/g)];if(M.length===1&&(f[7]||'').split(';').filter(x=>/^[^:]*:!(?!!)/.test(x)).length<M[0][1].split('\n•').length-1){un=1;gs['mode missing']=(gs['mode missing']||0)+1}}
+  /* an amount of 0 (join forces, tempting offer: "that many") makes nothing happen: the card asks */if(!un&&(f[7]||'').split(';').some(x=>/^[^:]*:!*(?:O|D|H|L|I|w|v),0,/.test(x))){un=1;gs['amount 0']=(gs['amount 0']||0)+1}
   /* a prompt ("?") anywhere means the card is not fully automatic */if(!un&&(f[7]||'').split(';').some(x=>/^[^:]*:!*\?(,|$)/.test(x))){un=1;gs['prompt in data']=(gs['prompt in data']||0)+1}
   f[9]=un||'';if(!f[0].startsWith('>')){if(!o[0])st.ohne++;else if(!un)st.voll++;else if(hint&&hint>=un)st.hinweis++;else if(cov||fx.length)st.teil++;else st.nichts++}
   out.push(f.join('\t').replace(/\t+$/,''))}

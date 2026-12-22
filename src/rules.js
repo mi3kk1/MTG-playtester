@@ -746,4 +746,7 @@ module.exports={
 "Benthicore":`e:O,2,120,Y;a|&T!Merfolk!2:us;a|&T!Merfolk!2:b,0,0,X`,
 "Gate to the Afterlife":`a2|Ts?gyc!Creature!6:U,b;dY=Creature.nontoken:H,1;dY=Creature.nontoken~|x:Q,1,Y`,
 "Titan of Industry":{fx:`e:!K,ae,d,1,,Artifact/Enchantment;e:!?,Target player gains 5 life.;e:!O,1,219,Y;e:!?,Put a shield counter on a creature you control.;N:mx,2`,un:1},
+"Clowning Around":{fx:`S:O,2,203,Y;S:?,Then roll a six-sided die. If the result is equal to or less than the number of Robots you control‚ create a 1/1 white Clown Robot artifact creature token.`,un:1},
+"Hexhaven Battalion":{fx:`S:O,3,210,Y;S:?,Empower Jace 2.;y2|:R,1,h`,un:1},
+"Vault 21: House Gambit":{fx:`C1:Q,1,Y;C1:D,1,Y;C2:Q,1,Y;C2:D,1,Y;C3:?,Reveal up to five nonland cards from your hand. For each of those cards that has the same mana value as another card revealed this way‚ create a Treasure token.`,un:1},
 };
