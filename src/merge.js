@@ -403,10 +403,10 @@ for(const l of A.split('\n')){
   /* "When ~ dies / enters, create …" with the owner C: on ~'s own triggers C finds nobody, the controller of ~ is you (Y) */
   if(!REG[f[0]]&&!/\bcreates\b/i.test(o?.[0]||'')&&/(^|;)(e|dS|lv)[^:;]*:O,[^,;]*,[^,;]*,C(?=[,;]|$)/.test(f[7])){f[7]=f[7].split(';').map(q=>/^(e|dS|lv)[^:;]*:O,/.test(q)?q.replace(/(:O,[^,;]*,[^,;]*,)C(?=,|$)/,'$1Y'):q).join(';');gs['own trigger token C to Y']=(gs['own trigger token C to Y']||0)+1}
   /* the engine plays these wrong (Forge comparison; Card-learning-requests.md 45 to 50): they ask until the engine can */
-  if(!un&&!REG[f[0]]){const T1=o?.[0]||'';const why=/Max speed —/.test(T1)&&!/spd|msp/.test(f[7])?'max speed condition missing':/leaves the battlefield, that player gains/i.test(T1)?'that player from the enters trigger':/(^|;)S:J,9,/.test(f[7])&&/mana value X|If you do/.test(T1)?'return all with a condition':/(^|;)[^:;]*:b,op,op,/.test(f[7])?'X/X from power (45)':/(^|;)u[^:;]*:k,\d+,[^;]*Creature/.test(f[7])||/(^|;)e[^:;]*:k,\d+,(White|Blue|Black|Red|Green)\.Creature/.test(f[7])?'return a creature may return ~ (47)':'';if(why){un=1;gs['ask: '+why]=(gs['ask: '+why]||0)+1}
+  if(!un&&!REG[f[0]]){const T1=o?.[0]||'';const why=/Max speed —/.test(T1)&&!/spd|msp/.test(f[7])?'max speed condition missing':/leaves the battlefield, that player gains/i.test(T1)?'that player from the enters trigger':/(^|;)S:J,9,/.test(f[7])&&/mana value X|If you do/.test(T1)?'return all with a condition':/(^|;)u[^:;]*:k,\d+,[^;]*Creature/.test(f[7])||/(^|;)e[^:;]*:k,\d+,(White|Blue|Black|Red|Green)\.Creature/.test(f[7])?'return a creature may return ~ (47)':'';if(why){un=1;gs['ask: '+why]=(gs['ask: '+why]||0)+1}
     /* "Target creature gets …" two or three times on one spell: one target per sentence, the data has one */
     if(!un&&/Instant|Sorcery/.test(f[2])){const k=(T1.match(/(?:^|\. |\\n)(?:Target creature gets|Put an? [^.]* counter on target creature)/g)||[]).length,d=f[7].split(';').filter(q=>/^S:(p|P),/.test(q)).length;if(k>=2&&d<k){un=1;gs['ask: several targets, one entry']=(gs['ask: several targets, one entry']||0)+1}}}
-  if(!un&&!REG[f[0]]){const T1=o?.[0]||'';const why=/Instant|Sorcery/.test(f[2])&&/(^|\\n)Wither\b/.test(T1)?'wither on a spell (50)':/(^|;)c[AO][^:;]*:[^;]*,P(,|;|$)/.test(f[7])&&/that player/.test(T1)?'that player on a cast trigger (46)':/\.lt#x\+1/.test(f[7])&&/(^|;)S:W,/.test(f[7])?'X in a mass filter (48)':/(^|;)S:p,(op|tp),(op|tp),/.test(f[7])||/:p,op,op,/.test(f[7])?'X/X from power (45)':'';if(why){un=1;gs['engine: '+why]=(gs['engine: '+why]||0)+1}}
+  if(!un&&!REG[f[0]]){const T1=o?.[0]||'';/* 45, 46 and 48 are supported by the engine now; wither needs N:wither in the data (50) */const why=/Instant|Sorcery/.test(f[2])&&/(^|\\n)Wither\b/.test(T1)&&!/(^|;)N:wither/.test(f[7])?'wither on a spell (50)':'';if(why){un=1;gs['engine: '+why]=(gs['engine: '+why]||0)+1}}
   /* Forge comparison patterns (card-learning, 2026-12-22) */
   if(!REG[f[0]]){const T0=(o?.[0]||'').replace(/\([^)]*\)/g,''),T1=o?.[0]||'';let L=f[7].split(';');const n0=L.join(';'),hit=k=>gs[k]=(gs[k]||0)+1;
     /* "tapped artifact, creature, and land": a lower-case modifier in front of a list of types belongs to every type of the list */
@@ -429,6 +429,8 @@ for(const l of A.split('\n')){
     if(L.some(q=>/^c[^:;]*:!/.test(q))&&!un){un=1;hit('modal cast trigger')}
     /* "if you've cast another spell this turn" on a spell: the spell counts itself (request 55) */
     if(/Instant|Sorcery/.test(f[2])&&L.some(q=>/^S[^:]*[?&]\^?csp\b/.test(q))&&!un){un=1;hit('spell counts itself as cast')}
+    /* an instant or sorcery that shuffles itself into the library (S:shs) or returns itself to the hand (S:i): the engine keeps the spell off every zone while it resolves, so it lands in the graveyard (request 58) */
+    if(/Instant|Sorcery/.test(f[2])&&L.some(q=>/^S:shs$/.test(q)||/^S[^:;]*:i$/.test(q))&&!un){un=1;hit('spell moves itself (58)')}
     /* battle cry: each other attacking creature, not every creature and ~ */
     if(/Battle cry/.test(T1))L=L.map(q=>q==='k:B,1,0,'?(hit('battle cry filter'),'k:B,1,0,,Creature.atkr,o'):q);
     /* afflict: when ~ becomes blocked, not when it attacks */

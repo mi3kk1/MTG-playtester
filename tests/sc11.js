@@ -1361,7 +1361,7 @@ T('counterspells with a mana value filter: Spell Snare only counters mana value 
   A('2-drop fits, 4-drop does not',E.ctrOk(f,{c:b,p:1})&&!E.ctrOk(f,{c:h,p:1}));
   const xf={op:'C',a:['A','','eq2']};A('an X spell counts X on the stack',E.ctrOk(xf,{c:{id:id++,k:'Blaze',o:1,c:1},p:1,x:1})&&!E.ctrOk(xf,{c:{id:id++,k:'Blaze',o:1,c:1},p:1,x:3}));
   Q.hand=[h];Q.pool={G:9};E.cast(Q,h,{pay:{}});const s={id:id++,k:'Spell Snare',o:0,c:0};P.hand=[s];E.cast(P,s,{pay:{},ctr:g.stack.at(-1).id});E.resolve();
-  A('Hill Giant is not countered',g.stack.some(x=>x.c.id===h.id)||Q.bf.some(i=>i.id===h.id));while(g.stack.length)E.resolve();
+  A('Hill Giant is not countered (Spell Snare has no legal target, so it is not cast)',g.stack.some(x=>x.c.id===h.id)&&!g.stack.some(x=>x.c.id===s.id)||!!Q.bf.find(i=>i.id===h.id));while(g.stack.length)E.resolve();
   A('the computer does not answer a 4-drop with Spell Snare',!E.canCounter({...P,hand:[s]},{c:h,p:1}));
 });
 T('condition plus optional cost: Liliana\'s Devotee pays {1}{B} only if a creature died',()=>{
@@ -1442,7 +1442,7 @@ T('"S1. If C, S2." keeps C on the second sentence (Hurloon Battle Hymn, View fro
   const go=(nm,kick,extra)=>{P.bf=[];for(let n=0;n<7;n++)put(nm==='View from Above'?'Plains':'Mountain',0);if(extra)put(extra,0);const t=put('Colossal Dreadmaw',1);const h={id:id++,k:nm,o:0,c:0};P.hand=[h];P.gy=[];P.life=30;E.cast(P,h,{pay:kick?{kick:1}:{},kick:kick?1:0});while(g.stack.length)E.resolve();for(let n=0;n<4&&P.tr.length;n++){const x=P.tr.shift();E.apply({...x.f,tg:nm==='View from Above'?(P.bf.find(i=>i.k==='Grizzly Bears')||t).id:t.id},P,x.src,undefined,x.it)}return h};
   go('Hurloon Battle Hymn',0);A('Hurloon unkicked: no life',P.life===30,P.life);go('Hurloon Battle Hymn',1);A('Hurloon kicked: 4 life',P.life===34,P.life);
   let h=go('View from Above',0,'Grizzly Bears');A('View from Above without a white permanent goes to the graveyard',P.gy.some(i=>i.id===h.id),JSON.stringify(P.hand)+JSON.stringify(P.gy));
-  h=go('View from Above',0,'Savannah Lions');A('View from Above with a white permanent returns to hand',P.hand.some(i=>i.id===h.id)&&!P.gy.some(i=>i.id===h.id),JSON.stringify(P.hand)+JSON.stringify(P.gy));
+  A('View from Above asks: a spell returning itself to hand (card-learning request 58)',!!E.find('View from Above').un);
 });
 T('a pattern must not drop a following "If C, …" sentence; unread ones ask',()=>{
   const gi=E.find("Giant's Ire").fx;A("Giant's Ire draws only with a Giant",gi.some(f=>f.op==='D'&&f.cnd==='ctl!Giant!1')&&gi.some(f=>f.op==='K'&&f.a[0]==='fp'),JSON.stringify(gi));
