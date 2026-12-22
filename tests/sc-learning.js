@@ -111,3 +111,5 @@ A('Alchemy rebalances (A-Name) and names written without the comma read as ~: A-
 A('Characters as he/she: Hercules reads, and "is dealt damage for the first time each turn" keeps once per turn',!E.find('Hercules, Olympian Hero').un&&E.card({k:'Hercules, Olympian Hero'}).fx.some(f=>f.tr==='dd'&&f.cnd==='o1'),E.card({k:'Hercules, Olympian Hero'}).fx.map(f=>f.tr).join(','));
 neu();g.active=0;{const s=put('Whispering Snitch');const l0=P.life,q0=Q.life;E.evp('svl',P);run(P);const l1=P.life,q1=Q.life;E.evp('svl',P);run(P);
  A('Whispering Snitch: first surveil each turn drains 1 (both effects), the second does nothing',l1===l0+1&&q1===q0-1&&P.life===l1&&Q.life===q1,[l0,l1,P.life,q0,q1,Q.life].join(','));}
+A('Delirium cost reduction only once and only with delirium (Dusk Feaster): one N?del:r,2, no unconditional N:r',(c=>c.fx.filter(f=>f.op==='r').length===1&&c.fx.find(f=>f.op==='r').cnd==='del')(E.card({k:'Dusk Feaster'})));
+A('Sundial of the Infinite only during your turn, Scavenged Brawler only as a sorcery',E.card({k:'Sundial of the Infinite'}).fx[0].cnd==='my'&&E.card({k:'Scavenged Brawler'}).fx[0].cnd==='srs');
