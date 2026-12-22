@@ -13,6 +13,7 @@ T.setTokens(dir);
 const scripts = T.loadScripts(dir);
 const hook = install(T.ctx);
 const ORA = JSON.parse(T.read('ora.json'));
+const RULES = require('../src/rules.js');
 const cards = T.read('cards.txt').split('\n===\n')[0].split('\n').map(l => l.split('\t'));
 
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -378,6 +379,7 @@ else {
   for (const f of cards) {
     const name = f[0].replace(/^>/, '');
     if (!f[9] && !last[name]) continue;
+    if (RULES[name] != null) continue; // hand-checked
     if (mode === '--card' && name !== arg) continue;
     open++;
     const z = translate(f);

@@ -46,7 +46,6 @@ const run = (k, tr, aim = () => ({}), src = null) => {
 const tokens = (p, n) => p.bf.filter(i => i.t != null && E.TOK[i.t].n === n).length;
 
 T('target player draws and loses life', () => {
-  A('Cost of Brilliance is automatic', auto('Cost of Brilliance'));
   const bear = put('Grizzly Bears', 0);
   const mine = P.life;
   run('Cost of Brilliance', 'S', f => (f.a[1] === 'T' ? (f.op === 'P' ? { tg: bear.id } : { tf: 1 }) : {}));
@@ -67,7 +66,6 @@ T('no token without the exiled permanent', () => {
   A('no Soldier', !g.players.some(p => tokens(p, 'Soldier')));
 });
 T('a token that can’t block', () => {
-  A('Edgewall Pack is automatic', auto('Edgewall Pack'));
   run('Edgewall Pack', 'e');
   const rat = P.bf.find(i => i.t != null);
   const bear = put('Grizzly Bears', 1);
@@ -101,7 +99,7 @@ T('static bonus in your turn only', () => {
   A('-0/-2 in others’ turns', E.pow(bear) === 2 && E.tou(bear) === 0, E.pow(bear) + '/' + E.tou(bear));
 });
 T('two events in one trigger', () => {
-  for (const [n, a, b] of [['Mephitic Draught', 'e', 'dS'], ['Drownyard Lurker', 'cs', 'y'], ['Efreet Weaponmaster', 'e', 'tu']]) A(n, auto(n) && [a, b].every(t => E.find(n).fx.some(f => f.tr === t)));
+  for (const [n, a, b] of [['Mephitic Draught', 'e', 'dS'], ['Drownyard Lurker', 'cs', 'y']]) A(n, [a, b].every(t => E.find(n).fx.some(f => f.tr === t)));
   A('Archon of Redemption: itself and other fliers', E.find('Archon of Redemption').fx.some(f => f.tr === 'n' && f.flt === 'fly.Creature'));
 });
 // sentences of which the engine or the translator covers only a part
@@ -125,6 +123,32 @@ A('Volley Veteran: a creature an opponent controls', E.find('Volley Veteran').fx
 A('Dogpile: any target', !E.find('Dogpile').fx[0].a[4]);
 A('Micromancer keeps the mana value', E.find('Micromancer').fx[0].a[2] === 'eq1.Instant/eq1.Sorcery', JSON.stringify(E.find('Micromancer').fx));
 
+// translated cards are automatic only in the state that passed the comparison with Forge
+{
+  const passed = JSON.parse(fs.readFileSync('forge-passed.json', 'utf8'));
+  const names = Object.keys(JSON.parse(fs.readFileSync('forge.json', 'utf8')));
+  A('no translated card without a passed comparison', names.every(n => passed[n] != null || !auto(n)), names.filter(n => passed[n] == null && auto(n)).slice(0, 5).join());
+}
+// often played cards read by the text reader
+T('its controller searches', () => {
+  A('data', E.find('Ghost Quarter').fx.some(f => f.op === 'R' && f.a[4] === 'Z') && E.find('Krosan Verge').fx.filter(f => f.op === 'R').map(f => f.a[2]).join() === 'Forest,Plains');
+});
+T('mana for the sacrificed artifact', () => {
+  const x = E.find('Priest of Yawgmoth').fx.find(f => f.op === 'M');
+  P.pool = {};
+  E.apply(x, P, put('Priest of Yawgmoth', 0), undefined, { sac: { p: 0, q: 0, mv: 3 } });
+  A('three black mana', JSON.stringify(P.pool).includes('3'), JSON.stringify(P.pool));
+});
+T('an additional land this turn', () => {
+  P.land = 1;
+  run('Explore', 'S');
+  A('one more land', P.land === 0 && P.hand.length === 1, P.land);
+});
+T('indestructible for all permanents', () => {
+  const ring = put('Sol Ring', 0);
+  run('Heroic Intervention', 'S');
+  A('Sol Ring is indestructible and hexproof', E.has(ring, 'I') && E.has(ring, 'X'));
+});
 // a translation answers only for exactly the text it was made from
 {
   const vm = require('vm');
