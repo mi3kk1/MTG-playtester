@@ -184,6 +184,7 @@ function play(name, key, plan, answer, turn, ability) {
   };
   const castIt = () => {
     const card = obj(name, 0);
+    if (!c.land) { me.sp = 1; me.spn = c.cr ? 0 : 1; }
     if (c.land) { me.hand.push(card); const i = X.move(card, 'bf', { c: 0 }); X.etb(i); return i.id; }
     let fx = c.fx.filter(f => f.tr === 'S');
     const M = groupsOf(fx);
@@ -288,7 +289,9 @@ function play(name, key, plan, answer, turn, ability) {
 /** Differences that say nothing about the card: which of your own lands or creatures the seat picks, and the like. */
 function tidy(c) {
   const later = c.fx.some(f => LATER.has(f.op)), count = c.fx.some(f => f.op === 'E' || f.op === 'k');
+  const paysMana = c.fx.some(f => /^[^|]*[\dWUBRGC]/.test(f.pay || '') || f.tr[0] === 'y');
   return s => {
+    if (paysMana) s = s.replace(/Gilded Lotus tap/g, 'Gilded Lotus'); // which source pays is up to the seat
     if (later) s = s.replace(/h(\d+) (l\d+ g\d+) x(\d+)/g, (_, h, m, x) => `h+x${+h + +x} ${m}`);
     if (count) s = s.replace(/\[(.*?)\]/g, (_, l) => `[${l ? l.split(', ').length : 0}]`); // which permanent is sacrificed or returned is up to the seat
     return s;
@@ -297,7 +300,9 @@ function tidy(c) {
 const LATER = new Set(['im', 'imp', 'ict']);          // "you may play it this turn": the AI's seat takes the card into its hand instead
 const OWN_JUDGMENT = new Set(['dvr', 'unl', 'xpl', 'v', 'w', 'pr', 'wld']); // choices without a payment that the engine makes for a computer seat
 const SEAT_DECIDES = [[['t$'], 'our computer seat decides whether to pay life'], [['dvr'], 'our computer seat decides what to devour'], [['zg', 'fg'], 'casts a card from a graveyard'], [['tx'], 'an opponent decides whether to pay'],
-  [['fof', 'cgh'], 'an opponent decides'], [['wld'], 'the seat chooses X'], [['cwp'], 'a random card'], [['mnf', 'moon'], 'the engines name the changed card differently'], [['xcb'], 'a second combat']];
+  [['fof', 'cgh'], 'an opponent decides'], [['wld'], 'the seat chooses X'], [['cwp'], 'a random card'], [['mnf', 'moon'], 'the engines name the changed card differently'], [['xcb'], 'a second combat'], [['tou'], 'the seat chooses to tap or untap']];
+/** Creatures of the test tables: attacking with "the" Serra Angel is ambiguous when there are two. */
+const ON_TABLE = new Set(['Grizzly Bears', 'Serra Angel', 'Hill Giant', 'Wind Drake', 'Ornithopter', 'Universal Automaton', 'Craw Wurm']);
 /** Our triggers that no recorded event sets off. */
 const EVENT_OF = { e: 'enter', S: 'enter', dS: 'dies', lv: 'dies', k: 'attack', k2: 'attack', kA: 'attack', h: 'attack', H: 'attack', Hc: 'attack', bc: 'attack', ubk: 'attack', u: 'upkeep', uA: 'upkeep', uO: 'end', z: 'end', zA: 'end' };
 function judge(rec) {
@@ -343,7 +348,9 @@ function judge(rec) {
   };
   const take = R => R.forEach(x => { if (x.hole) open.add(x.hole); if (x.diff) D.push(x.diff); });
   // a target that was sacrificed for the cost is gone in both games, but only Forge remembers who it was
-  const usable = keys.filter(k => { const [, , , picks, costs] = k.split('|'); return !costs.split('+').some(x => /^Sacrificed:/.test(x) && picks.includes(':' + (x.slice(11) === 'itself' ? rec.n : x.slice(11)))); });
+  // An object that the first part of a spell or the cost removed is no target for the second part.
+  const costsCounter = c.fx.some(f => /&C!/.test(f.tr)), twice = c.fx.some(f => f.op === 'K') && c.fx.some(f => f.op === 'P');
+  const usable = keys.filter(k => { const [, e, , picks, costs] = k.split('|'), P = picks.split('>'); if (costsCounter && e.startsWith('act') && P.includes('me:' + rec.n)) return false; if (twice && P[1] && P[0] === P[1]) return false; if (e === 'attack' && ON_TABLE.has(rec.n)) return false; return !costs.split('+').some(x => /^Sacrificed:/.test(x) && picks.includes(':' + (x.slice(11) === 'itself' ? rec.n : x.slice(11)))); });
   const acts = [...new Set(usable.map(k => k.split('|')[1]).filter(e => e.startsWith('act')))], used = new Set();
   take(usable.filter(k => !k.split('|')[1].startsWith('act')).map(k => check(k)));
   // The two engines may list a card's abilities in a different order: pair each with the one of ours that agrees.
@@ -367,6 +374,7 @@ function judge(rec) {
   for (const [ops, why] of SEAT_DECIDES) if (D.length && c.fx.some(f => ops.includes(f.op === 't' && f.tr === 'N' ? 't' + (f.a[0] || '') : f.op))) { D.length = 0; open.add(why); }
   if (D.length && c.fx.some(f => f.op === 'v' || f.op === 'w') && D.every(d => explain(d.want[0], d.got[0]).kinds.every(k => k === 'library' || k === 'graveyard'))) { D.length = 0; open.add('which cards go to the graveyard is up to the seat'); }
   if (D.length && c.fx.some(f => /pC/.test(f.tr)) && D.every(d => d.want.every(w => w === 'not allowed'))) { D.length = 0; open.add('needs a commander'); }
+  if (D.length && c.fx.some(f => f.tr === 'e' && f.m === 1 && f.op === 'P' && f.a[1] === 'S') && c.fx.some(f => f.tr === 'e' && f.m === 1 && f.op === 'O')) { D.length = 0; open.add('fabricate: the seat chooses'); }
   if (D.length && c.fx.some(f => f.a.includes('chc'))) { D.length = 0; open.add('chosen color'); }
   // Riot: a choice as the creature enters, which a card put onto the table directly has not made in our engine.
   if (D.length && !D.some(d => d.key.includes('|enter|')) && c.fx.some(f => f.tr === 'e' && f.op === 'P' && f.a[1] === 'S' && !f.cnd) && c.fx.length < 3) { D.length = 0; open.add('counters as it enters'); }

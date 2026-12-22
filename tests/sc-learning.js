@@ -93,7 +93,7 @@ A('Modes keep their grouping from the text: Junji has two modes of two effects, 
 
 // "Shuffle ~ into its owner's library" after a spell (Beacons, Zeniths)
 neu();g.active=0;P.ai=1;{for(let k=0;k<4;k++)put('Forest');const c=put('Beacon of Creation','hand');const q=E.canCast(P,c);if(q){E.cast(P,c,{pay:q});while(g.stack.length)E.resolve();run(P)}
- A("Beacon of Creation asks: the spell can't shuffle itself while it resolves (request 57)",!!E.find('Beacon of Creation').un);}
+ A("Beacon of Creation asks: the spell can't shuffle itself while it resolves (request 58)",!!E.find('Beacon of Creation').un);}
 A("\"choose one that hasn't been chosen this turn\": Galadriel gets N:mxu, The Vision (two modes start with b) and Gandalf (\"hasn't been chosen\" ever) ask",E.card({k:'Galadriel, Light of Valinor'}).fx.some(f=>f.op==='mxu')&&!E.find('Galadriel, Light of Valinor').un&&!!E.find('The Vision').un&&!!E.find('Gandalf the Grey').un);
 A('"choose one at random" and "choose up to X" ask (no such mode count in the engine)',!!E.find('Umaro, Raging Yeti').un&&!!E.find('Cult of Skaro').un&&!!E.find('The Ruinous Wrecking Crew').un);
 A('Temur Charm: +1/+1 and fight are one mode; Insidious Fungus: draw and land drop are one mode',E.card({k:'Temur Charm'}).fx.filter(f=>f.m).map(f=>f.m).join('')==='1211'&&E.card({k:'Insidious Fungus'}).fx.filter(f=>f.m).map(f=>f.m).join('')==='1112');

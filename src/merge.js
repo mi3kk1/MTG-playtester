@@ -424,8 +424,16 @@ for(const l of A.split('\n')){
     /* an instant or sorcery that counts its own graveyard: the engine puts the spell into the graveyard before its effects, so it counts itself (request 55) */
     if(/Instant|Sorcery/.test(f[2])&&!un){const ty=f[2].match(/Instant|Sorcery/)[0],me=x=>!x||x==='*'||new RegExp('(^|[/.])'+ty+'(?=$|[/.*+])').test(x);
       if(L.some(q=>{const h=q.slice(0,q.indexOf(':')),b=q.slice(q.indexOf(':')+1);return !/^!*N/.test(h)&&/[?&]\^?n?(gy\d|del)\b/.test(h)||[...h.matchAll(/gyc!([^!]*)!/g)].some(m=>me(m[1]))||[...b.matchAll(/(?:^|[,#\-])g((?:[A-Z][\w.\/]*)?)(?=[*+,;]|$)/g)].some(m=>me(m[1]))&&!/^!*(U|J|h|cp),/.test(b)&&!/^!*N/.test(h)})){un=1;hit('spell counts its own graveyard')}}
-    /* an instant or sorcery that shuffles itself into the library (S:shs) or returns itself to the hand (S:i): the engine keeps the spell off every zone while it resolves, so it lands in the graveyard (request 57) */
-    if(/Instant|Sorcery/.test(f[2])&&L.some(q=>/^S:shs$/.test(q)||/^S[^:;]*:i$/.test(q))&&!un){un=1;hit('spell moves itself (57)')}
+    /* "you may sacrifice ~" as a trigger's payment: the engine's trigger payment knows &Y, not the activated-ability letter s */
+    L=L.map(q=>/^[^aqgGL!][^:;]*~[^|:;]*\|s(?=[:&?]|$)/.test(q)?(hit('trigger pays by sacrificing ~'),q.replace(/^([^:;]*~[^|:;]*\|)s(?=[:&?]|$)/,'$1&Y')):q);
+    /* Fabricate N: N +1/+1 counters or N Servos, the data has only the Servos */
+    {const m=T0.match(/Fabricate (\d+)/);if(m&&L.filter(q=>/^e:/.test(q)).length===1&&L.includes('e:O,'+m[1]+',1,Y')){L=L.flatMap(q=>q==='e:O,'+m[1]+',1,Y'?['e:!P,'+m[1]+',S','e:!O,'+m[1]+',1,Y']:[q]);hit('fabricate choice')}}
+    /* a modal "whenever you cast" trigger: the engine queues each mode on its own, so every mode happens (request 57) */
+    if(L.some(q=>/^c[^:;]*:!/.test(q))&&!un){un=1;hit('modal cast trigger')}
+    /* "if you've cast another spell this turn" on a spell: the spell counts itself (request 55) */
+    if(/Instant|Sorcery/.test(f[2])&&L.some(q=>/^S[^:]*[?&]\^?csp\b/.test(q))&&!un){un=1;hit('spell counts itself as cast')}
+    /* an instant or sorcery that shuffles itself into the library (S:shs) or returns itself to the hand (S:i): the engine keeps the spell off every zone while it resolves, so it lands in the graveyard (request 58) */
+    if(/Instant|Sorcery/.test(f[2])&&L.some(q=>/^S:shs$/.test(q)||/^S[^:;]*:i$/.test(q))&&!un){un=1;hit('spell moves itself (58)')}
     /* battle cry: each other attacking creature, not every creature and ~ */
     if(/Battle cry/.test(T1))L=L.map(q=>q==='k:B,1,0,'?(hit('battle cry filter'),'k:B,1,0,,Creature.atkr,o'):q);
     /* afflict: when ~ becomes blocked, not when it attacks */
