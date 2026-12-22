@@ -142,3 +142,6 @@ neu();g.active=1;{const o=put('Brassclaw Orcs'),a=put('Grizzly Bears','bf',1),b=
 A("converge counters (request 27): Woodland Wanderer N:e,spentColors, Glinting Creeper spentColors*2",!E.find('Woodland Wanderer').un&&E.find('Woodland Wanderer').fx.some(f=>f.op==='e'&&f.a[0]==='spentColors')&&E.find('Glinting Creeper').fx.some(f=>f.op==='e'&&f.a[0]==='spentColors*2'));
 neu();g.active=0;P.ai=1;{const w=put('Whitemane Lion');E.apply(E.find('Whitemane Lion').fx.find(f=>f.op==='k'),P,w,undefined,{id:w.id});
  A("\"return a creature you control to its owner's hand\" may return ~ itself (k,1,Creature,,self, request 47): a lone Whitemane Lion goes back to hand",!E.find('Whitemane Lion').un&&P.hand.some(h=>h.id===w.id)&&!P.bf.some(i=>i.id===w.id));}
+A("\"…, Exile ~ from your graveyard: …\" is a graveyard ability (trigger g): Dauntless Cathar, Mother Bear, Geistblast, Gollum's Bite (rng, request 33)",
+  ['Dauntless Cathar','Mother Bear','Geistblast',"Gollum's Bite"].every(n=>E.find(n).fx.some(f=>/^g/.test(f.tr)))&&!E.find('Dauntless Cathar').fx.some(f=>/^a/.test(f.tr))&&E.find("Gollum's Bite").fx.some(f=>f.op==='rng'),
+  ['Dauntless Cathar',"Gollum's Bite"].map(n=>E.find(n).fx.map(f=>f.tr+':'+f.op).join(';')).join(' | '));
