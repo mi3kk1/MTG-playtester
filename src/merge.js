@@ -1,4 +1,5 @@
 // Merges the Forge database (raw.txt) with the text understanding from learn.js → cards.txt/gz
+const FE_FIXED=new Set(["Alien Invasion", "Barreling Attack", "Chief Magistrate of Mercadia", "Círdan the Shipwright", "Collapsing Borders", "Compound Fracture", "Elrond of the White Council", "Elvish Berserker", "Exotic Pets", "Fettergeist", "Gang of Elk", "Goblin Polka Band", "Gran Pulse Ochu", "Grave Consequences", "Growth Cycle", "Gyre Sage", "Intrude on the Mind", "Iroh, Tea Master", "Living Laser", "Mysterious Stranger", "Outlaw Stitcher", "Rabid Elephant", "Raging River", "Rakdos, the Showstopper", "Song of Blood", "Sparring Golem", "Stand or Fall", "Twisted Sewer-Witch", "Unexpected Conversion"]);
 const fs=require('fs'),vm=require('vm'),zlib=require('zlib');
 const code=fs.readFileSync('engine.js','utf8').split("if(typeof module")[0]+fs.readFileSync('learn.js','utf8')+';globalThis.X={loadDB,DB,TOK,mkCard,learn,learnLine,find,norm,lasl};';
 const ctx=vm.createContext({console});vm.runInContext(code,ctx);const X=ctx.X;
@@ -283,6 +284,7 @@ for(const l of A.split('\n')){
   {const fx=f[7]?f[7].split(';'):[];for(let k=0;k<fx.length;k++){const z=fx[k].match(/^e:bku,(\d+),([^,]*),(.*)$/);if(!z)continue;const own=fx.filter((x,j)=>j!==k),G=[];let bad=0;
     for(const g0 of z[3].split('^').filter(Boolean)){const g=g0.replace(/@/g,',');if(own.includes(g)){G.push(g0);continue}const t=g.slice(0,g.indexOf(':')),c=own.filter(x=>x.slice(0,x.indexOf(':'))===t);if(c.length===1&&!/[@^]/.test(c[0]))G.push(c[0].replace(/,/g,'@'));else bad=1}
     if(bad){fx.splice(k,1);un++;k--}else fx[k]=`e:bku,${z[1]},${z[2]},${G.join('^')}`}f[7]=fx.join(';')}
+  /* checked by hand: a "for each" amount these cards' data reads as a fixed number */if(!un&&FE_FIXED.has(f[0])){un=1;gs['for each read as fixed']=(gs['for each read as fixed']||0)+1}
   /* a prompt ("?") anywhere means the card is not fully automatic */if(!un&&(f[7]||'').split(';').some(x=>/^[^:]*:!*\?(,|$)/.test(x))){un=1;gs['prompt in data']=(gs['prompt in data']||0)+1}
   f[9]=un||'';if(!f[0].startsWith('>')){if(!o[0])st.ohne++;else if(!un)st.voll++;else if(hint&&hint>=un)st.hinweis++;else if(cov||fx.length)st.teil++;else st.nichts++}
   out.push(f.join('\t').replace(/\t+$/,''))}
