@@ -313,7 +313,7 @@ const LATER = new Set(['im', 'imp', 'ict']);          // "you may play it this t
 const OWN_JUDGMENT = new Set(['dvr', 'unl', 'xpl', 'v', 'w', 'pr', 'wld']); // choices without a payment that the engine makes for a computer seat
 const SEAT_DECIDES = [[['t$'], 'our computer seat decides whether to pay life'], [['dvr'], 'our computer seat decides what to devour'], [['zg', 'fg'], 'casts a card from a graveyard'], [['tx'], 'an opponent decides whether to pay'],
   [['fof', 'cgh'], 'an opponent decides'], [['wld'], 'the seat chooses X'], [['cwp', 'wc'], 'a random card'], [['mnf', 'moon'], 'the engines name the changed card differently'], [['xcb'], 'a second combat'], [['tou'], 'the seat chooses to tap or untap'],
-  [['vtp'], 'a vote'], [['enlist'], 'the seat chooses who enlists'], [['kd'], 'the seat divides the damage'], [['hw'], 'we check the condition when activating, Forge when resolving']];
+  [['vtp', 'vt'], 'a vote'], [['enlist'], 'the seat chooses who enlists'], [['kd'], 'the seat divides the damage'], [['hw'], 'we check the condition when activating, Forge when resolving']];
 /** Creatures of the test tables: attacking with "the" Serra Angel is ambiguous when there are two. */
 const ON_TABLE = new Set(['Grizzly Bears', 'Serra Angel', 'Hill Giant', 'Wind Drake', 'Ornithopter', 'Universal Automaton', 'Craw Wurm']);
 /** Our triggers that no recorded event sets off. */
