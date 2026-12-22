@@ -469,6 +469,8 @@ for(const l of A.split('\n')){
     if(!/combat damage/.test(T0)&&T0.split(f[0]).join('~').split(f[0].split(',')[0]).join('~').match(/Whenever ~ deals damage to a player\b/))L=L.map(q=>/^h[?:~]/.test(q)?(hit('damage to a player, not only combat'),'dpS'+q.slice(1)):q);
     /* "Return all … cards from your graveyard to the battlefield": J,9 (all), not one card (Summon: Titan) */
     if(/[Rr]eturn all [^.]*cards from your graveyard to the battlefield/.test(T0))L=L.map(q=>/^[^:;]*:!*J,1,Y,/.test(q)?(hit('return all from graveyard'),q.replace(/J,1,Y,/,'J,9,Y,')):q);
+    /* "At the beginning of each player's end step, that player …": zA already covers your own end step; a z entry with the same operation fires a second time (Stoneshaker Shaman) */
+    if(/[Aa]t the beginning of each (?:player's )?end step/.test(T0)&&!/your end step/.test(T0)){const op=q=>q.slice(q.indexOf(':')+1).split(',')[0],za=new Set(L.filter(q=>/^zA[:?]/.test(q)).map(op)),n1=L.length;L=L.filter(q=>!(/^z[:?]/.test(q)&&za.has(op(q))));if(L.length<n1)hit('each end step copy')}
     /* battle cry: each other attacking creature, not every creature and ~ */
     if(/Battle cry/.test(T1))L=L.map(q=>q==='k:B,1,0,'?(hit('battle cry filter'),'k:B,1,0,,Creature.atkr,o'):q);
     /* afflict: when ~ becomes blocked, not when it attacks */
