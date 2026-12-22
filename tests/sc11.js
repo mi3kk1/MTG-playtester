@@ -1419,6 +1419,13 @@ T('activation conditions: boast, Library of Alexandria; a lost condition asks',(
 T('intervening "if" the database dropped comes from the text',()=>{
   A('Benalish Emissary only when kicked',E.find('Benalish Emissary').fx.some(f=>f.tr[0]==='e'&&f.cnd&&/kik/.test(f.cnd)),JSON.stringify(E.find('Benalish Emissary').fx));
   A('Renegade Rallier only with revolt',E.find('Renegade Rallier').fx.some(f=>f.tr[0]==='e'&&f.cnd&&/rvt/.test(f.cnd)));
-  A('Coal Stoker: no condition known, so it asks',!!E.find('Coal Stoker').un);
+  A('Bringer of the Last Gift: its effect is unknown, so it asks',!!E.find('Bringer of the Last Gift').un);
+});
+T('"if you cast it (from your hand)" on enter triggers',()=>{
+  for(let n=0;n<3;n++)put('Mountain',0);const h={id:id++,k:'Coal Stoker',o:0,c:0};P.hand=[h];P.pool={};E.cast(P,h,{pay:{}});E.resolve();for(let n=0;n<4&&P.tr.length;n++){const x=P.tr.shift();E.apply(x.f,P,x.src,undefined,x.it)}while(g.stack.length)E.resolve();
+  A('cast Coal Stoker adds RRR',(P.pool?.R||0)>=3,JSON.stringify(P.pool)+JSON.stringify(P.tr.map(x=>x.f.op)));
+  P.pool={};const z={id:id++,k:'Coal Stoker',o:0,c:0};P.gy=[z];E.apply({op:'J',a:['1','Y','Creature'],tr:'h'},P,P.bf[0]);for(let n=0;n<4&&P.tr.length;n++){const x=P.tr.shift();E.apply(x.f,P,x.src,undefined,x.it)}while(g.stack.length)E.resolve();
+  A('The Sibsig Ceremony asks: "if you cast it" is unknown for other creatures',!!E.find('The Sibsig Ceremony').un);
+  A('reanimated Coal Stoker adds nothing',!(P.pool?.R),JSON.stringify(P.pool));
 });
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
