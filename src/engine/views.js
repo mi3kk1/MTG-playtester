@@ -71,7 +71,9 @@ function globalView(i,c){
 function card(i){
   const base=card0(i);
   const c=i.noc?nocv(base):i.an&&(i.vr!=='z'&&i.vr!=='m'||i.anStamp>i.auraStamp)?anv(base,i.an):i.ac&&i.vr!=='m'&&i.vr!=='z'?crv(base):base;
-  const derived=G?.layers&&byId(i.id)===i?globalView(i,c):c;
+  let derived=G?.layers&&byId(i.id)===i?globalView(i,c):c;
+  if(i.ring&&!derived.leg)derived={...derived,leg:true,t:'Legendary '+derived.t};
+  if(i.armyTypes)derived={...derived,t:derived.t+' '+i.armyTypes.join(' ')};
   return i.nul!=null&&i.nul===G?.turns?withoutAbilities(derived):derived;
 }
 const KC=new Map(),dbk=k=>{let c=KC.get(k);if(!c){c=DB.get(norm(k));if(c)KC.set(k,c)}return c};DB.set=function(k,v){KC.clear();return Map.prototype.set.call(this,k,v)};DB.clear=function(){KC.clear();return Map.prototype.clear.call(this)};

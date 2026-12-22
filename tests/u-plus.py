@@ -36,9 +36,52 @@ with sync_playwright() as p:
   pg.fill('#edq','lightning bolt');pg.wait_for_timeout(300);A('color filter hides off-color cards',pg.locator('#edr .er').count()==0)
   pg.evaluate("()=>{TT.E(\"U.ed.cards=U.ed.cards.filter(x=>x[0]!=='Swamp')\");TT.E('render()')}");pg.click('[data-a=edFill]');pg.wait_for_timeout(200)
   A('fill up with basic lands',pg.evaluate("()=>TT.E('U.ed.cards.reduce((a,x)=>a+x[1],0)+U.ed.cmd.length')")==100 and pg.evaluate("()=>TT.E('U.ed.cards.find(x=>x[0]===\"Swamp\")?.[1]')")>=20)
-  pg.click('[data-a=edTest]');A('test hand shows 7 cards',pg.locator('.ethg .c').count()==7)
+  pg.click('[data-a=edTest]');A('test hand shows 7 cards',pg.locator('.ethg .skc').count()==7)
+  pg.click('[data-a=edDraw]');A('draw one more card',pg.locator('.ethg .skc').count()==8)
+  pg.select_option('#edsn','10');pg.click('[data-a=edSim]');pg.wait_for_selector('[data-a=edSim]',timeout=120000);A('a series runs with the deck being edited','of 10 games played' in pg.locator('#simr').inner_text() and pg.evaluate("()=>TT.U.ed.sm.res.n")==10)
+  for w,h in((1440,790),(1920,945),(2560,1300),(3440,1300),(1440,900)):
+    pg.set_viewport_size({'width':w,'height':h});pg.evaluate("()=>TT.E('render()')");pg.wait_for_timeout(120)
+    r=pg.evaluate("()=>[...document.querySelectorAll('.dlg.ed,.tdl,.tst,.tse')].filter(e=>e.scrollHeight>e.clientHeight+1||e.scrollWidth>e.clientWidth+1).map(e=>e.className)")
+    A(f'{w}x{h} test side without scrolling',not r,r)
+  pg.click('[data-a=edTab][data-k=b]')
   pg.click('[data-a=edSave]');pg.wait_for_timeout(200)
   A('editor saves the added card',pg.evaluate("()=>Object.values(TT.E('S.lists')).some(l=>/\\d+ Dark Ritual/.test(l.t))"))
+  # filter by what a card does
+  pg.fill('#edq','');pg.uncheck('[data-c=edci]');use=lambda k:(pg.select_option('#eduse',k),pg.evaluate("()=>[...document.querySelectorAll('#edr .er')].map(e=>e.dataset.n)"))[1]
+  r=use('gc');A('all 59 game changers are known cards',len(r)==59 and 'Demonic Tutor' in r and 'Sol Ring' not in r,r)
+  pg.fill('#edq','tutor');pg.wait_for_timeout(300);r=use('tu');A('tutors','Demonic Tutor' in r and 'Vampiric Tutor' in r and 'Combat Tutorial' not in r,r)
+  pg.fill('#edq','c');pg.wait_for_timeout(300)
+  for k,y,n in(('co','Counterspell','Cultivate'),('ma','Cultivate','Counterspell'),('tu','Chord of Calling','Campus Guide')):pg.fill('#edq',y);pg.wait_for_timeout(200);r=use(k);pg.fill('#edq',n);pg.wait_for_timeout(200);q=use(k);A('use '+k,y in r and n not in q,[r,q])
+  pg.fill('#edq','');pg.wait_for_timeout(200);A('a cut list says so',len(use('dr'))==120 and 'first 120' in pg.locator('#edr').inner_text());use('');pg.check('[data-c=edci]')
+  # brackets: the official limits, counted over the whole deck; corrections of a card by the player
+  br=lambda cards,combo=0:pg.evaluate("([L,c])=>{const E=TT.U.ed,o=E.cards;E.cards=L.map(n=>[n,1]);E.combo=!!c;TT.E('S.edg=\"br\";render()');const r=document.querySelector('.ebn').textContent;E.cards=o;E.combo=false;TT.E('render()');return r}",[cards,combo])
+  pg.set_viewport_size({'width':1920,'height':945});pg.wait_for_timeout(120)
+  G=['Demonic Tutor','Rhystic Study','Cyclonic Rift','Necropotence','Vampiric Tutor','Force of Will','Smothering Tithe'];F=['Mox Diamond','Chrome Mox','Mana Vault','Grim Monolith']
+  for c,k,w in((['Sol Ring'],0,'1–2'),(G[:1],0,'3'),(G[:3],0,'3'),(G[:4],0,'4'),(G[:6],0,'4'),(G,0,'5'),(F[:1],0,'4'),(F[:3]+G[:3],0,'4'),(F,0,'5'),(['Time Warp'],0,'1–2'),(['Time Warp','Temporal Manipulation'],0,'4'),(['Sol Ring'],1,'4'),(['Armageddon'],0,'5'),(['Blood Moon'],0,'5'),(['Wrath of God','Emrakul, the Promised End'],0,'1–2')):
+    r=br(c,k);A(f'bracket {w}: {", ".join(c)}{" + combo" if k else ""}',r==w,r)
+  at=lambda n:pg.evaluate("n=>[...document.querySelectorAll('.skg')].find(g=>g.querySelector(`[data-n=\"${n}\"]`))?.querySelector('h3').textContent.split(' ·')[0]",n)
+  for g,k,v,a in(('ro','ro','Tutors','Mana'),('ty','ty','Creatures','Instants'),('br','br','m','All others')):
+    pg.click(f'[data-a=edGrp][data-k={g}]');w0=at('Dark Ritual');pg.click('#edd [data-n="Dark Ritual"]',position={'x':15,'y':6});pg.select_option(f'.efx [data-k={k}]',v)
+    A(f'own {k} for a card',w0==a and at('Dark Ritual')==(v if k!='br' else 'Land denial'),[w0,at('Dark Ritual')])
+    A(f'own {k} is kept in the settings',pg.evaluate("()=>JSON.parse(JSON.stringify(TT.E('S.fix')))['Dark Ritual']").get(k)==v)
+    if k=='ro':
+      pg.keyboard.press('Escape');pg.fill('#edq','dark ritual');pg.wait_for_timeout(200);A('the search follows the own role','Dark Ritual' in use('tu') and 'Dark Ritual' not in use('ma'));use('');pg.fill('#edq','');pg.click('#edd [data-n="Dark Ritual"]',position={'x':15,'y':6})
+    pg.select_option(f'.efx [data-k={k}]','');A(f'back to automatic {k}',at('Dark Ritual')==a,at('Dark Ritual'));pg.keyboard.press('Escape')
+  A('no correction left over',pg.evaluate("()=>Object.keys(TT.E('S.fix')).length")==0)
+  # card stacks: every card is shown, none is cut off, in every grouping and window size; the open card changes the number of copies
+  for w,h in((1366,650),(1440,790),(1920,945),(2560,1300),(3440,1300),(1440,900)):
+    pg.set_viewport_size({'width':w,'height':h});pg.wait_for_timeout(120)
+    for g in('mv','ty','ro','br'):
+      pg.click('[data-a=edGrp][data-k=%s]'%g)
+      r=pg.evaluate("()=>{const a=document.querySelector('#edd'),q=a.getBoundingClientRect(),C=[...a.querySelectorAll('.skg .skc')];return[C.length,TT.E('U.ed.cards.length'),C.every(c=>{const b=c.getBoundingClientRect();return b.right<=q.right+1&&b.bottom<=q.bottom+1&&b.left>=q.left-1}),a.scrollHeight<=a.clientHeight+1&&a.scrollWidth<=a.clientWidth+1]}")
+      A(f'{w}x{h} stacks by {g}: whole deck visible',r[0]==r[1]>0 and r[2] and r[3],r)
+  pg.click('#edd [data-n="Dark Ritual"]',position={'x':15,'y':6});pg.click('.edpb [data-a=edAdd]')
+  A('open card: one more copy, marked as too many',pg.evaluate("()=>TT.E('U.ed.cards.find(x=>x[0]===\"Dark Ritual\")[1]')")==2 and pg.locator('#edd .skc.warn[data-n="Dark Ritual"]').count()==1)
+  pg.click('.edpb [data-a=edDec]');pg.keyboard.press('Escape');A('Esc closes only the open card',pg.locator('.edfl.on').count()==0 and pg.locator('.ed').count()==1)
+  pg.click('[data-a=edGrp][data-k=mv]')
+  b0=[float(x) for x in pg.evaluate("()=>[...document.querySelectorAll('.ecv>div')].map(e=>[+e.querySelector('b').textContent||0,e.querySelector('i').offsetHeight]).filter(x=>x[0]).flat()")]
+  k=max(range(0,len(b0),2),key=lambda i:b0[i]);A('mana curve: bars follow the numbers',all(abs(b0[i+1]-b0[k+1]*b0[i]/b0[k])<=2 for i in range(0,len(b0),2)),b0)
+  pg.click('[data-a=edSave]');pg.wait_for_timeout(200)
   pg.click('[data-a=edClose]');pg.keyboard.press('Escape')
   # drag and drop at the table
   pg.evaluate("()=>{TT.neu();TT.E('S.tempo=\"k\"');TT.L('Swamp',3);TT.put('Swamp','hand');TT.put('Grizzly Bears','bf');TT.put('Dark Ritual','hand');TT.put('Phyrexian Arena','hand');TT.go()}")

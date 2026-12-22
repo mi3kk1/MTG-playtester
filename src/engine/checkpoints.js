@@ -21,6 +21,10 @@ function checkLosses(){
 }
 function sba(){
   if(G.cleanupDiscard || G.resolving || G.checking || G.over || G.prompts[0]?.t==='textChoice') return;
+  if(G.spellEnds){
+    finishReadySpells();
+    if(G.spellEnds)return;
+  }
   if(G.players.some(p=>!p.dead&&!p.ai&&p.tr.some(t=>t.nst || t.f?.tr==='S'))) return;
   G.checking=true;
   try {

@@ -531,6 +531,16 @@ function castMe(i, o = {}, xv) {
   const p = ME(),
     c = o.f ? card(i).back : card(i),
     top = G.stack.at(-1);
+  let counter;
+  if(!o.alt&&K(c,'C','S').length){
+    const choices=counterTargets(c);
+    if(!choices.length&&!modalCtr(c))return;
+    if(choices.length){
+      const pick=rulePick(p,['counter',i.id,choices.map(t=>t.id)],'Choose a spell for '+c.n,
+        choices.map(t=>card(t.c).n+' ('+G.players[t.p].name+') #'+t.id));
+      counter=choices[pick].id;
+    }
+  }
   let pay = null,
     x = 0;
   if (!o.free) {
@@ -561,7 +571,7 @@ function castMe(i, o = {}, xv) {
     sacs: o.ch?.S,
     discs: o.ch?.D,
     ch: o.ch,
-    ctr: top && top.p !== HU && K(c, 'C', 'S').some(f => ctrOk(f, top)) ? top.id : undefined
+    ctr: counter
   });
 }
 const setCx = (it, v) => {
