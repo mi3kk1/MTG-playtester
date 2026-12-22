@@ -1470,6 +1470,7 @@ T('hand-checked: parts the database lost on permanents (Ajani −3, Arbalest Eli
   for(const n of ['Ao, the Dawn Sky','Glissa, Herald of Predation','Vannifar, Evolved Enigma','Foreshadow'])A(n+' asks: a mode or delayed draw is missing in the data',!!E.find(n).un);
   for(const n of ['Flickerwisp','Turn to Mist','Searing Blood'])A(n+' asks: its delayed part is missing in the data',!!E.find(n).un);
   for(const n of ['Render Inert','Topple the Statue','Snakeform','Peek'])A(n+' asks: a sentence neither the data nor the text reader covers',!!E.find(n).un);A('Invigorated Rampage stays automatic: both modes are in the data',!E.find('Invigorated Rampage').un);
+  A('Spikefield Hazard and Disintegrate exile a creature that would die',['Spikefield Hazard','Disintegrate'].every(n=>E.find(n).fx.some(f=>f.op==='K'&&f.a[6]==='X')&&!E.find(n).un));
   A('Stitcher\'s Apprentice sacrifices a creature',E.find("Stitcher's Apprentice").fx.some(f=>f.op==='E'));
 });
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
