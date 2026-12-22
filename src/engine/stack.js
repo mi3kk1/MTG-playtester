@@ -75,8 +75,8 @@ function aiCounter(it,q){
 // can this human do anything at instant speed now: cast an instant or flash card, or use an ability that isn't a mana
 // ability. Without that the game does not stop for them (stop 'all' still does). Cached per game event.
 let CAN=null;
-function canAnswer(p){const k=[G.lc,G.nid,G.stack.length,p.i,p.hand.length,p.hand[0]?.id,p.bf.length,p.bf.reduce((n,i)=>n+(i.tap?1:0),0),JSON.stringify(p.pool||0)].join('|');if(CAN?.g===G&&CAN.k===k)return CAN.v;
-  const v=p.hand.some(h=>{const c=card(h);return(c.inst||c.kw.includes('f')||stat(p,'fls').some(({f})=>fit(h,f.a[0],p)))&&!!canCast(p,h)})||p.bf.some(i=>abils(i).some(f=>f.tr[0]==='a'&&f.op!=='M'&&!card(i).fx.some(g=>g.op==='sor')&&!!abil(p,i,f)));
+function canAnswer(p){const k=[G.lc,G.nid,G.stack.length,G.step,p.i,p.life,p.hand.length,p.hand[0]?.id,p.bf.length,p.bf.reduce((n,i)=>n+(i.tap?1:0),0),JSON.stringify(p.pool||0)].join('|');if(CAN?.g===G&&CAN.k===k)return CAN.v;
+  const v=p.hand.some(h=>{const c=card(h);return(G.stack.length||!csNur(c))&&(c.inst||c.kw.includes('f')||stat(p,'fls').some(({f})=>fit(h,f.a[0],p)))&&!!canCast(p,h,null,{checkAlternatives:true})})||p.bf.some(i=>abils(i).some(f=>f.tr[0]==='a'&&f.op!=='M'&&!card(i).fx.some(g=>g.op==='sor')&&!!abil(p,i,f)));
   CAN={g:G,k,v};return v}
 function needMe(it,k=HU){
   if (G.priority && G.priority.id === it.id && G.priority.seat !== k) return false;

@@ -63,6 +63,7 @@ function pop() {
         );
   };
   const castB = () => {
+    if (G.prompts[0]?.t === 'block' && !G.stack.length) return;
     if (c.land) {
       if (!G.mine) x.push(B('put', 'Put onto the battlefield', id));
       else {

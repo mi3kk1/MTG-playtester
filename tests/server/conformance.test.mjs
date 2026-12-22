@@ -306,3 +306,58 @@ test('consecutive identical prompts cannot share a click',()=>{
   expect(g.prompts).toHaveLength(1);
   expect(H.view(0).decisionId).toBeGreaterThan(a.decisionId);
 });
+
+function snuffTable(mana,blocker){
+  const H=table(),g=H.G,p=g.players[0];
+  g.step='precombatMain';g.stops={};g.fullPriority={};
+  const attacker=permanent(H,2,'Grizzly Bears');
+  permanent(H,0,'Swamp',{tap:!mana});
+  if(mana)for(let i=0;i<3;i++)permanent(H,0,'Plains');
+  if(blocker)permanent(H,0,'Grizzly Bears');
+  const spell={id:g.nid++,objectId:g.nid++,k:'Snuff Out',o:0,c:0};
+  p.hand.push(spell);
+  const act=(seat,n,a={})=>expect(H.onlineAct(seat,n,{...a,decisionId:H.view(seat).decisionId})).toBe('');
+  act(2,'atk',{A:[{id:attacker.id,def:0}]});
+  return {H,g,p,attacker,spell,act};
+}
+for(const mana of [false,true])test('Snuff Out before blockers with '+(mana?'3B':'four life and a tapped Swamp'),()=>{
+  const {H,g,p,attacker,spell,act}=snuffTable(mana,mana);
+  const before=p.life;
+  expect(H.drive()).toBe('stop');
+  expect(H.view(0).step).toBe('declareAttackers');
+  expect(H.owner()).toBe(0);
+  expect(p.life).toBe(before);
+  act(0,'cast',{id:spell.id,o:mana?{}:{aw:0}});
+  expect(H.drive()).toBe('ask');
+  expect(p.life).toBe(before-(mana?0:4));
+  act(0,'tg',{t:p.tr[0].id,id:attacker.id});
+  expect(g.players[2].gy.some(i=>i.k==='Grizzly Bears')).toBe(true);
+  expect(H.drive()).toBe('main');
+  expect(p.life).toBe(before-(mana?0:4));
+  expect(p.gy.filter(i=>i.k==='Snuff Out')).toHaveLength(1);
+});
+
+test('Snuff Out after passing the attack window still resolves before damage',()=>{
+  const {H,p,spell,attacker,act}=snuffTable(false,true);
+  const life=p.life;
+  expect(H.drive()).toBe('stop');
+  act(0,'pass');
+  expect(H.drive()).toBe('prompt');
+  expect(H.view(0).prompts[0].t).toBe('block');
+  expect(H.onlineAct(0,'cast',{id:spell.id,o:{aw:0},decisionId:H.view(0).decisionId})).not.toBe('');
+  act(0,'blk',{bl:{}});
+  expect(H.drive()).toBe('stop');
+  expect(H.view(0).step).toBe('declareBlockers');
+  act(0,'cast',{id:spell.id,o:{aw:0}});
+  expect(H.drive()).toBe('ask');
+  act(0,'tg',{t:p.tr[0].id,id:attacker.id});
+  expect(H.drive()).toBe('main');
+  expect(p.life).toBe(life-4);
+});
+test('Snuff Out without a Swamp or mana does not force a Smart stop',()=>{
+  const {H,p}=snuffTable(false,false);
+  p.bf[0].k='Island';
+  const life=p.life;
+  expect(H.drive()).toBe('main');
+  expect(p.life).toBe(life-2);
+});
