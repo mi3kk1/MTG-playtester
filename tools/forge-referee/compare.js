@@ -19,7 +19,7 @@ function loadEngine() {
   const patch = (a, b) => { if (!engine.includes(a)) throw new Error(`engine changed, update compare.js: ${a}`); engine = engine.replace(a, b); };
   patch('attach(i,auraHost(p,i))', 'attach(i,globalThis.HOST?.(i)??auraHost(p,i))');
   patch('return sacPool(p,s,self).sort((a,b)=>val(a)-val(b)).slice(0,s.n)', 'const L=sacPool(p,s,self).sort((a,b)=>val(a)-val(b)),t=globalThis.TURN||0;return[...L.slice(t),...L.slice(0,t)].slice(0,s.n)');
-  const names = 'CTY,extras,cyc,attach,loadDB,find,NAMES,newGame,parseDeck,resolve,bindTargets,nextObject,has,pow,tou,card,all,byId,where,aim,okT,needT,isPl,isGy,cand,advance,sba,strike,prepareStack,move,etb,cast,gain,hurt,draw,abils,abil,payAbil,queue,cond,fit,combatDmg,declare,evp,unbl,cnt';
+  const names = 'canAtk,CTY,extras,cyc,attach,loadDB,find,NAMES,newGame,parseDeck,resolve,bindTargets,nextObject,has,pow,tou,card,all,byId,where,aim,okT,needT,isPl,isGy,cand,advance,sba,strike,prepareStack,move,etb,cast,gain,hurt,draw,abils,abil,payAbil,queue,cond,fit,combatDmg,declare,evp,unbl,cnt';
   const src = [engine, 'const U={};', ...targets, ...rules, ...ui.slice(a, b + 1),
     `;globalThis.X={${names},get G(){return G},set G(x){G=x},set HU(x){HU=x},set RND(f){RND=f}};`].join('\n');
   const ctx = vm.createContext({ console, performance, setTimeout, structuredClone });
@@ -103,14 +103,17 @@ const seatOf = s => (s === '@me' ? 0 : 1);
 function plans(fx, picks) {
   const slots = picks.map(s => s.split('+')).filter(s => s[0]), pl = slots.filter(s => isPlayer(s[0])), ob = slots.filter(s => !isPlayer(s[0]));
   const need = fx.map((f, i) => ({ f, i })).filter(({ f }) => X.needT(f) || X.isPl(f) || f.tg != null || f.tf != null);
+  if (slots.some(s => s.length > 1 && s.some(isPlayer))) throw new NotHere('several targets with a player among them');
+  const inGrave = ob.filter(s => s[0].includes('~')), onTable = ob.filter(s => !s[0].includes('~'));
   let R = [new Map()];
   const step = (L, ok) => (map, i) => {
     const used = Math.max(-1, ...[...map.values()].filter(v => ok(v)).map(v => L.indexOf(v)));
     return L.filter((_, k) => k >= Math.max(0, used) && k <= used + 1).map(v => new Map(map).set(i, v));
   };
   for (const { f, i } of need) {
-    const both = f.op === 'K' && (f.a[0] || '').includes('f'), asPl = X.isPl(f) || both, asOb = !X.isPl(f);
-    const L = R.flatMap(m => [...(asPl && pl.length ? step(pl, v => isPlayer(v[0]))(m, i) : []), ...(asOb && ob.length ? step(ob, v => !isPlayer(v[0]))(m, i) : [])]);
+    const both = f.op === 'K' && (f.a[0] || '').includes('f'), asPl = X.isPl(f) || both, asOb = !X.isPl(f), of = X.isGy(f) ? inGrave : onTable.length ? onTable : ob;
+    if (X.isGy(f) && !of.length && !pl.length) { R.forEach(m => m.set(i, ['nothing'])); continue; }
+    const L = R.flatMap(m => [...(asPl && pl.length ? step(pl, v => isPlayer(v[0]))(m, i) : []), ...(asOb && of.length ? step(of, v => !isPlayer(v[0]))(m, i) : [])]);
     if (L.length) R = L.slice(0, 24);
   }
   return R;
@@ -218,6 +221,7 @@ function play(name, key, plan, answer, turn, ability) {
   delete i.pe;
   if (k.fx.some(f => f.tr === 'N' && f.op === 'e' && f.a[0] === 'x')) { delete i.p1; delete i.ct; delete i.qc; } // it wasn't cast, so X is 0
   G.stack = []; G.prompts = []; G.pendingTriggers = false; for (const p of G.players) p.tr = [];
+  if (k.fx.some(f => f.tr === 'C1')) i.lo = 1; // a Saga already has its first lore counter
   X.sba();
   const cardIn = (p, z, n) => p[z].find(x => X.card(x).n === n && x.id !== i.id);
   const castOther = (p, n) => {
@@ -254,7 +258,7 @@ function play(name, key, plan, answer, turn, ability) {
     case 'dies': X.strike(i, 'd', me, {}, ''); X.sba(); break;
     case 'attack':
       G.step = 'beginCombat'; X.evp('bc', me); settle();
-      if (X.byId(i.id) && !X.card(i).kw?.includes('d')) X.declare(me, [{ id: i.id, def: 1 }]);
+      if (X.byId(i.id) && X.canAtk(X.byId(i.id))) X.declare(me, [{ id: i.id, def: 1 }]);
       settle();
       if (G.cb) { X.unbl(); settle(); }
       tasks(G.cb ? [{ t: 'dmg', p: 0, b: 1, u: 1, w: 1 }] : [], t => !t);
@@ -282,10 +286,10 @@ function play(name, key, plan, answer, turn, ability) {
 // ---------- verdicts ----------
 /** Differences that say nothing about the card: which of your own lands or creatures the seat picks, and the like. */
 function tidy(c) {
-  const later = c.fx.some(f => LATER.has(f.op)), land = c.fx.some(f => f.op === 'k' || f.op === 'E');
+  const later = c.fx.some(f => LATER.has(f.op)), count = c.fx.some(f => f.op === 'E' || f.op === 'k');
   return s => {
     if (later) s = s.replace(/h(\d+) (l\d+ g\d+) x(\d+)/g, (_, h, m, x) => `h+x${+h + +x} ${m}`);
-    if (land) s = s.replace(/\[(.*?)\]/g, (_, l) => `[${l.split(', ').map(x => (BASICS.includes(x) ? 'Basic' : x)).sort().join(', ')}]`);
+    if (count) s = s.replace(/\[(.*?)\]/g, (_, l) => `[${l ? l.split(', ').length : 0}]`); // which permanent is sacrificed or returned is up to the seat
     return s;
   };
 }
@@ -305,7 +309,8 @@ function judge(rec) {
     if (theirs !== ours) open.add(`abilities don't line up (Forge played ${theirs}, we have ${ours})`);
   }
   const byHand = open.has('the player pays an optional cost by hand') || open.has('optional payment of X');
-  const merge = tidy(c), same = (a, b) => a != null && b != null && merge(a) === merge(b);
+  const merge = tidy(c), over = s => s.endsWith('OVER'); // who has lost no longer has a table
+  const same = (a, b) => a != null && b != null && (merge(a) === merge(b) || over(a) && over(b));
   /** Plays one recorded game in ours, with every way to answer and to share out the targets, until one agrees. */
   const check = (key, ability) => {
     const want = rec.r[key], got = {};
@@ -350,13 +355,16 @@ function judge(rec) {
     }
     take(R || [{ hole: 'ability missing' }]);
   }
+  // If the abilities can't be paired up, a difference between them says nothing.
+  if ([...open].some(o => o.startsWith("abilities don't line up"))) for (let i = D.length; i--;) if (D[i].key.includes('|act')) D.splice(i, 1);
+  if (c.fx.some(f => f.op === 'xs')) for (let i = D.length; i--;) if (D[i].key.includes('|turn|')) { D.splice(i, 1); open.add('extra turn'); }
   // Echo and cumulative upkeep: our computer seat decides whether to pay.
   // Counters for a changing number: a card put onto the table directly has a different history.
   if (D.length && !D.some(d => d.key.includes('|enter|')) && c.fx.some(f => f.tr === 'N' && f.op === 'e' && !/^\d+$/.test(f.a[0]))) { D.length = 0; open.add('enters with a changing number of counters'); }
   if (D.length && c.fx.some(f => ['vd', 'ini'].includes(f.op))) { D.length = 0; open.add('dungeon room chosen by the seat'); }
   if (D.length && c.fx.some(f => f.pay?.[0] === '^')) { D.length = 0; open.add('chooses cards while paying'); }
   if (D.length && c.fx.some(f => f.op === 'dc')) { D.length = 0; open.add('cascade'); }
-  if (D.length && D.every(d => d.key.includes('|upkeep|')) && c.fx.some(f => ['ec', 'cu', 'up', 'ups'].includes(f.op))) { D.length = 0; open.add('upkeep cost'); }
+  if (D.length && D.every(d => d.key.includes('|upkeep|')) && c.fx.some(f => ['ec', 'cu', 'up', 'ups', 'upA'].includes(f.op))) { D.length = 0; open.add('upkeep cost'); }
   return { D, open: [...open] };
 }
 

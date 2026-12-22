@@ -408,12 +408,18 @@ public class Referee extends AITest {
       case "attack":
         if (!c.isCreature()) return null;
         g.getPhaseHandler().devModeSet(PhaseType.MAIN1, me);
+        try { // setting the phase by hand skips Forge's count of main phases
+          java.lang.reflect.Field f = forge.game.phase.PhaseHandler.class.getDeclaredField("nMainsThisTurn");
+          f.setAccessible(true);
+          f.setInt(g.getPhaseHandler(), 1);
+        } catch (ReflectiveOperationException e) { r.problems.add("second main phase"); }
         until(g, PhaseType.MAIN2, me);
         settle(g, r); // "at the beginning of your postcombat main phase"
         break;
       case "upkeep":
         g.getPhaseHandler().devModeSet(PhaseType.END_OF_TURN, op);
         until(g, PhaseType.MAIN1, me);
+        settle(g, r); // Sagas, and "at the beginning of your main phase"
         break;
       case "end":
         g.getPhaseHandler().devModeSet(PhaseType.MAIN2, me);
