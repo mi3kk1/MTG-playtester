@@ -15,6 +15,7 @@ module.exports={
 "Nesting Grounds":`a1|T:mc`,
 "Gisela, the Broken Blade":`z?mld!Bruna‚ the Fading Light:mld,Bruna‚ the Fading Light`,
 "Brisela, Voice of Nightmares":`N:nc,lt4`,
+"Cement Shoes":{fx:`q2|:at;N:A,3,3,e,`,un:1},
 "Codie, Vociferous Codex":{fx:`N:nc,perm,Y;a4|T:?,Add {W}{U}{B}{R}{G}. When you cast your next spell this turn‚ exile cards from the top of your library until you exile an instant or sorcery card with lesser mana value. Until end of turn‚ you may cast that card without paying its mana cost.`,mana:'',un:1},
 "Righteous Valkyrie":`n=Cleric/Angel:H,tt;N?l47:N,,2,2,,`,
 "Angel of Suffering":`N:S`,

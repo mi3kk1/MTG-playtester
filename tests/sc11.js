@@ -1334,4 +1334,7 @@ T('Meekstone, Choke: those permanents don\'t untap',()=>{
   put('Meekstone',1);put('Choke',1);const big=put('Hill Giant',0,{tap:1}),sm=put('Grizzly Bears',0,{tap:1}),is=put('Island',0,{tap:1}),fo=put('Forest',0,{tap:1});E.startTurn(P);
   A('Hill Giant and Island stay tapped, Bears and Forest untap',!!b(big).tap&&!b(sm).tap&&!!b(is).tap&&!b(fo).tap);
 });
+T('Heavy Arbalest: equipped creature doesn\'t untap',()=>{
+  const c=put('Grizzly Bears',0,{tap:1});put('Heavy Arbalest',0,{at:c.id});g.at=1;E.startTurn(P);A('the equipped Bears stay tapped',!!b(c).tap);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
