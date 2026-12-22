@@ -65,3 +65,8 @@ neu();g.active=0;{const s=put('Era of Enlightenment');E.etb(s);run(P);const fx=E
  A('…and returns as Hand of Enlightenment, not sacrificed',!!b&&!P.gy.some(i=>i.k==='Era of Enlightenment'),P.bf.map(i=>E.card(i).n).join(','));}
 A('Era of Enlightenment, The Kami War and Sheoldred are automatic',['Era of Enlightenment','The Kami War','Sheoldred'].every(n=>!E.find(n).un));
 A('Fable of the Mirror-Breaker keeps asking (chapter II draws an unread number)',!!E.find('Fable of the Mirror-Breaker').un);
+
+// "you may have target creature get +3/-3 until end of turn": a mixed pump, not -3/-3
+A('Thorntooth Witch gives +3/-3 (p,3,-3), Blightcaster -2/-2',E.card({k:'Thorntooth Witch'}).fx.some(f=>f.op==='p'&&f.a[0]==='3'&&f.a[1]==='-3')&&E.card({k:'Blightcaster'}).fx.some(f=>f.op==='K'&&f.a[1]==='-2'));
+neu();g.active=0;{const t={id:id++,k:'Craw Wurm',o:1,c:1};g.players[1].bf.push(t);const w=put('Thorntooth Witch');const f=E.card(w).fx.find(f=>f.op==='p');E.apply({...f,tg:t.id},P,w,undefined,{id:w.id});run(P);
+ A('…Craw Wurm (6/4) becomes 9/1',E.pow(t)===9&&E.tou(t)===1,E.pow(t)+'/'+E.tou(t));}
