@@ -129,11 +129,8 @@ Conjure (`MakeCard`) 96, `Seek` 48, Contraptions 45, `Draft` from a spellbook 27
 | 35 | Astra | Search for a card named ~ | Avarax enters: you may find another Avarax. No filter matches a card name, so the data searches for any card (`e:U,h,1,`). | 8 | Avarax, Daru Cavalier, Embermage Goblin, Gathering Throng, Battalion Foot Soldier |
 | 36 | Astra | "~ enters prepared" | Adventurous Eater enters prepared: while it is prepared, its controller may cast a copy of its spell half once, which unprepares it. No engine state for prepared; the data has the keyword `Pre` without effect. | 33+ | Adventurous Eater, Blazing Firesinger, Blossom-Blessed Angel |
 | 37 | Astra | "You may cast ~ as though it had flash if you pay {N} more" | Ghitu Fire cast in an opponent's end step for {2} more. No alternative timing with an extra cost. | 6 | Ghitu Fire, Harbinger of the Tides, Mystical Tether, Rout |
-<<<<<<< HEAD
-| 38 | Astra | Counterspells for other spell types | `C` knows A, c (creature), n (noncreature), i (instant or sorcery), s (noncreature nonland). Missing: instant only (Dispel), sorcery only (Envelop), artifact, enchantment, artifact or enchantment (Annul), creature or planeswalker, colors (Red Elemental Blast), multicolored. Dispel and Swan Song had hand rules with `C,i` (too broad / too narrow) and ask again. | 45 | Dispel, Annul, Essence Scatter-like variants, Swan Song, Envelop |
-=======
 | 38 | Astra | Amass N (put N +1/+1 counters on an Army you control; create a 0/0 Army token first if you have none) | The data reads amass as a plain token (O,1,62) and drops the counters, so these cards ask now. | 31 | Dreadhorde Twins, Lazotep Reaver, Gleaming Overseer, Great Goblin |
->>>>>>> origin/card-learning
+| 39 | Astra | Counterspells for other spell types | `C` knows A, c (creature), n (noncreature), i (instant or sorcery), s (noncreature nonland). Missing: instant only (Dispel), sorcery only (Envelop), artifact, enchantment, artifact or enchantment (Annul), creature or planeswalker, colors (Red Elemental Blast), multicolored. Dispel and Swan Song had hand rules with `C,i` (too broad / too narrow) and ask again. | 45 | Dispel, Annul, Essence Scatter-like variants, Swan Song, Envelop |
 
 ## Status for the next card-learning session (2026-12-22)
 
