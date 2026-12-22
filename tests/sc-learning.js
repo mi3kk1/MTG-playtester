@@ -82,3 +82,8 @@ neu();g.active=0;{const w=put('Arboreal Grazer');put('Forest','hand');const f=E.
 neu();g.active=0;{put('Island','hand',1);put('Island','hand',1);for(let k=0;k<3;k++)put('Mountain');const c=put('Wheel of Fortune','hand');put('Forest','hand');const q=E.canCast(P,c);A('Wheel of Fortune is castable with three Mountains',!!q);
  if(q){E.cast(P,c,{pay:q});while(g.stack.length)E.resolve();run(P)}
  A('…every player has seven cards, the Forest and the Islands are in graveyards',g.players.every(q=>q.dead||q.hand.length===7)&&P.gy.some(i=>i.k==='Forest')&&g.players[1].gy.filter(i=>i.k==='Island').length===2,g.players.map(q=>q.hand.length).join(','));}
+
+// "Draw four cards, then put two cards from your hand on top of your library in any order"
+neu();g.active=0;P.ai=1;{for(let k=0;k<3;k++)put('Island');const c=put('Brainsurge','hand');const h=P.hand.length,l=P.lib.length,q=E.canCast(P,c);
+ if(q){E.cast(P,c,{pay:q});while(g.stack.length)E.resolve();run(P)}
+ A('Brainsurge: hand +4 -2 (and the card itself), library -4 +2',P.hand.length===h-1+2&&P.lib.length===l-2,P.hand.length-h+','+(P.lib.length-l));}
