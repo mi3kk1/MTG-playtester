@@ -1311,7 +1311,7 @@ T('you can\'t cast creature spells',()=>{
 });
 T('riders on mana abilities: tapped for mana',()=>{
   const t=put('Pristine Talisman',0),a=put('Ancient Tomb',0),l=P.life;E.doPay(P,{pool:{},over:{},tap:[t.id,a.id]});A('Pristine Talisman gains 1, Ancient Tomb deals 2',P.life===l-1,P.life-l);
-  const c=E.find('Cinder Marsh');A('Cinder Marsh (also taps for {C}) keeps the rider as a prompt',c.un>0);A('pain lands keep the damage flag',E.find('Adarkar Wastes').mana.f.includes('d'));
+  const c=E.find('Cinder Marsh');A('Cinder Marsh: the rider becomes mana flag z',!c.un&&c.mana.f.includes('z'));A('pain lands keep the damage flag',E.find('Adarkar Wastes').mana.f.includes('d'));
 });
 T('Grand Abolisher: nothing from opponents during my turn',()=>{
   put('Grand Abolisher',0);const r=put('Mind Stone',1);g.active=0;A('opponent can\'t cast on my turn',!!E.forbid(Q,E.find('Lightning Bolt')));A('…nor activate Mind Stone',E.abils(r).length===0);
@@ -1362,5 +1362,9 @@ T('counterspells with a mana value filter: Spell Snare only counters mana value 
 });
 T('condition plus optional cost: Liliana\'s Devotee pays {1}{B} only if a creature died',()=>{
   const f=E.find("Liliana's Devotee").fx.find(f=>f.tr==='z');A('trigger keeps the condition and the cost',!!f&&/die/.test(JSON.stringify(f))&&/1B/.test(JSON.stringify(f)),JSON.stringify(f));
+});
+T('Cinder Marsh: colored mana keeps it tapped next untap step, colorless does not',()=>{
+  const l=put('Cinder Marsh',0);P.pool={};let pl=E.planPay(P,{g:0,pips:['B'],x:0});A('paid with the Marsh',pl&&pl.tap.includes(l.id));E.doPay(P,pl);A('colored: frozen',l.frz===1);
+  const m=put('Cinder Marsh',0);P.bf=P.bf.filter(x=>x.id!==l.id);pl=E.planPay(P,{g:1,pips:[],x:0});A('generic paid',pl&&pl.tap.includes(m.id));E.doPay(P,pl);A('generic (colorless): not frozen',!m.frz);
 });
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

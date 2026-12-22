@@ -274,7 +274,7 @@ function sources(p){
     let cc=m.c;if(x){const own=(m.f.match(/[WUBRGC]/g)||[]).join('');pl=[...new Set(own+add.map(t=>LC[t]).join(''))].join('');cc=(c.mana?.c||m.c);if(own==='C')cc=cc.replace('C','')||'C';full=num(x[1],p,{id:i.id})||0;fee=+x[2];if(full+bon<=fee&&pl)fee=full=0;else if(full<1)continue;n=fee?full:1;if(!fee)cc=pl}else n=num(m.n,p,{id:i.id})??(p.ai?2:1);
     n+=bon;if(c.land)for(const a of atts(i))for(const f of card(a).fx)if(f.op==='xm'){n++;cc=[...new Set(cc+f.a[0])].join('')}
     if(n<1)continue;
-    if(p.ht&&c.land&&c.t.includes('Island')){n+=p.ht;cc=[...new Set(cc+'U')].join('')}if(m.f.includes('o')){const O=[...new Set(foes(p).flatMap(q=>q.bf.filter(x=>card(x).land)).flatMap(x=>[...(card(x).mana?.c||'')]))].join('');if(!O)continue;cc=O}r.push({i,c:cc,n,s:m.f.includes('s'),d:m.f.includes('d'),...(fee?{fee,pl,pn:1+bon}:{})})}
+    if(p.ht&&c.land&&c.t.includes('Island')){n+=p.ht;cc=[...new Set(cc+'U')].join('')}if(m.f.includes('o')){const O=[...new Set(foes(p).flatMap(q=>q.bf.filter(x=>card(x).land)).flatMap(x=>[...(card(x).mana?.c||'')]))].join('');if(!O)continue;cc=O}r.push({i,c:cc,n,s:m.f.includes('s'),z:m.f.includes('z'),d:m.f.includes('d'),...(fee?{fee,pl,pn:1+bon}:{})})}
   return r.sort((a,b)=>a.s-b.s||(a.d||0)-(b.d||0)||a.c.length-b.c.length||a.n-b.n);
 }
 const avail=p=>{const S=sources(p);let a=S.reduce((a,s)=>a+(s.fee?0:s.n),0)+Object.values(p.pool).reduce((a,b)=>a+b,0);for(const s of S.filter(s=>s.fee).sort((x,y)=>y.n-x.n))if(a>=s.fee&&s.n-s.fee>(s.pl?s.pn:0))a+=s.n-s.fee;else if(s.pl)a+=s.pn;return a};
@@ -286,11 +286,11 @@ function planPay(p,cost,extra=0,x=0){
   for(let k=1;k<=F.length;k++){const r=planP(p,cost.pips,g,[...N,...pl(F.slice(k))],F.slice(0,k));if(r)return r}return null}
 // act = lands such as Cabal Coffers whose cost is paid beforehand
 function planP(p,pips0,g,src,act=[]){
-  const pool={...p.pool},use=[];let life=0;const left=src.map(s=>s.n);
+  const pool={...p.pool},use=[],fz=[];let life=0;const left=src.map(s=>s.n);
   const pips=[...pips0].sort((a,b)=>a.length-b.length);
   const pip1=pip=>{
     const pk=Object.keys(pool).filter(k=>pool[k]>0&&[...pip].some(q=>k.includes(q))).sort((a,b)=>a.length-b.length)[0];if(pk){pool[pk]--;return true}
-    for(let j=0;j<src.length;j++)if(left[j]>0&&[...pip].some(k=>src[j].c.includes(k))){left[j]--;if(!use.includes(j))use.push(j);if(src[j].d&&!/C/.test(pip))life++;return true}
+    for(let j=0;j<src.length;j++)if(left[j]>0&&[...pip].some(k=>src[j].c.includes(k))){left[j]--;if(!use.includes(j))use.push(j);if(src[j].d&&!/C/.test(pip))life++;if(src[j].z&&!/C/.test(pip))fz.push(src[j].i.id);return true}
     if(pip.includes('P')&&p.life>6){life+=2;return true}return false};
   const gen=g=>{
     for(const j of use)while(g>0&&left[j]>0){left[j]--;g--}
@@ -308,12 +308,12 @@ function planP(p,pips0,g,src,act=[]){
   for(const q of late)if(!pip1(q))return null;
   if(!gen(g))return null;
   const over={};use.forEach(j=>{if(left[j]>0){const k=src[j].c;over[k]=(over[k]||0)+left[j]}});
-  return{tap:[...use.map(j=>src[j].i.id),...act.map(s=>s.i.id)],pool,life,over};
+  return{tap:[...use.map(j=>src[j].i.id),...act.map(s=>s.i.id)],pool,life,over,...(fz.length?{fz}:{})};
 }
 const tmA=(p,i)=>{for(const f of card(i).fx)if(f.tr==='tm'&&(!f.cnd||cond(f.cnd,p,i)))apply(f,p,i,undefined,{id:i.id})};
 function doPay(p,pl){
   p.pool=pl.pool;if(!p.ai)for(const k in pl.over)p.pool[k]=(p.pool[k]||0)+pl.over[k];
-  if(pl.life)hurt(p,pl.life,'pain land');
+  if(pl.life)hurt(p,pl.life,'pain land');/* mana flag z: tapped for colored mana, it doesn't untap during the next untap step (Cinder Marsh) */for(const id of pl.fz||[]){const i=byId(id);if(i)i.frz=1}
   for(const id of pl.tap){const i=byId(id);if(!i)continue;i.tap=1;i.tpa=G.an;i.pm=null;tmA(p,i);for(const s of atts(i))queue(G.players[s.c],s,fl(s,'xt'),{xc:p.i});if(card(i).mana?.f.includes('s'))sacr(i);else if(card(i).land&&all().some(s=>card(s).fx.some(f=>f.op==='sca')))move(i,'hand')}
 }
 const BLT=/^(Plains|Island|Swamp|Mountain|Forest)$/;
@@ -342,7 +342,7 @@ function tapMana(p,i,o={}){
   if(i.tap){const m=i.pm;if(m&&(p.pool[m.k]||0)>=m.n){p.pool[m.k]-=m.n;if(m.l)p.life++}i.pm=null;i.tap=0;return}
   const S=sources(p),s=S.find(x=>x.i===i);let c=s?.c,n=s?.n;
   if(s?.fee){const q=o.pl?null:feePlan(p,s,S);if(q){doPay(p,q);log(p.i,`${card(i).n}: ${s.fee} mana paid, ${s.n}× ${s.c} in the pool.`,'q')}else if(s.pl){c=s.pl;n=s.pn}else return}
-  i.tap=1;tmA(p,i);if(s){p.pool[c]=(p.pool[c]||0)+n;i.pm={k:c,n};if(card(i).mana?.f.includes('p')&&!c.includes('C')){i.pm.l=1;hurt(p,1,card(i).n)}if(s.s)sacr(i)}
+  i.tap=1;tmA(p,i);if(s){p.pool[c]=(p.pool[c]||0)+n;i.pm={k:c,n};if(card(i).mana?.f.includes('p')&&!c.includes('C')){i.pm.l=1;hurt(p,1,card(i).n)}if(card(i).mana?.f.includes('z')&&!c.includes('C'))i.frz=1;if(s.s)sacr(i)}
 }
 const hasCmd=p=>p.bf.some(i=>i.cmd);
 const dvv=i=>card(i).cr?5+val(i):card(i).gy?4:card(i).land?0:1;
