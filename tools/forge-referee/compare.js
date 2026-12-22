@@ -71,7 +71,7 @@ const LETTERS = ['F', 'T', 'H', '1', '2', 'D', 'L', 'V', 'M', 'R', 'I', 'X'];
 const isTok = i => i.t != null || i.tk;
 function show(i) {
   const c = X.card(i);
-  let b = isTok(i) ? 'tok' : c.n;
+  let b = isTok(i) ? 'tok' : i.vr === 'fd' ? '' : c.n;
   if (c.cr) b += ` ${X.pow(i)}/${X.tou(i)} ${['W', 'U', 'B', 'R', 'G'].filter(k => (c.col || '').includes(k)).join('').toLowerCase()} ${LETTERS.filter(k => X.has(i, k)).join('')}`;
   if (i.tap && !BASICS.includes(c.n)) b += ' tap';
   if (i.dmg > 0) b += ' d' + i.dmg;
@@ -221,6 +221,7 @@ function play(name, key, plan, answer, turn, ability) {
   delete i.pe;
   if (k.fx.some(f => f.tr === 'N' && f.op === 'e' && f.a[0] === 'x')) { delete i.p1; delete i.ct; delete i.qc; } // it wasn't cast, so X is 0
   G.stack = []; G.prompts = []; G.pendingTriggers = false; for (const p of G.players) p.tr = [];
+  if (k.fx.some(f => f.op === 'dbd')) G.dn = 'day';
   if (k.fx.some(f => f.tr === 'C1')) i.lo = 1; // a Saga already has its first lore counter
   X.sba();
   const cardIn = (p, z, n) => p[z].find(x => X.card(x).n === n && x.id !== i.id);
@@ -263,7 +264,7 @@ function play(name, key, plan, answer, turn, ability) {
       if (G.cb) { X.unbl(); settle(); }
       tasks(G.cb ? [{ t: 'dmg', p: 0, b: 1, u: 1, w: 1 }] : [], t => !t);
       break;
-    case 'upkeep': tasks([{ t: 'turn', p: 0 }], t => t?.t === 'main' || t?.t === 'mine'); break;
+    case 'upkeep': G.active = 1; tasks([{ t: 'turn', p: 0 }], t => t?.t === 'main' || t?.t === 'mine'); break;
     case 'end': tasks([{ t: 'end', p: 0 }], t => t?.t === 'main' || t?.t === 'mine'); break;
     case 'creature': X.etb(X.move(cardIn(me, 'gy', 'Runeclaw Bear'), 'bf', { c: 0 })); break;
     case 'land': X.etb(X.move(me.lib.findLast(x => X.card(x).n === 'Forest'), 'bf', { c: 0 })); break;
@@ -295,6 +296,7 @@ function tidy(c) {
 }
 const LATER = new Set(['im', 'imp', 'ict']);          // "you may play it this turn": the AI's seat takes the card into its hand instead
 const OWN_JUDGMENT = new Set(['dvr', 'unl', 'xpl', 'v', 'w', 'pr', 'wld']); // choices without a payment that the engine makes for a computer seat
+const SEAT_DECIDES = [[['t$'], 'our computer seat decides whether to pay life'], [['dvr'], 'our computer seat decides what to devour'], [['zg', 'fg'], 'casts a card from a graveyard'], [['tx'], 'an opponent decides whether to pay']];
 /** Our triggers that no recorded event sets off. */
 const EVENT_OF = { e: 'enter', S: 'enter', dS: 'dies', lv: 'dies', k: 'attack', k2: 'attack', kA: 'attack', h: 'attack', H: 'attack', Hc: 'attack', bc: 'attack', ubk: 'attack', u: 'upkeep', uA: 'upkeep', uO: 'end', z: 'end', zA: 'end' };
 function judge(rec) {
@@ -357,10 +359,14 @@ function judge(rec) {
   }
   // If the abilities can't be paired up, a difference between them says nothing.
   if ([...open].some(o => o.startsWith("abilities don't line up"))) for (let i = D.length; i--;) if (D[i].key.includes('|act')) D.splice(i, 1);
-  if (c.fx.some(f => f.op === 'xs')) for (let i = D.length; i--;) if (D[i].key.includes('|turn|')) { D.splice(i, 1); open.add('extra turn'); }
+  if (c.fx.some(f => f.op === 'xs' || f.op === 'Z')) for (let i = D.length; i--;) if (D[i].key.includes('|turn|')) { D.splice(i, 1); open.add('extra turn'); }
   // Echo and cumulative upkeep: our computer seat decides whether to pay.
   // Counters for a changing number: a card put onto the table directly has a different history.
   if (D.length && !D.some(d => d.key.includes('|enter|')) && c.fx.some(f => f.tr === 'N' && f.op === 'e' && !/^\d+$/.test(f.a[0]))) { D.length = 0; open.add('enters with a changing number of counters'); }
+  for (const [ops, why] of SEAT_DECIDES) if (D.length && c.fx.some(f => ops.includes(f.op === 't' && f.tr === 'N' ? 't' + (f.a[0] || '') : f.op))) { D.length = 0; open.add(why); }
+  if (D.length && c.fx.some(f => f.a.some(a => /^cv/.test(a)))) { D.length = 0; open.add('colors of mana spent'); }
+  const plain = s => s.replace(/(\d+\/\d+ [wubrg]* [A-Z12]*)/g, x => x.replace('L', '')); // older cards word lifelink as a trigger, which Forge keeps
+  if (D.length && D.every(d => d.want.some(w => d.got.some(g => plain(w) === plain(g))))) { D.length = 0; open.add('lifelink as a keyword'); }
   if (D.length && c.fx.some(f => ['vd', 'ini'].includes(f.op))) { D.length = 0; open.add('dungeon room chosen by the seat'); }
   if (D.length && c.fx.some(f => f.pay?.[0] === '^')) { D.length = 0; open.add('chooses cards while paying'); }
   if (D.length && c.fx.some(f => f.op === 'dc')) { D.length = 0; open.add('cascade'); }
