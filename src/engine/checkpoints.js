@@ -12,9 +12,12 @@ function checkLosses(){
     if (why) losers.push([p,why]);
     delete p.failedDraw;
   }
-  for(const [p,why] of losers) lose(p,why,true);
+  // A continuous prohibition is not progress. A consumed replacement
+  // (e.g. a one-shot loss shield) still requires another SBA pass.
+  let changed=false;
+  for(const [p,why] of losers)if(lose(p,why,true))changed=true;
   if(losers.some(([p])=>p.dead))checkWinners(losers[0][1]);
-  return losers.length > 0;
+  return changed;
 }
 function sba(){
   if(G.cleanupDiscard || G.resolving || G.checking || G.over || G.prompts[0]?.t==='textChoice') return;

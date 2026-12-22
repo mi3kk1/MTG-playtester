@@ -34,7 +34,7 @@ function decide(H, s, tried) {
   }
   if (p.tr.length) return ['trdrop', { t: p.tr[0].id }];
   const st = G.tasks[0];
-  if (st?.t === 'stp' && st.w?.[0] === s) return ['pass', {}]; // a stop or a priority window (e.g. after blockers): go on
+  if (!G.stack.length && st?.t === 'stp' && st.w?.[0] === s) return ['pass', {}]; // a stop or a priority window (e.g. after blockers): go on
   const it = G.stack.at(-1);
   if (it && !it.ok) return ['ok', {}];
   if (G.mine === s + 1) {

@@ -133,7 +133,7 @@ const kRows=cb=>cb.atks.map(a=>{const i=byId(a.id),L=cb.bl[a.id]||[];const w=a.p
 function kampfV(){const cb=G.cb;if(!cb)return[];return pure(()=>{
   const bl={};for(const k in cb.bl){const i=byId(+k),L=cb.bl[k];bl[k]=i&&L.length===1&&has(i,'M')?[]:i&&L.length>1&&has(i,'O')?L.slice(0,1):L}
   const R=kRows({atks:cb.atks,bl}),dm={},tot=new Set(),weh=(s,t,n)=>{dm[t.id]=(dm[t.id]||0)+n;if((dm[t.id]+(t.dmg||0)>=tou(t)||has(s,'D'))&&!has(t,'I'))tot.add(t.id)};if(G.fog)return R;
-  for(const pass of[1,2]){const act=i=>pass===1?has(i,'1')||has(i,'2'):!has(i,'1')||has(i,'2'),H=[];
+  for(const pass of[1,2]){const act=i=>i.noCombat!==G.turns&&(pass===1?has(i,'1')||has(i,'2'):!has(i,'1')||has(i,'2')),H=[];
     for(const r of R){if(tot.has(r.id))continue;const i=byId(r.id),q=G.players[r.d],P=G.players[i.c],B=r.b.filter(b=>!tot.has(b.id)),W=r.w!=null?byId(r.w):null,hw=n=>r.w==null?schad(P,i,q,null,n,1,true):W?schad(P,i,G.players[W.c],W,n,1,true):0;
       if(act(i)){let n=combatPower(i);if(!r.g)r.p+=hw(n);else{for(const b of B){const c=byId(b.id),need=has(i,'D')?1:Math.max(0,tou(c)-(c.dmg||0)-(dm[c.id]||0)),k=b===B.at(-1)&&!has(i,'T')?n:Math.min(n,need),z=schad(P,i,G.players[c.c],c,k,1,true);b.z+=z;if(z>0)H.push([i,c,z]);n-=k}
         if(has(i,'T')&&n>0){const z=hw(n);r.p+=z;r.t+=z}}}
@@ -157,7 +157,7 @@ function combatDmg(ps=[1,2],deferEnd=false){ // ps: the damage steps to run now 
   const MB=new Map();{const C={};for(const k in cb.bl)for(const b of cb.bl[k])(C[b]??=[]).push(+k);for(const b in C)if(C[b].length>1)MB.set(+b,C[b])}
   for(const pass of ps){
     G.step=pass===1?'firstStrikeDamage':'combatDamage';
-    const act=i=>pass===1?has(i,'1')||has(i,'2'):!has(i,'1')||has(i,'2');
+    const act=i=>i.noCombat!==G.turns&&(pass===1?has(i,'1')||has(i,'2'):!has(i,'1')||has(i,'2'));
     if(pass===1&&![...cb.atks.map(a=>a.id),...Object.values(cb.bl).flat()].some(id=>{const i=byId(id);return i&&act(i)}))continue;
     const hit=[];
     for(const a of cb.atks){const i=byId(a.id);if(!i)continue;const d=G.players[a.def],W=a.pw!=null?byId(a.pw):null,to=(n,tr)=>{if(a.pw==null)hit.push([i,d,n,tr]);else if(W)hit.push([i,W,n,tr,1])}; // a removed planeswalker or battle takes no damage

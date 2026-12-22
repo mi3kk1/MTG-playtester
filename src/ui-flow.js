@@ -131,7 +131,7 @@ function go() {
       U.done = null;
       if (t.f.op === 'Q' && t.f.a[1] === 'Y' && t.f.a[2] !== 'r') {
         p.tr.shift();
-        G.prompts.push({ t: 'disc', n: Math.min(p.hand.length, tnum(t) || 1), s: t.n });
+        G.prompts.push({ t: 'disc', n: Math.min(p.hand.length, tnum(t) || 1), s: t.n, discardGroup:t.it?.g });
       } else {
         if (tableStep(() => { doTr(t); sba(); }) === 'paused') return halt('paused');
       }
@@ -418,7 +418,8 @@ function doTr(t, x = {}, nv) {
           : n === false
             ? undefined
             : (n ?? (t.f.op === 'wld' ? t.it.amt : 1));
-  const src = byId(t.s) || t.src;
+  const live = byId(t.s);
+  const src = live && live.objectId === t.src?.objectId ? live : t.src || live;
   p.tr = p.tr.filter(y => y !== t);
   const h = { ...t.it, ctl: x.ctl ?? t.ctl, id: t.s };
   for (const id of x.tgs || [x.tg]) {
@@ -528,6 +529,16 @@ function castMe(i, o = {}, xv) {
   let pay = null,
     x = 0;
   if (!o.free) {
+    if(!o.alt&&!o.f&&c.fx.some(f=>f.op==='targetLess')){
+      const list=pricedTargets(p,i,U.adj||0);
+      if(!list.length)return;
+      const labels=list.map(x=>{
+        const t=byId(x.target);
+        return card(t).n+' #'+t.id+' ('+G.players[t.c].name+') — '+x.n+' mana';
+      });
+      const pick=rulePick(p,['costTarget',i.id,list.map(x=>x.objectId)],'Choose a target for '+c.n,labels);
+      o={...o,target:list[pick].target};
+    }
     const q = payFor(i, o.alt, o.f, o);
     if (!q.ok) return;
     pay = q.pay;

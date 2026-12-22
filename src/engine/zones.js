@@ -171,7 +171,17 @@ function draw(p,n){
     const dh=p.lib.shift();dh.objectId=nextObject();p.hand.push(dh);if(G.active>=0&&!p.dead){p.dw=(p.dw||0)+1;if(p.dw===1&&!G.sim){const mr=card(dh).fx.find(f=>f.op==='mir'&&f.tr==='N');if(mr)miracle(p,dh,mr.a[0])}evp('wd',p);if(p.dw===2)evp('w2',p);for(const q of foes(p))evp('wO',q,{xc:p.i})}}
 }
 function lose(p,why,batch=false){
-  if(p.dead)return;{const g=stat(p,'gth')[0];if(g){move(g.s,'ex');p.life=1;log(p.i,`${card(g.s).n} prevents the loss: ${vai(p)?p.name+' has':'You have'} 1 life.`,'good');return}}p.dead=true;log(p.i,vai(p)?`${p.name} is out (${why}).`:`You are out (${why}).`,'dead');
+  if(p.dead)return false;
+  if(why!=='conceded'){
+    if(stat(p,'ncl').length)return false;
+    const g=stat(p,'gth')[0];
+    if(g){
+      move(g.s,'ex');p.life=1;
+      log(p.i,`${card(g.s).n} prevents the loss: ${vai(p)?p.name+' has':'You have'} 1 life.`,'good');
+      return true;
+    }
+  }
+  p.dead=true;log(p.i,vai(p)?`${p.name} is out (${why}).`:`You are out (${why}).`,'dead');
   G.stack=G.stack.filter(s=>s.p!==p.i && (s.trig || s.copy || s.c?.o!==p.i));
   if(G.cb){G.cb.atks=G.cb.atks.filter(a=>a.def!==p.i);if(G.cb.p===p.i)G.cb=null}
   // Owned objects leave the game, even under someone else's control.
@@ -190,6 +200,7 @@ function lose(p,why,batch=false){
   for(const z of ['bf','hand','gy','lib','ex','cmd','tr'])p[z]=[];
   G.prompts=G.prompts.filter(t=>(t.h??0)!==p.i);
   if (!batch) checkWinners(why);
+  return true;
 }
 function checkWinners(why){
   const a=alive();

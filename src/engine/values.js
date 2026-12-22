@@ -1,6 +1,28 @@
 const tl=c=>(c.cr?'c':'')+(c.t.includes('Artifact')?'a':'')+(c.t.includes('Enchantment')?'e':'')+(c.loy!=null?'p':'')+(c.land?'l':'');
 const matches=(i,ts)=>[...tl(card(i))].some(x=>ts.includes(x))&&!(card(i).land&&!ts.includes('l'));
 function num(s,p,it){if(it?.ty!=null&&p&&p.typ!==it.ty){const o=p.typ;p.typ=it.ty;try{return num(s,p,it)}finally{p.typ=o}} // a spell's chosen type (cty)
+  if(s==='domain'){
+    const lands=p.bf.filter(i=>card(i).land);
+    return ['Plains','Island','Swamp','Mountain','Forest'].filter(t=>lands.some(i=>hatT(card(i),t,i))).length;
+  }
+  if(s==='spentColors'){
+    const spent=it?.spent??byId(it?.id)?.spent;
+    return [...'WUBRG'].filter(k=>spent?.colors?.[k]>0).length;
+  }
+  if(s==='sameNameGY'){
+    const name=it?.sourceName??it?.c?.k??where(it?.id)?.c?.k;
+    return name?alive().reduce((n,q)=>n+q.gy.filter(i=>i.id!==it?.c?.id&&card(i).n===name).length,0):null;
+  }
+  if(s==='mvRevealed')return cxo(it).revealedMV??0;
+  if(s==='mvExiled')return cxo(it).exiledMV??0;
+  if(s==='mvDiscarded')return cxo(it).dc?.at(-1)?.mv??0;
+  if(s==='targetHand')return G.players[it?.tf??cxo(it).tp]?.hand.length??null;
+  if(typeof s==='string'&&s.startsWith('diff!')){
+    const parts=s.split('!');
+    if(parts.length!==3)return null;
+    const a=num(parts[1],p,it),b=num(parts[2],p,it);
+    return a==null||b==null?null:Math.max(0,a-b);
+  }
   if(typeof s==='string'&&s.startsWith('tn.'))return G.players[it?.tf??p.i].bf.filter(i=>fit(i,s.slice(3),p)).length;
   if(s==null||s==='')return 1;if(/^\d+$/.test(s))return +s;if(s==='pty'){const C=p.bf.filter(i=>card(i).cr),u=new Set();for(const t of['Cleric','Rogue','Warrior','Wizard']){const i=C.find(i=>!u.has(i.id)&&fit(i,t,p));if(i)u.add(i.id)}return u.size}
   const m=s.match(/^(.*?)([*+])(-?[\d.]+)$/);if(m){const b=num(m[1],p,it);return b==null?null:m[2]==='*'?Math.floor(b*m[3]):Math.max(0,b+ +m[3])}

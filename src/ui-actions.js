@@ -138,7 +138,7 @@ function pop() {
           m.push(
             B(
               'cast',
-              (f.a[1] === 'bw'
+              (f.a[1] === 'surge' ? 'Surge: ' : f.a[1] === 'bw'
                 ? 'Bestow (as an Aura): '
                 : f.a[1] === 'fd'
                   ? 'Face down (2/2): '
