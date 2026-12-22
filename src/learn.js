@@ -210,6 +210,7 @@ function lcl0(s,X){
     if(/^(?:enchanted|equipped) creature$/.test(w))return a[0]==='-'||b[0]==='-'?null:[`b,${c(a)},${c(b)},${k},X`];
     q=lnp(w)||lnp(m[1]);if(!q)return null;const all=(/^(all|each|other|creatures|\w+s you control)/.test(w)||/\bcreatures\b/.test(w))&&!/target/.test(w);
     if(/target/.test(w)&&a[0]==='-'&&/^[-+]?0$/.test(b)&&!/[!:;,/]/.test(q.flt))return[`p,${c(a)},0,${k},,${q.flt}${q.who==='O'?'.opp':q.who==='Y'?'.mine':''}`]; // "-2/-0" on a target
+    if(/target/.test(w)&&/^-0$/.test(a)&&/^-\d+$/.test(b)&&!all&&pF(q)!=null)return[`p,0,${b},${k}${pF(q)}`]; // "-0/-3" on a target
     if((b[0]==='-')!==(a[0]==='-')&&/target/.test(w)&&!all&&!/x/i.test(a+b)&&!/[!:;,/]/.test(q.flt)&&q.who!=='O'&&!/^-0$/.test(b)&&!/^[-+]?0$/.test(a))return pF(q)==null?null:[`p,${c(a)},${c(b)},${k}${pF(q)}`]; // a mixed pump on a target: +2/-1, -1/+1
     if((b[0]==='-'||a[0]==='-')&&a!==b){if(all&&!k&&q.who!=="Y"&&!q.other&&!/x/i.test(a+b)&&!/target/.test(w))return[`W,c,~${+a}/${+b},${q.who==='O'?'O':'A'},${q.flt==='Creature'?'':q.flt}`];return null}
     if(b[0]==='-'||(a[0]==='-'&&!all))return all?[`W,c,${c(b)},${q.who==='O'?'O':'A'},${q.flt==='Creature'?'':q.flt}${q.other?',o':''}`]:b[0]==='-'&&/target/.test(w)?[`K,c,${c(b)},1,,${q.flt==='Creature'?'':q.flt}${q.who==='O'?',O':q.who==='Y'?',Y':''}`]:null;
