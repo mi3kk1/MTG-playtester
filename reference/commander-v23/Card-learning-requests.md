@@ -26,6 +26,7 @@ Owner: **A2** = Agent 2 (DSL, events, triggers), **Astra** = core (state, costs,
 | 16 | A2 | Delayed trigger "when that creature dies this turn" | Searing Blood deals 2 damage to a 2/2: it dies, then 3 damage to its controller. Nothing can set up a trigger for one object for the rest of the turn. | 40+ | Searing Blood, Felonious Rage, Skeletonize, Scintillating Encore, Massacre Girl |
 | 17 | A2 | "Exile target X. Return it at the beginning of the next end step" with a target filter | Flickerwisp exiles an opponent's land: it comes back at the next end step. `xse,T` exists but has no target filter, so these cards' data only exiles (the card would stay exiled for good). | 24 | Flickerwisp, Galepowder Mage, Otherworldly Journey, Turn to Mist, Sudden Disappearance |
 | 18 | A2 | "Exile instead if it would die this turn" for sweeps | Anger of the Gods deals 3 damage to each creature: the ones that die are exiled. `K` has flag X for one target; `W` (each creature) has none. | 8+ | Anger of the Gods, Yamabushi's Storm, Crush the Weak, Flaying Tendrils, Malicious Eclipse |
+| 19 | Astra | Counter a spell into another zone | Memory Lapse counters Grizzly Bears: the Bears go on top of their owner's library, not into the graveyard. Remand returns it to the hand, Dissipate exiles it. `counterIt` always moves the card to the graveyard (or exile for flashback). Memory Lapse is in a sample deck. | 27 | Memory Lapse, Remand, Dissipate, Delay, Force of Negation |
 
 ## For Astra to review
 
