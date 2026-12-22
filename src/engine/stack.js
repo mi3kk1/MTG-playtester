@@ -231,7 +231,7 @@ function resolve1(){
     if(it.c.pt)[i.bp,i.bq]=it.c.pt.split('/').map(Number);if(it.c.pt)i.prt=1;if(it.warp)i.eot='w';if(it.dash){i.eot='h';i.kw=(i.kw||'')+'H'}if(it.blz){i.eot='s';i.kw=(i.kw||'')+'H';(i.gx??=[]).push('dS:D,1,Y')}enter(i,it.x,{cast:{from:it.from,kick:it.kick,ms:it.ms}});p.bf.push(i);etb(i,it);
     if(byId(i.id)&&!c.land)aiInstants('perm',i);
   }else{
-    if(p.ai){for(const f of it.fx||[])if(f.tg!=null)it.ctl=byId(f.tg)?.c??it.ctl;runFx(p,it.c,(it.fx||[]).filter(f=>!f.cnd||f.cnd[0]==='>'||cond(f.cnd,p,it.c,it)),it);if(!it.copy&&!c.fx.some(f=>f.op==='sus'))spDone(it,c);if(!it.copy&&c.fx.some(f=>f.op==='sus')){toZone(it.c,'gy');apply(c.fx.find(f=>f.op==='sus'),p,it.c,undefined,it)}}
+    if(p.ai){for(const f of it.fx||[])if(f.tg!=null)it.ctl=byId(f.tg)?.c??it.ctl;runFx(p,it.c,(it.fx||[]).filter(f=>!f.cnd||f.cnd[0]==='>'||cond(f.cnd,p,it.c,it)),it);if(!it.copy)spDone(it,c)}
     else{if(mdC)it.mdc=1;queue(p,it.c,mdFx(c,it.md,c.fx.filter(f=>(it.alt?f.tr==='o'+it.alt:f.tr==='S')&&(f.op!=='C'||mdC&&f.m))),it);if(!it.copy)hint(p,it.c,c);if(!it.copy)spDone(it,c)}
     if(!p.ai&&c.fx.some(f=>f.op==='W'))G.wiped=1;
   }

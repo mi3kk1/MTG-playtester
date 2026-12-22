@@ -51,6 +51,14 @@ Use these after integrating the corresponding engine commit. Preserve existing u
 
 Regression fixtures live in `tests/server/learning-core.test.mjs`. They isolate mechanics and do not change production card data or measure coverage.
 
+## Requests 51–52
+
+- 51. Keep the existing hand action `y…:sus,N`. A regular cast and a cast after the last time counter both finish normally. Tested with Rift Bolt.
+- 52a. `tp`, `tt` and `tm` use the selected object's recorded characteristics, falling back to the event subject when there is no target. Tested on Brightmare, Sister Hospitaller, Razor Hippogriff and Noxious Gearhulk. Keep independent conditions such as “if destroyed this way” under review.
+- 52b. `S:B,1,1,,,o` excludes the previous target of the spell. On a permanent's ability the exclusion remains the source. Tested on Phalanx Tactics and Exhilarating Elocution.
+
+Run `node ../tests/sc-learning-51.js` from src after building and `bun test tests/server/learning-51.test.mjs` from the root. Both use the merged cards.
+
 ## Requests 27–50
 
 Test each encoding against the merged card with a positive and a negative case. Retain manual markers for missing clauses, choices or costs. Existing learned rules remain in place.
