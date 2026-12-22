@@ -1347,4 +1347,8 @@ T('reveal an Elf card from your hand or pay {3}',()=>{
 T('Verges: the second color needs the land type',()=>{
   const v=put('Gloomlake Verge',0);const c=()=>E.sources(P).find(s=>s.i.id===v.id)?.c;A('alone it adds only blue',c()==='U',c());put('Swamp',0);A('with a Swamp blue or black',/U/.test(c())&&/B/.test(c()),c());
 });
+T('toughness filters: Valorous Stance only destroys toughness 4 or greater',()=>{
+  const f=E.find('Valorous Stance').fx.find(f=>f.op==='K');const a=put('Grizzly Bears',1),w=put('Wall of Omens',1);
+  A('a 2/2 does not fit, a 0/4 does',!E.fit(a,f.a[4],Q)&&E.fit(w,f.a[4],Q),f.a[4]);A('Errant Doomsayers: toughness 2 or less',E.fit(a,'tq3',Q)&&!E.fit(w,'tq3',Q));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
