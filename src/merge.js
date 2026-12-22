@@ -421,9 +421,6 @@ for(const l of A.split('\n')){
     if(/— If you gained life this turn/.test(T0)&&!L.some(q=>/\?/.test(q.slice(0,q.indexOf(':'))))&&!un){un=1;hit('infusion without condition')}
     /* a spell whose first part counts the target's toughness before the part that targets it: reorder */
     if(/Instant|Sorcery/.test(f[2])&&L.length>1&&/^S:[^;]*,#?t[ptm](?:,|$)/.test(L[0])&&L.slice(1).some(q=>/^S:[^;]*,T(?:,|$)/.test(q))){L=[...L.slice(1),L[0]];hit('target amount after the target')}
-    /* an instant or sorcery that counts its own graveyard: the engine puts the spell into the graveyard before its effects, so it counts itself (request 55) */
-    if(/Instant|Sorcery/.test(f[2])&&!un){const ty=f[2].match(/Instant|Sorcery/)[0],me=x=>!x||x==='*'||new RegExp('(^|[/.])'+ty+'(?=$|[/.*+])').test(x);
-      if(L.some(q=>{const h=q.slice(0,q.indexOf(':')),b=q.slice(q.indexOf(':')+1);return !/^!*N/.test(h)&&/[?&]\^?n?(gy\d|del)\b/.test(h)||[...h.matchAll(/gyc!([^!]*)!/g)].some(m=>me(m[1]))||[...b.matchAll(/(?:^|[,#\-])g((?:[A-Z][\w.\/]*)?)(?=[*+,;]|$)/g)].some(m=>me(m[1]))&&!/^!*(U|J|h|cp),/.test(b)&&!/^!*N/.test(h)})){un=1;hit('spell counts its own graveyard')}}
     /* "you may sacrifice ~" as a trigger's payment: the engine's trigger payment knows &Y, not the activated-ability letter s */
     L=L.map(q=>/^[^aqgGL!][^:;]*~[^|:;]*\|s(?=[:&?]|$)/.test(q)?(hit('trigger pays by sacrificing ~'),q.replace(/^([^:;]*~[^|:;]*\|)s(?=[:&?]|$)/,'$1&Y')):q);
     /* Fabricate N: N +1/+1 counters or N Servos, the data has only the Servos */
