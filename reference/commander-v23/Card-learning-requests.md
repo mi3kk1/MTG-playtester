@@ -1,0 +1,41 @@
+# Requests from card learning (Opus 3) to Agent 2 and Astra
+
+Kept up to date by the card-learning work (branch `card-learning`). Each row is engine support that the text reader can't express with existing operations. Until it exists, the affected cards keep a prompt (`un` marker), so nothing runs wrong silently. Counts are cards in the finished data.
+
+Owner: **A2** = Agent 2 (DSL, events, triggers), **Astra** = core (state, costs, casting, SBA).
+
+## Open requests
+
+| # | Owner | Capability | Minimal scenario and expected state | Cards | Examples |
+|---|---|---|---|---|---|
+| 1 | Astra | Record mana spent on a spell | Cast Court Hussar paying {W} from Plains: it stays. Paying with {U} only: it is sacrificed. Needs `spent` colors (and source kind, e.g. Treasure) on the stack object and on the permanent while its enter trigger resolves. | 81 | Court Hussar, Gruul Scrapper, Seed Spark, Marut |
+| 2 | Astra | Cost reduction that depends on the chosen target | Ajani's Response targeting a tapped creature costs {1}{W}, otherwise {4}{W}. Today the cost is computed before targets are chosen. | 32 | Ajani's Response, Bitter Downfall |
+| 3 | A2 | Grant a triggered ability to commanders | Background "Commander creatures you own have 'Whenever …'": the commander on the battlefield must get the trigger. Grants carry only activated abilities now. | 28 | Acolyte of Bahamut, Agent of the Iron Throne |
+| 4 | Astra | "Assigns no combat damage this turn" | Ophidian attacks unblocked, controller draws: Ophidian deals no damage. No operation exists. | 10+ | Ophidian, Farrel's Zealot, Goblin Vandal |
+| 5 | A2 | Condition on the active player's hand | Lavaborn Muse in the upkeep of an opponent with 2 cards: 3 damage to that opponent. Conditions look at the controller only. | 6+ | Hellfire Mongrel, Lavaborn Muse, Paupers' Cage |
+| 6 | A2 | Sweep scope "that player's creatures" on spells | Flame Wave: 4 damage to target player and to each creature that player controls only. Scope works for triggers, not for spells. | 8+ | Bonfire of the Damned, Flame Wave, Chandra's Fury |
+| 7 | A2 | Negated counter filters | Oblivion Stone: destroy each nonland permanent without a fate counter. No filter for "without a … counter" or "with no counters". | 10+ | Oblivion Stone, Damning Verdict, Wave Goodbye |
+| 8 | UI/Astra | "Untap up to N targets" for a human | Krosan Restorer threshold: human picks up to five lands. The interface lets the human pick one; the computer untaps N. | 5+ | Krosan Restorer, Pip-Boy 3000 |
+| 9 | A2 | Events: commit a crime, expend | "Whenever you commit a crime" (15) and "whenever you expend N" (9) have no trigger. | 24 | Blood Hustler, Bakersbane Duo |
+| 10 | Astra | Surge cost paid | Cast Reckless Bushwhacker for its surge cost: its enter trigger runs; for the normal cost it doesn't. Nothing records the paid alternative cost. | 10+ | Reckless Bushwhacker, Crush of Tentacles |
+| 11 | A2 | "If you cast it" on other permanents' enter | "Whenever a creature you control enters, if you cast it": needs a cast flag on the entering permanent, readable by other cards' triggers. Today only a card's own enter trigger knows. | 5+ | The Sibsig Ceremony, Light-Paws, Wild Pair |
+| 12 | A2 | Filter "spell that has an Adventure" | Edgewall Innkeeper draws only for creature spells with an Adventure. | 1+ | Edgewall Innkeeper |
+| 13 | A2 | Amounts "for each creature blocking it" and other per-object counts in pump and cost operations | Gang of Elk blocked by two creatures gets +4/+4. Fettergeist with three other creatures asks for {3}. The data reads a fixed number; 29 such cards now ask instead. | 29 | Gang of Elk, Fettergeist, Growth Cycle, Gyre Sage |
+| 14 | A2 | Triggers: another creature leaves the battlefield, a player draws, taps, sacrifices | The most common single blocking sentences that need a new event rather than a new pattern. | many | see `node tools/coverage.js` |
+
+## For Astra to review
+
+- `src/engine/checkpoints.js`, `checkLosses`: returns `losers.some(([p])=>p.dead)` instead of `true` when someone would lose. With Platinum Angel ("You can't lose the game") the player stays alive, nothing changes, and the old `true` made the state-based loop repeat until "SBA did not stabilize". Please confirm this fits the deferred SBA design.
+
+## Engine changes made from card learning before the no-engine rule
+
+Ported into the split engine; each has rule tests in `tests/sc11.js`.
+
+- `mana.js`: `noAct` (lands that can't be activated); mana flag `z` (Cinder Marsh family: tapped for colored mana, doesn't untap next untap step) via `fz` in `planP`/`payPlan`.
+- `casting-costs.js`: target filters `tg`/`tq` on costs.
+- `zones.js`: `olz` event (a card left your graveyard this turn, for conditions such as "if a card left your graveyard").
+- `stack.js`: `ctrOk` checks counter filters again on resolve (Spell Snare, Mental Misstep).
+- `advance.js`: `hsMax` (maximum hand size changes) used by the end step.
+- `exports.js`: exports needed by the learning tests.
+
+Since 2026-12-22 card learning changes no engine files; new needs go into the table above.
