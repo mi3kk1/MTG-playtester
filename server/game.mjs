@@ -38,6 +38,25 @@ function browser() {
   };
 }
 
+// The names of the cards in these decklists that the card data doesn't know. Only these go to the host's browser, which
+// looks them up before the game starts, so it never sees the other players' lists. Uses the engine's own parseDeck with
+// an index of the card names only (no rules), loaded once.
+let deckNames = null;
+export function unknownCards(texts) {
+  if (!deckNames) {
+    const E = require(join(SRC, 'engine.js'));
+    const txt = gunzipSync(readFileSync(join(SRC, 'cards.gz'))).toString('utf8').split('\n===\n')[0];
+    for (const l of txt.split(/\r?\n/)) {
+      const n = l.split('\t')[0].replace(/^>/, ''), k = n && E.norm(n);
+      if (k && !E.DB.has(k)) E.DB.set(k, { n, kw: '', ci: '' });
+    }
+    deckNames = E;
+  }
+  const out = new Set();
+  for (const t of texts) try { for (const u of deckNames.parseDeck(String(t || '')).unknown) out.add(u.n); } catch {}
+  return [...out].slice(0, 400);
+}
+
 export function makeHost() {
   sources();
   const b = browser(), names = Object.keys(b);

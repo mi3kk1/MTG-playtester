@@ -14,7 +14,7 @@
 import { join } from 'node:path';
 import { rmSync, chmodSync } from 'node:fs';
 import { loadConfig } from './config.mjs';
-import { openAccounts, INVITE_DAYS } from './accounts.mjs';
+import { openAccounts, INVITE_DAYS, RESET_HOURS } from './accounts.mjs';
 
 const cfg = loadConfig();
 if (!cfg.dataDir) { console.error('DATA_DIR is not set: the accounts live in DATA_DIR/accounts.sqlite.'); process.exit(1); }
@@ -28,7 +28,7 @@ const done = (ok, msg) => { console.log(ok ? msg : 'Not possible (the admin acco
 switch (cmd) {
   case 'setup': {
     if (acc.hasAdmin()) { console.error('There is already an admin account. Lost the password? bun server/admin.mjs reset <name>'); process.exit(1); }
-    const r = acc.createInvite('admin', { hours: 24, by: 'console' });
+    const r = acc.createInvite('admin', { hours: RESET_HOURS, by: 'console' });
     console.log(`Open this link within 24 hours and choose your admin name and password:\n\n  ${link(r.token)}\n\nThe link works once. Anyone who has it can become admin, so do not send it anywhere.`);
     break;
   }
@@ -44,7 +44,7 @@ switch (cmd) {
     break;
   case 'reset': {
     const u = who(args.join(' '));
-    const r = acc.createInvite('reset', { userId: u.id, hours: 24, by: 'console' });
+    const r = acc.createInvite('reset', { userId: u.id, hours: RESET_HOURS, by: 'console' });
     console.log(`Link for ${u.name} to set a new password, valid once for 24 hours:\n\n  ${link(r.token)}`);
     break;
   }

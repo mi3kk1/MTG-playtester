@@ -4,7 +4,7 @@
 // /ws is the WebSocket for online play; the lobby logic is in lobby.mjs.
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { createHash } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { brotliCompressSync, gzipSync, constants as Z } from 'node:zlib';
 import { createLobby, LIMITS } from './lobby.mjs';
 import { networkInterfaces } from 'node:os';
@@ -117,6 +117,12 @@ async function fetchDeck(src, fetchImpl) {
   return moxfieldList(j);
 }
 
+// with PROXY_TOKEN set: did the request come through Caddy, which adds the secret? (compared in constant time)
+export function viaProxy(req, cfg) {
+  if (!cfg.proxyToken) return true;
+  const a = Buffer.from(req.headers.get('x-proxy-token') || ''), b = Buffer.from(cfg.proxyToken);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
 const isLocal = req => /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(req.headers.get('host') || '');
 function lanAddresses() {
   try { return Object.values(networkInterfaces()).flat().filter(a => a && !a.internal && a.family === 'IPv4').map(a => a.address).slice(0, 4); } catch { return []; }
@@ -173,6 +179,8 @@ export function createApp(cfg, { assets = loadAssets(cfg), log = console.log, lo
   async function route(req, server) {
     // exact match against a fixed list: only the listed paths can ever match
     const path = new URL(req.url).pathname;
+    // past Caddy only the container's own health check gets an answer, and it says nothing but "ok"
+    if (!viaProxy(req, cfg)) return path === '/healthz' ? json(req, 200, { status: 'ok' }) : text(req, 403, 'Forbidden\n');
     if (auth) {
       const r = await auth.route(req, server, path);
       if (r) return r;
