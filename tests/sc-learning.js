@@ -101,3 +101,5 @@ neu();g.active=0;{const t={id:id++,k:'Craw Wurm',o:1,c:1};g.players[1].bf.push(t
  A('Agony Warp\'s -0/-3 leaves Craw Wurm at 6/1, not 3/1',E.pow(t)===6&&E.tou(t)===1,E.pow(t)+'/'+E.tou(t));}
 A('Unequal -M/-N: Wring Flesh -3/-1, Fatal Fumes -4/-2; Wilderness Hypnotist (red or green) keeps asking',(f=>f&&f.a[0]==='-3'&&f.a[1]==='-1')(E.card({k:'Wring Flesh'}).fx[0])&&E.card({k:'Fatal Fumes'}).fx[0].a[1]==='-2'&&!!E.find('Wilderness Hypnotist').un);
 A('Target filters from text: Rashida Scalebane destroys only an attacking or blocking Dragon, Dwarven Pony targets a Dwarf',/Dragon/.test(E.card({k:'Rashida Scalebane'}).fx[0].a[4]||'')&&/Dwarf/.test(E.card({k:'Dwarven Pony'}).fx[0].a[4]||''));
+neu();g.active=0;{const gc=put('Craw Wurm','gy');const r=put('Reclaim','hand');const f=E.card(r).fx[0];E.apply({...f,tgs:[gc.id]},P,r,undefined,{id:r.id});
+ A('Reclaim puts the target card from the graveyard on top of the library',P.lib[0]?.id===gc.id&&!P.gy.includes(gc),f.op+' '+f.a.join(','));}
