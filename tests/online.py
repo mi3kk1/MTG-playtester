@@ -57,9 +57,8 @@ try:
     if os.environ.get('STOPS'):  # every player sets stops in everyone's upkeep and end step and 2 seconds of "Moment!"
       for pg in PG.values():
         for r in range(K+1):
-          if not pg.locator(f'[data-a=tsel][data-r="{r}"]').count():continue
-          pg.click(f'[data-a=tsel][data-r="{r}"]')
-          for k in(1,6):pg.click(f'[data-a=tstg][data-k="{k}"]')
+          if not pg.locator(f'[data-a=tstg][data-r="{r}"]').count():continue
+          for k in(1,6):pg.click(f'[data-a=tstg][data-r="{r}"][data-k="{k}"]')
         pg.click('[data-a=tmom]')
     if os.environ.get('CLOCK'):
       pg=A.wait_for_selector('#netbar [data-a=netback]',timeout=60000) and A
