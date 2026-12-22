@@ -113,7 +113,7 @@ Messages are JSON with a type field `t`; the full list is at the top of `server/
 |---|---|
 | `welcome {id,token}` | your connection id and the token for `resume` |
 | `room {code,host,playing,seats,ai}` | the table as everyone sees it |
-| `decks {opts,players}` | to the host at start: everyone's deck, to look up unknown cards |
+| `decks {opts,players,unknown}` | to the host at start: names, deck labels and the names of the cards the card data doesn't know (to look up); never the decklists |
 | `view {seq,seat,g}` | the game as this player may see it, after every change |
 | `error {code,msg}` | e.g. `full`, `code`, `playing`, `host`, `few`, `deck`, `ready`, `offline`, `act` (a refused command) |
 
