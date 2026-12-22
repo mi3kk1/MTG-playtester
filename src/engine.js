@@ -160,7 +160,8 @@ let AC=null,ATC=null,ANC=null; // cache, valid while the battlefield doesn't cha
 function pure(f){if(AC)return f();const A=all();AC=A.filter(i=>card(i).aN);ANC=new Map();if(G.at){ATC=new Map();for(const s of A)if(s.at!=null)ATC.has(s.at)?ATC.get(s.at).push(s):ATC.set(s.at,[s])}try{return f()}finally{AC=ATC=ANC=null}}
 function where(id){for(const p of G.players)for(const z of['bf','hand','gy','ex','lib','cmd']){const i=p[z].findIndex(c=>c.id===id);if(i>=0)return{p,z,i,c:p[z][i]}}return null}
 const CW={White:'W',Blue:'U',Black:'B',Red:'R',Green:'G'};
-const isT=(c,w)=>c.chg&&CTY.has(w)?true:CW[w]?c.col.includes(CW[w]):w==='Legendary'?c.leg:w==='Creature'?c.cr:w==='Permanent'?true:c.t.split(' ').includes(w)||(w[0]==='C'&&c.t.includes(w));
+const OUTL=['Assassin','Mercenary','Pirate','Rogue','Warlock'];/* "Outlaw" is a batch of creature types */
+const isT=(c,w)=>w==='Outlaw'?OUTL.some(x=>isT(c,x)):c.chg&&CTY.has(w)?true:CW[w]?c.col.includes(CW[w]):w==='Legendary'?c.leg:w==='Creature'?c.cr:w==='Permanent'?true:c.t.split(' ').includes(w)||(w[0]==='C'&&c.t.includes(w));
 function atts(i){return ATC?ATC.get(i.id)||[]:G.at?all().filter(s=>s.at===i.id):[]}
 function anthems(i){if(ANC){let r=ANC.get(i.id);if(!r)ANC.set(i.id,r=anthems0(i));return r}return anthems0(i)}
 // Coat of Arms: other creatures that share a creature type; counted once per battlefield state (per type set)

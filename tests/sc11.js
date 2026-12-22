@@ -1377,4 +1377,7 @@ T('"with mana value X": Disembowel hits only mana value X, Plaguebearer keeps no
   const g=E.find('Plaguebearer').fx.find(f=>f.op==='K');A('Plaguebearer: nonblack and mana value X',/nonBlack/.test(g.a.join(','))&&/eq#x/.test(g.a.join(',')),g.a.join(','));
   A('Disciple of the Sun: a real permanent filter',E.find('Disciple of the Sun').fx.some(f=>f.op==='h'&&f.a[1]==='perm.lt4'));
 });
+T('"Outlaw" is Assassin, Mercenary, Pirate, Rogue or Warlock',()=>{
+  const r=put('Changeling Outcast',0),b=put('Grizzly Bears',0);A('a Rogue is an outlaw, a Bear is not',E.fit(r,'Creature.Outlaw',P)&&!E.fit(b,'Creature.Outlaw',P));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
