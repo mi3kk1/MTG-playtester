@@ -779,6 +779,10 @@ module.exports={
 "Leonin Warleader":`k:O,2,{Cat~1/1~W~L~Creature Cat,Y,a`,
 "United Battlefront":`S:dg,7,2,bf,bot,perm.nonCreature.nonLand.lt4`,
 "Warren Warleader":`k2:!O,1,{Rabbit~1/1~W~~Creature Rabbit,Y,a;k2:!B,1,1,,Creature.atkr;N:kk,2,o;e?kik:cp,S,,,,1/1`,
+"Somberwald Beastmaster":`e:O,1,{Wolf~2/2~G~~Creature Wolf,Y;e:O,1,{Beast~3/3~G~~Creature Beast,Y;e:O,1,{Beast~4/4~G~~Creature Beast,Y;N:N,token,0,0,D,`,
+"Spirit of the Aldergard":`e:R,1,h,Snow.Land;N:B,nSnow+-1,0,`,
+"Tezzeret's Gatebreaker":`e:dg,5,1,hand,bot,Blue/Artifact;a5U|Ts:B,0,0,0`,
+"Quandrix Apprentice":`mg:dg,3,1,hand,bot,Land`,
 "Static Snare":`e:K,ac,x,1,,,O,U;N:r,aCreature.atkr`,
 "Wither and Bloom":`S:K,c,-3,1,,;a1B|x?srs:P,1,T`,
 // "return all … cards from your graveyard to your hand": the count is every matching card (g…), not one
