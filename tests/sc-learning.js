@@ -13,7 +13,7 @@ E.evp('u',Q);run(P);run(Q);A("…not in an opponent's upkeep (four players)",qc(
 const cast=(k,land)=>{put(land);const c=put(k,'hand'),q=E.canCast(P,c);E.cast(P,c,{pay:q||{},tg:Q.i});run(P)};
 g.active=0;cast('Lightning Bolt','Mountain');A('…a counter for a red spell',qc(sh)===2,qc(sh));
 cast('Opt','Island');A('…none for a blue spell (near miss)',qc(sh)===2,qc(sh));
-A('Shrine of Burning Rage is automatic',!E.find('Shrine of Burning Rage').un);
+A('Shrine of Burning Rage asks until the engine keeps the counters of a sacrificed source (request 73)',!!E.find('Shrine of Burning Rage').un);
 // one side has a condition ("during your turn"), or the effect is unknown: the card keeps asking
 A('Voice of Resurgence keeps asking',!!E.find('Voice of Resurgence').un);
 A('Old Rutstein keeps asking (unknown effect beside known triggers)',!!E.find('Old Rutstein').un);
@@ -62,7 +62,8 @@ A('Fantastic Bounce keeps asking (its target is any nonland permanent)',!!E.find
 neu();g.active=0;{const s=put('Era of Enlightenment');E.etb(s);run(P);const fx=E.card(s).fx.find(f=>f.tr==='C3');A('Era of Enlightenment: chapter III is known',fx?.op==='xtf',fx&&fx.op);
  if(fx){E.apply(fx,P,s,undefined,{id:s.id});run(P)}const b=P.bf.find(i=>E.card(i).n==='Hand of Enlightenment');
  A('…and returns as Hand of Enlightenment, not sacrificed',!!b&&!P.gy.some(i=>i.k==='Era of Enlightenment'),P.bf.map(i=>E.card(i).n).join(','));}
-A('Era of Enlightenment, The Kami War and Sheoldred are automatic',['Era of Enlightenment','The Kami War','Sheoldred'].every(n=>!E.find(n).un));
+A('Era of Enlightenment is automatic',!E.find('Era of Enlightenment').un);
+A('The Kami War and Sheoldred ask, because their back faces do',['The Kami War','Sheoldred'].every(n=>!!E.find(n).un));
 A('Fable of the Mirror-Breaker keeps asking (chapter II draws an unread number)',!!E.find('Fable of the Mirror-Breaker').un);
 
 // "you may have target creature get +3/-3 until end of turn": a mixed pump, not -3/-3

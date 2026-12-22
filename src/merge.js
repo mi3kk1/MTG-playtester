@@ -471,6 +471,18 @@ for(const l of A.split('\n')){
     if(/[Rr]eturn all [^.]*cards from your graveyard to the battlefield/.test(T0))L=L.map(q=>/^[^:;]*:!*J,1,Y,/.test(q)?(hit('return all from graveyard'),q.replace(/J,1,Y,/,'J,9,Y,')):q);
     /* "At the beginning of each player's end step, that player …": zA already covers your own end step; a z entry with the same operation fires a second time (Stoneshaker Shaman) */
     if(/[Aa]t the beginning of each (?:player's )?end step/.test(T0)&&!/your end step/.test(T0)){const op=q=>q.slice(q.indexOf(':')+1).split(',')[0],za=new Set(L.filter(q=>/^zA[:?]/.test(q)).map(op)),n1=L.length;L=L.filter(q=>!(/^z[:?]/.test(q)&&za.has(op(q))));if(L.length<n1)hit('each end step copy')}
+    /* "You gain life equal to the life lost this way": H,a (what the L before it took), not H,@ (the event's amount) */
+    if(/gain life equal to the life lost this way/i.test(T0))L=L.map((q,i)=>{const h=q.slice(0,q.indexOf(':'));return /:H,@$/.test(q)&&L.slice(0,i).some(y=>y.startsWith(h+':L,'))?(hit('life lost this way'),q.replace(/:H,@$/,':H,a')):q});
+    /* "Its controller mills N" after a target: the target's controller (Zulaport Duelist) */
+    if(/target [^.]*\. Its controller mills/i.test(T0)&&!L.some(q=>/:C,/.test(q)))L=L.map(q=>/^[^:;]*:I,\d+,T$/.test(q)?(hit('its controller mills'),q.slice(0,-1)+'Z'):q);
+    /* "Its controller gets a poison counter" on a spell: the target's controller (Pistus Strike) */
+    if(/Instant|Sorcery/.test(f[2])&&/Its controller gets (?:a|an|\w+) poison counters?/.test(T0))L=L.map(q=>/^S:spm,poison,\d+,X$/.test(q)?(hit('its controller gets poison'),q.slice(0,-1)+'Z'):q);
+    /* "untap each other … you control": not ~ itself (Myr Galvanizer, Copperhorn Scout) */
+    if(/untap each other /i.test(T0))L=L.map(q=>/^[^:;]*:n,[^,;]+$/.test(q)?(hit('untap each other'),q+',o'):q);
+    /* "create … token. It gains haste until end of turn": the token entry has no haste (Artistic Process) */
+    if(/token[^.]*\. It gains haste until end of turn/.test(T0)&&L.some(q=>/:!*O,/.test(q))&&!L.some(q=>/:b,0,0,H,/.test(q))){un=1;hit('token gains haste')}
+    /* "Sacrifice ~: … equal to its power / the number of … counters on ~": the engine loses ~ before it reads the amount (request 73) */
+    if(L.some(q=>/^a[^|:]*\|[^:&?]*s[^:]*:/.test(q)&&/[#,-](?:sp|qc)\b|,qc,/.test(q.slice(q.indexOf(':'))))){un=1;hit('amount from the sacrificed source')}
     /* battle cry: each other attacking creature, not every creature and ~ */
     if(/Battle cry/.test(T1))L=L.map(q=>q==='k:B,1,0,'?(hit('battle cry filter'),'k:B,1,0,,Creature.atkr,o'):q);
     /* afflict: when ~ becomes blocked, not when it attacks */
@@ -520,6 +532,8 @@ if(fs.existsSync('cards.gz')){const old=zlib.gunzipSync(fs.readFileSync('cards.g
 let lines=out.map(l=>l.replace(/(?<=[,@])\{[^,;@§\t}]*~[^,;@§\t}]*/g,s=>String(vm.runInContext('tokIx',ctx)(s))));
 // a card that enters prepared is automatic only when its spell half is: the back face (next line, '>') or the card named in column 12 (request 36)
 {const ix=new Map();lines.forEach((l,i)=>{const n=l.split('\t',1)[0];if(!ix.has(n))ix.set(n,i)});lines=lines.map((l,i)=>{const f=l.split('\t');if(f[0][0]==='>'||f[8]!=='Pre'||f[9]||!/(^|;)N:prepared(;|$)/.test(f[7]||''))return l;const j=f[11]?ix.get(f[11]):(lines[i+1]||'')[0]==='>'?i+1:null,b=j!=null?lines[j].split('\t'):null;if(b&&b[7]&&!b[9]&&!/(^|;)[^:;]*:!*\?/.test(b[7]))return l;while(f.length<10)f.push('');f[9]='1';gs['prepared spell asks']=(gs['prepared spell asks']||0)+1;return f.join('\t')})}
+// a two-faced card (transform, modal, adventure, split, flip) is automatic only when every face is: a back face that asks makes the front ask too
+lines=lines.map((l,i)=>{const f=l.split('\t');if(f[0][0]==='>'||f[9])return l;let j=i+1,bad=false;while((lines[j]||'')[0]==='>'){if(lines[j].split('\t')[9])bad=true;j++}if(!bad)return l;while(f.length<10)f.push('');f[9]='1';return f.join('\t').replace(/\t+$/,'')});
 // Append army types after all existing token references have been resolved.
 for(const type of ['Orc','Zombie','Goblin'])X.tokIx('{'+type+' Army~0/0~B~~Creature '+type+' Army');
 const tk=[...B.split('\n'),...X.TOK.slice(n0).map(c=>[c.n,c.col,c.t,c.p!=null?c.p+'/'+c.q:'',c.kw,c.mana?c.mana.c+':'+c.mana.n+':'+c.mana.f:''].join('\t'))];

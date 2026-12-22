@@ -210,6 +210,7 @@ T('day and night',()=>{
   E.startTurn(Q);P.sp=0;Q.sp=0;E.startTurn(P);A('no spells in a turn: night',g.dn==='night'&&b(w).f===1&&E.card(b(w)).n==="Tovolar's Packleader",JSON.stringify([g.dn,b(w)]));
   const w2={id:id++,k:'Reckless Stormseeker',o:1,c:1};Q.bf.push(w2);E.etb(w2);A('a new one enters transformed at night',b(w2).f===1);
   P.sp=2;g.active=P.i;E.startTurn(Q);A('two spells: day again',g.dn==='day'&&!b(w).f&&!b(w2).f);
+  P.tr.length=0; // Tovolar's Huntmaster asks (its back face does), so its hint waits in the queue
   const c=put('Grizzly Bears',1),bc={id:id++,k:'Brutal Cathar',o:0,c:0};P.bf.push(bc);const f=E.find('Brutal Cathar').fx.find(f=>f.tr==='e'&&f.op==='K');E.apply({...f,tg:c.id},P,bc,undefined,{});E.sba();
   A('Brutal Cathar exiles until it leaves',Q.ex.some(i=>i.id===c.id));E.strike(b(bc),'d',Q,{},'Murder');E.sba();A('and the creature returns',Q.bf.some(i=>i.id===c.id));
 },2);
