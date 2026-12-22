@@ -757,6 +757,9 @@ module.exports={
 "Serene Heart":`S:W,e,d,A,Aura`,
 "Static Snare":`e:K,ac,x,1,,,O,U;N:r,aCreature.atkr`,
 "Wither and Bloom":`S:K,c,-3,1,,;a1B|x?srs:P,1,T`,
+// "return all … cards from your graveyard to your hand": the count is every matching card (g…), not one
+"Crystal Chimes":`a3|Ts:h,gEnchantment,Enchantment,h`,
+"Lychguard":`a3B|s:h,gLegendary.Creature,Legendary.Creature,h`,
 // built on the core's answers to the card-learning requests (reference/commander-v23/Card-learning-engine.md), checked against the text
 "Court Hussar":`e:dg,3,1,hand,bot;e?^spent!W:ss`,
 "Reckless Bushwhacker":`N?csp:aw,1R|,surge;e?surge:B,1,0,H,,o`,
