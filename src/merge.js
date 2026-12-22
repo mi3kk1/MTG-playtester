@@ -407,6 +407,18 @@ for(const l of A.split('\n')){
     L=L.map(q=>q.replace(/(^|[^A-Za-z.!])((?:[a-z]+\.)+)([A-Z][A-Za-z]*(?:\/[A-Z][A-Za-z]*)+)/g,(m0,a0,md,ts)=>(hit('modifier on every type'),a0+(md[0]==='n'&&/^n(?:un)?tapped\./.test(md)?'n':'')+ts.split('/').map(t=>(md[0]==='n'&&/^n(?:un)?tapped\./.test(md)?md.slice(1):md)+t).join('/'))));
     /* "you may sacrifice a creature. When you do, …" without a cost in the data: the effect would happen for free */
     if(/you may sacrifice [^.]*\. When you do\b/.test(T0)&&!L.some(q=>/~[^:;|]*\|/.test(q))&&!un){un=1;hit('reflexive sacrifice without cost')}
+    /* "Return target … to its owner's hand. Then that player discards": the owner of the target, not a target player */
+    if(/Return target [^.]*to (?:its|their) owner's hand\. (?:Then )?that player discards/.test(T0))L=L.map(q=>/^S:Q,\d+,T$/.test(q)?(hit('that player discards'),q.slice(0,-1)+'Z'):q);
+    /* "You may discard a card. If you do, …" without a discard cost: the effect would be free */
+    if(/You may discard (?:a|two) cards?\. If you do\b/.test(T0)&&!L.some(q=>/&D!/.test(q))&&!un){un=1;hit('optional discard without cost')}
+    /* "Infusion — If you gained life this turn, …" without any condition in the data */
+    if(/— If you gained life this turn/.test(T0)&&!L.some(q=>/\?/.test(q.slice(0,q.indexOf(':'))))&&!un){un=1;hit('infusion without condition')}
+    /* "Target creature … Each other creature you control gets …": the engine's "other" leaves out ~, not the target (request 52) */
+    if(/[Tt]arget creature[^.]*\.\s*(?:Each )?[Oo]ther creatures? you control gets?/.test(T0)&&!un){un=1;hit('other than the target')}
+    /* "When ~ enters, … target … equal to its power/toughness/mana value": on an enter trigger the engine reads ~ itself, not the target (request 52) */
+    if(/enters[^.]*target[^.]*\.[^.]*equal to (?:its|that (?:creature|card)'s) (?:power|toughness|mana value)/i.test(T0)&&L.some(q=>/^e[^:]*:[^;]*(?<![A-Za-z])#?t[ptm](?![A-Za-z])/.test(q))&&!un){un=1;hit('enter trigger amount from the target')}
+    /* a spell whose first part counts the target's toughness before the part that targets it: reorder */
+    if(/Instant|Sorcery/.test(f[2])&&L.length>1&&/^S:[^;]*,#?t[ptm](?:,|$)/.test(L[0])&&L.slice(1).some(q=>/^S:[^;]*,T(?:,|$)/.test(q))){L=[...L.slice(1),L[0]];hit('target amount after the target')}
     /* battle cry: each other attacking creature, not every creature and ~ */
     if(/Battle cry/.test(T1))L=L.map(q=>q==='k:B,1,0,'?(hit('battle cry filter'),'k:B,1,0,,Creature.atkr,o'):q);
     /* afflict: when ~ becomes blocked, not when it attacks */
@@ -422,7 +434,7 @@ for(const l of A.split('\n')){
     /* "Create a 0/0 Fractal token. Put X +1/+1 counters on it": the counters go on the new token (N), not on ~ or the spell */
     if(/create [^.]*token[^.]*\.\s*(?:then )?put [^.]*counters? on (?:it|that token|the token)\b/i.test(T0)){const hd=q=>q.slice(0,q.indexOf(':'));L=L.map((q,i)=>/^[^:]*:(P|ct),[^;]*,S$/.test(q)&&L.slice(0,i).some(y=>hd(y)===hd(q)&&/:O,/.test(y))?(hit('counters on the new token'),q.slice(0,-1)+'N'):q)}
     /* "tap target … . Put a stun counter on it": on the target */
-    if(/\btap (?:up to one )?target [^.]*\.\s*put an? [\w+\/-]+ counters? on (?:it|that (?:creature|permanent))\b/i.test(T0))L=L.map(q=>/^[^:]*:ct,[^;]*,S$/.test(q)?(hit('counter on the tapped target'),q.slice(0,-1)+'Z'):q);
+    if(/\btap (?:up to one )?target [^.]*\.\s*(?:if [^,.]*, )?put an? [\w+\/-]+ counters? on (?:it|that (?:creature|permanent))\b/i.test(T0))L=L.map(q=>/^[^:]*:ct,[^;]*,[SI]$/.test(q)?(hit('counter on the tapped target'),q.slice(0,-1)+'Z'):q);
     /* "… then double the number of +1/+1 counters on it": on the target */
     if(/double the number of \+1\/\+1 counters on (?:it|that creature)\b/i.test(T0)&&L.some(q=>/:P,[^;]*,T$/.test(q)))L=L.map(q=>/^[^:]*:dbc,J$/.test(q)?(hit('double counters on the target'),q.slice(0,-1)+'T'):q);
     /* "Whenever one or more other creatures you control die": not ~ itself */
