@@ -1472,6 +1472,7 @@ T('hand-checked: parts the database lost on permanents (Ajani −3, Arbalest Eli
   for(const n of ['Render Inert','Topple the Statue','Snakeform','Peek'])A(n+' asks: a sentence neither the data nor the text reader covers',!!E.find(n).un);A('Invigorated Rampage stays automatic: both modes are in the data',!E.find('Invigorated Rampage').un);
   A('Spikefield Hazard and Disintegrate exile a creature that would die',['Spikefield Hazard','Disintegrate'].every(n=>E.find(n).fx.some(f=>f.op==='K'&&f.a[6]==='X')&&!E.find(n).un));
   {P.bf=[];for(let n=0;n<3;n++)put('Swamp',0);const b=put('Grizzly Bears',1),Q=g.players[1];const h={id:id++,k:"Ob Nixilis's Cruelty",o:0,c:0};P.hand=[h];E.cast(P,h,{tg:b.id,pay:{}});while(g.stack.length)E.resolve();for(let n=0;n<4&&P.tr.length;n++){const x=P.tr.shift();E.apply({...x.f,tg:b.id},P,x.src,undefined,x.it)}E.sba&&E.sba();A("Ob Nixilis's Cruelty exiles the creature it kills",Q.ex?.some(i=>i.id===b.id)&&!Q.gy.some(i=>i.id===b.id),JSON.stringify({ex:Q.ex,gy:Q.gy}))}
+  A('Pinnacle of Rage hits two targets',E.find('Pinnacle of Rage').fx[0].a[2]==='2');A('Frost Breath asks: tap takes one target',!!E.find('Frost Breath').un);
   A('Stitcher\'s Apprentice sacrifices a creature',E.find("Stitcher's Apprentice").fx.some(f=>f.op==='E'));
 });
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

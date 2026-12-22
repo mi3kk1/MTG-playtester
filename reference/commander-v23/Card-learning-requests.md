@@ -27,6 +27,7 @@ Owner: **A2** = Agent 2 (DSL, events, triggers), **Astra** = core (state, costs,
 | 17 | A2 | "Exile target X. Return it at the beginning of the next end step" with a target filter | Flickerwisp exiles an opponent's land: it comes back at the next end step. `xse,T` exists but has no target filter, so these cards' data only exiles (the card would stay exiled for good). | 24 | Flickerwisp, Galepowder Mage, Otherworldly Journey, Turn to Mist, Sudden Disappearance |
 | 18 | A2 | "Exile instead if it would die this turn" for sweeps | Anger of the Gods deals 3 damage to each creature: the ones that die are exiled. `K` has flag X for one target; `W` (each creature) has none. | 8+ | Anger of the Gods, Yamabushi's Storm, Crush the Weak, Flaying Tendrils, Malicious Eclipse |
 | 19 | Astra | Counter a spell into another zone | Memory Lapse counters Grizzly Bears: the Bears go on top of their owner's library, not into the graveyard. Remand returns it to the hand, Dissipate exiles it. `counterIt` always moves the card to the graveyard (or exile for flashback). Memory Lapse is in a sample deck. | 27 | Memory Lapse, Remand, Dissipate, Delay, Force of Negation |
+| 20 | A2 | Several targets for "tap" | Frost Breath taps two target creatures, and they don't untap next untap step. `t` taps one; `K` already has a target count (a[2]) that `t` lacks. | 55+ | Frost Breath, Icy Blast, Sleep, Yosei, Magma Opus |
 
 ## For Astra to review
 
