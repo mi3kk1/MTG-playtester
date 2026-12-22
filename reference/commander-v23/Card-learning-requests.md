@@ -142,6 +142,7 @@ Conjure (`MakeCard`) 96, `Seek` 48, Contraptions 45, `Draft` from a spellbook 27
 | 48 | Astra | X in filters of mass effects (`lt#x+1`) | Forced March with X = 2: Grizzly Bears (mana value 2) is destroyed. Ours keeps it: `W,c,d,A,Creature.lt#x+1` seems not to see X. | 3+ | Forced March, Gaze of Granite, Meltdown, Displacement Wave |
 | 49 | Astra | Changelings count as every type, including non-creature types | Strength of Arms looks for an Equipment; a changeling creature is no Equipment. CTY collects Equipment, Island, Forest, Saga, Shrine and Food, so a changeling matches them. Found by the Forge comparison. | ? | Strength of Arms, Shrine counts |
 | 50 | Astra | Wither on spells | Puncture Blast deals 3 damage to a creature: three -1/-1 counters. Ours deals plain damage. | 5+ | Puncture Blast, Blowfly Infestation-style spells |
+| 51 | Astra | A suspend card cast normally goes to the graveyard | Rift Bolt cast from the hand for {2}{R}: it resolves and goes to the graveyard. Ours puts it into exile (as if it had been suspended). Found by the Forge comparison. | 10+ | Rift Bolt, Search for Tomorrow, Plunder, Shivan Meteor |
 
 ## Status for the next card-learning session (2026-12-22, evening)
 
