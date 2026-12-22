@@ -99,3 +99,4 @@ A('"choose one at random" and "choose up to X" ask (no such mode count in the en
 A('Temur Charm: +1/+1 and fight are one mode; Insidious Fungus: draw and land drop are one mode',E.card({k:'Temur Charm'}).fx.filter(f=>f.m).map(f=>f.m).join('')==='1211'&&E.card({k:'Insidious Fungus'}).fx.filter(f=>f.m).map(f=>f.m).join('')==='1112');
 neu();g.active=0;{const t={id:id++,k:'Craw Wurm',o:1,c:1};g.players[1].bf.push(t);const w=put('Agony Warp','hand');const f=E.card(w).fx.filter(f=>f.op==='p')[1];E.apply({...f,tg:t.id},P,w,undefined,{id:w.id});run(P);
  A('Agony Warp\'s -0/-3 leaves Craw Wurm at 6/1, not 3/1',E.pow(t)===6&&E.tou(t)===1,E.pow(t)+'/'+E.tou(t));}
+A('Unequal -M/-N: Wring Flesh -3/-1, Fatal Fumes -4/-2; Wilderness Hypnotist (red or green) keeps asking',(f=>f&&f.a[0]==='-3'&&f.a[1]==='-1')(E.card({k:'Wring Flesh'}).fx[0])&&E.card({k:'Fatal Fumes'}).fx[0].a[1]==='-2'&&!!E.find('Wilderness Hypnotist').un);
