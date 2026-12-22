@@ -4,6 +4,10 @@ Kept up to date by the card-learning work (branch `card-learning`). Each row is 
 
 Owner: **A2** = Agent 2 (DSL, events, triggers), **Astra** = core (state, costs, casting, SBA).
 
+## Core handoff
+
+[Core encodings, tests and remaining card work](Card-learning-engine.md) for requests 1, 2, 4, 8, 10, 15, 19, 21, 22 and the deferred loss review. Keep tracking production card coverage separately.
+
 ## Open requests
 
 | # | Owner | Capability | Minimal scenario and expected state | Cards | Examples |
@@ -34,6 +38,86 @@ Owner: **A2** = Agent 2 (DSL, events, triggers), **Astra** = core (state, costs,
 | 24 | Astra | "Assign its combat damage as though it weren't blocked" | Thorn Elemental blocked by a 2/2: its controller may deal all 7 damage to the defending player. No combat option exists. | 9 (+ Siege Behemoth) | Thorn Elemental, Lone Wolf, Deathcoil Wurm |
 | 25 | Astra | Enlist and casualty (optional extra cost when attacking / casting) | Enlist: tap a non-attacking creature, the attacker gets its power until end of turn. Casualty N: sacrifice a creature with power N or more, copy the spell. | 18 | Argivian Cavalier, A Little Chat, Cut of the Profits |
 | 26 | Astra | "Can't block creatures with power N or greater" | Brassclaw Orcs can block a 1/1 but not a 2/2. Block restrictions only know flying and similar keywords. | 4+ | Brassclaw Orcs, Ironclaw Orcs |
+
+## Missing building blocks by card count (preliminary, 2026-12-22)
+
+Source: every Forge card script compared with the shorthand by a strict translator (work in progress on the card-learning side). At this point 14,223 card faces don't run fully automatically. This list shows which Forge building blocks the translator could not express for them.
+
+How to read it:
+
+- **Cards** counts the open cards whose first unreadable sentence uses the block. **Only** counts those where nothing else in that sentence was refused. A card can still have a second unreadable sentence, so neither number is a promise of finished cards.
+- "Refused by the translator" is not proof that the engine lacks it. The last column names operations that already exist and may cover part of the group. Check it before building something new.
+- The numbers change with every translator run. The numbered table above stays the place for confirmed requests with a test scenario.
+
+### Effects
+
+| Cards | Only | Forge block | What it does | Examples | Existing operations to check first |
+|---|---|---|---|---|---|
+| 672 | 421 | `Effect` | A rule, trigger or replacement that lasts for the rest of the turn or longer | Abeyance, Mistcaller, Circle of Protection: Black | `nbl`, `nbA`, `pva`, `adf`, `ncO` cover single cases |
+| 175 | 75 | `DelayedTrigger` | "At the beginning of the next end step …", "when that creature dies this turn …" | A Good Day to Die, Faramir, Prince of Ithilien | `sj`, `eoc`, `nu`; see requests 16 and 17 |
+| 160 | 0 | `ChooseCard` | Choose a card or permanent without targeting, later steps refer to it | Ambassador of Evendo, Sculpted Sunburst | |
+| 140 | 61 | `RepeatEach` | Do something for each player or each object | Acidic Soil, Stern Judge | |
+| 128 | 39 | `Play` | Cast or play a card from another zone | Allure of the Unknown, Tinybones, the Pickpocket | `fg`, `fc`, `im` |
+| 95 | 7 | `PeekAndReveal` | Look at or reveal the top card, then act on what it is | Kithkin Zephyrnaut, Leaf-Crowned Elder | |
+| 84 | 70 | `AnimateAll` | A whole group changes type, size or abilities until end of turn | Allosaurus Shepherd, Life | `ana,A` for own artifacts |
+| 77 | 18 | `ImmediateTrigger` | "When you do, …" after an optional step | Flamethrower Sonata | optional payments (`~`) cover simple cases |
+| 74 | 64 | `CopySpellAbility` | Copy other spells or abilities than the reader knows | Abstruse Archaic, String of Disappearances | `cs`, `sr` |
+| 72 | 19 | `DigUntil` | Reveal cards until a certain card shows up | Nico Minoru, Runaway, Gift of Perfection | `du` |
+| 72 | 37 | `RollDice` | Roll a die and use the result | Goblin Morningstar | |
+| 67 | 46 | `Branch` | "If …, do A. Otherwise, do B." inside one effect | Agrus Kos, Spirit of Justice, Meticulous Excavation | |
+| 58 | 36 | `GenericChoice` | A player chooses one of several effects | Abundant Harvest, Palantír of Orthanc | |
+| 54 | 0 | `ChooseSource` | "A source of your choice" (prevention) | Auriok Replica, Reverse Damage | |
+| 53 | 37 | `Clone` | Become a copy of something, outside of entering | Absorbing Man, Mirrorform | `cln` when entering |
+| 49 | 12 | `RevealHand` | Look at a hand and act on it | Appetite for Brains, Gitaxian Probe | `Q,…,c` for discard |
+| 44 | 40 | `FlipCoin` | Flip a coin and use the result | Boompile, Invert Polarity | |
+| 41 | 0 | `ChooseType` | Choose a creature type while the effect resolves | Blood Oath, Mistform Shrieker | `cty` |
+| 32 | 0 | `ChooseColor` | Choose a color while the effect resolves | Akroma's Blessing, Tidal Visionary | |
+| 30 | 18 | `Phases` | Phasing | Blink Dog, Robe of Stars | |
+| 28 | 13 | `ExchangeControl` | Exchange control of two permanents | Arteeoh, Dread Scavenger | |
+| 28 | 27 | `Empower` | Empower | Academic Ascent, Way of the Mentor | |
+| 27 | 22 | `Clash` | Clash | Oaken Brawler, Spring Cleaning | |
+| 25 | 22 | `Earthbend` | Earthbend | Aang, Destined Savior | |
+| 25 | 23 | `Incubate` | Incubator tokens | Eyes of Gitaxias | |
+| 25 | 19 | `ChangeTargets` | Change the target of a spell | Aethersnatch, Swerve | `rt` |
+| 22 + 21 | 13 + 13 | `Manifest`, `ManifestDread` | Manifest | Cloudform, Abhorrent Oculus | `mnf` |
+| 20 | 19 | `MoveCounter` | Move counters between permanents | Aetherborn Marauder | `mc`, `mva` |
+
+### Events for triggers
+
+| Cards | Forge block | Event | Examples |
+|---|---|---|---|
+| 37 | `TapsForMana` | Something is tapped for mana | Lavaleaper, Savage Firecat |
+| 36 | `BecomesTarget` | Another permanent becomes a target | Gargos, Vicious Watcher |
+| 34 | `ChangesZoneAll` | One or more cards change zones at once | Anje, Maid of Dishonor, Sefris of the Hidden Ways |
+| 33 + 30 | `DamageDealtOnce`, `DamageDoneOnce` | Damage is dealt, counted once per event | Spirit Link, Blaze Commando |
+| 30 | `AbilityCast` | An ability is activated | Afterburner Expert |
+| 29 | `UnlockDoor` | A door of a Room is unlocked | Bottomless Pool |
+| 25 | `AttackersDeclaredOneTarget` | Several creatures attack the same player | Akiri, Fearless Voyager |
+| 24 | `Discarded` | A card is discarded, with a filter or cause | Shipwreck Sifters |
+| 21 | `ChangesZone` battlefield to anywhere | Another permanent leaves the battlefield (request 14) | Nadier's Nightblade |
+| 19 | `CommitCrime` | You commit a crime (request 9) | Hardbristle Bandit |
+
+### Static abilities
+
+| Cards | Forge block | What it does | Examples |
+|---|---|---|---|
+| 48 | `Continuous` on the library | Play cards from the top of the library | Assemble the Players |
+| 45 | `Continuous` on the graveyard | Cards in the graveyard get abilities or may be played | Abandoned Sarcophagus |
+| 43 | `Continuous` on the stack | Spells get abilities | Abaddon the Despoiler |
+| 32 | `CantBeCast` | Limits on casting | Aether Storm, Fires of Invention |
+| 26 | `AlternativeCost` | Other costs or other zones to cast from | Scourge of Nel Toth |
+| 23 | `Continuous` on the hand | Cards in hand get abilities or other costs | Tectonic Reformation |
+| 23 | `Panharmonicon` | A trigger happens an additional time | Annie Joins Up |
+| 21 | `CantTarget` | Can't be the target of certain spells | Bartel Runeaxe |
+| 18 | `CastWithFlash` | Cast as though it had flash, for groups or other players | Leonin Shikari |
+
+### Keywords the reader doesn't know
+
+Station 47, Mutate 34, Aftermath 27, Partner with 27, Sneak 27, Soulbond 24, Bargain 22, Fuse 20, Prototype 19, Job select 19, Spree 18, Kicker with two costs 18, Replicate 17, Teamwork 17, Splice 16, Casualty 15, Encore 15, Enlist 15, Sunburst 15, Emerge 14, Squad 14, Awaken 13, Hideaway 13, Living metal 13, Cleave 12, Phasing 12, Freerunning 11, Mayhem 11, Reinforce 11, Tribute 11, Prowl 10.
+
+### Low priority: digital-only and joke-set mechanics
+
+Conjure (`MakeCard`) 96, `Seek` 48, Contraptions 45, `Draft` from a spellbook 27, Stickers 24, Starting intensity 20, Attractions 17, Double team 17.
 
 ## For Astra to review
 

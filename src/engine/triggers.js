@@ -13,7 +13,7 @@ function queue(p,src,fs,it={}){
   if(!fs.length||p.dead)return;
   // double triggers (Harmonic Prodigy, Wayta)
   if(!it.db&&fs[0].tr!=='S'&&!/^[aLqoy]/.test(fs[0].tr))for(const{s,f}of stat(p,'db'))if((!f.a[0]||fit(src,f.a[0],p)&&s.id!==src.id)&&(!f.a[1]||f.a[1]===fs[0].tr)&&(!f.a[2]||f.a[2].split('/').some(x=>(it.subj?.t||'').includes(x))))queue(p,src,fs,{...it,db:1,g:null});
-  it={...it,g:it.g??G.nid++};
+  it={...it,g:it.g??G.nid++,sourceName:card(src).n};
   if(!p.ai){const gs={};let mo=null;for(const f of fs){const g=f.pay?(gs[f.pay]??=G.nid++):0;
       if('DOLHP'.includes(f.op)&&/^(n|a|g|sp|st|dn|o2|eau|lg|c1|cs|c:|tc|pe)/.test(f.a[0])&&!f.pay&&f.m!==1&&!fs.slice(0,fs.indexOf(f)).some(g=>['P','ct','J','O','I','E','U'].includes(g.op))&&num(f.a[0],p,{...it,id:src.id})===0)continue;
       if(f.m===1){if(!mo){const x=card(src).fx.find(f=>f.op==='mx')?.a[0];mo={id:G.nid++,s:src.id,n:card(src).n,src:{...src},f:{tr:f.tr,op:'mo',a:[x==='k'?(it.kick?'2':'1'):x==='e'?(it.kick?String(card(src).fx.filter(g=>g.m===1).length):'1'):x==='c'?(hasCmd(p)?'2':'1'):x||'1'],pay:f.pay,cnd:f.cnd},it:{...it},x:it.x,ctl:it.ctl,g,opts:[]};const pw=card(src).fx.find(f=>f.op==='pw');if(pw)mo.pw=pw.a.map(Number);p.tr.push(mo)}const mu=card(src).fx.some(f=>f.op==='mxu')&&byId(src.id);if(mu&&mu.mu?.t===G.turns&&mu.mu.L.includes(f.op)){mo.skip=1;continue}mo.skip=0;mo.opts.push([{...f,m:0,pay:null}]);continue}

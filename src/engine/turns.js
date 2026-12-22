@@ -25,6 +25,7 @@ function dnSet(v){if(G.dn===v)return;G.dn=v;log(-1,v==='night'?'It becomes night
 function emptyMana(){
   for(const q of G.players){
     q.pool=q.pool?.R&&stat(q,'krm').length?{R:q.pool.R}:{};
+    if(q.manaOrigins)q.manaOrigins=q.pool.R?{R:q.manaOrigins.R||[]}:{};
     for(const i of q.bf)if(i.pm)delete i.pm;
   }
 }

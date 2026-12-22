@@ -69,11 +69,16 @@ const CM = {
     if (!t) return;
     dropTr(t);
     const n = Math.min(ME().hand.length, tnum(t) || 1);
-    if (n) G.prompts.push({ t: 'disc', n, s: t.n });
+    if (n) G.prompts.push({ t: 'disc', n, s: t.n, discardGroup:t.it?.g });
   },
   pk(a) {
     const t = trOf(a.t);
     if (!t) return;
+    if(t.f.op==='ut'){
+      const spec=multi(t);
+      if(!spec||!Array.isArray(a.ids)||a.ids.length>spec.max||new Set(a.ids).size!==a.ids.length||
+          a.ids.some(id=>!spec.L.some(i=>i.id===id)))return;
+    }
     const n = a.ids.length;
     if (!n && !['dg', 'pk', 'eva', 'brw', 'kpa', 'dar'].includes(t.f.op)) return dropTr(t);
     if (a.one && typeof a.ids[0] === 'number') doTr(t, { tg: a.ids[0], ctl: byId(a.ids[0])?.c });
@@ -82,6 +87,7 @@ const CM = {
   tg(a) {
     const t = trOf(a.t);
     if (!t) return;
+    if(t.f.op==='ut'&&+t.f.a[1]>1)return;
     if (a.me != null) t.f.me = a.me;
     doTr(t, { tg: a.id, ...(a.ctl ? { ctl: byId(a.id)?.c } : {}) });
   },
@@ -362,6 +368,7 @@ const CM = {
           if (j) put(j, 'p1', 1);
         }
         log(HU, `You ${P.t === 'sac' ? 'sacrifice' : 'discard'} ${card(i).n}.`);
+        if(P.t==='disc'&&P.discardGroup!=null)(cxo({g:P.discardGroup}).dc??=[]).push(info(i));
         if (P.t === 'sac') sacr(i);
         else move(i, 'gy');
       }

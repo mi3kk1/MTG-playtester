@@ -165,7 +165,7 @@ const HOST = (() => {
     if (k) return 'ask';
     if (t.f.op === 'Q' && t.f.a[1] === 'Y' && t.f.a[2] !== 'r') { // discard: the player picks the cards
       h.tr.shift();
-      G.prompts.push({ t: 'disc', h: h.i, n: Math.min(h.hand.length, tnum(t) || 1), s: t.n });
+      G.prompts.push({ t: 'disc', h: h.i, n: Math.min(h.hand.length, tnum(t) || 1), s: t.n, discardGroup:t.it?.g });
       return '';
     }
     doTr(t);
