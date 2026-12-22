@@ -133,8 +133,8 @@ A('Micromancer keeps the mana value', E.find('Micromancer').fx[0].a[2] === 'eq1.
   const passed = JSON.parse(fs.readFileSync('forge-passed.json', 'utf8'));
   const names = Object.keys(JSON.parse(fs.readFileSync('forge.json', 'utf8')));
   const open = new Set(fs.readFileSync('cards.txt', 'utf8').split('\n===\n')[0].split('\n').map(l => l.split('\t')).filter(f => f[9]).map(f => f[0].replace(/^>/, '')));
-  // a translation only of sentences the text reader reads itself is not used: amass (request 38), the Ring tempts you (request 33)
-  const F = JSON.parse(fs.readFileSync('forge.json', 'utf8')), onlyAmass = n => { const k = Object.values(F[n]).flatMap(v => Object.keys(v || {})); return k.length && k.every(x => /^amass |^the ring tempts you$/.test(x)); };
+  // a translation only of sentences the text reader reads itself is not used: amass (request 38), the Ring tempts you (request 33), target player draws and loses life
+  const F = JSON.parse(fs.readFileSync('forge.json', 'utf8')), onlyAmass = n => { const k = Object.values(F[n]).flatMap(v => Object.keys(v || {})); return k.length && k.every(x => /^amass |^the ring tempts you$|^target (?:player|opponent) draws \w+ cards? and loses \w+ life$/.test(x)); };
   const early = names.filter(n => passed[n] == null && !open.has(n) && !onlyAmass(n));
   A('no translated card without a passed comparison', !early.length, early.slice(0, 5).join());
 }
