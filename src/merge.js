@@ -456,6 +456,10 @@ for(const l of A.split('\n')){
     if(L.some(q=>{const h=q.slice(0,q.indexOf(':')).replace(/^!+/,''),b=q.slice(q.indexOf(':')+1).replace(/^!+/,'');return !/^[SaqN]/.test(h)&&/^(K|E|L|p|P|B),/.test(b)&&/(^|,)[#-]?t[ptm](,|$)/.test(b)&&/,(T|1|c[a-z]*,[#-]?t[ptm])(,|$)/.test(b)})&&!un){un=1;hit('event amount on a targeted effect (59)')}
     /* "Its controller may search their library for a basic land": the target's controller searches (R with Z), not you */
     if(/(?:[Ii]ts|[Tt]hat (?:creature|permanent)'s) controller (?:may )?search(?:es)? their library/.test(T0))L=L.map(q=>{const m=q.match(/^([^:]*:!*R,[^,;]*,b,[^,;]*)(?:,([^,;]*))?$/);return m?(hit('its controller searches'),m[1]+','+(m[2]||'')+',Z'):q});
+    /* "return ~ from your graveyard to your hand" as a trigger: the engine fires the op i only while ~ is on the battlefield, so it bounced itself instead (request 66) */
+    if(T0.split(f[0]).join('~').split(f[0].split(',')[0]).join('~').match(/[Rr]eturn ~ from your graveyard to your hand/)&&L.some(q=>/^(?![ag])[^:;]*:i$/.test(q))){un=1;hit('graveyard trigger to hand')}
+    /* populate after another targeted part of the same spell: the copy took the spell's first target (Sundering Growth copied the artifact it destroyed, request 67) */
+    if(L.some(q=>/^S:cp,T,/.test(q))&&L.some(q=>/^S:K,/.test(q))){un=1;hit('populate after a target')}
     /* battle cry: each other attacking creature, not every creature and ~ */
     if(/Battle cry/.test(T1))L=L.map(q=>q==='k:B,1,0,'?(hit('battle cry filter'),'k:B,1,0,,Creature.atkr,o'):q);
     /* afflict: when ~ becomes blocked, not when it attacks */
