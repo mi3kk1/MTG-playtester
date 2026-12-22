@@ -55,7 +55,7 @@ function etb(i,it={}){
   if(!p.ai&&c.fx.some(f=>f.tr==='N'&&f.op==='cct'))G.prompts.unshift({t:'cty',h:p.i,s:c.n}); // "as it enters, choose a creature type": the player's chosen type (@)
   {const f=c.fx.find(f=>f.tr==='N'&&f.op==='dvr');if(f&&!i.dvd){i.dvd=1;devour(p,i,+f.a[0]||1,f.a[1])}}
   if(c.aura&&c.fx.some(f=>f.op==='J'&&(f.a[3]||'').includes('a')));else if(c.aura&&!p.ai)p.tr.push({id:G.nid++,s:i.id,n:c.n,src:{...i},f:{tr:'e',op:'at',a:[(k=>k==='L'?'l':k==='P'||k==='l'?k:'')(c.fx.find(f=>f.op==='K'&&f.tr==='N')?.a[0])]},it:{}});
-  queue(p,i,fl(i,'e').filter(f=>f.op!=='C'),{...it,subj:info(i)});
+  queue(p,i,fl(i,'e').filter(f=>f.op!=='C'&&(it.kick||f.op!=='cp'||f.a[0]!=='S'||f.a[1]!=='kk')),{...it,subj:info(i)});
   if(it.em)queue(p,i,p.bf.flatMap(s=>fl(s,'ne')),it);if(c.t.includes('Room'))queue(p,i,fl(i,'ul'),it);
   if(c.aura&&p.ai&&!c.fx.some(f=>f.op==='J'&&(f.a[3]||'').includes('a')))attach(i,auraHost(p,i));
   if(c.fx.some(f=>/^C1$/.test(f.tr))){i.lo=1;chapter(i)}

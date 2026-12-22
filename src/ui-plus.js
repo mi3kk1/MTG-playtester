@@ -1553,7 +1553,7 @@ const PLUS = (() => {
     const M = new Map();
     for (const e of document.querySelectorAll('.game .c[data-id]')) {
       const id = +e.dataset.id;
-      if (id < 0 || e.closest('.dlg,#pop,.det,.tside') || M.has(id)) continue;
+      if (id < 0 || e.closest('.dlg,#pop,.det,.tside,.tov,#hov') || M.has(id)) continue;
       M.set(id, boxOf(e).getBoundingClientRect());
     }
     return M;
@@ -1608,7 +1608,7 @@ const PLUS = (() => {
     let n = 0;
     for (const e of document.querySelectorAll('.game .c[data-id]')) {
       const id = +e.dataset.id;
-      if (id < 0 || e.closest('.dlg,#pop,.det')) continue;
+      if (id < 0 || e.closest('.dlg,#pop,.det,.tside,.tov,#hov')) continue;
       const a = A.get(id),
         b = boxOf(e),
         r = b.getBoundingClientRect();
