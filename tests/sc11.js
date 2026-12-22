@@ -1428,4 +1428,10 @@ T('"if you cast it (from your hand)" on enter triggers',()=>{
   A('The Sibsig Ceremony asks: "if you cast it" is unknown for other creatures',!!E.find('The Sibsig Ceremony').un);
   A('reanimated Coal Stoker adds nothing',!(P.pool?.R),JSON.stringify(P.pool));
 });
+T('"… instead" with other numbers under a condition (Fiery Impulse, Firebending Lesson)',()=>{
+  const fi=E.find('Fiery Impulse').fx;A('Fiery Impulse has a 2 and a 3 damage half',fi.length===2&&fi.some(f=>f.cnd==='^gyc!Instant/Sorcery!2')&&fi.some(f=>f.cnd==='gyc!Instant/Sorcery!2'),JSON.stringify(fi));
+  const run=(gy,kick)=>{P.bf=[];P.gy=gy.map(k=>({id:id++,k,o:0,c:0}));for(let n=0;n<6;n++)put('Mountain',0);const t=put('Colossal Dreadmaw',1);const nm=kick?'Firebending Lesson':'Fiery Impulse';const h={id:id++,k:nm,o:0,c:0};P.hand=[h];E.cast(P,h,{tg:t.id,pay:kick?{kick:1}:{},kick:kick?1:0});while(g.stack.length)E.resolve();for(let n=0;n<4&&P.tr.length;n++){const x=P.tr.shift();E.apply({...x.f,tg:t.id},P,x.src,undefined,x.it)}return Q.bf.find(i=>i.id===t.id)?.dmg||0};
+  A('Fiery Impulse: 2 damage',run([],0)===2,run([],0));A('Fiery Impulse with spell mastery: 3 damage',run(['Shock','Opt'],0)===3,run(['Shock','Opt'],0));
+  A('Firebending Lesson kicked: 5 damage',run([],1)===5,run([],1));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

@@ -421,6 +421,20 @@ function learn(d){
   if(/\b(?:It|They|it|they|that creature|those creatures) can't be regenerated\b/.test(o)&&fx.some(x=>/:!*[KWE],/.test(x)))fx.push('N:nrg'); // what this card destroys can't be regenerated
   {const at=x=>/@/.test(x.slice(x.indexOf(':')));for(let k=0;k<fx.length;k++)if(/^[^:]*\?ob:/.test(fx[k])&&at(fx[k]))fx[k]=fx[k].replace('?ob:',':'); // "that many": counted per creature instead
    for(const a of ab)if(a.fx?.some(at)){a.fx=a.fx.map(x=>x.replace('?ob:',':'));a.tr=a.tr.map(t=>t.replace(/\?ob$/,''))}}
+  /* "… 2 damage … If C, … 3 damage instead.": the same effect with other numbers, under the condition C and its opposite */
+  {const NWD={two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10},nums=t=>[...t.replace(/−/g,'-').matchAll(/(?<![\w{])([+-]?)(\d+|two|three|four|five|six|seven|eight|nine|ten)(?![\w}])/g)].map(m=>/^\d+$/.test(m[2])?+m[2]:NWD[m[2]]),
+    ccnd=C=>/^(?:~|it|this spell) was kicked$/i.test(C)?'kik':lasl(C),addC=(k,c)=>{const i=k.search(/~/),h=i<0?k:k.slice(0,i),r=i<0?'':k.slice(i);return(h.includes('?')?h+'&'+c:h+'?'+c)+r},
+    swap=(old,s1,s2,c)=>{const A=nums(s1),B=nums(s2);if(!A.length||A.length!==B.length||!c||c.includes('&'))return null;const M={};for(let j=0;j<A.length;j++){if(M[A[j]]!=null&&M[A[j]]!==B[j])return null;M[A[j]]=B[j]}if(Object.keys(M).every(k=>M[k]===+k))return null;
+      const cnt={};for(const v of A)cnt[v]=(cnt[v]||0)+1;const seen={},hp=x=>{const b=x.slice(x.indexOf(':')+1).split(',');return d=>b.some(z=>z===('#'+d)||z===('-'+d))};for(const x of old){const b=x.slice(x.indexOf(':')+1);if(/[@^]/.test(b))return null;const h=hp(x);for(const z of b.split(',')){const q=z.match(/^([#-]?)(\d+)$/);if(q&&M[q[2]]!=null&&(q[1]||!h(q[2])))seen[q[2]]=(seen[q[2]]||0)+1}}
+      for(const k in M)if(M[k]!==+k&&(seen[k]||0)!==cnt[k]&&!(seen[k]&&cnt[k]%seen[k]===0&&/\/[+-]?\d/.test(s1)))return null;
+      const nw=old.map(x=>{const i=x.indexOf(':'),h=hp(x);return addC(x.slice(0,i),c)+':'+x.slice(i+1).split(',').map(z=>z.replace(/^([#-]?)(\d+)$/,(w,g,d)=>M[d]!=null&&M[d]!==+d&&(g||!h(d))?g+M[d]:w)).join(',')});return[...old.map(x=>{const i=x.indexOf(':');return addC(x.slice(0,i),'^'+c)+x.slice(i)}),...nw]};
+    for(let i=0;i<ab.length;i++){const a=ab[i],Q=a.fx.filter(x=>/^[^:]*:\?,/.test(x));if(Q.length!==1||!/\binstead\b/.test(a.txt))continue;let old,s1,s2,c,m;
+      if(a.fx.length>1&&(m=a.txt.match(/^(.+?\.) (?:If ([^,]+), (.+?) instead|(.+?) instead if (.+?))\.?$/))){old=a.fx.filter(x=>x!==Q[0]);s1=m[1];s2=m[3]||m[4];c=ccnd(m[2]||m[5]);const k0=Q[0].slice(0,Q[0].indexOf(':'));if(old.some(x=>x.slice(0,x.indexOf(':'))!==k0))continue}
+      else if(a.fx.length===1&&i>0&&ab[i-1].ok&&(m=Q[0].match(/^([^:]*)\?([^:&~]+)(~[^:]*)?:\?,(.+?) instead\.?$/))&&!/\bif\b/i.test(m[4])){const p=ab[i-1];old=p.fx;s1=p.txt;s2=m[4];c=m[2];const k0=m[1]+(m[3]||'');if(old.some(x=>x.slice(0,x.indexOf(':'))!==k0))continue}
+      else if(a.fx.length===1&&i>0&&ab[i-1].ok&&(m=Q[0].match(/^([^:?]*):\?,(?:[A-Z][\w' ]+ — )?(.+?) instead if (.+?)\.?$/))){const p=ab[i-1];old=p.fx;s1=p.txt;s2=m[2];c=ccnd(m[3]);if(old.some(x=>x.slice(0,x.indexOf(':'))!==m[1]))continue}
+      else continue;
+      const r=swap(old,s1,s2,c);if(!r)continue;const all=[...old,Q[0]];const at=fx.indexOf(old[0]);for(const x of all){const j=fx.indexOf(x);if(j>=0)fx.splice(j,1)}fx.splice(Math.max(0,Math.min(at,fx.length)),0,...r);
+      if(a.fx.length===1){ab[i-1]={...ab[i-1],fx:r.slice(0,old.length)};ab[i]={...a,fx:r.slice(old.length),ok:1}}else ab[i]={...a,fx:r,ok:1};const u=un.indexOf(a.txt);if(u>=0)un.splice(u,1)}}
   return{kw:[...new Set(kw)].join(''),fx:[...new Set(fx)],mana,un,ab}}
 // static effects
 // "as long as …" → condition code, or null
