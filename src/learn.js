@@ -66,7 +66,7 @@ function lcount(s){s=s.toLowerCase().trim().replace(/[.]$/,'');let m;
   if(m=s.match(/^(.+?) you control with .+$/)){const q=lnp(s);if(q&&q.who==='Y'&&!q.other&&!/[!:;#,]/.test(q.flt))return'n'+q.flt}
   if(m=s.match(/^(?:the number of )?(?:other )?(.+?) (you control|on the battlefield)$/)){const q=lnp(m[1]+' '+m[2]);return q&&(m[2]==='you control'?'n':'a')+q.flt}
   return null}
-const pF=q=>{if(!q||q.other)return'';const sx=q.who==='O'?'.opp':q.who==='Y'?'.mine':'',f=q.flt==='Creature'?sx.slice(1):q.flt.split('/').map(x=>x+sx).join('/');return f?',,'+f:''};
+const pF=q=>{if(!q||q.other)return'';const sx=q.who==='O'?'.opp':q.who==='Y'?'.mine':'',f=q.flt==='Creature'?sx.slice(1):(q.flt||(sx?'perm':'')).split('/').map(x=>x+sx).join('/');return f?',,'+f:''};
 const P2=(a,b)=>{const f=x=>x.replace('−','-').replace('+','').toLowerCase();return[f(a),f(b)]};
 const tokSpec=(n,pt,col,kw,t)=>'{'+[n,pt||'',col||'',kw||'',t].join('~');
 const lcols=s=>[...'WUBRG'].filter((_,i)=>['white','blue','black','red','green'][i]&&s.includes(['white','blue','black','red','green'][i])).join('');
