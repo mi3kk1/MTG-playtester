@@ -1411,4 +1411,9 @@ T('a sweep that lost its qualifier asks instead of hitting everything',()=>{
   A('Oblivion Stone: the sweep is a prompt',E.find('Oblivion Stone').fx.some(f=>f.op==='?')&&!E.find('Oblivion Stone').fx.some(f=>f.op==='W'));
   A('Righteous Fury: only tapped creatures',E.find('Righteous Fury').fx.some(f=>f.op==='W'&&/tapped/.test(f.a[3])));
 });
+T('activation conditions: boast, Library of Alexandria; a lost condition asks',()=>{
+  put('Plains',0);put('Plains',0);const b=put('Axgard Braggart',0);const f=E.find('Axgard Braggart').fx.find(f=>f.tr[0]==='a');A('boast: not before it attacked',!E.abil(P,b,f));b.atk=g.turns;A('boast: after it attacked',!!E.abil(P,b,f));
+  const l=put('Library of Alexandria',0);const h=E.find('Library of Alexandria').fx.find(f=>f.op==='D');P.hand=[];A('Library: not with an empty hand',!E.abil(P,l,h));
+  A('Bloodshot Trainee: its power condition is lost, so it asks',!!E.find('Bloodshot Trainee').un);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
