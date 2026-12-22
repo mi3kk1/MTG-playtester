@@ -688,7 +688,7 @@ T('equipment that attaches itself when it enters: Coral Sword',()=>{
   A('attached to my creature',b(sw).at===c.id,JSON.stringify(b(sw)));A('which gains first strike',(b(c).kw||'').includes('1'),JSON.stringify(b(c)));
 },2);
 T('effects the database left out: Aftershock hurts you, Mogg Bombers sacrifices itself',()=>{
-  A('Aftershock: 3 damage to you',E.find('Aftershock').fx.some(f=>f.op==='L'&&f.a.join()==='3,Y'));
+  A('Aftershock: 3 damage to you',E.find('Aftershock').fx.some(f=>f.op==='L'&&f.a.join()==='3,Y,d'));
   A('Mogg Bombers: sacrifice',E.find('Mogg Bombers').fx.some(f=>f.op==='ss'));A('Acrobatic Maneuver: flicker',E.find('Acrobatic Maneuver').fx.some(f=>f.op==='e'));
   A('Stun: can\'t block, no placeholder pump',E.find('Stun').fx.map(f=>f.op).join()==='D,nbl');
 },2);
