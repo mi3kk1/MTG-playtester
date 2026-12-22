@@ -11,6 +11,12 @@ const int = (v, d, min, max) => {
   return n;
 };
 
+const proxyToken = v => {
+  const t = (v || '').trim();
+  if (t && !/^[A-Za-z0-9+/=_-]{24,200}$/.test(t)) throw new Error('PROXY_TOKEN: 24 to 200 letters, digits or + / = _ - (e.g. openssl rand -base64 33)');
+  return t;
+};
+
 export function loadConfig(env = process.env) {
   const publicDir = resolve(env.PUBLIC_DIR || join(ROOT, 'docs'));
   return {
@@ -37,6 +43,9 @@ export function loadConfig(env = process.env) {
     cookieSecure: (env.COOKIE_SECURE ?? '1') !== '0',
     // behind Caddy: the client address is the last X-Forwarded-For entry (never set this without a proxy in front)
     trustProxy: env.TRUST_PROXY === '1',
+    // a secret only Caddy knows and sends (header X-Proxy-Token): requests without it are refused, so the game server
+    // can't be reached past Caddy even if the tunnel port on the VServer is open by mistake. Empty = not checked.
+    proxyToken: proxyToken(env.PROXY_TOKEN),
     // ADMIN_WEB=0: no admin page at all, invitations only with server/admin.mjs on the server
     adminWeb: (env.ADMIN_WEB ?? '1') !== '0',
     // the address friends open, for the links server/admin.mjs prints (e.g. https://mtg.example.org)

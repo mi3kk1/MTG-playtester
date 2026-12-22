@@ -4,7 +4,7 @@ import { test, expect, beforeAll, afterAll } from 'bun:test';
 import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createApp } from '../../server/app.mjs';
+import { createApp, viaProxy } from '../../server/app.mjs';
 import { loadConfig } from '../../server/config.mjs';
 import { openAccounts, cleanAccountName, passwordProblem } from '../../server/accounts.mjs';
 import { safeNext, PAGE_CSP, PAGES } from '../../server/auth.mjs';
@@ -347,4 +347,16 @@ test('wrong passwords lock only the address they came from, the whole account on
   t2 += 16 * 60_000;
   expect((await a.login('Target', 'my secret deck list', '1.1.1.1')).user?.name).toBe('Target');
   a.close();
+});
+
+test('with PROXY_TOKEN, only requests that came through Caddy get an answer', async () => {
+  const cfg = { ...loadConfig({ ACCOUNTS: 'off', HOST: '127.0.0.1' }), proxyToken: 'a'.repeat(32) };
+  const app = createApp(cfg, { assets: new Map(), log: () => {} });
+  const get = (p, h = {}) => app.fetch(new Request('http://127.0.0.1' + p, { headers: h }));
+  expect((await get('/')).status).toBe(403);
+  expect((await get('/', { 'x-proxy-token': 'b'.repeat(32) })).status).toBe(403);
+  expect(await (await get('/healthz')).json()).toEqual({ status: 'ok' });
+  expect((await get('/robots.txt', { 'x-proxy-token': 'a'.repeat(32) })).status).toBe(404); // through Caddy: the normal answer
+  expect(viaProxy(new Request('http://x/'), { proxyToken: '' })).toBe(true);
+  expect(() => loadConfig({ PROXY_TOKEN: 'short' })).toThrow();
 });
