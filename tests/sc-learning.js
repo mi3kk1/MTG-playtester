@@ -129,3 +129,9 @@ A("\"target creature with power 2 or less can't be blocked\": the filter is a[4]
   ['Hymn to Tourach','Secret Rendezvous','Grazing Kelpie','Downpour','Avarax'].map(n=>fx(n).join(';')+(E.find(n).un?' un':'')).join(' | '));}
 neu();g.active=0;{Q.hand=[put('Island','hand',1),put('Swamp','hand',1),put('Mountain','hand',1)];const h=put('Hymn to Tourach','hand');E.apply({...E.find('Hymn to Tourach').fx[0],tf:Q.i},P,h,undefined,{id:h.id});
  A('Hymn to Tourach: the target opponent discards two of three cards',Q.hand.length===1&&Q.gy.length===2,Q.hand.length+' '+Q.gy.length);}
+neu();g.active=0;P.ai=1;{const i=put('Forked Bolt','hand'),a=put('Llanowar Elves','bf',1),b=put('Llanowar Elves','bf',2);const en=E.cast(P,i);
+ A("divided damage (request 30): Forked Bolt (learned S:divide,2,2) splits 1 and 1 between two Elves; Electrolyze still draws; Arc Mage's ability asks",
+  !E.find('Forked Bolt').un&&en&&en.fx.length===2&&E.find('Electrolyze').fx.some(f=>f.op==='D')&&!!E.find('Arc Mage').un,en&&JSON.stringify(en.fx.map(x=>[x.tg,x.a])));}
+neu();g.active=0;{const f=E.find('Relentless Advance').fx[0],s=put('Relentless Advance','hand');E.apply(f,P,s,undefined,{id:s.id});E.apply(f,P,s,undefined,{id:s.id});const ar=P.bf.filter(i=>E.card(i).n.includes('Army'));
+ A("amass (request 38): Relentless Advance (amass,3,Zombie) twice makes one Zombie Army with six counters, not two tokens; Dreadhorde Invasion loses 1 life and amasses",
+  !E.find('Relentless Advance').un&&f.op==='amass'&&ar.length===1&&E.pow(ar[0])===6&&E.find('Dreadhorde Invasion').fx.some(x=>x.op==='amass')&&!E.find('Dreadhorde Invasion').un,ar.length+' '+(ar[0]&&E.pow(ar[0])));}
