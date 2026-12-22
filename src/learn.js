@@ -88,9 +88,37 @@ function lvote(wa,wb,rest){const q=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),E=
   return P[wa].length||P[wb].length?`vt,d,${wa},${wb},${J(P[wa])},${J(P[wb])}`:null}
 /* a "where X is …" or "for each …" count that no rule below uses would be dropped silently: the sentence is then not understood */
 var LCL_CNT=0;function lcl(s,X){const sv=LCL_CNT;LCL_CNT=0;const r=lcl0(s,X);const bad=LCL_CNT;LCL_CNT=sv;return bad&&r?null:r}
+// the target of the one targeting effect in r may not be ~ itself: oth in its filter; null when no filter slot is known
+function othT(r){
+  if(!r)return null;const SL={p:[4,'Creature'],P:[2,'Creature'],K:[4,''],t:[1,''],ut:[0,''],S:[2,''],h:[1,''],J:[2,''],ct:[3,'Creature']};let n=0;
+  const o=r.map(x=>{const a=x.split(','),k=a[0];if(k==='F'||k==='k'&&a.length<4){n++;return x}/* these leave ~ out by themselves */
+    if(!SL[k]||k==='P'&&a[2]!=='T'||k==='ct'&&a[3]!=='T'||k==='p'&&/^[SZXJ]$/.test(a[4]||''))return x;
+    n++;const i=SL[k][0]+1;while(a.length<=i)a.push('');a[i]=(a[i]||SL[k][1]||(a[1]==='c'?'Creature':'')).split('/').map(f=>f?f+'.oth':'oth').join('/');return a.join(',')});
+  return n===1?o:null}
 // sentences of often played cards, each with commands the engine already has
 function lplay(s,X){
-  let m,q,n;const F=q=>q.flt==='caepl'||/^(Creature|Artifact|Enchantment|Planeswalker|Land|\/)*$/.test(q.flt)?'':q.flt;
+  let m,q,n;/* X: the count after "where X is", else the X that was paid */const wh=s.match(/^(.+?),? where X is (.+)$/i),W0=wh?wh[1]:s,cx=wh?lcount(wh[2]):'x';const F=q=>q.flt==='caepl'||/^(Creature|Artifact|Enchantment|Planeswalker|Land|\/)*$/.test(q.flt)?'':q.flt;
+  /* "another target X", "target X other than ~", "up to one other target X": read it as "target X", then keep ~ out of the choice with oth (request 40) */
+  if(/\banother target\b|\bother target\b|\btarget [^.,]+? other than ~/i.test(s)){
+    if((s.match(/\btarget\b/gi)||[]).length>1&&!/^target creature you control fights another target creature/i.test(s)||/\btarget (?:player|opponent)\b/i.test(s))return null;
+    const t=s.replace(/\banother target\b/gi,x=>x[0]==='A'?'Target':'target').replace(/\bup to one other target\b/gi,x=>x[0]==='U'?'Up to one target':'up to one target').replace(/(\btarget [^.,]+?) other than ~/i,'$1');
+    if(/\bother target\b/i.test(t))return null;return othT(lcl(t,X))}
+  /* damage divided at will, any targets (request 30) */
+  if(m=W0.match(/^~ deals (\w+) damage divided as you choose among (one or two|one, two, or three|any number of|up to (?:two|three|four)) targets$/i)){n=ln(m[1]);const k=/any/i.test(m[2])?'':{one:m[2].length>10?3:2,two:2,three:3,four:4}[m[2].split(' ')[/^up/i.test(m[2])?2:0].toLowerCase().replace(',','')];if(wh&&!/^x$/i.test(n))return null;n=/^x$/i.test(n)?cx:n;return n&&/^(\d+|x|n?[A-Za-z][\w./]*)$/i.test(n)?['divide,'+n+(k?','+k:'')]:null}
+  if(m=s.match(/^target (player|opponent) discards (a|two|three|four|X) cards? at random$/i))return(n=ln(m[2]))?[`Q,${String(n).toLowerCase()},T,r`]:null;
+  if(m=s.match(/^(each opponent |each player )?discards? (a|two|three|four) cards? at random$/i))return[`Q,${ln(m[2])},${!m[1]?'Y':/opp/i.test(m[1])?'O':'A'},r`];
+  if(m=s.match(/^you and target opponent each draw (a|two|three|four|five) cards?$/i))return[`D,${ln(m[1])},T,both`];
+  if(m=s.match(/^put (?:up to one )?target (?:(.+?) )?card from (a|your) graveyard on the bottom of (?:its owner's|your) library$/i)){q=m[1]?lnp(m[1]+' card'):{flt:''};return!q||m[1]&&!q.flt||/[!:;,]/.test(q.flt)?null:[`h,1,${q.flt.replace(/\.Card\b|^Card$/g,'')},bottom,${m[2]==='a'?'A':'Y'}`]}
+  /* tap up to N targets, also with "don't untap" (request 34) */
+  if(m=s.match(/^tap (?:up to )?(two|three|four|five|six) target ([^.]+?)(\. (?:those|they|each of those) ?(?:creatures|permanents)? (?:don't|doesn't) untap during their controllers?(?:'s|') next untap steps?)?$/i)){q=lnp(m[2]);if(!q||q.other||/[!:;,]/.test(q.flt))return null;const sx=q.who==='O'?'.opp':q.who==='Y'?'.mine':'',f=q.flt==='Creature'?sx.slice(1):q.flt==='caepl'||!q.flt?sx.slice(1):q.flt.split('/').map(x=>x+sx).join('/');return[`t,${q.ts},${f},${ln(m[1])}${m[3]?',freeze':''}`]}
+  if(m=W0.match(/^amass (zombies |orcs |goblins )?(\d+|X)$/i)){const g=/x/i.test(m[2])?cx:wh?null:m[2];return g&&/^(\d+|x|n?[A-Za-z][\w./]*)$/.test(g)?[`amass,${g},${/orcs/i.test(m[1]||'')?'Orc':/gob/i.test(m[1]||'')?'Goblin':'Zombie'}`]:null}
+  /* counterspells for a card type, a color or several types (request 39) */
+  if((m=s.match(/^counter target (.+?) spell( with mana value \d+ or (?:less|greater))?(?: unless its controller pays \{(\d+|x)\})?$/i))&&!/^(?:creature|noncreature|instant or sorcery)$/i.test(m[1])){q=lnp(m[1]+' card'+(m[2]||''));return!q||q.other||q.who!=='A'||!q.flt||/[!:;,#@]|Land|token|cmd|atkr|blkr|tapped/.test(q.flt)||/\b(?:legendary|historic)\b.* or /i.test(m[1])?null:[`C,A,${(m[3]||'').toLowerCase()},${q.flt.replace(/\.Card\b/g,'')}`]}
+  /* a card with the same name (request 35) */
+  if(m=s.match(/^search your library for (a card|any number of cards|up to (?:two|three|four) cards) named ~,(?: reveal (?:it|them|that card|those cards),)? (?:and )?put (?:it|them|that card|those cards) (into your hand|onto the battlefield)(?:,? (?:and |then )?shuffle(?: your library)?)?$/i))return[`U,${/hand/.test(m[2])?'h':'b'},${/^a /i.test(m[1])?1:/any/.test(m[1])?9:ln(m[1].split(' ')[2])},namedSelf`];
+  if(/^the ring tempts you$/i.test(s))return['rng'];
+  /* tokens whose size is a count (request 44) */
+  if(m=W0.match(/^(?:you )?create (an?|two|three|four|five|X) (tapped )?X\/X (.+? creature) tokens?(?: with ([a-z ,]+?))?$/i)){const g=cx;if(!g||!/^(x|n?[A-Za-z][\w./]*)$/.test(g))return null;const r=lcl(`create ${m[1]==='X'?'a':m[1]} 1/1 ${m[3]} token${m[4]?' with '+m[4]:''}`,X);if(!r||r.length!==1||!/^O,/.test(r[0])||/^x$/i.test(m[1]))return null;return[r[0]+(m[2]?',t':',')+`,size,${g}`]}
   if(m=s.match(/^play (an|two|three|up to two|up to three) additional lands? this turn$/i))return['xld,'+ln(m[1].replace(/^up to /i,''))];
   if(m=s.match(/^each player discards their hand(?:,| and) then draws (\w+) cards$/i))return(n=ln(m[1]))&&/^\d+$/.test(n)?['Q,9,A',`D,${n},A`]:null;
   if(m=s.match(/^each player draws (a|two|three) cards?, then discards (a|two|three) cards?$/i))return[`D,${ln(m[1])},A`,`Q,${ln(m[2])},A`];
@@ -414,7 +442,9 @@ function learn(d){
   // mana spent on the spell: the condition goes to the front, where the reader looks for it
   o=o.replace(/(When ~ enters, )sacrifice it unless ((?:\{[WUBRG]\})+) was spent to cast it\./g,'$1if no $2 was spent to cast it, sacrifice it.');
   o=o.replace(/(^|\n|\. )([A-Z~][^.\n{]*) if (\{[WUBRG]\}) was spent to cast ~\.(?= |\n|$)/g,(m,a,b,c)=>/ unless | instead\b/.test(b)?m:`${a}If ${c} was spent to cast ~, ${b[0].toLowerCase()+b.slice(1)}.`);
-  const lines=o.split('\n').map(x=>x.trim()).filter(Boolean),fx=[],ab=[];let kw='',un=[],mana='';const spell=SPL.test(d.t);
+  const lines=o.split('\n').map(x=>x.trim()).filter(Boolean),fx=[],ab=[];
+  /* once per game (exhaust, power-up) and twice each turn: N:limit,ACTIVATION,KIND, added when the ability itself is read (requests 32, 41) */
+  const LIM=[];lines.forEach((l,i)=>{const m=l.match(/^(?:(Exhaust|Power-up) — )?(.+?)(?: Activate no more than (twice) each turn\.)?$/i);if(m&&(m[1]||m[3])){lines[i]=m[2];LIM.push([m[2],m[3]?'twice':m[1][0].toUpperCase()==='E'?'exhaust':'power'])}});let kw='',un=[],mana='';const spell=SPL.test(d.t);
   // backup N: an enters trigger with N +1/+1 counters on a target creature; another creature also gains the abilities below it until end of turn (bku)
   {const k=lines.findIndex(l=>/^Graft \d+$/.test(l));if(k>=0){const n=+lines[k].split(' ')[1];lines.splice(k,1);fx.push(`N:e,${n}`,'nA=Creature:grf');ab.push({tr:['N','nA'],fx:[`N:e,${n}`,'nA=Creature:grf'],ok:1,txt:'Graft '+n})}} // graft N: enters with N counters, may move one onto each creature that enters
   const BK=lines.findIndex(l=>/^Backup \d+$/.test(l)),BKN=BK>=0?+lines[BK].split(' ')[1]:0,BKL=BK>=0?lines.splice(BK).slice(1):null;if(BKL)lines.push(...BKL);
@@ -514,6 +544,8 @@ function learn(d){
     const k0=Q[0].slice(0,Q[0].indexOf(':'));if(k0.includes('?')||/^[aqL]/.test(k0))continue;const old=a.fx.filter(x=>x!==Q[0]);if(old.some(x=>x.slice(0,x.indexOf(':'))!==k0))continue;
     const C=m[2];if(/^(?:it|its|that|they|their|those)\b/i.test(C)&&!/^it(?:'s| is) (?:not )?your turn$/i.test(C)&&!/^it was kicked$/i.test(C))continue;const c=/^(?:~|it|this spell) was kicked$/i.test(C)?'kik':lasl(C);if(!c||/^(?:it|that|they)\b/i.test(m[3]))continue;const r=leff(m[3]);if(!r.ok||r.pay||r.cnd||!r.fx.length||r.fx.some(x=>/^\?/.test(x)))continue;
     const nw=r.fx.map(x=>k0+'?'+c+':'+x);const at=fx.indexOf(Q[0]);if(at<0)continue;fx.splice(at,1,...nw);ab[i]={...a,fx:[...old,...nw],ok:1};const u=un.indexOf(a.txt);if(u>=0)un.splice(u,1)}
+  for(const[t,k]of LIM){const a=ab.filter(x=>x.txt.trim()===t&&x.ok&&x.fx?.length&&x.fx.every(f=>/^a/.test(f)));if(!a.length){if(!un.includes(t))un.push(t);continue}for(const g of new Set(a.flatMap(x=>x.fx.map(f=>f.split(':')[0].split('?')[0]))))fx.push(`N:limit,${g},${k}`)}
+  if(spell&&lines.some(l=>/^Wither$/i.test(l))&&kw.includes('o')){kw=kw.replace('o','');fx.push('N:wither')}
   return{kw:[...new Set(kw)].join(''),fx:[...new Set(fx)],mana,un,ab}}
 // static effects
 // "as long as …" → condition code, or null
@@ -552,6 +584,8 @@ function lstat(l,d){const r=lstat0(l,d);if(r)return r;let s=l.replace(/\.$/,'');
     const g=x.match(/^~ gets ([+−-]\d+)\/([+−-]\d+)(?:,? and (.+))?$/),sg=v=>v.replace('−','-').replace('+','');if(g){let k='';if(g[3]){const t=lstat0('~ '+g[3].replace(/^has /,'has '),d);if(!t||!t.kw||t.fx?.length)return null;k=t.kw}fx.push(`N?${c}:B,${sg(g[1])},${sg(g[2])},${k}`);continue}
     if(/^~ /.test(x)){const t=lstat0(x,d);if(t&&t.kw&&!t.fx?.length){fx.push(`N?${c}:B,0,0,${t.kw}`);continue}}const t=lstat0(x.replace(/^creatures you control/i,'Creatures you control'),d);if(!t||t.kw||!t.fx?.length||!t.fx.every(f=>/^N:(N|B|A),/.test(f)))return null;fx.push(...t.fx.map(f=>'N?'+c+':'+f.slice(2)))}return{fx}}
 function lstat0(l,d){let m,q,k;let s=l.replace(/\.$/,'');
+  if(/^~ enters prepared$/i.test(s))return{fx:['N:prepared']};
+  if(m=s.match(/^You may cast ~ as though it had flash if you pay \{(\d)\} more to cast it$/i))return{fx:['N:flashCost,'+m[1]]};
   if(/^A deck can have any number of cards named ~$/.test(s))return{fx:[]};
   if(/^As ~ enters, you may pay 3 life\. If you don't, it enters tapped$/.test(s))return{fx:['N:t,$3']};
   if(m=s.match(/^~ can't block creatures with power (\d+) or greater$/))return{fx:['N:blockBelow,'+m[1]]};
