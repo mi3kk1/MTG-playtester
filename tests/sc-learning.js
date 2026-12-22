@@ -157,3 +157,6 @@ neu();g.active=0;{const i=put('Adventurous Eater','hand');P.hand=P.hand.filter(h
  A('Adventurous Eater enters prepared: a copy of its spell face (Have a Bite) waits in exile',!!c&&c.f===1&&E.card(E.byId(i.id)).back?.n==='Have a Bite',c&&JSON.stringify(c));}
 A("\"target player draws N cards and loses N life\": the loss goes to the same player (U); Blood Pact S:D,2,T;S:L,2,U, Reverent Howl's mode keeps !!L,2,U, Silverquill Command gets its lost life loss back",
   /S:L,2,U/.test(E.find('Blood Pact').fx.map(f=>f.tr+':'+f.op+','+f.a.join(',')).join(';'))&&E.find('Reverent Howl').fx.some(f=>f.op==='L'&&f.a[1]==='U')&&E.find('Silverquill Command').fx.some(f=>f.op==='L'&&f.a[1]==='U')&&!E.find('Silverquill Command').un);
+A("sunburst keyword: Etched Oracle N:e,spentColors (+1/+1 counters), Pentad Prism N:e,spentColors,qc with charge counters",
+  E.find('Etched Oracle').fx.some(f=>f.op==='e'&&f.a[0]==='spentColors'&&!f.a[1])&&E.find('Pentad Prism').fx.some(f=>f.op==='e'&&f.a[0]==='spentColors'&&f.a[1]==='qc')&&!E.find('Pentad Prism').un);
+neu();g.active=0;g.phase=3;P.ai=false;{const h=put('Etched Oracle','hand');P.pool={W:1,U:1,R:1,C:1};E.cast(P,h,{pay:E.canCast(P,h)});for(let n=0;g.stack.length&&n<20;n++)E.resolve();const b=P.bf.find(x=>x.id===h.id);A('Etched Oracle cast with three colors enters with three +1/+1 counters',b?.p1===3,String(b?.p1));}
