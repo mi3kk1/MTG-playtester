@@ -627,7 +627,7 @@ module.exports={
 "Lethal Scheme":`S:K,cp,d,1,,Creature/Planeswalker;S:cvc`,
 "Malcolm, Keen-Eyed Navigator":`dp1=Pirate:O,1,${T},Y`,
 "Merchant Raiders":`e:fz,s;n=Pirate:fz,s`,
-"Prismari Command":`N:mx,2;S:!K,cpf,#2,1,;S:!D,2,T;S:!!Q,2,U;S:!O,1,${T},Y;S:!K,a,d,1,,Artifact`,
+"Prismari Command":`N:mx,2;S:!K,cpf,#2,1,;S:!D,2,T;S:!!Q,2,U;S:!O,1,${T},T;S:!K,a,d,1,,Artifact`,
 "Ramirez DePietro, Pillager":`e:L,2,Y;e:O,2,${T},Y;H=Pirate:xp,1,X,*`,
 
 "Siren Stormtamer":`aU|s:ctx`,
