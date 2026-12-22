@@ -466,6 +466,8 @@ for(const l of A.split('\n')){
     if(/Afflict \d/.test(T1))L=L.map(q=>/^k:L,\d+,F$/.test(q)?(hit('afflict on block'),'bl'+q.slice(1)):q);
     /* "Target creature gets … Put a … counter on it": the counter goes on the target, not on the spell */
     if(/Instant|Sorcery/.test(f[2])&&/\bcounter on (?:it|that creature)\b/i.test(T0)&&L.some(q=>/^S:(p|t|K,c[a-z]*,[^;]*,1,|J,1,Y,)/.test(q)))L=L.map(q=>/^S:ct,[^;]*,S$/.test(q)||/^S:P,-?\d+,[SJ]$/.test(q)?(hit('counter on the target'),q.slice(0,-1)+'Z'):q);
+    /* the same in one mode of a modal spell: "• Target creature gets … Put a +1/+1 counter on it" (Charge the Sanctum) */
+    if(/Instant|Sorcery/.test(f[2])&&/\bcounter on (?:it|that creature)\b/i.test(T0))L=L.map((q,i)=>/^S:!!(?:ct,[^;]*,S|P,-?\d+,[SJ])$/.test(q)&&/^S:!(?:p|t|ut|K,c[a-z]*,[^;]*,1,)/.test(L[i-1]||'')?(hit('counter on the target'),q.slice(0,-1)+'Z'):q);
     /* "Return all … you control": only your permanents */
     if(/\ball [^.]* you control to their owner's hand/i.test(T0))L=L.map(q=>{const m=q.match(/^(S:W,[^,;]*,h,A,?)([^,;]*)$/);return m?(hit('return all you control'),m[1].replace(/,?$/,',')+(m[2]?m[2]+'.mine':'mine')):q});
     /* "if you control another X": ~ itself doesn't count */
@@ -475,7 +477,7 @@ for(const l of A.split('\n')){
     /* "Create a 0/0 Fractal token. Put X +1/+1 counters on it": the counters go on the new token (N), not on ~ or the spell */
     if(/create [^.]*token[^.]*\.\s*(?:then )?put [^.]*counters? on (?:it|that token|the token)\b/i.test(T0)){const hd=q=>q.slice(0,q.indexOf(':'));L=L.map((q,i)=>/^[^:]*:(P|ct),[^;]*,S$/.test(q)&&L.slice(0,i).some(y=>hd(y)===hd(q)&&/:O,/.test(y))?(hit('counters on the new token'),q.slice(0,-1)+'N'):q)}
     /* "tap target … . Put a stun counter on it": on the target */
-    if(/\btap (?:up to one )?target [^.]*\.\s*(?:if [^,.]*, )?put an? [\w+\/-]+ counters? on (?:it|that (?:creature|permanent))\b/i.test(T0))L=L.map(q=>/^[^:]*:ct,[^;]*,[SI]$/.test(q)?(hit('counter on the tapped target'),q.slice(0,-1)+'Z'):q);
+    if(/\btap (?:up to one )?target [^.]*?(?:\.|, then)\s*(?:if [^,.]*, )?put (?:an?|two|three|four) [\w+\/-]+ counters? on (?:it|that (?:creature|permanent))\b/i.test(T0))L=L.map(q=>/^[^:]*:!*ct,[^;]*,[SI]$/.test(q)?(hit('counter on the tapped target'),q.slice(0,-1)+'Z'):q);
     /* "… then double the number of +1/+1 counters on it": on the target */
     if(/double the number of \+1\/\+1 counters on (?:it|that creature)\b/i.test(T0)&&L.some(q=>/:P,[^;]*,T$/.test(q)))L=L.map(q=>/^[^:]*:dbc,J$/.test(q)?(hit('double counters on the target'),q.slice(0,-1)+'T'):q);
     /* "Whenever one or more other creatures you control die": not ~ itself */
