@@ -7,7 +7,11 @@
 
 {$PLAYTESTER_DOMAIN} {
 	# the frp tunnel to the home server; this port must not be open in the firewall
-	reverse_proxy 127.0.0.1:{$PLAYTESTER_TUNNEL_PORT}
+	reverse_proxy 127.0.0.1:{$PLAYTESTER_TUNNEL_PORT} {
+		# the shared secret from .env; the game server refuses every request without it (PROXY_TOKEN, deploy/README.md).
+		# header_up replaces a header of the same name that a visitor sends.
+		header_up X-Proxy-Token {$PROXY_TOKEN}
+	}
 
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
