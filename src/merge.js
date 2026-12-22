@@ -414,6 +414,9 @@ for(const l of A.split('\n')){
     if(/enters[^.]*target[^.]*\.[^.]*equal to (?:its|that (?:creature|card)'s) (?:power|toughness|mana value)/i.test(T0)&&L.some(q=>/^e[^:]*:[^;]*(?<![A-Za-z])#?t[ptm](?![A-Za-z])/.test(q))&&!un){un=1;hit('enter trigger amount from the target')}
     /* a spell whose first part counts the target's toughness before the part that targets it: reorder */
     if(/Instant|Sorcery/.test(f[2])&&L.length>1&&/^S:[^;]*,#?t[ptm](?:,|$)/.test(L[0])&&L.slice(1).some(q=>/^S:[^;]*,T(?:,|$)/.test(q))){L=[...L.slice(1),L[0]];hit('target amount after the target')}
+    /* an instant or sorcery that counts its own graveyard: the engine puts the spell into the graveyard before its effects, so it counts itself (request 53) */
+    if(/Instant|Sorcery/.test(f[2])&&!un){const ty=f[2].match(/Instant|Sorcery/)[0],me=x=>!x||x==='*'||new RegExp('(^|[/.])'+ty+'(?=$|[/.*+])').test(x);
+      if(L.some(q=>{const h=q.slice(0,q.indexOf(':')),b=q.slice(q.indexOf(':')+1);return !/^!*N/.test(h)&&/[?&]\^?n?(gy\d|del)\b/.test(h)||[...h.matchAll(/gyc!([^!]*)!/g)].some(m=>me(m[1]))||[...b.matchAll(/(?:^|[,#\-])g((?:[A-Z][\w.\/]*)?)(?=[*+,;]|$)/g)].some(m=>me(m[1]))&&!/^!*(U|J|h|cp),/.test(b)&&!/^!*N/.test(h)})){un=1;hit('spell counts its own graveyard')}}
     /* battle cry: each other attacking creature, not every creature and ~ */
     if(/Battle cry/.test(T1))L=L.map(q=>q==='k:B,1,0,'?(hit('battle cry filter'),'k:B,1,0,,Creature.atkr,o'):q);
     /* afflict: when ~ becomes blocked, not when it attacks */
