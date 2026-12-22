@@ -725,4 +725,6 @@ module.exports={
 "Kazandu Tuskcaller":`a1G|:qc,1;N:qn,level;a|T?lvl!2!5:O,1,86,Y;a|T#?lvl!6:O,2,86,Y`,
 "Kargan Dragonlord":`N?lvl!4!7:B,2,2,;N?lvl!4!7:B,0,0,F;N?lvl!8:B,6,6,;N?lvl!8:B,0,0,FT;aR|:qc,1;N:qn,level;aR|#?lvl!8:b,1,0,`,
 "Null Champion":`N?lvl!1!3:B,3,1,;N?lvl!4:B,6,2,;a3|:qc,1;N:qn,level;aB|?lvl!4:rg`,
+"Masked Vandal":`N:chg;e~|&G!Creature!1:K,ae,x,1,,Artifact/Enchantment,O`,
+"Phyrexian Swarmlord":{fx:`u:O,po,748,Y`,kw:'n'},
 };
