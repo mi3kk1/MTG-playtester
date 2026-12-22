@@ -435,6 +435,11 @@ function learn(d){
       else continue;
       const r=swap(old,s1,s2,c);if(!r)continue;const all=[...old,Q[0]];const at=fx.indexOf(old[0]);for(const x of all){const j=fx.indexOf(x);if(j>=0)fx.splice(j,1)}fx.splice(Math.max(0,Math.min(at,fx.length)),0,...r);
       if(a.fx.length===1){ab[i-1]={...ab[i-1],fx:r.slice(0,old.length)};ab[i]={...a,fx:r.slice(old.length),ok:1}}else ab[i]={...a,fx:r,ok:1};const u=un.indexOf(a.txt);if(u>=0)un.splice(u,1)}}
+  /* "S1. If C, S2.": the second sentence under its condition (Hurloon Battle Hymn: "If this spell was kicked, you gain 4 life") */
+  for(let i=0;i<ab.length;i++){const a=ab[i],Q=a.fx.filter(x=>/^[^:]*:\?,/.test(x));let m;if(Q.length!==1||a.fx.length<2||/\binstead\b/.test(a.txt)||!(m=a.txt.match(/^(.+?\.) If ([^,.]+), ([^.]+\.)$/)))continue;
+    const k0=Q[0].slice(0,Q[0].indexOf(':'));if(k0.includes('?')||/^[aqL]/.test(k0))continue;const old=a.fx.filter(x=>x!==Q[0]);if(old.some(x=>x.slice(0,x.indexOf(':'))!==k0))continue;
+    const C=m[2];if(/^(?:it|its|that|they|their|those)\b/i.test(C)&&!/^it(?:'s| is) (?:not )?your turn$/i.test(C)&&!/^it was kicked$/i.test(C))continue;const c=/^(?:~|it|this spell) was kicked$/i.test(C)?'kik':lasl(C);if(!c||/^(?:it|that|they)\b/i.test(m[3]))continue;const r=leff(m[3]);if(!r.ok||r.pay||r.cnd||!r.fx.length||r.fx.some(x=>/^\?/.test(x)))continue;
+    const nw=r.fx.map(x=>k0+'?'+c+':'+x);const at=fx.indexOf(Q[0]);if(at<0)continue;fx.splice(at,1,...nw);ab[i]={...a,fx:[...old,...nw],ok:1};const u=un.indexOf(a.txt);if(u>=0)un.splice(u,1)}
   return{kw:[...new Set(kw)].join(''),fx:[...new Set(fx)],mana,un,ab}}
 // static effects
 // "as long as …" → condition code, or null

@@ -1434,4 +1434,10 @@ T('"… instead" with other numbers under a condition (Fiery Impulse, Firebendin
   A('Fiery Impulse: 2 damage',run([],0)===2,run([],0));A('Fiery Impulse with spell mastery: 3 damage',run(['Shock','Opt'],0)===3,run(['Shock','Opt'],0));
   A('Firebending Lesson kicked: 5 damage',run([],1)===5,run([],1));
 });
+T('"S1. If C, S2." keeps C on the second sentence (Hurloon Battle Hymn, View from Above)',()=>{
+  const go=(nm,kick,extra)=>{P.bf=[];for(let n=0;n<7;n++)put(nm==='View from Above'?'Plains':'Mountain',0);if(extra)put(extra,0);const t=put('Colossal Dreadmaw',1);const h={id:id++,k:nm,o:0,c:0};P.hand=[h];P.gy=[];P.life=30;E.cast(P,h,{pay:kick?{kick:1}:{},kick:kick?1:0});while(g.stack.length)E.resolve();for(let n=0;n<4&&P.tr.length;n++){const x=P.tr.shift();E.apply({...x.f,tg:nm==='View from Above'?(P.bf.find(i=>i.k==='Grizzly Bears')||t).id:t.id},P,x.src,undefined,x.it)}return h};
+  go('Hurloon Battle Hymn',0);A('Hurloon unkicked: no life',P.life===30,P.life);go('Hurloon Battle Hymn',1);A('Hurloon kicked: 4 life',P.life===34,P.life);
+  let h=go('View from Above',0,'Grizzly Bears');A('View from Above without a white permanent goes to the graveyard',P.gy.some(i=>i.id===h.id),JSON.stringify(P.hand)+JSON.stringify(P.gy));
+  h=go('View from Above',0,'Savannah Lions');A('View from Above with a white permanent returns to hand',P.hand.some(i=>i.id===h.id)&&!P.gy.some(i=>i.id===h.id),JSON.stringify(P.hand)+JSON.stringify(P.gy));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

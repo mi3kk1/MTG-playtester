@@ -735,4 +735,5 @@ module.exports={
 "Cass, Hand of Vengeance":{fx:`dY=Creature:?,if it was enchanted or equipped‚ return any number of Aura cards that were attached to it from your graveyard to the battlefield attached to target creature‚ then attach any number of Equipment that were attached to it to that creature.`,kw:'V',un:1},
 "Shark Shredder, Killer Clone":{fx:`h:J,1,A,Creature.opp`,kw:'1',un:1},
 "Zareth San, the Trickster":{fx:`h:J,1,A,perm.opp,t`,kw:'f',un:1},
+'Drag the Canal':'S:O,1,260,Y;S?die:H,2;S?die:v,2;S?die:O,1,33,Y',
 };
