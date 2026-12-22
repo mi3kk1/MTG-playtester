@@ -214,7 +214,7 @@ for(const l of A.split('\n')){
   for(const y of r.fx){const z=y.match(/^([^:]*):(!*)dg,[^,]+,(\d+),hand,/);if(!z)continue;const L=fx.filter(x=>x===`${z[1]}:${z[2]}D,${z[3]},Y`);if(L.length===1&&!fx.includes(y)&&!r.fx.includes(L[0])){fx[fx.indexOf(L[0])]=y;gs['dig instead of draw']=(gs['dig instead of draw']||0)+1}}
   // an effect the database left out although the text reader understands the whole card: a delayed draw (nu), flicker (e), regeneration (rg), the spell exiling itself (xs),
   // damage prevention (pvn), sacrificing itself (ss), exile-and-play (im), "can't block" (nbl), losing life or taking damage yourself (L … Y)
-  if(!r.un.length&&!un){const fx0=[...fx],ADD=/^(nu|e|rg|xs|pvn|ss|im|nbl|pc|mb)$/;const opOf=x=>x.slice(x.indexOf(':')+1).split(',')[0].replace(/^!+/,'');
+  if(!r.un.length&&!un){const fx0=[...fx],ADD=/^(nu|e|xld|rg|xs|pvn|ss|im|nbl|pc|mb)$/;const opOf=x=>x.slice(x.indexOf(':')+1).split(',')[0].replace(/^!+/,'');
     for(const y of r.fx){const i=y.indexOf(':');if(i<1||y[i+1]==='!'||/^a/.test(y)&&r.ab.filter(a=>a.tr.includes(y.slice(0,i))).length>1)continue; // not for modes, nor two abilities with the same cost
      const tr=y.slice(0,i).replace(/[?~].*$/,''),op=opOf(y),same=fx0.filter(x=>x.slice(0,x.indexOf(':')).replace(/[?~].*$/,'')===tr);
       if(!same.length&&fx.length)continue;const ok=ADD.test(op)&&!same.some(x=>opOf(x)===op)||op==='L'&&/^[^:]*:!*L,[^,]+,Y(,d)?$/.test(y)&&!same.some(x=>opOf(x)==='L');

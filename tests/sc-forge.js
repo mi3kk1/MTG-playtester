@@ -127,7 +127,9 @@ A('Micromancer keeps the mana value', E.find('Micromancer').fx[0].a[2] === 'eq1.
 {
   const passed = JSON.parse(fs.readFileSync('forge-passed.json', 'utf8'));
   const names = Object.keys(JSON.parse(fs.readFileSync('forge.json', 'utf8')));
-  A('no translated card without a passed comparison', names.every(n => passed[n] != null || !auto(n)), names.filter(n => passed[n] == null && auto(n)).slice(0, 5).join());
+  const open = new Set(fs.readFileSync('cards.txt', 'utf8').split('\n===\n')[0].split('\n').map(l => l.split('\t')).filter(f => f[9]).map(f => f[0].replace(/^>/, '')));
+  const early = names.filter(n => passed[n] == null && !open.has(n));
+  A('no translated card without a passed comparison', !early.length, early.slice(0, 5).join());
 }
 // often played cards read by the text reader
 T('its controller searches', () => {
