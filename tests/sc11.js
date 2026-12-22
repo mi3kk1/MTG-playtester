@@ -1445,4 +1445,10 @@ T('a pattern must not drop a following "If C, …" sentence; unread ones ask',()
   A('Scout the Wilderness: Soldiers only when kicked',E.find('Scout the Wilderness').fx.some(f=>f.op==='O'&&f.cnd==='kik'));
   A('Vampire\'s Bite: kicked lifelink unread, so it asks',!!E.find("Vampire's Bite").un);
 });
+T('"discard two cards unless you discard an X card" (thr) and an unread "unless" asks',()=>{
+  A('Thirst for Knowledge: thr,Artifact',E.find('Thirst for Knowledge').fx.some(f=>f.op==='thr'&&f.a[0]==='Artifact'));
+  P.hand=[{id:id++,k:'Sol Ring',o:0,c:0},{id:id++,k:'Forest',o:0,c:0},{id:id++,k:'Island',o:0,c:0}];g.prompts=[];E.apply(E.find('Thirst for Knowledge').fx.find(f=>f.op==='thr'),P,P.bf[0]||put('Forest',0));
+  const pr=g.prompts.find(x=>x.t==='disc');A('the human is asked for two cards or one artifact',pr&&pr.n===2&&pr.bl==='Artifact',JSON.stringify(g.prompts));g.prompts=[];
+  A('Compulsive Research asks',!!E.find('Compulsive Research').un);A('Demanding Dragon asks',!!E.find('Demanding Dragon').un);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
