@@ -89,3 +89,4 @@ neu();g.active=0;P.ai=1;{for(let k=0;k<3;k++)put('Island');const c=put('Brainsur
  A('Brainsurge: hand +4 -2 (and the card itself), library -4 +2',P.hand.length===h-1+2&&P.lib.length===l-2,P.hand.length-h+','+(P.lib.length-l));}
 neu();g.active=0;{const h=g.players.map(q=>q.hand.length),lf=g.players.map(q=>q.life);const s=put('Lore Broker');for(let k=0;k<2;k++)for(const q of g.players)q.hand.push({id:id++,k:'Island',o:q.i,c:q.i});const fx=E.card(s).fx.filter(f=>f.tr==='a');for(const f of fx)E.apply(f,P,s,undefined,{id:s.id});run(P);
  A('Lore Broker: every player draws one and discards one',g.players.every((q,k)=>q.hand.length===h[k]+2),g.players.map((q,k)=>q.hand.length-h[k]).join(','));}
+A('Modes keep their grouping from the text: Junji has two modes of two effects, Rankle three modes',E.card({k:'Junji, the Midnight Sky'}).fx.filter(f=>f.m).map(f=>f.m).join('')==='1212'&&E.card({k:'Rankle, Master of Pranks'}).fx.filter(f=>f.m).map(f=>f.m).join('')==='1121');
