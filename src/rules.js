@@ -780,7 +780,6 @@ module.exports={
 "Bojuka Bog":`e:G,P`,
 "Craterhoof Behemoth":`e:B,nCreature,nCreature,T`,
 "Cultivate":`S:R,1,b;S:R,1,h`,
-"Dispel":`S:C,i,`,
 "Fireblast":`S:K,cpf,#4,1,;N:aw,|&S!Mountain!2`,
 "Force of Will":`S:C,A,;N:aw,|p1&H!Blue!1`,
 "Gempalm Incinerator":`y1R|:D,1,Y;y:K,c,#aGoblin,1,,`,
@@ -795,7 +794,6 @@ module.exports={
 "Resculpt":`S:K,ca,x,1,,Creature/Artifact;S:O,1,281,C`,
 "Resplendent Angel":`a3WWW|:b,2,2,L;zA?gl!5:O,1,313,Y`,
 "Shamanic Revelation":`S:D,nCreature,Y;S:H,nCreature.pw4*4`,
-"Swan Song":`S:C,i,;S:O,1,534,C`,
 "Fateful Absence":`S:K,cp,d,1,,Creature/Planeswalker;S:O,1,33,C`,
 "Tainted Strike":`S:p,1,0,n`,
 // the database draws one card; the card looks at X cards and keeps one
