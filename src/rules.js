@@ -3,6 +3,7 @@ const T='{Treasure~',C='{Clue~',Z='{Zombie~2/2~B~',AN='{Angel~4/4~W~F',SP='{Spir
 module.exports={
 // ---------- Shilgengar ----------
 "Shilgengar, Sire of Famine":`a|&S!Creature!1!o:O,ang,${BL},Y;a(WB)(WB)(WB)|&S!Blood!6:J,9,Y,Creature,f`,
+"Ayara, Widow of the Realm":`a|T&S!Creature/Artifact!1!o:L,sm,T,d;a|T&S!Creature/Artifact!1!o:H,sm;a5(RP)|?srs:tf`,
 "Marionette Apprentice":`e:!P,1,S;e:!O,1,{Servo~,Y;dY=Artifact/Creature:L,1,O`,
 "Sorin of House Markov":{fx:`c=~(WB)|:L,1,O;c=~(WB)|:H,fo;M?g3:tf`},
 "Sorin, Ravenous Neonate":`L+2:O,1,{Food~,Y;L-1:K,cpf,#lg,1,;L-6:S,c,L`,
@@ -807,6 +808,8 @@ module.exports={
 "Resplendent Angel":`a3WWW|:b,2,2,L;zA?gl!5:O,1,313,Y`,
 "Shamanic Revelation":`S:D,nCreature,Y;S:H,nCreature.pw4*4`,
 "Fateful Absence":`S:K,cp,d,1,,Creature/Planeswalker;S:O,1,33,C`,
+// the database ties the damage to the kicker
+"Fires of Victory":`N:kk,2U;S?kik:D,1,Y;S:K,cp,#hn,1,,`,
 "Tainted Strike":`S:p,1,0,n`,
 // the database draws one card; the card looks at X cards and keeps one
 "Shrine of Piercing Vision":{fx:`u:qc,1;c=Blue:qc,1;a|Ts:?,Look at the top X cards of your library‚ where X is the number of charge counters on ~. Put one of those cards into your hand and the rest on the bottom of your library in any order.;N:qn,charge`,un:1},

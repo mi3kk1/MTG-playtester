@@ -1,0 +1,175 @@
+// Cards read with the help of Forge scripts (tools/forge.js, src/forge.json, src/forge-hook.js)
+const E = require('../src/engine.js');
+const { preList } = require('./test-decks.js');
+const fs = require('fs');
+E.loadDB(fs.readFileSync('cards.txt', 'utf8'));
+let ok = 0;
+let bad = 0;
+const A = (n, c, x = '') => {
+  if (c) return ok++;
+  bad++;
+  console.log('FAIL', n, x);
+};
+let id = 9e5;
+let g, P, Q, R, S4;
+const start = (n = 2) => {
+  const seat = (name, deck, ai) => ({ name, ai, sm: false, deck: E.parseDeck(preList(deck)) });
+  E.newGame([seat('One', 'mish', false), seat('Two', 'rith', true), seat('Three', 'rith', true), seat('Four', 'mish', true)].slice(0, n), { lvl: 0, stop: 'smart', start: 'me' });
+  g = E.G;
+  g.prompts = [];
+  E.advance();
+  g.players.forEach(p => Object.assign(p, { bf: [], hand: [], gy: [], tr: [] }));
+  g.stack = [];
+  [P, Q, R, S4] = g.players;
+};
+const put = (k, o = 0, x = {}) => {
+  const i = { id: id++, k, o, c: o, ...x };
+  if (E.find(k).loy != null) i.loy = E.find(k).loy;
+  g.players[o].bf.push(i);
+  return i;
+};
+const on = i => !!E.byId(i.id);
+const auto = n => !E.find(n).un;
+const T = (n, f, seats) => {
+  try {
+    start(seats);
+    f();
+  } catch (e) {
+    A(n, false, String(e.stack).split('\n').slice(0, 4).join(' | '));
+  }
+};
+// applies the entries of one trigger in order, like one ability on the stack
+const run = (k, tr, aim = () => ({}), src = null) => {
+  const it = { id: src?.id ?? id++, k, g: id++ };
+  for (const f of E.find(k).fx.filter(f => f.tr === tr)) if (!f.cnd || E.cond(f.cnd, P, src, it)) E.apply({ ...f, ...aim(f) }, P, src, undefined, it);
+};
+const tokens = (p, n) => p.bf.filter(i => i.t != null && E.TOK[i.t].n === n).length;
+
+T('target player draws and loses life', () => {
+  const bear = put('Grizzly Bears', 0);
+  const mine = P.life;
+  run('Cost of Brilliance', 'S', f => (f.a[1] === 'T' ? (f.op === 'P' ? { tg: bear.id } : { tf: 1 }) : {}));
+  A('the chosen player draws two', Q.hand.length === 2, Q.hand.length);
+  A('and loses the life, not the caster', Q.life === 38 && P.life === mine, [Q.life, P.life].join());
+});
+T('its controller creates a token', () => {
+  const bear = put('Grizzly Bears', 2);
+  run('Secure the Scene', 'S', f => (f.op === 'K' ? { tg: bear.id } : {}));
+  A('exiled', !on(bear));
+  A('its controller has the Soldier', tokens(R, 'Soldier') === 1 && !tokens(P, 'Soldier') && !tokens(Q, 'Soldier'));
+}, 4);
+T('no token without the exiled permanent', () => {
+  const bear = put('Grizzly Bears', 1);
+  E.move(E.byId(bear.id), 'gy');
+  P.bf.push({ id: id++, k: 'Forest', o: 0, c: 0 });
+  run('Secure the Scene', 'S');
+  A('no Soldier', !g.players.some(p => tokens(p, 'Soldier')));
+});
+T('a token that can’t block', () => {
+  run('Edgewall Pack', 'e');
+  const rat = P.bf.find(i => i.t != null);
+  const bear = put('Grizzly Bears', 1);
+  const own = put('Grizzly Bears', 0);
+  A('one Rat', tokens(P, 'Rat') === 1);
+  A('the Rat can’t block, a Bear can', !!rat && !E.canBlock(rat, bear) && E.canBlock(own, bear));
+});
+T('a step with its own condition', () => {
+  run('Hour of Promise', 'S');
+  A('no Desert: no Zombies', !tokens(P, 'Zombie'));
+  for (let n = 0; n < 3; n++) put('Desert', 0);
+  run('Hour of Promise', 'S');
+  A('three Deserts: two Zombies', tokens(P, 'Zombie') === 2, tokens(P, 'Zombie'));
+});
+T('each opponent and their creatures', () => {
+  const own = put('Llanowar Elves', 0);
+  const L = [1, 2, 3].map(n => put('Llanowar Elves', n));
+  const j = put('Jace Beleren', 2);
+  run('Goblin Chainwhirler', 'e');
+  E.sba();
+  A('all three opponents lose 1', [Q, R, S4].every(p => p.life === 39), [Q, R, S4].map(p => p.life).join());
+  A('their Elves die, mine stays', L.every(i => !on(i)) && on(own));
+  A('their planeswalker loses loyalty', E.byId(j.id)?.loy === 2, E.byId(j.id)?.loy);
+}, 4);
+T('static bonus in your turn only', () => {
+  put('Vibrating Sphere', 0);
+  const bear = put('Grizzly Bears', 0);
+  g.active = 0;
+  A('+2/+0 in my turn', E.pow(bear) === 4 && E.tou(bear) === 2, E.pow(bear) + '/' + E.tou(bear));
+  g.active = 1;
+  A('-0/-2 in others’ turns', E.pow(bear) === 2 && E.tou(bear) === 0, E.pow(bear) + '/' + E.tou(bear));
+});
+T('two events in one trigger', () => {
+  for (const [n, a, b] of [['Mephitic Draught', 'e', 'dS'], ['Drownyard Lurker', 'cs', 'y']]) A(n, [a, b].every(t => E.find(n).fx.some(f => f.tr === t)));
+  A('Archon of Redemption: itself and other fliers', E.find('Archon of Redemption').fx.some(f => f.tr === 'n' && f.flt === 'fly.Creature'));
+});
+A('Fires of Victory: the damage does not depend on the kicker', auto('Fires of Victory') && E.find('Fires of Victory').fx.some(f => f.op === 'K' && !f.cnd));
+A('Addendum: only in the main phase', E.find("Sentinel's Mark").fx.some(f => f.op === 'b' && f.cnd === 'mp'));
+// sentences of which the engine or the translator covers only a part
+for (const n of ['Tymna the Weaver', 'Charismatic Conqueror', 'Catacomb Dragon', 'Spire Serpent', 'Thryx, the Sudden Storm', 'Sneaky Homunculus', 'Lo and Li, Twin Tutors', 'Sea Gate Restoration', 'Pyrophobia', 'Giggling Skitterspike', 'Simic Manipulator', 'Whiplash, Vengeful Engineer', 'Dreadhorde Invasion', 'Metallurgic Summonings']) A(n + ' still asks', !auto(n));
+// found by playing the same cards in Forge: computed token sizes, "one or more colors"
+for (const n of ['Seed Guardian', 'Spoils of Blood', 'Promise of Power', 'Barad-dûr', 'Reach of Shadows', 'Ugin\'s Construct']) A(n + ' asks', !auto(n));
+A('no automatic card makes a token with a computed size', !E.NAMES.some(n => auto(n) && E.find(n).fx.some(f => f.op === 'O' && /[a-z*]/i.test(E.TOK[+f.a[1]]?.p || ''))));
+T('tapped artifacts and creatures only', () => {
+  const src = put('Aang and Katara', 0);
+  put('Grizzly Bears', 0);
+  put('Grizzly Bears', 0, { tap: 1 });
+  put('Sol Ring', 0, { tap: 1 });
+  put('Sol Ring', 0);
+  run('Aang and Katara', 'e', undefined, src);
+  A('two Allies', tokens(P, 'Ally') === 2, tokens(P, 'Ally'));
+});
+A('Nether Traitor: another creature, for one black mana', E.find('Nether Traitor').fx.some(f => f.cnd === 'oth' && f.pay === 'B|'), JSON.stringify(E.find('Nether Traitor').fx));
+// "… equal to the number of Mountains you control" says nothing about the target
+for (const n of ['Skred', 'Spitting Earth', 'Mob Justice']) A(n + ' can hit an opponent’s side', E.find(n).fx.filter(f => f.op === 'K').every(f => f.a[5] !== 'Y'), JSON.stringify(E.find(n).fx));
+A('Volley Veteran: a creature an opponent controls', E.find('Volley Veteran').fx[0].a[5] === 'O');
+A('Dogpile: any target', !E.find('Dogpile').fx[0].a[4]);
+A('Micromancer keeps the mana value', E.find('Micromancer').fx[0].a[2] === 'eq1.Instant/eq1.Sorcery', JSON.stringify(E.find('Micromancer').fx));
+
+// translated cards are automatic only in the state that passed the comparison with Forge
+{
+  const passed = JSON.parse(fs.readFileSync('forge-passed.json', 'utf8'));
+  const names = Object.keys(JSON.parse(fs.readFileSync('forge.json', 'utf8')));
+  const open = new Set(fs.readFileSync('cards.txt', 'utf8').split('\n===\n')[0].split('\n').map(l => l.split('\t')).filter(f => f[9]).map(f => f[0].replace(/^>/, '')));
+  const early = names.filter(n => passed[n] == null && !open.has(n));
+  A('no translated card without a passed comparison', !early.length, early.slice(0, 5).join());
+}
+// often played cards read by the text reader
+T('its controller searches', () => {
+  A('data', E.find('Ghost Quarter').fx.some(f => f.op === 'R' && f.a[4] === 'Z') && E.find('Krosan Verge').fx.filter(f => f.op === 'R').map(f => f.a[2]).join() === 'Forest,Plains');
+});
+T('mana for the sacrificed artifact', () => {
+  const x = E.find('Priest of Yawgmoth').fx.find(f => f.op === 'M');
+  P.pool = {};
+  E.apply(x, P, put('Priest of Yawgmoth', 0), undefined, { sac: { p: 0, q: 0, mv: 3 } });
+  A('three black mana', JSON.stringify(P.pool).includes('3'), JSON.stringify(P.pool));
+});
+T('an additional land this turn', () => {
+  P.land = 1;
+  run('Explore', 'S');
+  A('one more land', P.land === 0 && P.hand.length === 1, P.land);
+});
+T('indestructible for all permanents', () => {
+  const ring = put('Sol Ring', 0);
+  run('Heroic Intervention', 'S');
+  A('Sol Ring is indestructible and hexproof', E.has(ring, 'I') && E.has(ring, 'X'));
+});
+// a translation answers only for exactly the text it was made from
+{
+  const vm = require('vm');
+  const read = f => fs.readFileSync(f, 'utf8');
+  const ctx = vm.createContext({ console, performance });
+  vm.runInContext(read('engine.js').split('if(typeof module')[0] + read('learn.js') + ';globalThis.X={loadDB,learn};', ctx);
+  ctx.X.loadDB(read('raw.txt'));
+  const hook = require('../src/forge-hook.js').install(ctx);
+  const card = { n: 'Mephitic Draught', cost: '1B', t: 'Artifact', pt: '' };
+  const o = 'When Mephitic Draught enters or is put into a graveyard from the battlefield, you draw a card and you lose 1 life.';
+  const entry = JSON.parse(read('forge.json'))[card.n];
+  A('unread without the translation', ctx.X.learn({ ...card, o }).un.length === 1);
+  hook.use(entry);
+  A('read with it', !ctx.X.learn({ ...card, o }).un.length);
+  A('a changed text asks again', ctx.X.learn({ ...card, o: o.replace('enters or is', 'leaves or is') }).un.length === 1);
+  A('an unknown second sentence asks', ctx.X.learn({ ...card, o: o + '\\nWhenever you frobnicate, draw a card.' }).un.length === 1);
+  hook.use(null);
+}
+console.log(`${ok} ok, ${bad} failed`);
+if (bad) process.exitCode = 1;
