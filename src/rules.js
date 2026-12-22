@@ -729,4 +729,10 @@ module.exports={
 "Phyrexian Swarmlord":{fx:`u:O,po,748,Y`,kw:'n'},
 "Profaner of the Dead":{fx:`e~|&S!Creature!1:?,Return to their owners' hands all creatures your opponents control with toughness less than the exploited creature's toughness.`,un:1},
 "Righteous Fury":`S:W,c,d,A,Creature.tapped;S:H,?`,
+"Ink-Eyes, Servant of Oni":`h:J,1,A,Creature.opp;N:nj,3BB;a1B|:rg`,
+"Scion of Darkness":`y3|:D,1,Y;h:J,1,A,Creature.opp`,
+"Fire Nation Salvagers":`e:P,1,T,Creature/Vehicle;H=Creature.ctr:J,1,A,Creature.opp/Vehicle.opp`,
+"Cass, Hand of Vengeance":{fx:`dY=Creature:?,if it was enchanted or equipped‚ return any number of Aura cards that were attached to it from your graveyard to the battlefield attached to target creature‚ then attach any number of Equipment that were attached to it to that creature.`,kw:'V',un:1},
+"Shark Shredder, Killer Clone":{fx:`h:J,1,A,Creature.opp`,kw:'1',un:1},
+"Zareth San, the Trickster":{fx:`h:J,1,A,perm.opp,t`,kw:'f',un:1},
 };
