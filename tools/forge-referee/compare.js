@@ -132,6 +132,7 @@ function withTargets(fx, plan, slots) {
     else {
       const ids = s.map(idOf).filter(x => x != null);
       h.tg = ids[0] ?? -1;
+      if (f.op === 'G' && ids.length) h.tf = X.where(ids[0]).c.o; // a card in someone's graveyard comes with its player
       if (many || ids.length > 1) h.tgs = ids;
     }
     return h;
@@ -289,7 +290,7 @@ function tidy(c) {
   };
 }
 const LATER = new Set(['im', 'imp', 'ict']);          // "you may play it this turn": the AI's seat takes the card into its hand instead
-const OWN_JUDGMENT = new Set(['dvr', 'unl', 'xpl', 'v', 'w']); // choices without a payment that the engine makes for a computer seat
+const OWN_JUDGMENT = new Set(['dvr', 'unl', 'xpl', 'v', 'w', 'pr', 'wld']); // choices without a payment that the engine makes for a computer seat
 /** Our triggers that no recorded event sets off. */
 const EVENT_OF = { e: 'enter', S: 'enter', dS: 'dies', lv: 'dies', k: 'attack', k2: 'attack', kA: 'attack', h: 'attack', H: 'attack', Hc: 'attack', bc: 'attack', ubk: 'attack', u: 'upkeep', uA: 'upkeep', uO: 'end', z: 'end', zA: 'end' };
 function judge(rec) {
@@ -359,26 +360,64 @@ function judge(rec) {
   return { D, open: [...open] };
 }
 
+const dataOf = c => c.fx.map(f => `${'!'.repeat(f.m || 0)}${f.tr}${f.flt ? '=' + f.flt : ''}${f.cnd ? '?' + f.cnd : ''}${f.pay ? '~' + f.pay : ''}:${[f.op, ...f.a].join(',')}`).join(' ; ');
+const PARTS = ['life', 'hand', 'library', 'graveyard', 'exile', 'counters on player', 'battlefield'];
+/** What is different between two tables, in words and as a short list of kinds. */
+function explain(want, got) {
+  const cut = s => [...s.matchAll(/(-?\d+) h(\d+) l(\d+) g(\d+) x(\d+)([^[]*)\[([^\]]*)\]/g)].map(m => m.slice(1));
+  const a = cut(want), b = cut(got), text = [], kinds = new Set();
+  if (got.startsWith('crash')) return { text: got.slice(0, 200), kinds: ['crash'] };
+  if (a.length < 2 || b.length < 2) return { text: `Forge: ${want.slice(0, 40)}, ours: ${got.slice(0, 40)}`, kinds: ['ability allowed or not'] };
+  for (let p = 0; p < 2; p++) PARTS.forEach((n, i) => {
+    if (a[p][i] === b[p][i]) return;
+    const who = p ? "opponent's " : 'your ';
+    if (n !== 'battlefield') { text.push(`${who}${n}: Forge ${a[p][i].trim() || 0}, ours ${b[p][i].trim() || 0}`); kinds.add(n); return; }
+    const minus = (x, y) => { const L = x.split(', '); for (const z of y.split(', ')) { const k = L.indexOf(z); if (k >= 0) L.splice(k, 1); } return L.filter(Boolean); };
+    const x = minus(a[p][i], b[p][i]), y = minus(b[p][i], a[p][i]), bare = L => L.map(z => z.replace(/ [wubrg]* /, ' ')).join();
+    text.push(`${who}side: Forge {${x.join(', ')}}, ours {${y.join(', ')}}`);
+    kinds.add(bare(x) === bare(y) ? 'color' : x.length !== y.length ? 'permanents' : 'size, abilities or counters');
+  });
+  if (!text.length) { text.push('end of the game'); kinds.add('end of the game'); }
+  return { text: text.join('; '), kinds: [...kinds] };
+}
+/** Cards with the same kind of difference and the same shape of data usually have one cause. */
+function pattern(c, d, kinds) {
+  const ev = d.key.split('|')[1], of = f => (ev === 'enter' || ev === 'turn' ? /^(e|S|N|cs)$/.test(f.tr) : ev.startsWith('act') ? 'aLq'.includes(f.tr[0]) : ev === 'hand' ? f.tr[0] === 'y' : f.tr === 'N' || EVENT_OF[f.tr] === ev || !EVENT_OF[f.tr] && !'aLqyS'.includes(f.tr[0]));
+  const shape = [...new Set((c.fx.filter(of).length ? c.fx.filter(of) : c.fx).map(f => `${f.tr.replace(/[|].*|\d+/g, '')}:${f.op}`))].sort().slice(0, 4).join(' ');
+  return kinds.includes('color') && kinds.length === 1 ? 'color' : `${d.kind || kinds.slice(0, 2).join(' + ')} (${shape})`;
+}
+function report(diffs) {
+  const P = new Map();
+  for (const d of diffs) {
+    const c = X.find(d.n), first = d.D[0], e = explain(first.want[0], first.got[0]), k = pattern(c, first, e.kinds);
+    P.set(k, [...P.get(k) || [], `- **${d.n}** \`${dataOf(c)}\`\n  ${first.key.split('|').slice(0, 2).join(' ')}${first.key.split('|')[3] ? ' on ' + first.key.split('|')[3] : ''}: ${e.text} (${d.D.length} games)`]);
+  }
+  return `# Cards that play differently in Forge\n\n${diffs.length} cards, grouped by likely cause, largest group first. Read the card before you change it: Forge or the comparison can be wrong too.\n` +
+    [...P].sort((a, b) => b[1].length - a[1].length).map(([k, L]) => `\n## ${k}: ${L.length}\n\n${L.join('\n')}\n`).join('');
+}
+
 function main([, , file, outDir]) {
-  table(0); // the engine needs a game before it can make card objects
   fs.mkdirSync(outDir, { recursive: true });
+  table(0); // the engine needs a game before it can make card objects
   const status = [], diffs = [], count = {};
   for (const l of fs.readFileSync(file, 'utf8').split('\n').filter(Boolean)) {
     const rec = JSON.parse(l), c = X.find(rec.n);
-    let st, why = [];
     if (!c || c.n !== rec.n) continue;
+    let st, why;
     if (rec.error) { st = 'unverified'; why = ['Forge: ' + rec.error.slice(0, 80)]; }
     else {
       const { D, open } = judge(rec);
-      if (D.length) { st = 'differs'; diffs.push({ n: rec.n, data: c.fx.map(f => `${f.m ? '!'.repeat(f.m) : ''}${f.tr}${f.flt ? '=' + f.flt : ''}${f.cnd ? '?' + f.cnd : ''}${f.pay ? '~' + f.pay : ''}:${[f.op, ...f.a].join(',')}`).join(' ; '), D }); }
-      else st = !Object.keys(rec.r).length ? 'unverified' : open.length ? 'partly' : 'passed';
       why = open;
+      st = D.length ? 'differs' : !Object.keys(rec.r).length ? 'unverified' : open.length ? 'partly' : 'passed';
+      if (D.length) diffs.push({ n: rec.n, data: dataOf(c), D });
     }
     count[st] = (count[st] || 0) + 1;
     status.push([rec.n, st, why.join('; '), crypto.createHash('sha1').update(dataLine.get(rec.n) || '').digest('hex').slice(0, 12)].join('\t'));
   }
   fs.writeFileSync(path.join(outDir, 'status.tsv'), ['name\tstatus\tnot checked\tdata', ...status].join('\n') + '\n');
-  fs.writeFileSync(path.join(outDir, 'differences.json'), diffs.map(d => JSON.stringify(d)).join('\n') + '\n');
+  fs.writeFileSync(path.join(outDir, 'differences.json'), diffs.map(d => JSON.stringify(d) + '\n').join(''));
+  fs.writeFileSync(path.join(outDir, 'differences.md'), report(diffs));
   console.log(count);
 }
-main(process.argv);
+module.exports = { X, main, report };
+if (require.main === module) main(process.argv);

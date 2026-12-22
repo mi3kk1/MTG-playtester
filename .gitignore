@@ -1,4 +1,5 @@
 src/out/
+tools/forge-referee/out/
 src/cards.txt
 node_modules/
 __pycache__/
