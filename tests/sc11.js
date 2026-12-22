@@ -1469,6 +1469,7 @@ T('hand-checked: parts the database lost on permanents (Ajani −3, Arbalest Eli
   A('Crippling Chill freezes',E.find('Crippling Chill').fx[0].op==='fz');for(const n of ['Tweeze','Pursue the Past','Mirkwood Nurturer','Rust Elemental','Urza\'s Command'])A(n+' asks: the data lacks a discard, bounce, sacrifice or mode',!!E.find(n).un);
   for(const n of ['Ao, the Dawn Sky','Glissa, Herald of Predation','Vannifar, Evolved Enigma','Foreshadow'])A(n+' asks: a mode or delayed draw is missing in the data',!!E.find(n).un);
   for(const n of ['Flickerwisp','Turn to Mist','Searing Blood'])A(n+' asks: its delayed part is missing in the data',!!E.find(n).un);
+  for(const n of ['Render Inert','Topple the Statue','Snakeform','Peek'])A(n+' asks: a sentence neither the data nor the text reader covers',!!E.find(n).un);A('Invigorated Rampage stays automatic: both modes are in the data',!E.find('Invigorated Rampage').un);
   A('Stitcher\'s Apprentice sacrifices a creature',E.find("Stitcher's Apprentice").fx.some(f=>f.op==='E'));
 });
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
