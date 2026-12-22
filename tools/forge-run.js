@@ -18,7 +18,8 @@ const cards = T.read('cards.txt').split('\n===\n')[0].split('\n').map(l => l.spl
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // Forge's description and the reader's line in the same form
 function plain(s, name) {
-  s = (s || '').replace(/\\n/g, ' ').split(name).join('~');
+  name = name.replace(/^A-/, '');
+  s = (s || '').replace(/\\n/g, ' ').split('A-' + name).join('~').split(name).join('~');
   if (name.includes(',') && name.split(',')[0].length > 3) s = s.replace(new RegExp('\\b' + esc(name.split(',')[0]) + '\\b', 'g'), '~');
   return s
     .replace(/CARDNAME|NICKNAME/g, '~')
@@ -36,7 +37,8 @@ function plain(s, name) {
 function segments(chain) {
   const G = [];
   for (const p of chain) {
-    if (p.SpellDescription || !G.length) G.push([p]);
+    // steps before the first description belong to it
+    if (!G.length || (p.SpellDescription && G.at(-1).some(q => q.SpellDescription))) G.push([p]);
     else G.at(-1).push(p);
   }
   return G;
@@ -47,8 +49,10 @@ function unitsOf(c, name) {
     const G = segments(chain);
     for (let a = 0; a < G.length; a++)
       for (let b = a; b < G.length; b++) {
-        const d = plain(G.slice(a, b + 1).map(g => g[0].SpellDescription || '').join(' '), name);
-        if (d) U.push({ kind, d, chain: G.slice(a, b + 1).flat(), first: a === 0, ...o });
+        const says = g => plain(g.find(p => p.SpellDescription)?.SpellDescription, name);
+        const d = G.slice(a, b + 1).map(says).reduce((x, y) => (x.includes(y) ? x : x + ' ' + y), '').trim();
+        // a later step whose sentence is already part of this description belongs to it as well
+        if (d && !G.slice(b + 1).some(g => says(g) && d.includes(says(g)))) U.push({ kind, d, chain: G.slice(a, b + 1).flat(), first: a === 0, ...o });
       }
   };
   const chain = p => {
@@ -72,8 +76,10 @@ function unitsOf(c, name) {
   }
   for (const s of c.S) if (s.Description) U.push({ kind: 'N', d: plain(s.Description, name), S: s });
   const spell = c.A.some(a => a.SP);
-  for (const v of Object.values(c.V)) {
-    if (!/^(DB|AB)\$/.test(v) || !/SpellDescription\$/.test(v)) continue;
+  // modes, chapters and the like; a step in the middle of another effect is no effect of its own
+  const inner = new Set([...c.A, ...Object.values(c.V).map(v => params(v))].map(p => p.SubAbility).filter(Boolean));
+  for (const [name, v] of Object.entries(c.V)) {
+    if (inner.has(name) || !/^(DB|AB)\$/.test(v) || !/SpellDescription\$/.test(v)) continue;
     const L = chain(params(v));
     if (L) add(spell ? 'S' : 'V', L);
   }
@@ -202,6 +208,7 @@ function one(u, line, low, c, entry, asked, card) {
   const pre = u.d.slice(0, ix);
   const preEff = u.kind === 'T' ? pre.slice(Math.max(0, pre.length - Math.max(0, plain(rest, card.n).length - tp.length - 1))) : pre;
   let m;
+  if (/^(?:or|and|blocks|attacks|dies|enters|leaves|becomes|is)[ ,]/i.test(text)) no('the trigger goes on');
   const nodeCond = u.chain.some(p => Object.keys(p).some(k => /^Condition/.test(k)));
   const trigCond = u.T && Object.keys(u.T).some(k => COND.test(k));
   const drop = [];
@@ -274,10 +281,11 @@ function numbers(t, fx) {
   for (const [w, n] of Object.entries(words)) if (new RegExp(`\\b${w}\\b`).test(t) && !new RegExp(`(^|[^\\d])${n}|x|n[A-Z]`).test(s)) no('number ' + w + ' missing');
   for (const m of t.matchAll(/(?<![\w+/-])(\d+)(?![\w/])/g)) if (!s.includes(m[1]) && !s.includes(String(+m[1] + 1))) no('number missing');
   if (/\binstead\b/.test(t)) no('“instead”');
+  if (/\bmaximum hand size\b|\brest of the game\b/.test(t)) no('hand size');
   if (/until your next turn|for as long as|this combat|next turn/.test(t)) no('duration');
   if (/\b(chosen|choose|named)\b/.test(t) && !/choose new targets/.test(t)) no('choice');
   if (/\bcan't be regenerated\b/.test(t)) no('no regeneration');
-  if (/\bown and control\b/.test(t)) no('owner and controller');
+  if (/\bown and control\b|\b(?:permanent|creature|commander|land|artifact)s? you own\b/.test(t)) no('owner and controller');
   if (/-\w+\*0\.5/.test(s)) no('half, rounded down, as a reduction');
   if (/\bother target|another target/.test(t) && !/,o\b|\bopp\b/.test(s)) no('another target');
 }
@@ -308,7 +316,7 @@ function learn(f, o, entry, listen) {
     hook.listen((slot, s) => slot !== 'c' && listen.push({ slot, s }));
   }
   try {
-    return X.learn({ n: f[0].replace(/^>/, ''), cost: f[1], t: f[2], pt: f[3], o });
+    return X.learn({ n: f[0].replace(/^>(A-)?|^A-/, ''), cost: f[1], t: f[2], pt: f[3], o });
   } finally {
     T.ctx.leff = leff0;
     T.ctx.lcl = lcl0;
@@ -322,6 +330,8 @@ function translate(f, note = noted) {
   const o = ORA[name]?.[0];
   const c = scripts.get(name);
   if (!o || !c) return null;
+  // the reader itself is only roughly right about these: an Army grows instead of a second one, and "all cards" are not one
+  if (/\bamass\b|\breturn all [^.]*cards? from your graveyard/i.test(o.replace(/\([^)]*\)/g, ''))) return null;
   const entry = {};
   const card = { n: name, t: f[2], pt: f[3] };
   const units = unitsOf(c, name);
@@ -344,7 +354,7 @@ function translate(f, note = noted) {
   }
   if (r.un.length || !Object.keys(entry).length) return null;
   // X must come from the mana cost: other costs are paid by hand and never set it
-  const lost = r.fx.find(x => /^a[^X:]*\|[^:]*:/.test(x) && /[:,#]x\b/.test(x));
+  const lost = r.fx.find(x => /^a[^X:]*\|[^:]*:/.test(x) && /[:,#-]x\b/.test(x));
   const word = typeWords(Object.values(entry).flatMap(e => Object.values(e).flat()).join(' ; '));
   if (lost || word) {
     note(lost ? 'X from a cost paid by hand' : 'unknown type ' + word, name);

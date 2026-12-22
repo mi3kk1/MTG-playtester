@@ -254,7 +254,7 @@ function countBase(s, E) {
   if (/^Triggered\w*\$Card(Power|Toughness|ManaCost)(LKI)?$/.test(s) && E.subj) return { P: 'tp', T: 'tt', M: 'tm' }[s.match(/\$Card(.)/)[1]];
   if (/^TriggerCount\$(DamageAmount|LifeAmount)$/.test(s) && E.amt) return '@';
   if ((m = s.match(/^Count\$Devotion\.(White|Blue|Black|Red|Green)$/))) return 'v' + { White: 'W', Blue: 'U', Black: 'B', Red: 'R', Green: 'G' }[m[1]];
-  if ((m = s.match(/^Count\$CardCounters\.(\w+)$/))) return /^(TIME|FADE|STUN|SHIELD|FINALITY)$/.test(m[1]) ? 'c:' + m[1].toLowerCase() : /^(M1M1|LOYALTY)$/.test(m[1]) ? no('amount ' + s) : 'qc';
+  if ((m = s.match(/^Count\$CardCounters\.(\w+)$/))) return /^(TIME|FADE|STUN|SHIELD|FINALITY)$/.test(m[1]) ? 'c:' + m[1].toLowerCase() : /^(M1M1|LOYALTY|ALL)$/.test(m[1]) ? no('amount ' + s) : 'qc';
   if ((m = s.match(/^Count\$Valid ([^$]+)$/))) {
     const q = filter(m[1], E);
     if (q.other) {
@@ -332,7 +332,8 @@ function playerOrTarget(P, E) {
   const t = P.get('ValidTgts');
   if (t == null) {
     const d = P.get('Defined');
-    if (d === 'Targeted' || d === 'TargetedPlayer' || d === 'ParentTarget') no('second effect on the chosen player');
+    if (/^(Targeted|TargetedPlayer|ParentTarget)$/.test(d) && !E.tg) return !E.tp || E.act ? no('second effect on the chosen player') : 'U';
+    if (d === 'ParentTarget') no('player ParentTarget');
     return player(d, E);
   }
   if (P.has('Defined')) no(P.api + '.Defined next to a target');
@@ -481,9 +482,9 @@ const API = {
     const p = P.get('ValidPlayers');
     if (c) {
       const q = filter(c, E);
-      if (!isCr(q)) no('damage to all non-creatures');
+      if (!isCr(q) && !/^(cp|pc|p)$/.test(q.ts)) no('damage to all non-creatures');
       if (q.other && E.spell) no('other');
-      out.push(`W,c,#${n},${whoAll(q)},${cFlt(q)}${q.other ? ',o' : ''}`);
+      out.push(isCr(q) ? `W,c,#${n},${whoAll(q)},${cFlt(q)}${q.other ? ',o' : ''}` : `W,${q.ts},#${n},${whoAll(q)},${kFlt(q)}${q.other ? ',o' : ''}`);
     }
     if (p) out.push(`L,${n},${player(p, E)},d`);
     if (!out.length) no('damage to nothing');
@@ -544,6 +545,8 @@ const API = {
       const n = targets(P, E);
       const q = filter(P.get('ValidTgts'), E, { cards: 1 });
       if (q.other) no('other card');
+      if (P.only('TargetsWithDefinedController', 'TriggeredCardController', 'You') && (E.self || P.o.TargetsWithDefinedController === 'You')) q.who = 'Y';
+      if (to === 'Exile' && n === '1' && q.who === 'A' && !q.flt) return ['G,1'];
       if (to === 'Battlefield') {
         const fl = P.only('Tapped', 'True') ? ',t' : '';
         P.only('GainControl', 'You', 'True');
@@ -657,7 +660,7 @@ const API = {
   Token(P, E) {
     const n = amount(P.get('TokenAmount'), E);
     const w = playerOrTarget({ get: k => (k === 'ValidTgts' ? P.get(k) : k === 'Defined' ? P.get('TokenOwner') : P.get(k)), has: k => P.has(k === 'Defined' ? 'TokenOwner' : k), only: (...a) => P.only(...a), api: 'Token' }, E);
-    const own = { Y: 'Y', T: 'T', A: 'A' }[w] || no('token for ' + w);
+    const own = { Y: 'Y', T: 'T', A: 'A', Z: 'Z' }[w] || no('token for ' + w);
     let fl = '';
     if (P.only('TokenTapped', 'True')) fl += 't';
     if (P.only('TokenAttacking', 'True')) fl = 'a';
@@ -666,8 +669,8 @@ const API = {
     const pw = P.get('TokenPower');
     const tf = P.get('TokenToughness');
     const extra = P.has('PumpKeywords') ? (P.only('PumpDuration'), keywords(P.get('PumpKeywords'))) : '';
-    const spec = token(P.get('TokenScript'), pw && amount(pw, E), tf && amount(tf, E), extra, E);
-    return [`O,${n},${spec},${own}${fl ? ',' + fl : ''}`];
+    if (own === 'Z' && fl) no('token for Z');
+    return (P.get('TokenScript') || '').split(',').map(t => `O,${n},${token(t, pw && amount(pw, E), tf && amount(tf, E), extra, E)},${own}${fl ? ',' + fl : ''}`);
   },
   Tap(P, E) {
     if (!P.has('ValidTgts')) {
@@ -768,6 +771,14 @@ const API = {
   Connive(P, E) {
     if (subject(P.get('Defined'), E) !== 'S') no('connive another');
     return [`cn,${amount(P.get('ConniveNum'), E)}`];
+  },
+  Fight(P, E) {
+    one(P);
+    if (subject(P.get('Defined'), E) !== 'S') no('another creature fights');
+    const q = filter(P.get('ValidTgts'), E);
+    if (!isCr(q) || cFlt(q) || q.who !== 'O') no('fight filter');
+    mark(E, q);
+    return ['F,S'];
   },
   Goad(P, E) {
     if (!P.has('ValidTgts')) {
@@ -930,12 +941,7 @@ function search(P, E, to) {
   const v = P.get('ChangeType');
   const n0 = P.get('ChangeNum');
   const n = amount(n0, E);
-  let q;
-  try {
-    q = filter(v, E, { cards: 1 });
-  } catch (e) {
-    throw e;
-  }
+  const q = filter(v, E, { cards: 1 });
   if (q.who !== 'A' && q.who !== 'Y') no('search filter');
   if (q.other || /[!:;]/.test(q.flt)) no('search filter');
   const land = q.ts === 'l';
@@ -969,15 +975,25 @@ function token(name, pw, tf, extra, E) {
   const t = tokCache.get(name) || no('token script ' + name);
   const g = k => (t.match(new RegExp('^' + k + ':(.*)$', 'm')) || [])[1]?.trim();
   const nm = g('Name').replace(/ Token$/, '');
+  if (name === 'c_a_lander_sac_search' && !pw && !extra) return X.tokSpec(nm);
   if (/^(Treasure|Food|Clue|Blood|Powerstone|Map|Gold|Junk)$/.test(nm) && !pw && !extra) {
     if (!/^c_a_/.test(name)) no('token ' + name);
     if (/^(Treasure|Food|Clue|Blood|Powerstone|Map)$/.test(nm)) return X.tokSpec(nm);
     no('token ' + nm);
   }
-  if (/^(A|T|S|R|SVar):/m.test(t)) no('token with an ability');
+  // the engine gives tokens keywords, and a few names their own abilities (TFX in src/engine/cards.js); nothing else
+  let own = '';
+  if (nm === 'Eldrazi Spawn' || nm === 'Eldrazi Scion' || name === 'bg_1_1_pest_lifegain') {
+    if ((t.match(/^[ATSR]:/gm) || []).length !== 1 || pw || extra) no('token with an ability');
+  } else
+    for (const m of t.matchAll(/^([ATSR]):(.*)$/gm)) {
+      const d = params(m[2]);
+      const only = Object.keys(d).every(k => /^(Mode|ValidCard|ValidAttacker|Description)$/.test(k)) && /^(Card|Creature)\.Self$/.test(d.ValidCard || d.ValidAttacker || '');
+      own += (m[1] === 'S' && only && { CantBlock: 'j', CantBlockBy: '0' }[d.Mode]) || no('token with an ability');
+    }
   const types = g('Types');
   if (!/Creature/.test(types)) no('token ' + nm);
-  let kw = extra || '';
+  let kw = (extra || '') + own;
   for (const m of t.matchAll(/^K:(.*)$/gm)) {
     const c = X.LK[m[1].trim().toLowerCase()];
     if (!c) no('token keyword ' + m[1]);
