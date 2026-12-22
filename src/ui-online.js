@@ -139,6 +139,25 @@ function onGo(p){
 // the "Moment!" window that is open for this player now (someone else's triggered ability on the stack)
 const momentMine=()=>{const it=G?.stack.at(-1);return it&&!it.ok&&!G.over&&!G.fault&&it.mw?.includes(HU)&&!it.okh?.[HU]&&momentOpen(it)?it:null};
 // whose decision is it? null: nobody's, the holder lets the computer opponents play on
+// Publish one decision number per actionable window, independent of view
+// delivery, clocks and reconnects. Never include a private prompt payload.
+let decisionSerial=0, lastDecision=null;
+function decisionFields(){
+  const top=G.stack.at(-1),prompt=G.prompts[0];
+  const pending=prompt&&!(prompt.t==='block'&&top);
+  const moment=!pending&&top&&momentOpen(top);
+  const seat=G.over||G.fault?null:moment?G.priority.seat:owner();
+  const effect=seat!=null&&!pending&&G.players[seat]?.tr[0];
+  const kind=seat==null?null:pending?'prompt':effect?'effect':moment?'moment':top?'stack':stopNow()?'stop':'main';
+  const step=prompt?.step||(prompt?.t==='nun'?'untap':G.step||'pregame');
+  const ref=pending?prompt:effect||top||stopNow()||G;
+  const key=[seat,kind,step,G.turns,G.ev,G.priority?.seq].join('|');
+  if(!lastDecision||lastDecision.ref!==ref||lastDecision.key!==key)
+    lastDecision={ref,key,id:seat==null?null:++decisionSerial};
+  return {step,activeSeat:G.active>=0?G.active:null,decisionId:lastDecision.id,decisionSeat:seat,
+    prioritySeat:kind==='prompt'||kind==='effect'?null:seat};
+}
+function invalidateDecision(){lastDecision=null}
 function owner(){
   if(!G||G.over||G.fault)return null;
   if(G.prompts.length){const P=G.prompts[0];if(!(P.t==='block'&&G.stack.length))return P.h??0}
@@ -152,6 +171,7 @@ function owner(){
 const onlineIds=()=>new Set((ON.room?.seats||[]).filter(s=>s.online).map(s=>s.id));
 // a command to the server; the next view shows its result (or an error explains why it was refused)
 function netSend(n,a){if(ON.ws?.readyState!==1){U.note='No connection to the server right now.';return render()}if(G.priority?.wait && G.stack.length) a={...a,windowSeq:G.priority.seq};
+  if(!['back','stops','unpeek'].includes(n))a={decisionId:G.decisionId,...a};
   NET.wait=true;ON.ws.send(JSON.stringify({t:'act',n,a}));render()}
 const netOff=()=>{NET.spec=false;NET.srv=false;NET.wait=false;NET.seq=0;NET.fin=false;clearTimeout(timer)};
 // the host deals: the server builds the game from the decks at the table; this browser only looks up unknown cards first
@@ -170,6 +190,8 @@ async function netGot(m){
   const miss=[...new Set(g.players.flatMap(p=>[...p.lib,...p.hand,...p.bf,...p.gy,...p.ex,...p.cmd]).concat(g.stack.map(s=>s.c)).map(i=>i?.k).filter(k=>k&&!find(k)))];
   if(miss.length){for(let n=0;lst.busy&&n<50;n++)await pause(200);await learnNew(miss)}
   if(m.seq<=NET.seq&&NET.srv)return; // an older view that arrived late
+  const changed=G?.decisionId!==g.decisionId;
+  if(changed&&U.view==='game'){U.picks=[];U.blk=null;U.mode=null;U.sel=null}
   const mine=NET.wait;NET.seq=m.seq;NET.wait=false;NET.srv=true;ON.busy=false;clearTimeout(timer);
   G=g;NET.spec=m.seat<0;HU=NET.spec?0:m.seat;undo=[]; // a spectator sees the table from the first seat, without its hand
 NET.clk=g.clock?{s:g.clock.s,end:Date.now()+g.clock.left}:null;
@@ -178,7 +200,7 @@ NET.clk=g.clock?{s:g.clock.s,end:Date.now()+g.clock.left}:null;
   {const it=g.stack.at(-1);if(U.view==='game'&&it?.shw&&it.p!==HU&&it.c?.id!==NET.fxId&&!needMe(it)){NET.fxId=it.c?.id;try{fxToast(it)}catch{}}} // someone else's spell or ability: a short animation
   loadImg(); // cards other players reveal later (cast, played, discarded) need their images too
   if(U.view==='game'){const D=U.dlg,M=U.mode;
-    if(D&&!(D.z==='log'||D.z==='lib'&&D.p===HU&&G.pk?.[HU]!=null||!mine&&!D.fx&&!D.sv&&D.z!=='pick'))U.dlg=null;
+    if(D&&!(D.z==='log'||D.z==='lib'&&D.p===HU&&G.pk?.[HU]!=null||!changed&&!mine&&!D.fx&&!D.sv&&D.z!=='pick'))U.dlg=null;
     if(U.sel!=null&&(mine||!where(U.sel)))U.sel=null;
     if(M){const t=M.t&&M.t.id>=0&&ME().tr.find(x=>x.id===M.t.id);if(mine||M.k==='cost'||M.t&&M.t.id>=0&&!t)U.mode=null;else if(t){M.t=t;M.f=t.f;if(M.k==='pk')M.sp=multi(t)}}}
   netGo()}

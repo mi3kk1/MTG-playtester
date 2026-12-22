@@ -48,6 +48,7 @@ const wOk=(p,a)=>{if(a.pw==null)return true;const w=byId(a.pw);return!!w&&a.def!
 const atkT=a=>{const w=a.pw!=null&&byId(a.pw);return w?card(w).n:nm(G.players[a.def])};
 const darf=(i,d)=>!!i&&atuOk(i,d)&&!(i.agz?.[0]===G.turns&&i.agz.includes('d'+d))&&!(G.mwc?.t===G.turns&&G.mwc.p===d);
 function declare(p,atks){
+  G.step='declareAttackers';
   emptyMana();
   const N0=atks.length;atks=atks.filter(a=>darf(byId(a.id),a.def)&&wOk(p,a)).map(a=>a.pw!=null?{id:a.id,def:a.def,pw:a.pw}:{id:a.id,def:a.def});if(N0>atks.length&&!p.ai)log(HU,'An attack was not allowed and is cancelled.','q');if(!atks.length)return;if(atks.length===1&&has(byId(atks[0].id),'J')){log(p.i,`${card(byId(atks[0].id)).n} can’t attack alone.`,'q');return}
   {const AE=atxE(),D={},ok=[];let tot=0,nd=0;for(const a of atks){const t=atxOf(byId(a.id),a.def,AE,D);if(t&&!planPay(p,gCost(tot+t))){nd++;continue}tot+=t;ok.push(a)}
@@ -103,7 +104,7 @@ function aiBlock0(d){
     if(b){use(a,b);inc-=pow(a)}
   }
 }
-const main2=p=>{if(!p||p.dead||G.m2===G.turns)return;emptyMana();G.m2=G.turns;evp('M',p)}; // second main phase
+const main2=p=>{if(!p||p.dead||G.m2===G.turns)return;G.step='postcombatMain';emptyMana();G.m2=G.turns;evp('M',p)}; // second main phase
 // attack and block taxes: Ghostly Prison and Propaganda (N:atx,amount[,attacker filter]) on the defender's permanents; Auras like Brainwash and Cowed by Wisdom (N:atxe,amount[,b]) count for the creature they enchant, the amount from the Aura's controller
 const gCost=n=>({g:n,pips:[],x:0,cmc:n});
 const atxE=b=>alive().flatMap(q=>stat(q,'atxe').filter(({f})=>!b||f.a[1]==='b').map(x=>({...x,q})));
@@ -142,8 +143,9 @@ function kampfV(){const cb=G.cb;if(!cb)return[];return pure(()=>{
 const kSum=(L,f)=>{const m=new Map();for(const b of L)m.set(b.n,(m.get(b.n)||0)+b[f]);return[...m].filter(x=>x[1])};
 // combat damage to an attacked planeswalker or battle: loyalty or defense counters go, a creature (an animated planeswalker) is also damaged
 function dmgW(t,n,s,late){const c=card(t);if(c.loy!=null)t.loy-=n;if(c.bat)take(t,'defense',n);if(c.cr){hurtCr(t,n,late,s);if(has(s,'D')&&!has(t,'I'))t.dmg=999}}
-function combatDmg(ps=[1,2]){ // ps: the damage steps to run now (first strike [1], regular [2])
+function combatDmg(ps=[1,2],deferEnd=false){ // ps: the damage steps to run now (first strike [1], regular [2])
   const cb=G.cb;if(!cb)return;
+  G.step=ps[0]===1?'firstStrikeDamage':'combatDamage';
   if(G.fog){G.fog=0;log(cb.p,'Combat damage is prevented.')}
   else{
   for(const d of new Set(cb.atks.map(a=>a.def)))if(d!==cb.p&&cb.atks.some(a=>a.def===d&&a.pw==null&&byId(a.id)&&!(cb.bl[a.id]||[]).length))for(const s of[...G.players[d].bf])if(card(s).fx.some(f=>f.op==='jwl')){const q=G.players[cb.p];gainControl(s,q.i);s.tap=0;log(q.i,`${nm(q)==='you'?'You take':q.name+' takes'} ${card(s).n} and draws three cards.`.replace('take Coveted Jewel and draws','take Coveted Jewel and draw'),d?'':'bad');draw(q,3)}
@@ -154,6 +156,7 @@ function combatDmg(ps=[1,2]){ // ps: the damage steps to run now (first strike [
     for(const s in Z){log(cb.p,(dop||pass===1?(pass===1?'First strike: ':'Then: '):'')+(Z[s]>1?Z[s]+'× ':'')+s,'');G.log.at(-1).ks=1}if(pass===1)dop=1};
   const MB=new Map();{const C={};for(const k in cb.bl)for(const b of cb.bl[k])(C[b]??=[]).push(+k);for(const b in C)if(C[b].length>1)MB.set(+b,C[b])}
   for(const pass of ps){
+    G.step=pass===1?'firstStrikeDamage':'combatDamage';
     const act=i=>pass===1?has(i,'1')||has(i,'2'):!has(i,'1')||has(i,'2');
     if(pass===1&&![...cb.atks.map(a=>a.id),...Object.values(cb.bl).flat()].some(id=>{const i=byId(id);return i&&act(i)}))continue;
     const hit=[];
@@ -181,5 +184,11 @@ function combatDmg(ps=[1,2]){ // ps: the damage steps to run now (first strike [
   if(KS?.length){const w=id=>where(id)?.z!=='bf';for(const r of KS){if(w(r.id))r.tot=1;for(const b of r.b)if(w(b.id))b.tot=1;delete r.j;delete r.gz}G.ks={t:G.turns,n:G.lc,c:cb.p,R:KS}}
   }
   if(!ps.includes(2))return; // first-strike damage only: combat goes on
-  G.once={};for(const i of all())if(i.my)move(i,'ex');for(const i of all())if(i.dec===G.turns){delete i.dec;strike(i,'d',G.players[i.c],null,'End of combat')}for(const i of all())if(i.eoc?.t===G.turns){const k=i.eoc.k;delete i.eoc;const q=G.players[i.c];if(k==='q'){log(q.i,`End of combat: ${card(i).n} is sacrificed.`,'q');sacr(i)}else if(k==='d')strike(i,'d',q,null,'End of combat');else if(k==='h'){log(q.i,`End of combat: ${card(i).n} returns to hand.`,'q');move(i,'hand')}else if(k==='r'&&cnt(i,'p1')){take(i,'p1',1);log(q.i,`End of combat: ${card(i).n} loses a +1/+1 counter.`,'q')}}G.cb=null;sba();if(!G.xc)main2(G.players[G.active]);
+  if(deferEnd)return;
+  finishCombatStep();
+  if(!G.xc)main2(G.players[G.active]);
+}
+function finishCombatStep(){
+  G.step='endCombat';
+  G.once={};for(const i of all())if(i.my)move(i,'ex');for(const i of all())if(i.dec===G.turns){delete i.dec;strike(i,'d',G.players[i.c],null,'End of combat')}for(const i of all())if(i.eoc?.t===G.turns){const k=i.eoc.k;delete i.eoc;const q=G.players[i.c];if(k==='q'){log(q.i,`End of combat: ${card(i).n} is sacrificed.`,'q');sacr(i)}else if(k==='d')strike(i,'d',q,null,'End of combat');else if(k==='h'){log(q.i,`End of combat: ${card(i).n} returns to hand.`,'q');move(i,'hand')}else if(k==='r'&&cnt(i,'p1')){take(i,'p1',1);log(q.i,`End of combat: ${card(i).n} loses a +1/+1 counter.`,'q')}}G.cb=null;sba();
 }

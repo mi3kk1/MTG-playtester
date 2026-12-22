@@ -49,7 +49,7 @@ function expire() {
 function handle(m) {
   if (busy) return queue.push(m);
   if (m.t === 'act') {
-    const err = H.act(m.seat, m.n, m.a);
+    const err = H.onlineAct(m.seat, m.n, m.a);
     if (err) { postMessage({ t: 'error', seat: m.seat, msg: err }); post(); return; }
     if (clk && clk.seat === m.seat) fresh = true;
     run();

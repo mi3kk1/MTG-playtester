@@ -125,13 +125,15 @@ test('a game in its own worker sends every seat its view and takes commands', as
     expect(got[0].views.length).toBe(2);
     const v0 = JSON.parse(got[0].views[0]);
     expect(v0.players[1].hand.every(i => i.k === 'Face-down card')).toBe(true);
-    g.act(0, 'keep', {});
+    const choice={decisionId:v0.decisionId};
+    expect(Number.isSafeInteger(choice.decisionId)).toBe(true);
+    g.act(0, 'keep', choice);
     await next();
     expect(got.at(-1).seq).toBe(2);
     expect(JSON.parse(got.at(-1).views[0]).players[0].hand.length).toBeGreaterThanOrEqual(7);
-    g.act(0, 'keep', {});
+    g.act(0, 'keep', choice);
     await next();
-    expect(got.at(-1).err?.msg ?? '').toMatch(/not your decision|There is no|^$/);
+    expect(got.some(m=>m.err?.msg==='This decision has closed.')).toBe(true);
   } finally { g.stop(); }
 }, 30_000);
 
