@@ -802,6 +802,12 @@ module.exports={
 "Resplendent Angel":`a3WWW|:b,2,2,L;zA?gl!5:O,1,313,Y`,
 "Shamanic Revelation":`S:D,nCreature,Y;S:H,nCreature.pw4*4`,
 "Fateful Absence":`S:K,cp,d,1,,Creature/Planeswalker;S:O,1,33,C`,
+// Lieutenant and addendum: the database drops the condition or the second half
+"Thunderfoot Baloth":`N?cmd:B,2,2,;N?cmd:N,,2,2,T,o`,
+"Unbreakable Formation":`S:B,0,0,I;S?mp:P,1,A;S?mp:B,0,0,V`,
+"Precognitive Perception":`S?mp:w,3;S:D,3,Y`,
+"Arrester's Zeal":`S?^mp:p,2,2,;S?mp:p,2,2,F`,
+"Kher Keep":`a1R|T:O,1,{Kobolds of Kher Keep~0/1~R~~Token Creature Kobold,Y`,
 // the database ties the damage to the kicker
 "Fires of Victory":`N:kk,2U;S?kik:D,1,Y;S:K,cp,#hn,1,,`,
 "Tainted Strike":`S:p,1,0,n`,
