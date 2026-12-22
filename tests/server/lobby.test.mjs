@@ -139,6 +139,9 @@ test('a game: decks, ready, a computer opponent, start, the game on the server, 
   expect(decks.opts).toEqual({ lvl: '1', mull: 'cmd' });
   expect(decks.players.map(p => [p.name, p.ai, p.deck.label])).toEqual([['Ann', false, 'Zul Ashur'], ['Ben', false, 'Krenko, Goblins'], ['Talrand', true, 'Talrand, Control']]);
   expect(decks.players[0].deck.c).toBe('Zul Ashur, Lich Lord');
+  // the host gets only the names of cards to look up, never anyone's list
+  expect(decks.players.every(p => p.deck.text === undefined)).toBe(true);
+  expect(Array.isArray(decks.unknown)).toBe(true);
   expect(b.last()).toMatchObject({ t: 'room', playing: true });
   c.say({ t: 'hello', name: 'Cy' }); c.say({ t: 'join', code });
   expect(c.last()).toMatchObject({ t: 'room', playing: true, watch: ['Cy'] }); // a running game: Cy watches

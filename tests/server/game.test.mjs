@@ -1,7 +1,7 @@
 // The game on the server: hidden information in the views, commands only from the seat that decides, a whole game
 // between two humans and a computer opponent played through commands alone.
 import { test, expect } from 'bun:test';
-import { makeHost } from '../../server/game.mjs';
+import { makeHost, unknownCards } from '../../server/game.mjs';
 import decks from '../test-decks.js';
 
 const deck = k => ({ text: decks.preList(k) });
@@ -251,4 +251,8 @@ test('with show, every spell and trigger stops with a bar that everyone sees', (
   H.G.stack.push(a, b, c);
   expect(H.drive(1e9, true)).toBe('show');
   expect([a.shw, b.shw, c.shw, !!c.mwe, !!a.mwe]).toEqual([1, 1, 1, true, false]);
+});
+
+test('the host learns only the unknown card names of the decks at the table', () => {
+  expect(unknownCards(['1 Sol Ring\n1 Totally Made Up Card\n2 Island', 'Commander\n1 Krenko, Mob Boss\n1 Another Fake One (ABC) 12', '1 Fire // Ice\n1 Delver of Secrets'])).toEqual(['Totally Made Up Card', 'Another Fake One']);
 });

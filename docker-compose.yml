@@ -18,6 +18,8 @@ services:
       PUBLIC_URL: "${PUBLIC_URL:-}"
       # Caddy sends the visitor's address in X-Forwarded-For; only correct because the port below is 127.0.0.1 only
       TRUST_PROXY: "1"
+      # shared secret with Caddy (deploy/README.md): set it in .env; requests without it are refused
+      PROXY_TOKEN: "${PROXY_TOKEN:-}"
       # "0": no admin page in the browser, invitations only with  docker compose exec playtester bun server/admin.mjs invite
       ADMIN_WEB: "1"
     # decklists and the account database (accounts.sqlite): back this volume up, see deploy/README.md

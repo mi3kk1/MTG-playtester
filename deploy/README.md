@@ -73,6 +73,17 @@ docker compose logs -f             # expect: certificate obtained successfully
 
 Then open `https://mtg.<DOMAIN>`.
 
+## 4b. Secret between Caddy and the game server (recommended)
+
+If the tunnel port 18080 on the VServer were open by mistake, anyone could reach the game server past Caddy, without HTTPS and with a made-up address for the rate limits. A shared secret closes that: Caddy adds it to every request, and the game server refuses every request without it.
+
+1. Make a secret once: `openssl rand -base64 33`
+2. Put the same value into **both** `.env` files: `PROXY_TOKEN=…` in `~/playtester-proxy/.env` on the VServer and in the `.env` next to `docker-compose.yml` on the home server.
+3. Restart both: `docker compose restart caddy` on the VServer, `docker compose up -d` on the home server.
+4. Check from a computer outside both networks: `https://mtg.<DOMAIN>` works, and `curl -m 5 http://<VSERVER_IP>:18080/` must time out (firewall closed) or answer `Forbidden` (secret works).
+
+Set it on both machines or on neither: with the secret only on the home server every page answers `Forbidden`.
+
 ## 5. Accounts: your admin account and invitations
 
 The whole site is behind a login. Nobody can sign up without an invitation, and only you, the server owner, can invite.
@@ -154,8 +165,9 @@ docker compose down                # stop (the deck volume stays)
 - The server serves only a fixed list of files from memory; besides the account requests it accepts only GET and HEAD.
 - It sends a Content Security Policy and other security headers. Caddy adds HSTS.
 - The WebSocket (`/ws`, online play) only accepts pages from the same site, lobby messages up to 64 KB (a pasted decklist), game actions up to 16 KB and the host's looked-up cards up to 400 KB, a limited message rate per connection and a capped number of connections and tables. Caddy and the frp tunnel pass WebSockets through without extra settings.
-- Online games run on the server, one worker thread per table. Each browser only receives its own view: other players' hands and every library stay face down, even in the developer tools (see `MULTIPLAYER.md`). A game worker needs about 100 MB of memory while it runs.
+- Online games run on the server, one worker thread per table. Each browser only receives its own view: other players' hands and every library stay face down, even in the developer tools (see `MULTIPLAYER.md`). Decklists stay on the server as well: before a game the host's browser only gets the names of cards the card data doesn't know, to look them up. A game worker needs about 100 MB of memory while it runs.
 - The container runs as an unprivileged user with a read-only file system, no Linux capabilities and memory and process limits.
+- With `PROXY_TOKEN` (step 4b) the game server answers only requests that came through Caddy; past Caddy only a bare `/healthz` ("ok") for the container's health check.
 - TLS ends at Caddy on the VServer. The frp connection between the servers is encrypted by frp itself (TLS is on by default since frp 0.50).
 - Recommended on both machines: `ufw` (allow only the ports above plus SSH) and regular `apt upgrade`.
 

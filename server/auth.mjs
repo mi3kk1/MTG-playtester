@@ -13,7 +13,7 @@
 import { readFileSync, statSync, statfsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { INVITE_DAYS, SESSION_DAYS, SESSION_IDLE_DAYS, ADMIN_SESSION_HOURS } from './accounts.mjs';
+import { INVITE_DAYS, SESSION_DAYS, SESSION_IDLE_DAYS, ADMIN_SESSION_HOURS, RESET_HOURS } from './accounts.mjs';
 import { DECK_LIMITS } from './decks.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -245,7 +245,7 @@ export function createAuth(cfg, accounts, { reply, json, kick = () => {}, kickSe
       case '/api/admin/reset': {
         const u = accounts.users().find(x => x.id === id);
         if (!u || u.admin) return json(req, 200, { ok: false });
-        const r = accounts.createInvite('reset', { userId: id, hours: 24, by, ip });
+        const r = accounts.createInvite('reset', { userId: id, hours: RESET_HOURS, by, ip });
         return json(req, 200, { ok: true, path: '/welcome#' + r.token, expires: r.expires });
       }
     }
