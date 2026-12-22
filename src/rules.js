@@ -676,6 +676,7 @@ module.exports={
 "Goblin Fireleaper":`a1R|:b,1,0,;dS:?,When Goblin Fireleaper dies‚ it deals damage equal to its power to target creature an opponent controls.`,
 "Dust Stalker":`zA?^ctl!Colorless.Creature!1!o:i`,
 "Specimen Collector":`e:O,1,{Squirrel~1/1~G~~Creature Squirrel,Y;e:O,1,{Crab~0/3~U~~Creature Crab,Y;dS:cp,T,token,,,,`,
+"Ruric Thar, Biomagus":{fx:`c=nonCreature:b,2,2,;zsa?xo:D,1,Y`,kw:`F`},
 "Fearless Fledgling":`n=Land:P,1,S;n=Land:b,0,0,F`,
 "Moment of Valor":`S:!ut,Creature;S:!!b,1,0,I,Z;S:!K,c,d,1,,Creature.pw4`,
 "Risk Factor":`S:rsk;N:f,Js,2R|&D!1`,
