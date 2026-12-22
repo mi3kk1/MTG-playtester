@@ -754,6 +754,10 @@ module.exports={
 // the database dropped a qualifier or a sign of a sweep
 "Leonin Bladetrap":`a2|s:W,c,#2,A,Creature.atkr.nofly`,
 "Rollick of Abandon":`S:W,c,~2/-2,A,`,
+"Blossoming Tortoise":`N:N,Land,1,1,,;e:I,3,Y;e:J,1,Y,Land,t;k:I,3,Y;k:J,1,Y,Land,t;N:?,Activated abilities of lands you control cost {1} less to activate.`,
+"Goblin King":`N:N,Goblin,1,1,Q,o`,
+"Elvish Champion":`N:N,Elf,1,1,K,o`,
+"Rest in Peace":`e:G,A;N:Y,A`,
 "Mogg Squad":`N:B,-aCreature+-1,-aCreature+-1,`,
 "Serene Heart":`S:W,e,d,A,Aura`,
 "Static Snare":`e:K,ac,x,1,,,O,U;N:r,aCreature.atkr`,

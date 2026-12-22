@@ -366,6 +366,10 @@ for(const l of A.split('\n')){
     if(Ss.slice(1).some(t=>/^(?:Then )?[Ii]f (?!you do\b|you don't\b)/.test(t)&&!/\binstead\b|\bwould\b|^If you search your library this way, shuffle/.test(t)&&!(()=>{try{return X.leff(t).ok}catch(_){return false}})())){un=1;gs['ability condition the data lacks']=(gs['ability condition the data lacks']||0)+1;if(process.env.DBGS)console.log('DBGB',f[0],'|',m[1]);break}}}
   /* an amount still "?": the engine would use 1 (or 2), so the card asks */if(!un&&(f[7]||'').split(';').some(x=>{const i=x.indexOf(':');if(i<0)return false;const b=x.slice(i+1).replace(/^!+/,'').split(',');return b[0]!=='?'&&b.slice(1).some(a=>a==='?'||a==='#?'||a==='-?'||a==='+?')})){un=1;gs['amount unknown']=(gs['amount unknown']||0)+1}
   /* a prompt ("?") anywhere means the card is not fully automatic */if(!un&&(f[7]||'').split(';').some(x=>/^[^:]*:!*\?(,|$)/.test(x))){un=1;gs['prompt in data']=(gs['prompt in data']||0)+1}
+  /* "another target …": no filter can leave ~ out of a target choice yet (request 40), so the card could pick itself: it asks */
+  if(!un&&!REG[f[0]]&&/\banother target\b/i.test((o?.[0]||'').replace(/\([^)]*\)/g,''))){un=1;gs['another target (request 40)']=(gs['another target (request 40)']||0)+1}
+  /* two keys: a card is automatic only when its whole text is read. A sentence the reader can't read makes the card ask even when no data ability shares its trigger (part of STRICT_UNREAD) */
+  if(STRICT_UNREAD&&!un&&r&&r.un&&r.un.length&&!REG[f[0]]){un=1;UNREAD.push(f[0]);gs['unread sentence without data ability']=(gs['unread sentence without data ability']||0)+1}
   f[9]=un||'';if(!f[0].startsWith('>')){if(!o[0])st.ohne++;else if(!un)st.voll++;else if(hint&&hint>=un)st.hinweis++;else if(cov||fx.length)st.teil++;else st.nichts++}
   out.push(f.join('\t').replace(/\t+$/,''))}
 // append new tokens and resolve references
