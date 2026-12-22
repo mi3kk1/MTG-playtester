@@ -133,13 +133,14 @@ Conjure (`MakeCard`) 96, `Seek` 48, Contraptions 45, `Draft` from a spellbook 27
 | 39 | Astra | Counterspells for other spell types | `C` knows A, c (creature), n (noncreature), i (instant or sorcery), s (noncreature nonland). Missing: instant only (Dispel), sorcery only (Envelop), artifact, enchantment, artifact or enchantment (Annul), creature or planeswalker, colors (Red Elemental Blast), multicolored. Dispel and Swan Song had hand rules with `C,i` (too broad / too narrow) and ask again. | 45 | Dispel, Annul, Essence Scatter-like variants, Swan Song, Envelop |
 | 40 | Astra | "another target creature" | No target filter excludes the source: "another target creature you control gains flying" (Heavenly Qilin) can target itself. A filter token like `oth` in costHit (source id) would let the reader learn these. | 31 reader cards + 98 data cards | Heavenly Qilin, Blooming Stinger, Eel-Hounds, Imperial Aerosaur, Gruul Beastmaster. The data has the same gap: Dutiful Attendant can return itself, Aetherjacket can destroy itself, so every card with "another target" asks now (graveyard choices need the filter too). |
 
-## Status for the next card-learning session (2026-12-22)
+## Status for the next card-learning session (2026-12-22, evening)
 
-- Finished data: 16,692 of 34,056 cards fully automatic (49.0 %); text reader alone 15,308 of 33,182 (46.1 %). OsiDeluxe's STRICT_UNREAD downgrades about 5,050 cards whose data covers a sentence the reader can't read.
-- Audits that found wrong automatic cards and are now merge rules (src/merge.js): mixed pumps (+N/-M, -N/-M from the text instead of Forge's -M/-M), mode grouping (`!`/`!!` from the text, run twice), `S:shs` (Beacons, Zeniths), target filters the data lacks (Rashida Scalebane, Dwarven Pony), `N:mxu` from the text.
-- Reader guards: "choose one at random", "choose up to X / that many", "that hasn't been chosen" (without "this turn") always ask.
-- Largest groups among the downgraded cards that need no engine work are small (3 to 6 cards each). List them with `UNREAD_LIST=file node tools/build.mjs`, then group the one unread sentence per card. Most others need the engine requests above (divided damage, card named ~, graveyard to library bottom, up to N targets, prepared).
-- Known approximation, not fixed: Soul Link gives the enchanted creature lifelink (the aura's controller should gain the life); Tranquil Frillback's hand rule chooses modes by payment count, not freely.
+- Finished data: 16,825+ of 34,056 cards fully automatic (49.4 %); text reader alone 15,465+ of 33,182 (46.6 %). About 5,000 cards are downgraded by STRICT_UNREAD (data covers a sentence the reader can't read): `UNREAD_LIST=file node tools/build.mjs` lists them.
+- What paid off most today: rewriting a sentence into a form the reader already knows, inside `lcl0` ("deals damage to T equal to the number of …" → "deals X damage …, where X is …": 37 cards; "(you may) have SUBJECT VERB …" → "SUBJECT VERBs …": about 50), and fixing how the card's name is found (Alchemy A-Name, names without their comma: 50; he/she/him/her on legendary creatures: 30).
+- Audits that found wrong automatic cards, now merge rules (src/merge.js): mixed pumps (+N/-M, -N/-M), mode grouping (run twice), `S:shs`, target filters the data lacks, extra conditions the data lacks (delirium/metalcraft cost reductions were applied twice), `N:mxu`. Reader fixes: once per turn (`o1`) on dealt damage, cycle, surveil, counters put.
+- Checked and correct: "that creature's controller" (L/I/Q with T) hits the target's controller.
+- Not automatic on purpose: "target player draws N and loses N" (D gets no player target: request 29), "another target creature" (request 40), typed counterspells (request 39), divided damage (30).
+- Known approximations: Soul Link (lifelink instead of the aura controller gaining), Tranquil Frillback (modes by payment count), A-Blood Artist (targets a player, text: an opponent), A-Dueling Coach (both counters on one target), Black Panther (any other target can be itself).
 
 ## For Astra to review
 
