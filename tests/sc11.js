@@ -1416,4 +1416,9 @@ T('activation conditions: boast, Library of Alexandria; a lost condition asks',(
   const l=put('Library of Alexandria',0);const h=E.find('Library of Alexandria').fx.find(f=>f.op==='D');P.hand=[];A('Library: not with an empty hand',!E.abil(P,l,h));
   A('Bloodshot Trainee: its power condition is lost, so it asks',!!E.find('Bloodshot Trainee').un);
 });
+T('intervening "if" the database dropped comes from the text',()=>{
+  A('Benalish Emissary only when kicked',E.find('Benalish Emissary').fx.some(f=>f.tr[0]==='e'&&f.cnd&&/kik/.test(f.cnd)),JSON.stringify(E.find('Benalish Emissary').fx));
+  A('Renegade Rallier only with revolt',E.find('Renegade Rallier').fx.some(f=>f.tr[0]==='e'&&f.cnd&&/rvt/.test(f.cnd)));
+  A('Coal Stoker: no condition known, so it asks',!!E.find('Coal Stoker').un);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
