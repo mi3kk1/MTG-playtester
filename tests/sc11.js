@@ -1440,4 +1440,9 @@ T('"S1. If C, S2." keeps C on the second sentence (Hurloon Battle Hymn, View fro
   let h=go('View from Above',0,'Grizzly Bears');A('View from Above without a white permanent goes to the graveyard',P.gy.some(i=>i.id===h.id),JSON.stringify(P.hand)+JSON.stringify(P.gy));
   h=go('View from Above',0,'Savannah Lions');A('View from Above with a white permanent returns to hand',P.hand.some(i=>i.id===h.id)&&!P.gy.some(i=>i.id===h.id),JSON.stringify(P.hand)+JSON.stringify(P.gy));
 });
+T('a pattern must not drop a following "If C, …" sentence; unread ones ask',()=>{
+  const gi=E.find("Giant's Ire").fx;A("Giant's Ire draws only with a Giant",gi.some(f=>f.op==='D'&&f.cnd==='ctl!Giant!1')&&gi.some(f=>f.op==='K'&&f.a[0]==='fp'),JSON.stringify(gi));
+  A('Scout the Wilderness: Soldiers only when kicked',E.find('Scout the Wilderness').fx.some(f=>f.op==='O'&&f.cnd==='kik'));
+  A('Vampire\'s Bite: kicked lifelink unread, so it asks',!!E.find("Vampire's Bite").un);
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
