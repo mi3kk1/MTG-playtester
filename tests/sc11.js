@@ -1467,6 +1467,7 @@ T('hand-checked: parts the database lost on permanents (Ajani −3, Arbalest Eli
   A('Arbalest Elite stays tapped',E.find('Arbalest Elite').fx.some(f=>f.op==='fz'&&f.a[0]==='m'));
   A('Eldrazi Displacer and Uneasy Alliance ask',!!E.find('Eldrazi Displacer').un&&!!E.find('Uneasy Alliance').un);A('Sigarda\'s Imprisonment exiles the creature',E.find("Sigarda's Imprisonment").fx.some(f=>f.op==='enx'));A('Benthicore untaps itself',E.find('Benthicore').fx.some(f=>f.op==='us'));
   A('Crippling Chill freezes',E.find('Crippling Chill').fx[0].op==='fz');for(const n of ['Tweeze','Pursue the Past','Mirkwood Nurturer','Rust Elemental','Urza\'s Command'])A(n+' asks: the data lacks a discard, bounce, sacrifice or mode',!!E.find(n).un);
+  for(const n of ['Ao, the Dawn Sky','Glissa, Herald of Predation','Vannifar, Evolved Enigma','Foreshadow'])A(n+' asks: a mode or delayed draw is missing in the data',!!E.find(n).un);
   A('Stitcher\'s Apprentice sacrifices a creature',E.find("Stitcher's Apprentice").fx.some(f=>f.op==='E'));
 });
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
