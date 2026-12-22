@@ -749,4 +749,6 @@ module.exports={
 "Clowning Around":{fx:`S:O,2,203,Y;S:?,Then roll a six-sided die. If the result is equal to or less than the number of Robots you control‚ create a 1/1 white Clown Robot artifact creature token.`,un:1},
 "Hexhaven Battalion":{fx:`S:O,3,210,Y;S:?,Empower Jace 2.;y2|:R,1,h`,un:1},
 "Vault 21: House Gambit":{fx:`C1:Q,1,Y;C1:D,1,Y;C2:Q,1,Y;C2:D,1,Y;C3:?,Reveal up to five nonland cards from your hand. For each of those cards that has the same mana value as another card revealed this way‚ create a Treasure token.`,un:1},
+"Geistcatcher's Rig":`e:K,c,#4,1,,Creature.fly`,
+"Lys Alana Bowmaster":`c=Elf:K,c,#2,1,,Creature.fly`,
 };
