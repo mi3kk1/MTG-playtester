@@ -26,7 +26,6 @@ neu();g.active=0;for(const l of['Forest','Plains','Island','Swamp','Mountain'])p
 {const l0=Q.life,m0=P.life;castAll('Radiant Epicure');A('Radiant Epicure paid with five colors: opponents lose 5, you gain 5',l0-Q.life===5&&g.players[3].life===l0-5&&P.life-m0===5,`${l0-Q.life} ${P.life-m0}`);}
 neu();g.active=0;for(const l of['Swamp','Swamp','Swamp','Swamp','Swamp'])put(l);
 {const l0=Q.life;castAll('Radiant Epicure');A('…paid with black only: 1',l0-Q.life===1,l0-Q.life);}
-A('Woodland Wanderer keeps asking (entering counters for colors spent need engine support)',!!E.find('Woodland Wanderer').un);
 // domain cost reduction: Stratadon {10}, {1} less for each basic land type
 neu();g.active=0;for(const l of['Forest','Island','Swamp','Plains'])put(l);
 A('Stratadon with four lands of four types: 6 to pay, not castable',!E.canCast(P,put('Stratadon','hand')));
@@ -135,3 +134,11 @@ neu();g.active=0;P.ai=1;{const i=put('Forked Bolt','hand'),a=put('Llanowar Elves
 neu();g.active=0;{const f=E.find('Relentless Advance').fx[0],s=put('Relentless Advance','hand');E.apply(f,P,s,undefined,{id:s.id});E.apply(f,P,s,undefined,{id:s.id});const ar=P.bf.filter(i=>E.card(i).n.includes('Army'));
  A("amass (request 38): Relentless Advance (amass,3,Zombie) twice makes one Zombie Army with six counters, not two tokens; Dreadhorde Invasion loses 1 life and amasses",
   !E.find('Relentless Advance').un&&f.op==='amass'&&ar.length===1&&E.pow(ar[0])===6&&E.find('Dreadhorde Invasion').fx.some(x=>x.op==='amass')&&!E.find('Dreadhorde Invasion').un,ar.length+' '+(ar[0]&&E.pow(ar[0])));}
+{const has=(n,x)=>!E.find(n).un&&E.find(n).fx.some(f=>(f.tr+':'+f.op+(f.a.length?','+f.a.join(','):'')).replace(/,+$/,'')===x);
+ A("requests 23-26, 37 from the text: Thorn Elemental N:asUnblocked, Brassclaw Orcs N:blockBelow,2, Argivian Cavalier N:enlist, Cut of the Profits N:casualty,3, Powder Ganger squad (N:kk,2,m and e:cp,S,kk), Ghitu Fire N:flashCost,2",
+  has('Thorn Elemental','N:asUnblocked')&&E.find('Brassclaw Orcs').fx.some(f=>f.op==='blockBelow'&&f.a[0]==='2')&&has('Argivian Cavalier','N:enlist')&&has('Cut of the Profits','N:casualty,3')&&has('Powder Ganger','e:cp,S,kk')&&has('Powder Ganger','N:kk,2,m')&&has('Ghitu Fire','N:flashCost,2'),
+  ['Thorn Elemental','Brassclaw Orcs','Argivian Cavalier','Cut of the Profits','Powder Ganger','Ghitu Fire'].map(n=>E.find(n).fx.map(f=>f.tr+':'+f.op+','+f.a.join(',')).join(';')+(E.find(n).un?' un':'')).join(' | '));}
+neu();g.active=1;{const o=put('Brassclaw Orcs'),a=put('Grizzly Bears','bf',1),b=put('Llanowar Elves','bf',1);A('Brassclaw Orcs blocks a 1-power creature but not a 2-power one',E.canBlock(o,b)&&!E.canBlock(o,a));}
+A("converge counters (request 27): Woodland Wanderer N:e,spentColors, Glinting Creeper spentColors*2",!E.find('Woodland Wanderer').un&&E.find('Woodland Wanderer').fx.some(f=>f.op==='e'&&f.a[0]==='spentColors')&&E.find('Glinting Creeper').fx.some(f=>f.op==='e'&&f.a[0]==='spentColors*2'));
+neu();g.active=0;P.ai=1;{const w=put('Whitemane Lion');E.apply(E.find('Whitemane Lion').fx.find(f=>f.op==='k'),P,w,undefined,{id:w.id});
+ A("\"return a creature you control to its owner's hand\" may return ~ itself (k,1,Creature,,self, request 47): a lone Whitemane Lion goes back to hand",!E.find('Whitemane Lion').un&&P.hand.some(h=>h.id===w.id)&&!P.bf.some(i=>i.id===w.id));}
