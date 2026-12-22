@@ -1385,4 +1385,7 @@ T('"all other creatures get -N/-N" spares the source; conditional granted abilit
   A('Gloomdrifter: a sweep of nonblack creatures, not one target',E.find('Gloomdrifter').fx.some(f=>f.op==='W'&&/nonBlack/.test(f.a[3])&&f.cnd));
   A('Cephalid Sage: the enter trigger needs threshold',E.find('Cephalid Sage').fx.every(f=>f.tr!=='e'||f.cnd));
 });
+T('"target creature an opponent controls": Reflector Mage only bounces an opponent\'s creature',()=>{
+  const f=E.find('Reflector Mage').fx.find(f=>f.op==='K');A('controller limit O',f.a[5]==='O',f.a.join(','));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
