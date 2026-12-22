@@ -1395,4 +1395,10 @@ T('two abilities with the same cost stay two abilities',()=>{
   const d=E.find('Dubious Delicacy').fx.filter(f=>f.tr[0]==='a');A('Dubious Delicacy: gain 3 or drain 3, not both',d.length===2&&d[0].tr!==d[1].tr);
   A('Darkling Stalker: regenerate is there',E.find('Darkling Stalker').fx.some(f=>f.op==='rg'));
 });
+T('level up: abilities of a level only work at that level',()=>{
+  const m=put('Brimstone Mage',0,{qc:1});const F=E.find('Brimstone Mage').fx.filter(f=>f.op==='K');
+  A('two separate damage abilities',F.length===2&&F[0].tr!==F[1].tr);
+  A('level 1: 1 damage yes, 3 damage no',!!E.abil(P,m,F[0])&&!E.abil(P,m,F[1]));
+  m.qc=3;A('level 3: 3 damage yes, 1 damage no',!E.abil(P,m,F[0])&&!!E.abil(P,m,F[1]));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;

@@ -719,4 +719,10 @@ module.exports={
 "Cryptic Command":`S:!C,A,;S:!K,caepl,h,1,,;S:!tpo;S:!D,1,Y;N:mx,2`,
 "Sublime Epiphany":`S:!C,A,;S:!?,Counter target activated or triggered ability.;S:!K,caep,h,1,,nonLand;S:!cp,T,Creature,,,,;S:!D,1,T;N:mx,9`,
 "Faerie Squadron":`N:kk,3U,;N?kik:e,2;N?kik:ek,F`,
+"Brimstone Mage":`N?lvl!1!2:B,0,1,;N?lvl!3:B,0,2,;a3R|:qc,1;N:qn,level;a|T?lvl!1!2:K,cpf,#1,1,,;a|T#?lvl!3:K,cpf,#3,1,,`,
+"Enclave Cryptologist":`a1U|:qc,1;N:qn,level;a|T?lvl!1!2:D,1,Y;a|T?lvl!1!2:Q,1,Y;a|T#?lvl!3:D,1,Y`,
+"Guul Draz Assassin":`N?lvl!2!3:B,1,1,;N?lvl!4:B,3,3,;a1B|:qc,1;N:qn,level;aB|T?lvl!2!3:K,c,-2,1,;aB|T#?lvl!4:K,c,-4,1,`,
+"Kazandu Tuskcaller":`a1G|:qc,1;N:qn,level;a|T?lvl!2!5:O,1,86,Y;a|T#?lvl!6:O,2,86,Y`,
+"Kargan Dragonlord":`N?lvl!4!7:B,2,2,;N?lvl!4!7:B,0,0,F;N?lvl!8:B,6,6,;N?lvl!8:B,0,0,FT;aR|:qc,1;N:qn,level;aR|#?lvl!8:b,1,0,`,
+"Null Champion":`N?lvl!1!3:B,3,1,;N?lvl!4:B,6,2,;a3|:qc,1;N:qn,level;aB|?lvl!4:rg`,
 };
