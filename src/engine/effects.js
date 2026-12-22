@@ -109,7 +109,34 @@ function apply0(f,p,src,n,it){
     case'fcx':{const w=where(f.tg);if(w)freeCast(p,w.c);break}
     case'et2':if(!p.ai){for(const q of alive()){const i=q.lib[0];if(!i)continue;move(i,'ex',{force:1});log(p.i,`${sn} exiles ${card(i).n} from ${vnm(q)}.`,'q');if(!card(i).land)p.tr.unshift({id:G.nid++,s:src.id,n:sn,src:{...src},f:{tr:'k',op:'fcx',a:[card(i).n.replace(/,/g,'‚')],pay:'|',tg:i.id},it:{},g:G.nid++})}break}
     for(const q of alive()){const i=q.lib[0];if(!i)continue;const c=card(i);move(i,'ex',{force:1});log(p.i,`${sn} exiles ${c.n} from ${vnm(q)}.`,'q');const w=where(i.id);if(!c.land&&w&&K(c,'C').length===0&&(!c.aura||p.ai))cast(p,w.c,{pay:{},x:0})}break;
-    case'cp':{if(!it.nd){const z=all().filter(s=>card(s).aT&&(s.c===p.i||card(s).fx.some(f=>f.op==='tdb'&&f.a[0]==='A'))).length;if(z){const T0=t?.id??f.tg;for(let k=Math.min(8,2**z);k-->0;)apply0({...f,tg:T0},p,src,undefined,{...it,nd:1});break}}const[w,flt,e,k,pt,ac]=a;let o=t;if(w==='S')o=byId(src.id)||src;else if(w==='X'){const me=byId(src.id);o=me?.at!=null?byId(me.at):null}else if(!o){const L=(w==='A'?all():p.bf).filter(i=>fit(i,flt,p)&&i.id!==src.id&&!card(i).land&&!card(i).aura&&!(card(i).leg&&!pt&&i.c===p.i));o=L.sort((x,y)=>val(y)+fl(y,'e').length*1.5-val(x)-fl(x,'e').length*1.5)[0]}
+    case'casualtyCopy':{
+      const spell=structuredClone(G.stack.find(s=>s.id===it.original)||it.lastSpell);
+      const id=G.nid++,copy={...spell,id,g:id,c:{...spell.c,id:G.nid++,objectId:nextObject()},copy:1,sh:1};
+      for(const k of ['spent','wardFailed','ok','hold','mw','fb'])delete copy[k];
+      if(copy.priced){
+        const kill=copy.fx.find(f=>f.op==='K');
+        const L=all().filter(t=>costTargetLegal(p,copy.c,kill,t)&&(t.id!==kill.tg||t.objectId!==copy.targetObjects[kill.tg]));
+        const pick=rulePick(p,['casualtyTarget',id,L.map(t=>t.id)],sn+' — Copy',
+          ['Keep target',...L.map(t=>card(t).n+' ('+G.players[t.c].name+')')]);
+        const t=L[pick-1];
+        if(t){kill.tg=t.id;copy.ctl=t.c;copy.targetObjects={[t.id]:t.objectId??0}}
+        const chosen=byId(kill.tg);
+        if(chosen&&(chosen.objectId??0)===copy.targetObjects[kill.tg]){
+          zielt(p,chosen);
+          if(!wardPay(p,chosen.id))copy.wardFailed=true;
+        }
+      }
+      G.stack.push(copy);mgc(p,card(copy.c));log(p.i,sn+' copied by casualty.');
+      break}
+    case'enlistBoost':{
+      const i=byId(src.id),b=byId(it.helper);
+      if(i&&i.objectId===src.objectId)i.mp=(i.mp||0)+(b&&b.objectId===it.helperObject?pow(b):it.helperPower);
+      break}
+    case'cp':{
+      if(a[0]==='S'&&a[1]==='kk'){
+        for(let j=0;Number.isSafeInteger(it.kick)&&j<it.kick;j++)apply0({...f,a:['S']},p,src,undefined,it);
+        break}
+      if(!it.nd){const z=all().filter(s=>card(s).aT&&(s.c===p.i||card(s).fx.some(f=>f.op==='tdb'&&f.a[0]==='A'))).length;if(z){const T0=t?.id??f.tg;for(let k=Math.min(8,2**z);k-->0;)apply0({...f,tg:T0},p,src,undefined,{...it,nd:1});break}}const[w,flt,e,k,pt,ac]=a;let o=t;if(w==='S')o=byId(src.id)||src;else if(w==='X'){const me=byId(src.id);o=me?.at!=null?byId(me.at):null}else if(!o){const L=(w==='A'?all():p.bf).filter(i=>fit(i,flt,p)&&i.id!==src.id&&!card(i).land&&!card(i).aura&&!(card(i).leg&&!pt&&i.c===p.i));o=L.sort((x,y)=>val(y)+fl(y,'e').length*1.5-val(x)-fl(x,'e').length*1.5)[0]}
       if(!o)break;const n={id:G.nid++,objectId:nextObject(),o:p.i,c:p.i,sick:1,tk:1};copyInto(n,o);X.tok=n.id;
       if(ac)n.ac=1,n.acp=1;if(a[6]==='t')n.tap=1;if(pt){const[x,y]=pt.split('/');n.bp=+x;n.bq=+y;n.prt=1}if(k)n.copyKW=(n.copyKW||'')+k;if(e)n.eot=e;if(card(n).loy!=null)n.loy=card(n).loy;entC(n,p);p.bf.push(n);log(p.i,`${sn}: copy of ${card(n).n}${pt?' as '+pt:''}${e?' until end of turn':''}.`,'');evp('tc',p,{subj:info(n)});etb(n);break}
     case'noCombat':case'drawInstead':{

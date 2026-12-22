@@ -96,15 +96,15 @@ function pop() {
       if (!q.ok) note = payText(q);
     }
     {
-      const kk = kickOf(c);
+      const kk = kickOf(c), squad = squadOf(c);
       if (kk && !ct)
-        for (let n = 1; n <= ('ms'.includes(kk.a[1] || '-') ? 5 : 1); n++) {
+        for (let n = 1; n <= (squad ? Math.max(1, avail(p)) : 'ms'.includes(kk.a[1] || '-') ? 5 : 1); n++) {
           const z = payFor(i, null, 0, { kick: n });
           if (n > 1 && !z.ok) break;
           m.push(
             B(
               'cast',
-              `${kk.a[1] === 's' ? `Strive, ${n + 1} targets` : kk.a[1] === 'm' ? 'kicked ' + n + '×' : c.n === 'Tooth and Nail' || kk.a[1] === 'e' ? 'With entwine' : kk.a[1] === 'g' ? 'With gift' : kk.a[1] === 'f' ? 'Both halves (fuse)' : kk.a[1] === 'o' ? 'With offspring' : 'With kicker'}, ${z.n} mana`,
+              `${squad ? 'Squad ×' + n : kk.a[1] === 's' ? `Strive, ${n + 1} targets` : kk.a[1] === 'm' ? 'kicked ' + n + '×' : c.n === 'Tooth and Nail' || kk.a[1] === 'e' ? 'With entwine' : kk.a[1] === 'g' ? 'With gift' : kk.a[1] === 'f' ? 'Both halves (fuse)' : kk.a[1] === 'o' ? 'With offspring' : 'With kicker'}, ${z.n} mana`,
               `${id} data-kick="${n}"${z.ok ? '' : ' disabled'}`
             )
           );

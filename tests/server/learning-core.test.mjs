@@ -304,3 +304,102 @@ test('Balance of Power draws the selected opponent hand difference for its caste
   expect(p.hand.length).toBe(2);
   expect(H.G.players[0].hand.length).toBe(2);
 });
+
+for(const kick of [0,2])test('Squad copies only for paid installments '+kick,()=>{
+  const H=table(),i=hand(H,2,'Powder Ganger');
+  rules(H,i,op('N','kk','2','m'),op('e','cp','S','kk'));
+  H.G.players[2].pool={R:7};
+  H.card(i).un=0; // Isolate the learned mechanic from the manual reminder.
+  cast(H,i,{kick});H.drive();
+  const p=H.G.players[2];
+  expect(p.bf.length).toBe(1+kick);
+  expect(p.bf.filter(x=>x.tk).length).toBe(kick);
+  expect(new Set(p.bf.map(x=>x.objectId)).size).toBe(1+kick);
+  expect(p.pool.R||0).toBe(4-2*kick);
+});
+for(const pick of [0,1])test('Thorn Elemental damage choice '+pick,()=>{
+  const H=table(),a=permanent(H,2,'Thorn Elemental'),b=permanent(H,0,'Grizzly Bears');
+  rules(H,a,op('N','asUnblocked'));
+  const life=H.G.players[0].life;
+  send(H,2,'atk',{A:[{id:a.id,def:0}]});
+  H.drive();
+  send(H,0,'blk',{bl:{[a.id]:[b.id]}});
+  choose(H,pick);H.drive();
+  expect(H.G.players[0].life).toBe(life-7*pick);
+  expect(H.G.players[0].bf.length).toBe(pick);
+  expect(H.G.players[2].bf[0].dmg).toBe(2);
+});
+for(const mp of [-1,0])test('Brassclaw Orcs checks current power '+mp,()=>{
+  const H=table(),a=permanent(H,2,'Grizzly Bears',{mp}),b=permanent(H,0,'Brassclaw Orcs');
+  rules(H,b,op('N','blockBelow','2'));
+  const life=H.G.players[0].life;
+  send(H,2,'atk',{A:[{id:a.id,def:0}]});H.drive();
+  if(mp)send(H,0,'blk',{bl:{[a.id]:[b.id]}});
+  H.drive();
+  expect(H.G.players[0].life).toBe(life-(mp?0:2));
+  expect(H.G.players[2].bf.length).toBe(mp?0:1);
+});
+test('Enlist uses legal helper power at resolution',()=>{
+  const H=table(),a=permanent(H,2,'Argivian Cavalier');
+  rules(H,a,op('N','enlist'));
+  permanent(H,2,'Grizzly Bears',{sick:1});
+  const b=permanent(H,2,'Grizzly Bears',{sick:1,kw:'H'});
+  const life=H.G.players[0].life;
+  send(H,2,'atk',{A:[{id:a.id,def:0}]});choose(H,1);
+  const helper=H.G.players[2].bf.find(x=>x.id===b.id);
+  expect(helper.tap).toBe(1);
+  helper.mp=2;H.drive();
+  expect(H.G.players[0].life).toBe(life-6);
+});
+
+for(const pick of [0,1])test('Casualty pays once and copies without another cast '+pick,()=>{
+  const H=table(),i=hand(H,2,'A Little Chat');
+  rules(H,i,op('N','casualty','1'),op('S','D','1','Y'));
+  H.card(i).un=0;
+  permanent(H,2,'Grizzly Bears',{mp:-2});
+  const b=permanent(H,2,'Grizzly Bears');
+  H.G.players[2].pool={U:2};
+  cast(H,i);choose(H,pick);
+  expect(H.G.stack.length).toBe(1+pick);
+  expect(H.G.players[2].gy.some(x=>x.id===b.id)).toBe(!!pick);
+  H.drive();
+  const p=H.G.players[2];
+  expect(p.hand.length).toBe(1+pick);
+  expect(p.sp).toBe(1);
+  expect(p.gy.filter(x=>x.k===i.k).length).toBe(1);
+});
+test('Casualty below threshold offers no payment',()=>{
+  const H=table(),i=hand(H,2,'A Little Chat');
+  rules(H,i,op('N','casualty','3'),op('S','D','1','Y'));
+  H.card(i).un=0;
+  permanent(H,2,'Grizzly Bears');
+  H.G.players[2].pool={U:2};
+  cast(H,i);H.drive();
+  expect(H.G.players[2].hand.length).toBe(1);
+  expect(H.G.players[2].bf.length).toBe(1);
+});
+
+test('Siege Behemoth grants the damage choice to another attacker',()=>{
+  const H=table(),a=permanent(H,2,'Grizzly Bears'),s=permanent(H,2,'Siege Behemoth'),b=permanent(H,0,'Brassclaw Orcs');
+  rules(H,s,op('N','asUnblocked','team'));
+  const life=H.G.players[0].life;
+  send(H,2,'atk',{A:[{id:a.id,def:0},{id:s.id,def:1}]});
+  H.drive();send(H,0,'blk',{bl:{[a.id]:[b.id]}});
+  choose(H,1);H.drive();
+  expect(H.G.players[0].life).toBe(life-2);
+  expect(H.G.players[0].bf.length).toBe(1);
+  expect(H.G.players[2].bf.some(x=>x.id===a.id)).toBe(false);
+});
+test('Casualty retains X and the spell snapshot if the original leaves the stack',()=>{
+  const H=table(),i=hand(H,2,'Cut of the Profits');
+  rules(H,i,op('N','casualty','3'),op('S','D','x','Y'),op('S','L','x','Y'));
+  H.card(i).un=0;
+  permanent(H,2,'Brassclaw Orcs');
+  H.G.players[2].pool={B:4};
+  const life=H.G.players[2].life;
+  cast(H,i);choose(H,1);
+  expect(H.G.stack.shift().x).toBe(2);
+  H.drive();
+  expect(H.G.players[2].hand.length).toBe(2);
+  expect(H.G.players[2].life).toBe(life-2);
+});
