@@ -1371,4 +1371,10 @@ T('"target creature that was dealt damage this turn": Fatal Blow',()=>{
   const f=E.find('Fatal Blow').fx.find(f=>f.op==='K');const a=put('Grizzly Bears',1),b=put('Hill Giant',1);b.dmg=1;
   A('only the damaged creature fits',!E.fit(a,f.a[4],Q)&&E.fit(b,f.a[4],Q),f.a.join(','));
 });
+T('"with mana value X": Disembowel hits only mana value X, Plaguebearer keeps nonblack',()=>{
+  const f=E.find('Disembowel').fx.find(f=>f.op==='K');A('filter eq#x',/eq#x/.test(f.a[4]),f.a.join(','));
+  const b=put('Grizzly Bears',1),h=put('Hill Giant',1);A('X=2: bears fit, giant not',E.fit(b,E.dynF(f.a[4],P,{x:2}),Q)&&!E.fit(h,E.dynF(f.a[4],P,{x:2}),Q));
+  const g=E.find('Plaguebearer').fx.find(f=>f.op==='K');A('Plaguebearer: nonblack and mana value X',/nonBlack/.test(g.a.join(','))&&/eq#x/.test(g.a.join(',')),g.a.join(','));
+  A('Disciple of the Sun: a real permanent filter',E.find('Disciple of the Sun').fx.some(f=>f.op==='h'&&f.a[1]==='perm.lt4'));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
