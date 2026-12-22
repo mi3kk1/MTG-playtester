@@ -751,4 +751,5 @@ module.exports={
 "Vault 21: House Gambit":{fx:`C1:Q,1,Y;C1:D,1,Y;C2:Q,1,Y;C2:D,1,Y;C3:?,Reveal up to five nonland cards from your hand. For each of those cards that has the same mana value as another card revealed this way‚ create a Treasure token.`,un:1},
 "Geistcatcher's Rig":`e:K,c,#4,1,,Creature.fly`,
 "Lys Alana Bowmaster":`c=Elf:K,c,#2,1,,Creature.fly`,
+"Tainted Strike":`S:p,1,0,n`,
 };
