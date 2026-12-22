@@ -380,7 +380,7 @@ test('Casualty below threshold offers no payment',()=>{
 });
 
 test('Siege Behemoth grants the damage choice to another attacker',()=>{
-  const H=table(),a=permanent(H,2,'Grizzly Bears'),s=permanent(H,2,'Siege Behemoth'),b=permanent(H,0,'Brassclaw Orcs');
+  const H=table(),a=permanent(H,2,'Grizzly Bears'),s=permanent(H,2,'Siege Behemoth'),b=permanent(H,0,'Hill Giant');
   rules(H,s,op('N','asUnblocked','team'));
   const life=H.G.players[0].life;
   send(H,2,'atk',{A:[{id:a.id,def:0},{id:s.id,def:1}]});

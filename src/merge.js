@@ -390,8 +390,48 @@ for(const l of A.split('\n')){
   /* a card read with Forge's help is automatic only in exactly the state that passed the comparison with Forge (tools/forge-passed.js) */if(forged){const s=f[5]+'|'+f[7];FORGED.push(name+'\t'+s);if(!un&&PASSED[name]!==s){un=1;gs['not compared with Forge yet']=(gs['not compared with Forge yet']||0)+1}}
   /* a token whose size is a count ("x/x", "*"): the engine has no computed token sizes and would make a 1/1 */if(!un&&(f[7]||'').split(';').some(x=>{const m=x.match(/^[^:]*:!*O,[^,]*,(?:(\d+)|\{([^,]*))/);if(!m)return false;const pt=m[2]!=null?m[2].split('~')[1]:TOKPT[+m[1]];return !!pt&&!/^\d+\/\d+$/.test(pt)})){un=1;gs['token size unknown']=(gs['token size unknown']||0)+1}
   /* a prompt ("?") anywhere means the card is not fully automatic */if(!un&&(f[7]||'').split(';').some(x=>/^[^:]*:!*\?(,|$)/.test(x))){un=1;gs['prompt in data']=(gs['prompt in data']||0)+1}
+  /* "When ~ leaves the battlefield": the data often has both dS and lv with the same effect, and the engine fires both when ~ dies (Thragtusk made two tokens, Circuit Mender drew two). Without a "dies" sentence the dS copy goes */
+  if(!REG[f[0]]&&/leaves the battlefield/i.test(o?.[0]||'')&&!/\bdies\b|put into (?:a|your|its owner's) graveyard/i.test(o?.[0]||'')){const L=f[7].split(';'),nb=x=>x.replace(/^(O,[^,]*,)([^,]*)/,(m0,a1,t)=>a1+(t[0]==='{'?t.slice(1).split('~')[0]:(X.TOK[+t]||{}).n)),lv=new Set(L.filter(q=>/^lv:/.test(q)).map(q=>nb(q.slice(3))));const nw=L.some(q=>/^(dS|lv):!/.test(q))?L:L.filter(q=>!(/^dS:/.test(q)&&lv.has(nb(q.slice(3)))));if(nw.length<L.length){f[7]=nw.join(';');gs['dies copy of a leaves trigger']=(gs['dies copy of a leaves trigger']||0)+1}}
+  /* "you and target opponent each create …": the data has one token entry for both players; the opponent's part needs its own (no automatic form) */
+  if(!un&&!REG[f[0]]&&/\band (?:target|an|each) opponents? each create/i.test(o?.[0]||'')){un=1;gs['you and an opponent each create']=(gs['you and an opponent each create']||0)+1}
+  /* "When ~ dies / enters, create …" with the owner C: on ~'s own triggers C finds nobody, the controller of ~ is you (Y) */
+  if(!REG[f[0]]&&!/\bcreates\b/i.test(o?.[0]||'')&&/(^|;)(e|dS|lv)[^:;]*:O,[^,;]*,[^,;]*,C(?=[,;]|$)/.test(f[7])){f[7]=f[7].split(';').map(q=>/^(e|dS|lv)[^:;]*:O,/.test(q)?q.replace(/(:O,[^,;]*,[^,;]*,)C(?=,|$)/,'$1Y'):q).join(';');gs['own trigger token C to Y']=(gs['own trigger token C to Y']||0)+1}
+  /* the engine plays these wrong (Forge comparison; Card-learning-requests.md 45 to 50): they ask until the engine can */
+  if(!un&&!REG[f[0]]){const T1=o?.[0]||'';const why=/Max speed —/.test(T1)&&!/spd|msp/.test(f[7])?'max speed condition missing':/leaves the battlefield, that player gains/i.test(T1)?'that player from the enters trigger':/(^|;)S:J,9,/.test(f[7])&&/mana value X|If you do/.test(T1)?'return all with a condition':/(^|;)[^:;]*:b,op,op,/.test(f[7])?'X/X from power (45)':/(^|;)u[^:;]*:k,\d+,[^;]*Creature/.test(f[7])||/(^|;)e[^:;]*:k,\d+,(White|Blue|Black|Red|Green)\.Creature/.test(f[7])?'return a creature may return ~ (47)':'';if(why){un=1;gs['ask: '+why]=(gs['ask: '+why]||0)+1}
+    /* "Target creature gets …" two or three times on one spell: one target per sentence, the data has one */
+    if(!un&&/Instant|Sorcery/.test(f[2])){const k=(T1.match(/(?:^|\. |\\n)(?:Target creature gets|Put an? [^.]* counter on target creature)/g)||[]).length,d=f[7].split(';').filter(q=>/^S:(p|P),/.test(q)).length;if(k>=2&&d<k){un=1;gs['ask: several targets, one entry']=(gs['ask: several targets, one entry']||0)+1}}}
+  if(!un&&!REG[f[0]]){const T1=o?.[0]||'';const why=/Instant|Sorcery/.test(f[2])&&/(^|\\n)Wither\b/.test(T1)?'wither on a spell (50)':/(^|;)c[AO][^:;]*:[^;]*,P(,|;|$)/.test(f[7])&&/that player/.test(T1)?'that player on a cast trigger (46)':/\.lt#x\+1/.test(f[7])&&/(^|;)S:W,/.test(f[7])?'X in a mass filter (48)':/(^|;)S:p,(op|tp),(op|tp),/.test(f[7])||/:p,op,op,/.test(f[7])?'X/X from power (45)':'';if(why){un=1;gs['engine: '+why]=(gs['engine: '+why]||0)+1}}
+  /* Forge comparison patterns (card-learning, 2026-12-22) */
+  if(!REG[f[0]]){const T0=(o?.[0]||'').replace(/\([^)]*\)/g,''),T1=o?.[0]||'';let L=f[7].split(';');const n0=L.join(';'),hit=k=>gs[k]=(gs[k]||0)+1;
+    /* battle cry: each other attacking creature, not every creature and ~ */
+    if(/Battle cry/.test(T1))L=L.map(q=>q==='k:B,1,0,'?(hit('battle cry filter'),'k:B,1,0,,Creature.atkr,o'):q);
+    /* afflict: when ~ becomes blocked, not when it attacks */
+    if(/Afflict \d/.test(T1))L=L.map(q=>/^k:L,\d+,F$/.test(q)?(hit('afflict on block'),'bl'+q.slice(1)):q);
+    /* "Target creature gets … Put a … counter on it": the counter goes on the target, not on the spell */
+    if(/Instant|Sorcery/.test(f[2])&&/\bcounter on (?:it|that creature)\b/i.test(T0)&&L.some(q=>/^S:(p|t),/.test(q)))L=L.map(q=>/^S:ct,[^;]*,S$/.test(q)?(hit('counter on the target'),q.slice(0,-1)+'Z'):q);
+    /* "Return all … you control": only your permanents */
+    if(/\ball [^.]* you control to their owner's hand/i.test(T0))L=L.map(q=>{const m=q.match(/^(S:W,[^,;]*,h,A,?)([^,;]*)$/);return m?(hit('return all you control'),m[1].replace(/,?$/,',')+(m[2]?m[2]+'.mine':'mine')):q});
+    /* "if you control another X": ~ itself doesn't count */
+    if(/if you control another /.test(T0))L=L.map(q=>q.replace(/\?ctl!([^!:;~|]+)!1(?=[:~|])/,x=>(hit('control another'),x+'!o')));
+    /* "… damage to that creature's controller" / "its controller loses": the target's controller (Z), not a target player */
+    if(/\d+ damage to (?:that creature's|its) controller|(?:that creature's|its) controller loses \d/i.test(T0)&&!/target (?:player|opponent)/i.test(T0))L=L.map(q=>/^[^:]*:L,\d+,T(,d)?$/.test(q)?(hit('damage to its controller'),q.replace(/,T(?=,d$|$)/,',Z')):q);
+    /* "Create a 0/0 Fractal token. Put X +1/+1 counters on it": the counters go on the new token (N), not on ~ or the spell */
+    if(/create [^.]*token[^.]*\.\s*(?:then )?put [^.]*counters? on (?:it|that token|the token)\b/i.test(T0)){const hd=q=>q.slice(0,q.indexOf(':'));L=L.map((q,i)=>/^[^:]*:(P|ct),[^;]*,S$/.test(q)&&L.slice(0,i).some(y=>hd(y)===hd(q)&&/:O,/.test(y))?(hit('counters on the new token'),q.slice(0,-1)+'N'):q)}
+    /* "tap target … . Put a stun counter on it": on the target */
+    if(/\btap (?:up to one )?target [^.]*\.\s*put an? [\w+\/-]+ counters? on (?:it|that (?:creature|permanent))\b/i.test(T0))L=L.map(q=>/^[^:]*:ct,[^;]*,S$/.test(q)?(hit('counter on the tapped target'),q.slice(0,-1)+'Z'):q);
+    /* "… then double the number of +1/+1 counters on it": on the target */
+    if(/double the number of \+1\/\+1 counters on (?:it|that creature)\b/i.test(T0)&&L.some(q=>/:P,[^;]*,T$/.test(q)))L=L.map(q=>/^[^:]*:dbc,J$/.test(q)?(hit('double counters on the target'),q.slice(0,-1)+'T'):q);
+    /* "Whenever one or more other creatures you control die": not ~ itself */
+    if(/one or more other (?:nontoken )?creatures (?:you control )?die/i.test(T0))L=L.map(q=>/^d[YA]=[^:]*\?(?![^:]*oth)[^:]*:/.test(q)?(hit('other creatures die'),q.replace(/^(d[YA]=[^?:]*\?[^:]*)(:)/,'$1&oth$2')):/^d[YA]=[^?:]*:/.test(q)?(hit('other creatures die'),q.replace(/^(d[YA]=[^?:]*)(:)/,'$1?oth$2')):q);
+    /* each upkeep: uA already includes your own upkeep, a u copy fires twice */
+    if(/at the beginning of each upkeep/i.test(T0)){const nb=x=>x.replace(/^(O,[^,]*,)([^,]*)/,(m0,a1,t)=>a1+(t[0]==='{'?t.slice(1).split('~')[0]:(X.TOK[+t]||{}).n));const ua=new Set(L.filter(q=>/^uA:/.test(q)).map(q=>nb(q.slice(3))));const n1=L.length;L=L.filter(q=>!(/^u:/.test(q)&&ua.has(nb(q.slice(2)))));if(L.length<n1)hit('each upkeep copy')}
+    if(L.join(';')!==n0)f[7]=L.join(';')}
+  /* typecycling: "Plainscycling {2}" searches for a Plains card, the data's R searches any basic land. A land type goes into the filter; another type ("Wizardcycling") asks, because R finds only lands */
+  {const m=(o?.[0]||'').match(/(?:^|\\n|[^A-Za-z])([A-Z][a-z]+)cycling\b/);if(m&&!/^(Basic|Land)$/.test(m[1])&&!REG[f[0]]&&/(^|;)y[^:;]*:R,1,h(;|$)/.test(f[7])){if(/^(Plains|Island|Swamp|Mountain|Forest|Desert|Gate|Cave|Sphere|Town)$/.test(m[1])){f[7]=f[7].replace(/(^|;)(y[^:;]*:R,1,h)(?=;|$)/,'$1$2,'+m[1]);gs['typecycling filter']=(gs['typecycling filter']||0)+1}else if(!un){un=1;gs['typecycling (not a land type)']=(gs['typecycling (not a land type)']||0)+1}}}
   /* "another target …": no filter can leave ~ out of a target choice yet (request 40), so the card could pick itself: it asks */
   if(!un&&!REG[f[0]]&&/\banother target\b/i.test((o?.[0]||'').replace(/\([^)]*\)/g,''))){un=1;gs['another target (request 40)']=(gs['another target (request 40)']||0)+1}
+  /* each upkeep (again at the end: later steps can add the reader's copy) */
+  if(!REG[f[0]]&&/at the beginning of each upkeep/i.test(o?.[0]||'')){const nb=x=>x.replace(/^(O,[^,]*,)([^,]*)/,(m0,a1,t)=>a1+(t[0]==='{'?t.slice(1).split('~')[0]:(X.TOK[+t]||{}).n));const L=f[7].split(';'),ua=new Set(L.filter(q=>/^uA:/.test(q)).map(q=>nb(q.slice(3)))),nw=L.filter(q=>!(/^u:/.test(q)&&ua.has(nb(q.slice(2)))));if(nw.length<L.length){f[7]=nw.join(';');gs['each upkeep copy (late)']=(gs['each upkeep copy (late)']||0)+1}}
   /* two keys: a card is automatic only when its whole text is read. A sentence the reader can't read makes the card ask even when no data ability shares its trigger (part of STRICT_UNREAD) */
   if(STRICT_UNREAD&&!un&&r&&r.un&&r.un.length&&!REG[f[0]]){un=1;UNREAD.push(f[0]);gs['unread sentence without data ability']=(gs['unread sentence without data ability']||0)+1}
   f[9]=un||'';if(!f[0].startsWith('>')){if(!o[0])st.ohne++;else if(!un)st.voll++;else if(hint&&hint>=un)st.hinweis++;else if(cov||fx.length)st.teil++;else st.nichts++}
