@@ -67,6 +67,7 @@ function gyCast(p,i){if(splitSecondActive())return null;const g=gyInfo(p,i);if(!
 const addL=c=>{const f=c.fx.find(f=>f.op==='ac');if(!f)return null;const L=f.a[0].split('/|').map((s,k)=>extras((k?'|'+s:s).split('|')[1]));if(f.a[1])L.push({...extras(''),m:f.a[1]});return L}; // m: mana paid instead of the additional cost
 const addc=(c,k)=>{const L=addL(c);return L?L[k||0]:null};
 const addCost=(a,b,n=1)=>{const r={g:a.g,pips:[...a.pips],x:a.x,cmc:a.cmc};for(let k=0;k<n;k++){r.g+=b.g;r.pips.push(...b.pips);r.cmc+=b.cmc}return r};
+const squadOf=c=>c.fx.some(f=>f.tr==='e'&&f.op==='cp'&&f.a[0]==='S'&&f.a[1]==='kk');
 const kickOf=c=>c.fx.find(f=>f.tr==='N'&&f.op==='kk');
 // spree and tiered: additional cost per chosen mode
 const spr=c=>{const f=c.fx.find(f=>f.op==='spr');if(!f)return null;const t=f.a.at(-1)==='t';return{t,L:(t?f.a.slice(0,-1):f.a).map(parseCost)}};

@@ -50,7 +50,7 @@ function onPage(){
   <h3>Players</h3><ol class="onp">${rows}</ol>
   <h3>Chat</h3>${chatBox('chin')}
   ${host&&free?(ON.acct&&ON.cat?onBotPick(R):`<div class="onrow onaddai"><label class="grow">Add a computer opponent${aiSel}</label><button class="b" data-a="onaddai">Add</button></div>`):''}
-  <div class="onme"><div class="seats one">${seat(0,{on:1})}</div>
+  ${TABLE.viewPick()}<div class="onme"><div class="seats one">${seat(0,{on:1})}</div>
   <div class="ongo">${host?`<h3>Start</h3>${R.ai.length?sel('lvl','Computer opponents play',[['0','Relaxed, simple turns'],['1','Normal, thinks ahead'],['2','Ruthless, looks for the best play']]):''}${sel('mull','Mulligans',[['cmd','Commander rule (only the first is free)'],['free','Always free, for everyone']])}${sel('clock','Time per decision',[['180','3 minutes'],['60','1 minute'],['600','10 minutes'],['0','No limit']])}
     <button class="b p big" data-a="onstart"${why||ON.busy?' disabled':''}>${ON.busy?'Dealing …':'Start game'}</button><p class="dim s">${why||'Everyone is ready.'}</p>`
     :`<h3>Ready?</h3><p class="dim s">${ok?'When you are happy with your deck, say so. The host starts the game once everyone is ready.':'Choose a deck with at least 40 cards first.'}</p>
@@ -170,9 +170,9 @@ function owner(){
   return null}
 const onlineIds=()=>new Set((ON.room?.seats||[]).filter(s=>s.online).map(s=>s.id));
 // a command to the server; the next view shows its result (or an error explains why it was refused)
-function netSend(n,a){if(ON.ws?.readyState!==1){U.note='No connection to the server right now.';return render()}if(G.priority?.wait && G.stack.length) a={...a,windowSeq:G.priority.seq};
+function netSend(n,a){if(ON.ws?.readyState!==1){U.note='No connection to the server right now.';return render()}if(n!=='stops'&&G.priority?.wait && G.stack.length) a={...a,windowSeq:G.priority.seq};
   if(!['back','stops','unpeek'].includes(n))a={decisionId:G.decisionId,...a};
-  NET.wait=true;ON.ws.send(JSON.stringify({t:'act',n,a}));render()}
+  if(n!=='stops')NET.wait=true;ON.ws.send(JSON.stringify({t:'act',n,a}));render()} // your stops are a setting, not a move: the table stays usable
 const netOff=()=>{NET.spec=false;NET.srv=false;NET.wait=false;NET.seq=0;NET.fin=false;clearTimeout(timer)};
 // the host deals: the server builds the game from the decks at the table; this browser only looks up unknown cards first
 async function netDeal(m){
