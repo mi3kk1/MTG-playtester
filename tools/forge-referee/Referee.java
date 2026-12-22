@@ -172,7 +172,7 @@ public class Referee extends AITest {
     s.getTargets().add(m.get(first));
     String got = first;
     if (max > 1 && !s.isDividedAsYouChoose()) for (String k : K) if (!k.equals(first) && s.canTarget(m.get(k))) { s.getTargets().add(m.get(k)); got += "+" + k; break; }
-    if (s.isDividedAsYouChoose()) { s.addDividedAllocation(m.get(first), s.getStillToDivide()); }
+    if (s.isDividedAsYouChoose()) s.addDividedAllocation(m.get(first), forge.game.ability.AbilityUtils.calculateAmount(s.getHostCard(), s.getParam("DividedAsYouChoose"), s));
     if (s.getTargets().size() < min) { r.problems.add("needs more targets than the table has"); return false; }
     r.picks.add(got);
     return true;

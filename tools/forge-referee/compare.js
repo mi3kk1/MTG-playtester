@@ -317,7 +317,7 @@ function judge(rec) {
   const check = (key, ability) => {
     const want = rec.r[key], got = {};
     let hit = false, hitYes = false;
-    for (const ans of ['yes', 'no', '']) for (let turn = 0; turn < 4 && !(hit && hitYes); turn++) {
+    for (const ans of ['yes', 'no', '']) for (let turn = 0; turn < 7 && !(hit && hitYes); turn++) {
       if (turn && (!c.fx.some(f => f.pay?.includes('S!')) || ans !== 'yes')) break;
       let n = 1;
       for (let plan = 0; plan < n && plan < 24; plan++) {
@@ -342,7 +342,7 @@ function judge(rec) {
   };
   const take = R => R.forEach(x => { if (x.hole) open.add(x.hole); if (x.diff) D.push(x.diff); });
   // a target that was sacrificed for the cost is gone in both games, but only Forge remembers who it was
-  const usable = keys.filter(k => { const [, , , picks, costs] = k.split('|'); return !costs.split('+').some(x => /^Sacrificed:/.test(x) && picks.includes(':' + x.slice(11))); });
+  const usable = keys.filter(k => { const [, , , picks, costs] = k.split('|'); return !costs.split('+').some(x => /^Sacrificed:/.test(x) && picks.includes(':' + (x.slice(11) === 'itself' ? rec.n : x.slice(11)))); });
   const acts = [...new Set(usable.map(k => k.split('|')[1]).filter(e => e.startsWith('act')))], used = new Set();
   take(usable.filter(k => !k.split('|')[1].startsWith('act')).map(k => check(k)));
   // The two engines may list a card's abilities in a different order: pair each with the one of ours that agrees.
@@ -364,6 +364,10 @@ function judge(rec) {
   // Counters for a changing number: a card put onto the table directly has a different history.
   if (D.length && !D.some(d => d.key.includes('|enter|')) && c.fx.some(f => f.tr === 'N' && f.op === 'e' && !/^\d+$/.test(f.a[0]))) { D.length = 0; open.add('enters with a changing number of counters'); }
   for (const [ops, why] of SEAT_DECIDES) if (D.length && c.fx.some(f => ops.includes(f.op === 't' && f.tr === 'N' ? 't' + (f.a[0] || '') : f.op))) { D.length = 0; open.add(why); }
+  if (D.length && c.fx.some(f => f.op === 'v' || f.op === 'w') && D.every(d => explain(d.want[0], d.got[0]).kinds.every(k => k === 'library' || k === 'graveyard'))) { D.length = 0; open.add('which cards go to the graveyard is up to the seat'); }
+  if (D.length && c.fx.some(f => f.a.includes('chc'))) { D.length = 0; open.add('chosen color'); }
+  // Riot: a choice as the creature enters, which a card put onto the table directly has not made in our engine.
+  if (D.length && !D.some(d => d.key.includes('|enter|')) && c.fx.some(f => f.tr === 'e' && f.op === 'P' && f.a[1] === 'S' && !f.cnd) && c.fx.length < 3) { D.length = 0; open.add('counters as it enters'); }
   if (D.length && c.fx.some(f => f.a.some(a => /^cv/.test(a)))) { D.length = 0; open.add('colors of mana spent'); }
   const plain = s => s.replace(/(\d+\/\d+ [wubrg]* [A-Z12]*)/g, x => x.replace('L', '')); // older cards word lifelink as a trigger, which Forge keeps
   if (D.length && D.every(d => d.want.some(w => d.got.some(g => plain(w) === plain(g))))) { D.length = 0; open.add('lifelink as a keyword'); }
