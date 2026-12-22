@@ -7,9 +7,11 @@ const ctx=vm.createContext({console});vm.runInContext(code,ctx);const X=ctx.X;
 const swS=(T,key,rx)=>{const L=T.replace(/\([^)]*\)/g,'').split(/\\n|\n/);const lv=key.match(/^L([+-]?)(\w+)/);let ls=L;if(lv){const w=lv[1]==='-'?'[−'+lv[2]+']':lv[1]==='+'?'[+'+lv[2]+']':'['+lv[2]+']';const h=L.filter(l=>l.startsWith(w)||l.startsWith(w.replace('−','-')));if(h.length)ls=h}ls=ls.map(l=>/[.)"]$/.test(l.trim())?l:l+'.');
   return((ls.join(' ').match(rx)||(lv?[ls.join(' ')]:null)||[''])[0]).trim().replace(/^\[[^\]]*\]: /,'').replace(/^.*— /,'').replace(/^(?:When|Whenever|At)[^,]*, /,'').replace(/^[^.:]*\}[^.:]*: /,'').replace(/,/g,'‚')};
 const raw=fs.readFileSync('raw.txt','utf8');X.loadDB(raw);const n0=X.TOK.length,ORA=JSON.parse(fs.readFileSync('ora.json','utf8')),[A,B]=raw.split('\n===\n');
+const TOKPT=B.split('\n').map(l=>l.split('\t')[3]); // size of each token in the data
 const REG=require('./rules.js');
 // sentences that tools/forge.js translated from Forge scripts for cards the text reader can't read completely
 const FORGE=JSON.parse(fs.readFileSync('forge.json','utf8')),HOOK=require('./forge-hook.js').install(ctx);
+const PASSED=process.env.FORGE_ALL?new Proxy({},{get:(_,n)=>FORGED.at(-1).slice(n.length+1)}):JSON.parse(fs.readFileSync('forge-passed.json','utf8')),FORGED=[];
 // switch for the check "unread sentence on a data ability" (see below); off: STRICT_UNREAD=0 node merge.js
 const STRICT_UNREAD=process.env.STRICT_UNREAD!=='0',UNREAD=[];
 // ---------- Details that can be derived from the original text ----------
@@ -86,9 +88,10 @@ const out=[],st={voll:0,hinweis:0,teil:0,nichts:0,ohne:0},agree={ja:0,nein:0},mi
 for(const l of A.split('\n')){
   const f=l.split('\t');while(f.length<10)f.push('');const name=f[0].replace(/^>/,''),o=ORA[name];
   if(!o){const R=REG[name];if(R){const q=typeof R==='string'?{fx:R}:R;f[7]=q.fx;if(q.kw!=null)f[5]=q.kw}out.push(f.join('\t').replace(/\t+$/,''));continue}
-  let r=X.learn({n:name.replace(/^A-/,''),cost:f[1],t:f[2],pt:f[3],o:o[0]});
+  let r=X.learn({n:name,cost:f[1],t:f[2],pt:f[3],o:o[0]});
+  let forged=0;
   // with Forge's help every sentence is read: that reading replaces the database's lossy version of the card
-  if(FORGE[name]&&r.un.length&&REG[name]==null&&!HAND_PARTIAL.has(name)){HOOK.use(FORGE[name]);const z=X.learn({n:name.replace(/^A-/,''),cost:f[1],t:f[2],pt:f[3],o:o[0]});HOOK.use(null);if(!z.un.length){r=z;f[7]=z.fx.join(';');if(!f[6]&&z.mana)f[6]=z.mana;gs['read with Forge']=(gs['read with Forge']||0)+1;if(process.env.FORGE_DIFF)f.forge=z.fx.join(';')}}
+  if(FORGE[name]&&r.un.length&&REG[name]==null&&!HAND_PARTIAL.has(name)){HOOK.use(FORGE[name]);const z=X.learn({n:name,cost:f[1],t:f[2],pt:f[3],o:o[0]});HOOK.use(null);if(!z.un.length){r=z;forged=1;f[7]=z.fx.join(';');if(!f[6]&&z.mana)f[6]=z.mana;gs['read with Forge']=(gs['read with Forge']||0)+1;if(process.env.FORGE_DIFF)f.forge=z.fx.join(';')}}
   {const R=REG[name];if(R!=null){const q=typeof R==='string'?{fx:R}:R;f[7]=q.fx;if(/(^|\\n)As [^.]*? enters[^.]*?, choose a creature type\./.test(o[0]||'')&&!/(^|;)N:cct(;|$)/.test(f[7]))f[7]+=(f[7]?';':'')+'N:cct';if(q.kw!=null)f[5]=q.kw+(f[5].includes('!')?'!':'');if(q.mana!=null)f[6]=q.mana;fein(f,o[0],1);const qu=q.un||((f[7]||'').split(';').some(x=>/^[^:]*:!*\?(,|$)/.test(x))?1:'');f[9]=qu;if(qu)st.teil++;else st.voll++;out.push(f.join('\t').replace(/\t+$/,''));continue}}
   // a grant of nothing (+0/+0, no keyword) stands for a keyword the database could not convert: drop it so the line counts as missing
   const fx=f[7]?f[7].split(';').filter(x=>!/^N:N,[^,]*,0,0,,o?$/.test(x)):[],base=s=>{const t=s.slice(0,s.indexOf(':'));return/^[aLoqG]/.test(t)||/^y./.test(t)?t.replace(/\?[^~]*/,''):t.replace(/[=?~].*$/,'')},have=new Map();for(const x of fx){const b=base(x);have.set(b,(have.get(b)||[]).concat(x))}
@@ -346,6 +349,7 @@ for(const l of A.split('\n')){
     if(miss){un=1;gs['ability sentence the data lacks']=(gs['ability sentence the data lacks']||0)+1;if(process.env.DBGS)console.log('DBGA',f[0],'|',m[1]);break}
     if(Ss.slice(1).some(t=>/^(?:Then )?[Ii]f (?!you do\b|you don't\b)/.test(t)&&!/\binstead\b|\bwould\b|^If you search your library this way, shuffle/.test(t)&&!(()=>{try{return X.leff(t).ok}catch(_){return false}})())){un=1;gs['ability condition the data lacks']=(gs['ability condition the data lacks']||0)+1;if(process.env.DBGS)console.log('DBGB',f[0],'|',m[1]);break}}}
   /* an amount still "?": the engine would use 1 (or 2), so the card asks */if(!un&&(f[7]||'').split(';').some(x=>{const i=x.indexOf(':');if(i<0)return false;const b=x.slice(i+1).replace(/^!+/,'').split(',');return b[0]!=='?'&&b.slice(1).some(a=>a==='?'||a==='#?'||a==='-?'||a==='+?')})){un=1;gs['amount unknown']=(gs['amount unknown']||0)+1}
+  /* a card read with Forge's help is automatic only in exactly the state that passed the comparison with Forge (tools/forge-passed.js) */if(forged){const s=f[5]+'|'+f[7];FORGED.push(name+'\t'+s);if(!un&&PASSED[name]!==s){un=1;gs['not compared with Forge yet']=(gs['not compared with Forge yet']||0)+1}}
   /* a token whose size is a count ("x/x", "*"): the engine has no computed token sizes and would make a 1/1 */if(!un&&(f[7]||'').split(';').some(x=>{const m=x.match(/^[^:]*:!*O,[^,]*,(?:(\d+)|\{([^,]*))/);if(!m)return false;const pt=m[2]!=null?m[2].split('~')[1]:TOKPT[+m[1]];return !!pt&&!/^\d+\/\d+$/.test(pt)})){un=1;gs['token size unknown']=(gs['token size unknown']||0)+1}
   /* a prompt ("?") anywhere means the card is not fully automatic */if(!un&&(f[7]||'').split(';').some(x=>/^[^:]*:!*\?(,|$)/.test(x))){un=1;gs['prompt in data']=(gs['prompt in data']||0)+1}
   f[9]=un||'';if(!f[0].startsWith('>')){if(!o[0])st.ohne++;else if(!un)st.voll++;else if(hint&&hint>=un)st.hinweis++;else if(cov||fx.length)st.teil++;else st.nichts++}
@@ -358,6 +362,7 @@ let lines=out.map(l=>l.replace(/(?<=[,@])\{[^,;@§\t}]*~[^,;@§\t}]*/g,s=>String
 const tk=[...B.split('\n'),...X.TOK.slice(n0).map(c=>[c.n,c.col,c.t,c.p!=null?c.p+'/'+c.q:'',c.kw,c.mana?c.mana.c+':'+c.mana.n+':'+c.mana.f:''].join('\t'))];
 // g[9]=3: gzip header says Unix on every platform, so cards.gz is byte-identical wherever it is built
 const txt=lines.join('\n')+'\n===\n'+tk.join('\n');fs.writeFileSync('cards.txt',txt);const g=zlib.gzipSync(txt,{level:9});g[9]=3;fs.writeFileSync('cards.gz',g);
+if(process.env.FORGED_LIST)fs.writeFileSync(process.env.FORGED_LIST,FORGED.join('\n')+'\n');
 if(process.env.UNREAD_LIST)fs.writeFileSync(process.env.UNREAD_LIST,UNREAD.join("\n")+"\n");
 {const N=new Set(out.map(l=>l.split('\t')[0].replace(/^>/,'')));for(const k in REG)if(!N.has(k))console.log('Rule without card:',k)}console.log(gs);console.log(st,{added,addQ,agree,tok:tk.length-n0},txt.length,g.length);
 if(process.argv[2]){console.log(Object.entries(mis).sort((a,b)=>b[1].length-a[1].length).slice(0,+process.argv[2]).map(([k,v])=>v.length+' '+k+'   ['+v.slice(0,2)+']').join('\n'));console.log(Object.entries(unT).sort((a,b)=>b[1]-a[1]).slice(0,+process.argv[2]).map(x=>x[1]+' '+x[0]).join('\n'))}

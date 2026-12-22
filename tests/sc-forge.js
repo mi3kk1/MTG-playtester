@@ -106,6 +106,19 @@ T('two events in one trigger', () => {
 });
 // sentences of which the engine or the translator covers only a part
 for (const n of ['Tymna the Weaver', 'Charismatic Conqueror', 'Catacomb Dragon', 'Spire Serpent', 'Thryx, the Sudden Storm', 'Sneaky Homunculus', 'Lo and Li, Twin Tutors', 'Sea Gate Restoration', 'Pyrophobia', 'Fires of Victory', 'Giggling Skitterspike', 'Jadzia Dax, Living Legacy', 'Simic Manipulator', 'Whiplash, Vengeful Engineer', 'Dreadhorde Invasion', 'Metallurgic Summonings']) A(n + ' still asks', !auto(n));
+// found by playing the same cards in Forge: computed token sizes, "one or more colors"
+for (const n of ['Seed Guardian', 'Spoils of Blood', 'Promise of Power', 'Barad-dûr', 'Reach of Shadows', 'Ugin\'s Construct']) A(n + ' asks', !auto(n));
+A('no automatic card makes a token with a computed size', !E.NAMES.some(n => auto(n) && E.find(n).fx.some(f => f.op === 'O' && /[a-z*]/i.test(E.TOK[+f.a[1]]?.p || ''))));
+T('tapped artifacts and creatures only', () => {
+  const src = put('Aang and Katara', 0);
+  put('Grizzly Bears', 0);
+  put('Grizzly Bears', 0, { tap: 1 });
+  put('Sol Ring', 0, { tap: 1 });
+  put('Sol Ring', 0);
+  run('Aang and Katara', 'e', undefined, src);
+  A('two Allies', tokens(P, 'Ally') === 2, tokens(P, 'Ally'));
+});
+A('Nether Traitor: another creature, for one black mana', E.find('Nether Traitor').fx.some(f => f.cnd === 'oth' && f.pay === 'B|'), JSON.stringify(E.find('Nether Traitor').fx));
 // "… equal to the number of Mountains you control" says nothing about the target
 for (const n of ['Skred', 'Spitting Earth', 'Mob Justice']) A(n + ' can hit an opponent’s side', E.find(n).fx.filter(f => f.op === 'K').every(f => f.a[5] !== 'Y'), JSON.stringify(E.find(n).fx));
 A('Volley Veteran: a creature an opponent controls', E.find('Volley Veteran').fx[0].a[5] === 'O');
