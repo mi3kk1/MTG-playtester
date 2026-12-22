@@ -63,4 +63,8 @@ Card learning changes no engine files (`src/engine/`, `src/engine.js`, `src/ai.j
   - "Win back cards for automatic play" (branch `claude/project-thread-alri2h`): the Forge translator (`tools/forge.js`, `src/forge.json`, the hook in merge.js).
   - "Find a better way to learn cards": the Forge referee (comparison tool). It sends its differences, sorted by pattern, to the learning threads.
   - A new AI takes its own class of mechanics. It announces the class in `Card-learning-requests.md` under a heading "In progress", with its branch, before it starts, and edits `rules.js` only for its own cards.
+- **Engine requests 27 to 53 (state 2026-12-22, please read before adding a pattern):**
+  - 28 to 31, 34, 35, 38, 39 and 40 were read twice, by the AI that works directly on `card-learning` and by "Win back cards for automatic play". Both versions are merged: the direct patterns are kept, `lplay` and `NEWOP` (merge.js) cover the remaining wordings. Extend these; don't add a third version.
+  - The other requests up to 53 and 55 are taken by "Win back cards for automatic play" (branch `claude/project-thread-alri2h`), except 45, 46, 48, 49, 53 and 55, which "Teach the engine more cards" has. This split is provisional until the people agree on one.
+  - Before a new pattern: fetch, check whether `node tools/coverage.js` still lists the sentence, and write the class under "In progress" in `Card-learning-requests.md`.
 - Don't change the per-card loop head in merge.js without telling the other threads.
