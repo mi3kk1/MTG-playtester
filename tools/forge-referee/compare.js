@@ -345,7 +345,7 @@ function judge(rec) {
           if (e instanceof NotHere) return { hole: e.message };
           r = { s: 'crash ' + String(e.stack).split('\n').slice(0, 3).join(' '), info: { plans: 1 } };
         }
-        n = r.info.plans;
+        n = Math.max(n, r.info.plans);
         got[ans] ??= r.s;
         if (want.all.some(s => same(s, r.s))) {
           hit = true; got[ans] = r.s;
