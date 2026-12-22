@@ -391,6 +391,8 @@ for(const l of A.split('\n')){
   if(!un&&!REG[f[0]]&&/\band (?:target|an|each) opponents? each create/i.test(o?.[0]||'')){un=1;gs['you and an opponent each create']=(gs['you and an opponent each create']||0)+1}
   /* "When ~ dies / enters, create …" with the owner C: on ~'s own triggers C finds nobody, the controller of ~ is you (Y) */
   if(!REG[f[0]]&&!/\bcreates\b/i.test(o?.[0]||'')&&/(^|;)(e|dS|lv)[^:;]*:O,[^,;]*,[^,;]*,C(?=[,;]|$)/.test(f[7])){f[7]=f[7].split(';').map(q=>/^(e|dS|lv)[^:;]*:O,/.test(q)?q.replace(/(:O,[^,;]*,[^,;]*,)C(?=,|$)/,'$1Y'):q).join(';');gs['own trigger token C to Y']=(gs['own trigger token C to Y']||0)+1}
+  /* the engine plays these wrong (Forge comparison; Card-learning-requests.md 45 to 50): they ask until the engine can */
+  if(!un&&!REG[f[0]]){const T1=o?.[0]||'';const why=/Instant|Sorcery/.test(f[2])&&/(^|\\n)Wither\b/.test(T1)?'wither on a spell (50)':/(^|;)c[AO][^:;]*:[^;]*,P(,|;|$)/.test(f[7])&&/that player/.test(T1)?'that player on a cast trigger (46)':/\.lt#x\+1/.test(f[7])&&/(^|;)S:W,/.test(f[7])?'X in a mass filter (48)':/(^|;)S:p,(op|tp),(op|tp),/.test(f[7])||/:p,op,op,/.test(f[7])?'X/X from power (45)':'';if(why){un=1;gs['engine: '+why]=(gs['engine: '+why]||0)+1}}
   /* Forge comparison patterns (card-learning, 2026-12-22) */
   if(!REG[f[0]]){const T0=(o?.[0]||'').replace(/\([^)]*\)/g,''),T1=o?.[0]||'';let L=f[7].split(';');const n0=L.join(';'),hit=k=>gs[k]=(gs[k]||0)+1;
     /* battle cry: each other attacking creature, not every creature and ~ */
