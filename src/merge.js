@@ -452,7 +452,7 @@ for(const l of A.split('\n')){
     /* an instant or sorcery that shuffles itself into the library (S:shs) or returns itself to the hand (S:i): the engine keeps the spell off every zone while it resolves, so it lands in the graveyard (request 58) */
     if(/Instant|Sorcery/.test(f[2])&&L.some(q=>/^S:shs$/.test(q)||/^S[^:;]*:i$/.test(q))&&!un){un=1;hit('spell moves itself (58)')}
     /* "exile ~" on an instant or sorcery: since the request-55 change the spell is in no zone while it resolves, so it ends in the graveyard (request 58) */
-    if(/Instant|Sorcery/.test(f[2])&&L.some(q=>/^!*S[^:]*:!*xs$/.test(q))&&!un){un=1;hit('spell exiles itself (58)')}
+    if(/Instant|Sorcery/.test(f[2])&&L.some(q=>/^!*S[^:]*:!*(?:xs|sus,\d+)$/.test(q))&&!un){un=1;hit('spell exiles itself (58)')}
     /* a trigger whose event creature's power/toughness/mana value sizes a targeted effect ("it deals damage equal to its power to any target"): since request 52 the amount reads the target instead (request 59) */
     if(L.some(q=>{const h=q.slice(0,q.indexOf(':')).replace(/^!+/,''),b=q.slice(q.indexOf(':')+1).replace(/^!+/,'');return !/^[SaqN]/.test(h)&&/^(K|E|L|p|P|B),/.test(b)&&/(^|,)[#-]?t[ptm](,|$)/.test(b)&&/,(T|1|c[a-z]*,[#-]?t[ptm])(,|$)/.test(b)})&&!un){un=1;hit('event amount on a targeted effect (59)')}
     /* "Its controller may search their library for a basic land": the target's controller searches (R with Z), not you */
@@ -483,6 +483,8 @@ for(const l of A.split('\n')){
     if(/token[^.]*\. It gains haste until end of turn/.test(T0)&&L.some(q=>/:!*O,/.test(q))&&!L.some(q=>/:b,0,0,H,/.test(q))){un=1;hit('token gains haste')}
     /* "Sacrifice ~: … equal to its power / the number of … counters on ~": the engine loses ~ before it reads the amount (request 73) */
     if(L.some(q=>/^a[^|:]*\|[^:&?]*s[^:]*:/.test(q)&&/[#,-](?:sp|qc)\b|,qc,/.test(q.slice(q.indexOf(':'))))){un=1;hit('amount from the sacrificed source')}
+    /* "that spell's mana value" after a counterspell: a countered spell leaves no snapshot, so tm has no value (Mystic Genesis crashed the computer player) */
+    if(L.some(q=>/^S:!*C,/.test(q))&&L.some(q=>/[,#]tm\b|,size,tm/.test(q))&&!un){un=1;hit('countered spell mana value')}
     /* battle cry: each other attacking creature, not every creature and ~ */
     if(/Battle cry/.test(T1))L=L.map(q=>q==='k:B,1,0,'?(hit('battle cry filter'),'k:B,1,0,,Creature.atkr,o'):q);
     /* afflict: when ~ becomes blocked, not when it attacks */
