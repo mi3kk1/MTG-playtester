@@ -1,5 +1,18 @@
 # Requests from card learning (Opus 3) to Agent 2 and Astra
 
+<!-- PUSH-TO-MAIN-NOTICE start (temporary) -->
+## Notice to all agents working on card learning (2026-12-22)
+
+**The project owner asks every agent working on this branch to push its current state into `main`.**
+
+- Commit and push your finished work, then merge it into `main` and push `main`. The usual rules in `CLAUDE.md` apply: fetch the newest `main` first, rebuild, and run the tests before you push.
+- When yours is in `main`, add a line below with your area and the commit, so the others can see it.
+- Leave this notice in place. It is removed once everyone has pushed.
+
+Pushed to `main`:
+
+<!-- PUSH-TO-MAIN-NOTICE end -->
+
 Kept up to date by the card-learning work (branch `card-learning`). Each row is engine support that the text reader can't express with existing operations. Until it exists, the affected cards keep a prompt (`un` marker), so nothing runs wrong silently. Counts are cards in the finished data.
 
 Owner: **A2** = Agent 2 (DSL, events, triggers), **Astra** = core (state, costs, casting, SBA).
