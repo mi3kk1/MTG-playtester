@@ -89,6 +89,7 @@ function lvote(wa,wb,rest){const q=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),E=
 var LCL_CNT=0;function lcl(s,X){const sv=LCL_CNT;LCL_CNT=0;const r=lcl0(s,X);const bad=LCL_CNT;LCL_CNT=sv;return bad&&r?null:r}
 function lcl0(s,X){
   s=s.trim().replace(/\s*[.]$/,'').replace(/^(then|and|also) /i,'').replace(/^you may /i,'');let m,q,n;const L=s.toLowerCase();
+  /* "each player discards their hand, then draws seven cards": both halves with the same subject */if(m=s.match(/^(each player|you|target player|each opponent) (?:discards?) (?:their|your) hand, then (draws? (?:a|one|two|three|four|five|six|seven) cards?)$/i)){const A=lcl0(m[1]+(m[1]==='you'?' discard your hand':' discards their hand'),X),B=lcl0(m[1]+' '+m[2],X);if(A&&B)return[...A,...B]}
   /* "Until end of turn, target creature gets +1/+1 and gains trample" = "… until end of turn" */if((m=s.match(/^until end of turn, ((?:target creature|creatures you control|target creature you control) (?:gets?|gains?) [^"]+)$/i))&&!/\buntil\b|\bthis turn\b/i.test(m[1])){let w=m[1],q2;if(q2=w.match(/^(.+? gets? [+−-]\d+\/[+−-]\d+) for each (.+?) and gains? (.+)$/i))w=`${q2[1]} and gains ${q2[3]} until end of turn for each ${q2[2]}`;else if(q2=w.match(/^(.+?) gains? ([a-z ,]+?) and gets? ([+−-]X\/[+−-][X\d]+)(, where X is .+)$/i))w=`${q2[1]} gets ${q2[3]} and gains ${q2[2]} until end of turn${q2[4]}`;else w+=' until end of turn';return lcl(w,X)}
   const tail=(re)=>{const r=s.match(re);return r};
   if(m=s.match(/^~ deals (\d+) damage to that creature$/i))return['sj,#'+m[1]];

@@ -77,3 +77,8 @@ neu();g.active=0;{const w=put('White Tiger, Amulet Keeper','gy');const l=put('Fo
  A('White Tiger puts the Forest in untapped',!!x&&!x.tap,x&&x.tap);}
 neu();g.active=0;{const w=put('Arboreal Grazer');put('Forest','hand');const f=E.card(w).fx.find(f=>f.op==='pa'||f.op==='pl');E.apply(f,P,w,undefined,{id:w.id});run(P);const x=P.bf.find(i=>i.k==='Forest');
  A('Arboreal Grazer puts it in tapped',!!x&&!!x.tap);}
+
+// "Each player discards their hand, then draws seven cards"
+neu();g.active=0;{put('Island','hand',1);put('Island','hand',1);for(let k=0;k<3;k++)put('Mountain');const c=put('Wheel of Fortune','hand');put('Forest','hand');const q=E.canCast(P,c);A('Wheel of Fortune is castable with three Mountains',!!q);
+ if(q){E.cast(P,c,{pay:q});while(g.stack.length)E.resolve();run(P)}
+ A('…every player has seven cards, the Forest and the Islands are in graveyards',g.players.every(q=>q.dead||q.hand.length===7)&&P.gy.some(i=>i.k==='Forest')&&g.players[1].gy.filter(i=>i.k==='Island').length===2,g.players.map(q=>q.hand.length).join(','));}
