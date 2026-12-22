@@ -144,7 +144,7 @@ function setup() {
     ['cmd', 'Commander rule (only the first is free)'],
     ['free', 'Always free, for everyone']
   ])}${sel('tempo', 'Advance effects', TEMPO)}</div>
-  <div class="row startbar"><button class="b p" data-a="start"${ok ? '' : ' disabled'}>Start game</button>${(g => (g ? `<button class="b" data-a="resume" title="Saved automatically">Continue last game${g.G?.turns ? ` (turn ${g.G.turns})` : ''}</button>` : ''))(LS.get('game3'))}</div>`
+  ${TABLE.viewPick()}<div class="row startbar"><button class="b p" data-a="start"${ok ? '' : ' disabled'}>Start game</button>${(g => (g ? `<button class="b" data-a="resume" title="Saved automatically">Continue last game${g.G?.turns ? ` (turn ${g.G.turns})` : ''}</button>` : ''))(LS.get('game3'))}</div>`
   }
   <p id="qs" class="dim" aria-live="polite">${qText()}</p><footer class="foot">Decks can be imported from files of Cockatrice, Moxfield, Archidekt, Arena, MTGO, Forge and XMage, pasted as text, or dropped anywhere on this page. More in <button class="lk" data-a="mSet">Settings</button>.<br><b class="ver">/*VERSION*/</b></footer></div>${impDlg()}${chkDlg()}${PLUS.dlg()}`;
   PLUS.edWire();

@@ -7,7 +7,7 @@ const canAtk=i=>card(i).cr&&!i.tap&&!has(i,'7')&&atuOk(i)&&!(G.players[i.c].sp>0
 const ubBy=(a,b)=>card(a).fx.some(f=>f.tr==='N'&&f.op==='ub'&&(!f.cnd||cond(f.cnd,G.players[a.c],a))&&(f.a[0]==='>'?pow(b)>pow(a):f.a[0]==='<'?pow(b)<pow(a):costHit(card(b),f.a[0],null,b)));
 // N:mb,K: this creature can block K additional creatures each combat
 const mbN=i=>card(i).fx.reduce((a,f)=>f.tr==='N'&&f.op==='mb'?a+(+f.a[0]||0):a,0)+(i.mbt?.t===G.turns?i.mbt.n:0);
-const canBlock=(b,a)=>!(G.nob===G.turns)&&!(b.nbs&&b.nbs.t===G.turns&&b.nbs.id===a.id)&&!((has(a,'5')||has(b,'5'))&&has(a,'5')!==has(b,'5'))&&!(has(a,'6')&&!has(b,'6'))&&!(card(b).unl&&b.p1>0)&&!ubBy(a,b)&&!(has(a,'q')&&isTok(b))&&!(has(a,'y')&&!card(b).t.includes('Spirit'))&&!(has(a,'x')&&tou(b)>=3)&&!(has(a,'g')&&G.mon===b.c)&&!(a.ring&&pow(b)>pow(a))&&!b.tap&&card(b).cr&&!(has(a,'w')&&(G.players[b.c].bf.some(i=>card(i).t.includes('Island'))||all().some(s=>card(s).fx.some(f=>f.tr==='N'&&f.op==='l'&&f.a[0]==='Island'&&f.a[1]==='A'))))&&!(has(a,'S')&&!costHit(card(b),SEA4))&&!protL(a).some(f=>costHit(card(b),f.a[0],null,b))&&!has(b,'j')&&!locked(b,'b')&&!has(a,'0')&&!(has(a,'s')&&swampy(G.players[b.c]))&&!(has(b,'E')&&!has(a,'F'))&&!Object.keys(LWK).some(k=>has(a,k)&&walkT(G.players[b.c],LWK[k]))&&!(has(a,'i')&&!card(b).t.includes('Artifact')&&![...card(a).col].some(x=>card(b).col.includes(x)))&&!(has(a,'F')&&!has(b,'F')&&!has(b,'R'));
+const canBlock=(b,a)=>!card(b).fx.some(f=>f.tr==='N'&&f.op==='blockBelow'&&pow(a)>=+f.a[0])&&!(G.nob===G.turns)&&!(b.nbs&&b.nbs.t===G.turns&&b.nbs.id===a.id)&&!((has(a,'5')||has(b,'5'))&&has(a,'5')!==has(b,'5'))&&!(has(a,'6')&&!has(b,'6'))&&!(card(b).unl&&b.p1>0)&&!ubBy(a,b)&&!(has(a,'q')&&isTok(b))&&!(has(a,'y')&&!card(b).t.includes('Spirit'))&&!(has(a,'x')&&tou(b)>=3)&&!(has(a,'g')&&G.mon===b.c)&&!(a.ring&&pow(b)>pow(a))&&!b.tap&&card(b).cr&&!(has(a,'w')&&(G.players[b.c].bf.some(i=>card(i).t.includes('Island'))||all().some(s=>card(s).fx.some(f=>f.tr==='N'&&f.op==='l'&&f.a[0]==='Island'&&f.a[1]==='A'))))&&!(has(a,'S')&&!costHit(card(b),SEA4))&&!protL(a).some(f=>costHit(card(b),f.a[0],null,b))&&!has(b,'j')&&!locked(b,'b')&&!has(a,'0')&&!(has(a,'s')&&swampy(G.players[b.c]))&&!(has(b,'E')&&!has(a,'F'))&&!Object.keys(LWK).some(k=>has(a,k)&&walkT(G.players[b.c],LWK[k]))&&!(has(a,'i')&&!card(b).t.includes('Artifact')&&![...card(a).col].some(x=>card(b).col.includes(x)))&&!(has(a,'F')&&!has(b,'F')&&!has(b,'R'));
 function kiCrew(p){for(const i of[...p.bf])for(const f of card(i).fx)if(f.op==='cw'&&!i.ac&&!i.tap&&!i.sick){const C=crew(p,i,+f.a[0]);if(C&&C.reduce((a,id)=>{const x=byId(id);return a+(x.sick?0:pow(x))},0)<numAI(card(i).p,p,i)){for(const id of C)byId(id).tap=1;i.cwl=C;apply(f,p,i,undefined,{})}}}
 function aiAttack(p){
   if(smart(p))return kiAttack(p);kiCrew(p);const L=pure(()=>pickAtk(p));if(!L)return false;declare(p,L);return true}
@@ -56,6 +56,18 @@ function declare(p,atks){
   for(const a of atks){const i=byId(a.id);if(card(i).fx.some(f=>f.op==='noag')){if(i.agz?.[0]!==G.turns)i.agz=[G.turns];i.agz.push('d'+a.def)}const J=G.players[a.def];if(J.jc>=G.turns)i.mp=(i.mp||0)-1}
   G.cb={p:p.i,atks,bl:{},s:0};p.rd=G.turns;
   for(const a of atks){const i=byId(a.id);if(!has(i,'V')){i.tap=1;btEv(p,i)}}
+  for(const a of atks){
+    const i=byId(a.id);
+    if(!i||!card(i).fx.some(f=>f.tr==='N'&&f.op==='enlist'))continue;
+    const L=p.bf.filter(b=>card(b).cr&&!b.tap&&(!b.sick||has(b,'H'))&&!atks.some(x=>x.id===b.id));
+    const pick=rulePick(p,['enlist',i.id,L.map(b=>b.id)],card(i).n+' — Enlist',
+      ['Decline',...L.map(b=>'Tap '+card(b).n+' ('+pow(b)+'/'+tou(b)+')')],p.ai?L.findIndex(b=>pow(b)>0)+1:0);
+    const b=L[pick-1];if(!b)continue;
+    b.tap=1;
+    G.stack.push(markAbility({id:G.nid++,p:p.i,trig:1,c:{...i},fx:[{tr:'enlisted',op:'enlistBoost',a:[]}],
+      it:{helper:b.id,helperObject:b.objectId,helperPower:pow(b)}}));
+    btEv(p,b);
+  }
   const d=[...new Set(atks.map(a=>a.def))],dt=[...new Set(atks.map(atkT))];
   log(p.i,`${vai(p)?p.name+' attacks':'You attack'} ${dt.join(' and ')}: ${group(atks.map(a=>card(byId(a.id)).n))}.`,d.includes(HU)?'bad':'');
   for(const d of new Set(atks.map(a=>a.def)))for(const s of all())if(s.atp===d)queue(G.players[s.c],s,fl(s,'ka'),{xc:d});
@@ -143,6 +155,15 @@ function kampfV(){const cb=G.cb;if(!cb)return[];return pure(()=>{
 const kSum=(L,f)=>{const m=new Map();for(const b of L)m.set(b.n,(m.get(b.n)||0)+b[f]);return[...m].filter(x=>x[1])};
 // combat damage to an attacked planeswalker or battle: loyalty or defense counters go, a creature (an animated planeswalker) is also damaged
 function dmgW(t,n,s,late){const c=card(t);if(c.loy!=null)t.loy-=n;if(c.bat)take(t,'defense',n);if(c.cr){hurtCr(t,n,late,s);if(has(s,'D')&&!has(t,'I'))t.dmg=999}}
+function assignUnblocked(p,i,pass,target){
+  const grants=s=>s&&s.c===p.i&&card(s).fx.some(f=>f.tr==='N'&&f.op==='asUnblocked'&&(s===i||f.a[0]==='team'));
+  if(!target||!G.cb.atks.some(a=>grants(byId(a.id))))return false;
+  const name=target.life!=null?target.name:card(target).n;
+  const yes=rulePick(p,['asUnblocked',i.id,pass],card(i).n+' — Combat damage',
+    ['Assign normally','Assign to '+name],p.ai?1:0);
+  if(yes)log(p.i,card(i).n+' assigns damage to '+name+' as though unblocked.');
+  return yes;
+}
 function combatDmg(ps=[1,2],deferEnd=false){ // ps: the damage steps to run now (first strike [1], regular [2])
   const cb=G.cb;if(!cb)return;
   G.step=ps[0]===1?'firstStrikeDamage':'combatDamage';
@@ -163,7 +184,7 @@ function combatDmg(ps=[1,2],deferEnd=false){ // ps: the damage steps to run now 
     for(const a of cb.atks){const i=byId(a.id);if(!i)continue;const d=G.players[a.def],W=a.pw!=null?byId(a.pw):null,to=(n,tr)=>{if(a.pw==null)hit.push([i,d,n,tr]);else if(W)hit.push([i,W,n,tr,1])}; // a removed planeswalker or battle takes no damage
       const B=(cb.bl[a.id]||[]).map(byId).filter(Boolean);
       if(act(i)){let n=combatPower(i);
-        if(!blocked.has(a.id)){to(n)}
+        if(!blocked.has(a.id)||n>0&&assignUnblocked(p,i,pass,a.pw==null?d:W)){to(n)}
         else{for(const b of B){const need=has(i,'D')?1:Math.max(0,tou(b)-(b.dmg||0)),k=b===B.at(-1)&&!has(i,'T')?n:Math.min(n,need);hit.push([i,b,k]);n-=k}if(has(i,'T')&&n>0)to(n,1)}}
       for(const b of B)if(act(b)&&!MB.has(b.id))hit.push([b,i,combatPower(b)]);
     }

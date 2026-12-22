@@ -39,3 +39,14 @@ Sample deck clauses
 - Docent of Perfection — append `,,tf,Wizard,3` after Y on the front face's existing Wizard token operation. Keep the token index and back face unchanged. The check runs after token creation.
 
 Run the fixture tests before merging. Then check each actual compiled card, both faces and counts with the learning branch. Tests use isolated data, so they do not establish coverage for the approximately 1,000 previously unknown amounts.
+
+## Follow-up from card-learning, requests 23–26
+
+Use these after integrating the corresponding engine commit. Preserve existing unrelated effects. Keep manual reminders until the compiled card passes its own game test.
+
+- 23 — Squad {2} uses `N:kk,2,m;e:cp,S,kk`. Substitute the printed mana cost. The original creates one token per payment. Copies enter without a payment count. Check Powder Ganger with zero and two payments, including the separate artifact ability.
+- 24 — `N:asUnblocked` for Thorn Elemental. Use `N:asUnblocked,team` for Siege Behemoth only. The choice occurs per blocked attacker at damage assignment. Blockers still deal damage. This does not fire an unblocked trigger.
+- 25 — `N:enlist` for Argivian Cavalier. Preserve its Soldier token. `N:casualty,1` for A Little Chat and `N:casualty,3` for Cut of the Profits. Keep the existing spell effects. Sacrifice is optional and the copy comes from a stack trigger. Fixed integer thresholds only. Verify each targeted spell separately. Normal human spells use the existing resolution-time picker. Explicit retargeting at copy creation is implemented for the single priced K target path only. Keep variable thresholds, extra copy modifications and unsupported targeting manual.
+- 26 — `N:blockBelow,2` for Brassclaw Orcs and Ironclaw Orcs. Test against current power 1 and 2. This restricts the blocker.
+
+Regression fixtures live in `tests/server/learning-core.test.mjs`. They isolate mechanics and do not change production card data or measure coverage.

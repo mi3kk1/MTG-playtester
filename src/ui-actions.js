@@ -3,7 +3,7 @@
 function pop() {
   if (U.pl != null) {
     const q = G.players[U.pl],
-      me = !q.ai;
+      me = q.i === HU;
     return `<h3>${me ? 'Your stats' : esc(q.name)}</h3><div class="row">${[-5, -1, 1, 5].map(n => B('life', (n > 0 ? '+' : '−') + Math.abs(n), `data-n="${n}" aria-label="${n} life"`)).join('')}<span class="dim">life</span></div><div class="row">${['poison', 'energy', 'experience'].map(k => `<span class="row">${{ poison: 'Poison', energy: 'Energy', experience: 'Experience' }[k]} ${q.pm?.[k] || 0} ${B('pm', '+1', `data-k="${k}" data-n="1"`)}${q.pm?.[k] ? B('pm', '−1', `data-k="${k}" data-n="-1"`) : ''}</span>`).join('')}</div>${
       me
         ? `<div class="row"><b>Mana pool</b></div><div class="mp">${[
@@ -96,15 +96,15 @@ function pop() {
       if (!q.ok) note = payText(q);
     }
     {
-      const kk = kickOf(c);
+      const kk = kickOf(c), squad = squadOf(c);
       if (kk && !ct)
-        for (let n = 1; n <= ('ms'.includes(kk.a[1] || '-') ? 5 : 1); n++) {
+        for (let n = 1; n <= (squad ? Math.max(1, avail(p)) : 'ms'.includes(kk.a[1] || '-') ? 5 : 1); n++) {
           const z = payFor(i, null, 0, { kick: n });
           if (n > 1 && !z.ok) break;
           m.push(
             B(
               'cast',
-              `${kk.a[1] === 's' ? `Strive, ${n + 1} targets` : kk.a[1] === 'm' ? 'kicked ' + n + '×' : c.n === 'Tooth and Nail' || kk.a[1] === 'e' ? 'With entwine' : kk.a[1] === 'g' ? 'With gift' : kk.a[1] === 'f' ? 'Both halves (fuse)' : kk.a[1] === 'o' ? 'With offspring' : 'With kicker'}, ${z.n} mana`,
+              `${squad ? 'Squad ×' + n : kk.a[1] === 's' ? `Strive, ${n + 1} targets` : kk.a[1] === 'm' ? 'kicked ' + n + '×' : c.n === 'Tooth and Nail' || kk.a[1] === 'e' ? 'With entwine' : kk.a[1] === 'g' ? 'With gift' : kk.a[1] === 'f' ? 'Both halves (fuse)' : kk.a[1] === 'o' ? 'With offspring' : 'With kicker'}, ${z.n} mana`,
               `${id} data-kick="${n}"${z.ok ? '' : ' disabled'}`
             )
           );
@@ -418,7 +418,10 @@ function fitAll() {
   // shrink cards until everything fits
   const fitE = (e, v, a, b, s) => shrinkFit(e, v, a, b, s, v === '--w0' ? 'px' : '');
   const sm = innerWidth < 900 || innerHeight < 760;
-  for (const e of document.querySelectorAll('.foe .fc')) if (e.offsetParent) fitE(e, '--w0', sm ? 58 : 64, 36, 4);
+  for (const e of document.querySelectorAll('.foe .fc')) {
+    if (innerWidth < 900) e.style.setProperty('--w0', '42px'); // one row to swipe through
+    else if (e.offsetParent) fitE(e, '--w0', sm ? 58 : 64, 36, 4);
+  }
   const f = $('.fld');
   if (f) {
     const m = innerWidth < 900 ? 0.82 : innerHeight < 800 ? 0.92 : 1.05;
@@ -506,16 +509,18 @@ function render() {
     ad = ae?.dataset?.a && `[data-a="${ae.dataset.a}"]${ae.dataset.id ? `[data-id="${ae.dataset.id}"]` : ''}`;
   const w0 = U.sel != null && where(U.sel);
   if (U.sel != null && !w0) U.sel = null;
-  U.plan = w0 && !w0.p.i && w0.z !== 'bf' && !card(w0.c).land && !U.mode ? payFor(w0.c).pay?.pl?.tap : null;
+  U.plan = w0 && w0.p.i === HU && w0.z !== 'bf' && !card(w0.c).land && !U.mode ? payFor(w0.c).pay?.pl?.tap : null;
   want([...new Set(G.players.flatMap(p => p.bf.filter(i => i.t != null).map(ik)))]);
   $('#pv').style.display = 'none';
   U.hc = null;
   AR = rel();
   U.ref = new Set(AR.A.flatMap(r => [r.a.id, r.b.id]).filter(x => x != null));
   const s = step(),
+    hx = harmOf(),
     p = pop(),
     k = (x, m) =>
       `<button class="b ${m ? 'mb ' + (x[3] === 'r' ? 'r' : x[3] === 'n' ? '' : 'p') : ''}" data-a="${x[0]}" ${x[2] || ''}>${x[1]}</button>`,
+    act0 = actor(),
     nt = U.note;
   U.note = null;
   const top = G.stack.at(-1);
@@ -533,10 +538,10 @@ function render() {
     U.mode.ftd = 1;
     if (!ZL.has(U.ft)) U.ft = [...ZL][0];
   }
-  app.innerHTML = `<div class="game${s.big ? ' must' : ''}"><header><h1>Round ${G.round || 1}</h1>${phases()}<div class="row">${imgState === 'off' ? '<span class="bad s">No card images</span>' : ''}<button class="b" data-a="showlog" title="Log (L)">Log</button>${B('undo', 'Undo', (undo.length ? '' : 'disabled ') + 'title="Undo the last step (U or Ctrl+Z)"')}<button class="b hhelp" data-a="pHelp" title="Shortcuts and help (?)" aria-label="Shortcuts and help">?</button><button class="b" id="menu" data-a="more" title="Menu (M)">Menu</button></div></header>
-  <nav class="tabs" aria-label="Opponents">${F.map(q => `<button class="${U.ft === q.i ? 'on' : ''}${ZL.has(q.i) ? ' ziel' : ''}${G.stack.at(-1)?.p === q.i ? ' cast' : ''}" data-a="ft" data-p="${q.i}" data-pl="${q.i}"><b>${q.dead ? '†' : q.life}</b> ${esc(q.name)}</button>`).join('')}</nav>
-  <div class="foes">${F.map(foe).join('')}</div>
-  <div class="mid"><div class="fld">${mine()}</div><aside class="det${hits1(top || {}) ? ' bd' : ''}" aria-live="polite">${nt ? `<p class="bad">${esc(nt)}</p>` : ''}${s.h}<div id="hov"></div></aside><div class="piles">${pile('lib', 'Library')}${pile('gy', 'Graveyard')}${pile('ex', 'Exile')}</div></div>
+  app.innerHTML = `<div class="game${s.big ? ' must' : ''}${hx ? ' hrm' : ''}"><header><h1>Round ${G.round || 1}</h1>${phases()}<div class="row">${imgState === 'off' ? '<span class="bad s">No card images</span>' : ''}<button class="b" data-a="showlog" title="Log (L)">Log</button>${B('undo', 'Undo', (undo.length ? '' : 'disabled ') + 'title="Undo the last step (U or Ctrl+Z)"')}<button class="b hhelp" data-a="pHelp" title="Shortcuts and help (?)" aria-label="Shortcuts and help">?</button><button class="b" id="menu" data-a="more" title="Menu (M)">Menu</button></div></header>${whoBar()}
+  <nav class="tabs" aria-label="Opponents">${F.map(q => `<button class="${U.ft === q.i ? 'on' : ''}${ZL.has(q.i) ? ' ziel' : ''}${G.active === q.i ? ' ton' : ''}${act0?.p === q.i ? ' prio' : ''}${G.stack.at(-1)?.p === q.i ? ' cast' : ''}" data-a="ft" data-p="${q.i}" data-pl="${q.i}" style="--sc:${TABLE.colOf(q)[1]}">${TABLE.sym(q)}<b>${q.dead ? '†' : q.life}</b> ${esc(q.name)}</button>`).join('')}</nav>
+  <div class="foes">${F.map(q => foe(TABLE.shown() === q.i ? ME() : q)).join('')}</div>
+  <div class="mid"><div class="fld">${mine(G.players[TABLE.shown()])}</div><aside class="det${hits1(top || {}) ? ' bd' : ''}" aria-live="polite">${nt ? `<p class="bad">${esc(nt)}</p>` : ''}${hx ? harmBox(hx) : ''}${s.h}<div id="hov"></div></aside><div class="piles">${pile('lib', 'Library')}${pile('gy', 'Graveyard')}${pile('ex', 'Exile')}</div></div>
   <footer class="band">${stats()}<div class="cz">${[...(stat(ME(), 'tp').length && ME().lib[0] && topOk(ME(), ME().lib[0]) ? [ME().lib[0]] : [])].map(i => cardEl(i, { ok: G.mine && !U.mode && !ME().tr.length && !G.prompts.length && (card(i).land ? ME().land < landMax(ME()) : !!canCast(ME(), i)) }) + '<span>on top of the library</span>').join('')}${stat(ME(), 'ltop').length && ME().lib[0] && !(stat(ME(), 'tp').length && topOk(ME(), ME().lib[0])) ? cardEl(ME().lib[0], { ok: false }) + '<span>top of your library</span>' : ''}${
     ME()
       .cmd.map(
@@ -545,7 +550,7 @@ function render() {
           (ME().tax[i.id] ? `<span>+${ME().tax[i.id]} mana</span>` : '')
       )
       .join('') || '<span class="dim">Commander on the battlefield</span>'
-  }</div><div class="hand" id="hand">${hand()}</div><div class="act"><div class="alt">${s.alt.map(x => k(x)).join('')}${NET.spec?'':`<button class="b tauto${S.fullPriority?' on':''}" data-a="tpriority" aria-pressed="${!!S.fullPriority}" title="Pause for every stack response, including your own spells">${S.fullPriority?'Priority: manual':'Priority: smart'}</button>`}</div>${k(s.main, 1)}</div></footer></div>${dlg()}<div id="arr" aria-hidden="true"></div>${p ? `<div id="pop" class="pop${U.mo ? ' wide' : ''}" role="dialog" aria-label="Actions">${p}</div>` : ''}`;
+  }</div><div class="hand" id="hand">${hand()}</div>${TABLE.modes()}<div class="act"><div class="alt">${s.alt.map(x => k(x)).join('')}</div>${k(s.main, 1)}</div></footer></div>${dlg()}<div id="arr" aria-hidden="true"></div>${p ? `<div id="pop" class="pop${U.mo ? ' wide' : ''}" role="dialog" aria-label="Actions">${p}</div>` : ''}`;
   for (const [q, l, t] of keep) {
     const e = $(q);
     if (e) {

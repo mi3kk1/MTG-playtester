@@ -51,7 +51,11 @@ function ask(t){const f=t.f,p=ME();
   if(f.op==='Q'&&f.a[1]==='Y')return p.hand.length?'':'-';if(f.op==='drr')return'';if(f.op==='pds')return pdZ(ME())?'':'-';
   return f.op==='nec'||f.op==='wld'||f.op==='wmf'||tnum(t)==null?'num':''}
 const cdOf=q=>Object.values(q.cd).reduce((a,b)=>Math.max(a,b),0);
-const cdBy=q=>Object.entries(G.players[HU].cd).filter(([id])=>{const w=where(+id);return w&&w.c.o===q.i}).reduce((a,[,n])=>a+n,0);
+const cdBy=q=>Object.entries(G.players[HU].cd).filter(([id])=>{const w=where(+id);return w&&w.c.o===q.i}).reduce((a,[,n])=>Math.max(a,n),0); // 903.10a: 21 from one commander, partners are not added up
+// commander damage a player has taken, one entry per commander, the most first
+const cdList=q=>Object.entries(q.cd).filter(([,n])=>n>0).map(([id,n])=>{const w=where(+id);return{n,name:w&&w.c.k!==HIDK?SHORT(w.c):'a commander',o:w?.c.o}}).sort((a,b)=>b.n-a.n);
+const cdTip=q=>cdList(q).map(x=>`${x.name}: ${x.n}/21`).join(', ');
+const taxT=(p,i)=>p.tax?.[i.id]?` <em class="tax" title="Commander tax">+${p.tax[i.id]}</em>`:'';
 const B=(a,t,x='',p)=>`<button class="b${p?' p':''}" data-a="${a}" ${x}>${t}</button>`;
 
 // ---------- What refers to what ----------
@@ -99,19 +103,24 @@ const pq=(s)=>document.querySelector(s);
 function elOf(r){
   if(r.id!=null)return pq(`.foes [data-id="${r.id}"],.fld [data-id="${r.id}"],.hand [data-id="${r.id}"],.cz [data-id="${r.id}"]`)||(()=>{const w=where(r.id);const a=w&&w.p.i!==HU?pq(`.foe[data-pl="${w.p.i}"]`):null;return a?a.offsetParent?a:pq(`.tabs [data-pl="${w.p.i}"]`):null})();
   if(r.st!=null)return pq(`.det [data-st="${r.st}"] .c`)||pq(`.det [data-st="${r.st}"]`);if(r.tr!=null)return pq(`.det [data-tr="${r.tr}"]`);
-  if(r.me)return pq('.game .fld');if(r.pl===HU)return pq('#life');const fp=k=>{const a=pq(`.foe[data-pl="${k}"]`);return a?.offsetParent?a:pq(`.tabs [data-pl="${k}"]`)};if(r.pl!=null)return fp(r.pl);
+  if(r.me)return pq(`.foes .foe[data-pl="${HU}"]`)||pq('.game .fld');if(r.pl===HU)return pq('#life');const fp=k=>{const a=pq(`.foe[data-pl="${k}"]`)||pq(`.tbigh[data-pl="${k}"] .hd`);return a?.offsetParent?a:pq(`.tabs [data-pl="${k}"]`)};if(r.pl!=null)return fp(r.pl);
   if(r.z)return r.p!=null&&r.p!==HU?fp(r.p):pq(`.piles [data-z="${r.z}"]`)||pq('#life')}
 let AR={A:[],M:new Map()};
 function arrows(){
   const g=$('#arr');if(!g)return;const D=isDark(),dc=c=>D?{[RED]:'#ff8a66',[GRN]:'#5fd3bd',[GLD]:'#f0c04a',[GRY]:'#a9bcb6'}[c]:c;const W=innerWidth,Hh=innerHeight,cs=new Set(),P=[],L=[],seen=new Set();
-  for(const r of AR.A){const ea=elOf(r.a),eb=elOf(r.b);if(!ea||!eb||ea===eb)continue;
+  for(let r of AR.A){const ea=elOf(r.a),eb=elOf(r.b);if(!ea||!eb||ea===eb)continue;if(r.b.me&&eb.matches('.foe'))r={...r,b:{pl:HU},lo:1}; // your board is in a small panel right now
     const a=ea.getBoundingClientRect(),b=eb.getBoundingClientRect();if(!a.width||!b.width)continue;
     const cx=q=>q.left+q.width/2,cy=q=>q.top+q.height/2,pan=ea.closest('.det'),dx=cx(b)-cx(a),dy=cy(b)-cy(a);let x1,y1,x2=cx(b),y2,c1,c2;
     if(eb.id==='life'){x2=b.left+b.width*.55;y2=b.top-5}
     if(r.b.me){x2=Math.max(b.left+30,Math.min(b.right-30,cx(a)));y2=b.top+6}
     const tb=(r.b.me||r.lo)&&ea.parentElement?.querySelector('.tdef')?.getBoundingClientRect(),y0=(tb?tb.bottom:a.bottom)+2;
-    if(r.b.me){x1=cx(a);y1=y0;c1=[x1,y1+24];c2=[x2,y2-24]}
+    // the attacker sits beside your battlefield: to its near side; another player's panel that is not in the same row: to its head
+    if(r.b.me&&(a.right<b.left||a.left>b.right)){const l=a.right<b.left,s=l?1:-1;x1=l?a.right:a.left;y1=cy(a);x2=l?b.left+12:b.right-12;y2=Math.max(b.top+40,Math.min(b.bottom-30,y1));c1=[x1+s*30,y1];c2=[x2-s*30,y2]}
+    else if(r.b.me){x1=cx(a);y1=y0;c1=[x1,y1+24];c2=[x2,y2-24]}
+    else if(r.lo&&Math.abs(b.top-(ea.closest('.foe')||ea).getBoundingClientRect().top)>40){const s=dx<-a.width?-1:1;x1=s>0?a.right:a.left;y1=cy(a);x2=Math.abs(dx)<b.width?b.right-90:s>0?b.left+60:b.right-60;y2=b.top+26;const k=Math.max(40,Math.abs(x2-x1)*.4);c1=[x1+s*k,y1];c2=[x2+(Math.abs(dx)<b.width?70:-s*k),y2]}
     else if(r.lo){x1=cx(a);y1=y0;x2=dx>0?b.left+Math.min(90,b.width*.2):b.right-Math.min(90,b.width*.2);y2=b.bottom+4;const yl=Math.max(y1,y2)+34;c1=[x1,yl];c2=[x2,yl]}
+    // from your battlefield to a panel beside it (or back): straight across
+    else if((ea.closest('.fld')&&eb.closest('.foe')||ea.closest('.foe')&&eb.closest('.fld'))&&(a.right<b.left||a.left>b.right)&&Math.abs(dy)<Math.abs(dx)){const s=dx>0?1:-1,k=Math.max(24,(Math.abs(dx)-a.width/2-b.width/2)*.4);x1=s>0?a.right-2:a.left+2;y1=cy(a);x2=s>0?b.left-4:b.right+4;y2=cy(b);c1=[x1+s*k,y1];c2=[x2-s*k,y2]}
     else if(pan&&dx<-a.width*.5){x1=a.left+2;y1=a.top+a.height*.35;y2??=b.top>y1-60?b.top-5:b.bottom+5;const up=y2<b.top?-1:1;c1=[x1-Math.min(150,-dx*.3),y1-(up<0?Math.max(46,(y1-y2)*.7+50):0)];c2=[x2+Math.min(90,-dx*.15),y2+up*Math.min(90,40-dx*.07)]}
     else if(Math.abs(dy)<Math.max(40,(a.height+b.height)*.42)&&Math.abs(dx)>a.width*.6){x1=cx(a);y1=a.top+2;y2=b.top-5;const h=Math.min(a.top,b.top)-Math.min(80,22+Math.abs(dx)*.14);c1=[x1+dx*.12,h];c2=[x2-dx*.12,h]}
     else{x1=cx(a);y1=dy>0?a.bottom-2:a.top+2;y2??=dy>0?b.top-5:b.bottom+5;const k=(y2-y1)*.45;c1=[x1,y1+k];c2=[x2,y2-k]}
@@ -134,8 +143,12 @@ const atkTg=i=>U.mode?.k==='atk'&&!!U.mode.W?.includes(i.id);
 function deco(i){ // outline: selectable or selected
   const PB=PBF(),t=U.mode?.k==='tgt';if(i.c!==HU)return{atk:isAtk(i),pk:!!PB?.ids.includes(i.id)||atkTg(i)&&U.def==='w'+i.id,ok:t&&okT(i)||!!PB?.sp.L.includes(i)||atkTg(i)};
   const P=G.prompts[0],A=U.mode?.k==='atk'?U.mode.atk:null;return{atk:isAtk(i),pk:A?.[i.id]!=null||atkTg(i)&&U.def==='w'+i.id||U.blk===i.id||U.picks.includes(i.id)||(U.mode?.k==='cost'&&U.mode.ids.includes(i.id))||!!PB?.ids.includes(i.id),ok:!!PB?.sp.L.includes(i)||(t&&okT(i))||okC(i)||(A&&(canAtk(i)||atkTg(i)))||(P?.t==='block'&&!U.blk&&G.cb.atks.some(a=>a.def===HU&&byId(a.id)&&canBlock(i,byId(a.id))))||(['sac','keep','bra'].includes(P?.t)&&!U.mode&&pickOk(i,P))}}
-const slot=(i,q)=>`<div class="slot${i.tap?' tap':''}${mk2(i)}">${cardEl(i,{bf:1,q,...deco(i)})}</div>`;
-const bfCard=g=>{const i=g[0],T=atts(i).filter(tucked);return T.length?`<div class="ah" style="--n:${T.length}">${T.map((a,k)=>`<div class="as" style="--k:${k}">${slot(a,1)}</div>`).join('')}${slot(i,g.length)}</div>`:slot(i,g.length)};
+// opponents' permanents are picture tiles: name, art and power stay readable where a whole card would be tiny. Yours are whole cards.
+// Only the look differs: a tile is the same button as the card, so clicks, targets and arrows stay the same.
+function tile(i,h){const c=card(i),n=c.cr?pow(i)+'/'+tou(i):c.loy!=null?i.loy??c.loy:c.bat?i.ct?.defense||0:'',d=c.cr&&/^\d+$/.test(c.p)&&/^\d+$/.test(c.q)?Math.sign(pow(i)+tou(i)-+c.p-+c.q):0;
+  return h.replace('class="c ','class="c kt ').replace(/<\/button>$/,`<span class="ktx"><b lang="en">${esc(c.n)}</b></span>${n!==''?`<span class="ktn${d>0?' up':d<0?' dn':''}">${n}</span>`:''}${i.tap?'<span class="ktt" aria-hidden="true">tapped</span>':''}</button>`)}
+const slot=(i,q,on=i)=>{const h=cardEl(i,{bf:1,q,...deco(i)});return`<div class="slot${i.tap?' tap':''}${mk2(i)}">${on.c===TABLE.shown()?h:tile(i,h)}</div>`}; // on: the permanent it is attached to decides; whole cards for the board in the large area
+const bfCard=g=>{const i=g[0],T=atts(i).filter(tucked);return T.length?`<div class="ah" style="--n:${T.length}">${T.map((a,k)=>`<div class="as" style="--k:${k}">${slot(a,1,i)}</div>`).join('')}${slot(i,g.length)}</div>`:slot(i,g.length)};
 // noncreatures separated by type
 const ZN=[['p','planeswalkers','PW'],['a','artifacts','artifacts'],['e','enchantments','Enchant.'],['u','Auras','Auras'],['s','Other','Other']];
 const zk=i=>{const c=card(i);return c.loy!=null?'p':c.aura?'u':c.t.includes('Artifact')?'a':c.t.includes('Enchantment')?'e':'s'};
@@ -143,14 +156,24 @@ const zones=p=>{const O=p.bf.filter(i=>!card(i).cr&&!card(i).land&&!tucked(i));r
 const isAtk=i=>G.cb?.atks.some(a=>a.id===i.id);
 function foe(p){
   const L=p.bf.filter(i=>card(i).land&&!card(i).cr),C=p.bf.filter(i=>card(i).cr).sort((a,b)=>val(b)-val(a)),cd=cdOf(p),tcd=cdBy(p);
-  const top=G.stack.at(-1),act=top&&top.p===p.i,at=U.mode?.k==='atk'&&(U.def===p.i||typeof U.def==='string'&&byId(+U.def.slice(1))?.c===p.i);
-  return`<section class="foe${G.active===p.i?' act':''}${act?' cast':''}${at?' def':''}${p.dead?' dead':''}${U.ft===p.i?' on':''}" data-pl="${p.i}"><button class="hd" data-a="pl" data-p="${p.i}"><b>${esc(p.name)}</b><span class="inf">${p.dead?'out':`${p.hand.length} cards in hand, ${avail(p)} mana open${G.mon===p.i?', Monarch':''}${G.ini===p.i?', initiative':''}${p.dg?`, ${esc(DGN[p.dg.d].R[p.dg.r][0])}`:''}${p.pm?.poison?`, ${p.pm.poison}/10 poison`:''}${p.pm?.energy?`, ${p.pm.energy} energy`:''}${p.pm?.experience?`, ${p.pm.experience} experience`:''}${cd?`, ${cd} commander damage`:''}${tcd?`, <span class="bad">${tcd}/21 an dir</span>`:''}`}</span><strong>${p.dead?'†':p.life}</strong></button>
-  ${p.dead?'':`<div class="fc">${p.cmd.map(i=>`<button class="ti" data-a="sel" data-id="${i.id}" title="Command zone">★ ${esc(SHORT(i))}</button>`).join('')}${groups(C).map(bfCard).join('')}${zones(p).map(z=>`<div class="zf" role="group" aria-label="${z.n}"><small title="${z.n}">${z.s}</small>${groups(z.L).map(bfCard).join('')}</div>`).join('')}<button class="ti" data-a="lands" data-p="${p.i}">${L.length} lands</button>${landOpen(p)?groups(L).map(bfCard).join(''):''}</div>`}</section>`}
+  const x=actor(),top=G.stack.at(-1),act=top&&top.p===p.i,at=U.mode?.k==='atk'&&(U.def===p.i||typeof U.def==='string'&&byId(+U.def.slice(1))?.c===p.i);
+  return`<section class="foe${G.active===p.i?' act':''}${act?' cast':''}${at?' def':''}${p.dead?' dead':''}${U.ft===p.i?' on':''}${x?.p===p.i?' prio':''}" data-pl="${p.i}"><button class="hd" data-a="pl" data-p="${p.i}"><b>${p.i===HU?'You':esc(p.name)}</b>${x?.p===p.i?`<span class="ppill">${x.k==='pri'?'Priority':'Deciding'}</span>`:''}<span class="inf">${p.dead?'out':`${p.hand.length} cards in hand, ${avail(p)} mana open${G.mon===p.i?', Monarch':''}${G.ini===p.i?', initiative':''}${p.dg?`, ${esc(DGN[p.dg.d].R[p.dg.r][0])}`:''}${p.pm?.poison?`, ${p.pm.poison}/10 poison`:''}${p.pm?.energy?`, ${p.pm.energy} energy`:''}${p.pm?.experience?`, ${p.pm.experience} experience`:''}${cd?`, ${cd} commander damage`:''}${tcd?`, <span class="bad">${tcd}/21 to you</span>`:''}`}</span><strong>${p.dead?'†':p.life}</strong></button>
+  ${p.dead?'':`<div class="fc">${p.cmd.map(i=>`<button class="ti" data-a="sel" data-id="${i.id}" title="Command zone">★ ${esc(SHORT(i))}${taxT(p,i)}</button>`).join('')}${groups(C).map(bfCard).join('')}${zones(p).map(z=>`<div class="zf" role="group" aria-label="${z.n}"><small title="${z.n}">${z.s}</small>${groups(z.L).map(bfCard).join('')}</div>`).join('')}<button class="ti" data-a="lands" data-p="${p.i}">${L.length} lands</button>${landOpen(p)?groups(L).map(bfCard).join(''):''}</div>`}</section>`}
+// Where the turn is, from the public field step (reference/commander-v23/Decision-fields.md).
+// k: 0 untap, 1 upkeep, 2 draw, 3 main 1, 4 combat, 5 main 2, 6 end, -1 before the first turn; t: the step where a phase has several.
+const STEPS={untap:[0,'untap'],upkeep:[1,''],draw:[2,''],precombatMain:[3,''],beginCombat:[4,'beginning of combat'],declareAttackers:[4,'declare attackers'],declareBlockers:[4,'declare blockers'],firstStrikeDamage:[4,'first-strike damage'],combatDamage:[4,'combat damage'],endCombat:[4,'end of combat'],postcombatMain:[5,''],end:[6,''],cleanup:[6,'cleanup']};
+const stepNow=()=>{const[k,t]=U.mode?.k==='atk'?STEPS.declareAttackers:STEPS[G.step]||[-1,''];return{k,t}}; // picking attackers is a draft in this browser only
+// Who has to act: priority, or a decision without priority. null while the computer players or the rules go on.
+const actor=()=>G.decisionSeat==null?null:{p:G.decisionSeat,k:G.prioritySeat===G.decisionSeat?'pri':'dec'};
+const actorT=x=>x.k==='pri'?(x.p===HU?'You have priority':esc(G.players[x.p].name)+' has priority'):x.p===HU?'Your decision':esc(G.players[x.p].name)+' decides';
+// turn and priority side by side: two different things, so two labels, on every screen size
+function whoBar(){
+  const a=G.players[G.active],x=actor(),S2=p=>TABLE.sym(p);
+  return`<div class="who">${a?`<span class="tturn" style="--sc:${TABLE.colOf(a)[1]}">${S2(a)}${a.i===HU?'Your turn':esc(a.name)+'’s turn'}</span>`:''}<span class="tpri${x?.p===HU?' me':''}${x?'':' off'}" role="status"${x?` style="--sc:${TABLE.colOf(G.players[x.p])[1]}"`:''}>${x?S2(G.players[x.p])+actorT(x):G.over?'Game over':'No one has to act'}</span></div>`}
 function phases(){
-  const a=G.players[G.active],T=G.tasks,at=T.findIndex(t=>t.t==='attack'||t.t==='attack2');let k=1;
-  if(!a)k=-1;else if(T.some(t=>t.t==='t2'))k=0;else if(G.cb||U.mode?.k==='atk')k=2;else if(!a.ai)k=G.mine?(G.atkd===G.turns?3:1):G.stack.length?1:4;else k=at>=0?1:T[0]?.t==='main'?3:4;
-  const me=a&&a.i===HU&&G.mine&&!U.mode&&!G.stack.length&&!G.prompts.length&&!G.over,go={2:me&&k<2&&ME().bf.some(canAtk)&&(G.atkd!==G.turns||G.xc>0)&&['atk','Attack now'],4:me&&['end','End your turn']};
-  return`<ol class="ph" aria-label="Phase">${['Draw','Main phase','Combat','Main phase 2','End'].map((n,j)=>`<li${j===k?' class="on" aria-current="step"':''}>${go[j]&&j!==k?`<button data-a="${go[j][0]}" title="${go[j][1]}">${n}</button>`:n}</li>`).join('')}</ol>`}
+  const a=G.players[G.active],{k,t}=stepNow();
+  const me=a&&a.i===HU&&G.mine&&!U.mode&&!G.stack.length&&!G.prompts.length&&!G.over,go={4:me&&k<4&&ME().bf.some(canAtk)&&(G.atkd!==G.turns||G.xc>0)&&['atk','Attack now'],6:me&&['end','End your turn']};
+  return`<ol class="ph" aria-label="Phase">${['Upkeep','Draw','Main 1','Combat','Main 2','End'].map((n,x)=>{const j=x+1,on=j===Math.max(1,k)&&k>=0;return`<li${on?' class="on" aria-current="step"':''}>${go[j]&&!on?`<button data-a="${go[j][0]}" title="${go[j][1]}">${n}</button>`:n+(on&&t?`<small>${t}</small>`:'')}</li>`}).join('')}</ol>`}
 // the top card of your library is shown when you may play it or look at it any time (Mystic Forge, Vizier of the Menagerie)
 const topSeen=p=>(stat(p,'tp').length||stat(p,'ltop').length)&&p.lib[0]&&p.lib[0].k!==HIDK?p.lib[0]:null;
 function pile(z,n){const p=ME(),t=z==='lib'?topSeen(p):p[z].at(-1),im=t&&imgOf(ik(t)),top=z==='lib'&&t;return`<button class="pile z${z}${top?' top':''}" data-a="zone" data-p="${HU}" data-z="${z}"${top?` data-id="${t.id}"`:''} aria-label="${n}: ${p[z].length} cards${top?', top card '+esc(card(t).n):''}">${im?`<img src="${esc(im.u)}" alt="" data-q="${im.q}" data-k="${esc(ik(t))}">`:''}<b>${p[z].length}</b>${top?`<i class="ptop" lang="en">${esc(card(t).n)}</i>`:''}<span>${n}</span></button>`}
@@ -177,16 +200,62 @@ function list(){ // your effects, then the stack
   S0.slice(0,4).forEach((it,k)=>{const r=stRow(it);h.push(row(`data-st="${it.id}"`,r.mine?'me':hits1(it)?'bd':'',cardEl(it.c,{a:'noop'}),`${T.length+S0.length>1?T.length+k+1+'. ':''}${r.mine?'Your':esc(r.p.name)+':'} ${esc(r.c.n)}`,esc(r.w)))});
   return h.join('')}
 const hits1=it=>it.p&&((it.fx||[]).some(f=>hits0(f,it))||it.ctr!=null&&G.stack.find(s=>s.id===it.ctr)?.p===HU);
-// where a creature's power and toughness come from: printed, counters, until end of turn, other effects, damage
-function ptMod(i){const c=card(i),sg=n=>(n<0?'−'+-n:'+'+n),r=[],P=pow(i),T=tou(i),p1=i.p1||0,mp=i.mp||0,mq=i.mq||0;
-  if(mp||mq)r.push(`until end of turn ${sg(mp)}/${sg(mq)}`);
-  if(/^\d+$/.test(c.p)&&/^\d+$/.test(c.q)){const op=P-+c.p-p1-mp,oq=T-+c.q-p1-mq;if(op||oq)r.push(`other effects ${sg(op)}/${sg(oq)}`);if(r.length)r.unshift(`printed ${c.p}/${c.q}`)}
-  if(i.dmg>0&&i.dmg<99)r.push(`${i.dmg} damage marked`);
-  return r.length?`<span class="dim ptm">${r.map(esc).join(' · ')}</span>`:''}
+// ---- card details: one sheet with everything about a card. Read from the game only; what the engine doesn't keep isn't shown.
+// what a card does, sorted by when it matters. descr() writes the sentences, once per group
+const FXG=[['Always',f=>f.tr==='N'],['When you cast it',f=>f.tr==='S'||f.tr[0]==='o'],['Triggers by itself',f=>!fxAct(f)&&f.tr!=='N'&&f.tr!=='S'&&f.tr[0]!=='o'],['You can activate',f=>fxAct(f)]];
+const fxAct=f=>/^[aqLG]/.test(f.tr)||/^g[^l]/.test(f.tr)||f.tr[0]==='y'&&f.tr.length>1; // the same prefixes trT() writes as "cost: effect"
+const doesOf=c=>FXG.map(([n,t],k)=>[n,descr({...c,kw:k?'':c.kw,mana:k===3?c.mana:null,fx:c.fx.filter(t)})]).filter(x=>x[1].length);
+// keywords a permanent has now, printed or from other cards
+const kwNow=i=>[...new Set((card(i).kw||'')+(anthems(i).k||''))].filter(k=>KN[k]&&has(i,k));
+// its state right now, one short line each
+function nowOf(i,w){
+  const c=card(i),R=[],nmP=p=>p.i===HU?'you':p.name,L=(t,x,k='')=>R.push([t,x,k]);
+  for(const it of G.stack){const f=(it.fx||[]).some(f=>f.tg===i.id||(f.tgs||[]).some(x=>tgo(x).tg===i.id));
+    if(it.c?.id===i.id)L('On the stack',it.trig?stRow(it).w:'It is being cast','hot');else if(f)L('Targeted by',`${card(it.c).n} (${nmP(G.players[it.p])})`,'hot')}
+  for(const t of ME().tr||[])if(t.s===i.id)L('Waiting for you',cap(fxTn(t.f,tnum(t))||'Effect'),'hot');
+  if(w?.z==='bf'){
+    const at=G.cb?.atks.find(a=>a.id===i.id),by=at&&(G.cb.bl[i.id]||[]).map(byId).filter(Boolean),bl=G.cb&&Object.keys(G.cb.bl).filter(k=>G.cb.bl[k].includes(i.id)).map(k=>byId(+k)).filter(Boolean),on=i.at!=null&&byId(i.at),hold=atts(i);
+    if(at)L('Attacks',(at.pw!=null&&byId(at.pw)?card(byId(at.pw)).n:nmP(G.players[at.def]))+(by.length?', blocked by '+by.map(x=>card(x).n).join(', '):''),'hot');
+    if(bl?.length)L('Blocks',bl.map(x=>card(x).n).join(', '),'hot');
+    if(i.tap)L('Tapped','');
+    if(i.sick&&c.cr&&!has(i,'H'))L('New this turn','can’t attack yet');
+    const pt=c.cr&&ptParts(i);if(pt)L('Power / toughness',pt);
+    const K=kwNow(i).filter(k=>!(c.kw||'').includes(k));if(K.length)L('Also has',K.map(k=>KN[k]).join(', '));
+    const G1=abils(i).filter(f=>!c.fx.includes(f));if(G1.length)L('Granted',descr({...c,kw:'',mana:null,fx:G1}).join('; '));
+    const C=ctrs(i);if(C.length)L('Counters',C.map(([k,n])=>ctLang(k,n,c)).join(', '));
+    if(i.dmg>0&&i.dmg<99)L('Damage',`${i.dmg} marked`,'hot');
+    if(on)L('Attached to',card(on).n);if(hold.length)L('Carries',hold.map(x=>card(x).n).join(', '));
+    const gd=c.cr?goaders(i):[];if(gd.length)L('Goaded by',gd.map(k=>nmP(G.players[k])).join(', '));
+    if(i.sad!=null&&i.sad===G.turns)L('Saddled','this turn');if(i.ring)L('Ring-bearer','');if(i.rg)L('Regenerates','the next time it would be destroyed this turn');
+    if(c.bat&&G.players[i.pr])L('Protected by',nmP(G.players[i.pr]));
+    if(i.c!==i.o)L('Owner',nmP(G.players[i.o]))}
+  const tx=G.players[i.o]?.tax?.[i.id],cd=G.players.filter(q=>q.cd?.[i.id]>0);
+  if(tx)L('Commander tax','+'+tx);if(cd.length)L('Commander damage',cd.map(q=>`${nmP(q)} ${q.cd[i.id]}/21`).join(', '));
+  return R}
+// where a creature's power and toughness come from: printed, counters, until end of turn, other effects
+function ptParts(i){const c=card(i),sg=n=>n<0?'−'+-n:'+'+n,p1=i.p1||0,mp=i.mp||0,mq=i.mq||0,r=[];
+  if(p1)r.push(`counters ${sg(p1)}/${sg(p1)}`);if(mp||mq)r.push(`until end of turn ${sg(mp)}/${sg(mq)}`);
+  if(/^\d+$/.test(c.p)&&/^\d+$/.test(c.q)){const op=pow(i)-+c.p-p1-mp,oq=tou(i)-+c.q-p1-mq;if(op||oq)r.push(`other cards ${sg(op)}/${sg(oq)}`)}
+  return r.length?`printed ${c.p}/${c.q}, ${r.join(', ')}`:''}
+// what happened with it: the log lines that name it, newest first. The log knows names, not single copies.
+function pastOf(i,n=6){const c=card(i);if(!c.n||c.n===HIDK||i.k===HIDK||i.vr==='fd')return[];
+  const q=t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),re=new RegExp(`(^|[^\\p{L}\\p{N}])(${[...new Set([c.n,SHORT(i)])].map(q).join('|')})(?![\\p{L}\\p{N}]|[ -]\\p{Lu})`,'u'),R=[];
+  for(let k=G.log.length-1;k>=0&&R.length<n;k--){const l=G.log[k];if(l.k!=='turn'&&typeof l.s==='string'&&re.test(l.s))R.push(l)}return R}
+const ZNM={hand:'in hand',gy:'in the graveyard',ex:'in exile',cmd:'in the command zone',lib:'in the library'};
 function cinfo(i,o={}){
-  const w=where(i.id),c=card(i),on=w?.z==='bf',D=descr(c),own=w&&w.p.i===HU,hand=own&&(w.z==='hand'||w.z==='cmd')&&!c.land;
-  return`${manual(c)?manBox(c):''}<div class="ci">${cardEl({...i,id:-5},{a:'noop',bf:on})}<div><h2 lang="en">${esc(c.n)}</h2><span class="dim">${esc(typ(c.t))}</span>${c.cost?`<span>${pips(c.cost)}</span>`:''}${c.cr?`<span>${on?pow(i)+'/'+tou(i):c.p+'/'+c.q}</span>`+(on?ptMod(i):''):''}${on&&w.p.i!==HU?`<span class="dim">belongs to ${esc(w.p.name)}</span>`:''}${on&&ctrs(i).length?`<span>${ctrs(i).map(([k,n])=>esc(ctLang(k,n,c))).join(', ')}</span>`:''}${i.at!=null&&byId(i.at)?`<span>attached to ${esc(card(byId(i.at)).n)}</span>`:''}</div></div>
-  ${hand&&o.pay?`<p class="pay">${esc(payText(payFor(i)))}</p>`:''}<div class="ds"><b>${c.land&&!D.length?'land':D.length?'The game does this by itself':'No automatic effect'}</b>${D.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`}
+  const w=where(i.id),c=card(i),on=w?.z==='bf',own=w&&w.p.i===HU,hand=own&&(w.z==='hand'||w.z==='cmd')&&!c.land,D=doesOf(c),N=nowOf(i,w),H=pastOf(i),pw=w&&G.players[on?i.c:w.p.i];
+  const num=c.cr?(on?pow(i)+'/'+tou(i):c.p+'/'+c.q):c.loy!=null?String(on?i.loy??c.loy:c.loy):c.bat?String(on?i.ct?.defense||0:c.dfn):'';
+  const sec=(t,h,k='')=>h?`<section class="cxs ${k}"><h3>${t}</h3>${h}</section>`:'';
+  return`<article class="cx k${kcol(c)}"><div class="cxp">${cardEl({...i,id:-5},{a:'noop',bf:on})}</div>
+  <div class="cxb"><header><div><h2 lang="en">${esc(c.n)}</h2><p>${c.cost?`<span class="cxc">${pips(c.cost)}</span>`:''}<span>${esc(typ(c.t))}</span></p>${pw?`<p class="dim">${pw.i===HU?'Yours':esc(pw.name)}${on?`, on the battlefield`:ZNM[w.z]?', '+ZNM[w.z]:''}</p>`:''}</div>${num?`<b class="cxn" title="${c.cr?'Power / toughness':c.bat?'Defense':'Loyalty'}">${num}</b>`:''}</header>
+  ${manual(c)?manBox(c):''}${hand&&o.pay?`<p class="pay">${esc(payText(payFor(i)))}</p>`:''}
+  <div class="cxg">${sec('Right now',N.length?`<dl>${N.map(([t,x,k])=>`<div class="${k}"><dt>${esc(t)}</dt><dd>${esc(x)}</dd></div>`).join('')}</dl>`:'','now')}${
+    D.map(([t,L])=>sec(t,`<ul>${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`,'does')).join('')||sec('What it does',`<p class="dim">${c.land?'A land without other abilities.':'No automatic effect.'}</p>`)}${
+    sec('What happened',H.length?`<ol>${H.map(l=>`<li class="${bad(l.k)}"><small>R${l.r||1}</small>${esc(l.s)}</li>`).join('')}</ol>`:'','past')}</div></div></article>`}
+// everything has to fit without scrolling: the text gets a little smaller, then the sheet grows (.cxtall), then older log lines go
+function fitInfo(e){const x=e?.querySelector?.('.cx');if(!x||!e.clientHeight)return;const P=[...x.querySelectorAll('.past li')],over=()=>e.scrollHeight>e.clientHeight+1||x.scrollWidth>x.clientWidth+1;
+  for(const[f,n,tall]of[[1,6],[.93,6],[1,6,1],[.93,6,1],[.88,5,1],[.83,4,1],[.78,3,1],[.72,2,1],[.66,1,1],[.6,1,1]]){
+    x.style.setProperty('--df',f);P.forEach((l,k)=>l.hidden=k>=n);e.classList.toggle('cxtall',!!tall);if(!over())return}}
 // log: one block per turn, with one section per player
 function blocks(L){const R=[];let b=null;for(const l of L){if(l.k==='turn'||!b){const tn=l.k==='turn';b={p:tn?l.p:-1,t:tn?l.s:l.r?`Round ${l.r}`:'Before the first turn',S:[]};R.push(b);if(tn)continue}
     let x=b.S.at(-1);if(!x||x.p!==l.p){x={p:l.p,L:[]};b.S.push(x)}x.L.push(l)}return R}
@@ -209,6 +278,12 @@ const ksBox=()=>{U.ksv=G.ks.n;const D=new Map();for(const r of G.ks.R){const k=r
   return`<div class="kbx"><h2>${G.ks.c!==HU?`Attack by ${esc(G.players[G.ks.c].name)}`:'Your attack'}</h2><p class="big">${[...D.values()].map(([p,t,r])=>`<b class="${r.d===HU&&p?'bad':''}">${p}</b> damage to ${wer(r)}${t?`, including <b class="kt">${t} trample</b>`:''}`).join('<br>')}</p>${kGrp(G.ks.R.filter(r=>r.g||r.p||!G.players[r.d].dead)).map(({r,q})=>`<div class="kr"><b>${q>1?q+'× ':''}${esc(r.n)}</b> <span class="dim">${r.k}</span>${kTxt(r,0)}</div>`).join('')}</div>`};
 const ksOff=()=>{if(U.ksv){U.ksd=U.ksv;U.ksv=0}};
 const neu=()=>{const K=ksNeu(),B=K?ksBox():'',L=G.log.filter(l=>l.n>(U.seen??G.lc)&&l.k!=='turn'&&!(K&&l.ks)),it=G.stack.at(-1);if(it&&!it.trig&&L.at(-1)?.s.endsWith(`casts ${card(it.c).n}.`))L.pop();return B+(L.length?`<div class="neu"><b>Just happened</b>${L.slice(-9).map(l=>`<p class="${bad(l.k)}">${esc(l.s)}</p>`).join('')}</div>`:'')};
+// the spell or ability that resolves next: picture on the left, next to it what it does now and the text of the card, sorted
+function stackCard(it,r,who,k){const c=r.c,p=[c.cost?`<span class="cxc">${pips(c.cost)}</span>`:'',c.t?`<span>${esc(typ(c.t))}</span>`:'',c.cr&&c.p!=null?`<b>${c.p}/${c.q}</b>`:''].join(''),D0=c.fx&&c.n!==HIDK?doesOf(c):[],perm=!it.trig&&c.perm&&!r.lost,now=perm&&D0.length?'Enters the battlefield when it resolves.':r.w,
+    D=D0.filter(([,L])=>r.d?.length||L.join('. ')!==now).map(([t,L])=>[t==='When you cast it'?'Card text':t,L]);
+  return`<div class="ci one sone ${k}" data-st="${it.id}">${cardEl(it.c,{a:'noop'})}<div><span class="dim">${who}</span><h2 lang="en">${esc(c.n)}</h2>${p?`<p class="sty">${p}</p>`:''}
+    <section class="cxs now"><h3>Happens now</h3>${r.d?.length&&!perm?`<div class="ds">${r.d.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:`<p class="big">${esc(now)}</p>`}</section>${
+    D.length?`<div class="stx">${D.map(([t,L])=>`<section class="cxs does"><h3>${t}</h3><ul>${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>`).join('')}</div>`:''}</div></div>`}
 // current step: content of the detail area, main button, side buttons
 const PHN=['Untap','Upkeep','Draw','Main 1','Combat','Main 2','End'];
 function step(){
@@ -271,9 +346,9 @@ function step(){
   if(P){const V=kampfV().filter(r=>r.d===HU),sp=V.reduce((s,r)=>s+(r.w!=null?0:r.p),0),st=V.reduce((s,r)=>s+(r.w!=null?0:r.t),0),m=new Map();for(const r of V){const a=byId(r.id),k=(G.cb.bl[r.id]||[]).length?r.id:stackKey(a)+r.p;m.has(k)?m.get(k).q++:m.set(k,{r,a,q:1})}
     return{big,h:`<h2>${esc(G.players[G.cb.p].name)} attacks you</h2><p>${U.blk?`Which attacker does ${esc(SHORT(byId(U.blk)))} block?`:'To block, click your creature first, then the attacker.'}</p><div class="bls">${[...m.values()].map(({r,a,q})=>{const K=[...new Set(card(a).kw+anthems(a).k)].filter(k=>'FTD1M2LI'.includes(k)).map(k=>KN[k]).join(', '),L=G.cb.bl[a.id]||[];return`<div class="bl">${cardEl(a,{bf:1,a:'blk',atk:1,q})}<div class="kr"><b>${esc(SHORT(a))}</b> <span class="dim">${r.k}${K?', '+K:''}</span>${L.length&&!r.g?`<span class="bad">${esc(SHORT(byId(L[0])))} alone isn’t enough, this takes two blockers</span>`:''}${kTxt(r,1,q)}</div></div>`}).join('')}</div>`,main:['blkgo',sp?`Take ${sp} damage${st?`<small>including ${st} trample</small>`:''}`:'Resolve combat','','r'],alt:[Object.keys(G.cb.bl).length?['blkno','Undo blocks']:['fog','Prevented']]}}
   if(U.wait==='stop'){const st=stopNow(),a=G.players[st?.p??G.active];return{big,h:(st?.beforeBlocks?'<h2>Attackers declared</h2><p>Cast an instant or activate an ability before blockers are declared.</p>':st?.afterStack?'<h2>Priority</h2><p>The stack is empty. Act now or pass priority.</p>':st?.bw?`<h2>${st.bw===2?'First-strike damage is dealt':'Blockers are declared'}</h2><p>Before ${st.bw===2?'regular':'combat'} damage: cast instants or activate abilities now, or go on.</p>`:`<h2>Stop: ${PHN[st?.k??0]} · ${a.i===HU?'your turn':esc(a.name)+'’s turn'}</h2><p>You set a stop here. Cast instants or activate abilities now, or go on.</p>`)+(me.hand.some(respond)?'<p class="dim">The cards with a green border can be cast now.</p>':'')+neu()+logs(10),main:['pass','Continue'],alt:[]}}
-  if(it&&U.wait==='moment'){const r=stRow(it),ms=Math.max(0,(U.mwEnd||0)-Date.now());return{big,h:`<div class="ci one bd" data-st="${it.id}">${cardEl(it.c,{a:'noop'})}<div><span class="dim">${esc(r.p?.name||'')} ${it.ab?'activates':'triggers'}</span><h2 lang="en">${esc(r.c.n)}</h2></div></div><p class="big">${esc(r.w)}</p>${mwBar()}<p class="dim">When time runs out you pass priority. Press Respond to act first.</p>`,main:['moment','Respond'],alt:[['mpass','Pass priority']]}}
-  if(it){const r=stRow(it),wait=U.wait==='stack',one=G.stack.length===1,can=wait&&me.hand.some(h=>respond(h));
-    const stp=U.wait==='step',h=(stp||wait?neu():'')+(one?`<div class="ci one ${r.mine?'me':hits1(it)?'bd':''}" data-st="${it.id}">${cardEl(it.c,{a:'noop'})}<div><span class="dim">${r.mine?(it.trig?(it.ab?'You activate':'Your ability triggers'):'You cast'):esc(r.p.name)+(it.trig?(it.ab?' activates':' triggers'):wait?' responds':' casts')}</span><h2 lang="en">${esc(r.c.n)}</h2></div></div>${r.d?.length?`<div class="ds">${r.d.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:`<p class="big">${esc(r.w)}</p>`}${manual(r.c)&&!it.trig?manBox(r.c,r.mine?0:0):''}${wait?`<p class="dim">${can?'You can respond with the cards that have a green border.':'You have no suitable response in hand right now.'}</p>`:''}`:`<h2>Order</h2>`+list());if(stp)return{big,h,main:['go','Continue'],alt:[['fast','Skip ahead']]};
+  if(it&&U.wait==='moment'){const r=stRow(it),ms=Math.max(0,(U.mwEnd||0)-Date.now());return{big,h:`${stackCard(it,r,`${esc(r.p?.name||'')} ${it.ab?'activates':'triggers'}`,'bd')}${mwBar()}<p class="dim">When time runs out you pass priority. Press Respond to act first.</p>`,main:['moment','Respond'],alt:[['mpass','Pass priority']]}}
+  if(it){const r=stRow(it),wait=U.wait==='stack',one=G.stack.length===1||TABLE.on()&&!me.tr.length,can=wait&&me.hand.some(h=>respond(h));
+    const stp=U.wait==='step',h=(stp||wait?neu():'')+(one?stackCard(it,r,r.mine?(it.trig?(it.ab?'You activate':'Your ability triggers'):'You cast'):esc(r.p.name)+(it.trig?(it.ab?' activates':' triggers'):wait?' responds':' casts'),r.mine?'me':hits1(it)?'bd':'')+`${manual(r.c)&&!it.trig?manBox(r.c,TABLE.on()?1:0):''}${wait?`<p class="dim">${can?'You can respond with the cards that have a green border.':'You have no suitable response in hand right now.'}</p>`:''}`:`<h2>Order</h2>`+list());if(stp)return{big,h,main:['go','Continue'],alt:[['fast','Skip ahead']]};
     if(!wait)return{big,h,main:U.hold?['go','Continue']:['fast','Skip','','n'],alt:U.hold?[]:[['hold','Stop']]};
     const rx=!G.net&&!G.fullPriority?.[HU]&&it.p!==HU&&!U.hold&&!it.hold?.[HU]&&+S.tmom>0&&U.mwEnd>Date.now();
     if(rx)return{big,h:h+mwBar()+'<p class="dim">You pass priority when time runs out. Press Respond to act first.</p>',main:['hold','Respond'],alt:[['ok','Pass priority']]};
@@ -288,11 +363,21 @@ function step(){
 // can the card be cast as a response now?
 const altJ=i=>altOf(card(i),ME(),i).findIndex((f,n)=>payFor(i,null,0,{aw:n}).ok),kann=i=>!!canCast(ME(),i)||altJ(i)>=0;
 // the bar of a reaction or Moment! window: it starts where the time already is, so a redraw doesn't restart it
+// A decision an opponent's effect forces on you (sacrifice, discard, pay …): who does it and with which card. null: your own effect,
+// a rule, or not certain. The engine only names the card (P.s), so its controller is looked up in what everyone can see.
+const HARM={sac:'makes you sacrifice',keep:'makes you sacrifice',bra:'makes you sacrifice',disc:'makes you discard',tax:'makes you pay',w2:'makes you choose'};
+function harmOf(){
+  const P=G.prompts[0];if(!P||U.mode||!HARM[P.t]||(P.h??HU)!==HU||P.cleanup||!P.s)return null;
+  const O=[...G.stack.map(it=>[it.p,it.c]),...G.players.flatMap(p=>[...p.bf,...p.gy,...p.ex,...p.cmd].map(i=>[p.i,i]))].filter(([,i])=>i?.k!==HIDK&&card(i).n===P.s);
+  let p=P.p;if(p==null){const S=new Set(O.map(x=>x[0]));p=S.size===1?[...S][0]:[...G.log].reverse().find(l=>l.p>=0&&(S.has(l.p)||!S.size)&&l.s.includes(P.s))?.p}
+  return p==null||p===HU||!G.players[p]?null:{p:G.players[p],c:O.find(x=>x[0]===p)?.[1]||(find(P.s)?{id:-8,k:P.s,o:p,c:p}:null),n:P.s,w:HARM[P.t]}}
+const harmBox=x=>`<div class="hrmb" role="note" style="--sc:${TABLE.colOf(x.p)[1]}">${x.c?cardEl({...x.c,id:-8},{a:'noop'}):''}<div><small>Hostile effect</small><b>${TABLE.sym(x.p)}${esc(x.p.name)}</b><span class="hrmn" lang="en">${esc(x.n)}</span><span>${x.w}</span></div></div>`;
 const mwBar=()=>{const tot=Math.max(1,U.mwTot||0),ms=Math.max(0,Math.min(tot,(U.mwEnd||0)-Date.now()));return`<div class="mwbar" role="timer" aria-label="Time to respond"><i style="animation-duration:${tot}ms;animation-delay:-${tot-ms}ms"></i></div>`};
 const respond=i=>{const c=card(i),t=G.stack.at(-1);if(!(c.inst||c.kw.includes('f')||stat(ME(),'fls').some(({f})=>fit(i,f.a[0],ME()))))return false;if(K(c,'C','S').length&&!(t&&t.p!==HU&&!t.trig))return false;return kann(i)};
 const pickOk=(i,P)=>i.id!==P.no&&matches(i,P.t==='bra'?P.ty:P.ts)&&(!P.flt||fit(i,P.flt,ME()));
-function mine(){
-  const p=ME();if(!p.bf.length)return'<p class="dim">Your battlefield is still empty. Drag a land or a spell from your hand here.</p>';
+function mine(p=ME()){ // the board in the large area: yours, or the one you switched to (TABLE.shown)
+  if(!p.bf.length&&p.i!==HU)return`<p class="dim">${esc(p.name)}’s battlefield is still empty.</p>`;
+  if(!p.bf.length)return'<p class="dim">Your battlefield is still empty. Drag a land or a spell from your hand here.</p>';
   const C=p.bf.filter(i=>card(i).cr),L=p.bf.filter(i=>card(i).land&&!card(i).cr),Z=[...(L.length?[{k:'l',n:'lands',s:'lands',L}]:[]),...zones(p)];
   return`<div class="r1">${groups(C).map(bfCard).join('')}</div><div class="r2">${Z.map(z=>`<section class="zn z-${z.k}"><h3 title="${z.n}"><b>${z.n}</b><i>${z.s}</i></h3><div>${groups(z.L).map(bfCard).join('')}</div></section>`).join('')}</div>`}
 const hOk=i=>{const f=U.mode.f,p=ME();return f.op==='pa'?fit(i,f.a[1],p)&&card(i).perm:f.op==='pl'&&card(i).land&&fit(i,f.a[1],p)};
