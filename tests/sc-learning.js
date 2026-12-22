@@ -145,3 +145,9 @@ neu();g.active=0;P.ai=1;{const w=put('Whitemane Lion');E.apply(E.find('Whitemane
 A("\"…, Exile ~ from your graveyard: …\" is a graveyard ability (trigger g): Dauntless Cathar, Mother Bear, Geistblast, Gollum's Bite (rng, request 33)",
   ['Dauntless Cathar','Mother Bear','Geistblast',"Gollum's Bite"].every(n=>E.find(n).fx.some(f=>/^g/.test(f.tr)))&&!E.find('Dauntless Cathar').fx.some(f=>/^a/.test(f.tr))&&E.find("Gollum's Bite").fx.some(f=>f.op==='rng'),
   ['Dauntless Cathar',"Gollum's Bite"].map(n=>E.find(n).fx.map(f=>f.tr+':'+f.op).join(';')).join(' | '));
+{const lim=n=>E.find(n).fx.filter(f=>f.op==='limit').map(f=>f.a.join(',')).join(';');
+ A("activation limits (requests 32, 41): Pit Imp aB|,twice; Hazard of the Dunes a6G|,exhaust; Brave Brawler a4W|,power; Draconautics Engineer two exhaust abilities",
+  lim('Pit Imp')==='aB|,twice'&&lim('Hazard of the Dunes')==='a6G|,exhaust'&&lim('Brave Brawler')==='a4W|,power'&&lim('Draconautics Engineer').split(';').length===2&&!E.find('Hazard of the Dunes').un,
+  ['Pit Imp','Hazard of the Dunes','Brave Brawler','Draconautics Engineer'].map(lim).join(' | '));}
+neu();g.active=0;P.ai=false;{const i=E.byId(put('Pit Imp').id);P.pool={B:5};const f=E.find('Pit Imp').fx.find(x=>x.op==='b');const r=[0,1,2].map(()=>{const a=E.abil(P,i,f);if(a)E.payAbil(P,i,a);return !!a});
+ A('Pit Imp: the pump can be activated twice, not a third time this turn',r.join()==='true,true,false',r.join());}
