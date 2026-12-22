@@ -434,7 +434,7 @@ for(const l of A.split('\n')){
     /* "you may sacrifice a creature. When you do, …" without a cost in the data: the effect would happen for free */
     if(/you may sacrifice [^.]*\. When you do\b/.test(T0)&&!L.some(q=>/~[^:;|]*\|/.test(q))&&!un){un=1;hit('reflexive sacrifice without cost')}
     /* "Return target … to its owner's hand. Then that player discards": the owner of the target, not a target player */
-    if(/Return target [^.]*to (?:its|their) owner's hand\. (?:Then )?that player discards/.test(T0))L=L.map(q=>/^S:Q,\d+,T$/.test(q)?(hit('that player discards'),q.slice(0,-1)+'Z'):q);
+    if(/[Rr]eturn target [^.]*to (?:its|their) owner's hand(?:\. (?:Then )?|, then )that player discards/.test(T0))L=L.map(q=>/^[^:;]*:Q,\d+,T$/.test(q)?(hit('that player discards'),q.slice(0,-1)+'Z'):q);
     /* "You may discard a card. If you do, …" without a discard cost: the effect would be free */
     if(/You may discard (?:a|two) cards?\. If you do\b/.test(T0)&&!L.some(q=>/&D!/.test(q))&&!un){un=1;hit('optional discard without cost')}
     /* "Infusion — If you gained life this turn, …" without any condition in the data */
@@ -461,6 +461,14 @@ for(const l of A.split('\n')){
     if(T0.split(f[0]).join('~').split(f[0].split(',')[0]).join('~').match(/[Rr]eturn ~ from your graveyard to your hand/)&&L.some(q=>/^(?![ag])[^:;]*:i$/.test(q))){un=1;hit('graveyard trigger to hand')}
     /* populate after another targeted part of the same spell: the copy took the spell's first target (Sundering Growth copied the artifact it destroyed, request 67) */
     if(L.some(q=>/^S:cp,T,/.test(q))&&L.some(q=>/^S:K,/.test(q))){un=1;hit('populate after a target')}
+    /* "only once each turn" (o1) on two parts of the same ability: the first part uses up the turn, the second never happens (Academy Wall draws but doesn't discard, request 70) */
+    {const C={};for(const q of L){const h=q.slice(0,q.indexOf(':'));if(/\?(?:[^:]*&)?o1\b/.test(h))C[h]=(C[h]||0)+1}if(Object.values(C).some(v=>v>1)){un=1;hit('once each turn on two parts')}}
+    /* infect outside combat: the engine gives poison only for combat damage, so damage to a player from an ability is lost life instead (request 71) */
+    if(/(?:^|\n)Infect\b|\bInfect\b/.test(T0)&&/(?:^|,)n(?:,|$)/.test(f[5]||'')&&L.some(q=>/^[^:]*:(?:K,[a-z]*[pf][a-z]*,#|L,[^;]*,d$)/.test(q))){un=1;hit('infect outside combat')}
+    /* "Whenever ~ deals damage to a player" (not only combat damage): dpS fires for every damage, h only for combat damage (Niv-Mizzet, Dracogenius) */
+    if(!/combat damage/.test(T0)&&T0.split(f[0]).join('~').split(f[0].split(',')[0]).join('~').match(/Whenever ~ deals damage to a player\b/))L=L.map(q=>/^h[?:~]/.test(q)?(hit('damage to a player, not only combat'),'dpS'+q.slice(1)):q);
+    /* "Return all … cards from your graveyard to the battlefield": J,9 (all), not one card (Summon: Titan) */
+    if(/[Rr]eturn all [^.]*cards from your graveyard to the battlefield/.test(T0))L=L.map(q=>/^[^:;]*:!*J,1,Y,/.test(q)?(hit('return all from graveyard'),q.replace(/J,1,Y,/,'J,9,Y,')):q);
     /* battle cry: each other attacking creature, not every creature and ~ */
     if(/Battle cry/.test(T1))L=L.map(q=>q==='k:B,1,0,'?(hit('battle cry filter'),'k:B,1,0,,Creature.atkr,o'):q);
     /* afflict: when ~ becomes blocked, not when it attacks */
