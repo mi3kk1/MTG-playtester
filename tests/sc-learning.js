@@ -94,3 +94,4 @@ A('Modes keep their grouping from the text: Junji has two modes of two effects, 
 // "Shuffle ~ into its owner's library" after a spell (Beacons, Zeniths)
 neu();g.active=0;P.ai=1;{for(let k=0;k<4;k++)put('Forest');const c=put('Beacon of Creation','hand');const q=E.canCast(P,c);if(q){E.cast(P,c,{pay:q});while(g.stack.length)E.resolve();run(P)}
  A("Beacon of Creation ends in the library, not the graveyard",!!q&&P.lib.some(i=>i.id===c.id)&&!P.gy.some(i=>i.id===c.id),q?(P.gy.some(i=>i.id===c.id)?'gy':'?'):'not castable');}
+A("\"choose one that hasn't been chosen this turn\": Galadriel gets N:mxu, The Vision (two modes start with b) and Gandalf (\"hasn't been chosen\" ever) ask",E.card({k:'Galadriel, Light of Valinor'}).fx.some(f=>f.op==='mxu')&&!E.find('Galadriel, Light of Valinor').un&&!!E.find('The Vision').un&&!!E.find('Gandalf the Grey').un);
