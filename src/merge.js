@@ -252,8 +252,8 @@ for(const l of A.split('\n')){
   for(let k=0;k<fx.length;k++){const z=fx[k].match(/^([^:]*):P,([^,]+),A(,.*)?$/);if(!z)continue;const y=`${z[1]}:P,${z[2]},O${z[3]||''}`;if(r.fx.includes(y)){fx[k]=y;gs['other counters']=(gs['other counters']||0)+1}}
   // land searches of one ability as the text has them: two different lands, or the controller of the destroyed permanent searches (Z)
   if(!r.un.length){const k=x=>x.replace(/:.*$/,''),isR=x=>/^[^:]*:!*R,/.test(x);for(const t of new Set(r.fx.filter(isR).map(k))){const T=r.fx.filter(x=>isR(x)&&k(x)===t),D=fx.filter(x=>isR(x)&&k(x)===t);if(!D.length||T.join()===D.join()||!(T.length>D.length||T.some(x=>/,Z$/.test(x))&&!D.some(x=>/,Z$/.test(x))))continue;const at=fx.indexOf(D[0]);for(const x of D)fx.splice(fx.indexOf(x),1);fx.splice(at,0,...T);gs['land search from text']=(gs['land search from text']||0)+1}}
-  // "Wizardcycling {2}": the data has the search without the type
-  {const q=(o?.[0]||'').match(/(?:^|\\n)([A-Z][a-z]+)cycling \{/);if(q&&q[1]!=='Basic')for(let k=0;k<fx.length;k++)if(/^y[^:]*:U$/.test(fx[k]))fx[k]+=',h,1,'+q[1]}
+  // "Wizardcycling {2}": the data has the search without the type, or that of another ability (Hobbit Hole)
+  {const q=(o?.[0]||'').match(/(?:^|\\n)([A-Z][a-z]+)cycling \{/);if(q&&q[1]!=='Basic')for(let k=0;k<fx.length;k++)if(/^y[^:]*:U(,[bh],1,Basic)?$/.test(fx[k]))fx[k]=fx[k].replace(/:U.*$/,':U,h,1,'+q[1])}
   {const OK={h:[2],P:[3,4],'!P':[3],B:[4,5],'!B':[4,5],N:[6],k:[2],W:[4],'!W':[4],E:[4],K:[5,6,7],'!K':[5,6,7]};
   for(let k=0;k<fx.length;k++){const i=fx[k].indexOf(':');if(i<0)continue;const tr=fx[k].slice(0,i),a=fx[k].slice(i+1).split(','),J=OK[a[0]];if(!J)continue;
     if(r.fx.includes(fx[k]))continue; // the text has exactly this entry too: "… on target creature you control and … on target creature an opponent controls"
