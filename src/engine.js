@@ -111,6 +111,7 @@ function cardV(i){if(i.vr==='m')return MOON();const b=card0({...i,vr:null}),k=i.
   else if(i.vr==='b'){const o=b.back||b.front;c=Object.assign({},b,{n:(b.back?b.n+' // '+o.n:o.n+' // '+b.n),fx:b.back?[...b.fx,...o.fx]:[...o.fx,...b.fx]})}
   else if(i.vr==='g')c=Object.assign({},b,{cr:false,t:b.t.replace('Creature ','')});
   else if(i.vr==='z'){c=lzaCard(b,i.vz||'');vrC.set(k+'|'+(i.vz||''),c);return c} // an Aura: "loses all abilities and is a … with base power and toughness …" (N:lza,type,P/Q,colors,keywords)
+  else if(i.vr==='bm')c=Object.assign({},b,{t:b.t.replace(/\b(Plains|Island|Swamp|Mountain|Forest|Desert|Gate|Lair|Locus|Mine|Power-Plant|Tower|Urza's|Cave|Sphere|Town|Planet)\b ?/g,'').trim()+' Mountain',fx:[],kw:'',mana:{c:'R',n:'1',f:''}}); // Blood Moon: a nonbasic land is a Mountain
   else if(i.vr==='bw')c=Object.assign({},b,{cr:false,aura:true,p:null,q:null,t:b.t.replace(/Creature ?/,'').replace(/—.*$/,'').trim()+' — Aura',fx:[parseFx('N:K,+'),...b.fx.filter(f=>!(f.tr==='N'&&f.op==='aw'&&f.a[1]==='bw'))]});
   else c=Object.assign({},b,{cr:false,leg:b.leg,t:(b.leg?'Legendary ':'')+'Artifact Vehicle',fx:[...b.fx,parseFx('a|:cw,3')]});
   c.av=null;c.src=b;vrC.set(k,c);return c}
@@ -448,6 +449,7 @@ function move(i,z,o={}){
 }
 // how a permanent enters the battlefield
 function enter(n,x,o={}){
+  if(!n.vr){const b=card0(n);if(b.land&&!/\bBasic\b/.test(b.t)&&all().some(s=>card(s).fx.some(f=>f.op==='bmn'&&f.tr==='N')))n.vr='bm'}
   const c=card(n),p=G.players[n.c];if(c.sl){n.sl=c.sl;n.tap=1}
   if(c.kw.includes('t')||o.tap)n.tap=1;if(x)n.x=x;
   if(c.loy!=null)n.loy=c.loy;
@@ -514,7 +516,9 @@ function ctlSync(){const mv=(i,q)=>{const w=where(i.id);if(!w||w.z!=='bf'||i.c==
 function defeat(i){const c=card(i),p=G.players[i.c];log(p.i,`${c.n} is defeated.`);if(!/\bSiege\b/.test(c.t)||!c.back||isTok(i)){move(i,'gy');return}move(i,'ex');const w=where(i.id);if(w?.z!=='ex'||p.dead)return;if(G.sim){move(w.c,'bf',{c:p.i,f:1});return}freeCast(p,w.c,{f:1})} // the AI's look-ahead sees the back face at once
 // a battle whose protector is gone gets a new one, or goes to the graveyard
 function protChk(){for(const i of all()){const c=card(i);if(!c.bat||i.pr!=null&&G.players[i.pr]&&!G.players[i.pr].dead&&(i.pr!==i.c||!/\bSiege\b/.test(c.t)))continue;const p=G.players[i.c],n=protOf(p,c);if(n===i.c&&/\bSiege\b/.test(c.t)){log(p.i,`${c.n} has no one to protect it and goes to the graveyard.`,'q');move(i,'gy')}else{i.pr=n;log(p.i,`${G.players[n].name} now protects ${c.n}.`,'q')}}}
-function sba(){ctlSync();protChk();if(G.active>=0)for(const q of G.players)if(!q.dead&&q.life<=0)lose(q,'0 life');
+/* Blood Moon (N:bmn): nonbasic lands are Mountains, state vr='bm'; checked again when the battlefield changes */
+function bmSync(){const k=bfKey();if(G.bmk===k)return;G.bmk=k;const on=all().some(s=>s.vr!=='bm'&&card(s).fx.some(f=>f.op==='bmn'&&f.tr==='N'));for(const i of all()){if(i.vr==='bm'){if(!on){delete i.vr;G.an=(G.an||0)+1}continue}if(on&&!i.vr&&!i.an&&!i.noc){const b=card0(i);if(b.land&&!/\bBasic\b/.test(b.t)){i.vr='bm';G.an=(G.an||0)+1}}}}
+function sba(){ctlSync();protChk();bmSync();if(G.active>=0)for(const q of G.players)if(!q.dead&&q.life<=0)lose(q,'0 life');
   if(G.xq?.length){const L=G.xq;G.xq=[];for(const id of L)xBack(id,'u')}
   {let L=null;for(const i of all()){const c=i.k?dbk(i.k):null;
       if(i.vr==='m'&&!atts(i).some(s=>card(s).fx.some(f=>f.op==='moon')))i.vr=i.vr0||null;if(i.vr==='z'&&!atts(i).some(s=>card(s).fx.some(f=>f.op==='lza'))){i.vr=i.vr0||null;delete i.vz}

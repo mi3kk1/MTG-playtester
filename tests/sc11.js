@@ -1325,4 +1325,9 @@ T('creature spells can\'t be countered',()=>{
   put('Gaea\'s Herald',1);const c={id:id++,k:'Grizzly Bears',o:0,c:0},b={id:id++,k:'Lightning Bolt',o:0,c:0};g.stack.push({id:900,c,p:0},{id:901,c:b,p:0});
   A('the creature spell stays on the stack',E.counterIt(Q,900,0,'Test')===false&&g.stack.some(s=>s.id===900));A('the instant is countered',E.counterIt(Q,901,0,'Test')===true);g.stack=[];
 });
+T('Blood Moon: nonbasic lands are Mountains',()=>{
+  const l=put('Command Tower',0),f=put('Forest',0),m=put('Blood Moon',1);E.sba();
+  A('Command Tower taps for red only',E.card(l).mana.c==='R'&&/Mountain/.test(E.card(l).t)&&E.card(f).mana.c==='G',JSON.stringify(E.card(l).mana));
+  E.move(m,'gy');E.sba();A('without Blood Moon it is itself again',E.card(l).mana.c!=='R');
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
