@@ -301,6 +301,7 @@ for(const l of A.split('\n')){
   if(!un){const T=(o?.[0]||'').replace(/\\n/g,'\n').replace(/\([^)]*\)/g,'').replace(/[^\n]*[Mm]egamorph[^\n]*/g,''),m=T.match(/[^.\n]*\b[Pp]ut (?:a|an|one|two|three|four|five|six|X|\w+) \+1\/\+1 counters? on (?:target|each|it|that|them)[^.\n]*/);
    if(m){const ops=new Set((f[7]||'').split(';').map(x=>(x.match(/^[^:]*:!*([A-Za-z0-9]+)/)||[])[1]).filter(Boolean)),has=k=>k.some(x=>ops.has(x));
     if(!has(['P','ct','Pn','pr','spm','sup','bol','B','O','cP','PP','bst','amx','dbl','mcx','Pm','cp','J'])||has(['J','cp','O'])&&!has(['P','ct'])&&/[Ii]f it's an? |for each/.test(m[0])){un=1;gs['counter lost']=(gs['counter lost']||0)+1}}}
+  /* a delayed "when that creature dies this turn, …": no operation sets one up, so the card asks */if(!un&&/\b(?:When|Whenever) [^.\n]*? dies this turn,/.test((o?.[0]||'').replace(/\([^)]*\)/g,''))){un=1;gs['delayed death trigger']=(gs['delayed death trigger']||0)+1}
   /* a prompt ("?") anywhere means the card is not fully automatic */if(!un&&(f[7]||'').split(';').some(x=>/^[^:]*:!*\?(,|$)/.test(x))){un=1;gs['prompt in data']=(gs['prompt in data']||0)+1}
   f[9]=un||'';if(!f[0].startsWith('>')){if(!o[0])st.ohne++;else if(!un)st.voll++;else if(hint&&hint>=un)st.hinweis++;else if(cov||fx.length)st.teil++;else st.nichts++}
   out.push(f.join('\t').replace(/\t+$/,''))}
