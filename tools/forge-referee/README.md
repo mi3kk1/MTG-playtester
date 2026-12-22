@@ -37,6 +37,6 @@ Only `passed` may switch a card on. `differs` is a reason to read the card, not 
 - Every legal first target is tried (up to 14), every mode, and yes and no to every "you may". X is 2. Mana is not charged.
 - Forge's choices are played out in up to eight ways. Our result has to be one of them. If ours only ever matches the "no" answer, the card is reported as "optional part missing".
 
-Known blind spots: blocking, spells that target spells, delayed effects, additional costs, kicker and other alternative ways to cast, back sides, costs that the player pays by hand.
+Known blind spots: blocking, effects that hit a player and something else at once, spells that target spells, delayed effects, additional costs, kicker and other alternative ways to cast, back sides, costs that the player pays by hand.
 
 `Referee.java` is the Forge half and builds on Forge's own test class. `compare.js` replays the games in `src/engine.js`. It patches three places of the engine text in memory, so the tool and not the computer opponent decides about payments, sacrifices and what an Aura enters attached to. It stops with a message if those places have changed.
