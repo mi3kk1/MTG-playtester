@@ -753,6 +753,13 @@ function planP(p,pips0,g,src,act=[],prefer=null){
   return{debits,surplus,tap:[...use.map(j=>src[j].i.id),...act.map(s=>s.i.id)],pool,life,over};
 }
 const tmA=(p,i)=>{for(const f of card(i).fx)if(f.tr==='tm'&&(!f.cnd||cond(f.cnd,p,i)))apply(f,p,i,undefined,{id:i.id})};
+function tapForMana(p,i){
+  if(i.tap)return;
+  i.tap=1;
+  btEv(p,i);
+  tmA(p,i);
+  for(const s of atts(i))queue(G.players[s.c],s,fl(s,'xt'),{xc:p.i});
+}
 function doPay(p,pl,spell){
   const spent=spendReceipt(p,pl,spell);
   p.pool={...pl.pool};
@@ -761,7 +768,7 @@ function doPay(p,pl,spell){
     else for(const k in pl.over)floatMana(p,k,pl.over[k]);
   }
   if(pl.life)hurt(p,pl.life,'pain land');
-  for(const id of pl.tap){const i=byId(id);if(!i)continue;i.tap=1;i.tpa=G.an;i.pm=null;tmA(p,i);for(const s of atts(i))queue(G.players[s.c],s,fl(s,'xt'),{xc:p.i});if(card(i).mana?.f.includes('s'))sacr(i);else if(card(i).land&&all().some(s=>card(s).fx.some(f=>f.op==='sca')))move(i,'hand')}
+  for(const id of pl.tap){const i=byId(id);if(!i||i.tap)continue;i.tpa=G.an;i.pm=null;tapForMana(p,i);if(card(i).mana?.f.includes('s'))sacr(i);else if(card(i).land&&all().some(s=>card(s).fx.some(f=>f.op==='sca')))move(i,'hand')}
   return spent;
 }
 const BLT=/^(Plains|Island|Swamp|Mountain|Forest)$/;
@@ -834,7 +841,7 @@ function tapMana(p,i,o={}){
     G.priority = null;
     G.priorityStart = p.i;
   }
-  i.tap=1;tmA(p,i);if(s){floatMana(p,c,n,i);i.pm={k:c,n};if(card(i).mana?.f.includes('p')&&!c.includes('C')){i.pm.l=1;hurt(p,1,card(i).n)}if(s.s)sacr(i)}
+  tapForMana(p,i);if(s){floatMana(p,c,n,i);i.pm={k:c,n};if(card(i).mana?.f.includes('p')&&!c.includes('C')){i.pm.l=1;hurt(p,1,card(i).n)}if(s.s)sacr(i)}
 }
 const hasCmd=p=>p.bf.some(i=>i.cmd);
 const dvv=i=>card(i).cr?5+val(i):card(i).gy?4:card(i).land?0:1;
@@ -1362,6 +1369,10 @@ function checkLosses(){
 }
 function sba(){
   if(G.cleanupDiscard || G.resolving || G.checking || G.over || G.prompts[0]?.t==='textChoice') return;
+  if(G.spellEnds){
+    finishReadySpells();
+    if(G.spellEnds)return;
+  }
   if(G.players.some(p=>!p.dead&&!p.ai&&p.tr.some(t=>t.nst || t.f?.tr==='S'))) return;
   G.checking=true;
   try {
@@ -2579,7 +2590,31 @@ function resolve1(){
   sba();
 }
 // where a resolved instant or sorcery goes: flashback exile, buyback hand, rebound exile (cast again next upkeep)
-function spDone(it,c){const rb=!it.fb&&it.from==='hand'&&c.fx.some(f=>f.tr==='N'&&f.op==='rbd');toZone(it.c,it.fb||rb?'ex':it.kick&&kickOf(c)?.a[1]==='b'?'hand':'gy');if(rb){const w=where(it.c.id);if(w?.z==='ex')w.c.rbd=1}}
+// The stack entry is already popped, but a human may still have to choose
+// targets or finish later instructions. Keep the card out of all zones until then.
+function spellPending(end){
+  const p=G.players[end.p];
+  return !p.dead&&(p.tr.some(t=>t.it?.g===end.g&&t.s===end.c.id)||
+    G.prompts.some(t=>t.t!=='block'));
+}
+function spDone(it,c){
+  const rb=!it.fb&&it.from==='hand'&&c.fx.some(f=>f.tr==='N'&&f.op==='rbd');
+  const end={p:it.p,g:it.g,c:it.c,rb,z:it.fb||rb?'ex':it.kick&&kickOf(c)?.a[1]==='b'?'hand':'gy'};
+  if(spellPending(end))(G.spellEnds??=[]).push(end);
+  else finishSpell(end);
+}
+function finishSpell(end){
+  toZone(end.c,end.z);
+  if(end.rb){const w=where(end.c.id);if(w?.z==='ex')w.c.rbd=1}
+}
+function finishReadySpells(){
+  const pending=G.spellEnds;
+  delete G.spellEnds;
+  for(const end of pending){
+    if(spellPending(end))(G.spellEnds??=[]).push(end);
+    else finishSpell(end);
+  }
+}
 function toZone(c,z){ // move a card from the stack to a zone
   if(c.t!=null)return;const own=G.players[c.o],n={id:c.id,objectId:nextObject(),k:c.k,o:c.o,c:c.o};
   if(c.cmd)n.cmd=1;
@@ -3209,6 +3244,8 @@ function apnapSeats(start = G.active) {
   return seats;
 }
 function prepareStack() {
+  // A skipped or declined last instruction can leave the queue without apply().
+  if(G.spellEnds)sba();
   if (!G.pendingTriggers) return;
   const seats = apnapSeats(), batch = [];
   G.pendingTriggers = false;

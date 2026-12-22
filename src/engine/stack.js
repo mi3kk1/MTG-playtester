@@ -238,7 +238,31 @@ function resolve1(){
   sba();
 }
 // where a resolved instant or sorcery goes: flashback exile, buyback hand, rebound exile (cast again next upkeep)
-function spDone(it,c){const rb=!it.fb&&it.from==='hand'&&c.fx.some(f=>f.tr==='N'&&f.op==='rbd');toZone(it.c,it.fb||rb?'ex':it.kick&&kickOf(c)?.a[1]==='b'?'hand':'gy');if(rb){const w=where(it.c.id);if(w?.z==='ex')w.c.rbd=1}}
+// The stack entry is already popped, but a human may still have to choose
+// targets or finish later instructions. Keep the card out of all zones until then.
+function spellPending(end){
+  const p=G.players[end.p];
+  return !p.dead&&(p.tr.some(t=>t.it?.g===end.g&&t.s===end.c.id)||
+    G.prompts.some(t=>t.t!=='block'));
+}
+function spDone(it,c){
+  const rb=!it.fb&&it.from==='hand'&&c.fx.some(f=>f.tr==='N'&&f.op==='rbd');
+  const end={p:it.p,g:it.g,c:it.c,rb,z:it.fb||rb?'ex':it.kick&&kickOf(c)?.a[1]==='b'?'hand':'gy'};
+  if(spellPending(end))(G.spellEnds??=[]).push(end);
+  else finishSpell(end);
+}
+function finishSpell(end){
+  toZone(end.c,end.z);
+  if(end.rb){const w=where(end.c.id);if(w?.z==='ex')w.c.rbd=1}
+}
+function finishReadySpells(){
+  const pending=G.spellEnds;
+  delete G.spellEnds;
+  for(const end of pending){
+    if(spellPending(end))(G.spellEnds??=[]).push(end);
+    else finishSpell(end);
+  }
+}
 function toZone(c,z){ // move a card from the stack to a zone
   if(c.t!=null)return;const own=G.players[c.o],n={id:c.id,objectId:nextObject(),k:c.k,o:c.o,c:c.o};
   if(c.cmd)n.cmd=1;

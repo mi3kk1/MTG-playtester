@@ -286,7 +286,11 @@ T('overnight batch A: rebound, evoke, spawn, dig, threshold, power filter',()=>{
   A('Collected Company digs onto the battlefield',E.find('Collected Company').fx.some(f=>f.op==='dg'&&f.a[2]==='bf'&&f.a[4]==='Creature.lt4'));
   A('Mystic Crusader has threshold',E.find('Mystic Crusader').fx.some(f=>f.cnd==='gy7'));
   A('Terashi\'s Verdict: power 3 or less',E.find("Terashi's Verdict").fx.some(f=>f.op==='K'&&/pl4/.test(f.a[4])));
-  const h={id:id++,k:'Ephemerate',o:0,c:0};P.hand.push(h);const c=put('Grizzly Bears',0);E.cast(P,h,{pay:{}});g.stack.at(-1).fx=[{...E.find('Ephemerate').fx.find(f=>f.op==='e'),tg:c.id}];E.resolve();
+  const h={id:id++,k:'Ephemerate',o:0,c:0};P.hand.push(h);const c=put('Grizzly Bears',0);E.cast(P,h,{pay:{}});E.resolve();
+  const j=P.tr.findIndex(t=>t.s===h.id&&t.f.op==='e');
+  A('rebound waits for the human target',j>=0&&!P.ex.some(i=>i.id===h.id)&&!P.gy.some(i=>i.id===h.id));
+  const [t]=P.tr.splice(j,1);
+  E.apply({...t.f,tg:c.id},P,t.src,undefined,{...t.it,id:t.s});E.sba();
   A('rebound: exiled, waiting for the next upkeep',P.ex.some(i=>i.id===h.id&&i.rbd),JSON.stringify(P.ex.map(i=>[i.k,i.rbd])));
 },2);
 T('overnight batch B: staples',()=>{

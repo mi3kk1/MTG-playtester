@@ -51,6 +51,13 @@ Use these after integrating the corresponding engine commit. Preserve existing u
 
 Regression fixtures live in `tests/server/learning-core.test.mjs`. They isolate mechanics and do not change production card data or measure coverage.
 
+## Requests 53 and 55
+
+- 53. Mana taps. Both manual taps and automated payments fire `bt` on the source and `xbt` on attachments. For Pooling Venom use `xbt:L,2,X` to affect the land's controller. Preserve the activated destruction ability. Keep the existing mana-specific `xt` separate and avoid encoding the same trigger twice.
+- 55 (originally also numbered 53). Graveyard counts. A spell stays out of the graveyard while queued instructions and choices resolve. Retest the existing encodings for threshold, spell mastery, delirium and graveyard amounts. Ancestral Tribute and Cabal Ritual are covered with merged rules. Unknown damage formulas or missing conditions still need card-specific work.
+
+Run `bun test tests/server/learning-53.test.mjs`. Tap tests inject the trigger rules. No manual flags were removed.
+
 ## Requests 51–52
 
 - 51. Keep the existing hand action `y…:sus,N`. A regular cast and a cast after the last time counter both finish normally. Tested with Rift Bolt.

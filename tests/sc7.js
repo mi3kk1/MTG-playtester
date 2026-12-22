@@ -59,7 +59,9 @@ T('hero',()=>{const h=put('Hero of Bladehold');hit(h);A('Hero: trigger',true);ru
 T('gis',()=>{put('Gisela, Blade of Goldnight');const s=put('Serra Angel');const l=life(1);hit(s);run();E.advance();A('Gisela doubles',l-life(1)===8,l-life(1));});
 T('cof',()=>{put('City on Fire');const s=put('Serra Angel');const l=life(1);hit(s);run();E.advance();A('City on Fire triples',l-life(1)===12,l-life(1))});
 T('aur',()=>{const a=put('Aurelia, the Warleader');const l=life(1);hit(a);run();E.advance();A('Aurelia: another combat',g.xc>0||g.xcb>0||JSON.stringify(g.tasks||[]).length>2||life(1)<l,JSON.stringify([g.xcb,l-life(1)]))});
-T('coup',()=>{put('Serra Angel','bf',1);put('Grizzly Bears');ent('Martial Coup',{});A('Martial Coup works',P.gy.some(i=>i.k==='Martial Coup'))});
+T('coup',()=>{put('Serra Angel','bf',1);put('Grizzly Bears');ent('Martial Coup',{});
+  A('Martial Coup stays out of the graveyard during its effects',P.tr.some(t=>t.src.k==='Martial Coup')&&!P.gy.some(i=>i.k==='Martial Coup'));
+  run();A('Martial Coup works',P.gy.some(i=>i.k==='Martial Coup'))});
 T('spear',()=>{put('Spear of Heliod');const q=put('Grizzly Bears');A('Spear +1/+1',E.pow(q)===3)});
 T('thal',()=>{put('Thalia, Heretic Cathar','bf',0);L('Forest',2,1);const x=put('Grizzly Bears','hand',1);E.cast(Q,x,{pay:{},x:0});E.advance();A('Thalia: opponent\'s creature tapped',b(x)?.tap)});
 T('lan',()=>{put('Grizzly Bears');L('Plains',1);ent('Launch the Fleet');const t=P.tr.find(t=>t.f.op==='gxt');A('Launch the Fleet',!!t)});
