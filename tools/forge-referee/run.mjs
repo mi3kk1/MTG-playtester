@@ -2,7 +2,7 @@
 //        node tools/forge-referee/run.mjs [names.txt] --games forge.jsonl.gz [--out DIR]      (recorded games, no Java)
 // Without a list it checks every automatic card. See README.md.
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync, statSync, rmSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync, statSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createInterface } from 'node:readline';
 import { availableParallelism, homedir } from 'node:os';
@@ -76,12 +76,20 @@ async function playInForge() {
 
   // ---- 4. play
   const nameFile = join(out, 'names.txt'), games = join(out, 'forge.jsonl');
-  writeFileSync(nameFile, names.join('\n') + '\n');
-  await new Promise((ok, no) => {
-    const java = spawn('java', [`-Xmx${process.env.REFEREE_MEMORY || '9g'}`, '-Djava.awt.headless=true', '-cp', cp, 'forge.ai.Referee', nameFile, games], { cwd: desktop, env, stdio: ['ignore', 'ignore', 'pipe'] });
-    createInterface({ input: java.stderr }).on('line', l => { if (!/UNKNOWN set|Upcoming set|implementation of choose|no idea how to choose/.test(l)) console.error(l); }); // Forge's notes on its own data
-    java.on('exit', c => (c ? no(new Error('Forge stopped with code ' + c)) : ok()));
-  });
+  // Forge keeps finished games in memory, so a fresh process takes over every 1500 cards.
+  writeFileSync(games, '');
+  for (let from = 0; from < names.length; from += 1500) {
+    const part = games + '.part';
+    writeFileSync(nameFile, names.slice(from, from + 1500).join('\n') + '\n');
+    await new Promise((ok, no) => {
+      const java = spawn('java', [`-Xmx${process.env.REFEREE_MEMORY || '9g'}`, '-Djava.awt.headless=true', '-cp', cp, 'forge.ai.Referee', nameFile, part], { cwd: desktop, env, stdio: ['ignore', 'ignore', 'pipe'] });
+      createInterface({ input: java.stderr }).on('line', l => { if (!/UNKNOWN set|Upcoming set|implementation of choose|no idea how to choose/.test(l)) console.error(l); }); // Forge's notes on its own data
+      java.on('exit', c => (c ? no(new Error('Forge stopped with code ' + c)) : ok()));
+    });
+    appendFileSync(games, readFileSync(part));
+    rmSync(part);
+    console.log(`${Math.min(from + 1500, names.length)} of ${names.length} cards played in Forge`);
+  }
   const played = readFileSync(games, 'utf8');
   writeFileSync(games + '.gz', gzipSync(played));
   return played.split('\n').filter(Boolean);
