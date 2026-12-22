@@ -248,7 +248,7 @@ function lcl0(s,X){
   if(R('put target (.+?) card from (?:a|any) graveyard onto the battlefield under your control')){q=lnp(m[1]);return q&&[`J,1,A,${q.flt}`]}
   if(R('return (?:~|it|this card) (?:from your graveyard )?to (?:your|its owner\'s) hand'))return['i'];
   // from hand onto the battlefield
-  if(R('put (?:a|an) (.+?) card from your hand onto the battlefield(?: tapped)?')){q=lnp(m[1]);return q&&[/^land$/i.test(m[1])?'pl,1':`pa,1,${q.flt},`]}
+  /* pl puts a land in tapped unless its third field is u; pa puts a permanent in untapped unless its third field is set */if(R('put (?:a|an) (.+?) card from your hand onto the battlefield( tapped)?')){q=lnp(m[1]);return q&&[/^land$/i.test(m[1])?(m[2]?'pl,1':'pl,1,,u'):`pa,1,${q.flt},${m[2]?'t':''}`]}
   // tokens
   if(R('(?:you )?create # (tapped )?(.+?) (?:artifact )?tokens?(?: with (.+?))?( that\'s tapped and attacking| that are tapped and attacking)?')){n=N(m[1]);let d=m[3].toLowerCase();if(!n)return null;const tf=m[5]?',a':m[2]?',t':'';
     if(NT[d])return[`O,${n},${tokSpec(cap1(d))},Y${tf}`];

@@ -71,3 +71,9 @@ A('Thorntooth Witch gives +3/-3 (p,3,-3), Blightcaster -2/-2',E.card({k:'Thornto
 neu();g.active=0;{const t={id:id++,k:'Craw Wurm',o:1,c:1};g.players[1].bf.push(t);const w=put('Thorntooth Witch');const f=E.card(w).fx.find(f=>f.op==='p');E.apply({...f,tg:t.id},P,w,undefined,{id:w.id});run(P);
  A('…Craw Wurm (6/4) becomes 9/1',E.pow(t)===9&&E.tou(t)===1,E.pow(t)+'/'+E.tou(t));}
 A('Mixed pumps keep their power and keyword: Flowstone Strike +1/-1 and haste, Auger Spree +4/-4',(f=>f&&f.a[0]==='1'&&f.a[1]==='-1'&&f.a[2]==='H')(E.card({k:'Flowstone Strike'}).fx.find(f=>f.op==='p'))&&E.card({k:'Auger Spree'}).fx.some(f=>f.op==='p'&&f.a[0]==='4'&&f.a[1]==='-4'));
+
+// "you may put a land card from your hand onto the battlefield" (untapped) vs "... tapped"
+neu();g.active=0;{const w=put('White Tiger, Amulet Keeper','gy');const l=put('Forest','hand');const f=E.card(w).fx.find(f=>f.op==='pl');E.apply(f,P,w,undefined,{id:w.id});run(P);const x=P.bf.find(i=>i.k==='Forest');
+ A('White Tiger puts the Forest in untapped',!!x&&!x.tap,x&&x.tap);}
+neu();g.active=0;{const w=put('Arboreal Grazer');put('Forest','hand');const f=E.card(w).fx.find(f=>f.op==='pa'||f.op==='pl');E.apply(f,P,w,undefined,{id:w.id});run(P);const x=P.bf.find(i=>i.k==='Forest');
+ A('Arboreal Grazer puts it in tapped',!!x&&!!x.tap);}
