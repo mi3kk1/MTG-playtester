@@ -109,7 +109,7 @@ function canCast1(p,i,alt,o={}){
   if(c.fx.some(f=>f.op==='txt')&&!all().some(t=>textTarget(p,i,t)))return null;{const w=c.fx.find(f=>f.op==='cco'&&f.tr==='N');if(w&&!ccoOk(p,w.a[0]))return null}if(p.ai&&csNur(c)&&!c.perm&&!csZiel(p,'a'))return null;const rq=c.fx.find(f=>f.op==='rq');if(rq&&(num(rq.a[0],p,i)||0)<+rq.a[1])return null;
   const L=addL(c);let r=null,ex=null;if(L){for(const x of(o.ac!=null?[L[o.ac]]:L))if(x&&exOk(p,x,i.id)){ex=x;if(!x.m)break;r=canCast0(p,i,alt,{...o,exm:x.m});if(r)break}if(!ex)return null}
   if(!ex?.m)r=canCast0(p,i,alt,o);
-  if(!r&&!alt&&p.ai)for(const f of altOf(c,p,i)){const[m,e]=f.a[0].split('|'),x=extras(e);if(f.cnd&&!cond(f.cnd,p,i))continue;if(!exOk(p,x,i.id))continue;const pl=planPay(p,parseCost(m));if(pl){r={pl,x:0,ex:x,...altX(f)};break}}
+  if(!r&&!alt&&(p.ai||o.checkAlternatives))for(const f of altOf(c,p,i)){const[m,e]=f.a[0].split('|'),x=extras(e);if(f.cnd&&!cond(f.cnd,p,i))continue;if(!exOk(p,x,i.id))continue;const pl=planPay(p,parseCost(m));if(pl){r={pl,x:0,ex:x,...altX(f)};break}}
   if(r&&c.fx.some(f=>f.op==='xlf')){let b=0,bs=0;const f=c.fx.find(f=>f.op==='W');if(!f&&p.ai)b=Math.max(0,Math.min(8,Math.floor(p.life/3)));if(f)for(let x=1;x<=Math.min(15,p.life-5);x++){const s=wipeDelta(p,f,{x})-x*.35;if(s>bs){bs=s;b=x}}if(p.ai&&!b)return null;r={...r,x:b||1,xl:1}}
   return r&&{...r,ex:r.ex||ex}}
 function canCast0(p,i,alt,o={}){

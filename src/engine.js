@@ -791,7 +791,7 @@ function canCast1(p,i,alt,o={}){
   if(c.fx.some(f=>f.op==='txt')&&!all().some(t=>textTarget(p,i,t)))return null;{const w=c.fx.find(f=>f.op==='cco'&&f.tr==='N');if(w&&!ccoOk(p,w.a[0]))return null}if(p.ai&&csNur(c)&&!c.perm&&!csZiel(p,'a'))return null;const rq=c.fx.find(f=>f.op==='rq');if(rq&&(num(rq.a[0],p,i)||0)<+rq.a[1])return null;
   const L=addL(c);let r=null,ex=null;if(L){for(const x of(o.ac!=null?[L[o.ac]]:L))if(x&&exOk(p,x,i.id)){ex=x;if(!x.m)break;r=canCast0(p,i,alt,{...o,exm:x.m});if(r)break}if(!ex)return null}
   if(!ex?.m)r=canCast0(p,i,alt,o);
-  if(!r&&!alt&&p.ai)for(const f of altOf(c,p,i)){const[m,e]=f.a[0].split('|'),x=extras(e);if(f.cnd&&!cond(f.cnd,p,i))continue;if(!exOk(p,x,i.id))continue;const pl=planPay(p,parseCost(m));if(pl){r={pl,x:0,ex:x,...altX(f)};break}}
+  if(!r&&!alt&&(p.ai||o.checkAlternatives))for(const f of altOf(c,p,i)){const[m,e]=f.a[0].split('|'),x=extras(e);if(f.cnd&&!cond(f.cnd,p,i))continue;if(!exOk(p,x,i.id))continue;const pl=planPay(p,parseCost(m));if(pl){r={pl,x:0,ex:x,...altX(f)};break}}
   if(r&&c.fx.some(f=>f.op==='xlf')){let b=0,bs=0;const f=c.fx.find(f=>f.op==='W');if(!f&&p.ai)b=Math.max(0,Math.min(8,Math.floor(p.life/3)));if(f)for(let x=1;x<=Math.min(15,p.life-5);x++){const s=wipeDelta(p,f,{x})-x*.35;if(s>bs){bs=s;b=x}}if(p.ai&&!b)return null;r={...r,x:b||1,xl:1}}
   return r&&{...r,ex:r.ex||ex}}
 function canCast0(p,i,alt,o={}){
@@ -2120,8 +2120,8 @@ function aiCounter(it,q){
 // can this human do anything at instant speed now: cast an instant or flash card, or use an ability that isn't a mana
 // ability. Without that the game does not stop for them (stop 'all' still does). Cached per game event.
 let CAN=null;
-function canAnswer(p){const k=[G.lc,G.nid,G.stack.length,p.i,p.hand.length,p.hand[0]?.id,p.bf.length,p.bf.reduce((n,i)=>n+(i.tap?1:0),0),JSON.stringify(p.pool||0)].join('|');if(CAN?.g===G&&CAN.k===k)return CAN.v;
-  const v=p.hand.some(h=>{const c=card(h);return(c.inst||c.kw.includes('f')||stat(p,'fls').some(({f})=>fit(h,f.a[0],p)))&&!!canCast(p,h)})||p.bf.some(i=>abils(i).some(f=>f.tr[0]==='a'&&f.op!=='M'&&!card(i).fx.some(g=>g.op==='sor')&&!!abil(p,i,f)));
+function canAnswer(p){const k=[G.lc,G.nid,G.stack.length,G.step,p.i,p.life,p.hand.length,p.hand[0]?.id,p.bf.length,p.bf.reduce((n,i)=>n+(i.tap?1:0),0),JSON.stringify(p.pool||0)].join('|');if(CAN?.g===G&&CAN.k===k)return CAN.v;
+  const v=p.hand.some(h=>{const c=card(h);return(G.stack.length||!csNur(c))&&(c.inst||c.kw.includes('f')||stat(p,'fls').some(({f})=>fit(h,f.a[0],p)))&&!!canCast(p,h,null,{checkAlternatives:true})})||p.bf.some(i=>abils(i).some(f=>f.tr[0]==='a'&&f.op!=='M'&&!card(i).fx.some(g=>g.op==='sor')&&!!abil(p,i,f)));
   CAN={g:G,k,v};return v}
 function needMe(it,k=HU){
   if (G.priority && G.priority.id === it.id && G.priority.seat !== k) return false;
@@ -2371,7 +2371,7 @@ function declare(p,atks){
     if(has(i,'&'))for(let my=card(i).fx.some(f=>f.op==='my2')?2:1;my-->0;)for(const q of foes(p))if(q.i!==a.def&&G.cb){const n={id:G.nid++,k:i.k,o:p.i,c:p.i,tk:1,tap:1,my:1};if(i.t!=null)n.t=i.t;p.bf.push(n);G.cb.atks.push({id:n.id,def:q.i})}}
   {const nk=f=>f.flt==null?atks.length:atks.filter(a=>{const x=byId(a.id);return!!x&&fit(x,f.flt,p)}).length;for(const i of[...p.bf]){const F=trigs(i,'k2').filter(f=>nk(f)>0);if(F.length)queue(p,i,F,{def:atks[0].def,amt:nk(F[0])})}} // k2=filter: one or more matching creatures attack; amt: how many
   for(const q of alive())for(const s of[...q.bf])queue(q,s,fl(s,'kA'),{xc:p.i,def:atks[0].def,amt:atks.length});
-  G.tasks.unshift({t:'stp',k:4,p:p.i},{t:'atkwin'},{t:'block'},{t:'nj'},{t:'dmg'});
+  G.tasks.unshift({t:'stp',k:4,p:p.i,beforeBlocks:true},{t:'atkwin'},{t:'block'},{t:'nj'},{t:'dmg'});
 }
 const group=L=>{const m={};for(const n of L)m[n]=(m[n]||0)+1;return Object.entries(m).map(([n,q])=>q>1?`${q}× ${n}`:n).join(', ')};
 // "all creatures able to block it do so" (kw Y) and "must be blocked if able" (kw k): applied to the declared blocks of every defender
@@ -2735,6 +2735,13 @@ function nextP(i){for(let k=1;k<=G.players.length;k++){const q=G.players[(i+k)%G
 // On your own turn only untap/upkeep and end can stop (you decide in your main phases anyway). G.mom[seat]: seconds of the "Moment!"
 // window that seat gets when someone else's triggered ability is put on the stack (0 or missing: none).
 const STPB=[3,3,4,8,16,32,64];
+// A phase stop and an available response share one seat in turn order.
+function windowSeats(t){
+  const requested=stopSeats(t.k,t.p);
+  if(!t.beforeBlocks||!G.cb)return requested;
+  return apnapSeats(t.p).filter(k=>requested.includes(k)||
+    (!G.players[k].ai&&(G.fullPriority?.[k]||canAnswer(G.players[k]))));
+}
 function stopSeats(k,a){const n=G.players.length,w=[];if(!G.stops)return w;
   for(let j=0;j<n;j++){const q=G.players[(a+j)%n];if(q.ai||q.dead||q.i===a&&k!==1&&k!==2&&k!==6)continue;if(G.fullPriority?.[q.i]||((G.stops[q.i]?.[a]|0)&STPB[k]))w.push(q.i)}return w}
 const stopNow=()=>{const t=G.tasks[0];return(!G.mine||t?.afterStack)&&!G.stack.length&&t?.t==='stp'&&t.w?.length?t:null};
@@ -2807,7 +2814,7 @@ function priorityWindow(it) {
     // An action during an empty-stack stop invalidates earlier passes.
     stop.w = stop.afterStack ? apnapSeats().filter(k => !G.players[k].ai && G.fullPriority?.[k])
              : stop.bw ? combatResponders(stop.p)
-                     : stopSeats(stop.k, stop.p);
+                     : windowSeats(stop);
   }
   delete it.okh;
   delete it.hold;
@@ -2970,7 +2977,7 @@ function advance(max=1e5){
     if(p.dead&&t.t!=='next'){if(t.t==='turn')G.tasks.unshift({t:'turn',p:nextP(t.p)});continue}
     switch(t.t){
       case'turn':startTurn(p,t.x);if(p.dead)break;G.tasks.unshift({t:'stp',k:1,p:p.i},{t:'t2',p:p.i});break;
-      case'stp':if(!t.bw&&!t.afterStack&&!G.inCleanup&&[3,5].includes(t.k))G.step=t.k===3?'precombatMain':'postcombatMain';t.w=(t.w??stopSeats(t.k,t.p)).filter(i=>!G.players[i].ai&&!G.players[i].dead);if(t.w.length){G.tasks.unshift(t);return'stop'}break;
+      case'stp':if(!t.bw&&!t.afterStack&&!G.inCleanup&&[3,5].includes(t.k))G.step=t.k===3?'precombatMain':'postcombatMain';t.w=(t.w??windowSeats(t)).filter(i=>!G.players[i].ai&&!G.players[i].dead);if(t.w.length){G.tasks.unshift(t);return'stop'}break;
       case'mine':G.mine=p.i+1;break;
       case'decl':if(G.active===p.i&&!G.cb){const A=(t.A||[]).filter(a=>{const i=byId(a.id);return i&&i.c===p.i&&!i.tap&&G.players[a.def]&&!G.players[a.def].dead});if(A.length)declare(p,A);else G.mine=p.i+1}break;
       case't2':{

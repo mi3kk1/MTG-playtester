@@ -225,6 +225,7 @@ const HOST = (() => {
     const pending = G.prompts[0]?.t;
     if (n === 'rulePick') return answerRule(seat,a);
     if (pending === 'rulePick') return 'Decision pending.';
+    if (pending === 'block' && !G.stack.length && n === 'cast') return 'Finish declaring blockers before casting.';
     if (G.prompts[0]?.cleanup && !['picked','stops','unpeek'].includes(n)) return 'Discard to the hand size limit first.';
     if (['cmzret','cmzcz','cmzno'].includes(n)) {
       if (!commanderDecision(seat, n, a?.objectId)) return 'Commander choice expired or unavailable.';

@@ -3,6 +3,13 @@
 // On your own turn only untap/upkeep and end can stop (you decide in your main phases anyway). G.mom[seat]: seconds of the "Moment!"
 // window that seat gets when someone else's triggered ability is put on the stack (0 or missing: none).
 const STPB=[3,3,4,8,16,32,64];
+// A phase stop and an available response share one seat in turn order.
+function windowSeats(t){
+  const requested=stopSeats(t.k,t.p);
+  if(!t.beforeBlocks||!G.cb)return requested;
+  return apnapSeats(t.p).filter(k=>requested.includes(k)||
+    (!G.players[k].ai&&(G.fullPriority?.[k]||canAnswer(G.players[k]))));
+}
 function stopSeats(k,a){const n=G.players.length,w=[];if(!G.stops)return w;
   for(let j=0;j<n;j++){const q=G.players[(a+j)%n];if(q.ai||q.dead||q.i===a&&k!==1&&k!==2&&k!==6)continue;if(G.fullPriority?.[q.i]||((G.stops[q.i]?.[a]|0)&STPB[k]))w.push(q.i)}return w}
 const stopNow=()=>{const t=G.tasks[0];return(!G.mine||t?.afterStack)&&!G.stack.length&&t?.t==='stp'&&t.w?.length?t:null};
@@ -75,7 +82,7 @@ function priorityWindow(it) {
     // An action during an empty-stack stop invalidates earlier passes.
     stop.w = stop.afterStack ? apnapSeats().filter(k => !G.players[k].ai && G.fullPriority?.[k])
              : stop.bw ? combatResponders(stop.p)
-                     : stopSeats(stop.k, stop.p);
+                     : windowSeats(stop);
   }
   delete it.okh;
   delete it.hold;
