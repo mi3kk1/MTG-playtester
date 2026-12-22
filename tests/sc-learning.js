@@ -151,3 +151,7 @@ A("\"…, Exile ~ from your graveyard: …\" is a graveyard ability (trigger g):
   ['Pit Imp','Hazard of the Dunes','Brave Brawler','Draconautics Engineer'].map(lim).join(' | '));}
 neu();g.active=0;P.ai=false;{const i=E.byId(put('Pit Imp').id);P.pool={B:5};const f=E.find('Pit Imp').fx.find(x=>x.op==='b');const r=[0,1,2].map(()=>{const a=E.abil(P,i,f);if(a)E.payAbil(P,i,a);return !!a});
  A('Pit Imp: the pump can be activated twice, not a third time this turn',r.join()==='true,true,false',r.join());}
+A("\"~ enters prepared\" (request 36): Adventurous Eater N:prepared is automatic (its spell Have a Bite is); Pyre Rhymer asks (its spell Molten Tide asks); Puncture Blast gets N:wither (request 50)",
+  !E.find('Adventurous Eater').un&&E.find('Adventurous Eater').fx.some(f=>f.op==='prepared')&&!!E.find('Pyre Rhymer').un&&E.find('Puncture Blast').fx.some(f=>f.op==='wither')&&!E.find('Puncture Blast').un);
+neu();g.active=0;{const i=put('Adventurous Eater','hand');P.hand=P.hand.filter(h=>h.id!==i.id);P.bf.push(i);E.etb(i);const c=P.ex.find(x=>x.preparedBy===i.id);
+ A('Adventurous Eater enters prepared: a copy of its spell face (Have a Bite) waits in exile',!!c&&c.f===1&&E.card(E.byId(i.id)).back?.n==='Have a Bite',c&&JSON.stringify(c));}
