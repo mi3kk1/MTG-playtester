@@ -124,26 +124,28 @@ function lcl0(s,X){
   // amount suffix
   if(m=s.match(/^search your library for up to X basic land cards, where X is the number of (.+?)[,.] put (?:them|those cards) onto the battlefield tapped(?:, then shuffle)?$/i)){const c=lcount(m[1]);return c?[`R,${c},b,Basic`]:null}
   let cnt=null;if(m=s.match(/^(.*?),? (?:where x is|for each) (.+)$/i)){cnt=lcount(m[2]);if(!cnt)return null;s=m[1];LCL_CNT=1}
-  else if(m=s.match(/^(.*?) (?:cards |life |damage )?equal to (.+?)( to [^.]+)?$/i)){cnt=lcount(m[2]);if(!cnt)return null;const h=m[1],w=m[3]||'';
+  else if(m=s.match(/^(.*?) (?:cards |life |damage )?equal to (.+?)( to [^.]+)?$/i)){cnt=lcount(m[2]);if(!cnt)return null;const h=m[1],w=m[3]||'',ct=m[2];
     if(m=h.match(/^(?:you )?(gain|lose|draw|mill)$/i))return[({gain:'H,',lose:'L,',draw:'D,',mill:'I,'})[m[1].toLowerCase()]+cnt+(/gain/i.test(m[1])?'':',Y')];
     if(m=h.match(/^(each opponent|target (?:player|opponent)|each player|that player|its controller) (loses|mills|gains|draws)$/i)){const a=lwho(m[1]);return a&&m[2]!=='gains'?[({loses:'L,',mills:'I,',draws:'D,'})[m[2].toLowerCase()]+cnt+','+a]:null}
+    /* "~ deals damage equal to its power": its = ~, not a target (and ~ may be sacrificed as the cost), so not read */if(/^(~|this creature) deals$/i.test(h)&&/^its (power|toughness)$/i.test(ct.trim()))return null;
     if(/^(~|it|that creature|this creature) deals$/i.test(h)&&w)return ldmg(cnt,w.slice(4));return null}
   const N=v=>{const k=ln(v);if(k==null)return null;if(!cnt)return k;LCL_CNT=0;return k==='1'||k==='x'?cnt:cnt+'*'+k};
+  /* a second amount: X takes the count too ("draw X cards and lose X life, where X is …"), a number stays */const NX=v=>{const k=ln(v);return k==='x'&&cnt?(LCL_CNT=0,cnt):k};
   const R=re=>m=s.match(new RegExp('^(?:'+re.replace(/#/g,LNR)+')$','i'));
   if(R("~ deals # damage to ([^.]+)")||R('it deals # damage to ([^.]+)')||R('this creature deals # damage to ([^.]+)'))return(n=N(m[1]))&&ldmg(n,m[2]);
   if(R('prevent all damage that would be dealt to (target creature|~) this turn'))return[`pvn,${m[1]==='~'?'S':'c'},*`];if(R('prevent all combat damage that would be dealt to players this turn'))return['pva,Pc'];if(R('prevent all (?:combat )?damage that would be dealt to you this turn by attacking creatures|prevent all combat damage that would be dealt to you this turn'))return['pva,yP'];if(R('prevent the next # damage that would be dealt to (any target|target creature or player|target creature|target player|you|~) this turn')){n=N(m[1]);const w=m[2].toLowerCase();return n&&[`pvn,${/any|or player/.test(w)?'cpf':w==='target creature'?'c':w==='target player'?'f':w==='you'?'Y':'S'},${n}`]}
   if(/^your opponents can't cast spells this turn$/i.test(s))return['ncO'];if(/^target player can't cast spells this turn$/i.test(s))return['ncO,T'];
   if(R("(?:you )?draw # cards? at the beginning of the next turn's upkeep"))return(n=N(m[1]))&&[`nu,D,${n},Y`];
   if(R('draw # (?:additional )?cards?')||R('you draw # cards?'))return(n=N(m[1]))&&[`D,${n},Y`];
-  if(R('draw # cards?,? (?:and|then) discard # cards?'))return[`D,${N(m[1])},Y`,`Q,${ln(m[2])},Y`];
+  if(R('draw # cards?,? (?:and|then) discard # cards?'))return[`D,${N(m[1])},Y`,`Q,${NX(m[2])},Y`];
   if(R('discard # cards?,? then draw # cards?'))return[`Q,${ln(m[1])},Y`,`D,${N(m[2])},Y`];
-  if(R('draw # cards? and (?:you )?lose # life'))return[`D,${N(m[1])},Y`,`L,${ln(m[2])},Y`];
+  if(R('draw # cards? and (?:you )?lose # life'))return[`D,${N(m[1])},Y`,`L,${NX(m[2])},Y`];
   if(R('(.+?) (draws|discards|loses|mills|gains) # (?:cards?|life)(?: and (you) gain # life)?')){const w=lwho(m[1]);n=N(m[3]);if(!w||!n)return null;const a=({draws:'D',discards:'Q',loses:'L',mills:'I',gains:'H'})[m[2].toLowerCase()];if(!a||a==='H'&&(w==='Y'||/opponent/i.test(m[1])&&w==='T'))return null;return[`${a},${n},${w}`,...(m[4]?[`H,${N(m[5])}`]:[])]}
   if(R('(.+?) (?:discards|discard) (?:their|your|his or her) hands?')){const w=lwho(m[1]);return w&&[`Q,9,${w}`]}if(R('discard your hand'))return['Q,9,Y'];
   if(R('discard # cards?'))return[`Q,${N(m[1])},Y`];
   if(R('(?:you )?gain # life')||R('you gain # life'))return(n=N(m[1]))&&['H,'+n];
   if(R('(?:you )?gain # life and draw # cards?'))return['H,'+N(m[1]),`D,${N(m[2])},Y`];
-  if(R('you draw # cards? and you lose # life')||R('you draw # cards? and lose # life'))return[`D,${N(m[1])},Y`,`L,${ln(m[2])},Y`];
+  if(R('you draw # cards? and you lose # life')||R('you draw # cards? and lose # life'))return[`D,${N(m[1])},Y`,`L,${NX(m[2])},Y`];
   if(R('(?:you )?lose # life'))return(n=N(m[1]))&&[`L,${n},Y`];
   if(R('(?:you )?mill # cards?')||R('put the top # cards? of your library into your graveyard')||R('(?:you )?mill a card'))return[`I,${N(m[1]||'1')},Y`];
   if(R('surveil (\\d+|x)'))return['v,'+N(m[1])];if(R('scry (\\d+|x)'))return['w,'+N(m[1])];if(R('look at the top (two|three|four|five|six|seven|\\d+|x) cards of your library, then put them back in any order'))return['w,'+N(m[1])+',o'];
