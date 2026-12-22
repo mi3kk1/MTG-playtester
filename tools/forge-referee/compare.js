@@ -49,7 +49,7 @@ function build(scene) {
   X.newGame(['a', 'b'].map((name, i) => ({ name, ai: !!i, sm: false, deck })), { lvl: 0, stop: 'smart', start: 'me' });
   const G = X.G;
   X.HU = 0; G.prompts = []; X.advance();
-  Object.assign(G, { prompts: [], stack: [], tasks: [], active: 0, step: 'precombatMain', mine: 0 });
+  Object.assign(G, { prompts: [], stack: [], tasks: [], active: 0, step: 'precombatMain', mine: 0, an: 1 });
   G.players.forEach((p, o) => {
     const L = a => a.map(k => obj(k, o)), lib = [];
     for (let i = 0; i < 10; i++) lib.push('Forest', 'Craw Wurm', 'Divination');
@@ -106,14 +106,14 @@ function plans(fx, picks) {
   if (slots.some(s => s.length > 1 && s.some(isPlayer))) throw new NotHere('several targets with a player among them');
   const inGrave = ob.filter(s => s[0].includes('~')), onTable = ob.filter(s => !s[0].includes('~'));
   let R = [new Map()];
-  const step = (L, ok) => (map, i) => {
+  const step = (L, ok, far = 1) => (map, i) => {
     const used = Math.max(-1, ...[...map.values()].filter(v => ok(v)).map(v => L.indexOf(v)));
-    return L.filter((_, k) => k >= Math.max(0, used) && k <= used + 1).map(v => new Map(map).set(i, v));
+    return L.filter((_, k) => k >= Math.max(0, used) && k <= used + far).map(v => new Map(map).set(i, v));
   };
   for (const { f, i } of need) {
     const both = f.op === 'K' && (f.a[0] || '').includes('f'), asPl = X.isPl(f) || both, asOb = !X.isPl(f), of = X.isGy(f) ? inGrave : onTable.length ? onTable : ob;
     if (X.isGy(f) && !of.length && !pl.length) { R.forEach(m => m.set(i, ['nothing'])); continue; }
-    const L = R.flatMap(m => [...(asPl && pl.length ? step(pl, v => isPlayer(v[0]))(m, i) : []), ...(asOb && of.length ? step(of, v => !isPlayer(v[0]))(m, i) : [])]);
+    const L = R.flatMap(m => [...(asPl && pl.length ? step(pl, v => isPlayer(v[0]))(m, i) : []), ...(asOb && of.length ? step(of, v => !isPlayer(v[0]), f.op === 'F' ? 2 : 1)(m, i) : [])]);
     if (L.length) R = L.slice(0, 24);
   }
   return R;
@@ -125,7 +125,7 @@ function withTargets(fx, plan, slots) {
     const h = { ...f };
     if (f.op === 'F' && f.a[0] !== 'S' && s && !isPlayer(s[0])) { // a fight needs both fighters
       const ob = slots.map(x => x.split('+')).filter(x => x[0] && !isPlayer(x[0]));
-      const k = ob.indexOf(ob.find(x => x.join() === s.join())), both = ob.length > 1 ? [ob[0][0], ob[Math.max(1, k)][0]] : s.length > 1 ? s : null;
+      const k = ob.indexOf(ob.find(x => x.join() === s.join())), both = ob.length > 1 ? [ob[Math.max(0, k - 1)][0], ob[Math.max(1, k)][0]] : s.length > 1 ? s : null;
       if (both) { h.me = idOf(both[0]); s = [both[1]]; }
     }
     if (!s) return h;
@@ -146,12 +146,13 @@ const groupsOf = fx => { const M = []; for (const f of fx) if (f.m === 1) M.push
 // ---------- one game ----------
 class NotHere extends Error {}
 function play(name, key, plan, answer, turn, ability) {
-  const [scene, event, mode, picks, costs] = key.split('|'), G = table('ABC'.indexOf(scene)), ms = mode.split('/')[0].split('+').filter(Boolean).map(Number);
+  const [scene, event, mode, picks, costs] = key.split('|'), G = table('ABC'.indexOf(scene)), ms = mode.split('/')[0].split('+').filter(Boolean).map(Number).sort((a, b) => a - b); // targets are listed in the order of the card
   const c = X.find(name), me = G.players[0], op = G.players[1], own = new Set(), done = new Set(), info = { plans: 1, fired: false };
-  const slots = picks.split('>'), mine = c.aura && event === 'enter' ? slots.slice(1) : slots, paid = costs ? costs.split('+').map(s => [s.slice(0, s.indexOf(':')), s.slice(s.indexOf(':') + 1)]) : [];
+  const slots = picks.split('>'), buried = slots[0].endsWith('~Graveyard'), mine = c.aura && event === 'enter' && !buried ? slots.slice(1) : slots, paid = costs ? costs.split('+').map(s => [s.slice(0, s.indexOf(':')), s.slice(s.indexOf(':') + 1)]) : [];
   const entity = n => (isPlayer(n) ? { pl: seatOf(n) } : X.byId(idOf(n)));
-  Object.assign(env, { SAY: answer, TURN: turn, HOST: i => (X.card(i).n === c.n && slots[0] ? entity(slots[0]) : null) });
+  Object.assign(env, { SAY: answer, TURN: turn, HOST: i => (X.card(i).n === c.n && slots[0] && !buried ? entity(slots[0]) : null) });
   // Triggers of the tested card get Forge's targets as soon as they are on the stack.
+  let share = 1; // several triggers each get their own way of handing out the targets
   const aimTriggers = () => {
     for (const it of G.stack) {
       if (!it.trig || done.has(it.id)) continue;
@@ -159,10 +160,12 @@ function play(name, key, plan, answer, turn, ability) {
       if (it.c.k !== name) continue;
       info.fired = true;
       const src = X.find(name), M = groupsOf(src.fx.filter(f => f.tr === it.fx[0]?.tr));
-      if (M.length) it.fx = [...it.fx.filter(f => !M.flat().some(g => g.op === f.op && g.a.join() === f.a.join())), ...ms.flatMap(m => (M[m] || []).map(f => ({ ...f, m: 0 })))];
+      if (M.length) it.fx = [...it.fx.filter(f => src.fx.some(g => !g.m && g.tr === f.tr && g.op === f.op) || !M.flat().some(g => g.op === f.op)), ...ms.flatMap(m => (M[m] || []).map(f => ({ ...f, m: 0 })))];
       const P = plans(it.fx, mine);
-      info.plans = Math.max(info.plans, P.length);
-      if (picks) { it.fx = withTargets(it.fx, P[plan % P.length], mine); delete it.targetObjects; X.bindTargets(it); }
+      const which = Math.floor(plan / share) % P.length;
+      share *= P.length;
+      info.plans = Math.max(info.plans, share);
+      if (picks) { it.fx = withTargets(it.fx, P[which], mine); delete it.targetObjects; X.bindTargets(it); }
     }
   };
   const settle = () => {
@@ -196,6 +199,12 @@ function play(name, key, plan, answer, turn, ability) {
     const P = plans(fx, slots);
     info.plans = P.length;
     if (!c.perm) it.fx = picks ? withTargets(X.aim(me, fx, it), P[plan % P.length], slots) : X.aim(me, fx, it);
+    const split = fx.find(f => f.op === 'divide');
+    if (split) { // Forge gave everything to one target
+      const amount = split.a[0] === 'X' ? it.x : +split.a[0], at = slots.map(s => s.split('+')[0]).find(Boolean);
+      if (!amount || !at) throw new NotHere('divided damage');
+      Object.assign(it, { divided: true, shareCount: 1, fx: [isPlayer(at) ? { tr: 'S', op: 'L', a: [String(amount), 'T'], tf: seatOf(at) } : { tr: 'S', op: 'K', a: ['cpf', '#' + amount, '1', ''], tg: idOf(at) }] });
+    }
     G.stack.push(X.bindTargets(it));
     X.queue(me, { ...card, bf: 0 }, c.fx.filter(f => f.tr === 'cs'), { subj: { id: card.id, c: 0, n: c.n, mv: c.cmc, t: c.t } });
     return card.id;
@@ -291,7 +300,9 @@ function play(name, key, plan, answer, turn, ability) {
 function tidy(c) {
   const later = c.fx.some(f => LATER.has(f.op)), count = c.fx.some(f => f.op === 'E' || f.op === 'k');
   const paysMana = c.fx.some(f => /^[^|]*[\dWUBRGC]/.test(f.pay || '') || f.tr[0] === 'y');
+  const prepared = c.fx.some(f => f.op === 'prepared');
   return s => {
+    if (prepared) s = s.replace(/ x\d+/g, ' x'); // Forge keeps the copy of a prepared spell in exile
     if (paysMana) s = s.replace(/Gilded Lotus tap/g, 'Gilded Lotus'); // which source pays is up to the seat
     if (later) s = s.replace(/h(\d+) (l\d+ g\d+) x(\d+)/g, (_, h, m, x) => `h+x${+h + +x} ${m}`);
     if (count) s = s.replace(/\[(.*?)\]/g, (_, l) => `[${l ? l.split(', ').length : 0}]`); // which permanent is sacrificed or returned is up to the seat
@@ -301,7 +312,8 @@ function tidy(c) {
 const LATER = new Set(['im', 'imp', 'ict']);          // "you may play it this turn": the AI's seat takes the card into its hand instead
 const OWN_JUDGMENT = new Set(['dvr', 'unl', 'xpl', 'v', 'w', 'pr', 'wld']); // choices without a payment that the engine makes for a computer seat
 const SEAT_DECIDES = [[['t$'], 'our computer seat decides whether to pay life'], [['dvr'], 'our computer seat decides what to devour'], [['zg', 'fg'], 'casts a card from a graveyard'], [['tx'], 'an opponent decides whether to pay'],
-  [['fof', 'cgh'], 'an opponent decides'], [['wld'], 'the seat chooses X'], [['cwp'], 'a random card'], [['mnf', 'moon'], 'the engines name the changed card differently'], [['xcb'], 'a second combat'], [['tou'], 'the seat chooses to tap or untap']];
+  [['fof', 'cgh'], 'an opponent decides'], [['wld'], 'the seat chooses X'], [['cwp', 'wc'], 'a random card'], [['mnf', 'moon'], 'the engines name the changed card differently'], [['xcb'], 'a second combat'], [['tou'], 'the seat chooses to tap or untap'],
+  [['vtp', 'vt'], 'a vote'], [['enlist'], 'the seat chooses who enlists'], [['kd'], 'the seat divides the damage'], [['hw'], 'we check the condition when activating, Forge when resolving']];
 /** Creatures of the test tables: attacking with "the" Serra Angel is ambiguous when there are two. */
 const ON_TABLE = new Set(['Grizzly Bears', 'Serra Angel', 'Hill Giant', 'Wind Drake', 'Ornithopter', 'Universal Automaton', 'Craw Wurm']);
 /** Our triggers that no recorded event sets off. */
@@ -379,10 +391,12 @@ function judge(rec) {
   if (D.length && c.fx.some(f => /pC/.test(f.tr)) && D.every(d => d.want.every(w => w === 'not allowed'))) { D.length = 0; open.add('needs a commander'); }
   if (D.length && c.fx.some(f => f.tr === 'e' && f.m === 1 && f.op === 'P' && f.a[1] === 'S') && c.fx.some(f => f.tr === 'e' && f.m === 1 && f.op === 'O')) { D.length = 0; open.add('fabricate: the seat chooses'); }
   if (D.length && c.fx.some(f => f.tr === 'N' && /^etc!.*!o$/.test(f.cnd || ''))) { D.length = 0; open.add('what entered this turn'); }
+  if (D.length && c.fx.some(f => f.op === 'e' && f.a.includes('*'))) { D.length = 0; open.add('any number of targets'); }
+  if (D.length && c.fx.some(f => f.op === 'divide') && c.fx.some(f => f.tr === 'S' && f.op !== 'divide' && X.needT(f))) { D.length = 0; open.add('further targets beside the divided damage'); }
   if (D.length && c.fx.some(f => f.a.includes('chc'))) { D.length = 0; open.add('chosen color'); }
   // Riot: a choice as the creature enters, which a card put onto the table directly has not made in our engine.
   if (D.length && !D.some(d => d.key.includes('|enter|')) && c.fx.some(f => f.tr === 'e' && f.op === 'P' && f.a[1] === 'S' && !f.cnd) && c.fx.length < 3) { D.length = 0; open.add('counters as it enters'); }
-  if (D.length && c.fx.some(f => f.a.some(a => /^cv/.test(a)))) { D.length = 0; open.add('colors of mana spent'); }
+  if (D.length && c.fx.some(f => f.a.some(a => /^cv|^spentColors$/.test(a)))) { D.length = 0; open.add('colors of mana spent'); }
   const plain = s => s.replace(/(\d+\/\d+ [wubrg]* [A-Z12]*)/g, x => x.replace('L', '')); // older cards word lifelink as a trigger, which Forge keeps
   if (D.length && D.every(d => d.want.some(w => d.got.some(g => plain(w) === plain(g))))) { D.length = 0; open.add('lifelink as a keyword'); }
   if (D.length && c.fx.some(f => ['vd', 'ini'].includes(f.op))) { D.length = 0; open.add('dungeon room chosen by the seat'); }

@@ -160,3 +160,5 @@ A("\"target player draws N cards and loses N life\": the loss goes to the same p
 A("sunburst keyword: Etched Oracle N:e,spentColors (+1/+1 counters), Pentad Prism N:e,spentColors,qc with charge counters",
   E.find('Etched Oracle').fx.some(f=>f.op==='e'&&f.a[0]==='spentColors'&&!f.a[1])&&E.find('Pentad Prism').fx.some(f=>f.op==='e'&&f.a[0]==='spentColors'&&f.a[1]==='qc')&&!E.find('Pentad Prism').un);
 neu();g.active=0;g.phase=3;P.ai=false;{const h=put('Etched Oracle','hand');P.pool={W:1,U:1,R:1,C:1};E.cast(P,h,{pay:E.canCast(P,h)});for(let n=0;g.stack.length&&n<20;n++)E.resolve();const b=P.bf.find(x=>x.id===h.id);A('Etched Oracle cast with three colors enters with three +1/+1 counters',b?.p1===3,String(b?.p1));}
+A("\"return up to N target …s to their owners' hands\" reads like \"N target\" (the engine lets the player pick 0 to N): Quicksilver Geyser K,caep,h,2 nonLand, Marang River Regent keeps \"other\"",
+  E.find('Quicksilver Geyser').fx.some(f=>f.op==='K'&&f.a[2]==='2'&&f.a[1]==='h'&&f.a[4]==='nonLand')&&!E.find('Quicksilver Geyser').un&&E.find('Marang River Regent').fx.some(f=>f.op==='K'&&f.a[4]==='nonLand.oth'));
