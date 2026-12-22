@@ -1,0 +1,20 @@
+// Card learning: shared text patterns, checked by resolving the finished card data. Run from src (tests/run.sh does).
+const E=require('../src/engine.js'),{preList}=require('./test-decks.js');E.loadDB(require('fs').readFileSync('cards.txt','utf8'));
+let id=9e5,g,P,Q;const A=(n,c,x='')=>console.log(c?'ok  ':'FAIL',n,x);
+const neu=()=>{E.RND=Math.random;E.newGame([0,1,2,3].map(i=>({name:'P'+i,ai:i>0,deck:E.parseDeck(preList(i?'rith':'shil'))})),{lvl:0,stop:'smart',start:'me'});g=E.G;g.prompts=[];for(const p of g.players){p.bf=[];p.hand=[];p.tr=[]}[P,Q]=g.players};
+const put=(k,z='bf',o=0)=>{if(!E.find(k))throw k;const i={id:id++,k,o,c:o};g.players[o][z].push(i);return i};
+const run=p=>{for(let n=0;n<30&&p.tr.length;n++){const t=p.tr.shift();for(let k=t.k||1;k--;)E.apply(t.f,p,E.byId(t.s)||t.src,undefined,{...t.it,id:t.s})}};
+const qc=i=>E.byId(i.id)?.qc||0;
+
+// "At the beginning of your upkeep or whenever you cast a red spell, put a charge counter on ~": two triggers, one effect
+neu();const sh=put('Shrine of Burning Rage');
+E.evp('u',P);run(P);A('Shrine: a counter in your upkeep',qc(sh)===1,qc(sh));
+E.evp('u',Q);run(P);run(Q);A("…not in an opponent's upkeep (four players)",qc(sh)===1,qc(sh));
+const cast=(k,land)=>{put(land);const c=put(k,'hand'),q=E.canCast(P,c);E.cast(P,c,{pay:q||{},tg:Q.i});run(P)};
+g.active=0;cast('Lightning Bolt','Mountain');A('…a counter for a red spell',qc(sh)===2,qc(sh));
+cast('Opt','Island');A('…none for a blue spell (near miss)',qc(sh)===2,qc(sh));
+A('Shrine of Burning Rage is automatic',!E.find('Shrine of Burning Rage').un);
+// one side has a condition ("during your turn"), or the effect is unknown: the card keeps asking
+A('Voice of Resurgence keeps asking',!!E.find('Voice of Resurgence').un);
+A('Old Rutstein keeps asking (unknown effect beside known triggers)',!!E.find('Old Rutstein').un);
+A("Shrine of Piercing Vision keeps asking (the database's draw is not the card's look at X)",!!E.find('Shrine of Piercing Vision').un);
