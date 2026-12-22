@@ -44,6 +44,18 @@ public class Referee extends AITest {
   }
   static final ThreadLocal<Run> RUN = new ThreadLocal<>();
 
+  /** Forge looks a card up in all editions every time; the tables always need the same ones. */
+  static final Map<String, forge.item.PaperCard> PAPER = new ConcurrentHashMap<>();
+  @Override protected Card createCard(String name, Player p) {
+    forge.item.PaperCard c = PAPER.get(name);
+    if (c == null) {
+      Card first = super.createCard(name, p);
+      if (first.getPaperCard() instanceof forge.item.PaperCard) PAPER.put(name, (forge.item.PaperCard) first.getPaperCard());
+      return first;
+    }
+    return Card.fromPaperCard(c, p);
+  }
+
   static String nameOf(GameObject x, Player me) {
     if (x instanceof Player) return x == me ? "@me" : "@op";
     Card c = (Card) x;
