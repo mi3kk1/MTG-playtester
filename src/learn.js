@@ -27,6 +27,7 @@ function lnp(s){
   if(/ of the chosen type$/.test(t)){ad.push('@');t=t.replace(/ of the chosen type$/,'')}
   t=t.replace(/ (?:that )?(you control|you own|an opponent controls|your opponents control|you don't control|you don’t control|defending player controls|that player controls|on the battlefield)$/,(_,w)=>{who=/^you (control|own)/.test(w)?'Y':/on the/.test(w)?'A':'O';return''});
   if(m=t.match(/ with (power|mana value|toughness) (\d+) or (less|greater)$/)){if(m[1]==='toughness')ad.push(m[3]==='less'?'tq'+(+m[2]+1):'tg'+m[2]);else if(m[1]==='power')ad.push(m[3]==='less'?'pl'+(+m[2]+1):'pw'+m[2]);else ad.push(m[3]==='less'?'lt'+(+m[2]+1):'mv'+m[2]);t=t.slice(0,m.index)}
+  if(m=t.match(/ that was dealt damage this turn$/)){ad.push('dmgd');t=t.slice(0,m.index)}if(m=t.match(/ that attacked this turn$/)){ad.push('atkd');t=t.slice(0,m.index)}
   if(m=t.match(/ with(out)? flying$/)){ad.push(m[1]?'nofly':'fly');t=t.slice(0,m.index)}if(m=t.match(/ with(out)? (haste|deathtouch|lifelink|trample|menace|defender|vigilance|reach|first strike|double strike)$/)){ad.push((m[1]?'nkw':'kw')+LK[m[2]]);t=t.slice(0,m.index)}
   if(/ (with|that|from|named|of|if|whose|among|other than) /.test(' '+t+' '))return null;
   t=t.replace(/ (cards?|spells?)$/,'').replace(/^(cards?|spells?)$/,'permanent');

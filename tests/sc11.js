@@ -1367,4 +1367,8 @@ T('Cinder Marsh: colored mana keeps it tapped next untap step, colorless does no
   const l=put('Cinder Marsh',0);P.pool={};let pl=E.planPay(P,{g:0,pips:['B'],x:0});A('paid with the Marsh',pl&&pl.tap.includes(l.id));E.doPay(P,pl);A('colored: frozen',l.frz===1);
   const m=put('Cinder Marsh',0);P.bf=P.bf.filter(x=>x.id!==l.id);pl=E.planPay(P,{g:1,pips:[],x:0});A('generic paid',pl&&pl.tap.includes(m.id));E.doPay(P,pl);A('generic (colorless): not frozen',!m.frz);
 });
+T('"target creature that was dealt damage this turn": Fatal Blow',()=>{
+  const f=E.find('Fatal Blow').fx.find(f=>f.op==='K');const a=put('Grizzly Bears',1),b=put('Hill Giant',1);b.dmg=1;
+  A('only the damaged creature fits',!E.fit(a,f.a[4],Q)&&E.fit(b,f.a[4],Q),f.a.join(','));
+});
 console.log(`${gut} ok, ${bad} failed`);if(bad)process.exitCode=1;
