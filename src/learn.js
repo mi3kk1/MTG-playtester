@@ -22,7 +22,7 @@ function lput(n,k,w,X){ // "put N K counters on W"
 function lnp(s){
   let c0=s.match(/^(.*?) with (?:a|one or more) (?:(\+1\/\+1|[−-]1\/[−-]1) )?counters? on (?:it|them)$/i);if(c0){const q=lnp(c0[1]);if(!q)return null;const f=c0[2]?c0[2][0]==='+'?'p1c':'m1c':'ctr';return{...q,flt:q.flt.split('/').map(x=>(x?x+'.':'')+f).join('/')}}
   let t=s.toLowerCase().trim().replace(/^(target|a|an|each|all|up to (?:one|two|three|x)(?: other)?(?: target)?|any number of|one or more|any|the) /,'').replace(/^target /,''),who='A',other=0,m,ad=[];
-  t=t.replace(/\b(non-?\w+), (?=non-?\w+)/g,'$1 ');t=t.replace(/^([a-z ]+?) (you control|your opponents control|an opponent controls|you don't control) (with(?:out)? [^,]+)$/,'$1 $3 $2');
+  t=t.replace(/\b(non-?\w+), (?=non-?\w+)/g,'$1 ');t=t.replace(/^([a-z ]+?) (you control|your opponents control|an opponent controls|you don't control) (with(?:out)? [^,]+|that (?:was dealt|dealt) damage this turn|that attacked this turn)$/,'$1 $3 $2');
   if(/^(other|another) /.test(t)){other=1;t=t.replace(/^(other|another) (target )?/,'')}
   if(/ of the chosen type$/.test(t)){ad.push('@');t=t.replace(/ of the chosen type$/,'')}
   t=t.replace(/ (?:that )?(you control|you own|an opponent controls|your opponents control|you don't control|you don’t control|defending player controls|that player controls|on the battlefield)$/,(_,w)=>{who=/^you (control|own)/.test(w)?'Y':/on the/.test(w)?'A':'O';return''});
