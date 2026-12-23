@@ -88,7 +88,8 @@ function pop() {
       m.push(
         B(
           'cast',
-          (ctr ? counterTargets(c).length>1 ? "Choose spell to counter" : `Counter ${esc(SHORT(ctr.c))}` : 'Cast') + (q.free ? ' (free)' : ` for ${q.n}${q.ab ? '+' : ''} mana`),
+          (ctr ? (counterTargets(c).length > 1 ? 'Choose spell to counter' : `Counter ${esc(SHORT(ctr.c))}`) : 'Cast') +
+            (q.free ? ' (free)' : ` for ${q.n}${q.ab ? '+' : ''} mana`),
           id + (q.ok ? '' : ' disabled'),
           1
         )
@@ -96,7 +97,8 @@ function pop() {
       if (!q.ok) note = payText(q);
     }
     {
-      const kk = kickOf(c), squad = squadOf(c);
+      const kk = kickOf(c),
+        squad = squadOf(c);
       if (kk && !ct)
         for (let n = 1; n <= (squad ? Math.max(1, avail(p)) : 'ms'.includes(kk.a[1] || '-') ? 5 : 1); n++) {
           const z = payFor(i, null, 0, { kick: n });
@@ -138,21 +140,23 @@ function pop() {
           m.push(
             B(
               'cast',
-              (f.a[1] === 'surge' ? 'Surge: ' : f.a[1] === 'bw'
-                ? 'Bestow (as an Aura): '
-                : f.a[1] === 'fd'
-                  ? 'Face down (2/2): '
-                  : f.a[1] === 'dash'
-                    ? 'Dash (haste, back to hand at end of turn): '
-                    : f.a[1] === 'ev'
-                      ? 'Evoke: '
-                      : f.a[1] === 'warp'
-                        ? 'Warp (until end of turn): '
-                        : f.a[1] === 'off'
-                          ? 'Offering: '
-                          : f.a[1]
-                            ? `As ${f.a[1]}: `
-                            : 'Instead: ') + costT(...f.a[0].split('|')),
+              (f.a[1] === 'surge'
+                ? 'Surge: '
+                : f.a[1] === 'bw'
+                  ? 'Bestow (as an Aura): '
+                  : f.a[1] === 'fd'
+                    ? 'Face down (2/2): '
+                    : f.a[1] === 'dash'
+                      ? 'Dash (haste, back to hand at end of turn): '
+                      : f.a[1] === 'ev'
+                        ? 'Evoke: '
+                        : f.a[1] === 'warp'
+                          ? 'Warp (until end of turn): '
+                          : f.a[1] === 'off'
+                            ? 'Offering: '
+                            : f.a[1]
+                              ? `As ${f.a[1]}: `
+                              : 'Instead: ') + costT(...f.a[0].split('|')),
               `${id} data-aw="${n}"${z.ok ? '' : ' disabled'}`
             )
           );
@@ -191,12 +195,12 @@ function pop() {
     return `<div class="row">${U.dlg.sv === 'o' ? '' : U.dlg.sv === 'v' ? B('mv', 'To graveyard', id + ' data-z="gy"', 1) : B('mv', 'To bottom of library', id + ' data-z="lib"', 1)}${B('mv', 'To top', id + ' data-z="top"')}</div>`;
   const XP = w.z !== 'bf' && w.z !== 'hand' && xpL(p).some(x => x.id === i.id);
   if (XP && !U.dlg) {
-    if (i.preparedBy==null && stat(p, 'wsp').some(({ s }) => s.wst !== G.turns) && w.z === 'ex' && !c.land)
+    if (i.preparedBy == null && stat(p, 'wsp').some(({ s }) => s.wst !== G.turns) && w.z === 'ex' && !c.land)
       m.push(B('wsp', 'Free (Warped Space)', id, 1));
     castB();
     if (c.back?.land) m.push(B('landb', 'As land ' + esc(c.back.n), id));
     mv(
-      w.p.i === HU && i.preparedBy==null
+      w.p.i === HU && i.preparedBy == null
         ? [
             ['gy', 'To graveyard'],
             ['hand', 'To hand']
@@ -250,7 +254,7 @@ function pop() {
     ]);
     mkS();
     x.push(B('tmp', '+1/+1 until end of turn', id), B('cpy', 'Copy as token', id));
-    if (c.mode!=='Pre' && (c.back || c.front)) x.push(B('flip', 'Transform', id));
+    if (c.mode !== 'Pre' && (c.back || c.front)) x.push(B('flip', 'Transform', id));
     if (c.mana?.n && !/^\d+$/.test(c.mana.n)) x.push(B('pl', 'Mana by hand', `data-p="${HU}"`));
   } else if (own && (w.z === 'hand' || w.z === 'cmd')) {
     castB();
@@ -419,7 +423,8 @@ function fitAll() {
   const fitE = (e, v, a, b, s) => shrinkFit(e, v, a, b, s, v === '--w0' ? 'px' : '');
   const sm = innerWidth < 900 || innerHeight < 760;
   for (const e of document.querySelectorAll('.foe .fc')) {
-    if (innerWidth < 900) e.style.setProperty('--w0', '42px'); // one row to swipe through
+    if (innerWidth < 900)
+      e.style.setProperty('--w0', '42px'); // one row to swipe through
     else if (e.offsetParent) fitE(e, '--w0', sm ? 58 : 64, 36, 4);
   }
   const f = $('.fld');
@@ -489,7 +494,7 @@ function dlg() {
   return `<div class="dlg"><div class="in"><div class="row"><h2 style="flex:1">${d.fx ? `${esc(d.n)}: search for ${d.fx.op === 'R' ? flT(d.fx.a[2]) || 'basic land' : flT(d.fx.a[2]) || 'card'}${d.q > 1 ? ` (${d.q} left)` : ''}` : (d.p != null && d.p !== HU ? esc(p.name) + ': ' : '') + (d.sv ? (d.sv === 'o' ? 'Put them back in any order: the card you move to the top last ends up on top' : d.sv === 'v' ? 'What goes to the graveyard?' : 'What goes to the bottom of the library?') : d.top ? `Top ${d.top}` : `${N} (${L.length})`)}</h2>${d.top && !d.sv && libFree(ME()) ? B('scry', 'One more') : ''}${B('dclose', d.sv === 'o' ? 'Keep this order' : d.sv ? 'Keep the rest' : d.fx ? 'Done' : d.z === 'lib' && !d.top ? 'Shuffle and close' : 'Close', '', !d.fx)}</div>${d.z === 'lib' && !d.top ? `<input id="flt" data-c="flt" placeholder="Filter by name or type" aria-label="Filter" value="${esc(d.f || '')}">` : ''}<div class="g">${L.map(i => cardEl(i, {})).join('') || '<p class="dim">Empty.</p>'}</div></div></div>`;
 }
 function render() {
-  if(U.view==='game'&&G&&!NET.srv)Object.assign(G,decisionFields());
+  if (U.view === 'game' && G && !NET.srv) Object.assign(G, decisionFields());
   netBar();
   if (U.view === 'setup') return setup();
   if (U.view === 'home') return MENU.home();
@@ -534,8 +539,8 @@ function render() {
     RP
       ? F.filter(q => RP.p.has(q.i) || q.bf.some(i => RP.c.has(i.id))).map(q => q.i)
       : U.mode?.k === 'tgt' || PBF()
-      ? F.filter(q => q.bf.some(i => (U.mode?.k === 'tgt' ? okT(i) : PBF().sp.L.includes(i)))).map(q => q.i)
-      : []
+        ? F.filter(q => q.bf.some(i => (U.mode?.k === 'tgt' ? okT(i) : PBF().sp.L.includes(i)))).map(q => q.i)
+        : []
   );
   if (ZL.size && U.mode && !U.mode.ftd) {
     U.mode.ftd = 1;

@@ -211,7 +211,7 @@ Ported into the split engine; each has rule tests in `tests/sc11.js`.
 - `advance.js`: `hsMax` (maximum hand size changes) used by the end step.
 - `exports.js`: exports needed by the learning tests.
 
-Since 2026-12-22 card learning changes no engine files; new needs go into the table above.
+Since 2026-12-23 card learning may change engine files again, as a pull request that Opus 4 checks before it goes into `main`. Other needs go into the table above.
 | 91 | Opus 3 (done, in main) | Mana with a rider or a colour limit | Path of Ancestry's mana pays for a creature spell that shares a type with the commander: scry 1; for another spell: nothing. Opal Palace {1},{T}: a colour of the commander's identity; spent on the commander: that many extra +1/+1 counters. | about 121 precon uses | Path of Ancestry, Opal Palace, Study Hall, Prophetic Prism |
 | 92 | Opus 3 (done, in main) | Search for up to two basics that share a land type | Two Forests, or one card; never a Forest and an Island. | 65 uses | Myriad Landscape |
 | 93 | Opus 3 (done, in main) | Condition "you attacked with three or more creatures this turn" | Two attackers: refused. Three in one combat: allowed, also after they left. | 9 uses | Windbrisk Heights |
