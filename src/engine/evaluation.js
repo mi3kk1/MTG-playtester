@@ -18,7 +18,7 @@ function kills(i,m,p,it){
 const srcC=it=>it?.c&&typeof it.c==='object'?card(it.c):it?.k||it?.t!=null?card(it):it?.self?card(it.self):null;
 const PCN={W:'White',U:'Blue',B:'Black',R:'Red',G:'Green'};
 function pcAI(p,i){const m={W:0,U:0,B:0,R:0,G:0};for(const s of G.stack)if(s.p!==p.i){const c=srcC(s);if(c)for(const x of c.col||'')if(x in m)m[x]+=5}for(const q of foes(p))for(const x of q.bf)if(!card(x).land)for(const y of card(x).col||'')if(y in m)m[y]++;return PCN[Object.keys(m).sort((a,b)=>m[b]-m[a])[0]]} // protection from the color of your choice: the color the opponents use most
-const protL=i=>[...fl(i,'N').filter(f=>f.op==='pr2'),...atts(i).flatMap(s=>card(s).fx.filter(f=>f.op==='xp'))];
+const protL=i=>[...fl(i,'N').filter(f=>f.op==='pr2'&&(f.a[0]!=='chosen'||i.chosenColor)).map(f=>f.a[0]==='chosen'?{...f,a:[PCN[i.chosenColor]]}:f),...atts(i).flatMap(s=>card(s).fx.filter(f=>f.op==='xp'))];
 const prot=(i,it)=>{const L=protL(i);if(!L.length)return false;const c=srcC(it);return!!c&&L.some(f=>costHit(c,f.a[0]))};
 // how dangerous a creature is to p: power that can get through, lifelink, commander damage (only for opponents that think ahead)
 function danger(i,p){if(!G.opts.lvl||OLD(p)||!card(i).cr)return 0;const w=Math.max(0,pow(i))*(has(i,'2')?2:1);let v=w*(pure(()=>evas(i,p))?.35:.15);if(has(i,'L'))v+=w*.1;if(i.cmd)v+=((p.cd?.[i.id]||0)+w>=21?6:(p.cd?.[i.id]||0)/7);return v}

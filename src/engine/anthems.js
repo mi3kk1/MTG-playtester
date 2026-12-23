@@ -9,9 +9,9 @@ function anthems(i){
   finally{readingAnthems.delete(i)}
 }
 // Coat of Arms: other creatures that share a creature type; counted once per battlefield state (per type set)
-const ctyp=c=>c.cr?(c.t.split('Creature ')[1]||'').split(' ').filter(Boolean):[],COAW=new WeakMap();
+const ctyp=c=>c.chg?['*']:c.cr?(c.t.split('Creature ')[1]||'').split(' ').filter(Boolean):[],COAW=new WeakMap();
 function coaN(i){const T=ctyp(card(i));if(!T.length)return 0;let C=AC&&COAW.get(AC);if(!C){C={L:G.players.flatMap(p=>p.bf).filter(x=>card(x).cr).map(x=>({id:x.id,T:ctyp(card(x))})),m:new Map()};if(AC)COAW.set(AC,C)}
-  const k=[...T].sort().join(' ');let n=C.m.get(k);if(n==null){n=C.L.filter(x=>x.T.some(t=>T.includes(t))).length;C.m.set(k,n)}return n-1}
+  const k=[...T].sort().join(' ');let n=C.m.get(k);if(n==null){n=C.L.filter(x=>x.T.length&&(x.T.includes('*')||T.includes('*')||x.T.some(t=>T.includes(t)))).length;C.m.set(k,n)}return n-1}
 // Resolve conditional anthem grants only after their keyword providers.
 // A mutual dependency cannot block its own group (CR 613.8b).
 function dependentAnthems(pending,c,i,P,r){
@@ -37,7 +37,7 @@ function dependentAnthems(pending,c,i,P,r){
 }
 function addAnthem(i,P,r,s,f){
   const [,p,q,k]=f.a;
-  const v=x=>x[0]==='-'?-(num(x.slice(1),P,s)||0):num(x,P,s)||0;
+  const v=x=>{const ref=x.includes('.Attached')?i:s;return x[0]==='-'?-(num(x.slice(1),P,ref)||0):num(x,P,ref)||0};
   r.p+=v(p);r.q+=v(q);grantStatic(r,i,s,k);
 }
 function anthems0(i,r){

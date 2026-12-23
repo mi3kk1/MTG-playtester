@@ -126,6 +126,7 @@ const CM = {
   tp(a) {
     const t = trOf(a.t);
     if (!t) return;
+    if(t.f.op==='shuffleGY'&&!alive().some(q=>q.i===a.p&&(q===ME()||!pHx(q))))return;
     if(t.f.op==='D'&&t.f.a[2]==='both'&&!foes(ME()).some(q=>q.i===a.p&&!pHx(q)))return;
     if (t.f.op === 'at') {
       dropTr(t);
@@ -577,8 +578,8 @@ const CM = {
     if (!b) return;
     const src = { ...j };
     log(HU, `You activate ${c.n}.`);
-    const u = payAbil(p, j, Object.assign(b, g, {limitKey:b.limitKey}), g.S, g.D),
-      it = { sac: u, g: G.nid++, x: b.x };
+    const u = payAbil(p, j, Object.assign(b, g, {limitKey:b.limitKey,exs:b.exs,sac:b.sac}), g.S, g.D),
+      it = { sac: u, g: G.nid++, x: b.x, activated:true };
     if (b.dc) setCx(it, { dc: b.dc });
     if (F.every(f => ['M', 'cw', 'et', 'sr', 'cs', 'rg', 'stn'].includes(f.op) && !needT(f))) {
       for (const f of F) apply(f, p, src, undefined, it);

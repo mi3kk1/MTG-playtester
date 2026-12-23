@@ -2,12 +2,17 @@
 const mgc=(p,c)=>{if(c.inst||c.sorc)for(const s of[...p.bf])queue(p,s,fl(s,'mg'),{subj:{id:-1,c:p.i,n:c.n,mv:c.cmc,t:c.t,p:0,q:0}})};
 // CR 601.2d. Announce the division before paying. Store one ordinary
 // target per share so a departed target never redirects its damage.
-function divideDamage(p,i,f,x){
-  let left=num(f.a[0],p,{id:i.id,x}),limit=+f.a[1]||left;
+function divideLegal(p,i,t,kind,filter){
+  return !!t&&(kind==='c'?card(t).cr:card(t).cr||card(t).loy!=null||card(t).bat)&&
+    (!filter||fit(t,filter,p))&&!prot(t,i)&&(t.c===p.i||!has(t,'X'));
+}
+function divideDamage(p,i,f,x,context={}){
+  let left=num(f.a[0],p,{...context,id:i.id,x}),limit=+f.a[1]||left;
   if(!Number.isSafeInteger(left)||left<1||limit<1)return [];
-  const targets=all().filter(t=>(card(t).cr||card(t).loy!=null||card(t).bat)&&!prot(t,i)&&(t.c===p.i||!has(t,'X')))
+  const kind=f.a[2]||'cpf',filter=dynF(f.a[3],p,{...context,id:i.id,x});
+  const targets=all().filter(t=>divideLegal(p,i,t,kind,filter))
     .map(t=>({tg:t.id,label:card(t).n+' #'+t.id+' ('+G.players[t.c].name+')',own:t.c===p.i,need:card(t).cr?Math.max(1,tou(t)-(t.dmg||0)):Infinity}));
-  for(const q of alive())if(q===p||!pHx(q))targets.push({tf:q.i,label:q.name,own:q===p.i,need:Math.max(1,q.life)});
+  if(kind.includes('f'))for(const q of alive())if(q===p||!pHx(q))targets.push({tf:q.i,label:q.name,own:q===p.i,need:Math.max(1,q.life)});
   const result=[];
   while(left&&targets.length&&limit>0){
     const key=['divide',i.id,result.length,left];
@@ -28,7 +33,7 @@ function divideDamage(p,i,f,x){
         n=lo+rulePick(p,[...key,lo],'Damage to '+t.label,Array.from({length:hi-lo+1},(_,k)=>String(lo+k)));
       }
     }
-    result.push({tr:'S',op:'K',a:['cpf','#'+n,'1'],...(t.tf!=null?{tf:t.tf}:{tg:t.tg})});
+    result.push({tr:f.tr,op:'K',a:[kind,'#'+n,'1','',filter||''],...(t.tf!=null?{tf:t.tf}:{tg:t.tg})});
     left-=n;
   }
   return result;
@@ -101,7 +106,10 @@ function cast(p,i,o={}){
   if(!p.ai)for(const t of[...p.tr])if(t.f.op==='cq'&&t.s===i.id&&!t.f.pay){p.tr=p.tr.filter(y=>y!==t);apply(t.f,p,{...it.c},undefined,{...t.it})}
   for(const q of alive())for(const s of[...q.bf]){if(s.sl>0&&q===p){s.sl--;if(!s.sl)log(p.i,`${card(s).n} awakens.`)}
     for(const f of card(s).fx){const e=f.tr;if(!/^[cC](A|2|A2)?$/.test(e))continue;if(e.endsWith('2')&&p.sp!==2)continue;
-      if(!e.includes('A')&&(e[0]==='c')!==(q===p))continue;if(!costHit(c,f.flt,q,i))continue;if(f.pay&&card(s).fx.find(g=>g.tr===f.tr&&g.pay===f.pay)!==f)continue;queue(q,s,f.pay?card(s).fx.filter(g=>g.tr===f.tr&&g.pay===f.pay):[f],X)}}
+      if(!e.includes('A')&&(e[0]==='c')!==(q===p))continue;if(!costHit(c,f.flt,q,i))continue;const once=f.cnd?.split('&').includes('o1');
+      const group=f.m||once||f.pay?card(s).fx.filter(g=>g.tr===f.tr&&g.flt===f.flt&&
+        (f.m?g.m:once?g.cnd===f.cnd:g.pay===f.pay)):[f];
+      if(group[0]===f)queue(q,s,group,X)}}
   for(const s of[...p.gy])if(card(s).gR&&s.id!==i.id)for(const f of card(s).fx)if(f.op==='bre'&&f.tr==='c'&&costHit(c,f.flt,p,i))queue(p,s,[f],X); // "whenever you cast …, return ~ from your graveyard"
   if(paidCasualty){
     log(p.i,paidCasualty.n+' sacrificed for casualty.');
@@ -195,7 +203,7 @@ function resolve1(){
   for(const s of G.stack)if(s.hb)delete s.hb;
   const it=G.stack.pop();if(!it)return;checkTargets(it);if(it.fx?.some(f=>f.tf!=null&&f.tf!==it.p&&pHx(G.players[f.tf]))){it.fx=it.fx.filter(f=>!(f.tf!=null&&f.tf!==it.p&&pHx(G.players[f.tf])));log(it.p,'A player with hexproof can’t be targeted.','q')}if(G.players[it.p].ai)for(const f of it.fx||[])if(f.tg!=null){const t=byId(f.tg);if(t&&t.c!==it.p&&has(t,'X')){log(it.p,`${card(t).n} has hexproof, ${card(it.c).n} loses this target.`,'q');f.tg=-1;f.tgs=null}}
   const p=G.players[it.p],c=card(it.c);
-  if(it.trig){const source=byId(it.c.id),src=source&&source.objectId===it.c.objectId?source:it.c;
+  if(it.trig&&!it.divided){const source=byId(it.c.id),src=source&&source.objectId===it.c.objectId?source:it.c;
     const h={...it.it,id:it.c.id,g:it.it?.g??it.id};
     if(it.hum){for(let k=it.k||1;k-->0;)for(const f of it.fx)apply(f,p,src,it.v,h);if(it.fx[0]?.op==='L')G.drain=h.drain??it.v;
       if(it.rest){for(const t of it.rest)t.it={...t.it,g:h.g,targetController:h.targetController};if(p.ai){for(const t of it.rest)for(let k=t.k||1;k-->0;)apply({...t.f,pay:null},p,byId(t.s)||t.src,undefined,{...t.it,id:t.s})}else p.tr.unshift(...it.rest)}}else runFx(p,src,it.fx,h);return}
@@ -203,20 +211,22 @@ function resolve1(){
     const shares=it.fx.filter(f=>{
       if(f.tf!=null)return !G.players[f.tf].dead&&(p.i===f.tf||!pHx(G.players[f.tf]));
       const t=byId(f.tg);
-      return t&&(card(t).cr||card(t).loy!=null||card(t).bat)&&!prot(t,it.c)&&(t.c===p.i||!has(t,'X'));
+      return divideLegal(p,it.c,t,f.a[0],f.a[4]);
     });
     if(!it.wardFailed&&(shares.length||it.shareCount===0)){
-      together(()=>runFx(p,it.c,shares,it));
+      const ctx=it.trig?{...it.it,id:it.c.id}:it;
+      together(()=>runFx(p,it.c,shares,ctx));
+      if(it.trig){if(it.after?.length)queue(p,it.c,it.after,ctx);return}
       const rest=c.fx.filter(f=>f.tr==='S'&&f.op!=='divide');
       if(rest.length)queue(p,it.c,rest,it);
     }
-    if(!it.copy)spDone(it,c);
+    if(!it.trig&&!it.copy)spDone(it,c);
     return;
   }
   if(it.priced){
     const f=it.fx.find(f=>f.op==='K'),target=byId(f.tg);
     if(!it.wardFailed&&costTargetLegal(p,it.c,f,target))
-      runFx(p,it.c,it.fx.filter(x=>!x.cnd||cond(x.cnd,p,it.c,it)),it);
+      runFx(p,it.c,it.fx.map(resolvingCondition),it);
     if(!it.copy)spDone(it,c);
     return;
   }
@@ -232,7 +242,7 @@ function resolve1(){
     if(it.c.pt)[i.bp,i.bq]=it.c.pt.split('/').map(Number);if(it.c.pt)i.prt=1;if(it.warp)i.eot='w';if(it.dash){i.eot='h';i.kw=(i.kw||'')+'H'}if(it.blz){i.eot='s';i.kw=(i.kw||'')+'H';(i.gx??=[]).push('dS:D,1,Y')}enter(i,it.x,{cast:{from:it.from,kick:it.kick,ms:it.ms}});p.bf.push(i);etb(i,it);
     if(byId(i.id)&&!c.land)aiInstants('perm',i);
   }else{
-    if(p.ai){for(const f of it.fx||[])if(f.tg!=null)it.ctl=byId(f.tg)?.c??it.ctl;runFx(p,it.c,(it.fx||[]).filter(f=>!f.cnd||f.cnd[0]==='>'||cond(f.cnd,p,it.c,it)),it);if(!it.copy)spDone(it,c)}
+    if(p.ai){for(const f of it.fx||[])if(f.tg!=null)it.ctl=byId(f.tg)?.c??it.ctl;runFx(p,it.c,(it.fx||[]).map(resolvingCondition),it);if(!it.copy)spDone(it,c)}
     else{if(mdC)it.mdc=1;queue(p,it.c,mdFx(c,it.md,c.fx.filter(f=>(it.alt?f.tr==='o'+it.alt:f.tr==='S')&&(f.op!=='C'||mdC&&f.m))),it);if(!it.copy)hint(p,it.c,c);if(!it.copy)spDone(it,c)}
     if(!p.ai&&c.fx.some(f=>f.op==='W'))G.wiped=1;
   }
@@ -253,8 +263,12 @@ function spDone(it,c){
   else finishSpell(end);
 }
 function finishSpell(end){
-  toZone(end.c,end.z);
-  if(end.rb){const w=where(end.c.id);if(w?.z==='ex')w.c.rbd=1}
+  const dest=G.cx?.[end.g]?.spellZone;
+  // Flashback replaces any departure. Rebound only replaces a graveyard move.
+  const z=end.z==='ex'&&!end.rb?'ex':dest||end.z;
+  toZone(end.c,z);
+  if(dest==='lib')shuffle(G.players[end.c.o].lib);
+  if(end.rb&&!dest){const w=where(end.c.id);if(w?.z==='ex')w.c.rbd=1}
 }
 function finishReadySpells(){
   const pending=G.spellEnds;

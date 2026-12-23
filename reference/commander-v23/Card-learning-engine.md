@@ -51,6 +51,28 @@ Use these after integrating the corresponding engine commit. Preserve existing u
 
 Regression fixtures live in `tests/server/learning-core.test.mjs`. They isolate mechanics and do not change production card data or measure coverage.
 
+## Requests 54, 56–65, 68–74 and 76–83
+
+Opus 4 owns #75. Keep card-specific manual flags until the merged encoding passes comparison. Run tests/sc-learning-54.js from src and bun test tests/server/learning-54.test.mjs from root. Some tests inject the encoding to isolate a mechanic.
+
+| Request | Interface and checks |
+|---|---|
+| 54, 56, 57, 70 | tps triggers only on becoming tapped. Empty AI modes do nothing. Keep matching cast modes together and repeat the same o1 condition on both parts of one cast trigger. |
+| 58 | S:shs, S:i and S:xs set the destination of the resolving spell. Check hand, flashback and copies. |
+| 59 | tp/tt/tm read the event subject first. Tp/Tt/Tm explicitly read the recorded target. Use uppercase for follow-up amounts. |
+| 60 | g3GG\|E?srs exiles the source from the graveyard as a cost. Remaining x flags require manual payment and mark the card incomplete. |
+| 61 | N:e,spentColors without payment gives zero counters. |
+| 62 | divide,2,2,c,Creature.oth as a standalone trigger, activated ability, loyalty ability or spell. Omit c for any target. Keep modal combinations and other restrictions manual. |
+| 63, 64 | e:e,1,,Creature.oth for blink. rbi prefers the exiled target. sj falls back to the earlier target. |
+| 65, 68 | h,all,Instant/Sorcery returns every match. Use u:bre,h for a graveyard upkeep return, not u:i. |
+| 69, 71, 72 | cp,T,Creature.token requires an eligible token. Infect uses keyword n. gsh iterates a snapshot. |
+| 73, 74 | Self-sacrifice retains sp and qc including zero. aAura.Attached and aEquipment.Attached count on the affected creature for anthems. |
+| 76 | shuffleGY,T or shuffleGY,Y. Add ,self for Elixir. For Feldon's Cane exile the source as a cost. |
+| 77 | N:chooseColor plus N:chosenMana,1, N:pr2,chosen or N:c,chosen,-1,Y. Choice belongs to each object. |
+| 78, 79 | srs is validated before payment. R,nLand,b takes a single count. |
+| 80–82 | Check changelings with coa and hh, granted deathtouch with F, and later spell conditions after changes from earlier instructions. |
+| 83 | cpg,Creature.eq#x,4/4 defaults to black Zombie. ben adds Eldrazi and removes color. Emergent Sequence uses UG. ax attack tokens leave at end of combat. |
+
 ## Requests 53 and 55
 
 - 53. Mana taps. Both manual taps and automated payments fire `bt` on the source and `xbt` on attachments. For Pooling Venom use `xbt:L,2,X` to affect the land's controller. Preserve the activated destruction ability. Keep the existing mana-specific `xt` separate and avoid encoding the same trigger twice.

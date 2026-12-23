@@ -7,6 +7,8 @@ function copyInto(i,o,temporary=false){
   if(temporary&&!i.copyRestore){
     i.copyRestore={};
     for(const k of copyFields)if(i[k]!=null)i.copyRestore[k]=i[k];
+    if(o.copyColor!=null)i.copyColor=o.copyColor;
+    if(o.copyType)i.copyType=o.copyType;
   }
   const original=i.k0||i.k;
   for(const k of copyFields)delete i[k];
@@ -29,12 +31,14 @@ function restoreCopy(i){
 }
 const copiedViews=new WeakMap();
 function copyView(i,c){
-  if(!i.copyKW&&!i.copyVehicle&&!i.prt)return c;
-  const key=[i.copyKW,i.copyVehicle,i.bp,i.bq].join('|');
+  if(i.copyColor==null&&!i.copyType&&!i.copyKW&&!i.copyVehicle&&!i.prt)return c;
+  const key=[i.copyKW,i.copyVehicle,i.bp,i.bq,i.copyColor??'-',i.copyType].join('|');
   let views=copiedViews.get(c);
   if(!views)copiedViews.set(c,views=new Map());
   if(!views.has(key)){
     const v={...c,kw:c.kw+(i.copyKW||'')};
+    if(i.copyColor!=null)v.col=i.copyColor==='C'?'':i.copyColor;
+    if(i.copyType&&!v.t.split(' ').includes(i.copyType))v.t+=' '+i.copyType;
     if(i.prt){v.p=String(i.bp);v.q=String(i.bq)}
     if(i.copyVehicle)Object.assign(v,{cr:false,t:(c.leg?'Legendary ':'')+'Artifact Vehicle',fx:[...c.fx,parseFx('a|:cw,3')]});
     views.set(key,v);

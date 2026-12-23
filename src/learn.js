@@ -390,7 +390,7 @@ function lac(c){let m='',fl='',ex=[],gyc=0;for(const p0 of c.split(/, (?:and )?/
     else if(r=p.match(/^tap (a|an|two|three|four|five) untapped (.+?) you control$/i)){q=lnp(r[2]);if(!q||/[!:;&]/.test(q.flt))return null;ex.push(`&T!${q.flt||'Permanent'}!${ln(r[1])}`)}
     else if((r=p.match(new RegExp('^remove '+LNR+' '+LKI+' counters? from (~|this \\w+)$','i')))&&ln(r[1])&&/^\d+$/.test(ln(r[1]))&&lck(r[2])){const k=lck(r[2]);if(CTG.test(k))ex.push(`&C!${ln(r[1])}!${k}`);else fl+='Q'+ln(r[1])}
     else if(/^remove a counter from a permanent you control$/i.test(p))ex.push('&c!1');else if(/^pay (\{E\})+$/i.test(p))ex.push('&E!'+p.match(/\{E\}/gi).length);
-    else if(/^exile (?:~|this card) from your graveyard$/i.test(p)){fl+='x';gyc=1}/* the ability works from the graveyard: trigger g, which the engine offers there (Gollum's Bite, Geistblast) */
+    else if(/^exile (?:~|this card) from your graveyard$/i.test(p)){fl+='E';gyc=1} // g offers it from the graveyard, E pays self-exile
     else if(/^(exile|remove|tap|put|return|reveal|discard|sacrifice|pay|exert|mill|collect|waterbend|forage|behold)/i.test(p))fl+='x';else return null}
   return(gyc?'g':'a')+m+'|'+fl+ex.join('')}
 // trigger → list of codes

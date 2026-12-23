@@ -532,6 +532,15 @@ for(const l of A.split('\n')){
 // learned tokens keep the index they had in the last build (saved games and undo refer to them); a new one goes to the end
 if(fs.existsSync('cards.gz')){const old=zlib.gunzipSync(fs.readFileSync('cards.gz')).toString('utf8').split('\n===\n')[1];if(old)for(const l of old.split('\n').slice(n0)){const[n,col,t,pt,kw]=l.split('\t');if(n)vm.runInContext('tokIx',ctx)('{'+[n,pt,col,kw,t].join('~'))}}
 let lines=out.map(l=>l.replace(/(?<=[,@])\{[^,;@§\t}]*~[^,;@§\t}]*/g,s=>String(vm.runInContext('tokIx',ctx)(s))));
+// A manual cost is never fully automatic, including hand-authored cards.
+lines=lines.map(l=>{
+  const f=l.split('\t');
+  if(f[9]||!/(^|;)[agq][^:;|]*\|[^:;&?~]*x/.test(f[7]||''))return l;
+  while(f.length<10)f.push('');
+  f[9]='1';
+  gs['manual activation cost']=(gs['manual activation cost']||0)+1;
+  return f.join('\t');
+});
 // a card that enters prepared is automatic only when its spell half is: the back face (next line, '>') or the card named in column 12 (request 36)
 {const ix=new Map();lines.forEach((l,i)=>{const n=l.split('\t',1)[0];if(!ix.has(n))ix.set(n,i)});lines=lines.map((l,i)=>{const f=l.split('\t');if(f[0][0]==='>'||f[8]!=='Pre'||f[9]||!/(^|;)N:prepared(;|$)/.test(f[7]||''))return l;const j=f[11]?ix.get(f[11]):(lines[i+1]||'')[0]==='>'?i+1:null,b=j!=null?lines[j].split('\t'):null;if(b&&b[7]&&!b[9]&&!/(^|;)[^:;]*:!*\?/.test(b[7]))return l;while(f.length<10)f.push('');f[9]='1';gs['prepared spell asks']=(gs['prepared spell asks']||0)+1;return f.join('\t')})}
 // a two-faced card (transform, modal, adventure, split, flip) is automatic only when every face is: a back face that asks makes the front ask too

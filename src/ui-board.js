@@ -1,8 +1,8 @@
 // Part of the interface, inserted by the build into ui.js at /*BOARD*/ (order: src/ui-parts.js). Table: choices, arrows between related cards, card building blocks, detail area and main button.
 // ---------- Table ----------
 const bad=k=>k==='bad'||k==='dead'?'bad':k==='turn'?'turn':k==='q'?'q':'';
-const isPl=f=>('LEQI'.includes(f.op)&&f.a[WI[f.op]]==='T')||(f.op==='G'&&f.a[0]!=='A'&&f.a[0]!=='1')||(f.op==='at'&&f.a[0]==='P')||f.op==='D'&&f.a[1]==='T'||f.op==='H'&&f.a[1]==='T'||f.op==='O'&&f.a[2]==='T'||f.op==='P'&&f.a[1]==='G'||f.op==='xp'&&f.a[1]==='T'||f.op==='gwk'||f.op==='rsk'||f.op==='cgh'||f.op==='obs'||f.op==='rwt'||f.op==='ncO'&&f.a[0]==='T';
-const isGy=f=>(f.op==='J'&&f.a[0]!=='9'&&f.a[1]!=='E')||(f.op==='h'&&f.a[4]!=='o')||f.op==='zg'||(f.op==='G'&&f.a[0]==='1');
+const isPl=f=>f.op==='shuffleGY'&&f.a[0]==='T'||('LEQI'.includes(f.op)&&f.a[WI[f.op]]==='T')||(f.op==='G'&&f.a[0]!=='A'&&f.a[0]!=='1')||(f.op==='at'&&f.a[0]==='P')||f.op==='D'&&f.a[1]==='T'||f.op==='H'&&f.a[1]==='T'||f.op==='O'&&f.a[2]==='T'||f.op==='P'&&f.a[1]==='G'||f.op==='xp'&&f.a[1]==='T'||f.op==='gwk'||f.op==='rsk'||f.op==='cgh'||f.op==='obs'||f.op==='rwt'||f.op==='ncO'&&f.a[0]==='T';
+const isGy=f=>(f.op==='J'&&f.a[0]!=='9'&&f.a[1]!=='E')||(f.op==='h'&&f.a[0]!=='all'&&f.a[4]!=='o')||f.op==='zg'||(f.op==='G'&&f.a[0]==='1');
 const TG=new Set(['wt','lac','xse','zfk','nrt','sux','bpt','nby','mbk','nbs','lkw','bku','swp','vtc','tou','pvn','sdt','nbl','dpw','wkt','mva','K','S','t','k','F','ut','pa','pl','at','fz','shc','hi','pc','mc','rfc','rt','cln','cp','bru']);
 const needT=f=>((f.op==='anv'||f.op==='ana'||f.op==='rg'||f.op==='gd')&&f.a[0]==='T')||(TG.has(f.op)&&!(f.op==='cp'&&f.a[0]==='S')&&!(f.op==='pc'&&f.a[1]==='S')&&!(f.op==='swp'&&f.a[0]==='S')&&!(f.op==='fz'&&f.a[0]==='m')&&!(f.op==='lkw'&&f.a[1]==='S')&&!(f.op==='rfc'&&f.a[0]==='S')&&!(f.op==='zfk'&&f.a[0]!=='T')&&!(f.op==='xse'&&f.a[0]!=='T')&&!(f.op==='bpt'&&f.a[2]!=='T'))||(f.op==='p'&&(!f.a[3]||f.a[3]==='*'))||isGy(f)||isPl(f)||ctWho(f)==='T'||(f.op==='cn'&&f.a[1]==='T')||(f.op==='e'&&f.a[0]==='1');
 const cr0=i=>card(i).cr&&(i.c===HU||!has(i,'X'));
