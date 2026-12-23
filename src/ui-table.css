@@ -134,7 +134,7 @@
 :root[data-look=glass] #netbar{background:#0a1412e6}
 /* menus grow with the window like the table */
 @media (min-width:1100px) and (min-height:640px){.setup,.dlg>.in{zoom:var(--tz,1)}}
-.tsr[data-sid]{cursor:default}.tsr[data-sid]:hover{background:#ffffff10}.tsr.top{box-shadow:inset 2px 0 0 var(--gop,#5fd3bd)}.tsr b em{font-style:normal;color:var(--dim);font-weight:600}
+.tsr[data-sid]{cursor:default}.tsr[data-sid]:hover{background:#ffffff10}.tsr.top{box-shadow:inset 2px 0 0 var(--sc,#5fd3bd)}.tsr b em{font-style:normal;color:var(--dim);font-weight:600}
 .tstk .tsr i{-webkit-line-clamp:1}.tstk .tsr.top i{-webkit-line-clamp:2}
 .game.tw .det .sr[data-st]>.c{--w:112px}
 .game.tw #life.thit{box-shadow:0 0 0 2px var(--hc,#ff8a66);border-radius:10px;position:relative}

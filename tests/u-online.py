@@ -31,6 +31,23 @@ with sync_playwright() as p:
   r=pg.evaluate("()=>{const G=JSON.parse(BASE);G.decisionId=999;TT.E('render()');return document.querySelector('#hov').className}");A('they are back within the same redraw',r=='on',r)
   view("const s=G.players[1].bf[1],u=G.players[1].bf[2];G.players[1].tr=[{id:9e6,n:'Grizzly Bears',s:s.id,f:{tr:'n',op:'K',a:[]},it:{subj:{id:u.id}}}]")
   A('another player\'s waiting trigger is drawn','triggers' in pg.locator('#arr span').all_inner_texts(),pg.locator('#arr').inner_text())
+  # arrows have the colour of the player they come from, whatever they do
+  C="()=>[...new Set([...document.querySelectorAll('#arr path[stroke]')].map(e=>e.getAttribute('stroke')))]"
+  SEAT=['#56B4E9','#E69F00','#CC79A7']
+  A('a waiting trigger has the colour of its player',pg.evaluate(C)==[SEAT[1]],pg.evaluate(C))
+  for v in('panels','rail','open'):
+    pg.evaluate("v=>TT.E('S.tview=`'+v+'`')",v)
+    for w in(0,1,2):
+      t=(w+1)%3 if w else 1
+      view(f"const s=G.players[{w}].bf[1],u=G.players[{t or 1}].bf[2];G.active={w};G.stack=[{{id:7e6,p:{w},c:s,trig:1,fx:[{{tr:'k',op:'K',a:['c','d'],tg:u.id}}]}}]")
+      if os.environ.get('SHOT') and v=='panels':pg.screenshot(path=os.environ['SHOT']+f'.arrow{w}.png')
+      A(f'{v}: a target arrow has the colour of seat {w}',pg.evaluate(C)==[SEAT[w]],pg.evaluate(C))
+    view("const s=G.players[1].bf[1],u=G.players[0].bf[2];G.stack=[{id:7e6,p:1,c:s,trig:1,fx:[{tr:'k',op:'K',a:['c','d'],tg:u.id}]}]")
+    A(v+': the same colour when it hits my card',pg.evaluate(C)==[SEAT[1]],pg.evaluate(C));A(v+': the arrow says what happens',pg.locator('#arr>span').all_inner_texts()==['destroys'])
+    view("G.cb={p:1,atks:G.players[1].bf.slice(1).map((a,k)=>({id:a.id,def:k*2})),bl:{}}")
+    A(v+': attacks have one colour and one label',pg.evaluate(C)==[SEAT[1]] and pg.locator('#arr>span').all_inner_texts()==['attacks'],(pg.evaluate(C),pg.locator('#arr>span').all_inner_texts()))
+    if os.environ.get('SHOT') and v=='panels':pg.screenshot(path=os.environ['SHOT']+'.arrow3.png')
+  pg.evaluate("TT.E('S.tview=`panels`')")
   view();pg.mouse.move(5,5)
   for k,f in(('m',"/Menu/.test(document.querySelector('#pop h3')?.innerText||'')"),('g',"TT.U.dlg?.z==='gy'"),('x',"TT.U.dlg?.z==='ex'"),('l',"TT.U.dlg?.z==='log'"),('?',"!!document.querySelector('#khelp')")):
     pg.keyboard.press(k);A('shortcut '+k+' while others decide',pg.evaluate(f));pg.evaluate("()=>{document.querySelector('#khelp')?.remove();TT.U.dlg=null;TT.U.more=0;TT.E('render()')}")

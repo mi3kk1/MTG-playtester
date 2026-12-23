@@ -60,14 +60,19 @@ const taxT=(p,i)=>p.tax?.[i.id]?` <em class="tax" title="Commander tax">+${p.tax
 const B=(a,t,x='',p)=>`<button class="b${p?' p':''}" data-a="${a}" ${x}>${t}</button>`;
 
 // ---------- What refers to what ----------
-const RED='#b5370f',GRN='#17665c',GLD='#8a6200',GRY='#5d6f69';
-const verb=(f,n)=>{const a=f.a,m=n==null||n===false||n==='?'?'':n;if(m===''&&'LH'.includes(f.op))return'Life';if(m===''&&(f.op==='P'||/^[#-]/.test(a[1]||'')))return'';switch(f.op){case'K':return a[1][0]==='#'?`${m} damage`:a[1][0]==='-'?`−${m}/−${m}`:{d:'destroys',x:'exiles',h:'to hand',s:'shuffles away',t:'to library top'}[a[1]];case'S':return'takes';case'L':return`−${m} life`;case'H':return`+${m} life`;case'E':return'sacrifices';case'Q':return a[0]==='9'?'discards everything':`discards ${m}`;case'D':return`zieht ${m}`;case'I':return`millt ${m}`;case'G':return a[0]==='1'?'exiles card':'exiles graveyard';case'P':return`+${m} counters`;case'p':case'b':return m?`+${m}`:'';case't':return'taps';case'F':return'fights';case'cp':return'copies';case'at':return'attach';case'e':return'flickers';case'J':case'h':return'returns';case'ut':return'untaps';case'k':return'to hand'}return''};
+const GRN='#17665c';
+const verb=(f,n)=>{const a=f.a,m=n==null||n===false||n==='?'?'':n;if(m===''&&'LH'.includes(f.op))return'Life';if(m===''&&(f.op==='P'||/^[#-]/.test(a[1]||'')))return'';switch(f.op){case'K':return a[1][0]==='#'?`${m} damage`:a[1][0]==='-'?`−${m}/−${m}`:{d:'destroys',x:'exiles',h:'to hand',s:'shuffles away',t:'to library top'}[a[1]];case'S':return'takes';case'L':return`−${m} life`;case'H':return`+${m} life`;case'E':return'sacrifices';case'Q':return a[0]==='9'?'discards everything':`discards ${m}`;case'D':return`draws ${m}`;case'I':return`mills ${m}`;case'G':return a[0]==='1'?'exiles card':'exiles graveyard';case'P':return`+${m} counters`;case'p':case'b':return m?`+${m}`:'';case't':return'taps';case'F':return'fights';case'cp':return'copies';case'at':return'attach';case'e':return'flickers';case'J':case'h':return'returns';case'ut':return'untaps';case'k':return'to hand'}return''};
 // references of the current step: arrows A and outlined cards M
+// Arrows have the colour of the player whose card, effect or attack it is (the seat colours of the table), whatever it does;
+// a label on it says what that is.
+const seatC=i=>TABLE.colAt(((i-HU)%G.players.length+G.players.length)%G.players.length)[1];
+// how a colour is drawn: the wide table is dark in every theme; on a light page the bright seat colours are darkened
+const drawC=c=>{const k=c===GRN?'#5fd3bd':null;return TABLE.on()||isDark()?k||c:k?c:`color-mix(in srgb,${c} 55%,#000)`};
 function rel(){
   const A=[],M=new Map();if(!G||G.over||G.prompts[0]?.t==='mull')return{A,M};
-  const add=(a,b,c,l,d)=>A.push({a,b,c,l:l||'',d});
+  const add=(a,b,c,l,d)=>A.push({a,b,c,l:l||'affects',d});
   const hits=(f,from,c,p,it,n)=>{
-    const l=verb(f,n);if(f.tgs){for(const x of f.tgs)hits({...f,tgs:null,...tgo(x)},from,c,p,it,n);return}
+    const l=verb(f,n)||(f.tg!=null||f.tf!=null?'targets':'');if(f.tgs){for(const x of f.tgs)hits({...f,tgs:null,...tgo(x)},from,c,p,it,n);return}
     if(f.tg!=null){const w=where(f.tg);if(w?.z==='bf'){add(from,{id:f.tg},c,l);M.set(f.tg,c)}else if(w?.z==='gy')add(from,{z:'gy',p:w.p.i},c,l);return}
     if(f.op==='G'){for(const q of f.a[0]==='A'?alive():f.tf!=null?[G.players[f.tf]]:[])add(from,q.i!==HU?{pl:q.i}:{z:'gy',p:HU},c,l);return}
     if(f.op==='I'&&(f.tf===HU||f.tf==null&&whoP(f.a[1],p,f,it).some(q=>q?.i===HU)))add(from,{z:'lib',p:HU},c,l);
@@ -79,23 +84,23 @@ function rel(){
     if(f.op==='D'&&p.i===HU&&(f.a[1]==='Y'||!f.a[1]))return add(from,{z:'lib',p:HU},c,l);
     if(WI[f.op]!=null&&f.op!=='D')for(const q of whoP(f.a[WI[f.op]],p,f,it))if(q&&!q.dead&&!(f.op==='I'&&q.i===HU))add(from,{pl:q.i},c,l)};
   const me=ME(),mo=U.mode,t=U.run&&me.tr.find(x=>x.id===U.run.id);
-  if(mo?.k==='tgt'){const s=byId(mo.t.s)?{id:mo.t.s}:{tr:mo.t.id};if(U.hv!=null)add(s,{id:U.hv},GRN,verb(mo.f,tnum(mo.t)))}
-  else if(mo?.k==='atk'){for(const id in mo.atk)add({id:+id},{pl:mo.atk[id]},RED)}
-  else if(t){const s=byId(t.s)?{id:t.s}:{tr:t.id},u=t.it.subj;if(u&&u.id!==t.s&&byId(u.id)&&t.f.tr!=='e')add({id:u.id},s,GLD,'triggers');hits(t.f,s,GLD,me,{...t.it,id:t.s},tnum(t))}
+  if(mo?.k==='tgt'){const s=byId(mo.t.s)?{id:mo.t.s}:{tr:mo.t.id};if(U.hv!=null)add(s,{id:U.hv},seatC(HU),verb(mo.f,tnum(mo.t)))}
+  else if(mo?.k==='atk'){for(const id in mo.atk)add({id:+id},{pl:mo.atk[id]},seatC(HU),'attacks')}
+  else if(t){const s=byId(t.s)?{id:t.s}:{tr:t.id},u=t.it.subj;if(u&&u.id!==t.s&&byId(u.id)&&t.f.tr!=='e')add({id:u.id},s,seatC(HU),'triggers');hits(t.f,s,seatC(HU),me,{...t.it,id:t.s},tnum(t))}
   // online: another player is choosing for their trigger: where it comes from and what set it off
-  else if(G.net&&owner()!==HU&&byId(G.players[owner()]?.tr[0]?.s)){const x=G.players[owner()].tr[0],u=x.it?.subj;M.set(x.s,GLD);if(u&&u.id!==x.s&&byId(u.id)&&x.f.tr!=='e')add({id:u.id},{id:x.s},GLD,'triggers')}
+  else if(G.net&&owner()!==HU&&byId(G.players[owner()]?.tr[0]?.s)){const x=G.players[owner()].tr[0],u=x.it?.subj,c=seatC(owner());M.set(x.s,c);if(u&&u.id!==x.s&&byId(u.id)&&x.f.tr!=='e')add({id:u.id},{id:x.s},c,'triggers')}
   else if(G.stack.length&&!G.mine||G.stack.length&&G.stack.at(-1)){
     const gone=goneBy(G.stack.at(-1));
     const one=typeof TABLE!=='undefined'&&TABLE.on(); // wide table: only the arrows of the top entry, or of the one under the pointer
-    G.stack.forEach((it,k)=>{if(one&&(U.hst!=null&&G.stack.some(s=>s.id===U.hst)?it.id!==U.hst:k!==G.stack.length-1))return;const p=G.players[it.p],fs=it.fx||card(it.c).fx.filter(f=>f.tr==='S'&&f.op!=='C'),mine=it.p===HU,c=mine?GRN:(it.fx||[]).some(f=>hits0(f,it))||it.ctr!=null&&G.stack.find(s=>s.id===it.ctr)?.p===HU?RED:GRY,from=it.trig&&byId(it.c.id)?{id:it.c.id}:{st:it.id};
+    G.stack.forEach((it,k)=>{if(one&&(U.hst!=null&&G.stack.some(s=>s.id===U.hst)?it.id!==U.hst:k!==G.stack.length-1))return;const p=G.players[it.p],fs=it.fx||card(it.c).fx.filter(f=>f.tr==='S'&&f.op!=='C'),mine=it.p===HU,c=seatC(it.p),from=it.trig&&byId(it.c.id)?{id:it.c.id}:{st:it.id};
       if(it.ctr!=null&&G.stack.some(s=>s.id===it.ctr))add(from,{st:it.ctr},c,'counters');
-      if(!mine&&k===G.stack.length-1&&innerWidth>=900)add({pl:it.p},{st:it.id},c);
+      if(!mine&&k===G.stack.length-1&&innerWidth>=900)add({pl:it.p},{st:it.id},c,it.trig?(it.ab?'activates':'triggers'):'casts');
       for(const f of fs){if(mine&&needT(f)&&f.tg==null)continue;
         if(f.tg!=null&&gone.has(f.tg)&&k<G.stack.length-1){add(from,{id:f.tg},c,'loses its target',1);continue}
         hits(f,from,c,p,{...it,...it.it},p.ai?fnum(f,p,{...it,...it.it}):null)}})}
   else if(G.cb&&G.prompts[0]?.t==='block'&&innerWidth<900);
-  else if(G.cb){for(const r of kampfV())if(!r.g||r.t)add({id:r.id},r.w!=null&&byId(r.w)?{id:r.w}:{pl:r.d},r.d===HU?RED:G.cb.p===HU?GRN:GRY,r.t?`${r.t} tramples through`:undefined);
-    for(const a in G.cb.bl)for(const b of G.cb.bl[a])if(byId(b))add({id:b},{id:+a},GRN,'blocks')}
+  else if(G.cb){for(const r of kampfV())if(!r.g||r.t)add({id:r.id},r.w!=null&&byId(r.w)?{id:r.w}:{pl:r.d},seatC(G.cb.p),r.t?`${r.t} tramples through`:'attacks');
+    for(const a in G.cb.bl)for(const b of G.cb.bl[a])if(byId(b))add({id:b},{id:+a},seatC(byId(b).c),'blocks')}
   else if(U.sel!=null){const i=byId(U.sel);if(i){if(i.at!=null&&byId(i.at))add({id:i.id},{id:i.at},GRN,'attached');for(const s of atts(i))add({id:s.id},{id:i.id},GRN,'attached')}}
   return{A,M};
 }
@@ -110,7 +115,7 @@ function elOf(r){
   if(r.z)return r.p!=null&&r.p!==HU?fp(r.p):pq(`.piles [data-z="${r.z}"]`)||pq('#life')}
 let AR={A:[],M:new Map()};
 function arrows(){
-  const g=$('#arr');if(!g)return;const D=isDark(),dc=c=>D?{[RED]:'#ff8a66',[GRN]:'#5fd3bd',[GLD]:'#f0c04a',[GRY]:'#a9bcb6'}[c]:c;const W=innerWidth,Hh=innerHeight,cs=new Set(),P=[],L=[],seen=new Set();
+  const g=$('#arr');if(!g)return;const W=innerWidth,Hh=innerHeight,cs=new Set(),P=[],L=[],seen=new Set();
   for(let r of AR.A){const ea=elOf(r.a),eb=elOf(r.b);if(!ea||!eb||ea===eb)continue;if(r.b.me&&eb.matches('.foe'))r={...r,b:{pl:HU},lo:1}; // your board is in a small panel right now
     const a=ea.getBoundingClientRect(),b=eb.getBoundingClientRect();if(!a.width||!b.width)continue;
     const cx=q=>q.left+q.width/2,cy=q=>q.top+q.height/2,pan=ea.closest('.det'),dx=cx(b)-cx(a),dy=cy(b)-cy(a);let x1,y1,x2=cx(b),y2,c1,c2;
@@ -128,14 +133,14 @@ function arrows(){
     else if(Math.abs(dy)<Math.max(40,(a.height+b.height)*.42)&&Math.abs(dx)>a.width*.6){x1=cx(a);y1=a.top+2;y2=b.top-5;const h=Math.min(a.top,b.top)-Math.min(80,22+Math.abs(dx)*.14);c1=[x1+dx*.12,h];c2=[x2-dx*.12,h]}
     else{x1=cx(a);y1=dy>0?a.bottom-2:a.top+2;y2??=dy>0?b.top-5:b.bottom+5;const k=(y2-y1)*.45;c1=[x1,y1+k];c2=[x2,y2-k]}
     const cl=q=>[Math.max(8,Math.min(W-8,q[0])),Math.max(8,Math.min(Hh-8,q[1]))];c1=cl(c1);c2=cl(c2);cs.add(r.c);
-    const d=`M${x1} ${y1}C${c1} ${c2} ${x2} ${y2}`;P.push(`<path class="h" d="${d}"/><path d="${d}" stroke="${dc(r.c)}" marker-end="url(#p${r.c.slice(1)})"${r.d?' stroke-dasharray="2 9"':''}/>`);
-    const k=r.l+r.c+(r.l==='triggers'?'':JSON.stringify(r.a));if(r.l&&!seen.has(k)){seen.add(k);const q=(m,p0,p1,p2,p3)=>(1-m)**3*p0+3*(1-m)**2*m*p1+3*(1-m)*m*m*p2+m**3*p3;L.push({x:q(.5,x1,c1[0],c2[0],x2),y:q(.5,y1,c1[1],c2[1],y2),l:r.l,c:r.c})}}
+    const d=`M${x1} ${y1}C${c1} ${c2} ${x2} ${y2}`;P.push(`<path class="h" d="${d}"/><path d="${d}" stroke="${drawC(r.c)}" marker-end="url(#p${r.c.slice(1)})"${r.d?' stroke-dasharray="2 9"':''}/>`);
+    const k=r.l+r.c+(['triggers','attacks','blocks'].includes(r.l)?'':JSON.stringify(r.a));if(r.l&&!seen.has(k)){seen.add(k);const q=(m,p0,p1,p2,p3)=>(1-m)**3*p0+3*(1-m)**2*m*p1+3*(1-m)*m*m*p2+m**3*p3;L.push({x:q(.5,x1,c1[0],c2[0],x2),y:q(.5,y1,c1[1],c2[1],y2),l:r.l,c:r.c})}}
   for(let i=0;i<L.length;i++)for(let j=0;j<i;j++)if(Math.abs(L[i].x-L[j].x)<120&&Math.abs(L[i].y-L[j].y)<28)L[i].y=L[j].y+28;
-  g.innerHTML=P.length?`<svg width="${W}" height="${Hh}"><defs>${[...cs].map(c=>`<marker id="p${c.slice(1)}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:${dc(c)};stroke:none"/></marker>`).join('')}</defs>${P.join('')}</svg>${L.map(l=>`<span style="left:${Math.max(60,Math.min(W-60,l.x))}px;top:${l.y}px;background:${dc(l.c)}">${esc(l.l)}</span>`).join('')}`:'';
+  g.innerHTML=P.length?`<svg width="${W}" height="${Hh}"><defs>${[...cs].map(c=>`<marker id="p${c.slice(1)}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:${drawC(c)};stroke:none"/></marker>`).join('')}</defs>${P.join('')}</svg>${L.map(l=>`<span style="left:${Math.max(60,Math.min(W-60,l.x))}px;top:${l.y}px;background:${drawC(l.c)}">${esc(l.l)}</span>`).join('')}`:'';
 }
 
 // ---------- Building blocks ----------
-const mk2=i=>{const c=AR.M.get(i.id);return c===RED?' rR':c===GLD?' rY':c===GRN?' rG':c?' rN':''};
+const mk2=i=>{const c=AR.M.get(i.id);return c?` rR" style="--mk:${drawC(c)}`:''}; // the ring around an affected card, in the colour of the arrow
 // Auras and Equipment lie behind the card they are attached to. If that isn't visible (collapsed lands), they lie in their own zone.
 // a choice of the engine (rulePick) whose options are cards or players: c card id -> option, p seat -> option, s stack entry -> option.
 // The engine names the target of option j in P.optionTargets[j]. Only a permanent on the table that is still the same object counts;

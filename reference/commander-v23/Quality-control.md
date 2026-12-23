@@ -65,3 +65,5 @@ The table page before an online game showed only card backs for the other seats:
 Second check of these changes (936bb80 and f36dc7b): build identical, 40 rule test files, 272 server tests, u1–u8, `u-target`, `u-online` and `nd.js` pass. No defect found. The new log line names a face-down permanent only as "Face-down creature". Open, not new: "you may choose the same mode more than once" (Confluences) allows each mode only once (`mo` in `ui-commands.js`). Mystic Confluence counts as automatic although this is missing.
 
 The "Moment!" bar and the bar of an effect that runs by itself stood still for players whose system asks for reduced motion, because the rule against animations also hit countdowns. Both are exempt now. After a reconnect in the middle of a window the bar shows the time that is left.
+
+Arrows and the rings around affected cards now have the seat colour of the player they come from (they were grey for everyone else, red when they hit you, gold while waiting). Every arrow has a label.

@@ -82,7 +82,7 @@ small,.s{font-size:14px}
 .zf{display:flex;flex-wrap:wrap;gap:5px;align-items:center;background:var(--mat);border-radius:8px;padding:3px 5px 3px 1px;max-width:100%}.zf>small{writing-mode:vertical-rl;transform:rotate(180deg);font-size:13px;line-height:1.2;color:var(--dim)}
 /* attached cards peek out above the card they are attached to */
 .ah{--st:calc(var(--w)*.24);position:relative;flex:none;padding-top:calc(var(--n)*var(--st))}.as{position:absolute;left:0;top:calc(var(--k)*var(--st))}.ah>.slot{position:relative}.as .slot.tap{width:var(--w)}.as .slot.tap .c{transform:none}
-.slot.rR>.c{box-shadow:0 0 0 4px var(--red)}.slot.rG>.c{box-shadow:0 0 0 4px var(--go)}.slot.rY>.c{box-shadow:0 0 0 4px #d39400}.slot.rN>.c{box-shadow:0 0 0 4px var(--dim)}
+.slot.rR>.c{box-shadow:0 0 0 2px var(--mk)}
 .det{position:relative;background:var(--pan);border-radius:14px;padding:14px;overflow:auto;display:flex;flex-direction:column;gap:10px;min-height:0}.det.bd{box-shadow:0 0 0 3px var(--red)}
 .det h2{font-size:24px}.det p{margin:0}.det .big{font-size:18px;line-height:1.35}
 #hov{display:none}#hov.on{position:absolute;inset:0;z-index:1;background:var(--pan);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;overflow:auto}
@@ -103,7 +103,7 @@ small,.s{font-size:14px}
 .act{display:flex;flex-direction:column;gap:8px}.act .alt{display:flex;gap:8px}.act .alt .b{flex:1;padding:6px 8px;min-height:46px}.mb{min-height:66px;font-size:21px;font-weight:700}
 @media(max-width:1400px){.ph li{padding:5px 11px}.game>header .s{display:none}}
 @media(max-height:760px){.mb{min-height:54px;font-size:19px}.act{gap:6px}}
-#arr{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}#arr path{fill:none;stroke-width:4;stroke-linecap:round}#arr .h{stroke:var(--halo);stroke-width:9;opacity:.85}#arr>span{position:absolute;transform:translate(-50%,-50%);color:var(--lab);font-weight:700;font-size:15px;line-height:1.2;border-radius:13px;padding:3px 11px;white-space:nowrap}
+#arr{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}#arr path{fill:none;stroke-width:3;stroke-linecap:round}#arr .h{stroke:var(--halo);stroke-width:6;opacity:.6}#arr>span{position:absolute;transform:translate(-50%,-50%);color:var(--lab);font-weight:600;font-size:13px;line-height:1.2;border-radius:11px;padding:2px 9px;white-space:nowrap}
 .pop{position:fixed;z-index:7;left:0;top:0;max-width:min(420px,calc(100vw - 12px));max-height:min(420px,calc(100dvh - 24px));overflow:auto;background:var(--pan);border-radius:14px;padding:9px;box-shadow:0 6px 26px #0005;display:flex;flex-direction:column;gap:8px}.pop .row{gap:7px}.pop h3{font-size:20px}.pop label:not(.row){display:grid;gap:4px}.pop details .row,.pop details label{margin-top:8px}.pop summary,.det summary{cursor:pointer;min-height:32px;padding:4px 2px}.pop .xs{border-top:1px solid var(--line);padding-top:8px}.pop .xs .b{min-height:40px;font-size:15px;padding:4px 11px}.pop a{color:var(--go);padding:8px 4px}
 #pv{position:fixed;z-index:9;pointer-events:none;width:300px;border-radius:14px;box-shadow:0 10px 36px #0006;display:none}
 .full{position:fixed;inset:0;z-index:20;background:var(--veil);padding:20px;display:flex;flex-direction:column;gap:12px;justify-content:center;overflow:auto;font-size:17px}.full .ci>.c{--w:min(230px,58vw)}
