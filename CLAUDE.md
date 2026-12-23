@@ -53,6 +53,7 @@ node tools/forge-passed.js --forge FORGE_DIR   # compare those cards with Forge 
 node tools/forge-referee/run.mjs names.txt  # plays the listed cards in Forge and in our engine and compares (needs Java 17+ and Maven)
 cd src && python3 ../tests/u.py ../tests/u1.json   # interface tests, u1 to u8 (add a card name to run one case)
 cd src && python3 ../tests/u-plus.py               # interface tests for deck files, library, editor, drag and drop, shortcuts
+cd src && python3 ../tests/u-attack.py             # interface test for choosing whom to attack
 cd src && node ../tests/u-menu.js                  # main menu end to end, desktop and phone (needs the playwright npm package)
 cd src && node ../tests/nd.js 60     # 60 seconds of computer games with the built-in decks
 cd src && node ../tests/rnd.js       # games with random cards
