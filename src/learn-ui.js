@@ -21,9 +21,6 @@ async function learnNew(names){
 const upL=()=>{if(U.view!=='setup')return;if(U.imp)impUpd();else if(!document.activeElement?.matches('input,textarea'))render()};
 const stand=c=>!c.un?'v':c.fx.some(f=>f.op==='?')?'h':'t';
 function pruef(d){const r={v:0,h:[],t:[]};for(const n of new Set([...d.cmd,...d.cards.map(x=>x[0])])){const s=stand(find(n));s==='v'?r.v++:r[s].push(n)}return r}
-function lernInfo(d,j){
-  const r=pruef(d),n=r.v+r.h.length+r.t.length;let h='';if(!n)return'';
-  h+=`<div class="lv"><i style="width:${100*r.v/n}%"></i><i class="h" style="width:${100*r.h.length/n}%"></i></div><div>${r.v} of ${n} cards run fully automatically${r.h.length+r.t.length?`.<br><button class="lk mn2" data-a="chk" data-j="${j}">${r.h.length+r.t.length===1?'1 card needs':r.h.length+r.t.length+' cards need'} some help from you</button>`:'.'}</div>`;return h}
 function neuInfo(d){
   const nw=[...d.cmd,...d.cards.map(x=>x[0])].filter(n=>find(n).neu);let h='';
   if(lst.busy)h+='<div><b>Looking up new cards …</b></div>';

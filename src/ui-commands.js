@@ -25,8 +25,12 @@ const atkFoe = p => p && p.i !== HU && !p.dead,
     U.def = v;
   };
 const CM = {
-  rulePick(a) { return answerRule(HU,a); },
-  textChoice(a) { textDecision(HU, a.seq, a.value); },
+  rulePick(a) {
+    return answerRule(HU, a);
+  },
+  textChoice(a) {
+    textDecision(HU, a.seq, a.value);
+  },
   legend(a) {
     const P = G.prompts[0];
     if (P?.t !== 'legend' || P.h !== HU || !P.ids.includes(a.id)) return;
@@ -86,15 +90,21 @@ const CM = {
     if (!t) return;
     dropTr(t);
     const n = Math.min(ME().hand.length, tnum(t) || 1);
-    if (n) G.prompts.push({ t: 'disc', n, s: t.n, discardGroup:t.it?.g });
+    if (n) G.prompts.push({ t: 'disc', n, s: t.n, discardGroup: t.it?.g });
   },
   pk(a) {
     const t = trOf(a.t);
     if (!t) return;
-    if(t.f.op==='ut'||t.f.op==='t'&&+t.f.a[2]>0){
-      const spec=multi(t);
-      if(!spec||!Array.isArray(a.ids)||a.ids.length>spec.max||new Set(a.ids).size!==a.ids.length||
-          a.ids.some(id=>!spec.L.some(i=>i.id===id)))return;
+    if (t.f.op === 'ut' || (t.f.op === 't' && +t.f.a[2] > 0)) {
+      const spec = multi(t);
+      if (
+        !spec ||
+        !Array.isArray(a.ids) ||
+        a.ids.length > spec.max ||
+        new Set(a.ids).size !== a.ids.length ||
+        a.ids.some(id => !spec.L.some(i => i.id === id))
+      )
+        return;
     }
     const n = a.ids.length;
     if (!n && !['dg', 'pk', 'eva', 'brw', 'kpa', 'dar'].includes(t.f.op)) return dropTr(t);
@@ -104,8 +114,8 @@ const CM = {
   tg(a) {
     const t = trOf(a.t);
     if (!t) return;
-    if(t.f.op==='ut'&&+t.f.a[1]>1||t.f.op==='t'&&+t.f.a[2]>0)return;
-    if(t.f.op==='h'&&t.f.a[2]==='bottom'&&!cand(t.f,t).some(i=>i.id===a.id))return;
+    if ((t.f.op === 'ut' && +t.f.a[1] > 1) || (t.f.op === 't' && +t.f.a[2] > 0)) return;
+    if (t.f.op === 'h' && t.f.a[2] === 'bottom' && !cand(t.f, t).some(i => i.id === a.id)) return;
     if (a.me != null) t.f.me = a.me;
     doTr(t, { tg: a.id, ...(a.ctl ? { ctl: byId(a.id)?.c } : {}) });
   },
@@ -137,9 +147,9 @@ const CM = {
   tp(a) {
     const t = trOf(a.t);
     if (!t) return;
-    if(t.f.op==='lookHand'&&(!Number.isInteger(a.p)||!lookHandOk(ME(),t.f,G.players[a.p])))return;
-    if(t.f.op==='shuffleGY'&&!alive().some(q=>q.i===a.p&&(q===ME()||!pHx(q))))return;
-    if(t.f.op==='D'&&t.f.a[2]==='both'&&!foes(ME()).some(q=>q.i===a.p&&!pHx(q)))return;
+    if (t.f.op === 'lookHand' && (!Number.isInteger(a.p) || !lookHandOk(ME(), t.f, G.players[a.p]))) return;
+    if (t.f.op === 'shuffleGY' && !alive().some(q => q.i === a.p && (q === ME() || !pHx(q)))) return;
+    if (t.f.op === 'D' && t.f.a[2] === 'both' && !foes(ME()).some(q => q.i === a.p && !pHx(q))) return;
     if (t.f.op === 'at') {
       dropTr(t);
       const i = byId(t.s);
@@ -251,9 +261,15 @@ const CM = {
     }
   },
   // a commander with undying or persist died: return it, or put it into the command zone
-  cmzret(a) { answerCommander(HU, 'cmzret', a?.objectId); },
-  cmzcz(a) { answerCommander(HU, 'cmzcz', a?.objectId); },
-  cmzno(a) { answerCommander(HU, 'cmzno', a?.objectId); },
+  cmzret(a) {
+    answerCommander(HU, 'cmzret', a?.objectId);
+  },
+  cmzcz(a) {
+    answerCommander(HU, 'cmzcz', a?.objectId);
+  },
+  cmzno(a) {
+    answerCommander(HU, 'cmzno', a?.objectId);
+  },
   madyes() {
     const P = G.prompts.shift(),
       w = where(P.id),
@@ -348,15 +364,31 @@ const CM = {
     p.hand = p.lib.splice(0, 7);
   },
   picked(a) {
-    const current=G.prompts[0];
-    if(current?.sacGroup!=null||current?.discardGroup!=null){
-      const p=ME(),pool=current.t==='disc'?p.hand:p.bf.filter(i=>i.id!==current.no&&
-        matches(i,current.ts)&&(!current.flt||fit(i,current.flt,p)));
-      if(!Array.isArray(a.ids)||new Set(a.ids).size!==a.ids.length||
-          a.ids.length!==Math.min(pool.length,current.n)||a.ids.some(id=>!pool.some(i=>i.id===id)))return;
+    const current = G.prompts[0];
+    if (current?.sacGroup != null || current?.discardGroup != null) {
+      const p = ME(),
+        pool =
+          current.t === 'disc'
+            ? p.hand
+            : p.bf.filter(
+                i => i.id !== current.no && matches(i, current.ts) && (!current.flt || fit(i, current.flt, p))
+              );
+      if (
+        !Array.isArray(a.ids) ||
+        new Set(a.ids).size !== a.ids.length ||
+        a.ids.length !== Math.min(pool.length, current.n) ||
+        a.ids.some(id => !pool.some(i => i.id === id))
+      )
+        return;
     }
-    if(current?.cleanup&&(!Array.isArray(a.ids)||new Set(a.ids).size!==current.n||
-      a.ids.length!==current.n||a.ids.some(id=>!ME().hand.some(i=>i.id===id))))return;
+    if (
+      current?.cleanup &&
+      (!Array.isArray(a.ids) ||
+        new Set(a.ids).size !== current.n ||
+        a.ids.length !== current.n ||
+        a.ids.some(id => !ME().hand.some(i => i.id === id)))
+    )
+      return;
     const P = G.prompts.shift(),
       ids = a.ids || [];
     if (P.dv != null) {
@@ -395,15 +427,15 @@ const CM = {
           if (j) put(j, 'p1', 1);
         }
         log(HU, `You ${P.t === 'sac' ? 'sacrifice' : 'discard'} ${card(i).n}.`);
-        if(P.t==='disc'&&P.discardGroup!=null)recordDiscard(cxo({g:P.discardGroup}),i);
-        if (P.t === 'sac') effectSacrifice(i,P.sacGroup);
+        if (P.t === 'disc' && P.discardGroup != null) recordDiscard(cxo({ g: P.discardGroup }), i);
+        if (P.t === 'sac') effectSacrifice(i, P.sacGroup);
         else move(i, 'gy');
       }
     }
-    if(P.cleanup)finishCleanup(ME());
+    if (P.cleanup) finishCleanup(ME());
   },
   skip() {
-    if(G.prompts[0]?.cleanup)return;
+    if (G.prompts[0]?.cleanup) return;
     G.prompts.shift();
   },
   // stops: pass at a phase where you set a stop; set your stops (bits per seat whose turn it is) and your "Moment!" seconds
@@ -439,7 +471,8 @@ const CM = {
     if (G.priority?.wait === 'stack') passStack(HU);
   },
   payun() {
-    const P = G.prompts[0], it = G.stack.at(-1);
+    const P = G.prompts[0],
+      it = G.stack.at(-1);
     if (P?.t !== 'counterPay' || P.h !== HU || !it || it.id !== P.entry) return;
     const plan = planPay(ME(), { g: P.cost, pips: [], x: 0 });
     if (!plan) return;
@@ -596,8 +629,8 @@ const CM = {
     if (!b) return;
     const src = { ...j };
     log(HU, `You activate ${c.n}.`);
-    const u = payAbil(p, j, Object.assign(b, g, {limitKey:b.limitKey,exs:b.exs,sac:b.sac}), g.S, g.D),
-      it = { sac: u, g: G.nid++, x: b.x, activated:true };
+    const u = payAbil(p, j, Object.assign(b, g, { limitKey: b.limitKey, exs: b.exs, sac: b.sac }), g.S, g.D),
+      it = { sac: u, g: G.nid++, x: b.x, activated: true };
     if (b.dc) setCx(it, { dc: b.dc });
     if (F.every(f => ['M', 'cw', 'et', 'sr', 'cs', 'rg', 'stn'].includes(f.op) && !needT(f))) {
       for (const f of F) apply(f, p, src, undefined, it);
@@ -681,7 +714,7 @@ const CM = {
       p = ME();
     if (!w || w.p !== p || w.z !== 'lib') return;
     const i = w.c;
-    if(f.op==='U'&&f.a[2]?.startsWith('name:')&&!fit(i,f.a[2],p))return;
+    if (f.op === 'U' && f.a[2]?.startsWith('name:') && !fit(i, f.a[2], p)) return;
     if (f.a[0] === 't') {
       CM.unpeek();
       shuffle(p.lib);
@@ -807,12 +840,18 @@ function blkMerge(bl) {
   return R;
 }
 const H = {
-  rulePick(d) { act('rulePick',{seq:+d.seq,pick:+d.pick}); },
+  rulePick(d) {
+    act('rulePick', { seq: +d.seq, pick: +d.pick });
+  },
   textChoice(d) {
     act('textChoice', { seq: +d.seq, value: d.word || +d.id });
   },
-  legend(d) { act('legend', { id: +d.id }); },
-  trOrder(d) { act('trOrder', { entry: +d.entry }); },
+  legend(d) {
+    act('legend', { id: +d.id });
+  },
+  trOrder(d) {
+    act('trOrder', { entry: +d.entry });
+  },
   noop() {},
   start,
   resume() {
@@ -1314,7 +1353,8 @@ const H = {
     }
     U.mode = { k: 'atk', atk: {}, W: atkW(ME()).map(w => w.id), auto: true };
     U.sel = null;
-    if (typeof U.def === 'string' ? !U.mode.W.includes(+U.def.slice(1)) : !atkFoe(G.players[U.def])) U.def = foes(ME())[0].i;
+    if (typeof U.def === 'string' ? !U.mode.W.includes(+U.def.slice(1)) : !atkFoe(G.players[U.def]))
+      U.def = foes(ME())[0].i;
     render();
   },
   atkall() {
@@ -1827,11 +1867,17 @@ function quick(id) {
   return false;
 }
 let pressedDecision;
-app.addEventListener('pointerdown',()=>{pressedDecision=U.view==='game'?G?.decisionId:undefined},true);
+app.addEventListener(
+  'pointerdown',
+  () => {
+    pressedDecision = U.view === 'game' ? G?.decisionId : undefined;
+  },
+  true
+);
 app.addEventListener('click', e => {
-  const pressed=pressedDecision;
-  pressedDecision=undefined;
-  if(e.detail&&pressed!==undefined&&pressed!==G?.decisionId)return;
+  const pressed = pressedDecision;
+  pressedDecision = undefined;
+  if (e.detail && pressed !== undefined && pressed !== G?.decisionId) return;
   if (lpd) {
     lpd = 0;
     return;

@@ -131,9 +131,15 @@ function go() {
       U.done = null;
       if (t.f.op === 'Q' && t.f.a[1] === 'Y' && t.f.a[2] !== 'r') {
         p.tr.shift();
-        G.prompts.push({ t: 'disc', n: Math.min(p.hand.length, tnum(t) || 1), s: t.n, discardGroup:t.it?.g });
+        G.prompts.push({ t: 'disc', n: Math.min(p.hand.length, tnum(t) || 1), s: t.n, discardGroup: t.it?.g });
       } else {
-        if (tableStep(() => { doTr(t); sba(); }) === 'paused') return halt('paused');
+        if (
+          tableStep(() => {
+            doTr(t);
+            sba();
+          }) === 'paused'
+        )
+          return halt('paused');
       }
       if (T) return show(Math.min(500, T * 0.25));
       continue;
@@ -251,16 +257,31 @@ function act(n, a) {
   if (G.fault) return;
   ksOff();
   clearTimeout(timer);
-  if (!NET.srv) { snap(); invalidateDecision(); }
+  if (!NET.srv) {
+    snap();
+    invalidateDecision();
+  }
   U.seen = G.lc;
   U.hold = false;
   U.mo = 0;
   U.ftm = null;
   if (NET.srv) cmd(n, a);
   else {
-    const action = typeof n === 'string' ? {name:n,args:a,actor:HU} : null;
-    const error = n === 'rulePick' ? answerRule(HU,a) : tableStep(() => { if (cmd(n, a)) sba(); }, true, action);
-    if (error) { PLUS.toast(error, 1); return render(); }
+    const action = typeof n === 'string' ? { name: n, args: a, actor: HU } : null;
+    const error =
+      n === 'rulePick'
+        ? answerRule(HU, a)
+        : tableStep(
+            () => {
+              if (cmd(n, a)) sba();
+            },
+            true,
+            action
+          );
+    if (error) {
+      PLUS.toast(error, 1);
+      return render();
+    }
   }
   go();
 }
@@ -532,29 +553,42 @@ function castMe(i, o = {}, xv) {
     c = o.f ? card(i).back : card(i),
     top = G.stack.at(-1);
   let counter;
-  if(!o.alt&&K(c,'C','S').length){
-    const choices=counterTargets(c);
-    if(!choices.length&&!modalCtr(c))return;
-    if(choices.length){
-      const pick=rulePick(p,['counter',i.id,choices.map(t=>t.id)],'Choose a spell for '+c.n,
-        choices.map(t=>card(t.c).n+' ('+G.players[t.p].name+') #'+t.id),0,null,
-        choices.map(t=>({...cardChoice(t.c),stackId:t.id})));
-      counter=choices[pick].id;
+  if (!o.alt && K(c, 'C', 'S').length) {
+    const choices = counterTargets(c);
+    if (!choices.length && !modalCtr(c)) return;
+    if (choices.length) {
+      const pick = rulePick(
+        p,
+        ['counter', i.id, choices.map(t => t.id)],
+        'Choose a spell for ' + c.n,
+        choices.map(t => card(t.c).n + ' (' + G.players[t.p].name + ') #' + t.id),
+        0,
+        null,
+        choices.map(t => ({ ...cardChoice(t.c), stackId: t.id }))
+      );
+      counter = choices[pick].id;
     }
   }
   let pay = null,
     x = 0;
   if (!o.free) {
-    if(!o.alt&&!o.f&&c.fx.some(f=>f.op==='targetLess')){
-      const list=pricedTargets(p,i,U.adj||0);
-      if(!list.length)return;
-      const labels=list.map(x=>{
-        const t=byId(x.target);
-        return card(t).n+' #'+t.id+' ('+G.players[t.c].name+') — '+x.n+' mana';
+    if (!o.alt && !o.f && c.fx.some(f => f.op === 'targetLess')) {
+      const list = pricedTargets(p, i, U.adj || 0);
+      if (!list.length) return;
+      const labels = list.map(x => {
+        const t = byId(x.target);
+        return card(t).n + ' #' + t.id + ' (' + G.players[t.c].name + ') — ' + x.n + ' mana';
       });
-      const pick=rulePick(p,['costTarget',i.id,list.map(x=>x.objectId)],'Choose a target for '+c.n,labels,0,null,
-        list.map(x=>cardChoice(byId(x.target))));
-      o={...o,target:list[pick].target};
+      const pick = rulePick(
+        p,
+        ['costTarget', i.id, list.map(x => x.objectId)],
+        'Choose a target for ' + c.n,
+        labels,
+        0,
+        null,
+        list.map(x => cardChoice(byId(x.target)))
+      );
+      o = { ...o, target: list[pick].target };
     }
     const q = payFor(i, o.alt, o.f, o);
     if (!q.ok) return;

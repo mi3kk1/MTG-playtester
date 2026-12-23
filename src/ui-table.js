@@ -308,7 +308,6 @@ const TABLE=(()=>{
     e.querySelector('label')?.insertAdjacentHTML('beforebegin',(WQ.matches?pick('tview','tview','Table design',VIEWS,view()):'')+seatControls()+matControls()+'<p class="dim">Your own picture stays in this browser and is not sent to anyone.</p>');place()}
   // before the game: the three table designs with a small sketch of each. Only for this browser; small screens have one layout.
   const viewPick=()=>!WQ.matches?'':`<fieldset class="tvp"><legend>Table design</legend>${VIEWS.map(([k,t])=>`<label><input type="radio" name="tview" data-c="tview" value="${k}"${view()===k?' checked':''}><span class="tvs tvs-${k}" aria-hidden="true"><i></i><i></i><i></i><i class="f"></i><i class="h"></i><i class="a"></i></span><b>${t}</b></label>`).join('')}</fieldset>`;
-  function setupOpts(){const o=$('.setup .opts');if(!o||o.querySelector('#tmat'))return;o.insertAdjacentHTML('beforeend',matControls())}
   app.addEventListener('change',e=>{const t=e.target,c=t.dataset?.c;
     if(c==='tlook'){S.look=t.value==='classic'?'classic':'glass';save();U.more=0;render()}
     else if(c==='tview'){S.tview=t.value;save();if(U.view==='game')render()}
