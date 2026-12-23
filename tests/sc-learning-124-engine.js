@@ -114,3 +114,10 @@ check('129 it stays quiet on its controller\'s own turn',()=>{
   put('Sentinel of the Eternal Watch');put('Serra Angel',q);
   g.tasks=[{t:'attack',p:0}];E.advance(1);assert.equal(g.stack.length,0);
 });
+check('124 the creature sacrificed as a cost returns, not the source',()=>{
+  const s=put('The Guardian of Forever'),b=put('Grizzly Bears',p,'bf',{o:1});lands('Forest',4);
+  const f=E.card(s).fx.find(f=>f.op==='nes'),a=E.abil(p,s,f);assert(a);
+  const sac=E.payAbil(p,s,a);E.queue(p,{...s},[f],{sac});flush();
+  assert.deepEqual(names(q,'gy'),['Grizzly Bears']);toEnd();
+  assert.deepEqual([names(q),spells(p),b.o],[['Grizzly Bears'],['The Guardian of Forever'],1]);
+});

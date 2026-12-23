@@ -23,8 +23,26 @@ const libFree = p => p?.manT === G.turns && handOk();
 // Tools by hand (moving cards, life, mana, tokens, casting for free …) go past the rules. Alone everyone may use them;
 // online only while the host has operator mode on (G.op, server/operator.js). The server refuses them otherwise.
 const HANDS = new Set([
-  'put', 'pt', 'tmp', 'dmg', 'steal', 'cpy', 'flip', 'ctr', 'pm', 'life', 'pool', 'mill', 'odisc', 'odraw',
-  'draw1', 'mymill', 'shuf', 'untapall', 'tok', 'fog'
+  'put',
+  'pt',
+  'tmp',
+  'dmg',
+  'steal',
+  'cpy',
+  'flip',
+  'ctr',
+  'pm',
+  'life',
+  'pool',
+  'mill',
+  'odisc',
+  'odraw',
+  'draw1',
+  'mymill',
+  'shuf',
+  'untapall',
+  'tok',
+  'fog'
 ]);
 const handOk = () => !G?.net || G.op != null;
 // is this command such a tool? The same name can also be a normal move: tapping a land, scry, a permission to cast for free
@@ -33,7 +51,8 @@ function byHand(n, a = {}, seat = HU) {
   const p = G.players[seat],
     w = a.id != null && where(a.id);
   if (n === 'peek') return !a.fx;
-  if (n === 'mv') return !(w && w.z === 'lib' && w.p === p && G.pk?.[seat] != null && ['gy', 'top', 'lib'].includes(a.z));
+  if (n === 'mv')
+    return !(w && w.z === 'lib' && w.p === p && G.pk?.[seat] != null && ['gy', 'top', 'lib'].includes(a.z));
   if (n === 'tap')
     return !(w && w.z === 'bf' && w.c.c === seat && (w.c.tap ? w.c.pm : sources(p).some(s => s.i === w.c)));
   if (n === 'cast') return !!a.adj || (!!a.o?.free && !(a.wsp && stat(p, 'wsp').some(({ s }) => s.wst !== G.turns)));

@@ -5,7 +5,9 @@ function pop() {
     const q = G.players[U.pl],
       me = q.i === HU;
     if (!handOk()) {
-      const L = Object.entries({ Poison: 'poison', Energy: 'energy', Experience: 'experience' }).map(([t, k]) => `${t} ${q.pm?.[k] || 0}`),
+      const L = Object.entries({ Poison: 'poison', Energy: 'energy', Experience: 'experience' }).map(
+          ([t, k]) => `${t} ${q.pm?.[k] || 0}`
+        ),
         M = Object.keys(q.pool).filter(k => q.pool[k] > 0);
       return `<h3>${me ? 'Your stats' : esc(q.name)}</h3><p>${q.life} life · ${L.join(' · ')}</p>${me ? `<p>Mana pool: ${M.map(k => `${q.pool[k]}× ${pips(k)}`).join(' ') || 'empty'}</p>` : `<div class="row">${B('zone', 'Graveyard ' + q.gy.length, `data-p="${q.i}" data-z="gy"`) + B('zone', 'Exile ' + q.ex.length, `data-p="${q.i}" data-z="ex"`)}</div>`}`;
     }
@@ -179,10 +181,11 @@ function pop() {
       const z = payFor(i, a);
       m.push(B('cast', `Overload, ${z.n} mana`, `${id} data-alt="${esc(a)}"${z.ok ? '' : ' disabled'}`));
     }
-    if (handOk()) x.push(
-      B('free', 'Cast without mana', id),
-      `<span class="row">Cost ${B('adj', '−1', 'data-n="-1" aria-label="1 less"')}${B('adj', '+1', 'data-n="1" aria-label="1 more"')}</span>`
-    );
+    if (handOk())
+      x.push(
+        B('free', 'Cast without mana', id),
+        `<span class="row">Cost ${B('adj', '−1', 'data-n="-1" aria-label="1 less"')}${B('adj', '+1', 'data-n="1" aria-label="1 more"')}</span>`
+      );
     cyc();
   };
   const mkS = () => {
@@ -214,7 +217,8 @@ function pop() {
     if (i.preparedBy == null && stat(p, 'wsp').some(({ s }) => s.wst !== G.turns) && w.z === 'ex' && !c.land)
       m.push(B('wsp', 'Free (Warped Space)', id, 1));
     castB();
-    if (c.back?.land) m.push(B('landb', 'As land ' + esc(c.back.n), id + (myMain() && p.land < landMax(p) ? '' : ' disabled')));
+    if (c.back?.land)
+      m.push(B('landb', 'As land ' + esc(c.back.n), id + (myMain() && p.land < landMax(p) ? '' : ' disabled')));
     mv(
       w.p.i === HU && i.preparedBy == null
         ? [
@@ -276,7 +280,8 @@ function pop() {
   } else if (own && (w.z === 'hand' || w.z === 'cmd')) {
     castB();
     if (c.back && (c.mode === 'Mod' || c.mode === 'Adv' || c.mode === 'Spl' || c.back.land)) {
-      if (c.back.land) m.push(B('landb', 'As land ' + esc(c.back.n), id + (myMain() && p.land < landMax(p) ? '' : ' disabled')));
+      if (c.back.land)
+        m.push(B('landb', 'As land ' + esc(c.back.n), id + (myMain() && p.land < landMax(p) ? '' : ' disabled')));
       else {
         const q = payFor(i, null, 1);
         m.push(B('castb', `${esc(c.back.n)} for ${q.n} mana`, id + (q.ok ? '' : ' disabled')));

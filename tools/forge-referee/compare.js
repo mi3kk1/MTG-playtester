@@ -18,7 +18,7 @@ function loadEngine() {
   // It also decides what an Aura enters attached to, and tries different creatures for a sacrifice.
   patch('attach(i,it.host||auraHost(p,i))', 'attach(i,globalThis.HOST?.(i)??(it.host||auraHost(p,i)))');
   patch('return sacPool(p,s,self).sort((a,b)=>val(a)-val(b)).slice(0,s.n)', 'const L=sacPool(p,s,self).sort((a,b)=>val(a)-val(b)),t=globalThis.TURN||0;return[...L.slice(t),...L.slice(0,t)].slice(0,s.n)');
-  const names = 'canAtk,CTY,extras,cyc,attach,loadDB,find,NAMES,newGame,parseDeck,resolve,bindTargets,nextObject,has,pow,tou,card,all,byId,where,aim,okT,needT,isPl,isGy,cand,advance,sba,strike,prepareStack,move,etb,cast,gain,hurt,draw,abils,abil,payAbil,queue,cond,fit,combatDmg,declare,evp,unbl,cnt';
+  const names = 'canAtk,exPay,CTY,extras,cyc,attach,loadDB,find,NAMES,newGame,parseDeck,resolve,bindTargets,nextObject,has,pow,tou,card,all,byId,where,aim,okT,needT,isPl,isGy,cand,advance,sba,strike,prepareStack,move,etb,cast,gain,hurt,draw,abils,abil,payAbil,queue,cond,fit,combatDmg,declare,evp,unbl,cnt';
   const src = [engine, 'const U={};', ...targets, ...rules, ...ui.slice(a, b + 1),
     `;globalThis.X={${names},get G(){return G},set G(x){G=x},set HU(x){HU=x},set RND(f){RND=f}};`].join('\n');
   const ctx = vm.createContext({ console, performance, setTimeout, structuredClone });
@@ -219,7 +219,7 @@ function play(name, key, plan, answer, turn, ability) {
     if (!f) throw new NotHere('ability from hand missing');
     if (paid.some(p => p[1] !== 'itself')) throw new NotHere('cost of the ability from hand');
     if (/X/.test(f.tr.split('|')[0])) h.cx = 2;
-    me.hand.push(h); X.cyc(me, h, f); settle();
+    me.hand.push(h); X.exPay(me, X.extras(f.tr.split('|')[1]), h.id); X.cyc(me, h, f); settle();
     return { s: sig(), info };
   }
   const host = paid.find(p => p[0] === 'Host')?.[1];
