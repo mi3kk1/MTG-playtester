@@ -25,3 +25,11 @@ All existing tests passed before the review. These defects were not covered by a
 - `etc`/`etn` count what entered. They don't separate "created" from "entered".
 - A person's targets for the later parts of a spell are still chosen on resolution, not when it is cast, unless the spell uses `targetLess` or `divide`.
 - The Forge comparison of 18 affected cards showed no difference (3 passed, including Blood Money; 9 partly; 6 unverified). It can't target spells on the stack, so counter spells and abilities are covered only by our own tests and the card texts.
+
+## Review of requests 91–100 (pull request 4 at d015bce)
+
+The full result is the comment on the pull request. Open when this was written:
+
+- Genesis: "if Genesis is in your graveyard" is only checked when the ability triggers, not on resolution (CR 603.4). To be fixed before the merge.
+- A mana rider (`mrc`, `mrk`, `msp`) is lost when its source leaves the battlefield between tapping and casting, because `manaRiders` looks the source up at payment.
+- Living Death (`X`) moves creatures one at a time and doesn't exile the graveyards first. Syr Konrad dies before he sees anything, so he deals no damage.
