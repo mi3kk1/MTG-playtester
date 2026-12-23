@@ -12,6 +12,12 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.5 (2026-12-23)
+
+- About 2,000 more cards run by themselves; 55.6 % of all cards do now.
+- About 260 cards that already ran follow their text more closely, for example who may be chosen, counters on a new token and "you may draw a card. If you do, discard a card".
+- Mystic Confluence and Moment of Reckoning ask for now, because the same mode can't be chosen more than once yet.
+
 ## 24.4 (2026-12-23)
 
 - "Target creature that player controls" and "… defending player controls" offer only the permanents of that player (Trygon Predator, Star-Crowned Stag, Throat Slitter and about 70 more).
