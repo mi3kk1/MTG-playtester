@@ -257,4 +257,154 @@ T('Sun Droplet and Door of Destinies', w => {
 T('counters on the new token', () => {
   for (const n of ['Berta, Wise Extrapolator', 'Fractal Anomaly']) A(n, E.find(n).fx.some(f => f.op === 'P' && f.a[1] === 'N'), fx(n));
 }, [true]);
+// package 2: triggers of Auras and Equipment, counted upkeeps, monarch
+const dies = (i, s) => {
+  E.strike(i, 'd', s, { id: 0, k: 'Murder' });
+  flush();
+};
+const hurtBy = (i, src, n) => {
+  E.apply({ tr: 'S', op: 'K', a: ['c', '#' + n, '1', '', ''], m: 0, tg: i.id }, p, src, undefined, { id: src.id });
+  flush();
+};
+T('an Aura that destroys what it enchants', w => {
+  for (const n of ['Frozen Solid', 'Mire Blight', 'Mortal Wound']) {
+    const c = put('Craw Wurm', q), other = put('Craw Wurm', q);
+    on(n, c);
+    hurtBy(other, put('Shock', p, 'gy'), 1);
+    A(n + ': damage to another creature changes nothing' + w, q.bf.includes(c));
+    hurtBy(c, put('Shock', p, 'gy'), 1);
+    A(n + ' destroys the creature' + w, !q.bf.includes(c));
+    A(n + ' leaves the other one' + w, q.bf.includes(other));
+  }
+});
+T('dies with the Aura', w => {
+  for (const [n, d] of [['Creature Bond', 4], ['Banewasp Affliction', 4]]) {
+    const c = put('Craw Wurm', q), life = q.life, mine = p.life;
+    on(n, c);
+    dies(c, q);
+    A(n + ': loses its toughness in life' + w, q.life === life - d && p.life === mine, q.life);
+  }
+});
+T('lands that die', w => {
+  put('Dingus Egg');
+  const l = put('Forest', q), life = q.life;
+  dies(l, q);
+  A('Dingus Egg: 2 damage to its controller' + w, q.life === life - 2, q.life);
+  put('Scrapheap');
+  const mine = p.life;
+  dies(put('Sol Ring'), p);
+  A('Scrapheap: 1 life' + w, p.life === mine + 1, p.life);
+  dies(put('Sol Ring', q), q);
+  A("Scrapheap: not for an opponent's artifact" + w, p.life === mine + 1, p.life);
+});
+T('rings of the colors', w => {
+  for (const [n, yes, no] of [['Ring of Thune', 'Savannah Lions', 'Grizzly Bears'], ['Ring of Valkas', 'Hill Giant', 'Grizzly Bears'], ['Ring of Evos Isle', 'Air Elemental', 'Grizzly Bears'], ['Ring of Kalonia', 'Grizzly Bears', 'Hill Giant'], ['Ring of Xathrid', 'Vampire Nighthawk', 'Grizzly Bears']]) {
+    const a = put(yes), b = put(no), r1 = on(n, a), r2 = on(n, b), x = E.pow(a), y = E.pow(b);
+    fire(r1, 'u');
+    fire(r2, 'u');
+    A(n + w, E.pow(a) === x + 1 && E.pow(b) === y, E.pow(a) - x + '/' + (E.pow(b) - y));
+  }
+});
+T('upkeep that counts or compares', w => {
+  const win = n => {
+    const i = put(n);
+    g.over = null;
+    fire(i, 'u');
+    const r = !!g.over;
+    g.over = null;
+    for (const s of g.players) Object.assign(s, { dead: false, lost: 0 });
+    p.bf = p.bf.filter(x => x !== i);
+    return r;
+  };
+  p.life = 2;
+  A('Near-Death Experience: not at 2 life' + w, !win('Near-Death Experience'));
+  put('Forest');
+  A('Barren Glory: not with another permanent' + w, !win('Barren Glory'));
+  for (let k = 0; k < 19; k++) put('Grizzly Bears', p, 'gy');
+  A('Mortal Combat: not at 19' + w, !win('Mortal Combat'));
+  p.life = 40;
+  const s = put('Second Chance');
+  fire(s, 'u');
+  A('Second Chance: stays above 5 life' + w, p.bf.includes(s));
+  p.life = 5;
+  fire(s, 'u');
+  A('Second Chance: sacrificed at 5' + w, !p.bf.includes(s));
+  const arrows = put('Serrated Arrows', p, 'bf', { qc: 1 });
+  fire(arrows, 'u');
+  A('Serrated Arrows stay with a counter' + w, p.bf.includes(arrows));
+  arrows.qc = 0;
+  fire(arrows, 'u');
+  A('Serrated Arrows go without' + w, !p.bf.includes(arrows));
+});
+T('winning at the upkeep', () => {
+  for (const [n, f] of [['Near-Death Experience', () => (p.life = 1)], ['Barren Glory', () => 0], ['Mortal Combat', () => { for (let k = 0; k < 20; k++) put('Grizzly Bears', p, 'gy'); }]]) {
+    p.bf = [];
+    p.hand = [];
+    f();
+    const i = put(n);
+    g.over = null;
+    fire(i, 'u');
+    A(n + ' wins', !!g.over);
+    g.over = null;
+    for (const s of g.players) Object.assign(s, { dead: false });
+    p.life = 40;
+  }
+}, [true]);
+T('the five Sanctuaries: one color, both, none', w => {
+  const i = put('Dega Sanctuary');
+  const step = () => {
+    const l = p.life;
+    fire(i, 'u');
+    return p.life - l;
+  };
+  A('none' + w, step() === 0);
+  put('Hill Giant');
+  A('one color: 2 life' + w, step() === 2);
+  put('Vampire Nighthawk');
+  A('both colors: 4 life' + w, step() === 4);
+});
+T('monarch or not', w => {
+  const i = put('Court of Embereth');
+  put('Grizzly Bears');
+  g.mon = 1;
+  let l = q.life;
+  fire(i, 'u');
+  A('Court of Embereth without the monarchy: only the Knight' + w, q.life === l && p.bf.length === 3, q.life);
+  g.mon = 0;
+  l = q.life;
+  fire(i, 'u');
+  A('as the monarch: damage with the new Knight counted' + w, q.life === l - 3, l - q.life);
+});
+T('equipment triggers', w => {
+  const c = put('Grizzly Bears'), b = put('Mage Slayer');
+  E.attach(b, c);
+  g.cb = { p: 0, atks: [{ id: c.id, def: 1 }], bl: {} };
+  const l1 = q.life, l2 = r.life;
+  fire(b, 'xk', { subj: E.info(c), xc: 0, def: 1 });
+  A('Mage Slayer hits only the defending player' + w, q.life === l1 - 2 && r.life === l2, q.life + '/' + r.life);
+  const t = put("Reaper's Talisman");
+  E.attach(t, c);
+  const before = q.life;
+  fire(t, 'xk', { subj: E.info(c), xc: 0, def: 1 });
+  A("Reaper's Talisman alone: 2 life" + w, q.life === before - 2 && E.has(c, 'D'), q.life);
+  const d = put('Hill Giant');
+  g.cb.atks.push({ id: d.id, def: 1 });
+  const again = q.life;
+  fire(t, 'xk', { subj: E.info(c), xc: 0, def: 1 });
+  A("Reaper's Talisman with a second attacker: none" + w, q.life === again, q.life);
+  g.cb = null;
+});
+T('attach to the new token', w => {
+  const b = put('Ancestral Blade');
+  fire(b, 'e');
+  const t = p.bf.find(x => x.t != null);
+  A('the Soldier carries the Blade' + w, !!t && b.at === t.id && E.pow(t) === 2);
+  A('Foot Chopper keeps asking' + w, !auto('Foot Chopper'));
+});
+T('Paradox Zone', w => {
+  const z = put('Paradox Zone', p, 'bf', { qc: 3 });
+  fire(z, 'z');
+  const t = p.bf.find(x => x.t != null);
+  A('counters doubled, then a Fractal of that size' + w, z.qc === 6 && !!t && E.pow(t) === 6, z.qc + '/' + (t && E.pow(t)));
+});
 console.log(`${ok} ok, ${bad} failed`);
