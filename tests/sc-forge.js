@@ -227,8 +227,8 @@ T("can't block creatures with power 2 or greater", () => {
 T('another creature leaves the battlefield: one counter', () => {
   A('one trigger only', ['Ninth Bridge Patrol', 'Flaming Fist Officer'].every(n => E.find(n).fx.filter(f => f.op === 'P').length === 1));
 });
-T('its own "becomes tapped" trigger with "tap it" asks', () => {
-  A('Immersturm Predator', !auto('Immersturm Predator') && auto('Iron-Shield Elf'));
+T('its own "becomes tapped" trigger with "tap it" (request 54)', () => {
+  A('Immersturm Predator', auto('Immersturm Predator') && auto('Iron-Shield Elf'));
 });
 A('a land tapped for mana starts its "becomes tapped" trigger', ['Pooling Venom', 'Chronic Flooding'].every(auto));
 // engine requests 27 to 53
