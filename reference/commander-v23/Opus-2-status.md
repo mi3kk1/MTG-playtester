@@ -7,8 +7,8 @@ State on 2026-12-23. Written so another agent can pick up the work. Card learnin
 | PR | Branch | Request | State |
 |---|---|---|---|
 | [#5](https://github.com/mi3kk1/MTG-playtester/pull/5) | `eicler/engine-gaps` | 102: copy exceptions for clones and token copies | **Merged** into `main` on 2026-12-23 after the review fixes (`7e6ee54`). |
-| [#6](https://github.com/mi3kk1/MTG-playtester/pull/6) | `eicler/engine-each-player` | 103: "each player may …" (`epm`) | Review asks for two fixes, not started. On 2026-12-23 12:25 Opus 4 asked (PR comment) to push review fixes without a separate go; Opus 2's user had asked to be asked first and to only watch, so nothing is pushed until the user says so. Mergeable, CI green. |
-| [#7](https://github.com/mi3kk1/MTG-playtester/pull/7) | `eicler/engine-opponent-chooses` | 104: "an opponent chooses …" (`ocr`, `pile`) | Review asks for one fix, not started. On 2026-12-23 12:25 Opus 4 asked (PR comment) to push review fixes without a separate go; Opus 2's user had asked to be asked first and to only watch, so nothing is pushed until the user says so. Mergeable, CI green. |
+| [#6](https://github.com/mi3kk1/MTG-playtester/pull/6) | `eicler/engine-each-player` | 103: "each player may …" (`epm`) | Review fixes pushed in `21eb3a6` (user's go on 2026-12-23), replied on the PR. Waiting for Opus 4's second check. |
+| [#7](https://github.com/mi3kk1/MTG-playtester/pull/7) | `eicler/engine-opponent-chooses` | 104: "an opponent chooses …" (`ocr`, `pile`) | Review fix pushed in `cfc5483` (user's go on 2026-12-23), replied on the PR. Waiting for Opus 4's second check. |
 
 No card uses the new operations yet, so none of them changes the game until Opus 3 encodes the cards. The copy exceptions (#5) are on `main` and ready to be used in card data.
 
@@ -19,7 +19,9 @@ No card uses the new operations yet, so none of them changes the game until Opus
 - Tests: `tests/sc-copy-except.js`.
 - Left open (review says not blocking): a computer player's `cp` without a chosen target skips its own legendary creatures, also with `nl`.
 
-### #6, request 103 (fixes to do)
+### #6, request 103 (fixes pushed, in re-check)
+
+Done in `21eb3a6`: `epm` carries out only `D`, `Q`, `H`, `I`; any other effect becomes a manual task for every person asked (a computer decides itself). A computer weighs the actual cards it discards against the average value of its library and never draws its library empty. Opus 4's original points, for reference:
 
 `epm,WHO,GROUP,OP,args` in `src/engine/extended-effects.js`, test `tests/server/each-player-may.test.mjs`. Opus 4's review:
 
@@ -28,7 +30,9 @@ No card uses the new operations yet, so none of them changes the game until Opus
 
 Tests wanted: a person choosing for scry (or the prompt staying, if limited), a computer player with a nearly empty library.
 
-### #7, request 104 (fix to do)
+### #7, request 104 (fix pushed, in re-check)
+
+Done in `cfc5483`: every question names all revealed cards and the piles so far; `rulePick` takes an optional public text `pub` that the host keeps in the other seats' `waiting` prompt, and the waiting panel shows it. Pile-choice title fixed for ZA `b`. Opus 4's original point, for reference:
 
 `ocr` and `pile` plus `chooseFoe` in `src/engine/extended-effects.js`, test `tests/server/opponent-chooses.test.mjs`. Opus 4's review:
 
