@@ -122,7 +122,7 @@ A('Dreadhorde Invasion amasses (amass,1,Zombie)', auto('Dreadhorde Invasion') &&
 // found by playing the same cards in Forge: computed token sizes, "one or more colors"
 for (const n of ['Reach of Shadows', 'Ugin\'s Construct']) A(n + ' asks', !auto(n));
 A('Barad-dûr: amass Orcs X puts X counters (amass,x,Orc), no computed token size', auto('Barad-dûr') && E.find('Barad-dûr').fx.some(f => f.op === 'amass' && f.a[0] === 'x'));
-A('no automatic card makes a token with a computed size', !E.NAMES.some(n => auto(n) && E.find(n).fx.some(f => f.op === 'O' && /[a-z*]/i.test(E.TOK[+f.a[1]]?.p || ''))));
+A('no automatic card makes a token whose computed size it does not name', !E.NAMES.some(n => auto(n) && E.find(n).fx.some(f => f.op === 'O' && f.a[4] !== 'size' && /[a-z*]/i.test(E.TOK[+f.a[1]]?.p || ''))));
 T('tapped artifacts and creatures only', () => {
   const src = put('Aang and Katara', 0);
   put('Grizzly Bears', 0);
