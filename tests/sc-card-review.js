@@ -1,0 +1,72 @@
+// Data errors found by the card review (reference/commander-v23/Card-review.md). Run from src after the build.
+const E = require('../src/engine.js');
+const { preList } = require('./test-decks.js');
+E.loadDB(require('fs').readFileSync('cards.txt', 'utf8'));
+let ok = 0;
+let bad = 0;
+const A = (n, c, x = '') => {
+  if (c) return ok++;
+  bad++;
+  console.log('FAIL', n, x);
+};
+let g, p, q, r;
+const T = (n, f) => {
+  try {
+    E.newGame(['A', 'B', 'C', 'D'].map(name => ({ name, ai: true, deck: E.parseDeck(preList('rith')) })), { lvl: 0, stop: 'smart', start: 'rnd' });
+    g = E.G;
+    Object.assign(g, { active: 0, turns: 3, prompts: [], tasks: [], step: 'precombatMain' });
+    for (const s of g.players) Object.assign(s, { bf: [], hand: [], gy: [], tr: [], pool: {} });
+    [p, q, r] = g.players;
+    f();
+  } catch (e) {
+    A(n, false, String(e.stack).split('\n').slice(0, 4).join(' | '));
+  }
+};
+const put = (k, s = p, z = 'bf', x = {}) => {
+  const i = { id: g.nid++, objectId: g.nid++, k, o: s.i, c: s.i, ...x };
+  s[z].push(i);
+  return i;
+};
+const auto = n => !E.find(n).un;
+const fxOf = n => E.find(n).fx;
+
+T('counters on each other Hero, not on every creature', () => {
+  const s = put('Doctor Spectrum');
+  const hero = put('Agent Phil Coulson');
+  const bear = put('Grizzly Bears');
+  E.apply(
+    fxOf('Doctor Spectrum').find(f => f.op === 'P'),
+    p,
+    s,
+    undefined,
+    { id: s.id }
+  );
+  A('only the other Hero grows', hero.p1 === 1 && !bear.p1 && !s.p1, [hero.p1, bear.p1, s.p1].join());
+});
+T('tap a creature of an opponent', () => {
+  for (const n of ['Court Street Denizen', 'Tranquilize', 'Lossarnach Captain', 'Frostfist Strider'])
+    A(n, fxOf(n).filter(f => f.op === 't').every(f => f.a[1] === 'opp'));
+  const mine = put('Serra Angel');
+  const other = put('Grizzly Bears', q);
+  // the target is given, as for a person; a computer still misses the counters (engine request)
+  const src = put('Tranquilize', p, 'gy');
+  const it = { id: src.id, g: 'review' };
+  for (const f of fxOf('Tranquilize')) E.apply(f.op === 't' ? { ...f, tg: other.id } : f, p, src, undefined, it);
+  A('three stun counters on the opponent’s creature', other.tap && other.ct?.stun === 3 && !mine.tap, JSON.stringify(other));
+});
+T('untap a creature of your own', () => {
+  const f = fxOf('Dauntless Aven').find(x => x.op === 'ut');
+  const mine = put('Grizzly Bears', p, 'bf', { tap: 1 });
+  const other = put('Serra Angel', q, 'bf', { tap: 1 });
+  A('the filter allows only yours', E.fit(mine, f.a[0], p) && !E.fit(other, f.a[0], p));
+  E.apply({ ...f, tg: other.id }, p, mine, undefined, {});
+  A("an opponent's creature stays tapped", other.tap);
+  E.apply({ ...f, tg: mine.id }, p, mine, undefined, {});
+  A('yours untaps', !mine.tap);
+});
+T('single cards', () => {
+  A('Goblin Piledriver has protection from blue', fxOf('Goblin Piledriver').some(f => f.op === 'pr2' && f.a[0] === 'Blue'));
+  A('Smokestack asks for its optional counter', !auto('Smokestack'));
+  A('Camellia asks: one Squirrel for several Foods', !auto('Camellia, the Seedmiser'));
+});
+console.log(`card review: ${ok} ok, ${bad} failed`);

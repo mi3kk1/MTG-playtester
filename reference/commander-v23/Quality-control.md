@@ -25,3 +25,19 @@ All existing tests passed before the review. These defects were not covered by a
 - `etc`/`etn` count what entered. They don't separate "created" from "entered".
 - A person's targets for the later parts of a spell are still chosen on resolution, not when it is cast, unless the spell uses `targetLess` or `divide`.
 - The Forge comparison of 18 affected cards showed no difference (3 passed, including Blood Money; 9 partly; 6 unverified). It can't target spells on the stack, so counter spells and abilities are covered only by our own tests and the card texts.
+
+## Review of requests 91–100 (pull request 4 at d015bce)
+
+The full result is the comment on the pull request. Open when this was written:
+
+- Genesis: "if Genesis is in your graveyard" is only checked when the ability triggers, not on resolution (CR 603.4). To be fixed before the merge.
+- A mana rider (`mrc`, `mrk`, `msp`) is lost when its source leaves the battlefield between tapping and casting, because `manaRiders` looks the source up at payment.
+- Living Death (`X`) moves creatures one at a time and doesn't exile the graveyards first. Syr Konrad dies before he sees anything, so he deals no damage.
+
+## Review of requests 103 and 104 (pull requests 6 and 7)
+
+Both were fixed after the first review and are in `main`. The two branches were merged together, because they add code at the same places.
+
+- `epm` does only draw, discard, gain life and mill for a person. Every other operation is a manual prompt that shows the shorthand (for example "w 1") instead of a sentence.
+- A computer player answers `epm` with an estimate (value of its hand against the average of its library). It says no if the draw would empty its library.
+- Not compared with Forge, because no card uses these operations yet.

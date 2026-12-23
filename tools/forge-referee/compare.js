@@ -261,7 +261,9 @@ function play(name, key, plan, answer, turn, ability) {
     for (const q of ['T', 'R', 'G']) if (!a[q]) delete a[q];
     if (a.cw) a.cw = from('bf', /^Tapped/) || a.cw;
     const u = X.payAbil(me, i, a, from('bf', /^Sacrificed/), from('hand', /^Discarded/));
-    X.queue(me, src, fs, { sac: u, g: G.nid++, x: a.x });
+    const g = G.nid++;
+    if (a.dc) (G.cx ??= {})[g] = { dc: a.dc }; // the discarded card, as in the engine
+    X.queue(me, src, fs, { sac: u, g, x: a.x });
     settle();
     me.pool = {};
     return { s: sig(), info };

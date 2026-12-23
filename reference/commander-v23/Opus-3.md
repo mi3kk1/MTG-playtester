@@ -1,8 +1,10 @@
 # Opus 3 | Card learning
 
+**Read first: [information from quality control](Opus-3-feedback.md)**: open fixes, how pull requests are checked, what tests must cover.
+
 Work on `card-learning`. Read CLAUDE.md. Integrate current main without losing unmerged learning work. English repo. One reusable card family per PR.
 
-**Scope** — src/{learn.js,merge.js,rules.js}, tests/sc-learning.js. Use tools/{coverage.js,trigger-check.js} for measurement. Read src/engine/*.js for supported semantics. Leave engine, server, UI, AI, decks and source data unchanged. Generate src/cards.gz and docs/index.html through the build. Preserve token IDs and existing hand-checked rules.
+**Scope** — src/{learn.js,merge.js,rules.js}, tests/sc-learning.js. Use tools/{coverage.js,trigger-check.js} for measurement. Read src/engine/*.js for supported semantics. Leave server, UI, decks and source data unchanged. Engine and AI changes are allowed as a pull request that Opus 4 checks before it goes into `main`. Generate src/cards.gz and docs/index.html through the build. Preserve token IDs and existing hand-checked rules.
 
 1. Run the checks below before editing. Record base SHA, data version, pool size and card-level statuses. Separate text-only learning from merged automation. Report Commander coverage only with a dated legal pool.
 2. Group unresolved clauses by mechanic. Pick the family that unlocks the most complete cards with existing engine operations. Prefer cards missing one clause.

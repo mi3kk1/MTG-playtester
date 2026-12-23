@@ -15,7 +15,7 @@ function stepRandom(){
 function cardChoice(i){
   return i?.id==null?null:{cardId:i.id,objectId:i.objectId??null};
 }
-function rulePick(player,key,title,options,fallback=0,privateHand=null,optionTargets=null){
+function rulePick(player,key,title,options,fallback=0,privateHand=null,optionTargets=null,pub=null){
   const f=decisionFrame;
   if(!f||G.sim||player.dead||options.length<(privateHand?1:2))return fallback;
   const previous=f.tape.answers[f.index];
@@ -24,7 +24,7 @@ function rulePick(player,key,title,options,fallback=0,privateHand=null,optionTar
   if(previous?.sig===sig){f.index++;return previous.pick}
   if(player.ai)return fallback;
   f.tape.answers.length=f.index;
-  f.pending={h:player.i,title,options,fallback,sig,...(optionTargets&&{optionTargets}),...(privateHand&&{privateHand})};
+  f.pending={h:player.i,title,options,fallback,sig,...(optionTargets&&{optionTargets}),...(privateHand&&{privateHand}),...(pub&&{pub})};
   throw pendingRule;
 }
 function ruleAnswerOK(seat,a){
