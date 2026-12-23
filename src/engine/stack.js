@@ -226,13 +226,24 @@ function aimAura(p,it){
   if(h)it.fx=[{...auraTarget(c),...(h.pl!=null?{tf:h.pl}:{tg:h.id})}];
 }
 // the answer x to one of these choices: {tg, tgs, tf, …}, {skip} or {modes}
+// The effects of the chosen modes in printed order. A mode chosen again gets its own numbers (ax), so that every
+// repetition keeps its own target.
+const REPEAT=100;
+const chosenModes=(opts,ids)=>{
+  const seen={};
+  return [...ids].sort((a,b)=>a-b).flatMap(n=>{
+    const k=seen[n]=(seen[n]??-1)+1;
+    return opts[n].map(f=>f.ax==null||!k?{...f}:{...f,ax:f.ax+k*REPEAT});
+  });
+};
 function announceAnswer(p,t,x){
   const it=G.stack.find(s=>s.id===t.ann);
   if(!it?.ann)return;
   if(x.modes){
     it.ann.modes=[...x.modes].sort((a,b)=>a-b);
-    const keep=new Set(it.ann.modes.flatMap(n=>t.opts[n].map(f=>f.ax)));
-    it.fx=it.fx.filter(f=>!f.m||keep.has(f.ax)).map(f=>({...f,m:0}));
+    const at=it.fx.findIndex(f=>f.m),plain=it.fx.filter(f=>!f.m);
+    const parts=chosenModes(t.opts,it.ann.modes).map(f=>({...it.fx.find(y=>y.ax===f.ax%REPEAT),ax:f.ax,m:0}));
+    it.fx=[...plain.slice(0,at),...parts,...plain.slice(at)];
     return;
   }
   const {tg,tgs,tf,...rest}=x,f=it.fx.find(f=>f.ax===t.f.ax);

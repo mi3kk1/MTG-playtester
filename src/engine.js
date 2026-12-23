@@ -985,7 +985,7 @@ function tapMana(p,i,o={}){
 const hasCmd=p=>p.bf.some(i=>i.cmd);
 const dvv=i=>card(i).cr?5+val(i):card(i).gy?4:card(i).land?0:1;
 // sacrifice and discard costs: 'T&S!Creature!3'
-function extras(str){const o={fl:'',sac:null,disc:0,life:0};const[a,...b]=(str||'').split('&');o.fl=a;const l=a.match(/p(\d+)/);if(l)o.life=+l[1];for(const x of b){const q=x.split('!');if(q[0]==='S')o.sac={flt:q[1],n:+q[2],o:!!q[3]};if(q[0]==='D'){o.disc=+q[1];if(q[2])o.dfl=q[2];if(q[3]==='r')o.drnd=1}if(q[0]==='T')o.tapc={flt:q[1],n:+q[2]};if(q[0]==='R')o.ret={flt:q[1],n:+q[2]};if(q[0]==='C')o.ctr={n:+q[1],k:q[2]||'qc'};if(q[0]==='c'){o.any=+q[1];o.anyo=q[2]?1:0}if(q[0]==='K')o.each=+q[1];if(q[0]==='E')o.en=+q[1];if(q[0]==='Z')o.zx={flt:q[1],n:+q[2]};if(q[0]==='H')o.hx={flt:q[1],n:+q[2]};if(q[0]==='G')o.gyx={flt:q[1],n:+q[2]};if(q[0]==='Y')o.ssf=1;if(q[0]==='V')o.rv={flt:q[1],n:+q[2]||1,b:q[3]==='b'}}return o}
+function extras(str){const o={fl:'',sac:null,disc:0,life:0};const[a,...b]=(str||'').split('&');o.fl=a;const l=a.match(/p(\d+)/);if(l)o.life=+l[1];for(const x of b){const q=x.split('!');if(q[0]==='S')o.sac={flt:q[1],n:+q[2],o:!!q[3]};if(q[0]==='D'){o.disc=+q[1];if(q[2])o.dfl=q[2];if(q[3]==='r')o.drnd=1}if(q[0]==='T')o.tapc={flt:q[1],n:+q[2]};if(q[0]==='R')o.ret={flt:q[1],n:+q[2]};if(q[0]==='C')o.ctr={n:+q[1],k:q[2]||'qc'};if(q[0]==='c'){o.any=+q[1];o.anyo=q[2]?1:0}if(q[0]==='K')o.each=+q[1];if(q[0]==='E')o.en=+q[1];if(q[0]==='Z')o.zx={flt:q[1],n:+q[2]};if(q[0]==='H')o.hx={flt:q[1],n:+q[2]};if(q[0]==='G')o.gyx={flt:q[1],n:+q[2]};if(q[0]==='Y')o.ssf=1;/* m!N mill, t!N exile the top cards, n!N put -1/-1 counters on ~, A discard the hand, h return ~ to its owner's hand */if(q[0]==='m')o.mill=+q[1];if(q[0]==='t')o.topx=+q[1];if(q[0]==='n')o.m1=+q[1];if(q[0]==='A')o.hand=1;if(q[0]==='h')o.home=1;if(q[0]==='V')o.rv={flt:q[1],n:+q[2]||1,b:q[3]==='b'}}return o}
 const sacPool=(p,s,self)=>p.bf.filter(i=>fit(i,s.flt==='Permanent'?'':s.flt,p)&&!(s.o&&i.id===self));
 const gyLand=(p,i)=>card(i).land&&(stat(p,'lg').length?1:stat(p,'sp').some(({s,f})=>s.spt!==G.turns&&fit(i,f.a[0],p))?2:0);
 const xpOk=(p,i)=>{const x=i.xp;if(!x||x.p!==p.i)return false;if(x.nt!=null&&(G.turns<=x.nt||x.so&&(G.active!==p.i||G.stack.length)))return false;if(x.t==='e')return G.active===p.i&&p.snt===G.turns&&!!byId(x.s);return x.t==null||G.turns<=x.t};
@@ -1766,6 +1766,19 @@ function ctAim(p,f,it){const ft=dynF(f.op==='dbc'?f.a[1]:f.op==='ct'?f.a[3]:f.a[
 const muAdd=(i,op)=>{if(i.mu?.t!==G.turns)i.mu={t:G.turns,L:[]};i.mu.L.push(op)};
 // lookHand,T: any player; lookHand,O: an opponent
 const lookHandOk=(p,f,q)=>!!q&&!q.dead&&(q===p?f.a[0]!=='O':!pHx(q));
+// "Choose three. You may choose the same mode more than once" (N:mx,3,r; N:mx,4,ru for "up to four"): the best mode
+// again and again, each time with the targets that are still free.
+function repeatModes(p,M,[count,kind],it){
+  const L=[],used=[];
+  for(let k=0;k<+count;k++){
+    const free=M.map(g=>g.map(f=>({...f,m:0,...(used.length&&'KS'.includes(f.op)?{no:[...used]}:{})})));
+    const scores=free.map(g=>g.reduce((a,f)=>a+fxScore(p,f,it),0)),j=scores.indexOf(Math.max(...scores));
+    if(kind==='ru'&&k&&scores[j]<=0)break;
+    for(const f of free[j])if(f.op==='K'){const b=bestTarget(p,f,it);if(b)used.push(b.i.id)}
+    L.push([j,free[j]]);
+  }
+  return L.sort((a,b)=>a[0]-b[0]).flatMap(x=>x[1]);
+}
 function aim(p,fs,it){ // the AI picks targets
   for(const f of fs)if(f.op==='ncO'&&f.a[0]==='T'&&f.tf==null)f.tf=topT(p).i;
   for(const f of fs)if(f.op==='pvn'&&f.a[0]!=='Y'&&f.a[0]!=='S'){const inC=i=>i.dmg>0||!!G.cb?.atks.some(x=>x.id===i.id)||Object.values(G.cb?.bl||{}).some(b=>b.includes(i.id));const c=p.bf.filter(i=>card(i).cr&&matches(i,f.a[0])&&inC(i)).sort((x,y)=>val(y)-val(x))[0];if(c)f.tg=c.id;else if(f.a[0].includes('f'))f.tf=p.i}
@@ -1773,6 +1786,7 @@ function aim(p,fs,it){ // the AI picks targets
   const me0=it?.id!=null&&byId(it.id),mu1=me0&&card(me0).fx.some(f=>f.op==='mxu')?me0:null;if(mu1&&mu1.mu?.t===G.turns)for(let k=M.length;k--;)if(mu1.mu.L.includes(M[k][0].op))M.splice(k,1);
   const pw=M.length&&srcC(it)?.fx.find(f=>f.op==='pw')?.a.map(Number);
   if(pw){let best=[0,[]];const S=M.map(g=>g.reduce((a,f)=>a+fxScore(p,f,it),0)),go=(k,rest,sum,L)=>{if(sum>best[0])best=[sum,L];for(let j=k;j<M.length;j++)if(pw[j+1]<=rest&&S[j]>0)go(j,rest-pw[j+1],sum+S[j],[...L,j])};go(0,pw[0],0,[]);for(const j of best[1])r.push(...M[j].map(f=>({...f,m:0})))}
+  else if(M.length&&srcC(it)?.fx.find(f=>f.op==='mx')?.a[1])r.push(...repeatModes(p,M,srcC(it).fx.find(f=>f.op==='mx').a,it));
   else if(M.length){const c=srcC(it),x=c?.fx.find(f=>f.op==='mx')?.a[0],mx=x==='k'?(it?.kick?2:1):x==='e'?(it?.kick?M.length:1):x==='c'?(hasCmd(p)?2:1):+(x||1),b=M.map(g=>[g.reduce((a,f)=>a+fxScore(p,f,it),0),g]).sort((a,b)=>b[0]-a[0]);b.slice(0,mx).forEach(([s,g],k)=>{if(!k||s>1.5||(x==='2'&&k<2)||x==='e'&&it?.kick){if(mu1)muAdd(mu1,g[0].op);r.push(...g.map(f=>({...f,m:0})))}})}
   // Select before resolution so both instructions refer to the same object.
   if(r.length===2&&r[1].needsTarget){
@@ -2109,7 +2123,7 @@ function apply0(f,p,src,n,it){
       const x=N(a[0]),y=n??numAI(a[1],p,it);for(const i of p.bf)if(a[4]==='o'&&i.id===exclude)continue;else if(a[3]==='P*'||card(i).cr&&fit(i,a[3],p)){i.mp=(i.mp||0)+x;i.mq=(i.mq||0)+y;grantUntilCleanup(i,a[2])}log(p.i,`${sn}: ${a[3]&&a[3]!=='P*'?'Matching creatures':'Team'} gets ${x||y?`+${x}/+${y}`:'abilities'} until end of turn.`.replace('Matching creatures gets','Matching creatures get'));break}
     case'sj':{/* that creature: the trigger's subject, else the target chosen earlier in this ability (f, h use it) */const sb=it?.subj?.id!=null&&it.subj.id!==src?.id?byId(it.subj.id):null,i=sb||(X.tg?byId(X.tg.id):null)||(!sb&&it?.subj?.id===src?.id&&!'fh'.includes(a[0])?byId(it.subj.id):null);if(!i||!card(i).cr)break;if(a[0]==='z'||a[0]==='t'){if(!i.tap){i.tap=1;btEv(G.players[i.c],i)}if(a[0]==='z')i.frz=1;log(p.i,`${sn}: ${card(i).n} is tapped${a[0]==='z'?' and doesn’t untap next time':''}.`);break}if(a[0]==='f'){i.frz=1;log(p.i,`${sn}: ${card(i).n} doesn’t untap during its controller’s next untap step.`);break}if(a[1]==='e'&&a[0]==='h'){i.eoc={t:G.turns,k:'h'};log(p.i,`${sn}: ${card(i).n} returns to its owner’s hand at end of combat.`,i.c===HU&&p.i!==HU?'bad':'');break}if(a[1]==='e'){i.dec=G.turns;log(p.i,`${sn}: ${card(i).n} will be destroyed at end of combat.`,i.c===HU&&p.i!==HU?'bad':'');break}strike(i,a[0],p,it,sn);break}
     case'P':case'ct':case'dbc':{const ng=f.op==='P'&&a[0][0]==='-',K0=f.op==='ct'?a[0]:ng?'m1':'p1',w=f.op==='dbc'?a[0]:f.op==='ct'?a[2]:a[1],ft=f.op==='dbc'?a[1]:f.op==='ct'?a[3]:a[2],nv=f.op==='ct'?a[1]:a[0],own=p.bf.filter(x=>ctOn(x,ft)&&fit(x,dynF(ft,p,it),p)),hst=ng||K0==='stun';
-      const L=w==='A'?own:w==='O'?own.filter(x=>x.id!==src.id):w==='X'?[byId(byId(src.id)?.at)]:w==='J'?[byId(it.subj?.id)]:w==='Z'?[byId(X.tg?.id)]:w==='N'?[byId(X.tok)]:w==='G'?(f.tf!=null?G.players[f.tf]:p).bf.filter(x=>card(x).cr):w==='Q'?foes(p).flatMap(q=>q.bf).filter(x=>card(x).cr&&fit(x,ft,p)):w==='T'?[t||(p.ai||f.auto?ctAim(p,f,it)[0]:null)]:[byId(src.id)];
+      const L=w==='A'?own:w==='O'?own.filter(x=>x.id!==src.id):w==='X'?[byId((byId(src.id)||src).at)]:w==='J'?[byId(it.subj?.id)]:w==='Z'?[byId(X.tg?.id)]:w==='N'?[byId(X.tok)]:w==='G'?(f.tf!=null?G.players[f.tf]:p).bf.filter(x=>card(x).cr):w==='Q'?foes(p).flatMap(q=>q.bf).filter(x=>card(x).cr&&fit(x,ft,p)):w==='T'?[t||(p.ai||f.auto?ctAim(p,f,it)[0]:null)]:[byId(src.id)];
       const D=[];for(const j of L){if(!j||!byId(j.id))continue;const v=f.op==='dbc'?cnt(j,'p1'):nv==='its'?tou(j):n??(p.ai?numAI:(x,q,z)=>num(x,q,z)??1)(ng?nv.slice(1):nv,p,it),k=put(j,K0,v);if(k)D.push([j,k])}
       if(D.length)log(p.i,`${sn}: ${D.length>3?`${D.length} creatures get counters`:D.map(([j,k])=>`${card(j).n} gets ${k}× ${ctN(K0)}`).join(', ')}.`,hst&&D.some(([j])=>!j.c)&&p.i!==HU?'bad':'q');break}
     case'bol':{const i=p.bf.filter(x=>card(x).cr).sort((x,y)=>tou(x)-tou(y)||val(y)-val(x))[0];if(i){const k=put(i,'p1',N(a[0]));log(p.i,`${sn}: Bolster, ${card(i).n} gets ${k}× +1/+1.`,'q')}break}
@@ -2301,7 +2315,7 @@ function queue(p,src,fs,it={}){
   }
   if(!p.ai){const gs={};let mo=null;for(const f of fs){const g=f.pay?(gs[f.pay]??=G.nid++):0;
       if('DOLHP'.includes(f.op)&&/^(n|a|g|sp|st|dn|o2|eau|lg|c1|cs|c:|tc|pe)/.test(f.a[0])&&!f.pay&&f.m!==1&&!fs.slice(0,fs.indexOf(f)).some(g=>['P','ct','J','O','I','E','U'].includes(g.op))&&num(f.a[0],p,{...it,id:src.id})===0)continue;
-      if(f.m===1){if(!mo){const x=card(src).fx.find(f=>f.op==='mx')?.a[0];mo={id:G.nid++,s:src.id,n:card(src).n,src:{...src},f:{tr:f.tr,op:'mo',a:[x==='k'?(it.kick?'2':'1'):x==='e'?(it.kick?String(card(src).fx.filter(g=>g.m===1).length):'1'):x==='c'?(hasCmd(p)?'2':'1'):x||'1'],pay:f.pay,cnd:f.cnd},it:{...it},x:it.x,ctl:it.ctl,g,opts:[]};const pw=card(src).fx.find(f=>f.op==='pw');if(pw)mo.pw=pw.a.map(Number);p.tr.push(mo)}const mu=card(src).fx.some(f=>f.op==='mxu')&&byId(src.id);if(mu&&mu.mu?.t===G.turns&&mu.mu.L.includes(f.op)){mo.skip=1;continue}mo.skip=0;mo.opts.push([{...f,m:0,pay:null}]);continue}
+      if(f.m===1){if(!mo){const x=card(src).fx.find(f=>f.op==='mx')?.a[0];mo={id:G.nid++,s:src.id,n:card(src).n,src:{...src},f:{tr:f.tr,op:'mo',a:[x==='k'?(it.kick?'2':'1'):x==='e'?(it.kick?String(card(src).fx.filter(g=>g.m===1).length):'1'):x==='c'?(hasCmd(p)?'2':'1'):x||'1',card(src).fx.find(f=>f.op==='mx')?.a[1]].filter(Boolean),pay:f.pay,cnd:f.cnd},it:{...it},x:it.x,ctl:it.ctl,g,opts:[]};const pw=card(src).fx.find(f=>f.op==='pw');if(pw)mo.pw=pw.a.map(Number);p.tr.push(mo)}const mu=card(src).fx.some(f=>f.op==='mxu')&&byId(src.id);if(mu&&mu.mu?.t===G.turns&&mu.mu.L.includes(f.op)){mo.skip=1;continue}mo.skip=0;mo.opts.push([{...f,m:0,pay:null}]);continue}
       if(f.m===2&&mo){if(mo.skip)continue;mo.opts.at(-1).push({...f,m:0,pay:null});continue}
       const o=p.tr.find(t=>t.s===src.id&&t.f.tr===f.tr&&t.f.op===f.op&&t.f.a.join()===f.a.join()&&!f.pay&&!f.cnd&&fs.length===1&&JSON.stringify(t.it.subj?.p)===JSON.stringify(it.subj?.p)&&t.it.amt===it.amt&&t.it.xc===it.xc);
       if(o&&'OLHDPIb'.includes(f.op)&&f.a[0]!=='@'&&!needT2(f)){o.k=(o.k||1)+1;continue}
@@ -2465,7 +2479,7 @@ function wardPay(p,id,dry){const i=id!=null&&byId(id);if(!i||i.c===p.i)return tr
 // check and pay additional costs
 const tapPool=(p,t)=>p.bf.filter(i=>fit(i,t.flt,p)&&!i.tap).sort((a,b)=>val(a)-val(b));
 const eachPick=p=>p.bf.filter(i=>card(i).cr&&i.p1>0).sort((a,b)=>(tou(a)<2)-(tou(b)<2)||b.p1-a.p1);
-function exOk(p,x,self){if(x.ssf&&where(self)?.z!=='bf')return false;
+function exOk(p,x,self){if((x.ssf||x.m1||x.home)&&where(self)?.z!=='bf')return false;if((x.mill||0)+(x.topx||0)>p.lib.length)return false;
   if(x.sac&&sacPool(p,x.sac,x.sac.o?self:null).length<x.sac.n)return false;if(x.ret&&p.bf.filter(i=>fit(i,x.ret.flt,p)).length<x.ret.n)return false;
   if(x.tapc&&tapPool(p,x.tapc).length<x.tapc.n)return false;if(x.gyx&&p.gy.filter(i=>fit(i,x.gyx.flt,p)&&i.id!==self).length<x.gyx.n)return false;
   if(x.zx&&p.bf.filter(i=>i.id!==self&&fit(i,x.zx.flt,p)).length<x.zx.n)return false;
@@ -2483,15 +2497,32 @@ function exPay(p,x,self,ch={}){
   if(x.zx){r.zx=[];for(const id of ch.Z||p.bf.filter(i=>i.id!==self&&fit(i,x.zx.flt,p)).sort((a,b)=>val(a)-val(b)).slice(0,x.zx.n).map(i=>i.id)){const i=byId(id);if(i){log(p.i,`${card(i).n} is exiled.`,'q');move(i,'ex',{force:1});r.zx.push(id)}}G.zxl=r.zx}
   if(x.hx)for(const id of ch.H||p.hand.filter(h=>h.id!==self&&fit(h,x.hx.flt,p)).sort((a,b)=>hv(p,a)-hv(p,b)).slice(0,x.hx.n).map(h=>h.id)){const h=where(id)?.c;if(h){log(p.i,`${card(h).n} is exiled from hand.`,'q');move(h,'ex',{force:1})}}
   if(x.fl.includes('X')){const w=where(self);if(w)move(w.c,'ex',{force:1})}
+  plainCosts(p,x,self,r);
   return r}
 const payStr=(p,f)=>{let m=f.pay.split('|')[0].replace('^','');if(m==='T'){const w=where(f.tgs?.[0]??f.tg);m=String(w?card(w.c).cmc:0)}return m.replace('X','')};
 // the AI pays for "you may …, then"
+// Costs that need no choice: mill, exile the top cards, -1/-1 counters on ~, discard the hand, return ~ to hand (last, ~ leaves).
+function plainCosts(p,x,self,r){
+  if(x.mill||x.topx){
+    const n=x.mill||x.topx,L=p.lib.slice(0,n);
+    together(()=>{for(const i of L)move(i,x.mill?'gy':'ex',{force:1})});
+    log(p.i,`${vai(p)?p.name+(x.mill?' mills':' exiles'):'You '+(x.mill?'mill':'exile')} ${group(L.map(i=>card(i).n))}.`,'q');
+  }
+  if(x.hand){
+    r.dc=[];
+    for(const h of p.hand.filter(h=>h.id!==self)){r.dc.push(info(h));move(h,'gy')}
+    log(p.i,`${vai(p)?p.name+' discards their':'You discard your'} hand (${r.dc.length}).`,'q');
+  }
+  const i=byId(self);
+  if(x.m1&&i)put(i,'m1',x.m1);
+  if(x.home&&i){log(p.i,`${card(i).n} returns to hand.`,'q');move(i,'hand')}
+}
 function payAI(p,src,F,h){
   const f=F[0],x=extras(f.pay.split('|')[1]);
   if(f.pay[0]==='^'){const L=reanL(p,f,h).filter(i=>i.id!==src.id),n=Math.max(1,numAI(f.a[0],p,h)||1),pick=payStr(p,{...f,tgs:null})==='0'&&f.pay.startsWith('^T')?L.filter(i=>planPay(p,parseCost(String(card(i).cmc)))):L;f.tgs=pick.slice(0,n).map(i=>i.id);if(!f.tgs.length)return null}
   if(!exOk(p,x,src.id))return null;const pl=planPay(p,parseCost(payStr(p,f)));if(!pl)return null;
   const S=x.sac?aiSac(p,x.sac,x.sac.o?src.id:null):[],v=f.tgs?f.tgs.reduce((a,id)=>a+val(where(id).c),0):F.reduce((a,g)=>a+fxScore(p,g,{...src,...h}),0);
-  if(v<(f.pay==='|'?.1:1.2)+S.reduce((a,i)=>a+val(i)*.8,0)+pl.tap.length*.25+(x.life||0)*(p.life<12?.8:.2)+(x.disc||0)+(x.ssf?val(src)*.8:0))return null;
+  if(v<(f.pay==='|'?.1:1.2)+S.reduce((a,i)=>a+val(i)*.8,0)+pl.tap.length*.25+(x.life||0)*(p.life<12?.8:.2)+(x.disc||0)+plainWorth(p,x,src)+(x.ssf?val(src)*.8:0))return null;
   doPay(p,pl);return exPay(p,x,src.id)}
 function runFx(p,src,fs,h,D={}){
   for(const [index,f] of fs.entries()){
@@ -3148,13 +3179,24 @@ function aimAura(p,it){
   if(h)it.fx=[{...auraTarget(c),...(h.pl!=null?{tf:h.pl}:{tg:h.id})}];
 }
 // the answer x to one of these choices: {tg, tgs, tf, …}, {skip} or {modes}
+// The effects of the chosen modes in printed order. A mode chosen again gets its own numbers (ax), so that every
+// repetition keeps its own target.
+const REPEAT=100;
+const chosenModes=(opts,ids)=>{
+  const seen={};
+  return [...ids].sort((a,b)=>a-b).flatMap(n=>{
+    const k=seen[n]=(seen[n]??-1)+1;
+    return opts[n].map(f=>f.ax==null||!k?{...f}:{...f,ax:f.ax+k*REPEAT});
+  });
+};
 function announceAnswer(p,t,x){
   const it=G.stack.find(s=>s.id===t.ann);
   if(!it?.ann)return;
   if(x.modes){
     it.ann.modes=[...x.modes].sort((a,b)=>a-b);
-    const keep=new Set(it.ann.modes.flatMap(n=>t.opts[n].map(f=>f.ax)));
-    it.fx=it.fx.filter(f=>!f.m||keep.has(f.ax)).map(f=>({...f,m:0}));
+    const at=it.fx.findIndex(f=>f.m),plain=it.fx.filter(f=>!f.m);
+    const parts=chosenModes(t.opts,it.ann.modes).map(f=>({...it.fx.find(y=>y.ax===f.ax%REPEAT),ax:f.ax,m:0}));
+    it.fx=[...plain.slice(0,at),...parts,...plain.slice(at)];
     return;
   }
   const {tg,tgs,tf,...rest}=x,f=it.fx.find(f=>f.ax===t.f.ax);
@@ -3487,6 +3529,8 @@ function aiSaddle(p){for(const i of p.bf)for(const f of card(i).fx)if(f.op==='sd
 // who crews a Vehicle: weak creatures or ones that just entered go first
 const cwP=x=>pow(x)+card(x).fx.reduce((a,f)=>a+(f.op==='cwp'?+f.a[0]:0),0);
 function crew(p,i,n){if(card(i).t.includes('Vehicle')){const k=stat(p,'cwn')[0];if(k)n=Math.min(n,+k.f.a[0])}const L=p.bf.filter(x=>x.id!==i.id&&card(x).cr&&!x.tap).sort((a,b)=>(b.sick||0)-(a.sick||0)||cwP(a)-cwP(b)),R=[];let s=0;for(const x of L){if(s>=n)break;s+=cwP(x);R.push(x.id)}return s>=n?R:null}
+// what a computer player gives up with the costs of plainCosts
+const plainWorth=(p,x,i)=>(x.hand?p.hand.length*1.2:0)+(x.home?val(i)*.4:0)+(x.m1?tou(i)<=x.m1?val(i):x.m1*1.5:0)+(x.mill||x.topx?p.lib.length<15?9:.2:0);
 function payAbil(p,i,a,S,D){ // returns info about what was sacrificed
   if(a.limitKey){
     const uses=i.activationUses??={},last=uses[a.limitKey];
@@ -3554,7 +3598,7 @@ function aiAct(p){
     if(f.op==='at'){if(i.used)continue;const L=p.bf.filter(x=>card(x).cr&&!x.sick&&x.id!==i.at&&(f.a[0]!=='leg'||card(x).leg)).sort((x,y)=>val(y)-val(x))[0],cur=i.at&&byId(i.at);if(!L||(cur&&val(cur)>=val(L)-1))continue;if(!b||2.4>b.s)b={s:2.4,i,f,a,h2:L.id};continue}
     if(f.op==='zg'){const L=p.gy.filter(x=>fit(x,f.a[0],p)),o=i.tap;i.tap=1;const best=Math.max(0,...L.map(x=>canCast(p,x)?spellScore(p,x):0));i.tap=o;if(best>1&&(!b||best>b.s))b={s:best+.5,i,f,a};continue}
     const S=a.S?aiSac(p,a.S,a.S.o?i.id:null):[],ctx=S.length?{...i,sac:info(S[0])}:i;
-    let s=fxScore(p,f,ctx)*(a.loy!=null?1.6:1);if(a.sac)s-=val(i)*.7;if(f.op==='P')s=1.1;s-=S.reduce((x,y)=>x+val(y)*.95,0)+(a.D||0)*1.2+(a.life||0)*.25;for(const y of S)s+=deathBonus(p,y);if(S.length&&f.op==='P')s=S.length&&deathBonus(p,S[0])>1.5?deathBonus(p,S[0]):-1;
+    let s=fxScore(p,f,ctx)*(a.loy!=null?1.6:1);if(a.sac||a.exs&&p.bf.includes(i))s-=val(i)*.7;if(a.ex)s-=plainWorth(p,a.ex,i);if(f.op==='P')s=1.1;s-=S.reduce((x,y)=>x+val(y)*.95,0)+(a.D||0)*1.2+(a.life||0)*.25;for(const y of S)s+=deathBonus(p,y);if(S.length&&f.op==='P')s=S.length&&deathBonus(p,S[0])>1.5?deathBonus(p,S[0]):-1;
     if(a.loy>0)s+=1.5;if(s>1&&(!b||s>b.s))b={s,i,f,a};
   }
   if(!b)return aiCycle(p);

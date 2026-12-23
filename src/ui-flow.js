@@ -88,7 +88,8 @@ function go() {
       U.ask = k;
       if (k === '-') {
         p.tr = p.tr.filter(x => x !== t && !(t.f.pay && x.g && x.g === t.g));
-        if (!t.f.pay && t.f.op !== '?' && !t.f.cnd && !chosenFor(t)?.skip) log(HU, `${t.n}: nothing suitable for “${fxT(t.f)}”.`, 'q');
+        if (!t.f.pay && t.f.op !== '?' && !t.f.cnd && !chosenFor(t)?.skip)
+          log(HU, `${t.n}: nothing suitable for “${fxT(t.f)}”.`, 'q');
         continue;
       }
       if (k) {
@@ -114,7 +115,7 @@ function go() {
         }
         if (k === 'mo') {
           const x = t.f.a[0];
-          U.mode = { k: 'mo', t, ids: [], mx: Math.min(+x || 1, t.opts.length) };
+          U.mode = { k: 'mo', t, ids: [], mx: t.f.a[1] ? +x : Math.min(+x || 1, t.opts.length) };
           U.sel = null;
         }
         return halt('ask');

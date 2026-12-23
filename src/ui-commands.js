@@ -26,11 +26,14 @@ const atkFoe = p => p && p.i !== HU && !p.dead,
     if (M?.k === 'atk') M.auto = false;
     U.def = v;
   };
-// the chosen modes (option numbers) are allowed: each once and at most as many as the ability offers, or within its pawprints
+// the chosen modes (option numbers) are allowed: each once and at most as many as the ability offers, within its pawprints,
+// or with repeats when the card says so
 const modesOk = (t, L) => {
   if (!Array.isArray(L) || !L.length || !L.every(n => Number.isInteger(n) && t.opts[n])) return false;
   if (t.pw) return L.reduce((s, n) => s + t.pw[n + 1], 0) <= t.pw[0];
-  return new Set(L).size === L.length && L.length <= Math.max(1, +t.f.a[0] || 1);
+  const max = Math.max(1, +t.f.a[0] || 1);
+  if (t.f.a[1]) return t.f.a[1] === 'ru' ? L.length <= max : L.length === max; // the same mode more than once
+  return new Set(L).size === L.length && L.length <= max;
 };
 // the chosen modes of a modal spell or ability take its place among the waiting effects, in printed order.
 // done: the choice was made when the spell was cast, and doTr has already taken the entry out of the queue
@@ -49,10 +52,8 @@ function pickModes(t, ids, done) {
   T.splice(
     k,
     1,
-    ...[...ids]
-      .sort()
-      .flatMap(n => t.opts[n])
-      .map(f => ({ ...t, id: G.nid++, f: { ...f }, it: { ...t.it }, opts: undefined, modes: undefined, g: 0 }))
+    ...chosenModes(t.opts, ids)
+      .map(f => ({ ...t, id: G.nid++, f, it: { ...t.it }, opts: undefined, modes: undefined, g: 0 }))
       .filter(y => !t.ann || announces(y))
   );
 }
@@ -1038,6 +1039,10 @@ const H = {
       const W = M.t.pw,
         s = M.ids.reduce((a, j) => a + W[j + 1], 0);
       if (s + W[k + 1] <= W[0]) M.ids = [...M.ids, k];
+      return render();
+    }
+    if (M.t.f.a[1]) {
+      if (M.ids.length < M.mx) M.ids = [...M.ids, k];
       return render();
     }
     if (M.mx < 2) {
