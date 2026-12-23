@@ -249,7 +249,6 @@ T('"can\'t be blocked" keeps the filter of its target', () => {
 });
 A('activation limits', ['Fire-Belly Changeling', 'Hazard of the Dunes', 'Aerial Doombot'].every(n => auto(n) && E.find(n).fx.some(f => f.op === 'limit')));
 A('Relic Crush destroys up to two', auto('Relic Crush'));
-for (const n of ['Treasured Find', 'Temporal Mastery', 'Experimental Overload']) A(n + ' asks: a resolving spell cannot exile itself', !auto(n));
 for (const n of ['Burning Cloak', 'Embrose, Dean of Shadow']) A(n + ' asks: "that creature" without a trigger', !auto(n));
 // a translation answers only for exactly the text it was made from
 {
@@ -304,7 +303,6 @@ T('a hole in the data is filled from the text', () => {
   run('Nantuko Mentor', E.find('Nantuko Mentor').fx[0].tr, () => ({ tg: a.id }));
   A('+X/+X from its own power', E.pow(a) === 6 && E.tou(a) === 6, [E.pow(a), E.tou(a)].join());
 });
-A("the countered spell's mana value has no snapshot in the engine: these cards ask", ['Mystic Genesis', 'Hurl into History', 'Access Denied', 'Spell Swindle'].every(n => !auto(n)));
 
 console.log(`${ok} ok, ${bad} failed`);
 if (bad) process.exitCode = 1;

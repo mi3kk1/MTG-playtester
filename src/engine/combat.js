@@ -2,7 +2,10 @@
 const LWK={K:'Forest',Q:'Mountain',P:'Plains'},walkT=(p,t)=>p.bf.some(i=>card(i).t.includes(t))||all().some(s=>card(s).fx.some(f=>f.tr==='N'&&f.op==='l'&&f.a[0]===t&&f.a[1]==='A'));
 const swampy=p=>p.bf.some(i=>card(i).t.includes('Swamp'))||all().some(s=>card(s).fx.some(f=>f.tr==='N'&&f.op==='l'&&f.a[0]==='Swamp'&&f.a[1]==='A'));
 const atuOk=(i,d)=>{const f=card(i).fx.find(f=>f.op==='atu'&&f.tr==='N');if(!f)return true;const Q=d!=null?[G.players[d]]:foes(G.players[i.c]);return Q.some(q=>q&&q.bf.some(x=>fit(x,f.a[0],q)))};
-const canAtk=i=>card(i).cr&&!i.tap&&!has(i,'7')&&atuOk(i)&&!(G.players[i.c].sp>0&&all().some(s=>s.c!==i.c&&card(s).fx.some(f=>f.tr==='N'&&f.op==='arb')))&&(!i.sick||has(i,'H'))&&!(has(i,'d')&&i.adf!==G.turns&&!card(i).fx.some(f=>f.tr==='N'&&f.op==='adq'&&(!f.cnd||cond(f.cnd,G.players[i.c],i))))&&!locked(i,'a')&&!(!has(i,'F')&&!has(i,'w')&&all().some(s=>card(s).fx.some(f=>f.op==='St')));
+// "can't attack you or planeswalkers you control": Auras with N:nay, and i.nay entries {p,k} while the creature has a k counter
+const nay=(i,d)=>atts(i).some(s=>s.c===d&&card(s).fx.some(f=>f.tr==='N'&&f.op==='nay'))||!!i.nay?.some(x=>x.p===d&&cnt(i,x.k)>0);
+const nayAll=i=>{const F=foes(G.players[i.c]);return F.length>0&&F.every(q=>nay(i,q.i))&&!atkW(G.players[i.c]).some(w=>card(byId(w.id)).bat)};
+const canAtk=i=>card(i).cr&&!nayAll(i)&&!i.tap&&!has(i,'7')&&atuOk(i)&&!(G.players[i.c].sp>0&&all().some(s=>s.c!==i.c&&card(s).fx.some(f=>f.tr==='N'&&f.op==='arb')))&&(!i.sick||has(i,'H'))&&!(has(i,'d')&&i.adf!==G.turns&&!card(i).fx.some(f=>f.tr==='N'&&f.op==='adq'&&(!f.cnd||cond(f.cnd,G.players[i.c],i))))&&!locked(i,'a')&&!(!has(i,'F')&&!has(i,'w')&&all().some(s=>card(s).fx.some(f=>f.op==='St')));
 // N:ub,FILTER — "can't be blocked by FILTER" ('>' = creatures with greater power)
 const ubBy=(a,b)=>card(a).fx.some(f=>f.tr==='N'&&f.op==='ub'&&(!f.cnd||cond(f.cnd,G.players[a.c],a))&&(f.a[0]==='>'?pow(b)>pow(a):f.a[0]==='<'?pow(b)<pow(a):costHit(card(b),f.a[0],null,b)));
 // N:mb,K: this creature can block K additional creatures each combat
@@ -19,7 +22,7 @@ function pickAtk(p){
     const er=stat(d,'er').length,B=d.bf.filter(i=>card(i).cr&&!i.tap),set=[];let dmg=0;
     const tot=A.reduce((s,a)=>s+pow(a),0),thru=[...A].sort((x,y)=>pow(x)-pow(y)).slice(0,Math.max(0,A.length-B.length)).reduce((s,a)=>s+pow(a),0);
     const alpha=thru>=d.life||(A.length>B.length*2+2&&tot>d.life*.5);
-    for(const a of A){if(er&&atts(a).some(s=>card(s).aura&&s.c===d.i))continue;
+    for(const a of A){if(nay(a,d.i)||er&&atts(a).some(s=>card(s).aura&&s.c===d.i))continue;
       const bl=B.filter(b=>canBlock(b,a)),kill=bl.filter(b=>pow(b)>=tou(a)||has(b,'D')),trade=kill.length&&kill.every(b=>(pow(a)>=tou(b)||has(a,'D'))&&val(b)>=val(a)*.8);
       const safe=!kill.length||has(a,'I')||(has(a,'M')&&B.length<2);
       if(mustAtk(a)){if(!goadDefs(a,foes(p)).includes(d))continue;set.push(a);dmg+=pow(a)*(bl.length?.3:1);continue}
@@ -29,7 +32,7 @@ function pickAtk(p){
     const s=dmg*1.2+(dmg>=d.life?100:0)+(isTop(d)?5:0)+(d.life-avgL)*.22+(d.ai?0:[-4,-1,3][G.opts.lvl])+rnd()*6;
     if(!best||s>best.s)best={s,d,set,alpha,dmg};
   }
-  const F0=A.filter(a=>mustAtk(a)&&!best?.set.includes(a)),forced=()=>F0.map(a=>({id:a.id,def:goadDefs(a,foes(p)).sort((x,y)=>x.life-y.life)[0].i}));
+  const F0=A.filter(a=>mustAtk(a)&&!best?.set.includes(a)),forced=()=>F0.map(a=>({id:a.id,def:goadDefs(a,foes(p)).sort((x,y)=>x.life-y.life)[0]?.i})).filter(a=>a.def!=null);
   if(!best||best.dmg<1&&!best.alpha)return F0.length?forced():false;
   // hold back defenders
   const inc=Math.max(0,...foes(p).map(q=>q.bf.filter(i=>card(i).cr&&!i.tap).reduce((s,i)=>s+pow(i),0)));
@@ -46,15 +49,18 @@ const atkW=p=>{const R=[];for(const q of alive())for(const i of q.bf){const c=ca
 const wOk=(p,a)=>{if(a.pw==null)return true;const w=byId(a.pw);return!!w&&a.def!==p.i&&(card(w).loy!=null?w.c===a.def:!!card(w).bat&&w.pr===a.def)};
 // the player or permanent an attacker attacks, for the log
 const atkT=a=>{const w=a.pw!=null&&byId(a.pw);return w?card(w).n:nm(G.players[a.def])};
-const darf=(i,d)=>!!i&&atuOk(i,d)&&!(i.agz?.[0]===G.turns&&i.agz.includes('d'+d))&&!(G.mwc?.t===G.turns&&G.mwc.p===d);
+const darf=(i,d,pw)=>!!i&&atuOk(i,d)&&!(nay(i,d)&&!(pw!=null&&card(byId(pw)||i).bat))&&!(i.agz?.[0]===G.turns&&i.agz.includes('d'+d))&&!(G.mwc?.t===G.turns&&G.mwc.p===d);
 function declare(p,atks){
   G.step='declareAttackers';G.declaredTurn=G.turns;
   emptyMana();
-  const N0=atks.length;atks=atks.filter(a=>darf(byId(a.id),a.def)&&wOk(p,a)).map(a=>a.pw!=null?{id:a.id,def:a.def,pw:a.pw}:{id:a.id,def:a.def});if(N0>atks.length&&!p.ai)log(HU,'An attack was not allowed and is cancelled.','q');if(!atks.length)return;if(atks.length===1&&has(byId(atks[0].id),'J')){log(p.i,`${card(byId(atks[0].id)).n} can’t attack alone.`,'q');return}
+  const N0=atks.length;atks=atks.filter(a=>darf(byId(a.id),a.def,a.pw)&&wOk(p,a)).map(a=>a.pw!=null?{id:a.id,def:a.def,pw:a.pw}:{id:a.id,def:a.def});if(N0>atks.length&&!p.ai)log(HU,'An attack was not allowed and is cancelled.','q');if(!atks.length)return;if(atks.length===1&&has(byId(atks[0].id),'J')){log(p.i,`${card(byId(atks[0].id)).n} can’t attack alone.`,'q');return}
   {const AE=atxE(),D={},ok=[];let tot=0,nd=0;for(const a of atks){const t=atxOf(byId(a.id),a.def,AE,D);if(t&&!planPay(p,gCost(tot+t))){nd++;continue}tot+=t;ok.push(a)}
    if(nd)log(p.i,`${vai(p)?p.name+' cannot':'You cannot'} pay the attack tax for ${nd} creature${nd>1?'s':''}; ${nd>1?'they stay':'it stays'} home.`,'q');atks=ok;if(!atks.length)return;if(tot){doPay(p,planPay(p,gCost(tot)));log(p.i,`${vai(p)?p.name+' pays':'You pay'} {${tot}} to attack.`,'q')}}
   for(const a of atks){const i=byId(a.id);if(card(i).fx.some(f=>f.op==='noag')){if(i.agz?.[0]!==G.turns)i.agz=[G.turns];i.agz.push('d'+a.def)}const J=G.players[a.def];if(J.jc>=G.turns)i.mp=(i.mp||0)-1}
   G.cb={p:p.i,atks,bl:{},s:0};p.rd=G.turns;
+  if(p.atkd?.t!==G.turns)p.atkd={t:G.turns,L:[]};
+  for(const a of atks){const o=byId(a.id),k=o.id+':'+(o.objectId??0);if(!p.atkd.L.includes(k))p.atkd.L.push(k)} // every creature declared as an attacker this turn
+ 
   for(const a of atks){const i=byId(a.id);if(!has(i,'V')){i.tap=1;btEv(p,i)}}
   for(const a of atks){
     const i=byId(a.id);

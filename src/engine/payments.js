@@ -69,6 +69,29 @@ function runFx(p,src,fs,h,D={}){
     }
   }
 }
+// The condition and the cost of a trigger that waited on the stack (f.again, f.price, set in queue).
+// Returns whether the effect happens. Nothing is offered or paid once the condition is false or the target is gone.
+function lateGate(p,it,src,h){
+  const f=it.fx.find(f=>f.again||f.price);
+  if(!f)return true;
+  if(f.again&&!cond(f.again,p,src,h))return false;
+  if(f.tg===-1||'Jh'.includes(f.op)&&f.tg!=null&&where(f.tg)?.z!=='gy')return false;
+  if(!f.price)return true;
+  const F=it.fx.filter(g=>g.price===f.price);
+  let paid;
+  if(p.ai)paid=payAI(p,src,F.map(g=>({...g,pay:g.price})),h);
+  else{
+    const x=extras(f.price.split('|')[1]),plan=planPay(p,parseCost(payStr(p,{...f,pay:f.price})));
+    if(!plan||!exOk(p,x,src.id))return false;
+    if(rulePick(p,['latePay',src.id,it.id],card(src).n+' — pay '+symbols(f.price.split('|')[0]).map(x=>'{'+x+'}').join('')+'?',['Pay','Decline'])===1)return false;
+    doPay(p,plan);paid=exPay(p,x,src.id);
+  }
+  if(!paid)return false;
+  if(paid.sac)h.sac=paid.sac;
+  Object.assign(cxo(h),{did:1,dc:paid.dc});
+  for(const t of it.rest||[])if(t.f.price===f.price)t.f={...t.f,price:null,again:null};
+  return true;
+}
 function resumeChoices(){
   while(G.afterChoices?.length){
     const {p,src,fs,h,D}=G.afterChoices[0];

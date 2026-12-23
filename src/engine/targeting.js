@@ -98,7 +98,7 @@ function goad(i,by){if(!(i.gd||[]).includes(by))(i.gd??=[]).push(by)}
 const goaders=i=>[...(i.gd||[]),...atts(i).filter(s=>card(s).fx.some(f=>f.op==='A'&&f.tr==='N'&&(f.a[3]||'').includes('g'))).map(s=>s.c)];
 const mustAtk=i=>!!i.gd?.length||locked(i,'g')||has(i,'A');
 // defenders a goaded creature may attack: players who did not goad it, if there are any
-const goadDefs=(i,F)=>{const g=goaders(i),L=F.filter(q=>!g.includes(q.i));return L.length?L:F};
+const goadDefs=(i,F0)=>{const F=F0.filter(q=>!nay(i,q.i)),g=goaders(i),L=F.filter(q=>!g.includes(q.i));return L.length?L:F};
 // voting. a = [w (will of the council: the option with more votes, ties go to the second) or d (council's dilemma: each option once per vote), word 1, word 2, commands 1, commands 2]; commands are separated by § with commas written as @
 const voteFx=x=>x?x.split('§').map(y=>parseFx('S:'+sh2(y))):[];
 function voteAI(q,p,src,A,B){

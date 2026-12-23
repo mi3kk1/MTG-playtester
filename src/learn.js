@@ -56,6 +56,16 @@ const lkw=s=>{let o='';for(const k of s.toLowerCase().split(/,? and |, /)){const
 // amount: "X, where X is …", "for each …", "equal to …"
 function lcount(s){s=s.toLowerCase().trim().replace(/[.]$/,'');let m;
   /* engine counts (Card-learning-engine.md, request 21): domain, colors of mana spent */if(/^(?:the number of )?basic land types? among lands you control$/.test(s))return'domain';if(/^(?:the number of )?colors? of mana spent to cast (?:it|~|this spell|this creature)$/.test(s))return'spentColors';
+  /* requests 86, 90 and 74 */
+  if(/^your life total$/.test(s))return'lifeTotal';
+  if(/^(?:the number of )?differently named lands you control$/.test(s))return'landNames';
+  if(/^(?:the number of )?colors? among permanents you control$/.test(s))return'colorCount';
+  if(/^(?:the number of )?cards in all graveyards$/.test(s))return'allGY';
+  if((m=s.match(/^(?:the number of )?(.+? cards?) in all graveyards$/))&&!/named|types?\b|name\b|mana value/.test(m[1])){const q=lnp(m[1]);return q&&!q.other&&q.flt&&!/[!:;#,+*]/.test(q.flt)?'allGY.'+q.flt.replace(/\.Card\b/g,''):null}
+  if(/^(?:the number of )?cards? discarded this way$/.test(s))return'discarded';
+  if(/^(?:the number of )?(?:creatures?|permanents?|artifacts?|lands?|enchantments?) sacrificed this way$/.test(s))return'sacrificed';
+  if(/^(?:the number of )?(?:creatures?|permanents?|artifacts?|lands?|enchantments?) destroyed this way$/.test(s))return'wk';
+  if(m=s.match(/^(aura|equipment) attached to (?:it|~)$/))return'a'+m[1][0].toUpperCase()+m[1].slice(1)+'.Attached';
   if(m=s.match(/^(?:the number of )?(.+?) in your graveyard$/)){const q=lnp(m[1]);return q&&'g'+q.flt}
   if(/^creatures? (?:it|~) devoured$/.test(s))return'dvk';if(m=s.match(/^(?:the number of )?(.+?) that entered (?:the battlefield )?under your control this turn$/)){const q=lnp(m[1]);return q&&q.who!=='O'&&!/[!:;,]/.test(q.flt)?'etn.'+q.flt:null}  if(/^(the number of )?cards in your hand$/.test(s))return'hn';if(/^creatures? in your party$/.test(s))return'pty';if(m=s.match(/^your devotion to (white|blue|black|red|green)$/))return'v'+({white:'W',blue:'U',black:'B',red:'R',green:'G'})[m[1]];if(/^(the number of )?(your )?opponents?( you have)?$/.test(s))return'fo';
   if(/^(?:the amount of )?life you(?:'ve)? gained this turn$/.test(s))return'lg';
@@ -106,7 +116,12 @@ function lplay(s,X){
     if(/\bother target\b/i.test(t))return undefined;
     /* blink: e,1 with a filter; the exile and return pair (rbi) would return the trigger's subject instead of the target */if(m=t.match(/^exile (?:up to one )?target (creature|permanent|nonland permanent) you (?:control|own),? (?:then|and) return (?:it|that card) to the battlefield under (?:its owner's|your) control$/i))return['e,1,,'+(/creature/i.test(m[1])?'Creature.oth':'oth')];return othT(lcl(t,X))}
   /* damage divided at will, any targets (request 30) */
-  if(m=W0.match(/^~ deals (\w+) damage divided as you choose among (one or two|one, two, or three|any number of|up to (?:two|three|four)) targets$/i)){n=ln(m[1]);const k=/any/i.test(m[2])?'':{one:m[2].length>10?3:2,two:2,three:3,four:4}[m[2].split(' ')[/^up/i.test(m[2])?2:0].toLowerCase().replace(',','')];if(wh&&!/^x$/i.test(n))return null;n=/^x$/i.test(n)?cx:n;return n&&/^(\d+|x|n?[A-Za-z][\w./]*)$/i.test(n)?['divide,'+n+(k?','+k:'')]:null}
+  if(m=W0.match(/^(?:~|it|he|she) deals (\w+) damage divided as you choose among (one or two|one, two, or three|any number of|up to (?:two|three|four)) target (.+)$/i)){n=ln(m[1]);const k=/any/i.test(m[2])?'':/^one or/i.test(m[2])?2:/^one,/i.test(m[2])?3:{two:2,three:3,four:4}[m[2].split(' ')[2].toLowerCase()];q=lnp(m[3]);if(!q||q.ts!=='c'||q.other||/[!:;#,]/.test(q.flt)||wh&&!/^x$/i.test(n))return null;n=/^x$/i.test(n)?cx:n;const w=q.flt.replace(/^Creature$/,''),o=q.who==='O'?'opp':q.who==='Y'?'mine':'',fl=o?(w||'Creature').split('/').map(x=>x+'.'+o).join('/'):w;return n&&/^(\d+|x|n?[A-Za-z][\w./]*)$/i.test(n)?['divide,'+n+','+k+',c'+(fl?','+fl:'')]:null}
+  if(m=W0.match(/^(?:~|it|he|she) deals (\w+) damage divided as you choose among (one or two|one, two, or three|any number of|up to (?:two|three|four)) targets$/i)){n=ln(m[1]);const k=/any/i.test(m[2])?'':{one:m[2].length>10?3:2,two:2,three:3,four:4}[m[2].split(' ')[/^up/i.test(m[2])?2:0].toLowerCase().replace(',','')];if(wh&&!/^x$/i.test(n))return null;n=/^x$/i.test(n)?cx:n;return n&&/^(\d+|x|n?[A-Za-z][\w./]*)$/i.test(n)?['divide,'+n+(k?','+k:'')]:null}
+  /* requests 65, 76 and 89 */
+  if(m=s.match(/^return all (.+? cards) from your graveyard to your hand$/i)){q=lnp(m[1]);return q&&q.flt&&!q.other&&!/[!:;#,]/.test(q.flt)?['h,all,'+q.flt.replace(/\.Card\b/g,'')]:null}
+  if(m=s.match(/^(target player shuffles their|(?:you )?shuffle your) graveyard into (?:their|your) library$/i))return['shuffleGY,'+(/^target/i.test(m[1])?'T':'Y')];
+  if(/^(?:if (?:~|it) isn't prepared, )?(?:~|it) becomes prepared$/i.test(s))return['prepare'];
   if(m=s.match(/^target (player|opponent) discards (a|two|three|four|X) cards? at random$/i))return(n=ln(m[2]))?[`Q,${String(n).toLowerCase()},T,r`]:null;
   if(m=s.match(/^(each opponent |each player )?discards? (a|two|three|four) cards? at random$/i))return[`Q,${ln(m[2])},${!m[1]?'Y':/opp/i.test(m[1])?'O':'A'},r`];
   if(m=s.match(/^you and target opponent each draw (a|two|three|four|five) cards?$/i))return[`D,${ln(m[1])},T,both`];
@@ -563,23 +578,25 @@ function learn(d){
     const k0=Q[0].slice(0,Q[0].indexOf(':'));if(k0.includes('?')||/^[aqL]/.test(k0))continue;const old=a.fx.filter(x=>x!==Q[0]);if(old.some(x=>x.slice(0,x.indexOf(':'))!==k0))continue;
     const C=m[2];if(/^(?:it|its|that|they|their|those)\b/i.test(C)&&!/^it(?:'s| is) (?:not )?your turn$/i.test(C)&&!/^it was kicked$/i.test(C))continue;const c=/^(?:~|it|this spell) was kicked$/i.test(C)?'kik':lasl(C);if(!c||/^(?:it|that|they)\b/i.test(m[3]))continue;const r=leff(m[3]);if(!r.ok||r.pay||r.cnd||!r.fx.length||r.fx.some(x=>/^\?/.test(x)))continue;
     const nw=r.fx.map(x=>k0+'?'+c+':'+x);const at=fx.indexOf(Q[0]);if(at<0)continue;fx.splice(at,1,...nw);ab[i]={...a,fx:[...old,...nw],ok:1};const u=un.indexOf(a.txt);if(u>=0)un.splice(u,1)}
-  /* divide only exists for spells, namedSelf only for triggers and abilities; ~ has no power any more when it dies (op), its last known power is tp */
+  /* namedSelf only exists for triggers and abilities; ~ has no power any more when it dies (op), its last known power is tp */
   for(const L of[fx,...ab.map(x=>x.fx||[])])L.forEach((x,k)=>{if(/^dS[^:]*:/.test(x))L[k]=x.replace(/([,#])op(?=,|$)/g,'$1tp')});
-  if(fx.some(x=>/^(?!S)[^:]*:!*divide,/.test(x)||/^S[^:]*:!*U,.*namedSelf/.test(x)))un.push(lines.find(l=>/divided as you choose|named ~/i.test(l))||lines[0]);
+  // since request 62 a trigger or an ability can divide too, as the first part of its effect and outside of modes
+  const divH=x=>x.slice(0,x.indexOf(':'));
+  if(fx.some((x,i)=>/^[^:]*:!+divide,/.test(x)||/^(?!S)[^:]*:divide,/.test(x)&&fx.slice(0,i).some(y=>divH(y)===divH(x))||/^S[^:]*:!*U,.*namedSelf/.test(x)))un.push(lines.find(l=>/divided as you choose|named ~/i.test(l))||lines[0]);
   for(const[t,k]of LIM){const a=ab.filter(x=>x.txt.trim()===t&&x.ok&&x.fx?.length&&x.fx.every(f=>/^a/.test(f)));if(!a.length){if(!un.includes(t))un.push(t);continue}for(const g of new Set(a.flatMap(x=>x.fx.map(f=>f.split(':')[0].split('?')[0]))))fx.push(`N:limit,${g},${k}`)}
   /* on a spell oth would mean the spell itself, never an earlier target: no filter */if(spell)for(const L of[fx,...ab.map(x=>x.fx||[])])L.forEach((x,k)=>{if(/^S[^:]*:/.test(x))L[k]=x.replace(/\.oth(?=[,/.]|$)/g,'').replace(/,oth(?=,|$)/g,',')});
   /* "return a creature you control to its owner's hand" on a creature's own trigger may return ~ itself (request 47) */if(/Creature/.test(d.t)&&!/\b(?:an)?other\b/i.test(o))for(const L of[fx,...ab.map(x=>x.fx||[])])L.forEach((x,k)=>{if(/^[ue][^:]*:!*k,1,[^,;]*$/.test(x)&&!/Land/.test(x))L[k]=x+',,self'});
   if(spell&&lines.some(l=>/^Wither$/i.test(l))&&kw.includes('o')){kw=kw.replace('o','');fx.push('N:wither')}
-  // "Counter target spell. Create X …, where X is that spell's mana value": the engine keeps no snapshot of a countered spell
-  const ctrH=fx.map(x=>x.match(/^([^:]*):!*C,/)?.[1]).filter(x=>x!=null);
-  if(fx.some(x=>ctrH.includes(x.slice(0,x.indexOf(':')))&&/[,#-][tT][ptm](?=[,*+]|$)/.test(x)))un.push("the countered spell's mana value");
+  // N:targetLess prices one single-target K of the spell, nothing else (request 87)
+  if(fx.some(x=>x.startsWith('N:targetLess,'))&&(fx.filter(x=>/^S/.test(x)&&/^S[^:]*:!*(?:[KptPJFCctdeh]|cp|ct|ut|sj)\b/.test(x)).length!==1||!fx.some(x=>/^S:K,[a-z]+,[^,]*,1(?:,|$)/.test(x))))un.push('costs less for some targets');
   return{kw:[...new Set(kw)].join(''),fx:[...new Set(fx)],mana,un,ab}}
 // static effects
 // "as long as …" → condition code, or null
 const lnw=x=>/^\d+$/.test(x)?+x:{a:1,an:1,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fifteen:15,twenty:20,thirty:30,forty:40,fifty:50}[x];
 // "Activate only …" after an activated ability: the condition for activating it ('' none, null not understood)
 function lactr(t){const m=t.match(/^(.*?)\s*Activate (?:this ability )?only ([^.]+)\.\s*$/s);if(!m)return{t,c:''};const C=[];
-  for(let x of m[2].split(/,? and only /)){x=x.trim();if(x==='as an instant')continue;const k={'as a sorcery':'srs','once each turn':'o1','during your turn':'my','as a sorcery and only once each turn':'srs&o1'}[x];if(k){C.push(k);continue}
+  const bA=/^during your turn, before attackers are declared$/; // request 88
+  for(let x of m[2].split(/,? and only /)){x=x.trim();if(bA.test(x)){C.push('beforeAttack');continue}if(x==='as an instant')continue;const k={'as a sorcery':'srs','once each turn':'o1','during your turn':'my','as a sorcery and only once each turn':'srs&o1'}[x];if(k){C.push(k);continue}
     const q=x.match(/^if (.+)$/),c=q&&lasl(q[1]);if(c&&!/^(o1|>)/.test(c)){C.push(c);continue}return null}
   return{t:m[1],c:[...new Set(C)].join('&')}}
 function lasl(w){w=w.toLowerCase().trim().replace(/^your team controls /,'you control ');
@@ -626,6 +643,8 @@ if((m=s.match(/^As long as ([^,]+), (~|it) ((?:gets|has) .+)$/))&&(m[2]==='~'||!
   if(m=s.match(/^Prevent all (combat )?damage that would be dealt to ~ by (.+)$/i)){let F=null;if(/^creatures it's blocking$/i.test(m[2]))F='@bd';else if(/^creatures blocking it$/i.test(m[2]))F='@bg';else{const q=lnp(m[2].replace(/ sources$/i,' permanents'));if(q&&!/[!:;]/.test(q.flt)&&q.flt)F=q.flt}return F?{fx:[`N:npd,${m[1]?'c':''},${F}`]}:null}
   if(m=s.match(/^Prevent all (combat )?damage that would be dealt to ~$/i))return{fx:['N:npd'+(m[1]?',c':'')]};
   if(m=s.match(/^If ~ was kicked, (?:it|~) enters with (\w+) \+1\/\+1 counters? on it$/i)){const n=ln(m[1]);return n?{fx:[`N?kik:e,${n}`]}:null}
+  /* one target spell, cheaper for some targets (request 87); learn() drops it unless the spell has exactly one such target */
+  if((m=s.match(/^~ costs \{(\d+)\} less to cast if it targets an? (.+)$/i))){const t=m[2].toLowerCase();if(t==='tapped creature')return{fx:['N:targetLess,tapped,'+m[1]]};q=lnp(m[2]);return q&&q.who==='A'&&!q.other&&q.ts!=='l'&&!/ card|spell|whose|controls?\b/.test(t)&&q.flt&&!/[!:;#,]/.test(q.flt)?{fx:[`N:targetLess,${q.flt.replace(/\.Creature$/,'')},${m[1]}`]}:null}
   if(m=s.match(/^~ costs \{(\d+)\} less to cast if (.+)$/i)){const c=lasl(m[2]);return c?{fx:[`N?${c}:r,${m[1]}`]}:null}
   if(m=s.match(/^~'s power (?:and toughness are each|is) equal to (.+)$/i)){if(d&&!/\*/.test(d.pt||''))return null;const c=lcount(m[1]);return c&&!/[;:]/.test(c)?{fx:['N:p,'+c]}:null}
   if(/^~ attacks each combat if able$/i.test(s))return{kw:'A'};if(/^~ can block only creatures with flying$/i.test(s))return{kw:'E'};if(/^~ doesn't untap during your untap step$/i.test(s))return{kw:'e'};
