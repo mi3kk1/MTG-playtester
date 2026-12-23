@@ -2,6 +2,8 @@
 
 For everyone who does card learning or extends the engine for it. Opus 4 checks these changes and keeps this page current. Details of every finding: [Quality control](Quality-control.md).
 
+> **New version numbers (wish of the repository owner, 2026-12-23).** `main` is now version 24.0. Every push or merge into `main` that changes the game raises the minor number (24.1, 24.2, …) and gets an entry in [CHANGELOG.md](../../CHANGELOG.md), where the rules are. Whoever brings the change into `main` does that. Leave `src/VERSION` alone in `card-learning` and in pull requests: Opus 4 sets the number when merging.
+
 ## How it works
 
 1. Bring engine changes as a pull request to `main`. Several threads at once: one pull request per package, with the request numbers in the title, and not two open ones that change the same engine module.
@@ -10,29 +12,13 @@ For everyone who does card learning or extends the engine for it. Opus 4 checks 
 
 Before you open it: integrate current `main`, change only `src/engine/*.js` (never `src/engine.js`), run `node tools/build.mjs` and commit the result, then `bun test tests/server` and all `tests/sc*.js` from `src`.
 
-## To do now: pull request 4 (requests 91–100, checked at d015bce)
+## Pull request 4 (requests 91–100): in `main`
 
-| | What | Expected |
-|---|---|---|
-| **Before the merge** | Genesis is exiled in response to its upkeep trigger, and the creature still comes back. | `inGY` is checked when the ability triggers and again on resolution, before the payment (CR 603.4). `u?>inGY` alone isn't enough: it also triggers on the battlefield and still takes the mana. Add a test, or keep Genesis manual. |
-| Before the merge | The check for Embrose, Dean of Shadow was removed from `tests/sc-forge.js`, but the card is still manual. | Put the check back. |
-| Later | A mana rider (`mrc`, `mrk`, `msp`) is lost when its source leaves between tapping and casting (Biophagus). | Store the rider with the mana. |
-| Later | Living Death (`X`) moves creatures one at a time, so Syr Konrad deals no damage. | Exile the graveyards, sacrifice together, then return. |
+All points of the review are fixed (checked at 0f542c1): Genesis is checked and paid on resolution, the Embrose check is back, mana riders stay with the mana, Living Death exiles, sacrifices and returns together, and the card findings R1–R7 are corrected. Cards that need these operations can be merged now. Nothing is open here. The follow-up (pull request 8: stun counters by a computer, Second Chance) is in `main` too.
 
 ## Card data to fix (found by Opus 2)
 
-Opus 2 checks automatic cards and doesn't change card data. Fixing it is your part. The list is so far only in the branch `eicler/card-review`: [Card-review.md](https://github.com/mi3kk1/MTG-playtester/blob/eicler/card-review/reference/commander-v23/Card-review.md), findings R1 to R7, each with evidence and a suggested fix. In short:
-
-| # | Cards | Defect |
-|---|---|---|
-| R1 | Doctor Spectrum, Camellia, the Seedmiser | The counters go on every creature you control, not only on each other Hero or Squirrel. |
-| R2, R3 | Court Street Denizen, Frostfist Strider, Tranquilize and 11 more; Lossarnach Captain | "Tap target creature an opponent controls" lets a person choose their own creature. |
-| R4 | Dauntless Aven, Elven Raft-Steerer | "Untap target creature you control" allows any creature. |
-| R5 | Camellia, the Seedmiser | Triggers once per Food instead of once for one or more. Needs engine support, or keep it manual. |
-| R6 | Goblin Piledriver | Protection from blue is missing. |
-| R7 | Smokestack | The soot counter is optional but always added. |
-
-These findings are Opus 2's. Check each against the card text before you change it.
+Nothing open. R1 to R7 are corrected in `main` with pull request 4. Camellia, the Seedmiser and Smokestack are manual now, because the engine can't do "one or more Foods" and the optional soot counter. Details: [Card-review.md](https://github.com/mi3kk1/MTG-playtester/blob/eicler/card-review/reference/commander-v23/Card-review.md) in the branch `eicler/card-review`.
 
 ## Engine requests 102–104 (built by Opus 2)
 
@@ -45,6 +31,8 @@ These findings are Opus 2's. Check each against the card text before you change 
 - `wk` counts tokens. Use `wkNontoken` for "for each nontoken … destroyed this way" (Blood Money).
 - "Counter that spell" cards with a condition the engine can't check are manual again (Counterbalance, Nether Void, Ice Cave). Don't switch them on through a pattern.
 - Triggered and activated counters with "unless its controller pays" ask a person, like counter spells do.
+- `k` (return one of your permanents to hand) without a filter means a land. Write `k,1,Permanent` for "a permanent you control", and add `,,o` for "another" (version 24.2; the text reader does both).
+- A new operation that targets belongs into `announceOps` in `stack.js`, otherwise a person chooses the target only on resolution (since version 24.0).
 - `rbi` prefers an earlier target over the trigger's subject. Keep a death trigger manual if it targets something first and then returns the dead card.
 
 ## What the existing tests missed so far

@@ -9,21 +9,18 @@ function teach(e,neu){
   const j=e.j,F=j.f,L=F.map(f=>mkCard(learnLine({color_identity:j.ci},f).l));if(L[1]){L[0].back=L[1];L[1].front=L[0];L[0].mode=j.m||'';L[1].mode=j.m||'';if(!DB.has(norm(L[1].n)))DB.set(norm(L[1].n),L[0])}
   L[0].neu=1;DB.set(norm(L[0].n),L[0]);NAMES.push(L[0].n);return L[0]}
 const slim=c=>({ci:c.color_identity||[],m:{modal_dfc:'Mod',transform:'Dou'}[c.layout]||(c.card_faces?.length>1?'Spl':''),f:(c.card_faces?.length>1?c.card_faces:[c]).slice(0,2).map(f=>({name:f.name,mana_cost:f.mana_cost||'',type_line:f.type_line||c.type_line,oracle_text:f.oracle_text||'',power:f.power,toughness:f.toughness,loyalty:f.loyalty}))});
-async function sfCards(N){const R=[];for(let k=0;k<N.length;k+=75){const r=await fetch(API+'collection',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifiers:N.slice(k,k+75).map(n=>({name:n.split(' // ')[0]}))}),signal:AbortSignal.timeout(8000)});if(!r.ok)throw 0;R.push(...((await r.json()).data||[]));if(k+75<N.length)await pause(120)}return R}
+async function sfCards(N){const R=[];for(let k=0;k<N.length;k+=75){const r=await sfApi('collection',N.slice(k,k+75).map(n=>n.split(' // ')[0]));if(!r.ok)throw 0;R.push(...((await r.json()).data||[]))}return R}
 const tried=new Set();
 // look up and translate unknown cards
 async function learnNew(names){
   const N=[...new Set(names)].filter(n=>n&&!tried.has(norm(n))&&!find(n));if(!N.length||lst.busy)return;lst.busy=true;lst.off=false;for(const n of N)tried.add(norm(n));upL();
   try{for(const c of await sfCards(N)){if(!c?.name||!c.type_line||/Token|Scheme|Plane |Vanguard/.test(c.type_line))continue;const e={t:'sf',j:slim(c)},x=teach(e);LV.push(e);lst.done.push(x.n);
-      const u=c.image_uris?.normal||c.card_faces?.[0]?.image_uris?.normal;if(/^https:/.test(u||''))IMG[x.n]={u}}
+      const u=sfPic(c.image_uris||c.card_faces?.[0]?.image_uris);if(u)IMG[x.n]={u}}
     LS.set('learn',LV);LS.set('img3',IMG)}catch{lst.off=true;for(const n of N)tried.delete(norm(n))}
   lst.busy=false;DK={};upL()}
 const upL=()=>{if(U.view!=='setup')return;if(U.imp)impUpd();else if(!document.activeElement?.matches('input,textarea'))render()};
 const stand=c=>!c.un?'v':c.fx.some(f=>f.op==='?')?'h':'t';
 function pruef(d){const r={v:0,h:[],t:[]};for(const n of new Set([...d.cmd,...d.cards.map(x=>x[0])])){const s=stand(find(n));s==='v'?r.v++:r[s].push(n)}return r}
-function lernInfo(d,j){
-  const r=pruef(d),n=r.v+r.h.length+r.t.length;let h='';if(!n)return'';
-  h+=`<div class="lv"><i style="width:${100*r.v/n}%"></i><i class="h" style="width:${100*r.h.length/n}%"></i></div><div>${r.v} of ${n} cards run fully automatically${r.h.length+r.t.length?`.<br><button class="lk mn2" data-a="chk" data-j="${j}">${r.h.length+r.t.length===1?'1 card needs':r.h.length+r.t.length+' cards need'} some help from you</button>`:'.'}</div>`;return h}
 function neuInfo(d){
   const nw=[...d.cmd,...d.cards.map(x=>x[0])].filter(n=>find(n).neu);let h='';
   if(lst.busy)h+='<div><b>Looking up new cards …</b></div>';

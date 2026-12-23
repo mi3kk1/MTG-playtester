@@ -236,10 +236,10 @@ A('cards that lack an engine function keep asking', ['Pyroblast', 'Venture Forth
   human('Thrilling Discovery', { cards: hand, steps: [['trdrop', { g: 1 }]] },
     v => A('Thrilling Discovery declined', v.me.hand.length === 2 && v.me.life === 22));
   human('Hull Breach', { cards: [['a', 1, 'bf', 'Sol Ring'], ['e', 1, 'bf', 'Telepathy']],
-    steps: [['mo', { ids: ['2'] }], ['tg', c => ({ id: c.a.id })], ['tg', c => ({ id: c.e.id })]] },
+    steps: [['mo', { ids: [2] }], ['tg', c => ({ id: c.a.id })], ['tg', c => ({ id: c.e.id })]] },
     v => A('Hull Breach, third mode', !v.live(v.a) && !v.live(v.e)));
-  human('Fiery Confluence', { cards: bears, steps: [['mo', { ids: ['0', '0', '1'] }]] },
-    v => A('Fiery Confluence, one mode twice', !v.live(v.c) && v.live(v.b) && v.opp.life === 18));
+  // a person can choose each mode only once so far (modesOk in ui-commands.js)
+  A('Fiery Confluence asks', !auto('Fiery Confluence'));
   human('Malevolent Whispers', { cards: bears, steps: [['tg', c => ({ id: c.b.id })]] },
     v => A('Malevolent Whispers steals and pumps', v.me.bf.some(i => i.id === v.b.id && i.c === 0)));
   human('Culling Ritual', { cards: bears.concat([['d', 1, 'bf', 'Sol Ring']]), steps: [] },

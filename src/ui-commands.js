@@ -7,6 +7,7 @@ const trOf = id => ME().tr.find(x => x.id === id),
   dropTr = (t, g) => {
     // a skipped vote still counts as cast, so the vote can end
     if (t?.f.op === 'vtc') apply(t.f, ME(), t.src, undefined, {});
+    if (t?.ann) announceAnswer(ME(), t, { skip: 1 });
     if (t) ME().tr = ME().tr.filter(x => x !== t && !(g && t.f.pay && x.g && x.g === t.g));
   };
 // Your own library stays closed: looking through it, looking at its top cards and shuffling it by hand are only
@@ -24,9 +25,43 @@ const atkFoe = p => p && p.i !== HU && !p.dead,
     if (M?.k === 'atk') M.auto = false;
     U.def = v;
   };
+// the chosen modes (option numbers) are allowed: each once and at most as many as the ability offers, or within its pawprints
+const modesOk = (t, L) => {
+  if (!Array.isArray(L) || !L.length || !L.every(n => Number.isInteger(n) && t.opts[n])) return false;
+  if (t.pw) return L.reduce((s, n) => s + t.pw[n + 1], 0) <= t.pw[0];
+  return new Set(L).size === L.length && L.length <= Math.max(1, +t.f.a[0] || 1);
+};
+// the chosen modes of a modal spell or ability take its place among the waiting effects, in printed order.
+// done: the choice was made when the spell was cast, and doTr has already taken the entry out of the queue
+function pickModes(t, ids, done) {
+  if (done) ME().tr.unshift(t);
+  const s = byId(t.s);
+  if (s && card(s).fx.some(f => f.op === 'mxu')) {
+    const O = ids.map(n => t.opts[n][0].op);
+    for (const o of O) muAdd(s, o);
+    for (const y of ME().tr) if (y !== t && y.s === t.s && y.opts) y.opts = y.opts.filter(x => !O.includes(x[0].op));
+    ME().tr = ME().tr.filter(y => y === t || !y.opts || y.opts.length);
+  }
+  if (t.ann) announceAnswer(ME(), t, { modes: ids });
+  const T = ME().tr,
+    k = T.indexOf(t);
+  T.splice(
+    k,
+    1,
+    ...[...ids]
+      .sort()
+      .flatMap(n => t.opts[n])
+      .map(f => ({ ...t, id: G.nid++, f: { ...f }, it: { ...t.it }, opts: undefined, modes: undefined, g: 0 }))
+      .filter(y => !t.ann || announces(y))
+  );
+}
 const CM = {
-  rulePick(a) { return answerRule(HU,a); },
-  textChoice(a) { textDecision(HU, a.seq, a.value); },
+  rulePick(a) {
+    return answerRule(HU, a);
+  },
+  textChoice(a) {
+    textDecision(HU, a.seq, a.value);
+  },
   legend(a) {
     const P = G.prompts[0];
     if (P?.t !== 'legend' || P.h !== HU || !P.ids.includes(a.id)) return;
@@ -86,15 +121,21 @@ const CM = {
     if (!t) return;
     dropTr(t);
     const n = Math.min(ME().hand.length, tnum(t) || 1);
-    if (n) G.prompts.push({ t: 'disc', n, s: t.n, discardGroup:t.it?.g });
+    if (n) G.prompts.push({ t: 'disc', n, s: t.n, discardGroup: t.it?.g });
   },
   pk(a) {
     const t = trOf(a.t);
     if (!t) return;
-    if(t.f.op==='ut'||t.f.op==='t'&&+t.f.a[2]>0){
-      const spec=multi(t);
-      if(!spec||!Array.isArray(a.ids)||a.ids.length>spec.max||new Set(a.ids).size!==a.ids.length||
-          a.ids.some(id=>!spec.L.some(i=>i.id===id)))return;
+    if (t.f.op === 'ut' || (t.f.op === 't' && +t.f.a[2] > 0)) {
+      const spec = multi(t);
+      if (
+        !spec ||
+        !Array.isArray(a.ids) ||
+        a.ids.length > spec.max ||
+        new Set(a.ids).size !== a.ids.length ||
+        a.ids.some(id => !spec.L.some(i => i.id === id))
+      )
+        return;
     }
     const n = a.ids.length;
     if (!n && !['dg', 'pk', 'eva', 'brw', 'kpa', 'dar'].includes(t.f.op)) return dropTr(t);
@@ -104,31 +145,15 @@ const CM = {
   tg(a) {
     const t = trOf(a.t);
     if (!t) return;
-    if(t.f.op==='ut'&&+t.f.a[1]>1||t.f.op==='t'&&+t.f.a[2]>0)return;
-    if(t.f.op==='h'&&t.f.a[2]==='bottom'&&!cand(t.f,t).some(i=>i.id===a.id))return;
+    if ((t.f.op === 'ut' && +t.f.a[1] > 1) || (t.f.op === 't' && +t.f.a[2] > 0)) return;
+    if (t.f.op === 'h' && t.f.a[2] === 'bottom' && !cand(t.f, t).some(i => i.id === a.id)) return;
     if (a.me != null) t.f.me = a.me;
-    doTr(t, { tg: a.id, ...(a.ctl ? { ctl: byId(a.id)?.c } : {}) });
+    doTr(t, { tg: a.id, ...(a.me != null ? { me: a.me } : {}), ...(a.ctl ? { ctl: byId(a.id)?.c } : {}) });
   },
   mo(a) {
     const t = trOf(a.t);
-    if (!t) return;
-    const s = byId(t.s);
-    if (s && card(s).fx.some(f => f.op === 'mxu')) {
-      const O = a.ids.map(n => t.opts[n][0].op);
-      for (const o of O) muAdd(s, o);
-      for (const y of ME().tr) if (y !== t && y.s === t.s && y.opts) y.opts = y.opts.filter(x => !O.includes(x[0].op));
-      ME().tr = ME().tr.filter(y => y === t || !y.opts || y.opts.length);
-    }
-    const T = ME().tr,
-      k = T.indexOf(t);
-    T.splice(
-      k,
-      1,
-      ...[...a.ids]
-        .sort()
-        .flatMap(n => t.opts[n])
-        .map(f => ({ ...t, id: G.nid++, f: { ...f }, it: { ...t.it }, opts: undefined, g: 0 }))
-    );
+    if (!t?.opts || !modesOk(t, a.ids)) return;
+    pickModes(t, a.ids);
   },
   fof(a) {
     const t = trOf(a.t);
@@ -137,10 +162,10 @@ const CM = {
   tp(a) {
     const t = trOf(a.t);
     if (!t) return;
-    if(t.f.op==='lookHand'&&(!Number.isInteger(a.p)||!lookHandOk(ME(),t.f,G.players[a.p])))return;
-    if(t.f.op==='shuffleGY'&&!alive().some(q=>q.i===a.p&&(q===ME()||!pHx(q))))return;
-    if(t.f.op==='D'&&t.f.a[2]==='both'&&!foes(ME()).some(q=>q.i===a.p&&!pHx(q)))return;
-    if (t.f.op === 'at') {
+    if (t.f.op === 'lookHand' && (!Number.isInteger(a.p) || !lookHandOk(ME(), t.f, G.players[a.p]))) return;
+    if (t.f.op === 'shuffleGY' && !alive().some(q => q.i === a.p && (q === ME() || !pHx(q)))) return;
+    if (t.f.op === 'D' && t.f.a[2] === 'both' && !foes(ME()).some(q => q.i === a.p && !pHx(q))) return;
+    if (t.f.op === 'at' && !t.ann) {
       dropTr(t);
       const i = byId(t.s);
       if (i) attach(i, { pl: a.p });
@@ -151,10 +176,9 @@ const CM = {
       i = where(a.id);
     if (!t || !i) return;
     if (t.f.op === 'G') {
+      if (t.ann) return doTr(t, { tg: a.id });
       dropTr(t);
-      setCx(t.it, { tg: info(i.c) });
-      log(HU, `${card(i.c).n} is exiled from the graveyard.`, 'q');
-      move(i.c, 'ex');
+      exileFromGy(t, a.id);
     } else doTr(t, { tg: a.id });
   },
   trpay(a) {
@@ -251,9 +275,15 @@ const CM = {
     }
   },
   // a commander with undying or persist died: return it, or put it into the command zone
-  cmzret(a) { answerCommander(HU, 'cmzret', a?.objectId); },
-  cmzcz(a) { answerCommander(HU, 'cmzcz', a?.objectId); },
-  cmzno(a) { answerCommander(HU, 'cmzno', a?.objectId); },
+  cmzret(a) {
+    answerCommander(HU, 'cmzret', a?.objectId);
+  },
+  cmzcz(a) {
+    answerCommander(HU, 'cmzcz', a?.objectId);
+  },
+  cmzno(a) {
+    answerCommander(HU, 'cmzno', a?.objectId);
+  },
   madyes() {
     const P = G.prompts.shift(),
       w = where(P.id),
@@ -348,15 +378,31 @@ const CM = {
     p.hand = p.lib.splice(0, 7);
   },
   picked(a) {
-    const current=G.prompts[0];
-    if(current?.sacGroup!=null||current?.discardGroup!=null){
-      const p=ME(),pool=current.t==='disc'?p.hand:p.bf.filter(i=>i.id!==current.no&&
-        matches(i,current.ts)&&(!current.flt||fit(i,current.flt,p)));
-      if(!Array.isArray(a.ids)||new Set(a.ids).size!==a.ids.length||
-          a.ids.length!==Math.min(pool.length,current.n)||a.ids.some(id=>!pool.some(i=>i.id===id)))return;
+    const current = G.prompts[0];
+    if (current?.sacGroup != null || current?.discardGroup != null) {
+      const p = ME(),
+        pool =
+          current.t === 'disc'
+            ? p.hand
+            : p.bf.filter(
+                i => i.id !== current.no && matches(i, current.ts) && (!current.flt || fit(i, current.flt, p))
+              );
+      if (
+        !Array.isArray(a.ids) ||
+        new Set(a.ids).size !== a.ids.length ||
+        a.ids.length !== Math.min(pool.length, current.n) ||
+        a.ids.some(id => !pool.some(i => i.id === id))
+      )
+        return;
     }
-    if(current?.cleanup&&(!Array.isArray(a.ids)||new Set(a.ids).size!==current.n||
-      a.ids.length!==current.n||a.ids.some(id=>!ME().hand.some(i=>i.id===id))))return;
+    if (
+      current?.cleanup &&
+      (!Array.isArray(a.ids) ||
+        new Set(a.ids).size !== current.n ||
+        a.ids.length !== current.n ||
+        a.ids.some(id => !ME().hand.some(i => i.id === id)))
+    )
+      return;
     const P = G.prompts.shift(),
       ids = a.ids || [];
     if (P.dv != null) {
@@ -395,15 +441,15 @@ const CM = {
           if (j) put(j, 'p1', 1);
         }
         log(HU, `You ${P.t === 'sac' ? 'sacrifice' : 'discard'} ${card(i).n}.`);
-        if(P.t==='disc'&&P.discardGroup!=null)recordDiscard(cxo({g:P.discardGroup}),i);
-        if (P.t === 'sac') effectSacrifice(i,P.sacGroup);
+        if (P.t === 'disc' && P.discardGroup != null) recordDiscard(cxo({ g: P.discardGroup }), i);
+        if (P.t === 'sac') effectSacrifice(i, P.sacGroup);
         else move(i, 'gy');
       }
     }
-    if(P.cleanup)finishCleanup(ME());
+    if (P.cleanup) finishCleanup(ME());
   },
   skip() {
-    if(G.prompts[0]?.cleanup)return;
+    if (G.prompts[0]?.cleanup) return;
     G.prompts.shift();
   },
   // stops: pass at a phase where you set a stop; set your stops (bits per seat whose turn it is) and your "Moment!" seconds
@@ -439,7 +485,8 @@ const CM = {
     if (G.priority?.wait === 'stack') passStack(HU);
   },
   payun() {
-    const P = G.prompts[0], it = G.stack.at(-1);
+    const P = G.prompts[0],
+      it = G.stack.at(-1);
     if (P?.t !== 'counterPay' || P.h !== HU || !it || it.id !== P.entry) return;
     const plan = planPay(ME(), { g: P.cost, pips: [], x: 0 });
     if (!plan) return;
@@ -449,12 +496,15 @@ const CM = {
     log(HU, `You pay ${P.cost} for ${card(it.c).n}.`);
   },
   bc() {
+    if (!canCombat()) return;
     G.step = 'beginCombat';
     G.bc = 1;
+    log(HU, vai(ME()) ? `${ME().name} goes to combat.` : 'You go to combat.');
     evp('bc', ME());
   },
   atk(a) {
     G.mine = 0;
+    G.bc = 0; // an additional combat phase has its own beginning
     if (G.atkd === G.turns && G.xc) G.xc--;
     const first = G.atkd !== G.turns;
     G.atkd = G.turns;
@@ -485,7 +535,7 @@ const CM = {
   },
   land(a) {
     const w = where(a.id);
-    if (w) playLand(ME(), w.c, a.b ? 1 : 0, !!a.pay);
+    if (w && G.mine === HU + 1 && ME().land < landMax(ME())) playLand(ME(), w.c, a.b ? 1 : 0, !!a.pay);
   },
   put(a) {
     const w = where(a.id);
@@ -538,6 +588,21 @@ const CM = {
     } else if (cnt(i, k) > 0) {
       take(i, k, 1);
       log(HU, `${card(i).n}: removed 1× ${ctN(k)} by hand.`, 'q');
+    }
+  },
+  // power and toughness set by hand (p, q), or back to the card's own values (off)
+  pt(a) {
+    const i = byId(a.id),
+      ok = n => Number.isInteger(n) && n >= 0 && n <= 999,
+      who = vai(ME()) ? `${ME().name} sets` : 'You set';
+    if (!i || !card(i).cr) return;
+    if (a.off) {
+      if (!i.setPT) return;
+      delete i.setPT;
+      log(HU, `${who} ${card(i).n} back to its own power and toughness: ${pow(i)}/${tou(i)}.`, 'q');
+    } else if (ok(a.p) && ok(a.q)) {
+      setStats(i, a.p, a.q);
+      log(HU, `${who} ${card(i).n} to ${a.p}/${a.q} by hand.`, 'q');
     }
   },
   tmp(a) {
@@ -596,8 +661,8 @@ const CM = {
     if (!b) return;
     const src = { ...j };
     log(HU, `You activate ${c.n}.`);
-    const u = payAbil(p, j, Object.assign(b, g, {limitKey:b.limitKey,exs:b.exs,sac:b.sac}), g.S, g.D),
-      it = { sac: u, g: G.nid++, x: b.x, activated:true };
+    const u = payAbil(p, j, Object.assign(b, g, { limitKey: b.limitKey, exs: b.exs, sac: b.sac }), g.S, g.D),
+      it = { sac: u, g: G.nid++, x: b.x, activated: true };
     if (b.dc) setCx(it, { dc: b.dc });
     if (F.every(f => ['M', 'cw', 'et', 'sr', 'cs', 'rg', 'stn'].includes(f.op) && !needT(f))) {
       for (const f of F) apply(f, p, src, undefined, it);
@@ -681,7 +746,7 @@ const CM = {
       p = ME();
     if (!w || w.p !== p || w.z !== 'lib') return;
     const i = w.c;
-    if(f.op==='U'&&f.a[2]?.startsWith('name:')&&!fit(i,f.a[2],p))return;
+    if (f.op === 'U' && f.a[2]?.startsWith('name:') && !fit(i, f.a[2], p)) return;
     if (f.a[0] === 't') {
       CM.unpeek();
       shuffle(p.lib);
@@ -807,12 +872,18 @@ function blkMerge(bl) {
   return R;
 }
 const H = {
-  rulePick(d) { act('rulePick',{seq:+d.seq,pick:+d.pick}); },
+  rulePick(d) {
+    act('rulePick', { seq: +d.seq, pick: +d.pick });
+  },
   textChoice(d) {
     act('textChoice', { seq: +d.seq, value: d.word || +d.id });
   },
-  legend(d) { act('legend', { id: +d.id }); },
-  trOrder(d) { act('trOrder', { entry: +d.entry }); },
+  legend(d) {
+    act('legend', { id: +d.id });
+  },
+  trOrder(d) {
+    act('trOrder', { entry: +d.entry });
+  },
   noop() {},
   start,
   resume() {
@@ -1308,14 +1379,17 @@ const H = {
   },
   atk() {
     U.seen = G.lc;
-    if (!G.bc && ME().bf.some(i => card(i).fx.some(f => f.tr === 'bc'))) {
-      U.sel = null;
-      return act('bc');
-    }
+    if (canCombat() && bcWaits()) return H.combat();
     U.mode = { k: 'atk', atk: {}, W: atkW(ME()).map(w => w.id), auto: true };
     U.sel = null;
-    if (typeof U.def === 'string' ? !U.mode.W.includes(+U.def.slice(1)) : !atkFoe(G.players[U.def])) U.def = foes(ME())[0].i;
+    if (typeof U.def === 'string' ? !U.mode.W.includes(+U.def.slice(1)) : !atkFoe(G.players[U.def]))
+      U.def = foes(ME())[0].i;
     render();
+  },
+  combat() {
+    U.seen = G.lc;
+    U.sel = null;
+    act('bc');
   },
   atkall() {
     for (const i of ME().bf) {
@@ -1446,6 +1520,20 @@ const H = {
     const k = $('#mk')?.value || 'p1';
     act('ctr', { id: +d.id, k, n: +d.n });
     U.mk = k;
+    U.sel = +d.id;
+    U.mo = 1;
+    render();
+  },
+  pt(d) {
+    const v = k => {
+        const t = $('#' + k)?.value.trim();
+        return /^\d{1,3}$/.test(t) ? +t : -1;
+      },
+      p = v('ptp'),
+      q = v('ptq');
+    if (!d.off && (p < 0 || q < 0)) return $(p < 0 ? '#ptp' : '#ptq')?.focus();
+    act('pt', d.off ? { id: +d.id, off: 1 } : { id: +d.id, p, q });
+    if (!byId(+d.id)) return;
     U.sel = +d.id;
     U.mo = 1;
     render();
@@ -1827,11 +1915,17 @@ function quick(id) {
   return false;
 }
 let pressedDecision;
-app.addEventListener('pointerdown',()=>{pressedDecision=U.view==='game'?G?.decisionId:undefined},true);
+app.addEventListener(
+  'pointerdown',
+  () => {
+    pressedDecision = U.view === 'game' ? G?.decisionId : undefined;
+  },
+  true
+);
 app.addEventListener('click', e => {
-  const pressed=pressedDecision;
-  pressedDecision=undefined;
-  if(e.detail&&pressed!==undefined&&pressed!==G?.decisionId)return;
+  const pressed = pressedDecision;
+  pressedDecision = undefined;
+  if (e.detail && pressed !== undefined && pressed !== G?.decisionId) return;
   if (lpd) {
     lpd = 0;
     return;

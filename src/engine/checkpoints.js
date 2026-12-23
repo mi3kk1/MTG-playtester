@@ -111,7 +111,9 @@ function sbaRound(){refreshLayers();ctlSync();protChk();
     const d=pure(()=>all().filter(i=>{if(legends.has(i))return true;const c=card(i);if(c.cr){const q=tou(i);if(q<=0&&cpW(i))return false;return q<=0||(((i.dmg||0)>=q||i.deathHit)&&!has(i,'I'))}return c.loy!=null&&i.loy<=0||!!c.bat&&!cnt(i,'defense')}));
     for(const i of all())if(i.deathHit)delete i.deathHit;
     for(const s of G.at?all():[])if(s.at!=null&&(!byId(s.at)||(card(s).aura?false:!card(byId(s.at)).cr))){detached=true;s.lat=s.at;s.at=null;if(s.vr==='bw'){delete s.vr;log(s.c,`${card(s).n} is no longer attached and becomes a creature again.`,'q')}else if(card(s).aura)move(s,'gy')}
-    if(!d.length)return detached || !!G.xq?.length;
+    const sagas=finishedSagas().filter(i=>!d.includes(i));
+    for(const i of sagas)if(byId(i.id)){log(i.c,`${card(i).n} is complete and sacrificed.`,'q');sacr(i)}
+    if(!d.length)return detached || !!sagas.length || !!G.xq?.length;
     together(()=>{for(const i of d){if(where(i.id)){
       if(legends.has(i)){
         log(i.c,card(i).n+' goes to the graveyard under the legend rule.','q');

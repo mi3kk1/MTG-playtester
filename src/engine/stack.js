@@ -64,13 +64,13 @@ function cast(p,i,o={}){
     victim=L[pick-1];
   }
   const ms=c.fx.some(f=>f.op==='e'&&f.a[0]==='ms')?(o.pay?.pl?total(costOf(p,i))+(o.x||0)*(c.c.x||0):0):null;
-  if(w.z==='cmd')p.tax[i.id]=(p.tax[i.id]||0)+2;w.p[w.z].splice(w.i,1);const spent=o.pay?.pl?doPay(p,o.pay.pl,i):null;if(o.pay?.xl)hurt(p,o.x||0,c.n);p.nx=0;let ep={};if(o.pay?.gk==='sp'){const q=stat(p,'sp').find(({s,f})=>s.spt!==G.turns&&fit(i,f.a[0],p));if(q)q.s.spt=G.turns}
+  if(w.z==='cmd')p.tax[i.id]=(p.tax[i.id]||0)+2;w.p[w.z].splice(w.i,1);if(w.z==='gy')gyDeparture(w.p,w.c);const spent=o.pay?.pl?doPay(p,o.pay.pl,i):null;if(o.pay?.xl)hurt(p,o.x||0,c.n);p.nx=0;let ep={};if(o.pay?.gk==='sp'){const q=stat(p,'sp').find(({s,f})=>s.spt!==G.turns&&fit(i,f.a[0],p));if(q)q.s.spt=G.turns}
   if(o.pay?.ex)ep=exPay(p,o.pay.ex,i.id,{S:sc,D:o.discs,...o.ch});else for(const id of sc){const x=byId(id);if(x){log(p.i,`${card(x).n} is sacrificed.`,'q');ep.sac=sacr(x)}}
   for(const id of o.pay?.tp||[]){const h=byId(id);if(h)h.tap=1}if(o.pay?.tp?.length)log(p.i,`Tapped to help: ${group(o.pay.tp.map(id=>card(byId(id)).n))}.`,'q');
   for(const id of o.pay?.dv||[]){const h=where(id);if(h?.z==='gy'){move(h.c,'ex',{force:1});const y=where(id);if(y)y.c.av=i.id}}
   if(o.pay?.pitch){const h=p.hand.find(x=>x.id===o.pay.pitch);if(h){move(h,'ex');p.life--}}
   const paidCasualty=victim&&byId(victim.id)===victim&&sacr(victim);
-  const it={id:G.nid++,p:p.i,c:{id:i.id,objectId:nextObject(),k:i.k,o:i.o,c:p.i,cmd:i.cmd,t:i.t},x:o.x||0,from:w.z};if(i.vr==='fd'){it.c.vr='fd';delete i.vr}if(o.pay?.bw)it.c.vr='bw';if(ms!=null)it.ms=ms;if(o.pay?.pt)it.c.pt=o.pay.pt;if(o.pay?.ev)it.evk=1;if(o.pay?.warp){it.warp=1;G.wrp=G.turns}if(o.pay?.dash)it.dash=1;if(o.pay?.blz)it.blz=1;if(o.pay?.tp)it.cvo=o.pay.tp;if((c.inst||c.sorc)&&p.ovm){it.nc=1;p.ovm=0}it.g=it.id;if(spent&&!o.copy)it.spent=spent;if(o.pay?.surge)it.surge=true;if(ep.sac)it.sac=ep.sac;if(o.kick||o.pay?.kick)it.kick=squadOf(c)?o.pay?.kick||0:o.kick||o.pay.kick;if(o.copy)it.copy=1;if(o.pay?.md)it.md=o.pay.md;if(o.ex)it.fb=1;if(o.pay?.gk==='sp')it.spx=stat(p,'sp').some(({f})=>f.a[1])?1:0;if(!c.cr)p.ns=(p.ns||0)+1;if(c.inst||c.sorc)p.isc=(p.isc||0)+1;
+  const it={id:G.nid++,p:p.i,c:{id:i.id,objectId:nextObject(),k:i.k,o:i.o,c:p.i,cmd:i.cmd,t:i.t},x:o.x||0,from:w.z};if(i.vr==='fd'){it.c.vr='fd';delete i.vr}if(o.pay?.bw)it.c.vr='bw';if(ms!=null)it.ms=ms;if(o.pay?.pt)it.c.pt=o.pay.pt;if(o.pay?.ev)it.evk=1;if(o.pay?.warp){it.warp=1;G.wrp=G.turns}if(o.pay?.dash)it.dash=1;if(o.pay?.blz)it.blz=1;if(o.pay?.tp)it.cvo=o.pay.tp;if((c.inst||c.sorc)&&p.ovm){it.nc=1;p.ovm=0}it.g=it.id;if(spent&&!o.copy){it.spent=spent;manaRiders(p,i,c,it)}if(o.pay?.surge)it.surge=true;if(ep.sac)it.sac=ep.sac;if(o.kick||o.pay?.kick)it.kick=squadOf(c)?o.pay?.kick||0:o.kick||o.pay.kick;if(o.copy)it.copy=1;if(o.pay?.md)it.md=o.pay.md;if(o.ex)it.fb=1;if(o.pay?.gk==='sp')it.spx=stat(p,'sp').some(({f})=>f.a[1])?1:0;if(!c.cr)p.ns=(p.ns||0)+1;if(c.inst||c.sorc)p.isc=(p.isc||0)+1;
   if(o.pay?.gk==='Fl'||o.pay?.gk==='Ha'||o.pay?.gk==='Js'||(w.z==='gy'&&!c.perm&&!i.gc&&o.pay?.gk!=='Es'&&o.pay?.gk!=='Rt')||i.xp?.ex||c.fx.some(f=>f.op==='fbx'))it.fb=1;if(o.em)it.em=1;p.sp=(p.sp||0)+1;if(!c.cr)p.spn=(p.spn||0)+1;
   if(prepared){delete prepared.prepared;it.c.f=1;it.copy=1;it.prepareCast=true}
   if(o.f)it.c.f=1;if(it.x)it.c.x=it.x;
@@ -97,8 +97,10 @@ function cast(p,i,o={}){
     const cost=c.fx.find(f=>f.tr==='S' && f.op==='C' && !f.m)?.a[1];
     if(cost)it.un=num(cost,p,it);
   }
+  if(p.ai&&c.perm)aimAura(p,it);
   G.priorityStart = p.i;
   G.stack.push(bindTargets(it));
+  const announced=announce(p,it);
   if(c.fx.some(f=>f.op==='txt')){
     const targets=all().filter(t=>textTarget(p,it.c,t));
     if(p.ai)setTextTarget(it,targets.find(t=>t.c!==p.i&&card(t).land)||targets[0]);
@@ -108,12 +110,16 @@ function cast(p,i,o={}){
   log(p.i,`${vai(p)?p.name+' casts':'You cast'} ${c.n}${it.x?` (X=${it.x})`:''}.`);
   const u={id:i.id,c:p.i,n:c.n,p:+c.p||0,q:+c.q||0,mv:c.cmc+it.x*(c.c.x||0),t:c.t},X={subj:u,xc:p.i,fz:w.z,tgs:(it.fx||[]).flatMap(f=>f.tgs||(f.tg!=null?[f.tg]:[]))},S0=G.stack.length;
   queue(p,{...it.c,bf:0},c.fx.filter(f=>f.tr==='cs'),X);
+  for(const m of riderSources(it.spent))if(m.when)queue(p,byId(m.id)?.objectId===m.when.objectId?byId(m.id):m.when,m.rules.map(parseFx).filter(f=>f.tr==='msp'&&costHit(c,f.flt,p,i)),X);
   if(!p.ai)for(const t of[...p.tr])if(t.f.op==='cq'&&t.s===i.id&&!t.f.pay){p.tr=p.tr.filter(y=>y!==t);apply(t.f,p,{...it.c},undefined,{...t.it})}
   for(const q of alive())for(const s of[...q.bf]){if(s.sl>0&&q===p){s.sl--;if(!s.sl)log(p.i,`${card(s).n} awakens.`)}
     for(const f of card(s).fx){const e=f.tr;if(!/^[cC](A|2|A2)?$/.test(e))continue;if(e.endsWith('2')&&p.sp!==2)continue;
       if(!e.includes('A')&&(e[0]==='c')!==(q===p))continue;if(!costHit(c,f.flt,q,i))continue;const once=f.cnd?.split('&').includes('o1');
-      const group=f.m||once||f.pay?card(s).fx.filter(g=>g.tr===f.tr&&g.flt===f.flt&&
-        (f.m?g.m:once?g.cnd===f.cnd:g.pay===f.pay)):[f];
+      const own=card(s).fx.filter(g=>g.tr===f.tr&&g.flt===f.flt);
+      // "tap target creature and put a stun counter on it": a part that uses the target (Z) belongs to the same ability
+      const linked=!f.pay&&!f.m&&!once&&own.slice(1).some(g=>!g.m&&g.cnd===f.cnd&&g.pay===f.pay&&g.a?.includes('Z'));
+      const group=f.m||once||f.pay||linked?own.filter(g=>
+        f.m?g.m:once?g.cnd===f.cnd:linked?!g.m&&g.cnd===f.cnd&&g.pay===f.pay:g.pay===f.pay):[f];
       if(group[0]===f)queue(q,s,group,X)}}
   for(const s of[...p.gy])if(card(s).gR&&s.id!==i.id)for(const f of card(s).fx)if(f.op==='bre'&&f.tr==='c'&&costHit(c,f.flt,p,i))queue(p,s,[f],X); // "whenever you cast …, return ~ from your graveyard"
   if(paidCasualty){
@@ -121,7 +127,122 @@ function cast(p,i,o={}){
     G.stack.push(markAbility({id:G.nid++,p:p.i,trig:1,c:{...it.c},fx:[{tr:'casualty',op:'casualtyCopy',a:[]}],
       it:{original:it.id,lastSpell:structuredClone(it)}}));
   }
+  p.tr.unshift(...announced);
   mgc(p,c);return it;
+}
+// ---- targets of a person's spell (CR 601.2b–c): modes and targets are chosen when the spell is cast, before
+// anyone can respond. Each choice waits in p.tr like the effects of a resolving spell, marked with the spell's stack
+// id (ann). The answer is kept on the spell: it.fx carries the targets, so everyone sees them, and it.ann what else was said.
+const announceOps=new Set(['K','P','p','b','Q','L','F','t','D','G','S','E','I','H','J','h','ut','cp','ct','dbc','pvn','nbl','pc','fz','rg','gd','bpt',
+  'swp','shuffleGY','tou','rt','lkw','nby','nbs','mbk','hi','ana','anv','shc','kd','nrt','gxt','dpw','xse','zg','ncO','e','lookHand','tn','xp','lac','wkt','mva','mc','at','k','rsk']);
+// the effects a person's instant or sorcery has when it resolves, each with its number (ax)
+function spellEffects(it){
+  const c=card(it.c),counters=!c.perm&&modalCtr(c);
+  return mdFx(c,it.md,c.fx.filter(f=>(it.alt?f.tr==='o'+it.alt:f.tr==='S')&&(f.op!=='C'||counters&&f.m))).map((f,ax)=>({...f,ax}));
+}
+function announces(t){ // is this waiting effect chosen for while casting?
+  const f=t.f,why=untargetedChoices[t.n]||'';
+  if(f.op==='mo')return !f.pay&&!t.pw;
+  if(f.pay||!announceOps.has(f.op)||f.op==='e'&&f.a[0]!=='1')return false;
+  if(why.includes('g')&&'Jh'.includes(f.op)||why.includes('p')&&f.op==='cp'||why.includes('u')&&f.op==='ut'||why.includes('k')&&f.op==='k')return false;
+  return typeof choosesTarget==='function'&&choosesTarget(t);
+}
+function announce(p,it){
+  if(p.ai||G.sim||it.trig||it.divided||it.priced||typeof choosesTarget!=='function')return [];
+  const c=card(it.c),own=p.tr;
+  let fs,T;
+  if(c.perm){
+    if(!c.aura||c.fx.some(f=>f.op==='J'&&(f.a[3]||'').includes('a')))return [];
+    fs=[{...auraTarget(c),ax:0}];
+    T=[{id:G.nid++,s:it.c.id,n:c.n,src:{...it.c},f:fs[0],it:{}}];
+  }else{
+    if(c.fx.some(f=>f.op==='txt'))return [];
+    fs=spellEffects(it);
+    p.tr=[];
+    try{queue(p,it.c,fs,it);T=p.tr}finally{p.tr=own}
+  }
+  T=T.filter(t=>(t.ann=it.id,announces(t)));
+  if(T.length){it.ann={x:{}};it.fx=fs.map(f=>({...f}))}
+  return T;
+}
+// A copy keeps the modes and the targets; its controller may choose new ones right away (CR 707.10c). Skipping keeps them.
+function announceCopy(p,it){
+  if(it.priced||it.trig)return;
+  const old=it.ann;
+  delete it.ann;
+  if(p.ai||typeof choosesTarget!=='function')return;
+  it.c.c=p.i;
+  if(!old){delete it.fx;p.tr.unshift(...announce(p,it));return}
+  it.ann=structuredClone(old);it.fx=structuredClone(it.fx);
+  const own=p.tr;
+  p.tr=[];
+  try{queue(p,it.c,it.fx.filter(f=>it.ann.x[f.ax]),it);own.unshift(...p.tr.filter(t=>(t.ann=it.id,announces(t))))}finally{p.tr=own}
+}
+// the computer's choices for a spell a person has cast but not finished (the seat changed hands)
+function finishCast(p,it){
+  const c=card(it.c);
+  delete it.ann;
+  if(c.perm)aimAura(p,it);
+  else it.fx=aim(p,mdFx(c,it.md,c.fx.filter(f=>(it.alt?f.tr==='o'+it.alt:f.tr==='S')&&f.op!=='C')),it);
+  bindTargets(it);
+}
+// the computer names what its Aura spell enchants when it casts it
+function aimAura(p,it){
+  const c=card(it.c);
+  if(!c.aura||c.fx.some(f=>f.op==='J'&&(f.a[3]||'').includes('a')))return;
+  const h=auraHost(p,it.c);
+  if(h)it.fx=[{...auraTarget(c),...(h.pl!=null?{tf:h.pl}:{tg:h.id})}];
+}
+// the answer x to one of these choices: {tg, tgs, tf, …}, {skip} or {modes}
+function announceAnswer(p,t,x){
+  const it=G.stack.find(s=>s.id===t.ann);
+  if(!it?.ann)return;
+  if(x.modes){
+    it.ann.modes=[...x.modes].sort((a,b)=>a-b);
+    const keep=new Set(it.ann.modes.flatMap(n=>t.opts[n].map(f=>f.ax)));
+    it.fx=it.fx.filter(f=>!f.m||keep.has(f.ax)).map(f=>({...f,m:0}));
+    return;
+  }
+  const {tg,tgs,tf,...rest}=x,f=it.fx.find(f=>f.ax===t.f.ax);
+  if(x.skip&&it.copy&&it.ann.x[t.f.ax])return; // a copy keeps its target
+  it.ann.x[t.f.ax]=rest;
+  if(!f)return;
+  if(x.skip){it.fx=it.fx.filter(y=>y!==f);return}
+  delete f.tg;delete f.tgs;delete f.tf;
+  Object.assign(f,tgs?{tgs,tg:typeof tgs[0]==='number'?tgs[0]:null}:tf!=null?{tf}:{tg});
+  bindTargets(it);
+  const names=(tgs||[tf!=null?'p'+tf:tg]).map(id=>typeof id==='string'?nm(G.players[+id.slice(1)]):where(id)?card(where(id).c).n:'').filter(Boolean);
+  if(names.length)log(p.i,`${t.n} targets ${group(names)}.`,'q');
+}
+// hand the choices made while casting to the effects that wait now that the spell resolves
+function giveChoices(p,it,{x,modes}){
+  for(const t of p.tr)if(t.s===it.c.id&&!t.ann&&(t.f.ax!=null||t.opts||t.f.op==='at')){
+    if(t.f.op==='at'&&t.f.ax==null)t.f.ax=0;
+    t.chosen=x;
+    if(t.opts&&modes)t.modes=modes;
+  }
+}
+// at resolution: what was chosen for every effect, without the targets that are no longer legal (CR 608.2b)
+function announcedChoices(p,it){
+  if(!it.ann)return null;
+  const legal=id=>{
+    if(typeof id==='string'){const q=G.players[+id.slice(1)];return !q.dead&&(q===p||!pHx(q))}
+    const w=where(id);
+    if(!w||it.targetObjects&&id in it.targetObjects&&(w.c.objectId??0)!==it.targetObjects[id])return false;
+    return w.z!=='bf'||(w.c.c===p.i||!has(w.c,'X'))&&!prot(w.c,it.c);
+  };
+  const x={};
+  let all=0,left=0;
+  for(const k in it.ann.x){
+    const a=it.ann.x[k],f=(it.fx||[]).find(f=>f.ax===+k);
+    if(a.skip){x[k]=a;continue}
+    const ids=f?f.tgs||[f.tf!=null?'p'+f.tf:f.tg]:[],ok=ids.filter(legal);
+    all++;
+    if(!ok.length){x[k]={gone:1};continue}
+    left++;
+    x[k]={...a,...(f.tgs?{tgs:ok}:f.tf!=null?{tf:f.tf}:{tg:f.tg})};
+  }
+  return {x,modes:it.ann.modes,fizzles:all>0&&!left};
 }
 // "whenever you cast a spell that targets …" for a spell whose targets are chosen after casting (your own spells): fired once its target is known
 function stgFire(p,sp,ids){const c=card(sp);if(!c)return;for(const s of[...p.bf])for(const f of card(s).fx)if(f.tr==='c'&&f.cnd?.includes('stg')&&costHit(c,f.flt,p,sp))queue(p,s,[f],{subj:{id:sp.id,c:p.i,n:c.n,mv:c.cmc,t:c.t,p:+c.p||0,q:+c.q||0},tgs:ids})}
@@ -205,6 +326,21 @@ function resolve(){
   sba();
 }
 function resolveEntry(){const t=G.stack.at(-1);if(t?.ty==null)return resolve1();const p=G.players[t.p],o=p.typ;p.typ=t.ty;try{return resolve1()}finally{p.typ=o}} // a spell's chosen type stands in for the player's (@) while it resolves
+// Effects such as drawing or small life gain write no line of their own. An ability that left none gets one with what
+// everyone at the table can see: life totals and hand sizes, never which cards.
+function abilityLog(p,it){
+  if(G.sim)return()=>{};
+  const lines=G.lc,before=G.players.map(q=>[q.life,q.hand.length]),name=card(it.c).n;
+  return()=>{
+    if(G.lc!==lines||G.prompts.length)return;
+    const L=G.players.flatMap((q,k)=>{
+      const life=q.life-before[k][0],cards=q.hand.length-before[k][1],who=G.net||q.ai?q.name:'you',R=[];
+      if(life)R.push(`${who} ${life>0?'+':'−'}${Math.abs(life)} life`);
+      if(cards)R.push(`${who} ${cards>0?'+':'−'}${Math.abs(cards)} card${Math.abs(cards)>1?'s':''} in hand`);
+      return R});
+    log(p.i,`${name}: ${L.join(', ')||'ability resolves'}.`,'q');
+  };
+}
 function resolve1(){
   G.ev=(G.ev||0)+1; // event number: what happens while one spell or ability resolves counts as one event ("whenever one or more …")
   for(const s of G.stack)if(s.hb)delete s.hb;
@@ -217,8 +353,10 @@ function resolve1(){
       if(!ctrOk(counter,G.stack.find(s=>s.id===h.ctr))&&![...it.fx,...(it.rest||[]).map(t=>t.f)].some(f=>f.tg!=null||otherCounterTarget({...f,tr:'S'})))return;
       if(it.counterPaid)it.fx=it.fx.filter(f=>f!==counter);
     }
+    if(!lateGate(p,it,src,h))return;
+    const quiet=abilityLog(p,it);
     if(it.hum){for(let k=it.k||1;k-->0;)for(const f of it.fx)apply(f,p,src,it.v,h);if(it.fx[0]?.op==='L')G.drain=h.drain??it.v;
-      if(it.rest){for(const t of it.rest)t.it={...t.it,g:h.g,targetController:h.targetController};if(p.ai){for(const t of it.rest)for(let k=t.k||1;k-->0;)apply({...t.f,pay:null},p,byId(t.s)||t.src,undefined,{...t.it,id:t.s})}else p.tr.unshift(...it.rest)}}else runFx(p,src,it.fx,h);return}
+      if(it.rest){for(const t of it.rest)t.it={...t.it,g:h.g,targetController:h.targetController};if(p.ai){for(const t of it.rest)for(let k=t.k||1;k-->0;)apply({...t.f,pay:null},p,byId(t.s)||t.src,undefined,{...t.it,id:t.s})}else p.tr.unshift(...it.rest)}}else runFx(p,src,it.fx,h);quiet();return}
   if(it.divided){
     const shares=it.fx.filter(f=>{
       if(f.tf!=null)return !G.players[f.tf].dead&&(p.i===f.tf||!pHx(G.players[f.tf]));
@@ -258,13 +396,21 @@ function resolve1(){
       }
     }else counterIt(p,it.ctr,it.un,c.n,fx,it);
   }
+  const chosen=!p.ai&&announcedChoices(p,it);
+  const host=p.ai&&c.aura&&it.fx?.find(f=>f.op==='at');
+  if(chosen?.fizzles||host&&(host.tf!=null?G.players[host.tf].dead:!byId(host.tg))){
+    log(p.i,`${c.n}: its target is no longer legal, it does nothing.`,'q');
+    if(!it.copy){if(c.perm)toZone(it.c,'gy');else spDone(it,c)}
+    return;
+  }
   if(c.perm){
     const i={id:it.c.id,objectId:nextObject(),k:it.c.k,o:it.c.o,c:p.i,sick:1};if(G.hst?.[i.id]===G.turns)i.kw=(i.kw||'')+'H';if(it.c.cmd&&!it.copy)i.cmd=1;if(it.copy)i.tk=1;else if(it.spent)i.spent=it.spent;if(it.surge)i.surge=true;if(it.c.vr==='fd'||it.c.vr==='bw')i.vr=it.c.vr;if(it.spx)i.spx=1;if(it.c.f)i.f=1;
-    if(it.c.pt)[i.bp,i.bq]=it.c.pt.split('/').map(Number);if(it.c.pt)i.prt=1;if(it.warp)i.eot='w';if(it.dash){i.eot='h';i.kw=(i.kw||'')+'H'}if(it.blz){i.eot='s';i.kw=(i.kw||'')+'H';(i.gx??=[]).push('dS:D,1,Y')}enter(i,it.x,{cast:{from:it.from,kick:it.kick,ms:it.ms}});p.bf.push(i);etb(i,it);
+    if(it.c.pt)[i.bp,i.bq]=it.c.pt.split('/').map(Number);if(it.c.pt)i.prt=1;if(it.warp)i.eot='w';if(it.dash){i.eot='h';i.kw=(i.kw||'')+'H'}if(it.blz){i.eot='s';i.kw=(i.kw||'')+'H';(i.gx??=[]).push('dS:D,1,Y')}enter(i,it.x,{cast:{from:it.from,kick:it.kick,ms:it.ms,rider:it.rider}});p.bf.push(i);if(chosen&&c.aura)i.aimed=1;etb(i,host?{...it,host:host.tf!=null?{pl:host.tf}:byId(host.tg)}:it);
+    if(chosen)giveChoices(p,it,chosen);
     if(byId(i.id)&&!c.land)aiInstants('perm',i);
   }else{
     if(p.ai){for(const f of it.fx||[])if(f.tg!=null)it.ctl=byId(f.tg)?.c??it.ctl;runFx(p,it.c,(it.fx||[]).map(resolvingCondition),it);if(!it.copy)spDone(it,c)}
-    else{if(mdC)it.mdc=1;queue(p,it.c,mdFx(c,it.md,c.fx.filter(f=>(it.alt?f.tr==='o'+it.alt:f.tr==='S')&&(f.op!=='C'||mdC&&f.m))),it);if(!it.copy)hint(p,it.c,c);if(!it.copy)spDone(it,c)}
+    else{if(mdC)it.mdc=1;queue(p,it.c,spellEffects(it),it);if(chosen)giveChoices(p,it,chosen);if(!it.copy)hint(p,it.c,c);if(!it.copy)spDone(it,c)}
     if(!p.ai&&c.fx.some(f=>f.op==='W'))G.wiped=1;
   }
   sba();
@@ -306,6 +452,7 @@ function toZone(c,z){ // move a card from the stack to a zone
   if(z==='gy')for(const s of all())for(const f of card(s).fx)if(f.op==='Y'&&(f.a[0]==='A'||s.c!==c.o))z='ex';
   z=commanderDestination(n,z);
   if(z==='top')own.lib.unshift(n);else own[z].push(n);
+  if(z==='gy')gyArrival(n,'stack');
   if(n.cmd && !own.dead && z!=='cmd'){
     if(own.ai&&z!=='gy'&&z!=='ex')move(n,'cmd',{force:1});
     else if(!decisionFrame||z==='gy'||z==='ex')commanderChoice(n,z==='top'?'lib':z);
