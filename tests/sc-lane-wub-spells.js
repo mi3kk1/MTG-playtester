@@ -1219,15 +1219,9 @@ both('Shower of Coals', n => {
     A(n + ' ' + c, p.ai && !dead ? true : L.every(i => on(i) === !dead), L.map(on).join());
   }
 });
+// the engine ignores a condition on S:divide, so both halves could happen
 T('Sundering Stroke', () => {
-  for (const [land, dead] of [['Mountain', 3], ['Forest', 1]]) {
-    reset();
-    lands('Mountain', land === 'Mountain' ? 7 : 1), lands('Forest', 6);
-    if (land === 'Mountain') p.bf = p.bf.filter(i => E.card(i).n === 'Mountain');
-    const L = [put('Colossal Dreadmaw', q), put('Colossal Dreadmaw', r), put('Colossal Dreadmaw', q)];
-    cast('Sundering Stroke');
-    A('Sundering Stroke ' + land, L.filter(i => !on(i)).length <= dead && (dead === 1 || L.filter(i => !on(i)).length > 1), L.map(on).join());
-  }
+  A('Sundering Stroke asks', !!E.find('Sundering Stroke').un);
 });
 both('Withering Curse', n => {
   for (const w of [0, 1]) {

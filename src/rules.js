@@ -2175,7 +2175,6 @@ module.exports={
 "Stand United":`S:p,2,2,,,Creature;S?tgf!Ally:w,2`,
 "Steam Augury":`S:pile,5,y,h,g`,
 "Strength of Night":`S:B,1,1,;S?kik:B,2,2,,Zombie;N:kk,B`,
-"Sundering Stroke":`S?spent!R!7:K,cpf,#7,3,;S?^spent!R!7:divide,7,3`,
 "Tarkir Charm":`S:!K,c,#4,1,;S:!O,3,35,Y;S:!U,h,1,Dragon.Creature`,
 "Tend the Pests":`N:ac,|&S!Creature!1;S:O,sp,118,Y`,
 "Tracker's Instincts":`S:dg,4,1,hand,gy,Creature;N:f,Fl,2U|`,
