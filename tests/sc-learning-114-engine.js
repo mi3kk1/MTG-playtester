@@ -100,6 +100,12 @@ check('116 creatures that fit can\'t attack the player, others and other players
   for(const x of [r,s])put('Blazing Archon',x);
   assert(!E.canAtk(small));assert(E.canAtk(big));
 });
+check('116 a copy of a custom token among the permanents doesn\'t stop the attack',()=>{
+  const i=put('Hill Giant');
+  q.bf.push({id:g.nid++,o:q.i,c:q.i,copyCustom:{n:'Copy',pt:'2/2'}});
+  assert.equal(E.nay(i,q.i),false);
+  put('Blazing Archon',q);assert.equal(E.nay(i,q.i),true);
+});
 check('116 "you" leaves planeswalkers open, "or planeswalkers you control" protects them',()=>{
   const a=put('Serra Angel'),b=put('Grizzly Bears');
   const w=put('Ajani Goldmane',q,'bf',{loy:4});

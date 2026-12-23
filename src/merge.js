@@ -73,6 +73,7 @@ function fein(f,o,reg){
     if(/[Ii]ts controller gains life equal to its power/.test(T)){if(!fx.some(x=>/:H,Tp,Z/.test(x))){fx=fx.filter(x=>!/^S:H,(\?|tp)/.test(x));fx.push('S:H,Tp,Z');hit('controller')}}
     // how many modes?
     if(fx.some(x=>/:!/.test(x))&&!fx.some(x=>x.startsWith('N:mx'))){const x=!/[Cc]hoose one\. If/.test(T)&&/[Cc]hoose (one or both|one or more|two|three|up to two|up to three|up to four|any number)/.exec(T);if(x){fx.push('N:mx,'+({'one or both':2,'one or more':9,two:2,three:3,'up to two':2,'up to three':3,'up to four':4,'any number':9})[x[1]]);hit('mode')}}
+    /* "You may choose the same mode more than once": N:mx,n,r (exactly n) or ru (up to n) */if(fx.some(x=>/:!/.test(x))&&/[Yy]ou may choose the same mode more than once/.test(T)){const x=/[Cc]hoose (up to )?(two|three|four|five)\. You may/.exec(T);if(x){const y='N:mx,'+{two:2,three:3,four:4,five:5}[x[2]]+(x[1]?',ru':',r');for(let k=fx.length;k--;)if(fx[k].startsWith('N:mx'))fx.splice(k,1);fx.push(y);hit('repeated modes')}}
   }
   f[7]=fx.join(';');return un}
 function altK(t){ // "pay 1 life and exile a blue card from your hand" → MANA|FLAGS

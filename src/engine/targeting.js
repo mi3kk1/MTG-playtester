@@ -19,7 +19,22 @@ function ctAim(p,f,it){const ft=dynF(f.op==='dbc'?f.a[1]:f.op==='ct'?f.a[3]:f.a[
   const e=i=>(f.op==='dbc'?cnt(i,'p1')*3:0)+val(i)*.3+(has(i,'F')||has(i,'0')||has(i,'T')?2:0)+(has(i,'2')?2:0)+(has(i,'d')||locked(i,'a')?-4:0)-(i.sick?.3:0)-(i.eot?6:0);return p.bf.filter(i=>ctOn(i,ft)&&fit(i,ft,p)).sort((x,y)=>e(y)-e(x))}
 const muAdd=(i,op)=>{if(i.mu?.t!==G.turns)i.mu={t:G.turns,L:[]};i.mu.L.push(op)};
 // lookHand,T: any player; lookHand,O: an opponent
+// D,n,T,both and H,n,T,O: only an opponent can be the target
+const foeOnly=f=>f.op==='D'&&f.a[2]==='both'||f.op==='H'&&f.a[2]==='O';
 const lookHandOk=(p,f,q)=>!!q&&!q.dead&&(q===p?f.a[0]!=='O':!pHx(q));
+// "Choose three. You may choose the same mode more than once" (N:mx,3,r; N:mx,4,ru for "up to four"): the best mode
+// again and again, each time with the targets that are still free.
+function repeatModes(p,M,[count,kind],it){
+  const L=[],used=[];
+  for(let k=0;k<+count;k++){
+    const free=M.map(g=>g.map(f=>({...f,m:0,...(used.length&&'KS'.includes(f.op)?{no:[...used]}:{})})));
+    const scores=free.map(g=>g.reduce((a,f)=>a+fxScore(p,f,it),0)),j=scores.indexOf(Math.max(...scores));
+    if(kind==='ru'&&k&&scores[j]<=0)break;
+    for(const f of free[j])if(f.op==='K'){const b=bestTarget(p,f,it);if(b)used.push(b.i.id)}
+    L.push([j,free[j]]);
+  }
+  return L.sort((a,b)=>a[0]-b[0]).flatMap(x=>x[1]);
+}
 function aim(p,fs,it){ // the AI picks targets
   for(const f of fs)if(f.op==='ncO'&&f.a[0]==='T'&&f.tf==null)f.tf=topT(p).i;
   for(const f of fs)if(f.op==='pvn'&&f.a[0]!=='Y'&&f.a[0]!=='S'){const inC=i=>i.dmg>0||!!G.cb?.atks.some(x=>x.id===i.id)||Object.values(G.cb?.bl||{}).some(b=>b.includes(i.id));const c=p.bf.filter(i=>card(i).cr&&matches(i,f.a[0])&&inC(i)).sort((x,y)=>val(y)-val(x))[0];if(c)f.tg=c.id;else if(f.a[0].includes('f'))f.tf=p.i}
@@ -27,6 +42,7 @@ function aim(p,fs,it){ // the AI picks targets
   const me0=it?.id!=null&&byId(it.id),mu1=me0&&card(me0).fx.some(f=>f.op==='mxu')?me0:null;if(mu1&&mu1.mu?.t===G.turns)for(let k=M.length;k--;)if(mu1.mu.L.includes(M[k][0].op))M.splice(k,1);
   const pw=M.length&&srcC(it)?.fx.find(f=>f.op==='pw')?.a.map(Number);
   if(pw){let best=[0,[]];const S=M.map(g=>g.reduce((a,f)=>a+fxScore(p,f,it),0)),go=(k,rest,sum,L)=>{if(sum>best[0])best=[sum,L];for(let j=k;j<M.length;j++)if(pw[j+1]<=rest&&S[j]>0)go(j,rest-pw[j+1],sum+S[j],[...L,j])};go(0,pw[0],0,[]);for(const j of best[1])r.push(...M[j].map(f=>({...f,m:0})))}
+  else if(M.length&&srcC(it)?.fx.find(f=>f.op==='mx')?.a[1])r.push(...repeatModes(p,M,srcC(it).fx.find(f=>f.op==='mx').a,it));
   else if(M.length){const c=srcC(it),x=c?.fx.find(f=>f.op==='mx')?.a[0],mx=x==='k'?(it?.kick?2:1):x==='e'?(it?.kick?M.length:1):x==='c'?(hasCmd(p)?2:1):+(x||1),b=M.map(g=>[g.reduce((a,f)=>a+fxScore(p,f,it),0),g]).sort((a,b)=>b[0]-a[0]);b.slice(0,mx).forEach(([s,g],k)=>{if(!k||s>1.5||(x==='2'&&k<2)||x==='e'&&it?.kick){if(mu1)muAdd(mu1,g[0].op);r.push(...g.map(f=>({...f,m:0})))}})}
   // Select before resolution so both instructions refer to the same object.
   if(r.length===2&&r[1].needsTarget){
@@ -87,7 +103,7 @@ function aim(p,fs,it){ // the AI picks targets
         .sort((a,b)=>fl(b,'e').length-fl(a,'e').length||val(b)-val(a))[0]?.id;
     }
     else if(f.op==='fz'){const t=bestTarget(p,{a:['c','x']},it);if(t)f.tg=t.i.id}
-    else if(f.op==='H'&&f.a[1]==='T')f.tf=p.i;
+    else if(f.op==='H'&&f.a[1]==='T')f.tf=f.a[2]==='O'?foes(p).filter(q=>!pHx(q)).sort((a,b)=>threat(a)-threat(b))[0]?.i:p.i;
     else if(f.op==='O'&&f.a[2]==='T')f.tf=foes(p).sort((a,b)=>threat(a)-threat(b))[0]?.i;
     else if((f.op==='L'||f.op==='E'||f.op==='Q'||f.op==='I')&&f.a[WI[f.op]]==='T')f.tf=f.op==='L'?(foes(p).find(q=>q.life<=numAI(f.a[0],p,it)&&!pHx(q))||topT(p)).i:topT(p).i;
   }

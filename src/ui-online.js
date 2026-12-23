@@ -256,7 +256,7 @@ function netGo(){
     if(k==='tgt'){U.mode={k:'tgt',t,f:t.f,n:t.n};U.sel=null;if(isGy(t.f))U.dlg={z:'pick'};
       if((t.f.op==='F'&&t.f.a[0]==='C'||t.f.op==='mc')&&t.f.me==null){U.mode.st='me';if(!p.bf.some(i=>okT(i))){U.mode=null;return cmd('trdrop',{t:t.id})}}}
     if(k==='multi'){U.mode={k:'pk',t,f:t.f,n:t.n,ids:[],sp:multi(t)};U.sel=null}
-    if(k==='mo'){const x=t.f.a[0];U.mode={k:'mo',t,ids:[],mx:Math.min(+x||1,t.opts.length)};U.sel=null}
+    if(k==='mo'){const x=t.f.a[0];U.mode={k:'mo',t,ids:[],mx:t.f.a[1]?+x:Math.min(+x||1,t.opts.length)};U.sel=null}
     U.wait='ask';return render()}
   U.run=null;const it=G.stack.at(-1);
   U.wait=it&&G.priority?.wait==='stack'?'stack':stopNow()?.w[0]===HU?'stop':G.mine?'main':null;render()}

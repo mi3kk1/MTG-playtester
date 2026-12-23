@@ -24,6 +24,13 @@ Merged as version 24.3 with two small fixes: a source that died in response no l
 
 Merged unchanged as version 24.4. New on the server side: `tg`, `tc` and `pk` refuse a card that `okT`, `cand` or `multi` would not offer. A new targeting operation therefore needs its case in `okT`, otherwise nobody can choose for it.
 
+## Pull request 11 (requests 117–119, 121, 123): in `main`
+
+Merged as version 24.6, including the crash fix. Two things to know:
+
+- `N:ga,X,…` only grants activated abilities. For a granted trigger put the trigger on the Equipment itself and let it act on the equipped creature (`enx`). Thornbite Staff is corrected that way.
+- Since version 24.5 the tools by hand (`put`, `life`, `draw1` …) are refused online without operator mode. A server test that uses them sets `H.G.op = 0` first. Integrate current `main` before you open the next pull request, then you see such changes yourself.
+
 ## Card data to fix (found by Opus 2)
 
 Nothing open. R1 to R7 are corrected in `main` with pull request 4. Camellia, the Seedmiser and Smokestack are manual now, because the engine can't do "one or more Foods" and the optional soot counter. Details: [Card-review.md](https://github.com/mi3kk1/MTG-playtester/blob/eicler/card-review/reference/commander-v23/Card-review.md) in the branch `eicler/card-review`.

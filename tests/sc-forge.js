@@ -103,9 +103,10 @@ T('two events in one trigger', () => {
   A('Archon of Redemption: itself and other fliers', E.find('Archon of Redemption').fx.some(f => f.tr === 'n' && f.flt === 'fly.Creature'));
 });
 A('Fires of Victory: the damage does not depend on the kicker', auto('Fires of Victory') && E.find('Fires of Victory').fx.some(f => f.op === 'K' && !f.cnd));
+A('Metallurgic Summonings: exiles itself and returns every instant and sorcery', auto('Metallurgic Summonings') && E.find('Metallurgic Summonings').fx.some(f => f.op === 'h' && f.a[0] === 'all' && /\|E/.test(f.tr + '|' + (f.pay || '') + (f.x || ''))));
 A('Addendum: only in the main phase', E.find("Sentinel's Mark").fx.some(f => f.op === 'b' && f.cnd === 'mp'));
 // sentences of which the engine or the translator covers only a part
-for (const n of ['Tymna the Weaver', 'Charismatic Conqueror', 'Catacomb Dragon', 'Spire Serpent', 'Thryx, the Sudden Storm', 'Sneaky Homunculus', 'Lo and Li, Twin Tutors', 'Sea Gate Restoration', 'Pyrophobia', 'Giggling Skitterspike', 'Simic Manipulator', 'Whiplash, Vengeful Engineer', 'Metallurgic Summonings']) A(n + ' still asks', !auto(n));
+for (const n of ['Tymna the Weaver', 'Charismatic Conqueror', 'Catacomb Dragon', 'Spire Serpent', 'Thryx, the Sudden Storm', 'Sneaky Homunculus', 'Lo and Li, Twin Tutors', 'Sea Gate Restoration', 'Pyrophobia', 'Giggling Skitterspike', 'Simic Manipulator', 'Whiplash, Vengeful Engineer']) A(n + ' still asks', !auto(n));
 // amass puts counters on the Army you have since request 38; the text reader reads it
 A('Dreadhorde Invasion amasses (amass,1,Zombie)', auto('Dreadhorde Invasion') && E.find('Dreadhorde Invasion').fx.some(f => f.op === 'amass'));
 // found by playing the same cards in Forge: computed token sizes, "one or more colors"
