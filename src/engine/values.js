@@ -20,6 +20,7 @@ function num(s,p,it){if(it?.ty!=null&&p&&p.typ!==it.ty){const o=p.typ;p.typ=it.t
   if(s==='mvRevealed')return cxo(it).revealedMV??0;
   if(s==='mvExiled')return cxo(it).exiledMV??0;
   if(s==='discarded'||s==='sacrificed')return cxo(it)[s]||0;
+  if(s==='wkNontoken')return cxo(it).wkNontoken||0;
   if(s==='lifeTotal')return p.life;
   if(s==='landNames')return new Set(p.bf.filter(i=>card(i).land).map(i=>card(i).n)).size;
   if(s==='colorCount')return [...'WUBRG'].filter(k=>p.bf.some(i=>card(i).col.includes(k))).length;

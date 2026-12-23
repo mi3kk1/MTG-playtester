@@ -1,0 +1,27 @@
+# Engine quality control
+
+Review notes for engine extensions, kept for the later audit. Every pull request that changes `src/engine/` is checked before it is merged: current main integrated, interactions with existing cards, positive and negative tests, person and computer paths, full test run.
+
+## Review of requests 54–90 (main at f2ec8de)
+
+All existing tests passed before the review. These defects were not covered by any of them. Tests: `tests/sc-engine-review.js`, `tests/server/engine-review.test.mjs`.
+
+| Area | Defect | Rule | Now |
+|---|---|---|---|
+| 90 `wk` | Blood Money created a Treasure for destroyed tokens too. | card text | `wk` counts tokens. New amount `wkNontoken` for "each nontoken … destroyed this way". |
+| 85 counter spells | With an illegal counter target the whole spell was dropped, although another target was legal (Lost in the Mist, Essence Capture, Trap Essence, Suffocating Blast). | CR 608.2b | The rest resolves when the spell has another target. |
+| 85 counter triggers | A trigger or ability whose only target was gone still did the rest. | CR 608.2b | It does nothing. |
+| 85 `tm` after `C` | An uncounterable spell gave no mana value, so the second part was skipped. | CR 608.2c | The spell's values are read although it stays on the stack. |
+| 85 "unless its controller pays" | On activated and triggered counters a person was never asked to pay (Cursecatcher, Spiketail Hatchling, Judge's Familiar and 11 more). | card text | Same payment prompt as for counter spells. |
+| 85 activated counters | The cost was paid although no spell could be targeted. | CR 602.2b, 601.2c | Not offered without a legal target. |
+| 85 "counter that spell" | Counterbalance, Nether Void, Ice Cave and similar manual cards began to counter any spell, ignoring their conditions. | card text | Manual again. |
+| 71, 81 | Deathtouch and infect of a token were ignored outside combat. Deathtouch had worked before. | CR 702.2, 702.90 | Tokens count like cards. |
+| 84 entry record | The record of entered permanents sent the name of a face-down creature to every seat. | hidden information | Masked for other seats; filters see a face-down 2/2. |
+
+## Open risks
+
+- `rbi` prefers the earlier target over the trigger's subject (63). A death trigger that first targets something and then returns the dead card would return the wrong one. No current card has this shape. Encode such cards by hand or keep them manual.
+- An additional target of a counter spell is recognized by its operation (`otherCounterTarget` in stack.js). `I`, `Q`, `L`, `D` and `O` with `T` count as "its controller", because the card data uses them that way. A counter spell with a real target player would be dropped too early.
+- `etc`/`etn` count what entered. They don't separate "created" from "entered".
+- A person's targets for the later parts of a spell are still chosen on resolution, not when it is cast, unless the spell uses `targetLess` or `divide`.
+- The Forge comparison of 18 affected cards showed no difference (3 passed, including Blood Money; 9 partly; 6 unverified). It can't target spells on the stack, so counter spells and abilities are covered only by our own tests and the card texts.
