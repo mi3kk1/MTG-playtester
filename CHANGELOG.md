@@ -1,0 +1,24 @@
+# Versions
+
+What players get with each version, newest first. The number on the start page and in the menu comes from `src/VERSION`.
+
+## How versions are counted
+
+- The number is `major.minor`, for example `24.3`. Together with the date it is the only line in `src/VERSION`.
+- **Every push or merge into `main` that changes the game raises the minor number by one**: anything in `src/`, `server/` or `decks/`. Only documents, tests or tools: no new number.
+- **The major number** goes up (and the minor number back to 0) only when the repository owner says so.
+- Whoever brings the change into `main` raises the number, right before the push, starting from the number that is in `main` at that moment. If someone else was faster, take the next free number. For a pull request that is the person who merges it, so don't touch `src/VERSION` in a pull request or in `card-learning`.
+- Steps: write the new number and today's date into `src/VERSION`, add an entry here, run `node tools/build.mjs`, commit everything together. The commit title starts with `Version 24.1: `.
+- `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
+- The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
+
+## 24.0 (2026-12-23)
+
+- Targets and modes of a spell are chosen while it is cast. Everyone sees them before they can respond, also for Auras and copies.
+- A target is outlined on the table in the colour of the player who targets it, with a word for what happens to it.
+- A spell whose only target is gone does nothing.
+- Since version 23, among other things: clearer online rounds (choices, details, menu and shortcuts while others decide), one colour per player for arrows, Sagas leave at the right time, combat without attackers, power and toughness by hand, commander preview in the lobby.
+
+## 23 and older
+
+See `AI-HANDOVER.md`.

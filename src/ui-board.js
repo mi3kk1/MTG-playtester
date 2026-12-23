@@ -35,8 +35,14 @@ const okC=i=>{const M=U.mode;return M?.k==='cost'&&M.z==='bf'&&i.c===HU&&!(M.ty=
 // number of an effect: false = no number, null = has to be asked
 function tnum(t){const f=t.f,p=G.players[HU],a=f.a;let s;switch(f.op){case'nec':s='1';break;case'h':case'pl':case'v':case'w':s=a[0];break;case'b':case'p':s=a[0]==='0'?null:a[0];break;case'J':s=null;break;case'K':s=/^[#-]/.test(a[1])?a[1].slice(1):null;break;case'W':s=/^[#-]/.test(a[1])?a[1].slice(1):null;break;case'D':case'O':case'L':case'Q':case'I':s=a[0];break;case'P':s=a[0]==='its'?null:a[0].replace('-','');break;case'ct':s=a[1];break;case'H':s=a[0]==='a'?'a':a[0];break;case'E':s=a[1];break;case'B':s=a[0];break;case'M':s=a[1];break;default:s=null}
   if(s==null||s.includes('targetHand')||f.op==='K'&&f.tgs||/^tn\./.test(s))return false;if(s==='a')return G.drain??0;return num(s,p,{...t.it,x:t.x,id:t.s})}
+// what a person chose for this effect when the spell was cast (announce in engine/stack.js)
+const chosenFor=t=>t.ann?null:t.chosen?.[t.f.ax];
+// a choice for a spell being cast: does this effect have targets to choose now?
+function choosesTarget(t){const h=HU;HU=t.src?.c??HU;try{const k=ask(t);return k==='tgt'||k==='multi'}finally{HU=h}}
 // what has to be decided for one of your effects? '' = runs automatically, '-' = not possible
-function ask(t){const f=t.f,p=ME();
+function ask(t){const f=t.f,p=ME(),x=chosenFor(t);
+  if(t.modes)return'';
+  if(x){if(x.skip||x.gone||f.cnd?.[0]==='>'&&!cond(f.cnd,p,byId(t.s)||t.src,{...t.it,id:t.s}))return'-';return tnum(t)==null?'num':''}
   if(f.op==='C'&&!t.opts)return t.it?.ctr!=null&&G.stack.some(s=>s.id===t.it.ctr)?'':'-'; // a modal spell's counter mode: its target was chosen when it was cast
   if(f.cnd?.[0]==='>'&&!cond(f.cnd,p,byId(t.s)||t.src,{...t.it,id:t.s}))return'-';
   if(f.pay)return payable(p,f,byId(t.s)||t.src)?'pay':'-';
@@ -69,14 +75,14 @@ const seatC=i=>TABLE.colAt(((i-HU)%G.players.length+G.players.length)%G.players.
 // how a colour is drawn: the wide table is dark in every theme; on a light page the bright seat colours are darkened
 const drawC=c=>{const k=c===GRN?'#5fd3bd':null;return TABLE.on()||isDark()?k||c:k?c:`color-mix(in srgb,${c} 55%,#000)`};
 function rel(){
-  const A=[],M=new Map();if(!G||G.over||G.prompts[0]?.t==='mull')return{A,M};
+  const A=[],M=new Map(),T=new Map();if(!G||G.over||G.prompts[0]?.t==='mull')return{A,M,T}; // T: what is targeted, with the word for it (aimMarks)
   const add=(a,b,c,l,d)=>A.push({a,b,c,l:l||'affects',d});
   const hits=(f,from,c,p,it,n)=>{
     const l=verb(f,n)||(f.tg!=null||f.tf!=null?'targets':'');if(f.tgs){for(const x of f.tgs)hits({...f,tgs:null,...tgo(x)},from,c,p,it,n);return}
-    if(f.tg!=null){const w=where(f.tg);if(w?.z==='bf'){add(from,{id:f.tg},c,l);M.set(f.tg,c)}else if(w?.z==='gy')add(from,{z:'gy',p:w.p.i},c,l);return}
+    if(f.tg!=null){const w=where(f.tg);if(w?.z==='bf'){add(from,{id:f.tg},c,l);M.set(f.tg,c);T.set(f.tg,{r:{id:f.tg},c,l})}else if(w?.z==='gy')add(from,{z:'gy',p:w.p.i},c,l);return}
     if(f.op==='G'){for(const q of f.a[0]==='A'?alive():f.tf!=null?[G.players[f.tf]]:[])add(from,q.i!==HU?{pl:q.i}:{z:'gy',p:HU},c,l);return}
     if(f.op==='I'&&(f.tf===HU||f.tf==null&&whoP(f.a[1],p,f,it).some(q=>q?.i===HU)))add(from,{z:'lib',p:HU},c,l);
-    if(f.tf!=null){if(f.op!=='I'||f.tf)add(from,{pl:f.tf},c,l);return}
+    if(f.tf!=null){if(f.op!=='I'||f.tf)add(from,{pl:f.tf},c,l);if(f.tf!==HU)T.set('p'+f.tf,{r:{pl:f.tf},c,l});return}
     if(f.op==='W'){for(const i of all())if(matches(i,f.a[0])&&!(f.a[2]==='O'&&i.c===p.i)&&(!f.a[3]||fit(i,f.a[3],p)))M.set(i.id,c);return}
     if(f.op==='X'){for(const i of all())if(card(i).cr)M.set(i.id,c);return}
     if(f.op==='B'||(f.op==='e'&&f.a[0]==='A')||(f.op==='P'&&f.a[1]==='A')){for(const i of p.bf)if(card(i).cr)M.set(i.id,c);return}
@@ -102,7 +108,7 @@ function rel(){
   else if(G.cb){for(const r of kampfV())if(!r.g||r.t)add({id:r.id},r.w!=null&&byId(r.w)?{id:r.w}:{pl:r.d},seatC(G.cb.p),r.t?`${r.t} tramples through`:'attacks');
     for(const a in G.cb.bl)for(const b of G.cb.bl[a])if(byId(b))add({id:b},{id:+a},seatC(byId(b).c),'blocks')}
   else if(U.sel!=null){const i=byId(U.sel);if(i){if(i.at!=null&&byId(i.at))add({id:i.id},{id:i.at},GRN,'attached');for(const s of atts(i))add({id:s.id},{id:i.id},GRN,'attached')}}
-  return{A,M};
+  return{A,M,T};
 }
 const fnum=(f,p,it)=>{const a=f.a,s=f.op==='K'||f.op==='W'?(/^[#-]/.test(a[1])?a[1].slice(1):null):f.op==='E'?a[1]:a[0];return s==null||s==='a'?null:num(s,p,it)??'?'};
 // which targets does the top spell take away from the ones below?
@@ -113,9 +119,20 @@ function elOf(r){
   if(r.st!=null)return pq(`.det [data-st="${r.st}"] .c`)||pq(`.det [data-st="${r.st}"]`);if(r.tr!=null)return pq(`.det [data-tr="${r.tr}"]`);
   if(r.me)return pq(`.foes .foe[data-pl="${HU}"]`)||pq('.game .fld');if(r.pl===HU)return pq('#life');const fp=k=>{const a=pq(`.foe[data-pl="${k}"]`)||pq(`.tbigh[data-pl="${k}"] .hd`);return a?.offsetParent?a:pq(`.tabs [data-pl="${k}"]`)};if(r.pl!=null)return fp(r.pl);
   if(r.z)return r.p!=null&&r.p!==HU?fp(r.p):pq(`.piles [data-z="${r.z}"]`)||pq('#life')}
-let AR={A:[],M:new Map()};
+let AR={A:[],M:new Map(),T:new Map()};
+// Every target of the shown stack entry is outlined on the table in the colour of its player. A spell has no card on the
+// table an arrow could start from, so the target itself says what happens to it. drawn: targets an arrow points at
+function aimMarks(drawn){
+  for(const e of document.querySelectorAll('.tgd'))e.classList.remove('tgd');
+  for(const e of document.querySelectorAll('.tgm'))e.remove();
+  for(const{r,c,l}of AR.T?.values()||[]){
+    const e=elOf(r);if(!e)continue;
+    e.classList.add('tgd');e.style.setProperty('--tg',drawC(c));
+    if(l&&!drawn.has(JSON.stringify(r)))(e.closest('.slot')||e).insertAdjacentHTML('beforeend',`<span class="tgm" style="--tg:${drawC(c)}">${esc(l)}</span>`);
+  }
+}
 function arrows(){
-  const g=$('#arr');if(!g)return;const W=innerWidth,Hh=innerHeight,cs=new Set(),P=[],L=[],seen=new Set();
+  const g=$('#arr');if(!g)return;const drawn=new Set(),W=innerWidth,Hh=innerHeight,cs=new Set(),P=[],L=[],seen=new Set();
   for(let r of AR.A){const ea=elOf(r.a),eb=elOf(r.b);if(!ea||!eb||ea===eb)continue;if(r.b.me&&eb.matches('.foe'))r={...r,b:{pl:HU},lo:1}; // your board is in a small panel right now
     const a=ea.getBoundingClientRect(),b=eb.getBoundingClientRect();if(!a.width||!b.width)continue;
     const cx=q=>q.left+q.width/2,cy=q=>q.top+q.height/2,pan=ea.closest('.det'),dx=cx(b)-cx(a),dy=cy(b)-cy(a);let x1,y1,x2=cx(b),y2,c1,c2;
@@ -132,11 +149,12 @@ function arrows(){
     else if(pan&&dx<-a.width*.5){x1=a.left+2;y1=a.top+a.height*.35;y2??=b.top>y1-60?b.top-5:b.bottom+5;const up=y2<b.top?-1:1;c1=[x1-Math.min(150,-dx*.3),y1-(up<0?Math.max(46,(y1-y2)*.7+50):0)];c2=[x2+Math.min(90,-dx*.15),y2+up*Math.min(90,40-dx*.07)]}
     else if(Math.abs(dy)<Math.max(40,(a.height+b.height)*.42)&&Math.abs(dx)>a.width*.6){x1=cx(a);y1=a.top+2;y2=b.top-5;const h=Math.min(a.top,b.top)-Math.min(80,22+Math.abs(dx)*.14);c1=[x1+dx*.12,h];c2=[x2-dx*.12,h]}
     else{x1=cx(a);y1=dy>0?a.bottom-2:a.top+2;y2??=dy>0?b.top-5:b.bottom+5;const k=(y2-y1)*.45;c1=[x1,y1+k];c2=[x2,y2-k]}
-    const cl=q=>[Math.max(8,Math.min(W-8,q[0])),Math.max(8,Math.min(Hh-8,q[1]))];c1=cl(c1);c2=cl(c2);cs.add(r.c);
+    const cl=q=>[Math.max(8,Math.min(W-8,q[0])),Math.max(8,Math.min(Hh-8,q[1]))];c1=cl(c1);c2=cl(c2);cs.add(r.c);drawn.add(JSON.stringify(r.b));
     const d=`M${x1} ${y1}C${c1} ${c2} ${x2} ${y2}`;P.push(`<path class="h" d="${d}"/><path d="${d}" stroke="${drawC(r.c)}" marker-end="url(#p${r.c.slice(1)})"${r.d?' stroke-dasharray="2 9"':''}/>`);
     const k=r.l+r.c+(['triggers','attacks','blocks'].includes(r.l)?'':JSON.stringify(r.a));if(r.l&&!seen.has(k)){seen.add(k);const q=(m,p0,p1,p2,p3)=>(1-m)**3*p0+3*(1-m)**2*m*p1+3*(1-m)*m*m*p2+m**3*p3;L.push({x:q(.5,x1,c1[0],c2[0],x2),y:q(.5,y1,c1[1],c2[1],y2),l:r.l,c:r.c})}}
   for(let i=0;i<L.length;i++)for(let j=0;j<i;j++)if(Math.abs(L[i].x-L[j].x)<120&&Math.abs(L[i].y-L[j].y)<28)L[i].y=L[j].y+28;
   g.innerHTML=P.length?`<svg width="${W}" height="${Hh}"><defs>${[...cs].map(c=>`<marker id="p${c.slice(1)}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:${drawC(c)};stroke:none"/></marker>`).join('')}</defs>${P.join('')}</svg>${L.map(l=>`<span style="left:${Math.max(60,Math.min(W-60,l.x))}px;top:${l.y}px;background:${drawC(l.c)}">${esc(l.l)}</span>`).join('')}`:'';
+  aimMarks(drawn);
 }
 
 // ---------- Building blocks ----------

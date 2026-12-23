@@ -18,7 +18,7 @@ For assigned rules work, read the relevant brief and the shared contracts in [th
 
 ## Working rules
 
-- Branches: `main` holds the latest shared version (version number in `src/VERSION`). Work in a branch and merge into `main` when it is tested.
+- Branches: `main` holds the latest shared version (version number in `src/VERSION`, [how it is counted](CHANGELOG.md)). Work in a branch and merge into `main` when it is tested.
   - **Engine changes need a review.** Every agent may change the engine (`src/engine/`, `src/ai.js` and the generated `src/engine.js`), but Opus 4 checks the change before it goes into `main`. Open a pull request to `main` and wait for the result ([how it is checked](reference/commander-v23/Quality-control.md)). This is an agreement, not a GitHub lock; other work goes into `main` as described above.
   - `card-learning` is only for learning cards (goal 1 below: `src/learn.js`, `src/rules.js`, `merge.js`, engine support for card patterns, `tools/coverage.js`). Do card work there, nothing else.
   - Other work (interface, online play, AI, decks, server) goes into its own branch off `main`, not into `card-learning`.
@@ -72,7 +72,7 @@ The build and the rule tests need only Node 22 or newer; the build output is byt
 ## Before every commit that changes `src/`
 
 1. `bash build.sh`, then the rule tests and the affected interface tests. After engine or AI changes run `nd.js` too.
-2. For a version that people will play, raise the number and date in `src/VERSION` (for example `23 2026-12-19`) before building, and commit the built `docs/index.html` with it. Commit title: `Version NN: …`.
+2. **Version number:** every push or merge into `main` that changes the game raises the minor number in `src/VERSION` (`24.0` → `24.1`) and adds an entry to `CHANGELOG.md`, before building. Whoever brings the change into `main` does it, not the author of a pull request and not in `card-learning`. Only the repository owner decides on a new major number. Rules: [CHANGELOG.md](CHANGELOG.md). Commit the built `docs/index.html` with it. Commit title: `Version NN.N: …`.
 
 ## Traps
 

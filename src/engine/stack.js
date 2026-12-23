@@ -97,8 +97,10 @@ function cast(p,i,o={}){
     const cost=c.fx.find(f=>f.tr==='S' && f.op==='C' && !f.m)?.a[1];
     if(cost)it.un=num(cost,p,it);
   }
+  if(p.ai&&c.perm)aimAura(p,it);
   G.priorityStart = p.i;
   G.stack.push(bindTargets(it));
+  const announced=announce(p,it);
   if(c.fx.some(f=>f.op==='txt')){
     const targets=all().filter(t=>textTarget(p,it.c,t));
     if(p.ai)setTextTarget(it,targets.find(t=>t.c!==p.i&&card(t).land)||targets[0]);
@@ -125,7 +127,122 @@ function cast(p,i,o={}){
     G.stack.push(markAbility({id:G.nid++,p:p.i,trig:1,c:{...it.c},fx:[{tr:'casualty',op:'casualtyCopy',a:[]}],
       it:{original:it.id,lastSpell:structuredClone(it)}}));
   }
+  p.tr.unshift(...announced);
   mgc(p,c);return it;
+}
+// ---- targets of a person's spell (CR 601.2b–c): modes and targets are chosen when the spell is cast, before
+// anyone can respond. Each choice waits in p.tr like the effects of a resolving spell, marked with the spell's stack
+// id (ann). The answer is kept on the spell: it.fx carries the targets, so everyone sees them, and it.ann what else was said.
+const announceOps=new Set(['K','P','p','b','Q','L','F','t','D','G','S','E','I','H','J','h','ut','cp','ct','dbc','pvn','nbl','pc','fz','rg','gd','bpt',
+  'swp','shuffleGY','tou','rt','lkw','nby','nbs','mbk','hi','ana','anv','shc','kd','nrt','gxt','dpw','xse','zg','ncO','e','lookHand','tn','xp','lac','wkt','mva','mc','at']);
+// the effects a person's instant or sorcery has when it resolves, each with its number (ax)
+function spellEffects(it){
+  const c=card(it.c),counters=!c.perm&&modalCtr(c);
+  return mdFx(c,it.md,c.fx.filter(f=>(it.alt?f.tr==='o'+it.alt:f.tr==='S')&&(f.op!=='C'||counters&&f.m))).map((f,ax)=>({...f,ax}));
+}
+function announces(t){ // is this waiting effect chosen for while casting?
+  const f=t.f,why=untargetedChoices[t.n]||'';
+  if(f.op==='mo')return !f.pay&&!t.pw;
+  if(f.pay||!announceOps.has(f.op)||f.op==='e'&&f.a[0]!=='1')return false;
+  if(why.includes('g')&&'Jh'.includes(f.op)||why.includes('p')&&f.op==='cp'||why.includes('u')&&f.op==='ut')return false;
+  return typeof choosesTarget==='function'&&choosesTarget(t);
+}
+function announce(p,it){
+  if(p.ai||G.sim||it.trig||it.divided||it.priced||typeof choosesTarget!=='function')return [];
+  const c=card(it.c),own=p.tr;
+  let fs,T;
+  if(c.perm){
+    if(!c.aura||c.fx.some(f=>f.op==='J'&&(f.a[3]||'').includes('a')))return [];
+    fs=[{...auraTarget(c),ax:0}];
+    T=[{id:G.nid++,s:it.c.id,n:c.n,src:{...it.c},f:fs[0],it:{}}];
+  }else{
+    if(c.fx.some(f=>f.op==='txt'))return [];
+    fs=spellEffects(it);
+    p.tr=[];
+    try{queue(p,it.c,fs,it);T=p.tr}finally{p.tr=own}
+  }
+  T=T.filter(t=>(t.ann=it.id,announces(t)));
+  if(T.length){it.ann={x:{}};it.fx=fs.map(f=>({...f}))}
+  return T;
+}
+// A copy keeps the modes and the targets; its controller may choose new ones right away (CR 707.10c). Skipping keeps them.
+function announceCopy(p,it){
+  if(it.priced||it.trig)return;
+  const old=it.ann;
+  delete it.ann;
+  if(p.ai||typeof choosesTarget!=='function')return;
+  it.c.c=p.i;
+  if(!old){delete it.fx;p.tr.unshift(...announce(p,it));return}
+  it.ann=structuredClone(old);it.fx=structuredClone(it.fx);
+  const own=p.tr;
+  p.tr=[];
+  try{queue(p,it.c,it.fx.filter(f=>it.ann.x[f.ax]),it);own.unshift(...p.tr.filter(t=>(t.ann=it.id,announces(t))))}finally{p.tr=own}
+}
+// the computer's choices for a spell a person has cast but not finished (the seat changed hands)
+function finishCast(p,it){
+  const c=card(it.c);
+  delete it.ann;
+  if(c.perm)aimAura(p,it);
+  else it.fx=aim(p,mdFx(c,it.md,c.fx.filter(f=>(it.alt?f.tr==='o'+it.alt:f.tr==='S')&&f.op!=='C')),it);
+  bindTargets(it);
+}
+// the computer names what its Aura spell enchants when it casts it
+function aimAura(p,it){
+  const c=card(it.c);
+  if(!c.aura||c.fx.some(f=>f.op==='J'&&(f.a[3]||'').includes('a')))return;
+  const h=auraHost(p,it.c);
+  if(h)it.fx=[{...auraTarget(c),...(h.pl!=null?{tf:h.pl}:{tg:h.id})}];
+}
+// the answer x to one of these choices: {tg, tgs, tf, …}, {skip} or {modes}
+function announceAnswer(p,t,x){
+  const it=G.stack.find(s=>s.id===t.ann);
+  if(!it?.ann)return;
+  if(x.modes){
+    it.ann.modes=[...x.modes].sort((a,b)=>a-b);
+    const keep=new Set(it.ann.modes.flatMap(n=>t.opts[n].map(f=>f.ax)));
+    it.fx=it.fx.filter(f=>!f.m||keep.has(f.ax)).map(f=>({...f,m:0}));
+    return;
+  }
+  const {tg,tgs,tf,...rest}=x,f=it.fx.find(f=>f.ax===t.f.ax);
+  if(x.skip&&it.copy&&it.ann.x[t.f.ax])return; // a copy keeps its target
+  it.ann.x[t.f.ax]=rest;
+  if(!f)return;
+  if(x.skip){it.fx=it.fx.filter(y=>y!==f);return}
+  delete f.tg;delete f.tgs;delete f.tf;
+  Object.assign(f,tgs?{tgs,tg:typeof tgs[0]==='number'?tgs[0]:null}:tf!=null?{tf}:{tg});
+  bindTargets(it);
+  const names=(tgs||[tf!=null?'p'+tf:tg]).map(id=>typeof id==='string'?nm(G.players[+id.slice(1)]):where(id)?card(where(id).c).n:'').filter(Boolean);
+  if(names.length)log(p.i,`${t.n} targets ${group(names)}.`,'q');
+}
+// hand the choices made while casting to the effects that wait now that the spell resolves
+function giveChoices(p,it,{x,modes}){
+  for(const t of p.tr)if(t.s===it.c.id&&!t.ann&&(t.f.ax!=null||t.opts||t.f.op==='at')){
+    if(t.f.op==='at'&&t.f.ax==null)t.f.ax=0;
+    t.chosen=x;
+    if(t.opts&&modes)t.modes=modes;
+  }
+}
+// at resolution: what was chosen for every effect, without the targets that are no longer legal (CR 608.2b)
+function announcedChoices(p,it){
+  if(!it.ann)return null;
+  const legal=id=>{
+    if(typeof id==='string'){const q=G.players[+id.slice(1)];return !q.dead&&(q===p||!pHx(q))}
+    const w=where(id);
+    if(!w||it.targetObjects&&id in it.targetObjects&&(w.c.objectId??0)!==it.targetObjects[id])return false;
+    return w.z!=='bf'||(w.c.c===p.i||!has(w.c,'X'))&&!prot(w.c,it.c);
+  };
+  const x={};
+  let all=0,left=0;
+  for(const k in it.ann.x){
+    const a=it.ann.x[k],f=(it.fx||[]).find(f=>f.ax===+k);
+    if(a.skip){x[k]=a;continue}
+    const ids=f?f.tgs||[f.tf!=null?'p'+f.tf:f.tg]:[],ok=ids.filter(legal);
+    all++;
+    if(!ok.length){x[k]={gone:1};continue}
+    left++;
+    x[k]={...a,...(f.tgs?{tgs:ok}:f.tf!=null?{tf:f.tf}:{tg:f.tg})};
+  }
+  return {x,modes:it.ann.modes,fizzles:all>0&&!left};
 }
 // "whenever you cast a spell that targets …" for a spell whose targets are chosen after casting (your own spells): fired once its target is known
 function stgFire(p,sp,ids){const c=card(sp);if(!c)return;for(const s of[...p.bf])for(const f of card(s).fx)if(f.tr==='c'&&f.cnd?.includes('stg')&&costHit(c,f.flt,p,sp))queue(p,s,[f],{subj:{id:sp.id,c:p.i,n:c.n,mv:c.cmc,t:c.t,p:+c.p||0,q:+c.q||0},tgs:ids})}
@@ -279,13 +396,21 @@ function resolve1(){
       }
     }else counterIt(p,it.ctr,it.un,c.n,fx,it);
   }
+  const chosen=!p.ai&&announcedChoices(p,it);
+  const host=p.ai&&c.aura&&it.fx?.find(f=>f.op==='at');
+  if(chosen?.fizzles||host&&(host.tf!=null?G.players[host.tf].dead:!byId(host.tg))){
+    log(p.i,`${c.n}: its target is no longer legal, it does nothing.`,'q');
+    if(!it.copy){if(c.perm)toZone(it.c,'gy');else spDone(it,c)}
+    return;
+  }
   if(c.perm){
     const i={id:it.c.id,objectId:nextObject(),k:it.c.k,o:it.c.o,c:p.i,sick:1};if(G.hst?.[i.id]===G.turns)i.kw=(i.kw||'')+'H';if(it.c.cmd&&!it.copy)i.cmd=1;if(it.copy)i.tk=1;else if(it.spent)i.spent=it.spent;if(it.surge)i.surge=true;if(it.c.vr==='fd'||it.c.vr==='bw')i.vr=it.c.vr;if(it.spx)i.spx=1;if(it.c.f)i.f=1;
-    if(it.c.pt)[i.bp,i.bq]=it.c.pt.split('/').map(Number);if(it.c.pt)i.prt=1;if(it.warp)i.eot='w';if(it.dash){i.eot='h';i.kw=(i.kw||'')+'H'}if(it.blz){i.eot='s';i.kw=(i.kw||'')+'H';(i.gx??=[]).push('dS:D,1,Y')}enter(i,it.x,{cast:{from:it.from,kick:it.kick,ms:it.ms,rider:it.rider}});p.bf.push(i);etb(i,it);
+    if(it.c.pt)[i.bp,i.bq]=it.c.pt.split('/').map(Number);if(it.c.pt)i.prt=1;if(it.warp)i.eot='w';if(it.dash){i.eot='h';i.kw=(i.kw||'')+'H'}if(it.blz){i.eot='s';i.kw=(i.kw||'')+'H';(i.gx??=[]).push('dS:D,1,Y')}enter(i,it.x,{cast:{from:it.from,kick:it.kick,ms:it.ms,rider:it.rider}});p.bf.push(i);if(chosen&&c.aura)i.aimed=1;etb(i,host?{...it,host:host.tf!=null?{pl:host.tf}:byId(host.tg)}:it);
+    if(chosen)giveChoices(p,it,chosen);
     if(byId(i.id)&&!c.land)aiInstants('perm',i);
   }else{
     if(p.ai){for(const f of it.fx||[])if(f.tg!=null)it.ctl=byId(f.tg)?.c??it.ctl;runFx(p,it.c,(it.fx||[]).map(resolvingCondition),it);if(!it.copy)spDone(it,c)}
-    else{if(mdC)it.mdc=1;queue(p,it.c,mdFx(c,it.md,c.fx.filter(f=>(it.alt?f.tr==='o'+it.alt:f.tr==='S')&&(f.op!=='C'||mdC&&f.m))),it);if(!it.copy)hint(p,it.c,c);if(!it.copy)spDone(it,c)}
+    else{if(mdC)it.mdc=1;queue(p,it.c,spellEffects(it),it);if(chosen)giveChoices(p,it,chosen);if(!it.copy)hint(p,it.c,c);if(!it.copy)spDone(it,c)}
     if(!p.ai&&c.fx.some(f=>f.op==='W'))G.wiped=1;
   }
   sba();

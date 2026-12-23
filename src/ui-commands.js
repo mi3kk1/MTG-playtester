@@ -7,6 +7,7 @@ const trOf = id => ME().tr.find(x => x.id === id),
   dropTr = (t, g) => {
     // a skipped vote still counts as cast, so the vote can end
     if (t?.f.op === 'vtc') apply(t.f, ME(), t.src, undefined, {});
+    if (t?.ann) announceAnswer(ME(), t, { skip: 1 });
     if (t) ME().tr = ME().tr.filter(x => x !== t && !(g && t.f.pay && x.g && x.g === t.g));
   };
 // Your own library stays closed: looking through it, looking at its top cards and shuffling it by hand are only
@@ -30,6 +31,30 @@ const modesOk = (t, L) => {
   if (t.pw) return L.reduce((s, n) => s + t.pw[n + 1], 0) <= t.pw[0];
   return new Set(L).size === L.length && L.length <= Math.max(1, +t.f.a[0] || 1);
 };
+// the chosen modes of a modal spell or ability take its place among the waiting effects, in printed order.
+// done: the choice was made when the spell was cast, and doTr has already taken the entry out of the queue
+function pickModes(t, ids, done) {
+  if (done) ME().tr.unshift(t);
+  const s = byId(t.s);
+  if (s && card(s).fx.some(f => f.op === 'mxu')) {
+    const O = ids.map(n => t.opts[n][0].op);
+    for (const o of O) muAdd(s, o);
+    for (const y of ME().tr) if (y !== t && y.s === t.s && y.opts) y.opts = y.opts.filter(x => !O.includes(x[0].op));
+    ME().tr = ME().tr.filter(y => y === t || !y.opts || y.opts.length);
+  }
+  if (t.ann) announceAnswer(ME(), t, { modes: ids });
+  const T = ME().tr,
+    k = T.indexOf(t);
+  T.splice(
+    k,
+    1,
+    ...[...ids]
+      .sort()
+      .flatMap(n => t.opts[n])
+      .map(f => ({ ...t, id: G.nid++, f: { ...f }, it: { ...t.it }, opts: undefined, modes: undefined, g: 0 }))
+      .filter(y => !t.ann || announces(y))
+  );
+}
 const CM = {
   rulePick(a) {
     return answerRule(HU, a);
@@ -123,28 +148,12 @@ const CM = {
     if ((t.f.op === 'ut' && +t.f.a[1] > 1) || (t.f.op === 't' && +t.f.a[2] > 0)) return;
     if (t.f.op === 'h' && t.f.a[2] === 'bottom' && !cand(t.f, t).some(i => i.id === a.id)) return;
     if (a.me != null) t.f.me = a.me;
-    doTr(t, { tg: a.id, ...(a.ctl ? { ctl: byId(a.id)?.c } : {}) });
+    doTr(t, { tg: a.id, ...(a.me != null ? { me: a.me } : {}), ...(a.ctl ? { ctl: byId(a.id)?.c } : {}) });
   },
   mo(a) {
     const t = trOf(a.t);
     if (!t?.opts || !modesOk(t, a.ids)) return;
-    const s = byId(t.s);
-    if (s && card(s).fx.some(f => f.op === 'mxu')) {
-      const O = a.ids.map(n => t.opts[n][0].op);
-      for (const o of O) muAdd(s, o);
-      for (const y of ME().tr) if (y !== t && y.s === t.s && y.opts) y.opts = y.opts.filter(x => !O.includes(x[0].op));
-      ME().tr = ME().tr.filter(y => y === t || !y.opts || y.opts.length);
-    }
-    const T = ME().tr,
-      k = T.indexOf(t);
-    T.splice(
-      k,
-      1,
-      ...[...a.ids]
-        .sort()
-        .flatMap(n => t.opts[n])
-        .map(f => ({ ...t, id: G.nid++, f: { ...f }, it: { ...t.it }, opts: undefined, g: 0 }))
-    );
+    pickModes(t, a.ids);
   },
   fof(a) {
     const t = trOf(a.t);
@@ -156,7 +165,7 @@ const CM = {
     if (t.f.op === 'lookHand' && (!Number.isInteger(a.p) || !lookHandOk(ME(), t.f, G.players[a.p]))) return;
     if (t.f.op === 'shuffleGY' && !alive().some(q => q.i === a.p && (q === ME() || !pHx(q)))) return;
     if (t.f.op === 'D' && t.f.a[2] === 'both' && !foes(ME()).some(q => q.i === a.p && !pHx(q))) return;
-    if (t.f.op === 'at') {
+    if (t.f.op === 'at' && !t.ann) {
       dropTr(t);
       const i = byId(t.s);
       if (i) attach(i, { pl: a.p });
@@ -167,10 +176,9 @@ const CM = {
       i = where(a.id);
     if (!t || !i) return;
     if (t.f.op === 'G') {
+      if (t.ann) return doTr(t, { tg: a.id });
       dropTr(t);
-      setCx(t.it, { tg: info(i.c) });
-      log(HU, `${card(i.c).n} is exiled from the graveyard.`, 'q');
-      move(i.c, 'ex');
+      exileFromGy(t, a.id);
     } else doTr(t, { tg: a.id });
   },
   trpay(a) {

@@ -2,6 +2,8 @@
 
 For everyone who does card learning or extends the engine for it. Opus 4 checks these changes and keeps this page current. Details of every finding: [Quality control](Quality-control.md).
 
+> **New version numbers (wish of the repository owner, 2026-12-23).** `main` is now version 24.0. Every push or merge into `main` that changes the game raises the minor number (24.1, 24.2, …) and gets an entry in [CHANGELOG.md](../../CHANGELOG.md), where the rules are. Whoever brings the change into `main` does that. Leave `src/VERSION` alone in `card-learning` and in pull requests: Opus 4 sets the number when merging.
+
 ## How it works
 
 1. Bring engine changes as a pull request to `main`. Several threads at once: one pull request per package, with the request numbers in the title, and not two open ones that change the same engine module.

@@ -1031,6 +1031,7 @@ function forbid(p,c){if(p.rd===G.turns){const s=all().find(s=>s.c!==p.i&&card(s)
 // when a newly looked-up card is taught. An ability from the same source
 // does not carry the spell's casting restriction.
 const splitSecondCards = new Set(["Angel's Grace","Diabolical Salvation","Extirpate","In Too Deep","Inventory Management","Krosan Grip","Legolas's Quick Reflexes","Quagnoth","Siege Smash","Stonewood Invocation","Sudden Death","Sudden Edict","Sudden Shock","Sudden Spoiling","Sudden Substitution","Take Possession","Trickbind","V.A.T.S.","Wipe Away","Word of Seizing"]);
+const untargetedChoices = {"A Good Day to Pie":"g","A-Druidic Ritual":"g","Accumulate Wisdom":"g","Agonizing Remorse":"g","All Hallow's Eve":"g","Another Chance":"g","Ascend from Avernus":"g","Asgardian Inspiration":"g","Ate-o'-Clock":"p","Battle Cry":"u","Benefactor's Draught":"u","Black Sun's Twilight":"g","Blinkmoth Infusion":"u","Blood for Bones":"g","Blood on the Snow":"g","Bloodline Bidding":"g","Bond of Insight":"g","Bound":"g","Breach the Multiverse":"g","Breaking Wave":"u","Brilliant Restoration":"g","Call from the Grave":"g","Call to Glory":"u","Cauldron's Gift":"g","Charnel Serenade":"g","Cleansing Meditation":"g","Command the Stage":"g","Concoct":"g","Controvert":"g","Corpse Churn":"g","Coursers' Accord":"p","Covetous Urge":"g","Creeping Renaissance":"g","Critical Hit":"g","Dark Intimations":"g","Darkblast":"g","Dawn":"g","Deadly Brew":"g","Death of a Thousand Stings":"g","Desecrate Reality":"g","Dig Up the Body":"g","Dramatic Reversal":"u","Dreams of Steel and Oil":"g","Dredge the Mire":"g","Druid's Deliverance":"p","Druidic Ritual":"g","Dryad's Caress":"u","Eerie Ultimatum":"g","Empty the Catacombs":"g","Endless Ranks of HYDRA":"g","Entering":"g","Exhume":"g","Exile into Darkness":"g","Experimental Overload":"g","Extract from Darkness":"g","Eyes in the Skies":"p","Faith's Reward":"g","Fiery Gambit":"u","Finale of Eternity":"g","Finale of Revelation":"u","Fix What's Broken":"g","Flying Crane Technique":"u","Fossil Find":"g","Frantic Search":"u","Full Flowering":"p","Full Throttle":"u","Fury of the Horde":"u","Ghired's Belligerence":"p","Ghouls' Night Out":"g","Gix's Command":"g","Glyph of Reincarnation":"g","Grapple with the Past":"g","Grave Endeavor":"g","Grave Strength":"g","Great Train Heist":"u","Grim Captain's Call":"g","Grim Reminder":"g","Gruesome Menagerie":"g","Hammer of Bogardan":"g","Haunting Voyage":"g","Horncaller's Chant":"p","Hostile Negotiations":"g","Hunting Wilds":"u","Icefall":"g","Ill-Gotten Gains":"g","Immortal Servitude":"g","Incarnation Technique":"g","Infernal Offering":"g","Innistrad Charm":"g","Inspiration from Beyond":"g","Insurrection":"u","Intellectual Offering":"u","Join Shields":"u","Killian's Confidence":"g","Kozilek's Return":"g","Krovikan Rot":"g","Kruphix's Insight":"g","Legion's Chant":"g","Lich-Knights' Conquest":"g","Life Cloud":"g","Lively Dirge":"g","Make a Wish":"g","Mangara's Blessing":"g","Mapping the Maze":"g","Memory Leak":"g","Memory Theft":"g","Merciful Mandate":"u","Might Beyond Reason":"g","Mission Briefing":"g","Mobilize":"u","Molten Note":"u","Mycoid Resurrection":"g","Mythos of Brokkos":"g","Never Happened":"g","Nightmare Void":"g","Open the Vaults":"g","Overpowering Attack":"u","Own the Day":"u","Pair o' Dice Lost":"g","Path of the Schemer":"g","Patriarch's Bidding":"g","Pieces of the Puzzle":"g","Planar Birth":"g","Pore Over the Pages":"u","Praetor's Counsel":"g","Primevals' Glorious Rebirth":"g","Processor Assault":"g","Psychic Intrusion":"g","Punishing Fire":"g","Pure Intentions":"g","Push the Limit":"g","Pyrrhic Revival":"g","Raise the Past":"g","Rally of Wings":"u","Rally the Ancestors":"g","Rally the Troops":"u","Reach of Branches":"g","Reap the Past":"g","Recall":"g","Recursive Recruitment":"g","Redress Fate":"g","Reincarnation":"g","Rejoin the Fight":"g","Rekindled Flame":"g","Relentless Assault":"u","Repeating Barrage":"g","Replenish":"g","Reset":"u","Resize":"g","Resurgent Belief":"g","Retether":"g","Return of the Nightstalkers":"g","Return to the Light Realms":"g","Revival Experiment":"g","Revivify":"g","Rewind":"u","Rise of the Dark Realms":"g","Rise of the Witch-king":"g","Riveteers Confluence":"g","Roar of Reclamation":"g","Roar of the Kha":"u","Rofellos's Gift":"g","Rootborn Defenses":"p","Roots of Wisdom":"g","Rowan's Grim Search":"g","Rude Awakening":"u","Sail into the West":"g","Savage Beating":"u","Say Its Name":"g","Search for Survivors":"g","Seasons Past":"g","Second Sunrise":"g","Serpentine Curve":"g","Shadow of the Grave":"g","Shenanigans":"g","Slime Against Humanity":"g","Snap":"u","Sosuke's Summons":"g","Soulquake":"g","Spit Flame":"g","Splendid Reclamation":"g","Stargaze":"g","Storm of Souls":"g","Sudden Reclamation":"g","Summon Undead":"g","Summon the School":"g","Sun's Bounty":"g","Sundering Growth":"p","Supper for Spiders":"g","Surreal Memoir":"g","Take the Bait":"u","Tempt with Immortality":"g","The Promise of Kahless":"g","Thoughtweft Gambit":"u","Thrilling Encore":"g","Time Spiral":"u","To Arms!":"u","Tracker's Instincts":"g","Travel Through Caradhras":"g","Triumphant Reckoning":"g","Trostani's Judgment":"p","Twilight's Call":"g","Uncle's Musings":"g","Unconventional Tactics":"g","Under the Skin":"g","Unlawful Entry":"g","Unseal the Necropolis":"g","Unwind":"u","Virtus's Maneuver":"g","Vitalize":"u","Vivi's Persistence":"g","Wake the Past":"g","Wake the Reflections":"p","Waves of Aggression":"u","Whiteout":"g","Wisdom of Ages":"g","Woodland Guidance":"u","World at War":"u","Worldsoul's Rage":"g","Wreck and Rebuild":"g","Zombie Apocalypse":"g"};
 function splitSecondActive() {
   return G.stack.some(it => !it.trig && !it.ab && it.c && splitSecondCards.has(card(it.c)?.n));
 }
@@ -2010,7 +2011,7 @@ function apply0(f,p,src,n,it){
           if(!wardPay(p,chosen.id))copy.wardFailed=true;
         }
       }
-      G.stack.push(copy);mgc(p,card(copy.c));log(p.i,sn+' copied by casualty.');
+      G.stack.push(copy);announceCopy(p,copy);mgc(p,card(copy.c));log(p.i,sn+' copied by casualty.');
       break}
     case'enlistBoost':{
       const i=byId(src.id),b=byId(it.helper);
@@ -2280,10 +2281,10 @@ function etb(i,it={}){
   recordEntry(p,i);
   if(!p.ai&&c.fx.some(f=>f.tr==='N'&&f.op==='cct'))G.prompts.unshift({t:'cty',h:p.i,s:c.n}); // "as it enters, choose a creature type": the player's chosen type (@)
   {const f=c.fx.find(f=>f.tr==='N'&&f.op==='dvr');if(f&&!i.dvd){i.dvd=1;devour(p,i,+f.a[0]||1,f.a[1])}}
-  if(c.aura&&c.fx.some(f=>f.op==='J'&&(f.a[3]||'').includes('a')));else if(c.aura&&!p.ai)p.tr.push({id:G.nid++,s:i.id,n:c.n,src:{...i},f:{tr:'e',op:'at',a:[(k=>k==='L'?'l':k==='P'||k==='l'?k:'')(c.fx.find(f=>f.op==='K'&&f.tr==='N')?.a[0])]},it:{}});
+  if(c.aura&&c.fx.some(f=>f.op==='J'&&(f.a[3]||'').includes('a')));else if(c.aura&&!p.ai)p.tr.push({id:G.nid++,s:i.id,n:c.n,src:{...i},f:auraTarget(c),it:{}});
   queue(p,i,fl(i,'e').filter(f=>it.kick||f.op!=='cp'||f.a[0]!=='S'||f.a[1]!=='kk'),{...it,subj:info(i)});
   if(it.em)queue(p,i,p.bf.flatMap(s=>fl(s,'ne')),it);if(c.t.includes('Room'))queue(p,i,fl(i,'ul'),it);
-  if(c.aura&&p.ai&&!c.fx.some(f=>f.op==='J'&&(f.a[3]||'').includes('a')))attach(i,auraHost(p,i));
+  if(c.aura&&p.ai&&!c.fx.some(f=>f.op==='J'&&(f.a[3]||'').includes('a')))attach(i,it.host||auraHost(p,i));
   if(lastChapter(c))put(i,'lo',1);
   hint(p,i,c);arrive(i);sba();
 }
@@ -2305,19 +2306,22 @@ function finishedSagas(){
       !G.stack.some(s=>s.trig&&s.c.id===i.id&&((s.fx||[]).some(f=>ofChapter({f}))||(s.rest||[]).some(ofChapter)));
   });
 }
+// what an Aura can be put on, as the effect a person chooses for
+const auraTarget=c=>({tr:'e',op:'at',a:[(k=>k==='L'?'l':k==='P'||k==='l'?k:'')(c.fx.find(f=>f.op==='K'&&f.tr==='N')?.a[0])]});
 function hostile(c){const k=c.fx.find(f=>f.op==='K'&&f.tr==='N');return k?.a[0]==='-'||c.fx.some(f=>f.op==='cta'||f.op==='lza')||c.fx.some(f=>f.op==='A'&&(/^-/.test(f.a[0])||/[ab]/.test(f.a[3]||'')))||c.fx.some(f=>/^x[ukz]/.test(f.tr)&&f.op==='L')}
 function auraHost(p,i){const c=card(i),k=c.fx.find(f=>f.op==='K'&&f.tr==='N')?.a[0];if(k==='P')return{pl:top(p).i};if(k==='l'&&c.fx.some(f=>f.op==='isw'))return foes(p).flatMap(q=>q.bf).filter(x=>card(x).land).sort((a,b)=>(card(b).t.includes('Basic')?0:1)-(card(a).t.includes('Basic')?0:1)||val(b)-val(a))[0];if(k==='l'&&c.fx.some(f=>f.op==='cta'))return foes(p).flatMap(q=>q.bf).filter(x=>card(x).land).sort((a,b)=>val(b)-val(a))[0];if(k==='l')return p.bf.filter(x=>card(x).land&&(!/Forest/.test('')||1)).sort((a,b)=>atts(a).length-atts(b).length||(card(b).t.includes('Forest')?1:0)-(card(a).t.includes('Forest')?1:0))[0];if(k==='L')return foes(p).flatMap(q=>q.bf).filter(x=>card(x).land)[0];
   const D=c.fx.find(f=>f.op==='A'),dq=D&&/^-\d/.test(D.a[1])?-D.a[1]:0;
   if(hostile(c)){const L=foes(p).flatMap(q=>q.bf).filter(x=>card(x).cr&&!has(x,'X')&&!locked(x,'a'));return L.sort((a,b)=>val(b)+(dq&&tou(b)<=dq?2:0)-val(a)-(dq&&tou(a)<=dq?2:0))[0]}
   return p.bf.filter(x=>card(x).cr).sort((a,b)=>val(b)-val(a))[0]}
-function attach(i,h){G.at=1;if(!h){if(card(i).aura)move(i,'gy');return}if(h.pl!=null){i.atp=h.pl;log(i.c,`${card(i).n} curses ${nm(G.players[h.pl])}.`,h.pl===HU?'bad':'');return}const oldHost=i.at!=null&&byId(i.at);
+function attach(i,h){G.at=1;const aimed=i.aimed;delete i.aimed; // its host became a target while it was cast
+  if(!h){if(card(i).aura)move(i,'gy');return}if(h.pl!=null){i.atp=h.pl;log(i.c,`${card(i).n} curses ${nm(G.players[h.pl])}.`,h.pl===HU?'bad':'');return}const oldHost=i.at!=null&&byId(i.at);
   if(i.at!==h.id)i.layerStamp=nextLayerStamp();
   i.at=h.id;i.ra=0;
   if(card(i).fx.some(f=>f.op==='moon'||f.op==='lza')){
     if(oldHost&&oldHost!==h)syncAuras(oldHost);
     syncAuras(h);
   }
-  if(card(i).aura&&h.c===i.c)queue(G.players[h.c],h,fl(h,'hr'));log(i.c,`${card(i).n} → ${card(h).n}.`,h.c===HU&&i.c!==HU?'bad':'');sba()}
+  if(card(i).aura&&h.c===i.c&&!aimed)queue(G.players[h.c],h,fl(h,'hr'));log(i.c,`${card(i).n} → ${card(h).n}.`,h.c===HU&&i.c!==HU?'bad':'');sba()}
 // deaths of one event (a board wipe, one round of state-based actions): {s:snapshot,c:controller}. Not part of G.
 let LBK=null;const together=fn=>{
   const o=LBK;LBK=o||[];
@@ -2664,8 +2668,8 @@ function apply1(f,p,src,n,it){ // true = done
     case'xi':for(const q of whoP(a[1],p,f,it)){const k=N(a[0]);for(let j=0;j<k&&q.lib.length;j++){X.exiledMV=card(q.lib[0]).cmc;move(q.lib[0],'ex',{force:1})}log(p.i,`${sn}: ${k} cards of ${vnm(q)} exiled.`,q.i?'':'bad')}break;
     case'tsh':for(const q of foes(p)){let s=0,k=0;while(q.lib.length&&s<20){s+=card(q.lib[0]).cmc;k++;move(q.lib[0],'ex',{force:1})}log(p.i,`${sn}: ${k} cards of ${vnm(q)} exiled.`,q.i?'':'bad')}break;
     case'sr':{const y=p.tr[0];if(y){p.tr.splice(1,0,{...y,id:G.nid++,f:{...y.f},it:{...y.it}});log(p.i,`${sn} copies the effect of ${y.n}.`)}else log(p.i,`${sn}: none of your effects is waiting right now.`,'q');break}
-    case'cs':{const y=csZiel(p,a[0]);if(y){G.stack.push({...y,spent:undefined,p:p.i,fx:y.priced?y.fx.map(f=>({...f})):p.ai?aim(p,card(y.c).fx.filter(f=>f.tr==='S'),y):y.p===p.i?y.fx:undefined,ok:0,id:G.nid++,c:{...y.c,id:G.nid++},copy:1,sh:0,g:G.nid++});mgc(p,card(y.c));log(p.i,`${sn} copies ${card(y.c).n}.`)}else log(p.i,`${sn}: no matching spell of yours on the stack.`,'q');break}
-    case'cq':{const k=N(a[0]),y=G.stack.find(s=>s.c.id===src.id);for(let j=0;j<k&&y;j++)G.stack.push({...y,spent:undefined,id:G.nid++,c:{...y.c,id:G.nid++},copy:1,sh:1,g:G.nid++}),mgc(p,card(y.c));if(k&&y)log(p.i,`${sn} is copied ${k}×.`);break}
+    case'cs':{const y=csZiel(p,a[0]);if(y){G.stack.push({...y,spent:undefined,p:p.i,fx:y.priced?y.fx.map(f=>({...f})):p.ai?aim(p,card(y.c).fx.filter(f=>f.tr==='S'),y):y.p===p.i||y.ann?y.fx:undefined,ok:0,id:G.nid++,c:{...y.c,id:G.nid++},copy:1,sh:0,g:G.nid++});announceCopy(p,G.stack.at(-1));mgc(p,card(y.c));log(p.i,`${sn} copies ${card(y.c).n}.`)}else log(p.i,`${sn}: no matching spell of yours on the stack.`,'q');break}
+    case'cq':{const k=N(a[0]),y=G.stack.find(s=>s.c.id===src.id);for(let j=0;j<k&&y;j++)G.stack.push({...y,spent:undefined,id:G.nid++,c:{...y.c,id:G.nid++},copy:1,sh:1,g:G.nid++}),announceCopy(p,G.stack.at(-1)),mgc(p,card(y.c));if(k&&y)log(p.i,`${sn} is copied ${k}×.`);break}
     case'ben':{const B=foes(p).map(q=>q.bf.filter(i=>card(i).cr).sort((x,y)=>pow(y)-pow(x))[0]).filter(Boolean);if(!B.length)break;const b=[...B].sort((x,y)=>val(y)-val(x))[0],y={id:G.nid++,o:p.i,c:p.i,tk:1,sick:1,objectId:nextObject(),copyColor:'',copyType:'Eldrazi',prt:1,bp:B.reduce((s,i)=>s+pow(i),0),bq:B.reduce((s,i)=>s+tou(i),0)};if(b.t!=null)y.t=b.t;else{y.k=b.k;if(b.f)y.f=1}p.bf.push(y);log(p.i,`${sn}: copy of ${card(y).n} as ${y.bp}/${y.bq}.`);etb(y);break}
     case'cla':{const d=G.players[it.def??-1]||foes(p)[0],x=p.lib[0],y=d?.lib[0];if(!x||!y)break;const w=card(x).cmc>card(y).cmc;log(p.i,`Clash: ${card(x).n} (${card(x).cmc}) vs. ${card(y).n} (${card(y).cmc}), ${w?'won':'not won'}.`);if(w)queue(p,src,fl(src,'cw'),{g:G.nid++});break}
     case'an':{const i=byId(src.id);if(!i)break;const[P,Q]=a[0].split('/');animatePermanent(i,[P,Q,a[1]||'',a[2]||'',...(a[3]?[a[3]]:[])].join('~'));log(p.i,`${card(i).n} becomes a ${P}/${Q} creature until end of turn.`);break}
@@ -2932,8 +2936,10 @@ function cast(p,i,o={}){
     const cost=c.fx.find(f=>f.tr==='S' && f.op==='C' && !f.m)?.a[1];
     if(cost)it.un=num(cost,p,it);
   }
+  if(p.ai&&c.perm)aimAura(p,it);
   G.priorityStart = p.i;
   G.stack.push(bindTargets(it));
+  const announced=announce(p,it);
   if(c.fx.some(f=>f.op==='txt')){
     const targets=all().filter(t=>textTarget(p,it.c,t));
     if(p.ai)setTextTarget(it,targets.find(t=>t.c!==p.i&&card(t).land)||targets[0]);
@@ -2960,7 +2966,122 @@ function cast(p,i,o={}){
     G.stack.push(markAbility({id:G.nid++,p:p.i,trig:1,c:{...it.c},fx:[{tr:'casualty',op:'casualtyCopy',a:[]}],
       it:{original:it.id,lastSpell:structuredClone(it)}}));
   }
+  p.tr.unshift(...announced);
   mgc(p,c);return it;
+}
+// ---- targets of a person's spell (CR 601.2b–c): modes and targets are chosen when the spell is cast, before
+// anyone can respond. Each choice waits in p.tr like the effects of a resolving spell, marked with the spell's stack
+// id (ann). The answer is kept on the spell: it.fx carries the targets, so everyone sees them, and it.ann what else was said.
+const announceOps=new Set(['K','P','p','b','Q','L','F','t','D','G','S','E','I','H','J','h','ut','cp','ct','dbc','pvn','nbl','pc','fz','rg','gd','bpt',
+  'swp','shuffleGY','tou','rt','lkw','nby','nbs','mbk','hi','ana','anv','shc','kd','nrt','gxt','dpw','xse','zg','ncO','e','lookHand','tn','xp','lac','wkt','mva','mc','at']);
+// the effects a person's instant or sorcery has when it resolves, each with its number (ax)
+function spellEffects(it){
+  const c=card(it.c),counters=!c.perm&&modalCtr(c);
+  return mdFx(c,it.md,c.fx.filter(f=>(it.alt?f.tr==='o'+it.alt:f.tr==='S')&&(f.op!=='C'||counters&&f.m))).map((f,ax)=>({...f,ax}));
+}
+function announces(t){ // is this waiting effect chosen for while casting?
+  const f=t.f,why=untargetedChoices[t.n]||'';
+  if(f.op==='mo')return !f.pay&&!t.pw;
+  if(f.pay||!announceOps.has(f.op)||f.op==='e'&&f.a[0]!=='1')return false;
+  if(why.includes('g')&&'Jh'.includes(f.op)||why.includes('p')&&f.op==='cp'||why.includes('u')&&f.op==='ut')return false;
+  return typeof choosesTarget==='function'&&choosesTarget(t);
+}
+function announce(p,it){
+  if(p.ai||G.sim||it.trig||it.divided||it.priced||typeof choosesTarget!=='function')return [];
+  const c=card(it.c),own=p.tr;
+  let fs,T;
+  if(c.perm){
+    if(!c.aura||c.fx.some(f=>f.op==='J'&&(f.a[3]||'').includes('a')))return [];
+    fs=[{...auraTarget(c),ax:0}];
+    T=[{id:G.nid++,s:it.c.id,n:c.n,src:{...it.c},f:fs[0],it:{}}];
+  }else{
+    if(c.fx.some(f=>f.op==='txt'))return [];
+    fs=spellEffects(it);
+    p.tr=[];
+    try{queue(p,it.c,fs,it);T=p.tr}finally{p.tr=own}
+  }
+  T=T.filter(t=>(t.ann=it.id,announces(t)));
+  if(T.length){it.ann={x:{}};it.fx=fs.map(f=>({...f}))}
+  return T;
+}
+// A copy keeps the modes and the targets; its controller may choose new ones right away (CR 707.10c). Skipping keeps them.
+function announceCopy(p,it){
+  if(it.priced||it.trig)return;
+  const old=it.ann;
+  delete it.ann;
+  if(p.ai||typeof choosesTarget!=='function')return;
+  it.c.c=p.i;
+  if(!old){delete it.fx;p.tr.unshift(...announce(p,it));return}
+  it.ann=structuredClone(old);it.fx=structuredClone(it.fx);
+  const own=p.tr;
+  p.tr=[];
+  try{queue(p,it.c,it.fx.filter(f=>it.ann.x[f.ax]),it);own.unshift(...p.tr.filter(t=>(t.ann=it.id,announces(t))))}finally{p.tr=own}
+}
+// the computer's choices for a spell a person has cast but not finished (the seat changed hands)
+function finishCast(p,it){
+  const c=card(it.c);
+  delete it.ann;
+  if(c.perm)aimAura(p,it);
+  else it.fx=aim(p,mdFx(c,it.md,c.fx.filter(f=>(it.alt?f.tr==='o'+it.alt:f.tr==='S')&&f.op!=='C')),it);
+  bindTargets(it);
+}
+// the computer names what its Aura spell enchants when it casts it
+function aimAura(p,it){
+  const c=card(it.c);
+  if(!c.aura||c.fx.some(f=>f.op==='J'&&(f.a[3]||'').includes('a')))return;
+  const h=auraHost(p,it.c);
+  if(h)it.fx=[{...auraTarget(c),...(h.pl!=null?{tf:h.pl}:{tg:h.id})}];
+}
+// the answer x to one of these choices: {tg, tgs, tf, …}, {skip} or {modes}
+function announceAnswer(p,t,x){
+  const it=G.stack.find(s=>s.id===t.ann);
+  if(!it?.ann)return;
+  if(x.modes){
+    it.ann.modes=[...x.modes].sort((a,b)=>a-b);
+    const keep=new Set(it.ann.modes.flatMap(n=>t.opts[n].map(f=>f.ax)));
+    it.fx=it.fx.filter(f=>!f.m||keep.has(f.ax)).map(f=>({...f,m:0}));
+    return;
+  }
+  const {tg,tgs,tf,...rest}=x,f=it.fx.find(f=>f.ax===t.f.ax);
+  if(x.skip&&it.copy&&it.ann.x[t.f.ax])return; // a copy keeps its target
+  it.ann.x[t.f.ax]=rest;
+  if(!f)return;
+  if(x.skip){it.fx=it.fx.filter(y=>y!==f);return}
+  delete f.tg;delete f.tgs;delete f.tf;
+  Object.assign(f,tgs?{tgs,tg:typeof tgs[0]==='number'?tgs[0]:null}:tf!=null?{tf}:{tg});
+  bindTargets(it);
+  const names=(tgs||[tf!=null?'p'+tf:tg]).map(id=>typeof id==='string'?nm(G.players[+id.slice(1)]):where(id)?card(where(id).c).n:'').filter(Boolean);
+  if(names.length)log(p.i,`${t.n} targets ${group(names)}.`,'q');
+}
+// hand the choices made while casting to the effects that wait now that the spell resolves
+function giveChoices(p,it,{x,modes}){
+  for(const t of p.tr)if(t.s===it.c.id&&!t.ann&&(t.f.ax!=null||t.opts||t.f.op==='at')){
+    if(t.f.op==='at'&&t.f.ax==null)t.f.ax=0;
+    t.chosen=x;
+    if(t.opts&&modes)t.modes=modes;
+  }
+}
+// at resolution: what was chosen for every effect, without the targets that are no longer legal (CR 608.2b)
+function announcedChoices(p,it){
+  if(!it.ann)return null;
+  const legal=id=>{
+    if(typeof id==='string'){const q=G.players[+id.slice(1)];return !q.dead&&(q===p||!pHx(q))}
+    const w=where(id);
+    if(!w||it.targetObjects&&id in it.targetObjects&&(w.c.objectId??0)!==it.targetObjects[id])return false;
+    return w.z!=='bf'||(w.c.c===p.i||!has(w.c,'X'))&&!prot(w.c,it.c);
+  };
+  const x={};
+  let all=0,left=0;
+  for(const k in it.ann.x){
+    const a=it.ann.x[k],f=(it.fx||[]).find(f=>f.ax===+k);
+    if(a.skip){x[k]=a;continue}
+    const ids=f?f.tgs||[f.tf!=null?'p'+f.tf:f.tg]:[],ok=ids.filter(legal);
+    all++;
+    if(!ok.length){x[k]={gone:1};continue}
+    left++;
+    x[k]={...a,...(f.tgs?{tgs:ok}:f.tf!=null?{tf:f.tf}:{tg:f.tg})};
+  }
+  return {x,modes:it.ann.modes,fizzles:all>0&&!left};
 }
 // "whenever you cast a spell that targets …" for a spell whose targets are chosen after casting (your own spells): fired once its target is known
 function stgFire(p,sp,ids){const c=card(sp);if(!c)return;for(const s of[...p.bf])for(const f of card(s).fx)if(f.tr==='c'&&f.cnd?.includes('stg')&&costHit(c,f.flt,p,sp))queue(p,s,[f],{subj:{id:sp.id,c:p.i,n:c.n,mv:c.cmc,t:c.t,p:+c.p||0,q:+c.q||0},tgs:ids})}
@@ -3114,13 +3235,21 @@ function resolve1(){
       }
     }else counterIt(p,it.ctr,it.un,c.n,fx,it);
   }
+  const chosen=!p.ai&&announcedChoices(p,it);
+  const host=p.ai&&c.aura&&it.fx?.find(f=>f.op==='at');
+  if(chosen?.fizzles||host&&(host.tf!=null?G.players[host.tf].dead:!byId(host.tg))){
+    log(p.i,`${c.n}: its target is no longer legal, it does nothing.`,'q');
+    if(!it.copy){if(c.perm)toZone(it.c,'gy');else spDone(it,c)}
+    return;
+  }
   if(c.perm){
     const i={id:it.c.id,objectId:nextObject(),k:it.c.k,o:it.c.o,c:p.i,sick:1};if(G.hst?.[i.id]===G.turns)i.kw=(i.kw||'')+'H';if(it.c.cmd&&!it.copy)i.cmd=1;if(it.copy)i.tk=1;else if(it.spent)i.spent=it.spent;if(it.surge)i.surge=true;if(it.c.vr==='fd'||it.c.vr==='bw')i.vr=it.c.vr;if(it.spx)i.spx=1;if(it.c.f)i.f=1;
-    if(it.c.pt)[i.bp,i.bq]=it.c.pt.split('/').map(Number);if(it.c.pt)i.prt=1;if(it.warp)i.eot='w';if(it.dash){i.eot='h';i.kw=(i.kw||'')+'H'}if(it.blz){i.eot='s';i.kw=(i.kw||'')+'H';(i.gx??=[]).push('dS:D,1,Y')}enter(i,it.x,{cast:{from:it.from,kick:it.kick,ms:it.ms,rider:it.rider}});p.bf.push(i);etb(i,it);
+    if(it.c.pt)[i.bp,i.bq]=it.c.pt.split('/').map(Number);if(it.c.pt)i.prt=1;if(it.warp)i.eot='w';if(it.dash){i.eot='h';i.kw=(i.kw||'')+'H'}if(it.blz){i.eot='s';i.kw=(i.kw||'')+'H';(i.gx??=[]).push('dS:D,1,Y')}enter(i,it.x,{cast:{from:it.from,kick:it.kick,ms:it.ms,rider:it.rider}});p.bf.push(i);if(chosen&&c.aura)i.aimed=1;etb(i,host?{...it,host:host.tf!=null?{pl:host.tf}:byId(host.tg)}:it);
+    if(chosen)giveChoices(p,it,chosen);
     if(byId(i.id)&&!c.land)aiInstants('perm',i);
   }else{
     if(p.ai){for(const f of it.fx||[])if(f.tg!=null)it.ctl=byId(f.tg)?.c??it.ctl;runFx(p,it.c,(it.fx||[]).map(resolvingCondition),it);if(!it.copy)spDone(it,c)}
-    else{if(mdC)it.mdc=1;queue(p,it.c,mdFx(c,it.md,c.fx.filter(f=>(it.alt?f.tr==='o'+it.alt:f.tr==='S')&&(f.op!=='C'||mdC&&f.m))),it);if(!it.copy)hint(p,it.c,c);if(!it.copy)spDone(it,c)}
+    else{if(mdC)it.mdc=1;queue(p,it.c,spellEffects(it),it);if(chosen)giveChoices(p,it,chosen);if(!it.copy)hint(p,it.c,c);if(!it.copy)spDone(it,c)}
     if(!p.ai&&c.fx.some(f=>f.op==='W'))G.wiped=1;
   }
   sba();

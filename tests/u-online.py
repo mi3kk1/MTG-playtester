@@ -47,6 +47,17 @@ with sync_playwright() as p:
     view("G.cb={p:1,atks:G.players[1].bf.slice(1).map((a,k)=>({id:a.id,def:k*2})),bl:{}}")
     A(v+': attacks have one colour and one label',pg.evaluate(C)==[SEAT[1]] and pg.locator('#arr>span').all_inner_texts()==['attacks'],(pg.evaluate(C),pg.locator('#arr>span').all_inner_texts()))
     if os.environ.get('SHOT') and v=='panels':pg.screenshot(path=os.environ['SHOT']+'.arrow3.png')
+  # a spell has no card on the table: its target is outlined and says what happens, in the colour of the caster
+  TG="()=>[...document.querySelectorAll('.tgd')].map(e=>[+(e.dataset.id||e.dataset.pl),getComputedStyle(e).outlineStyle,getComputedStyle(e).outlineColor])";RGB='rgb(230, 159, 0)'
+  SP="G.stack=[{id:7e6,p:1,c:{id:7e6+1,k:'Swords to Plowshares',o:1,c:1},fx:[{tr:'S',op:'K',a:['c','x'],%s}]}]"
+  for v in('panels','rail','open'):
+    pg.evaluate("v=>TT.E('S.tview=`'+v+'`')",v)
+    for t in(0,2):
+      view(SP%f'tg:G.players[{t}].bf[2].id');w=pg.evaluate(f"JSON.parse(BASE).players[{t}].bf[2].id");r=pg.evaluate(TG)
+      A(f'{v}: the target of a spell is marked (seat {t})',r==[[w,'solid',RGB]] and pg.locator('.tgm').all_inner_texts()==['exiles'],(r,pg.locator('.tgm').all_inner_texts()))
+    view(SP%'tgs:[G.players[0].bf[1].id,G.players[2].bf[1].id]');A(v+': several targets are all marked',len(pg.evaluate(TG))==2,pg.evaluate(TG))
+    view(SP%'tf:2');A(v+': so is a player',[x[0] for x in pg.evaluate(TG)]==[2],pg.evaluate(TG))
+    view();A(v+': the marks go with the spell',pg.evaluate(TG)==[] and pg.locator('.tgm').count()==0)
   pg.evaluate("TT.E('S.tview=`panels`')")
   view();pg.mouse.move(5,5)
   for k,f in(('m',"/Menu/.test(document.querySelector('#pop h3')?.innerText||'')"),('g',"TT.U.dlg?.z==='gy'"),('x',"TT.U.dlg?.z==='ex'"),('l',"TT.U.dlg?.z==='log'"),('?',"!!document.querySelector('#khelp')")):

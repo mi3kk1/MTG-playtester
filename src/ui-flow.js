@@ -88,7 +88,7 @@ function go() {
       U.ask = k;
       if (k === '-') {
         p.tr = p.tr.filter(x => x !== t && !(t.f.pay && x.g && x.g === t.g));
-        if (!t.f.pay && t.f.op !== '?' && !t.f.cnd) log(HU, `${t.n}: nothing suitable for “${fxT(t.f)}”.`, 'q');
+        if (!t.f.pay && t.f.op !== '?' && !t.f.cnd && !chosenFor(t)?.skip) log(HU, `${t.n}: nothing suitable for “${fxT(t.f)}”.`, 'q');
         continue;
       }
       if (k) {
@@ -455,6 +455,42 @@ const trOnStk = (t, x) =>
   onStk(t.f) &&
   x.pile == null &&
   !['?', 'at', 'dg', 'pk', 'eva', 'brw', 'kpa', 'dar', 'v', 'w', 'nec', 'wld', 'wmf', 'mo'].includes(t.f.op);
+// becoming a target: ward, and whatever triggers on it. False if a ward cost can't be paid.
+function aimAt(t, x) {
+  const p = ME(),
+    spell = t.ann != null || t.f.tr === 'S',
+    cast = spell && !G.stack.find(s => s.id === t.ann)?.copy; // a copy is not cast
+  for (const id of x.tgs || [x.tg]) {
+    const i = typeof id === 'number' && byId(id);
+    if (!i) continue;
+    if (i.c !== HU && t.f.op !== 'cln' && !wardPay(p, id)) {
+      log(HU, `You can’t pay the ward cost of ${card(i).n}.`, 'q');
+      return false;
+    }
+    zielA(p, i);
+    // "Whenever ~ becomes the target of a spell": once per spell and target
+    if (spell && !t.it.zsd?.includes(i.id)) {
+      for (const o of p.tr) if (o.s === t.s) o.it.zsd = [...(o.it.zsd || []), i.id];
+      queue(G.players[i.c], i, fl(i, 'zs'), { subj: info(i), xc: p.i });
+    }
+    if (cast && !t.it.stgd) {
+      for (const o of p.tr) if (o.s === t.s) o.it.stgd = 1;
+      stgFire(p, t.src, [i.id]);
+    }
+    if (cast && i.c === HU && !t.it.hr) {
+      for (const o of p.tr) if (o.s === t.s) o.it.hr = 1;
+      queue(p, i, fl(i, 'hr'));
+    }
+  }
+  return true;
+}
+function exileFromGy(t, id) {
+  const w = where(id);
+  if (!w) return;
+  setCx(t.it, { tg: info(w.c) });
+  log(HU, `${card(w.c).n} is exiled from the graveyard.`, 'q');
+  move(w.c, 'ex');
+}
 function doTr(t, x = {}, nv) {
   const p = ME(),
     n = tnum(t),
@@ -470,29 +506,19 @@ function doTr(t, x = {}, nv) {
   const live = byId(t.s);
   const src = live && live.objectId === t.src?.objectId ? live : t.src || live;
   p.tr = p.tr.filter(y => y !== t);
-  const h = { ...t.it, ctl: x.ctl ?? t.ctl, id: t.s };
-  for (const id of x.tgs || [x.tg]) {
-    const i = typeof id === 'number' && byId(id);
-    if (!i) continue;
-    if (i.c !== HU && t.f.op !== 'cln' && !wardPay(p, id)) {
-      log(HU, `You can’t pay the ward cost of ${card(i).n}.`, 'q');
-      return;
-    }
-    zielA(p, i);
-    // "Whenever ~ becomes the target of a spell": once per spell and target
-    if (t.f.tr === 'S' && !t.it.zsd?.includes(i.id)) {
-      for (const o of p.tr) if (o.s === t.s) o.it.zsd = [...(o.it.zsd || []), i.id];
-      queue(G.players[i.c], i, fl(i, 'zs'), { subj: info(i), xc: p.i });
-    }
-    if (t.f.tr === 'S' && !t.it.stgd) {
-      for (const o of p.tr) if (o.s === t.s) o.it.stgd = 1;
-      stgFire(p, t.src, [i.id]);
-    }
-    if (t.f.tr === 'S' && i.c === HU && !t.it.hr) {
-      for (const o of p.tr) if (o.s === t.s) o.it.hr = 1;
-      queue(p, i, fl(i, 'hr'));
-    }
+  if (t.ann) return announceAnswer(p, t, aimAt(t, x) ? x : { skip: 1 });
+  const early = chosenFor(t);
+  if (early) x = { ...early, ...x };
+  if (x.me != null) t.f.me = x.me;
+  if (t.modes) return pickModes(t, t.modes, true);
+  if (early && t.f.op === 'at' && x.tf != null) {
+    const i = byId(t.s);
+    if (i) attach(i, { pl: x.tf });
+    return;
   }
+  if (early && t.f.op === 'G' && x.tg != null) return exileFromGy(t, x.tg);
+  const h = { ...t.it, ctl: x.ctl ?? t.ctl, id: t.s };
+  if (!early && !aimAt(t, x)) return;
   if ('Jh'.includes(t.f.op) && x.tg != null) {
     const w = where(x.tg);
     if (w) for (const o of p.tr) if (o.s === t.s && o.it.g === t.it.g) o.it = { ...o.it, subj: info(w.c) };

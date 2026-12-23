@@ -286,8 +286,10 @@ const HOST = (() => {
 
   // the computer takes over a seat: effects that waited for the player's choices are put on the stack the computer's way
   function handOver(p) {
-    const T = p.tr;
+    // spells still being cast, or cast without anything chosen: the computer finishes the choice; targets already named stay
+    const open = new Set(p.tr.filter(t => t.ann != null).map(t => t.ann)), T = p.tr.filter(t => t.ann == null);
     p.tr = []; p.ai = true;
+    for (const s of G.stack) if (s.p === p.i && !s.trig && (open.has(s.id) || !s.fx)) finishCast(p, s);
     if (G.pk) delete G.pk[p.i];
     if (G.mine === p.i + 1) G.mine = 0;
     const L = []; // consecutive effects of the same source and group trigger together

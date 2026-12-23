@@ -83,6 +83,11 @@ small,.s{font-size:14px}
 /* attached cards peek out above the card they are attached to */
 .ah{--st:calc(var(--w)*.24);position:relative;flex:none;padding-top:calc(var(--n)*var(--st))}.as{position:absolute;left:0;top:calc(var(--k)*var(--st))}.ah>.slot{position:relative}.as .slot.tap{width:var(--w)}.as .slot.tap .c{transform:none}
 .slot.rR>.c{box-shadow:0 0 0 2px var(--mk)}
+.tgd{outline:3px solid var(--tg);outline-offset:2px}
+:is(.slot,.foe,.tabs button):has(>.tgm){position:relative}
+.tgm{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);z-index:4;padding:1px 8px;border-radius:9px;background:var(--tg);color:#10201c;font:700 12px/1.35 system-ui,sans-serif;white-space:nowrap;pointer-events:none}
+.foe>.tgm{top:16px}
+.tabs .tgm{display:none}
 .det{position:relative;background:var(--pan);border-radius:14px;padding:14px;overflow:auto;display:flex;flex-direction:column;gap:10px;min-height:0}.det.bd{box-shadow:0 0 0 3px var(--red)}
 .det h2{font-size:24px}.det p{margin:0}.det .big{font-size:18px;line-height:1.35}
 #hov{display:none}#hov.on{position:absolute;inset:0;z-index:1;background:var(--pan);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;overflow:auto}

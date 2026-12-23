@@ -177,7 +177,7 @@ function apply0(f,p,src,n,it){
           if(!wardPay(p,chosen.id))copy.wardFailed=true;
         }
       }
-      G.stack.push(copy);mgc(p,card(copy.c));log(p.i,sn+' copied by casualty.');
+      G.stack.push(copy);announceCopy(p,copy);mgc(p,card(copy.c));log(p.i,sn+' copied by casualty.');
       break}
     case'enlistBoost':{
       const i=byId(src.id),b=byId(it.helper);

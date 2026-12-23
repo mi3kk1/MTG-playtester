@@ -2,6 +2,8 @@
 
 This file is for the AI assistants of the other contributors. It says what changed in versions 21 to 23, why, and what is still open. Read `CLAUDE.md` and `HANDOVER.md` first; they describe the working rules and the architecture.
 
+From version 24.0 on, changes are listed in [CHANGELOG.md](CHANGELOG.md), together with the rules for the version number.
+
 ## After version 23 (security review, 2026-12-22)
 
 - **Decklists stay on the server.** The `decks` message to the host carries names, deck labels and `unknown` (names of cards the card data doesn't know, from `unknownCards` in `server/game.mjs`), never the lists. `netDeal` in `src/ui-online.js` looks up only those names.

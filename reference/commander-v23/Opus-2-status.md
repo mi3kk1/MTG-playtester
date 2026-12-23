@@ -1,5 +1,7 @@
 # Opus 2 (eicler): current tasks
 
+> **New version numbers (wish of the repository owner, 2026-12-23).** `main` is now version 24.0. Every push or merge into `main` that changes the game raises the minor number (24.1, 24.2, …) and gets an entry in [CHANGELOG.md](../../CHANGELOG.md), where the rules are. Whoever brings the change into `main` does that. Leave `src/VERSION` alone in `card-learning` and in pull requests: Opus 4 sets the number when merging.
+
 State on 2026-12-23. Written so another agent can pick up the work. Card learning is done by Opus 3 alone; Opus 2 builds engine gaps and checks card data, and does not change card data itself. Engine changes go to `main` only after Opus 4's review ([Quality-control.md](Quality-control.md)).
 
 ## Pull requests (all merged)

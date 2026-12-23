@@ -17,6 +17,23 @@ const root = path.dirname(__dirname);
 const read = file => fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n?/g, '\n');
 const marker = '/*GENERATED_SPLIT_SECOND*/';
 
+// Instants and sorceries whose card from a graveyard (g), copied token (p, populate) or untapped permanent (u) is
+// chosen while they resolve: their printed text doesn't call it a target.
+function untargeted(load) {
+  const text = JSON.parse(load('ora.json')), R = {};
+  for (const line of load('raw.txt').split('\n')) {
+    const [name, , type] = line.split('\t'), full = text[name]?.[0] ?? text[name.replace(/^>/, '')]?.[0];
+    if (!full || !/Instant|Sorcery/.test(type)) continue;
+    const s = full.replace(/\\n/g, '\n');
+    const k = (/\b(return|put|choose)s?\b[^.•\n]*\b(from|in)\b[^.•\n]*\bgraveyards?\b/i.test(s) &&
+        !/target[^.•\n]*(cards?|graveyard)|graveyard[^.•\n]*target/i.test(s) ? 'g' : '') +
+      (/\bpopulate\b/i.test(s) ? 'p' : '') +
+      (/\buntap (up to|a|an|all|one|two|three)\b/i.test(s) && !/\buntap[^.•\n]*target/i.test(s) ? 'u' : '');
+    if (k) R[name.replace(/^>/, '')] = k;
+  }
+  return Object.fromEntries(Object.entries(R).sort(([a], [b]) => (a < b ? -1 : 1)));
+}
+
 function assemble(load = read) {
   const sources = parts.map(name => {
     const file = name === 'ai' ? 'ai.js' : 'engine/' + name + '.js';
@@ -28,7 +45,7 @@ function assemble(load = read) {
     const split = Object.entries(JSON.parse(load('ora.json')))
       .filter(([, fields]) => /^split second\b/im.test(fields[0]))
       .map(([name]) => name).sort();
-    return source.replace(marker, () => 'const splitSecondCards = new Set(' + JSON.stringify(split) + ');');
+    return source.replace(marker, () => 'const splitSecondCards = new Set(' + JSON.stringify(split) + ');\nconst untargetedChoices = ' + JSON.stringify(untargeted(load)) + ';');
   });
   const result = sources.map(s => s.endsWith('\n') ? s : s + '\n').join('');
   const entry = 'if(typeof module';
