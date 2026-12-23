@@ -683,4 +683,158 @@ T('an Aura watches its creature leave', w => {
   on("Patriarch's Desire", h);
   A("Patriarch's Desire: +2/-2" + w, E.pow(h) === 5 && E.tou(h) === 1);
 });
+// a simple computer player gets no mana from such abilities (as with Mirrodin's Core), so only a person's pool is checked
+T('depletion lands', (w, ai) => {
+  const l = put('Hickory Woodlot', p, 'bf', { qc: 2 });
+  use(l, 'M');
+  A('Hickory Woodlot: {G}{G} and it stays with one counter' + w, (ai || p.pool.G === 2) && l.qc === 1 && p.bf.includes(l), [JSON.stringify(p.pool), l.qc]);
+  l.tap = l.used = 0;
+  use(l, 'M');
+  A('the last counter: mana, then the sacrifice' + w, (ai || p.pool.G === 4) && !p.bf.includes(l) && p.gy.length === 1, [JSON.stringify(p.pool), p.gy.length]);
+});
+T('bonuses that look at the creature', w => {
+  const c = put('Grizzly Bears'), d = put("Thieves' Tools");
+  E.attach(d, c);
+  A("Thieves' Tools: power 2 can not be blocked" + w, E.has(c, '0'));
+  c.p1 = 2;
+  A('with power 4 it can' + w, E.pow(c) === 4 && !E.has(c, '0'));
+  const m = put('Grizzly Bears'), t = put("Tenza, Godo's Maul");
+  E.attach(t, m);
+  A('Tenza: +1/+1 on a green Bear' + w, E.pow(m) === 3 && !E.has(m, 'T'));
+  const x = put('Hill Giant');
+  E.attach(t, x);
+  A('Tenza: trample on a red creature' + w, E.pow(x) === 4 && E.has(x, 'T'));
+  const y = put('Isamaru, Hound of Konda');
+  E.attach(t, y);
+  A('Tenza: +3/+3 on a legendary creature' + w, E.pow(y) === 5 && !E.has(y, 'T'));
+  const z = put('Hill Giant');
+  on("Tahngarth's Rage", z);
+  A("Tahngarth's Rage: -2/-1 at home" + w, E.pow(z) === 1 && E.tou(z) === 2, [E.pow(z), E.tou(z)]);
+  g.cb = { p: 0, atks: [{ id: z.id, def: 1 }], bl: {} };
+  A("Tahngarth's Rage: +3/+0 while attacking" + w, E.pow(z) === 6 && E.tou(z) === 3, [E.pow(z), E.tou(z)]);
+  g.cb = null;
+});
+T('counting bonuses of Auras and Equipment', w => {
+  const c = put('Grizzly Bears'), k = put("Runechanter's Pike");
+  E.attach(k, c);
+  A("Runechanter's Pike: first strike, +0 with an empty graveyard" + w, E.pow(c) === 2 && E.has(c, '1'));
+  put('Lightning Bolt', p, 'gy');
+  put('Divination', p, 'gy');
+  put('Hill Giant', p, 'gy');
+  put('Lightning Bolt', q, 'gy');
+  A('only your own instants and sorceries count' + w, E.pow(c) === 4 && E.tou(c) === 2, E.pow(c));
+  const d = put('Grizzly Bears');
+  on('Strength of Unity', d);
+  lands('Forest', 2);
+  put('Island');
+  put('Swamp', q);
+  A('Strength of Unity: two basic land types' + w, E.pow(d) === 4 && E.tou(d) === 4, E.pow(d));
+  const z = put('Grizzly Bears');
+  on("Zealot's Conviction", z);
+  A("Zealot's Conviction: +1/+1" + w, E.pow(z) === 3 && !E.has(z, '1'));
+  q.pm = { poison: 3 };
+  A('Corrupted: one more and first strike' + w, E.pow(z) === 4 && E.tou(z) === 3 && E.has(z, '1'));
+});
+T('abilities that are locked', w => {
+  const c = put('Prodigal Sorcerer', q);
+  A('the Sorcerer can act' + w, !!E.abil(q, c, abilityOf(c, 'K')));
+  on('Stupefying Touch', c);
+  A('Stupefying Touch: no activated abilities' + w, !E.abil(q, c, abilityOf(c, 'K')));
+  const d = put('Grizzly Bears', q);
+  on("Viper's Kiss", d);
+  A("Viper's Kiss: -1/-1" + w, E.pow(d) === 1 && E.tou(d) === 1);
+});
+T('attacks alone', w => {
+  const c = put('Grizzly Bears'), o = put('Grizzly Bears'), v = put('Voltaic Whip');
+  E.attach(v, c);
+  const n = p.hand.length, life = p.life;
+  g.cb = { p: 0, atks: [{ id: c.id, def: 1 }, { id: o.id, def: 1 }], bl: {} };
+  fire(v, 'xk', { subj: E.info(c), xc: 0, def: 1 });
+  A('Voltaic Whip: nothing with a second attacker' + w, p.hand.length === n && p.life === life);
+  g.cb.atks.pop();
+  fire(v, 'xk', { subj: E.info(c), xc: 0, def: 1 });
+  A('Voltaic Whip: a card for 1 life when alone' + w, p.hand.length === n + 1 && p.life === life - 1, [p.hand.length - n, p.life - life]);
+  g.cb = null;
+});
+T('Triassic Egg needs two counters', w => {
+  const e = put('Triassic Egg', p, 'bf', { qc: 1 });
+  A('one counter is not enough' + w, E.abils(e).filter(f => f.op === 'pa' || f.op === 'J').every(f => !E.abil(p, e, f)));
+  e.qc = 2;
+  A('two are' + w, E.abils(e).filter(f => f.op === 'pa' || f.op === 'J').every(f => !!E.abil(p, e, f)));
+});
+T('Shards have two costs', w => {
+  const s = put('Skeleton Shard');
+  const two = () => E.abils(s).map(f => !!E.abil(p, s, f)).join();
+  A('no mana' + w, two() === 'false,false', two());
+  lands('Swamp', 1);
+  A('one Swamp pays {B}' + w, two() === 'false,true', two());
+  p.bf = [s];
+  lands('Mountain', 3);
+  A('three Mountains pay {3}' + w, two() === 'true,false', two());
+});
+T('Monologue Tax', w => {
+  put('Monologue Tax');
+  const treasures = () => p.bf.filter(i => E.card(i).t.includes('Treasure')).length;
+  const cast = s => {
+    const h = put('Divination', s, 'hand');
+    lands('Island', 3, s);
+    g.active = s.i;
+    const pay = E.canCast(s, h);
+    A('castable' + w, !!pay);
+    if (pay) E.cast(s, h, { pay, x: 0 });
+    flush();
+  };
+  cast(p);
+  cast(p);
+  A('your own second spell makes nothing' + w, treasures() === 0, treasures());
+  cast(q);
+  A("an opponent's first spell makes nothing" + w, treasures() === 0, treasures());
+  cast(q);
+  A("an opponent's second spell: a Treasure" + w, treasures() === 1, treasures());
+  cast(q);
+  A('the third makes nothing more' + w, treasures() === 1, treasures());
+});
+T('Sagas: mill, exile, count', (w, ai) => {
+  const s = put('Tymaret Calls the Dead');
+  p.lib.unshift(...['Hill Giant', 'Mountain', 'Forest'].map(k => ({ id: g.nid++, objectId: g.nid++, k, o: 0, c: 0 })));
+  fire(s, 'C1');
+  const z = p.bf.filter(i => E.card(i).t.includes('Zombie')).length;
+  // flush() skips a person's optional cost, the interface asks for it
+  A('chapter 1: a milled creature card becomes a Zombie' + w, (!ai || p.ex.some(i => i.k === 'Hill Giant')) && z === 1, [p.ex.length, z, p.gy.length]);
+  const life = p.life;
+  fire(s, 'C3');
+  A('chapter 3: life for each Zombie' + w, p.life === life + z, p.life - life);
+  const t = put('The Weatherseed Treaty'), c = put('Grizzly Bears');
+  lands('Forest', 1);
+  lands('Island', 1);
+  const f = E.find(t.k).fx.filter(x => x.tr === 'C3').map(x => ({ ...x, tg: c.id }));
+  E.queue(p, t, f, { id: t.id });
+  flush();
+  A('The Weatherseed Treaty: +2/+2 and trample' + w, E.pow(c) === 4 && E.has(c, 'T'), E.pow(c));
+});
+T('protection from creatures', w => {
+  const c = put('Grizzly Bears'), b = put('Hill Giant', q);
+  A('can be blocked before' + w, E.canBlock(b, c));
+  on('Spirit Mantle', c);
+  A('Spirit Mantle: creatures can not block it' + w, !E.canBlock(b, c) && E.pow(c) === 3);
+  const d = put('Grizzly Bears'), a = on('Spectra Ward', d);
+  E.sba();
+  A('Spectra Ward stays on, a red creature can not block' + w, a.at === d.id && !E.canBlock(b, d) && E.pow(d) === 4);
+  const n = put('Ornithopter', q);
+  A('a colorless creature can' + w, E.canBlock(n, d));
+});
+T('any number of Dragons, two permanent cards', w => {
+  const lib = (...L) => p.lib.unshift(...L.map(k => ({ id: g.nid++, objectId: g.nid++, k, o: 0, c: 0 })));
+  p.lib = [];
+  lib('Shivan Dragon', 'Hill Giant', 'Shivan Dragon', 'Forest', 'Shivan Dragon');
+  const s = put('Sarkhan, Dragonsoul', p, 'bf', { loy: 9 });
+  E.queue(p, s, E.find(s.k).fx.filter(f => f.tr === 'L-9'), { id: s.id });
+  flush();
+  A('Sarkhan: every Dragon enters, nothing else' + w, p.bf.filter(i => i.k === 'Shivan Dragon').length === 3 && p.lib.length === 2, p.bf.map(i => i.k));
+  const t = put('The World Spell');
+  p.hand = [];
+  for (const k of ['Shivan Dragon', 'Tymaret Calls the Dead', 'Lightning Bolt', 'Hill Giant', 'Grizzly Bears']) put(k, p, 'hand');
+  fire(t, 'C3');
+  A('The World Spell: two cards, no Saga and no instant' + w, p.hand.length === 3 && ['Tymaret Calls the Dead', 'Lightning Bolt'].every(k => p.hand.some(i => i.k === k)), p.hand.map(i => i.k));
+}, [true]);
 console.log(`${ok} ok, ${bad} failed`);
