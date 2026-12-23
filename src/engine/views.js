@@ -10,7 +10,7 @@ function crv(c){
 }
 function withoutAbilities(c){
   if(!blankViews.has(c))blankViews.set(c,{...c,fx:[],kw:'',mana:null,aN:false,aL:null,
-    aT:false,aP:false,aM:false,aH:false,aD:false,gR:false,nos:null,unl:0,qn:null});
+    aT:false,aP:false,aM:false,aH:false,aD:false,gR:false,aG:false,gE:false,nos:null,unl:0,qn:null});
   return blankViews.get(c);
 }
 const animationViews=new WeakMap(),anv=(c,s)=>{if(!animationViews.has(c))animationViews.set(c,new Map());const anC=animationViews.get(c),k=s;if(!anC.has(k)){const[p,q,kw,t,col]=s.split('~');anC.set(k,Object.assign({},c,{cr:true,p,q,kw:c.kw+kw,t:c.t+(c.cr?'':' Creature')+(t&&t!=='*'?' '+t:'')},col?{col:col==='C'?'':col}:{},t==='*'?{chg:true}:{}))}return anC.get(k)}; // P~Q~keywords~types~colors

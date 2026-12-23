@@ -12,9 +12,11 @@ const hits0=(f,it,k=HU)=>{ // does the effect hit you (seat k)?
   }
 };
 const ctWho=f=>f.op==='P'?f.a[1]:f.op==='ct'?f.a[2]:f.op==='dbc'?f.a[0]:null;
+// counters go on creatures, unless the filter names another type ("each Saga you control")
+const ctOn=(i,F)=>card(i).cr||/\b(Saga|Artifact|Land|Enchantment|Planeswalker|Vehicle|perm)\b/.test(F||'');
 function ctAim(p,f,it){const ft=dynF(f.op==='dbc'?f.a[1]:f.op==='ct'?f.a[3]:f.a[2],p,it),ng=f.op==='P'&&f.a[0][0]==='-';
   if(ng||f.op==='ct'&&f.a[0]==='stun'){const b=bestTarget(p,{a:['c',ng?f.a[0]:'x','1','',ft]},it)||bestTarget(p,{a:['c','x','1','',ft]},it);return b?[b.i]:[]}
-  const e=i=>(f.op==='dbc'?cnt(i,'p1')*3:0)+val(i)*.3+(has(i,'F')||has(i,'0')||has(i,'T')?2:0)+(has(i,'2')?2:0)+(has(i,'d')||locked(i,'a')?-4:0)-(i.sick?.3:0)-(i.eot?6:0);return p.bf.filter(i=>card(i).cr&&fit(i,ft,p)).sort((x,y)=>e(y)-e(x))}
+  const e=i=>(f.op==='dbc'?cnt(i,'p1')*3:0)+val(i)*.3+(has(i,'F')||has(i,'0')||has(i,'T')?2:0)+(has(i,'2')?2:0)+(has(i,'d')||locked(i,'a')?-4:0)-(i.sick?.3:0)-(i.eot?6:0);return p.bf.filter(i=>ctOn(i,ft)&&fit(i,ft,p)).sort((x,y)=>e(y)-e(x))}
 const muAdd=(i,op)=>{if(i.mu?.t!==G.turns)i.mu={t:G.turns,L:[]};i.mu.L.push(op)};
 // lookHand,T: any player; lookHand,O: an opponent
 const lookHandOk=(p,f,q)=>!!q&&!q.dead&&(q===p?f.a[0]!=='O':!pHx(q));
@@ -98,7 +100,7 @@ function goad(i,by){if(!(i.gd||[]).includes(by))(i.gd??=[]).push(by)}
 const goaders=i=>[...(i.gd||[]),...atts(i).filter(s=>card(s).fx.some(f=>f.op==='A'&&f.tr==='N'&&(f.a[3]||'').includes('g'))).map(s=>s.c)];
 const mustAtk=i=>!!i.gd?.length||locked(i,'g')||has(i,'A');
 // defenders a goaded creature may attack: players who did not goad it, if there are any
-const goadDefs=(i,F)=>{const g=goaders(i),L=F.filter(q=>!g.includes(q.i));return L.length?L:F};
+const goadDefs=(i,F0)=>{const F=F0.filter(q=>!nay(i,q.i)),g=goaders(i),L=F.filter(q=>!g.includes(q.i));return L.length?L:F};
 // voting. a = [w (will of the council: the option with more votes, ties go to the second) or d (council's dilemma: each option once per vote), word 1, word 2, commands 1, commands 2]; commands are separated by § with commas written as @
 const voteFx=x=>x?x.split('§').map(y=>parseFx('S:'+sh2(y))):[];
 function voteAI(q,p,src,A,B){

@@ -134,7 +134,7 @@
 :root[data-look=glass] #netbar{background:#0a1412e6}
 /* menus grow with the window like the table */
 @media (min-width:1100px) and (min-height:640px){.setup,.dlg>.in{zoom:var(--tz,1)}}
-.tsr[data-sid]{cursor:default}.tsr[data-sid]:hover{background:#ffffff10}.tsr.top{box-shadow:inset 2px 0 0 var(--gop,#5fd3bd)}.tsr b em{font-style:normal;color:var(--dim);font-weight:600}
+.tsr[data-sid]{cursor:default}.tsr[data-sid]:hover{background:#ffffff10}.tsr.top{box-shadow:inset 2px 0 0 var(--sc,#5fd3bd)}.tsr b em{font-style:normal;color:var(--dim);font-weight:600}
 .tstk .tsr i{-webkit-line-clamp:1}.tstk .tsr.top i{-webkit-line-clamp:2}
 .game.tw .det .sr[data-st]>.c{--w:112px}
 .game.tw #life.thit{box-shadow:0 0 0 2px var(--hc,#ff8a66);border-radius:10px;position:relative}
@@ -194,7 +194,7 @@
 .ttl>span{overflow:hidden;text-overflow:ellipsis}.ttl.o1{opacity:.82}.ttl.o2{opacity:.64}.ttl.bad{border-color:#f8717166}
 .tcn{font:inherit;font-weight:700;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-decoration:underline dotted #a9bcb6;text-underline-offset:3px}
 .tcn:hover,.tcn:focus-visible{color:#99f6e4;text-decoration-color:#5fd3bd}
-.game.tw>.tdrw{position:fixed;top:0;right:0;bottom:var(--dwb,0px);border-bottom-left-radius:16px;width:min(480px,40vw);z-index:9;display:flex;flex-direction:column;gap:10px;padding:16px;box-sizing:border-box;background:#0b1714fa;border-left:1px solid #ffffff38;box-shadow:-18px 0 50px #0009;color:var(--ink);font-size:calc(15px*var(--tz,1))}
+.game.tw>.tdrw{position:fixed;top:var(--nbh,0px);right:0;bottom:var(--dwb,0px);border-bottom-left-radius:16px;width:min(480px,40vw);z-index:9;display:flex;flex-direction:column;gap:10px;padding:16px;box-sizing:border-box;background:#0b1714fa;border-left:1px solid #ffffff38;box-shadow:-18px 0 50px #0009;color:var(--ink);font-size:calc(15px*var(--tz,1))}
 .tdrw .tlh{font-size:1.4em}.tdrw .tlb{flex:1;min-height:0}.tdrw .tl{font-size:1em}.tdrw .tlp{font-size:.85em}
 /* large card details over the right part of your battlefield: while pointing (#hov), or pinned */
 .game.tw>#hov.on,.game.tw>.tov{position:fixed;inset:auto;left:var(--ovx);top:var(--ovy);width:var(--ovw);max-height:var(--ovh);box-sizing:border-box;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:18px;border-radius:16px;background:#0b1714;border:1px solid #ffffff38;box-shadow:0 18px 50px #000a;color:var(--ink);font-size:calc(16px*var(--tz,1));scrollbar-width:thin}
@@ -257,6 +257,7 @@
 .game.tw .st{border-radius:12px}
 .game.tw .st #life>span{font-size:14px;color:var(--dim)}
 .game.tw .st #life>b{font-size:30px}
+.game #life>i{padding:0 8px;border-radius:9px;background:#5fd3bd;color:#10201c;font:700 18px/1.35 system-ui,sans-serif}.game #life>i.bad{background:#ff8a66}
 .game.tw .r2 :is(.slot,.c,.ah){--w:calc(92px*var(--s)*var(--z,1))}
 .game.tw .fld .tcr+.r1{margin-top:0}
 .game.tw .fld>.tcr{margin-bottom:calc(-10px*var(--s))}

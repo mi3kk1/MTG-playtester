@@ -107,7 +107,7 @@ var LCL_CNT=0;function lcl(s,X){const sv=LCL_CNT;LCL_CNT=0;const r=lcl0(s,X);con
 // the target of the one targeting effect in r may not be ~ itself: oth in its filter; null when no filter slot is known
 function othT(r){
   if(!r)return null;const SL={p:[4,'Creature'],P:[2,'Creature'],K:[4,''],t:[1,''],ut:[0,''],S:[2,''],h:[1,''],J:[2,''],ct:[3,'Creature']};let n=0;
-  const o=r.map(x=>{const a=x.split(','),k=a[0];if(k==='F'||k==='k'&&a.length<4){n++;return x}/* these leave ~ out by themselves */
+  const o=r.map(x=>{const a=x.split(','),k=a[0];if(k==='F'){n++;return x}/* leaves ~ out by itself */if(k==='k'&&a.length<4){n++;return x+',,o'}
     if(!SL[k]||k==='P'&&a[2]!=='T'||k==='ct'&&a[3]!=='T'||k==='p'&&/^[SZXJ]$/.test(a[4]||''))return x;
     n++;const i=SL[k][0]+1;while(a.length<=i)a.push('');a[i]=(a[i]||SL[k][1]||(a[1]==='c'?'Creature':'')).split('/').map(f=>f?f+'.oth':'oth').join('/');return a.join(',')});
   return n===1?o:null}
@@ -310,9 +310,9 @@ function lcl0(s,X){
     q=lnp(m[2]);if(q?.who==='O')un=un?',O,U':',O';if(q?.who==='Y'){if(un||q.other||/(other|another) target|^you may/.test(L))return null;un=',Y'}return q?[`K,${q.ts},${/des/i.test(m[1])?'d':'x'},${upN},,${/^(Creature|Artifact|Enchantment|Planeswalker|Land|\/)*$/.test(q.flt)?'':q.flt}${un}`]:null}
   if(R("return the exiled (?:card|cards|permanent|creature) to (the battlefield under (?:its|their) owners?'s? control|(?:its|their) owners?'s? hands?)"))return[/hand/i.test(m[1])?'rx,h':'rx'];
   if(R('(destroy|exile) (?:all|each) (.+)')){if(/^exile all (?:cards from all )?graveyards$/.test(L))return['G,A'];if(/graveyard/.test(L))return null;q=lnp(m[2]);return q&&q.who!=='Y'&&!q.other?[`W,${q.ts},${/des/i.test(m[1])?'d':'x'},${q.who==='O'?'O':'A'},${/^(Creature|Artifact|Enchantment|Planeswalker|Land|\/)*$/.test(q.flt)?'':q.flt}`]:null}
-  if(R("return (?:up to one )?(?:other )?(target .+?) to (?:its|their) owner's hand")&&!/graveyard/.test(L)){q=lnp(m[1]);return q&&(q.who==='Y'?[`k,1,${q.flt||'perm'}`]:[`K,${q.ts},h,1,,${/^(Creature|Artifact|Enchantment|Planeswalker|\/)*$/.test(q.flt)?'':q.flt}${q.who==='O'?',O':''}`])}
+  if(R("return (?:up to one )?(?:other )?(target .+?) to (?:its|their) owner's hand")&&!/graveyard/.test(L)){q=lnp(m[1]);return q&&(q.who==='Y'?[`k,1,${q.flt||'Permanent'}`]:[`K,${q.ts},h,1,,${/^(Creature|Artifact|Enchantment|Planeswalker|\/)*$/.test(q.flt)?'':q.flt}${q.who==='O'?',O':''}`])}
   if(R("return (?:all|each) (.+?) to (?:its|their) owners?'s? hands?")&&!/graveyard/.test(L)){q=lnp(m[1]);return q&&!q.other?[`W,${q.ts},h,${q.who==='O'?'O':'A'},${/^(Creature|Artifact|Enchantment|Planeswalker|\/)*$/.test(q.flt)?'':q.flt}`]:null}
-  if(R("return (?:a|another) (.+? you control) to (?:its|their) owner's hand")){q=lnp(m[1]);return q&&[`k,1,${q.flt||'perm'}`]}
+  if(R("return (a|another) (.+? you control) to (?:its|their) owner's hand")){q=lnp(m[2]);return q&&[`k,1,${q.flt||'Permanent'}${/^an/i.test(m[1])?',,o':''}`]}/* k without a filter means a land */
   if(R('(?:put|shuffle) (target .+?) (on (?:the )?top of|on (?:the )?bottom of|into) (?:its|their) owner\'s library')){q=lnp(m[1]);return q&&!(q.who==='Y'&&q.other)?[`K,${q.ts},${/top/.test(m[2])?'t':'s'},1,,${q.flt}${q.who==='O'?',O':q.who==='Y'?',Y':''}`]:null}
   if(R('sacrifice (?:~|it|this \\w+)'))return['ss'];if(R('exile ~'))return['xs'];
   /* "(you may) have target creature get +N/+N until end of turn" says "target creature gets ..." (the "you may" is read before) */if(m=s.match(/^have (target creature|~) get ([+-]\d+\/[+-]\d+ until end of turn)$/i)){const r=lcl0(m[1]+' gets '+m[2],X);if(r)return r}

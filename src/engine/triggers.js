@@ -3,14 +3,16 @@ const RNG=[[],['k:D,1,Y','k:Q,1,Y'],['k:D,1,Y','k:Q,1,Y'],['k:D,1,Y','k:Q,1,Y','
 const fl=(i,tr)=>i.ring&&(tr==='k'||tr==='h')?[...card(i).fx,...(i.gx||[]).map(pfx),...RNG[Math.min(3,(G.players[i.c].ring||1)-1)].map(pfx)].filter(f=>f.tr===tr):i.gx?[...card(i).fx,...i.gx.map(pfx)].filter(f=>f.tr===tr):card(i).fx.filter(f=>f.tr===tr);
 // event for your own cards (evp) or with an affected card and filter (ev)
 function lgiB(){for(const b of(G.bk2||[]).splice(0)){const w=where(b.id);if(w?.z==='ex'){const x=move(w.c,'bf',{c:w.c.o});if(x){x.kw='H';etb(x)}}}}
-function evp(tr,p,it={}){if(tr==='bc'&&G.bk2?.length)lgiB();if((G.ed||0)>60)throw new Error('Event nesting exceeded');G.ed=(G.ed||0)+1;for(const s of[...p.gy])if(card(s).gR)queue(p,s,fl(s,tr).filter(f=>f.op==='bre'),{...it});for(const s of[...p.bf])if(fl(s,tr).length&&where(s.id)?.z==='bf'){if(tr==='gl'){if(s.gla===G.an)continue;const L=fl(s,tr).filter(f=>fit(it.gf,f.flt,p));if(L.length){s.gla=G.an;queue(p,s,L,{subj:it.subj})}continue}queue(p,s,fl(s,tr),{...it})}G.ed--}
-function ev(tr,p,i,u,it={}){if((G.ed||0)>60)throw new Error('Event nesting exceeded');G.ed=(G.ed||0)+1;for(const s of[...p.gy])if(card(s).gR)queue(p,s,fl(s,tr).filter(f=>f.op==='bre'&&fit(i,f.flt,p)),{...it,subj:u});for(const s of[...p.bf]){if(where(s.id)?.z!=='bf')continue;queue(p,s,fl(s,tr).filter(f=>fit(i,f.flt,p)&&!(s.atp!=null&&s.atp!==i.c)),{...it,subj:u})}G.ed--}
+function evp(tr,p,it={}){if(tr==='bc'&&G.bk2?.length)lgiB();if((G.ed||0)>60)throw new Error('Event nesting exceeded');G.ed=(G.ed||0)+1;for(const s of[...p.gy])if(card(s).gR)queue(p,s,fl(s,tr).filter(f=>f.op==='bre'||fromGY(f)),{...it});for(const s of[...p.bf])if(fl(s,tr).length&&where(s.id)?.z==='bf'){if(tr==='gl'){if(s.gla===G.an)continue;const L=fl(s,tr).filter(f=>fit(it.gf,f.flt,p));if(L.length){s.gla=G.an;queue(p,s,L,{subj:it.subj})}continue}queue(p,s,fl(s,tr),{...it})}G.ed--}
+function ev(tr,p,i,u,it={}){if((G.ed||0)>60)throw new Error('Event nesting exceeded');G.ed=(G.ed||0)+1;for(const s of[...p.gy])if(card(s).gR)queue(p,s,fl(s,tr).filter(f=>(f.op==='bre'||fromGY(f))&&fit(i,f.flt,p)),{...it,subj:u});for(const s of[...p.bf]){if(where(s.id)?.z!=='bf')continue;queue(p,s,fl(s,tr).filter(f=>fit(i,f.flt,p)&&!(s.atp!=null&&s.atp!==i.c)),{...it,subj:u})}G.ed--}
 const payable=(p,f,src)=>{if(f.pay[0]==='^'&&!f.tgs)return reanL(p,f,{...src}).some(i=>i.id!==src.id)&&exOk(p,extras(f.pay.split('|')[1]),src.id)?{first:1}:null;const x=extras(f.pay.split('|')[1]),pl=planPay(p,parseCost(payStr(p,f)));if(!pl||!exOk(p,x,src.id)||x.fl.includes('x'))return null;return{pl,ex:x}};
 function aiSac(p,s,self){return sacPool(p,s,self).sort((a,b)=>val(a)-val(b)).slice(0,s.n)}
 const isAb=f=>/^[aqgGL]/.test(f.tr),onStk=f=>!/^[SNo]/.test(f.tr)&&!['M','cln','ben','mlm'].includes(f.op);
 function resolvingCondition(f){
   return f.tr==='S'&&f.cnd&&f.cnd[0]!=='>'?{...f,cnd:'>'+f.cnd}:f;
 }
+// effects that always wait on the stack, for a person too (compare trOnStk in ui-flow.js)
+const lateOk=f=>onStk(f)&&!f.m&&f.pay?.[0]!=='^'&&!['?','at','dg','pk','eva','brw','kpa','dar','v','w','nec','wld','wmf','mo'].includes(f.op);
 function queue(p,src,fs,it={}){
   if(fs.some(f=>f.cnd))fs=fs.map(f=>{
     if(it.activated&&f.cnd&&isAb(f))return {...f,cnd:f.cnd.split('&').filter(x=>x!=='srs'&&x!=='beforeAttack').join('&')};
@@ -27,6 +29,10 @@ function queue(p,src,fs,it={}){
     fs=fs.map(f=>f.op==='U'&&f.a[2]==='namedSelf'?{...f,a:f.a.map((x,j)=>j===2?'name:'+encodeURIComponent(card(src).n).replaceAll('.','%2E'):x)}:f);
   if(fs.some(f=>f.cnd)){const C={};fs=fs.filter(f=>!f.cnd||f.cnd[0]==='>'||(C[f.cnd]??=cond(f.cnd,p,src,it)))}
   if(!fs.length||p.dead)return;
+  // A rule that works from the graveyard ("if ~ is in your graveyard, you may pay …") is checked again on
+  // resolution, and only then is its cost offered (CR 603.4). See lateGate.
+  if(fs.some(fromGY)&&fs.every(lateOk))
+    fs=fs.map(f=>fromGY(f)?{...f,cnd:null,again:f.cnd.replace(/^>/,''),pay:null,...(f.pay&&{price:f.pay})}:f);
   // double triggers (Harmonic Prodigy, Wayta)
   if(!it.db&&fs[0].tr!=='S'&&!/^[aLqoy]/.test(fs[0].tr))for(const{s,f}of stat(p,'db'))if((!f.a[0]||fit(src,f.a[0],p)&&s.id!==src.id)&&(!f.a[1]||f.a[1]===fs[0].tr)&&(!f.a[2]||f.a[2].split('/').some(x=>(it.subj?.t||'').includes(x))))queue(p,src,fs,{...it,db:1,g:null});
   it={...it,g:it.g??G.nid++,sourceName:card(src).n};
@@ -106,29 +112,77 @@ function etb(i,it={}){
   recordEntry(p,i);
   if(!p.ai&&c.fx.some(f=>f.tr==='N'&&f.op==='cct'))G.prompts.unshift({t:'cty',h:p.i,s:c.n}); // "as it enters, choose a creature type": the player's chosen type (@)
   {const f=c.fx.find(f=>f.tr==='N'&&f.op==='dvr');if(f&&!i.dvd){i.dvd=1;devour(p,i,+f.a[0]||1,f.a[1])}}
-  if(c.aura&&c.fx.some(f=>f.op==='J'&&(f.a[3]||'').includes('a')));else if(c.aura&&!p.ai)p.tr.push({id:G.nid++,s:i.id,n:c.n,src:{...i},f:{tr:'e',op:'at',a:[(k=>k==='L'?'l':k==='P'||k==='l'?k:'')(c.fx.find(f=>f.op==='K'&&f.tr==='N')?.a[0])]},it:{}});
+  if(c.aura&&c.fx.some(f=>f.op==='J'&&(f.a[3]||'').includes('a')));else if(c.aura&&!p.ai)p.tr.push({id:G.nid++,s:i.id,n:c.n,src:{...i},f:auraTarget(c),it:{}});
   queue(p,i,fl(i,'e').filter(f=>it.kick||f.op!=='cp'||f.a[0]!=='S'||f.a[1]!=='kk'),{...it,subj:info(i)});
   if(it.em)queue(p,i,p.bf.flatMap(s=>fl(s,'ne')),it);if(c.t.includes('Room'))queue(p,i,fl(i,'ul'),it);
-  if(c.aura&&p.ai&&!c.fx.some(f=>f.op==='J'&&(f.a[3]||'').includes('a')))attach(i,auraHost(p,i));
-  if(c.fx.some(f=>/^C1$/.test(f.tr))){i.lo=1;chapter(i)}
+  if(c.aura&&p.ai&&!c.fx.some(f=>f.op==='J'&&(f.a[3]||'').includes('a')))attach(i,it.host||auraHost(p,i));
+  if(lastChapter(c))put(i,'lo',1);
   hint(p,i,c);arrive(i);sba();
 }
-function chapter(i){const p=G.players[i.c],c=card(i),mx=Math.max(...c.fx.map(f=>+(f.tr.match(/^C(\d)$/)||[])[1]||0));log(p.i,`${c.n}: chapter ${i.lo}.`,'q');queue(p,i,fl(i,'C'+i.lo));if(i.lo>=mx&&byId(i.id))i.end=1}
+// CR 714.2: every chapter whose number the lore counters reach or pass triggers, whatever put them there
+function chapters(i,was){
+  const p=G.players[i.c],c=card(i);
+  for(let k=was+1;k<=i.lo&&k<=lastChapter(c);k++){log(p.i,`${c.n}: chapter ${k}.`,'q');queue(p,i,fl(i,'C'+k))}
+}
+// CR 714.4: a Saga is sacrificed once it has its final number of lore counters, but not while one of its
+// chapter abilities waits, is on the stack or still asks for choices
+function finishedSagas(){
+  const ofChapter=t=>/^C\d/.test(t?.f?.tr||'');
+  return all().filter(i=>{
+    if(!i.lo)return false;
+    const end=lastChapter(card(i));
+    if(!end||i.lo<end)return false;
+    return !G.prompts.some(t=>t.t!=='block')&&
+      !G.players.some(q=>q.tr.some(t=>t.s===i.id&&ofChapter(t)))&&
+      !G.stack.some(s=>s.trig&&s.c.id===i.id&&((s.fx||[]).some(f=>ofChapter({f}))||(s.rest||[]).some(ofChapter)));
+  });
+}
+// what an Aura can be put on, as the effect a person chooses for
+const auraTarget=c=>({tr:'e',op:'at',a:[(k=>k==='L'?'l':k==='P'||k==='l'?k:'')(c.fx.find(f=>f.op==='K'&&f.tr==='N')?.a[0])]});
 function hostile(c){const k=c.fx.find(f=>f.op==='K'&&f.tr==='N');return k?.a[0]==='-'||c.fx.some(f=>f.op==='cta'||f.op==='lza')||c.fx.some(f=>f.op==='A'&&(/^-/.test(f.a[0])||/[ab]/.test(f.a[3]||'')))||c.fx.some(f=>/^x[ukz]/.test(f.tr)&&f.op==='L')}
 function auraHost(p,i){const c=card(i),k=c.fx.find(f=>f.op==='K'&&f.tr==='N')?.a[0];if(k==='P')return{pl:top(p).i};if(k==='l'&&c.fx.some(f=>f.op==='isw'))return foes(p).flatMap(q=>q.bf).filter(x=>card(x).land).sort((a,b)=>(card(b).t.includes('Basic')?0:1)-(card(a).t.includes('Basic')?0:1)||val(b)-val(a))[0];if(k==='l'&&c.fx.some(f=>f.op==='cta'))return foes(p).flatMap(q=>q.bf).filter(x=>card(x).land).sort((a,b)=>val(b)-val(a))[0];if(k==='l')return p.bf.filter(x=>card(x).land&&(!/Forest/.test('')||1)).sort((a,b)=>atts(a).length-atts(b).length||(card(b).t.includes('Forest')?1:0)-(card(a).t.includes('Forest')?1:0))[0];if(k==='L')return foes(p).flatMap(q=>q.bf).filter(x=>card(x).land)[0];
   const D=c.fx.find(f=>f.op==='A'),dq=D&&/^-\d/.test(D.a[1])?-D.a[1]:0;
   if(hostile(c)){const L=foes(p).flatMap(q=>q.bf).filter(x=>card(x).cr&&!has(x,'X')&&!locked(x,'a'));return L.sort((a,b)=>val(b)+(dq&&tou(b)<=dq?2:0)-val(a)-(dq&&tou(a)<=dq?2:0))[0]}
   return p.bf.filter(x=>card(x).cr).sort((a,b)=>val(b)-val(a))[0]}
-function attach(i,h){G.at=1;if(!h){if(card(i).aura)move(i,'gy');return}if(h.pl!=null){i.atp=h.pl;log(i.c,`${card(i).n} curses ${nm(G.players[h.pl])}.`,h.pl===HU?'bad':'');return}const oldHost=i.at!=null&&byId(i.at);
+function attach(i,h){G.at=1;const aimed=i.aimed;delete i.aimed; // its host became a target while it was cast
+  if(!h){if(card(i).aura)move(i,'gy');return}if(h.pl!=null){i.atp=h.pl;log(i.c,`${card(i).n} curses ${nm(G.players[h.pl])}.`,h.pl===HU?'bad':'');return}const oldHost=i.at!=null&&byId(i.at);
   if(i.at!==h.id)i.layerStamp=nextLayerStamp();
   i.at=h.id;i.ra=0;
   if(card(i).fx.some(f=>f.op==='moon'||f.op==='lza')){
     if(oldHost&&oldHost!==h)syncAuras(oldHost);
     syncAuras(h);
   }
-  if(card(i).aura&&h.c===i.c)queue(G.players[h.c],h,fl(h,'hr'));log(i.c,`${card(i).n} → ${card(h).n}.`,h.c===HU&&i.c!==HU?'bad':'');sba()}
+  if(card(i).aura&&h.c===i.c&&!aimed)queue(G.players[h.c],h,fl(h,'hr'));log(i.c,`${card(i).n} → ${card(h).n}.`,h.c===HU&&i.c!==HU?'bad':'');sba()}
 // deaths of one event (a board wipe, one round of state-based actions): {s:snapshot,c:controller}. Not part of G.
-let LBK=null;const together=fn=>{const o=LBK;LBK=o||[];try{return fn()}finally{LBK=o}};
+let LBK=null;const together=fn=>{
+  const o=LBK;LBK=o||[];
+  let r,mine;
+  try{r=fn();mine=!o&&LBK.toGY}finally{LBK=o}
+  // Cards that arrived together are seen by what is still there afterwards.
+  for(const[n,from]of mine||[])gyArrival(n,from);
+  return r;
+};
+// "Whenever a card is put into a graveyard from anywhere": pgA any, pgO an opponent's, pgY your graveyard.
+// it.fz is the zone it came from (condition zone!…), it.xc the graveyard's owner. Tokens aren't cards.
+function gyArrival(n,from){
+  if(G.active<0||isTok(n))return;
+  if(LBK){(LBK.toGY??=[]).push([n,from]);return}
+  const own=G.players[n.o];
+  let it;
+  for(const q of alive())for(const s of [...q.bf]){
+    if(!card(s).gE)continue;
+    const L=card(s).fx.filter(f=>(f.tr==='pgA'||f.tr===(q===own?'pgY':'pgO'))&&fit(n,f.flt,q));
+    if(L.length)queue(q,s,L,it??={subj:{...info(n),c:n.o},xc:n.o,fz:from});
+  }
+}
+// "Whenever a card leaves your graveyard": lgE for each card, gl once for one or more
+function gyDeparture(own,i){
+  own.lgy=G.turns;
+  if(own.dead)return;
+  const u={...info(i),t:card(i).t};
+  for(const s of [...own.bf])if(card(s).gE)queue(own,s,fl(s,'lgE').filter(f=>fit(i,f.flt,own)),{subj:u});
+  evp('gl',own,{subj:u,gf:i});
+}
 function fireDeath(i,p,u,A=[]){
   if((G.dep||0)>6)return;G.dep=(G.dep||0)+1;const it={subj:u,au:A.filter(s=>card(s).aura).map(s=>s.c)};
   for(const s of A)if(where(s.id))queue(G.players[s.c],s,fl(s,'xd'),{...it,xc:p.i});

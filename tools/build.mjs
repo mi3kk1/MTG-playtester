@@ -79,7 +79,7 @@ const cards = b64('cards.gz'), ids = b64('ids.bin');
 const eng = text('engine.js').split('if(typeof module')[0] + text('learn.js');
 const dk = text('decks.js').split('if(typeof module')[0] + text('deckio.js').split('if(typeof module')[0];
 const version = text('VERSION').trim().split(/\s+/);
-if (version.length !== 2 || !/^\d+$/.test(version[0])) throw new Error('src/VERSION must be "<number> <date>", e.g. "17 2026-12-16"');
+if (version.length !== 2 || !/^\d+(\.\d+)?$/.test(version[0])) throw new Error('src/VERSION must be "<major>.<minor> <date>", e.g. "24.0 2026-12-23"');
 const [VN, VD] = version;
 const VT = `Version ${VN}, ${VD}`;
 const H = `<!DOCTYPE html>

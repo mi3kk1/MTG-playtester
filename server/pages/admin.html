@@ -48,6 +48,8 @@ dl.info{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:0
     <button type="button" role="tab" data-tab="log">Security log</button>
   </nav>
   <p id="msg" role="status" aria-live="polite"></p>
+  <!-- a new invitation or password link, outside the tabs so it shows in the tab where it was made -->
+  <div class="out" id="outrow" hidden><input id="out" readonly aria-label="New link"><button type="button" class="sec" id="copy">Copy</button></div>
 
   <section data-in="overview">
     <h2>Overview</h2>
@@ -62,7 +64,6 @@ dl.info{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:0
       <label>Valid for<select id="days"></select></label>
       <button>Create link</button>
     </form>
-    <div class="out" id="outrow" hidden><input id="out" readonly aria-label="New link"><button type="button" class="sec" id="copy">Copy</button></div>
   </section>
 
   <section data-in="accounts">

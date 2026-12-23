@@ -1162,11 +1162,6 @@ body.dpeek .dlg {
     transform: scaleX(0);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .mwbar > i {
-    animation-timing-function: steps(10, end);
-  }
-}
 /* the bar in the action band floats above the buttons, so it never pushes them aside */
 .band > .act {
   position: relative;

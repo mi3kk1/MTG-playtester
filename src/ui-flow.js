@@ -88,7 +88,7 @@ function go() {
       U.ask = k;
       if (k === '-') {
         p.tr = p.tr.filter(x => x !== t && !(t.f.pay && x.g && x.g === t.g));
-        if (!t.f.pay && t.f.op !== '?' && !t.f.cnd) log(HU, `${t.n}: nothing suitable for “${fxT(t.f)}”.`, 'q');
+        if (!t.f.pay && t.f.op !== '?' && !t.f.cnd && !chosenFor(t)?.skip) log(HU, `${t.n}: nothing suitable for “${fxT(t.f)}”.`, 'q');
         continue;
       }
       if (k) {
@@ -131,9 +131,15 @@ function go() {
       U.done = null;
       if (t.f.op === 'Q' && t.f.a[1] === 'Y' && t.f.a[2] !== 'r') {
         p.tr.shift();
-        G.prompts.push({ t: 'disc', n: Math.min(p.hand.length, tnum(t) || 1), s: t.n, discardGroup:t.it?.g });
+        G.prompts.push({ t: 'disc', n: Math.min(p.hand.length, tnum(t) || 1), s: t.n, discardGroup: t.it?.g });
       } else {
-        if (tableStep(() => { doTr(t); sba(); }) === 'paused') return halt('paused');
+        if (
+          tableStep(() => {
+            doTr(t);
+            sba();
+          }) === 'paused'
+        )
+          return halt('paused');
       }
       if (T) return show(Math.min(500, T * 0.25));
       continue;
@@ -251,16 +257,31 @@ function act(n, a) {
   if (G.fault) return;
   ksOff();
   clearTimeout(timer);
-  if (!NET.srv) { snap(); invalidateDecision(); }
+  if (!NET.srv) {
+    snap();
+    invalidateDecision();
+  }
   U.seen = G.lc;
   U.hold = false;
   U.mo = 0;
   U.ftm = null;
   if (NET.srv) cmd(n, a);
   else {
-    const action = typeof n === 'string' ? {name:n,args:a,actor:HU} : null;
-    const error = n === 'rulePick' ? answerRule(HU,a) : tableStep(() => { if (cmd(n, a)) sba(); }, true, action);
-    if (error) { PLUS.toast(error, 1); return render(); }
+    const action = typeof n === 'string' ? { name: n, args: a, actor: HU } : null;
+    const error =
+      n === 'rulePick'
+        ? answerRule(HU, a)
+        : tableStep(
+            () => {
+              if (cmd(n, a)) sba();
+            },
+            true,
+            action
+          );
+    if (error) {
+      PLUS.toast(error, 1);
+      return render();
+    }
   }
   go();
 }
@@ -292,9 +313,26 @@ const redraw = () => {
   clearTimeout(soon);
   soon = setTimeout(() => {
     if (!U.imp && !document.activeElement?.matches('input,textarea,select')) render();
+    else if (U.view === 'setup') lobPics();
   }, 250);
 };
 const noI = new Set();
+// Card lookups at Scryfall. It allows two per second and shuts a browser out for 30 seconds after a 429 answer.
+let sfNext = 0;
+async function sfApi(path, names) {
+  for (let w; (w = sfNext - Date.now()) > 0;) await pause(w);
+  sfNext = Date.now() + 550;
+  const o = { signal: AbortSignal.timeout(8000) };
+  if (names)
+    Object.assign(o, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifiers: names.map(name => ({ name })) })
+    });
+  const r = await fetch(API + path, o);
+  if (r.status === 429) sfNext = Date.now() + 31000;
+  return r;
+}
 function want(L) {
   for (const n of L) if (n !== HIDK && !IMG[n] && !noI.has(n) && !qImg.includes(n)) qImg.push(n);
   pump();
@@ -304,7 +342,8 @@ async function pump() {
   if (busy || qst.sf === 'aus') return;
   busy = true;
   while (qImg.length && qst.sf !== 'aus') {
-    const tk = qImg.find(n => /^T\d+$/.test(n));
+    // tokens last: each one needs its own lookup
+    const tk = qImg.every(n => /^T\d+$/.test(n)) && qImg[0];
     if (tk && imgState) {
       qImg.splice(qImg.indexOf(tk), 1);
       const c = TOK[+tk.slice(1)];
@@ -312,15 +351,19 @@ async function pump() {
         const q =
             `t:token !"${c.n}"` +
             (c.cr && /^\d+$/.test(c.p) ? ` pow=${c.p} tou=${c.q} ` + (c.col ? 'c=' + c.col : 'c=c') : ''),
-          r = await fetch(API + 'search?unique=cards&q=' + encodeURIComponent(q));
-        const u = r.ok && (await r.json()).data?.[0],
-          x = u && (u.image_uris || u.card_faces?.find(f => f.name === c.n)?.image_uris)?.normal;
-        if (x && /^https:/.test(x)) {
-          IMG[tk] = { u: x };
-          redraw();
+          r = await sfApi('search?unique=cards&q=' + encodeURIComponent(q));
+        if (r.status === 429) {
+          qImg.push(tk);
+          continue;
         }
+        const u = r.ok && (await r.json()).data?.[0],
+          x = u && sfPic(u.image_uris || u.card_faces?.find(f => f.name === c.n)?.image_uris);
+        if (x) {
+          IMG[tk] = { u: x };
+          LS.set('img3', IMG);
+          redraw();
+        } else noI.add(tk);
       } catch {}
-      await pause(120);
       continue;
     }
     const L = qImg.filter(n => !/^T\d+$/.test(n)).slice(0, 75);
@@ -331,25 +374,23 @@ async function pump() {
     }
     if (imgState !== 'single')
       try {
-        const r = await fetch(API + 'collection', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ identifiers: L.map(n => ({ name: n })) }),
-          signal: AbortSignal.timeout(7000)
-        });
+        const r = await sfApi('collection', L);
+        if (r.status === 429) continue;
         if (!r.ok) throw 0;
         const j = await r.json(),
           set = (n, u) => {
-            if (!u || !/^https:\/\//.test(u)) return;
+            if (!u) return;
             const x = find(n),
               t = x && (norm(x.n) === norm(n) ? x : x.back && norm(x.back.n) === norm(n) ? x.back : null);
             if (t) IMG[t.n] = { u };
           };
         for (const c of j.data || []) {
-          const f = c.card_faces;
-          if (f?.[0]?.image_uris) for (const y of f) set(y.name, y.image_uris?.normal);
+          const f = c.card_faces,
+            // a crossover printing shows another name: take the one from the card data instead
+            pic = (n, o) => (c.flavor_name && idUrl(SFI, n)) || sfPic(o);
+          if (f?.[0]?.image_uris) for (const y of f) set(y.name, pic(y.name, y.image_uris));
           else {
-            const u = c.image_uris?.normal;
+            const u = pic(c.name, c.image_uris);
             if (f) for (const y of f) set(y.name, u);
             else set(c.name, u);
           }
@@ -359,11 +400,16 @@ async function pump() {
         qImg = qImg.filter(n => !L.includes(n));
         LS.set('img3', IMG);
         redraw();
-        await pause(120);
         continue;
       } catch {}
-    const n = L[0],
-      u = API + 'named?format=image&version=normal&exact=' + encodeURIComponent(n);
+    // the API can't be reached: direct links by card id
+    const n = L.find(n => idUrl(SFI, n)) || L[0],
+      u = idUrl(SFI, n);
+    qImg = qImg.filter(x => x !== n);
+    if (!u) {
+      noI.add(n);
+      continue;
+    }
     const ok = await new Promise(r => {
       const t = new Image();
       t.onload = () => r(1);
@@ -371,10 +417,13 @@ async function pump() {
       setTimeout(() => r(0), 6000);
       t.src = u;
     });
-    qImg = qImg.filter(x => x !== n);
     if (ok) {
       imgState = 'single';
-      IMG[n] = { u };
+      for (const x of [n, ...qImg]) {
+        const u = idUrl(SFI, x);
+        if (u) IMG[x] = { u };
+      }
+      qImg = qImg.filter(x => !IMG[x]);
       redraw();
     } else if (imgState !== 'single') {
       qst.sf = 'aus';
@@ -406,6 +455,42 @@ const trOnStk = (t, x) =>
   onStk(t.f) &&
   x.pile == null &&
   !['?', 'at', 'dg', 'pk', 'eva', 'brw', 'kpa', 'dar', 'v', 'w', 'nec', 'wld', 'wmf', 'mo'].includes(t.f.op);
+// becoming a target: ward, and whatever triggers on it. False if a ward cost can't be paid.
+function aimAt(t, x) {
+  const p = ME(),
+    spell = t.ann != null || t.f.tr === 'S',
+    cast = spell && !G.stack.find(s => s.id === t.ann)?.copy; // a copy is not cast
+  for (const id of x.tgs || [x.tg]) {
+    const i = typeof id === 'number' && byId(id);
+    if (!i) continue;
+    if (i.c !== HU && t.f.op !== 'cln' && !wardPay(p, id)) {
+      log(HU, `You can’t pay the ward cost of ${card(i).n}.`, 'q');
+      return false;
+    }
+    zielA(p, i);
+    // "Whenever ~ becomes the target of a spell": once per spell and target
+    if (spell && !t.it.zsd?.includes(i.id)) {
+      for (const o of p.tr) if (o.s === t.s) o.it.zsd = [...(o.it.zsd || []), i.id];
+      queue(G.players[i.c], i, fl(i, 'zs'), { subj: info(i), xc: p.i });
+    }
+    if (cast && !t.it.stgd) {
+      for (const o of p.tr) if (o.s === t.s) o.it.stgd = 1;
+      stgFire(p, t.src, [i.id]);
+    }
+    if (cast && i.c === HU && !t.it.hr) {
+      for (const o of p.tr) if (o.s === t.s) o.it.hr = 1;
+      queue(p, i, fl(i, 'hr'));
+    }
+  }
+  return true;
+}
+function exileFromGy(t, id) {
+  const w = where(id);
+  if (!w) return;
+  setCx(t.it, { tg: info(w.c) });
+  log(HU, `${card(w.c).n} is exiled from the graveyard.`, 'q');
+  move(w.c, 'ex');
+}
 function doTr(t, x = {}, nv) {
   const p = ME(),
     n = tnum(t),
@@ -421,29 +506,19 @@ function doTr(t, x = {}, nv) {
   const live = byId(t.s);
   const src = live && live.objectId === t.src?.objectId ? live : t.src || live;
   p.tr = p.tr.filter(y => y !== t);
-  const h = { ...t.it, ctl: x.ctl ?? t.ctl, id: t.s };
-  for (const id of x.tgs || [x.tg]) {
-    const i = typeof id === 'number' && byId(id);
-    if (!i) continue;
-    if (i.c !== HU && t.f.op !== 'cln' && !wardPay(p, id)) {
-      log(HU, `You can’t pay the ward cost of ${card(i).n}.`, 'q');
-      return;
-    }
-    zielA(p, i);
-    // "Whenever ~ becomes the target of a spell": once per spell and target
-    if (t.f.tr === 'S' && !t.it.zsd?.includes(i.id)) {
-      for (const o of p.tr) if (o.s === t.s) o.it.zsd = [...(o.it.zsd || []), i.id];
-      queue(G.players[i.c], i, fl(i, 'zs'), { subj: info(i), xc: p.i });
-    }
-    if (t.f.tr === 'S' && !t.it.stgd) {
-      for (const o of p.tr) if (o.s === t.s) o.it.stgd = 1;
-      stgFire(p, t.src, [i.id]);
-    }
-    if (t.f.tr === 'S' && i.c === HU && !t.it.hr) {
-      for (const o of p.tr) if (o.s === t.s) o.it.hr = 1;
-      queue(p, i, fl(i, 'hr'));
-    }
+  if (t.ann) return announceAnswer(p, t, aimAt(t, x) ? x : { skip: 1 });
+  const early = chosenFor(t);
+  if (early) x = { ...early, ...x };
+  if (x.me != null) t.f.me = x.me;
+  if (t.modes) return pickModes(t, t.modes, true);
+  if (early && t.f.op === 'at' && x.tf != null) {
+    const i = byId(t.s);
+    if (i) attach(i, { pl: x.tf });
+    return;
   }
+  if (early && t.f.op === 'G' && x.tg != null) return exileFromGy(t, x.tg);
+  const h = { ...t.it, ctl: x.ctl ?? t.ctl, id: t.s };
+  if (!early && !aimAt(t, x)) return;
   if ('Jh'.includes(t.f.op) && x.tg != null) {
     const w = where(x.tg);
     if (w) for (const o of p.tr) if (o.s === t.s && o.it.g === t.it.g) o.it = { ...o.it, subj: info(w.c) };
@@ -532,29 +607,42 @@ function castMe(i, o = {}, xv) {
     c = o.f ? card(i).back : card(i),
     top = G.stack.at(-1);
   let counter;
-  if(!o.alt&&K(c,'C','S').length){
-    const choices=counterTargets(c);
-    if(!choices.length&&!modalCtr(c))return;
-    if(choices.length){
-      const pick=rulePick(p,['counter',i.id,choices.map(t=>t.id)],'Choose a spell for '+c.n,
-        choices.map(t=>card(t.c).n+' ('+G.players[t.p].name+') #'+t.id),0,null,
-        choices.map(t=>({...cardChoice(t.c),stackId:t.id})));
-      counter=choices[pick].id;
+  if (!o.alt && K(c, 'C', 'S').length) {
+    const choices = counterTargets(c);
+    if (!choices.length && !modalCtr(c)) return;
+    if (choices.length) {
+      const pick = rulePick(
+        p,
+        ['counter', i.id, choices.map(t => t.id)],
+        'Choose a spell for ' + c.n,
+        choices.map(t => card(t.c).n + ' (' + G.players[t.p].name + ') #' + t.id),
+        0,
+        null,
+        choices.map(t => ({ ...cardChoice(t.c), stackId: t.id }))
+      );
+      counter = choices[pick].id;
     }
   }
   let pay = null,
     x = 0;
   if (!o.free) {
-    if(!o.alt&&!o.f&&c.fx.some(f=>f.op==='targetLess')){
-      const list=pricedTargets(p,i,U.adj||0);
-      if(!list.length)return;
-      const labels=list.map(x=>{
-        const t=byId(x.target);
-        return card(t).n+' #'+t.id+' ('+G.players[t.c].name+') — '+x.n+' mana';
+    if (!o.alt && !o.f && c.fx.some(f => f.op === 'targetLess')) {
+      const list = pricedTargets(p, i, U.adj || 0);
+      if (!list.length) return;
+      const labels = list.map(x => {
+        const t = byId(x.target);
+        return card(t).n + ' #' + t.id + ' (' + G.players[t.c].name + ') — ' + x.n + ' mana';
       });
-      const pick=rulePick(p,['costTarget',i.id,list.map(x=>x.objectId)],'Choose a target for '+c.n,labels,0,null,
-        list.map(x=>cardChoice(byId(x.target))));
-      o={...o,target:list[pick].target};
+      const pick = rulePick(
+        p,
+        ['costTarget', i.id, list.map(x => x.objectId)],
+        'Choose a target for ' + c.n,
+        labels,
+        0,
+        null,
+        list.map(x => cardChoice(byId(x.target)))
+      );
+      o = { ...o, target: list[pick].target };
     }
     const q = payFor(i, o.alt, o.f, o);
     if (!q.ok) return;

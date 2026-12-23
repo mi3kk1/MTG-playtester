@@ -47,7 +47,7 @@ The code is written very compactly, with many statements per line and short name
 
 Commas inside names and quoted texts are stored as `‚` (U+201A) and semicolons as `;` (U+037E), because `,` and `;` are separators.
 
-`src/ids.bin` holds 16 bytes per card in the order of the front faces: the Scryfall id used for image links. All zeros means there is none.
+`src/ids.bin` holds 16 bytes per card in the order of the front faces: the Scryfall id used for image links. All zeros means there is none. `tools/ids.py` builds it and avoids printings that show another name or language.
 
 ## 4. The rules shorthand
 
