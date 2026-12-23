@@ -18,7 +18,7 @@ For assigned rules work, read the relevant brief and the shared contracts in [th
 
 ## Working rules
 
-- Branches: `main` holds the latest shared version (18, with the new interface, online play and the extended card engine). Work in a branch and merge into `main` when it is tested.
+- Branches: `main` holds the latest shared version (version number in `src/VERSION`). Work in a branch and merge into `main` when it is tested.
   - `card-learning` is only for learning cards (goal 1 below: `src/learn.js`, `src/rules.js`, `merge.js`, engine support for card patterns, `tools/coverage.js`). Do card work there, nothing else.
   - Other work (interface, online play, AI, decks, server) goes into its own branch off `main`, not into `card-learning`.
 - Everything in the repository is in English: interface, comments, commit messages. Answer people in the language they write in.
@@ -35,7 +35,7 @@ When someone asks how to get or start the newest version, walk them through thes
 3. Start the server: double-click `start-server.cmd` (Windows) or run `./start-server.sh` or `bun start` in the repository folder. The browser opens `http://localhost:8080/` on the main menu; the console prints the addresses for others in the same network.
 4. If a server was already running, stop it (Ctrl+C in its window) and start it again: it reads `docs/index.html` only at startup.
 5. Reload the page in the browser with Ctrl+F5 (Cmd+Shift+R on a Mac) so no old version stays cached. The version number on the start page must match `src/VERSION`.
-6. Without a server (solo play only, no "Play online"): open `docs/index.html` directly in the browser, or use the GitHub Pages site.
+6. Without a server (solo play only, no "Play online"): open `docs/index.html` directly in the browser.
 
 Friends outside the home network need a tunnel or a hosted server: see "Self-hosting" in `README.md` and `deploy/`.
 
@@ -54,6 +54,10 @@ node tools/forge-referee/run.mjs names.txt  # plays the listed cards in Forge an
 cd src && python3 ../tests/u.py ../tests/u1.json   # interface tests, u1 to u8 (add a card name to run one case)
 cd src && python3 ../tests/u-plus.py               # interface tests for deck files, library, editor, drag and drop, shortcuts
 cd src && python3 ../tests/u-attack.py             # interface test for choosing whom to attack
+cd src && python3 ../tests/u-target.py             # interface test for choosing targets on the table
+cd src && python3 ../tests/u-hand.py               # interface test for looking at another player's hand
+cd src && python3 ../tests/u-priority.py           # turn, step, priority and the opponents' panels at every supported size
+cd src && python3 ../tests/u-design.py             # card details, cast box, picture tiles and stops table at every supported size
 cd src && node ../tests/u-menu.js                  # main menu end to end, desktop and phone (needs the playwright npm package)
 cd src && node ../tests/nd.js 60     # 60 seconds of computer games with the built-in decks
 cd src && node ../tests/rnd.js       # games with random cards
