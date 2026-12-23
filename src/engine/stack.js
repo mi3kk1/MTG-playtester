@@ -39,6 +39,36 @@ function divideDamage(p,i,f,x,context={}){
   }
   return result;
 }
+// Offers the cost of a divided trigger while it resolves. A person decides
+// through rulePick, a computer player weighs it like any other optional cost.
+function payDivided(p,it,ctx){
+  const f={tr:'e',op:'K',pay:it.price,a:[]},x=extras(it.price.split('|')[1]);
+  if(p.ai){
+    // Each share counts, but only the first one carries the cost.
+    const worth=it.fx.reduce((sum,s)=>sum+(s.tf!=null?+s.a[1].slice(1)*.5:divideWorth(p,byId(s.tg),+s.a[1].slice(1))),0);
+    const sac=x.sac?aiSac(p,x.sac,x.sac.o?it.c.id:null):[];
+    if(worth<=sac.reduce((sum,i)=>sum+val(i)*.8,0))return false;
+  }
+  const mana=planPay(p,parseCost(payStr(p,f)));
+  if(!mana||!exOk(p,x,it.c.id))return false;
+  const S=[];
+  if(!p.ai){
+    const L=x.sac?sacPool(p,x.sac,x.sac.o?it.c.id:null):[];
+    if(rulePick(p,['payDivided',it.c.id,it.id],card(it.c).n+' — pay the cost?',['Pay','Decline'])===1)return false;
+    if(x.sac)for(let k=0;k<x.sac.n;k++){
+      const j=rulePick(p,['payDivided',it.c.id,it.id,k,L.map(i=>i.id)],card(it.c).n+' — sacrifice',
+        L.map(i=>card(i).n+' #'+i.id),0,null,L.map(cardChoice));
+      S.push(L.splice(j,1)[0].id);
+    }
+  }
+  doPay(p,mana);
+  const paid=exPay(p,x,it.c.id,S.length?{S}:{});
+  if(paid.sac)ctx.sac=paid.sac;
+  return true;
+}
+const divideWorth=(p,t,n)=>!t?0:t.c===p.i?-val(t):card(t).cr&&tou(t)-(t.dmg||0)>n?.2*n:val(t);
+// These effects ask nothing, so they belong to the same resolution as the divided damage before them.
+const quietAfter=f=>!f.m&&!f.pay&&(f.op==='P'&&f.a[1]==='S'||f.op==='b'||f.op==='H'&&!f.a[1]||f.op==='D'&&(!f.a[1]||f.a[1]==='Y'));
 function cast(p,i,o={}){
   if(splitSecondActive())return null;
   if(o.f&&card(i).mode==='Pre')return null;
@@ -228,10 +258,14 @@ function resolve1(){
     });
     if(!it.wardFailed&&(shares.length||it.shareCount===0)){
       const ctx=it.trig?{...it.it,id:it.c.id}:it;
-      together(()=>runFx(p,it.c,shares,ctx));
-      if(it.trig){if(it.after?.length)queue(p,it.c,it.after,ctx);return}
-      const rest=c.fx.filter(f=>f.tr==='S'&&f.op!=='divide');
-      if(rest.length)queue(p,it.c,rest,it);
+      if(it.price&&!payDivided(p,it,ctx))return;
+      const rest=it.trig?it.after||[]:c.fx.filter(f=>f.tr==='S'&&f.op!=='divide'),quiet=rest.every(quietAfter);
+      together(()=>{
+        runFx(p,it.c,shares,ctx);
+        if(quiet)runFx(p,it.c,rest,ctx);
+      });
+      if(rest.length&&!quiet)queue(p,it.c,rest,ctx);
+      if(it.trig)return;
     }
     if(!it.trig&&!it.copy)spDone(it,c);
     return;
