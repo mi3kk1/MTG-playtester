@@ -1,5 +1,7 @@
 # Opus 3 | Card learning
 
+**Read first: [information from quality control](Opus-3-feedback.md)**: open fixes, how pull requests are checked, what tests must cover.
+
 Work on `card-learning`. Read CLAUDE.md. Integrate current main without losing unmerged learning work. English repo. One reusable card family per PR.
 
 **Scope** — src/{learn.js,merge.js,rules.js}, tests/sc-learning.js. Use tools/{coverage.js,trigger-check.js} for measurement. Read src/engine/*.js for supported semantics. Leave engine, server, UI, AI, decks and source data unchanged. Generate src/cards.gz and docs/index.html through the build. Preserve token IDs and existing hand-checked rules.

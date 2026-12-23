@@ -17,6 +17,8 @@ Kept up to date by the card-learning work (branch `card-learning`). Each row is 
 
 Owner: **A2** = Agent 2 (DSL, events, triggers), **Astra** = core (state, costs, casting, SBA).
 
+[Information from quality control for card learning and engine work](Opus-3-feedback.md): read it before you open a pull request.
+
 ## Core handoff
 
 [Core encodings, tests and remaining card work](Card-learning-engine.md) for requests 1, 2, 4, 8, 10, 15, 19, 21, 22 and the deferred loss review. Keep tracking production card coverage separately.
