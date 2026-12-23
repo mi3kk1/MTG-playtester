@@ -70,12 +70,13 @@ Card learning may change engine files (`src/engine/`, `src/ai.js`, the generated
 - Don't change the per-card loop head in merge.js without telling the other threads.
 
 ## 8. Packages from parallel lanes (since 2026-12-23)
-Six lanes learn at the same time, split by card type. "Win back cards for automatic play" merges them into `card-learning`; the lanes don't push there themselves.
+Three lanes learn at the same time (creatures; instants and sorceries; other permanents). The markers of the first six lanes stay; use the one that fits. "Win back cards for automatic play" merges them into `card-learning`; the lanes don't push there themselves.
 
 1. Start from the newest `origin/card-learning` and merge it again before each package.
-2. Commit sources only: `src/learn.js`, `src/merge.js`, `src/rules.js` and your own test file `tests/sc-lane-<name>.js`. Leave the generated files (`docs/index.html`, `src/cards.gz`, `src/engine.js`, `src/forge.json`, `src/forge-passed.json`) out of the commit: `git checkout origin/card-learning -- <file>`.
+2. Commit sources only: `src/learn.js`, `src/merge.js`, `src/rules.js` and your own test file `tests/sc-lane-<name>.js`. A hand rule for a card in `src/forge.json` replaces the translation; the merge regenerates that file. Leave the generated files (`docs/index.html`, `src/cards.gz`, `src/engine.js`, `src/forge.json`, `src/forge-passed.json`) out of the commit: `git checkout origin/card-learning -- <file>`.
 3. Put new lines directly under your own `// lane: …` marker. `learn.js` has the markers at the start of `lcount` (amounts), `lcl0` (effects), `ltrig0` (triggers), `lasl` (conditions) and `lstat0` (statics), `rules.js` at the end, `merge.js` near the end of the checks. Changing an existing line is fine when it is wrong, but keep such changes small and name them in the handover.
 4. `node tools/learn-diff.js` lists the new, lost and changed cards. Read every new card against its text and give a reason for every lost one. A pattern works for all card types, so other lanes' cards show up too; read them as well.
-5. Compare `names.txt` with Forge. `differs` blocks a card unless you can show why it is a false alarm.
+5. Compare `names.txt` with Forge: `CARDS=$PWD/src/cards.txt node tools/forge-referee/run.mjs …`. Without `CARDS` it reads the committed `src/cards.gz`, that is, the old data. Don't run a build or learn-diff at the same time; that gives false `differs`. `differs` blocks a card unless you can show why it is a false alarm.
 6. Test new shorthand with a computer player as well as a person. The engine can treat them differently: `S:p,2,0,;S:sj,#2` worked for a person only.
-7. Hand over 50 to 150 cards at a time: branch and commit, number of new cards, lost cards with reasons, Forge result, changed shared lines, missing engine functions.
+7. A rule for one half of an aftermath card makes the whole card automatic although the second half can't be cast from the graveyard. Leave such cards out.
+8. Hand over 50 to 150 cards at a time: branch and commit, number of new cards, lost cards with reasons, Forge result, changed shared lines, missing engine functions.

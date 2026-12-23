@@ -262,6 +262,8 @@ T('"can\'t be blocked" keeps the filter of its target', () => {
 });
 A('activation limits', ['Fire-Belly Changeling', 'Hazard of the Dunes', 'Aerial Doombot'].every(n => auto(n) && E.find(n).fx.some(f => f.op === 'limit')));
 A('Relic Crush destroys up to two', auto('Relic Crush'));
+// Embrose's own side is complete, but the card asks because of its front face Shaile
+A('Embrose, Dean of Shadow asks', !auto('Embrose, Dean of Shadow'));
 for (const n of ['Burning Cloak']) A(n + ' asks: "that creature" without a trigger', !auto(n));
 // a translation answers only for exactly the text it was made from
 {

@@ -8,6 +8,8 @@ Method: first the 32 `differs`, then whole sentence patterns. For one sentence s
 
 ## Findings
 
+R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
+
 | # | Cards | Defect | Evidence | Suggested fix |
 |---|---|---|---|---|
 | R1 | Doctor Spectrum, Camellia, the Seedmiser | "Put a +1/+1 counter on each other Hero / Squirrel you control" is `P,1,A`: every creature you control, the card itself and non-Heroes included. | Played: Doctor Spectrum's second mode made Doctor Spectrum 4/4 and Grizzly Bears 3/3. Agent Phil Coulson encodes the same sentence as `P,1,O,Hero`. | `P,1,O,Hero` and `P,1,O,Squirrel` |
