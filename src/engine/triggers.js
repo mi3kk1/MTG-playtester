@@ -109,8 +109,12 @@ function etb(i,it={}){
   if(dnB(i)){if(!G.dn)dnSet('day');else i.f=G.dn==='night'?1:0}else if(!G.dn&&card(i).fx.some(f=>f.tr==='N'&&f.op==='mkd'))dnSet('day');
   if(i.vr==='bw'&&!all().some(x=>x.id!==i.id&&card(x).cr))delete i.vr; // bestow without a creature to enchant: it enters as a creature
   const p=G.players[i.c],c=card(i);if(!where(i.id))return;
-  if(c.fx.some(f=>f.tr==='N'&&f.op==='chooseColor')&&!i.chosenColor){
-    const colors=Object.keys(PCN),preferred=p.ai?pcAI(p):PCN.W;
+  const colorChoice=c.fx.find(f=>f.tr==='N'&&f.op==='chooseColor');
+  if(colorChoice&&!i.chosenColor){
+    // N:chooseColor,R: "choose a color other than red". For mana a computer looks at its own deck, otherwise at the opponents.
+    const colors=Object.keys(PCN).filter(k=>k!==colorChoice.a[0]);
+    const threat=p.ai&&pcAI(p),preferred=!p.ai?PCN[colors[0]]:
+      c.fx.some(f=>f.op==='chosenMana')||threat===PCN[colorChoice.a[0]]?PCN[ownColor(p,colors)]:threat;
     const pick=rulePick(p,['chooseColor',i.id,i.objectId],c.n+' — choose a color',
       colors.map(k=>PCN[k]),colors.findIndex(k=>PCN[k]===preferred));
     i.chosenColor=colors[pick];
@@ -152,6 +156,34 @@ function auraHost(p,i){const c=card(i),k=c.fx.find(f=>f.op==='K'&&f.tr==='N')?.a
   const D=c.fx.find(f=>f.op==='A'),dq=D&&/^-\d/.test(D.a[1])?-D.a[1]:0;
   if(hostile(c)){const L=foes(p).flatMap(q=>q.bf).filter(x=>card(x).cr&&!has(x,'X')&&!locked(x,'a'));return L.sort((a,b)=>val(b)+(dq&&tou(b)<=dq?2:0)-val(a)-(dq&&tou(a)<=dq?2:0))[0]}
   return p.bf.filter(x=>card(x).cr).sort((a,b)=>val(b)-val(a))[0]}
+// nes,WHO,ACT[,HOW]: something happens to one object at the beginning of the next end step.
+// WHO: S this card, Z the earlier target, N what an earlier part created or put onto the battlefield, J the trigger's subject or the permanent sacrificed as a cost.
+// ACT: s sacrifice (S: whoever controls it), d destroy, x exile, h to its owner's hand, b back to the battlefield (B under your control).
+// HOW for b and B: t tapped, f transformed, c with a +1/+1 counter. Only this object counts, not the card after a zone change (CR 603.7c).
+function planEndStep(p,src,[who,act,how=''],it,X){
+  const id=who==='S'?src.id:who==='Z'?X.tg?.id:who==='N'?X.tok:it.subj?.id??it.sac?.id??src.id,w=id!=null&&where(id);
+  if(w)(G.nes??=[]).push({id,object:w.c.objectId??0,z:w.z,p:p.i,act,how,n:card(src).n});
+}
+function runEndStep(){
+  for(const e of (G.nes||[]).splice(0)){
+    const w=where(e.id),p=G.players[e.p],i=w?.c;
+    if(!w||p.dead||w.z!==e.z||(i.objectId??0)!==e.object)continue;
+    const back=e.act==='b'||e.act==='B';
+    if(back?w.z==='bf':w.z!=='bf'&&e.act!=='h')continue;
+    log(e.p,`${e.n}: ${card(i).n} ${({s:'is sacrificed',S:'is sacrificed',d:'is destroyed',x:'is exiled',h:'returns to hand'})[e.act]||'returns to the battlefield'}.`,'q');
+    if(e.act==='S'||e.act==='s'){if(e.act==='S'||i.c===e.p)sacr(i)}
+    else if(e.act==='d')strike(i,'d',p,{});
+    else if(e.act==='x')move(i,'ex',{force:1});
+    else if(e.act==='h')move(i,'hand');
+    else{
+      const r=move(i,'bf',{c:e.act==='B'?e.p:i.o,tap:e.how.includes('t')?1:0,...(e.how.includes('f')&&{tf:1})});
+      if(!r)continue;
+      if(e.how.includes('t'))r.tap=1;
+      if(e.how.includes('c'))put(r,'p1',1);
+      etb(r);
+    }
+  }
+}
 // atl,S: the creature that entered, if this Aura or Equipment can be attached to it now (CR 701.3)
 function enteredHost(s,subj){
   const o=s&&byId(subj?.id);
