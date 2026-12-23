@@ -82,7 +82,7 @@ function finishCleanup(p){
     }
   }else G.tasks.unshift({t:'turn',p:nextP(p.i)});
 }
-function cleanup(){ctlSync(true);
+function cleanup(){ctlSync(true);delete G.epm;
   for(const i of all()){restoreCopy(i);
     if(i.textChanges){
       i.textChanges=i.textChanges.filter(e=>!e.temporary);

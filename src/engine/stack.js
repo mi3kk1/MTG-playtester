@@ -138,7 +138,7 @@ function cast(p,i,o={}){
   log(p.i,`${vai(p)?p.name+' casts':'You cast'} ${c.n}${it.x?` (X=${it.x})`:''}.`);
   const u={id:i.id,c:p.i,n:c.n,p:+c.p||0,q:+c.q||0,mv:c.cmc+it.x*(c.c.x||0),t:c.t},X={subj:u,xc:p.i,fz:w.z,tgs:(it.fx||[]).flatMap(f=>f.tgs||(f.tg!=null?[f.tg]:[]))},S0=G.stack.length;
   queue(p,{...it.c,bf:0},c.fx.filter(f=>f.tr==='cs'),X);
-  for(const id of spentIds(it.spent)){const m=byId(id);if(m)queue(p,m,fl(m,'msp').filter(f=>costHit(c,f.flt,p,i)),X)}
+  for(const m of riderSources(it.spent))if(m.when)queue(p,byId(m.id)?.objectId===m.when.objectId?byId(m.id):m.when,m.rules.map(parseFx).filter(f=>f.tr==='msp'&&costHit(c,f.flt,p,i)),X);
   if(!p.ai)for(const t of[...p.tr])if(t.f.op==='cq'&&t.s===i.id&&!t.f.pay){p.tr=p.tr.filter(y=>y!==t);apply(t.f,p,{...it.c},undefined,{...t.it})}
   for(const q of alive())for(const s of[...q.bf]){if(s.sl>0&&q===p){s.sl--;if(!s.sl)log(p.i,`${card(s).n} awakens.`)}
     for(const f of card(s).fx){const e=f.tr;if(!/^[cC](A|2|A2)?$/.test(e))continue;if(e.endsWith('2')&&p.sp!==2)continue;
@@ -248,6 +248,7 @@ function resolve1(){
       if(!ctrOk(counter,G.stack.find(s=>s.id===h.ctr))&&![...it.fx,...(it.rest||[]).map(t=>t.f)].some(f=>f.tg!=null||otherCounterTarget({...f,tr:'S'})))return;
       if(it.counterPaid)it.fx=it.fx.filter(f=>f!==counter);
     }
+    if(!lateGate(p,it,src,h))return;
     if(it.hum){for(let k=it.k||1;k-->0;)for(const f of it.fx)apply(f,p,src,it.v,h);if(it.fx[0]?.op==='L')G.drain=h.drain??it.v;
       if(it.rest){for(const t of it.rest)t.it={...t.it,g:h.g,targetController:h.targetController};if(p.ai){for(const t of it.rest)for(let k=t.k||1;k-->0;)apply({...t.f,pay:null},p,byId(t.s)||t.src,undefined,{...t.it,id:t.s})}else p.tr.unshift(...it.rest)}}else runFx(p,src,it.fx,h);return}
   if(it.divided){

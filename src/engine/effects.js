@@ -190,7 +190,7 @@ function apply0(f,p,src,n,it){
         break}
       if(!it.nd){const z=all().filter(s=>card(s).aT&&(s.c===p.i||card(s).fx.some(f=>f.op==='tdb'&&f.a[0]==='A'))).length;if(z){const T0=t?.id??f.tg;for(let k=Math.min(8,2**z);k-->0;)apply0({...f,tg:T0},p,src,undefined,{...it,nd:1});break}}const[w,flt,e,k,pt,ac]=a;let o=t;if(w==='S')o=byId(src.id)||src;else if(w==='X'){const me=byId(src.id);o=me?.at!=null?byId(me.at):null}else if(!o){const L=(w==='A'?all():p.bf).filter(i=>fit(i,flt,p)&&i.id!==src.id&&!card(i).land&&!card(i).aura&&!(card(i).leg&&!pt&&i.c===p.i));o=L.sort((x,y)=>val(y)+fl(y,'e').length*1.5-val(x)-fl(x,'e').length*1.5)[0]}
       if(!o||w==='T'&&(o.c!==p.i||flt&&!fit(o,flt,p)))break;const n={id:G.nid++,objectId:nextObject(),o:p.i,c:p.i,sick:1,tk:1};copyInto(n,o);X.tok=n.id;
-      if(ac)n.ac=1,n.acp=1;if(a[6]==='t')n.tap=1;if(pt){const[x,y]=pt.split('/');n.bp=+x;n.bq=+y;n.prt=1}if(k)n.copyKW=(n.copyKW||'')+k;if(e)n.eot=e;if(card(n).loy!=null)n.loy=card(n).loy;entC(n,p);p.bf.push(n);log(p.i,`${sn}: copy of ${card(n).n}${pt?' as '+pt:''}${e?' until end of turn':''}.`,'');evp('tc',p,{subj:info(n)});etb(n);break}
+      if(ac)n.ac=1,n.acp=1;if(a[6]==='t')n.tap=1;if(pt){const[x,y]=pt.split('/');n.bp=+x;n.bq=+y;n.prt=1}if(k)n.copyKW=(n.copyKW||'')+k;if(e)n.eot=e;if(card(n).loy!=null)n.loy=card(n).loy;copyExcept(n,a[7],it);entC(n,p);p.bf.push(n);log(p.i,`${sn}: copy of ${card(n).n}${pt?' as '+pt:''}${e?' until end of turn':''}.`,'');evp('tc',p,{subj:info(n)});etb(n);break}
     case'noCombat':case'drawInstead':{
       const live=byId(src.id);
       if(f.op==='drawInstead'&&rulePick(p,['drawInstead',src.id,it.g],'Draw instead of assigning combat damage?',
@@ -243,7 +243,21 @@ function apply0(f,p,src,n,it){
     case'Z':G.tasks.unshift({t:'turn',p:p.i,x:1});log(p.i,`${me} ${vai(p)?'gets':'get'} an extra turn.`,p.i!==HU?'bad':'');break;
     case'V':G.fog=1;break;
     case'pva':G.pva=(G.pva||[]).filter(x=>x.t===G.turns);G.pva.push({t:G.turns,w:a[0],...(a[0]==='c'?{}:{p:p.i})});log(p.i,`${sn}: damage is prevented this turn.`,'q');break;
-    case'X':{const back=alive().map(q=>[q,q.gy.filter(i=>card(i).cr)]);for(const i of all())if(card(i).cr&&where(i.id))move(i,'gy');for(const [q,L] of back)for(const i of L)if(where(i.id)?.z==='gy'){const r=move(i,'bf',{c:q.i});etb(r)}log(p.i,`${sn}: all creatures swap places with the graveyards.`,'bad');break}
+    case'X':{
+      // Living Death: exile every creature card from the graveyards, sacrifice all creatures together, then return the exiled cards together.
+      const back=alive().map(q=>[q,q.gy.filter(i=>card(i).cr)]);
+      for(const [,L] of back)for(const i of L)move(i,'ex',{force:1});
+      together(()=>{for(const i of all())if(card(i).cr&&byId(i.id)===i)sacr(i)});
+      const entered=[];
+      for(const [q,L] of back)for(const i of L){
+        const w=where(i.id);
+        if(w?.z!=='ex')continue;
+        const r=move(w.c,'bf',{c:q.i});
+        if(r)entered.push(r);
+      }
+      for(const r of entered)if(byId(r.id)===r)etb(r);
+      log(p.i,`${sn}: all creatures swap places with the graveyards.`,'bad');break;
+    }
   }
   sba();
 }

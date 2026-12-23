@@ -47,6 +47,17 @@ check('97 Genesis returns a creature card from the graveyard only',()=>{
   E.evp('u',p);flush();assert.equal(p.hand.length,0,'on the battlefield it does nothing');
 });
 
+check('97 Genesis exiled in response: nothing returns and nothing is paid',()=>{
+  const x=put('Genesis',p,'gy');put('Shivan Dragon',p,'gy');for(let k=0;k<3;k++)put('Forest');
+  E.evp('u',p);assert.equal(g.stack.length,1);assert(p.bf.every(l=>!l.tap),'not paid yet');
+  E.move(x,'ex');flush();
+  assert.equal(p.hand.length,0);assert.equal(p.gy.length,1);assert(p.bf.every(l=>!l.tap),'nothing paid');
+});
+check('97 Genesis pays exactly once, on resolution',()=>{
+  put('Genesis',p,'gy');put('Shivan Dragon',p,'gy');for(let k=0;k<4;k++)put('Forest');
+  E.evp('u',p);flush();assert.equal(p.hand.length,1);assert.equal(p.bf.filter(l=>l.tap).length,3);
+});
+
 // ---- 100: cards put into a graveyard from anywhere
 check('100 Vulturous Zombie counts milled, discarded, dead and countered cards of opponents',()=>{
   const z=put('Vulturous Zombie');
@@ -108,6 +119,22 @@ check('93 Minas Tirith draws after an attack with two creatures',()=>{
   E.declare(p,[0,1].map(()=>({id:put('Grizzly Bears').id,def:1})));assert(E.abil(p,m,f));
 });
 
+// ---- Living Death: exile, sacrifice together, return together
+check('100 Living Death: Syr Konrad sees the leaving cards and every creature that dies with it',()=>{
+  put('Syr Konrad, the Grim');put('Hill Giant');put('Hill Giant',q);
+  put('Grizzly Bears',p,'gy');put('Grizzly Bears',q,'gy');put('Opt',q,'gy');
+  const life=[q.life,r.life];rule(put('Swamp'),'S:X');flush();
+  // one card leaves your graveyard, two other creatures die; the opponent's leaving card doesn't count
+  assert.deepEqual([q.life,r.life],life.map(n=>n-3));
+  assert.deepEqual([p,q].map(s=>s.bf.filter(i=>E.card(i).cr).map(i=>i.k)),[['Grizzly Bears'],['Grizzly Bears']]);
+  assert.deepEqual(p.gy.map(i=>i.k).sort(),['Hill Giant','Syr Konrad, the Grim']);assert.deepEqual(q.gy.map(i=>i.k).sort(),['Hill Giant','Opt']);
+  assert(g.players.every(s=>!s.ex.some(i=>i.k==='Grizzly Bears')));
+});
+check('100 Living Death: tokens die and do not return, what was not exiled stays',()=>{
+  put('Grizzly Bears',p,'bf',{t:2});put('Hill Giant',q);rule(put('Swamp'),'S:X');flush();
+  assert(!g.players.some(s=>s.bf.some(i=>E.card(i).cr)));assert.deepEqual(q.gy.map(i=>i.k),['Hill Giant']);
+});
+
 // ---- 92: two basic lands that share a land type
 const pair=lib=>{p.lib=[];for(const k of lib)put(k,p,'lib');const s=put('Myriad Landscape');rule(s,'S:landPair');return p.bf.filter(i=>i!==s)};
 check('92 finds two lands of one type, tapped',()=>{
@@ -123,6 +150,20 @@ check('92 snow lands share the type, Wastes have none',()=>{
 });
 
 // ---- 91: mana with a rider, a color limit or a cost
+const floating=(k,color)=>{ // tapped for mana, then its source leaves
+  const m=put(k);E.tapMana(p,m);p.pool={[color]:1};p.manaOrigins={[color]:Object.values(p.manaOrigins)[0]};E.move(m,'gy');return m;
+};
+check('91 the rider stays with the mana when Biophagus leaves before the spell is cast',()=>{
+  floating('Biophagus','G');const bear=put('Llanowar Elves',p,'hand');pay(bear);flush();
+  assert.equal(p.bf.find(i=>i.k==='Llanowar Elves').p1,1);
+});
+check('91 the mana of a source that left gives nothing to a noncreature spell',()=>{
+  floating('Biophagus','U');const s=pay(put('Opt',p,'hand'));assert(!s.rider);
+});
+check('91 Path of Ancestry\'s trigger works after the land left',()=>{
+  commander('Krenko, Mob Boss');floating('Path of Ancestry','R');pay(put('Goblin Guide',p,'hand'));
+  assert.equal(onStack('Path of Ancestry'),1);flush();
+});
 check('91 Path of Ancestry: only colors of the commander',()=>{
   commander('Krenko, Mob Boss');const land=put('Path of Ancestry');
   assert.equal(E.sources(p)[0].c,'R');assert(!E.canCast(p,put('Llanowar Elves',p,'hand')));
@@ -198,6 +239,14 @@ check('95 Promise of Loyalty: one creature each, bound while it has the counter'
   E.take(d,'vow',1);assert(E.darf(d,0),'without the counter');
 });
 
+check('card review R1-R7: filters, protection and what asks',()=>{
+  const has=(k,x)=>assert(E.find(k).fx.some(f=>[f.op,...f.a].join(',')===x),k+' '+x);
+  const s=put('Doctor Spectrum'),bear=put('Grizzly Bears');rule(s,'e:P,1,O,Hero');assert(!s.p1&&!bear.p1);
+  has('Doctor Spectrum','P,1,O,Hero');has('Lossarnach Captain','t,c,opp');has('Dauntless Aven','ut,Creature.mine');
+  for(const k of ['Court Street Denizen','Frostfist Strider','Tranquilize','Lossarnach Captain'])assert(!E.find(k).fx.some(f=>f.op==='t'&&f.a.length===1),k);
+  assert(E.find('Goblin Piledriver').fx.some(f=>f.op==='pr2'&&f.a[0]==='Blue'));assert(!E.find('Goblin Piledriver').un);
+  for(const k of ['Camellia, the Seedmiser','Smokestack'])assert(E.find(k).un,k);
+});
 check('a card never copies itself on every entry (Jace, Mirror Mage looped)',()=>{
   const bad=E.NAMES.filter(n=>E.find(n).fx.some(f=>f.tr==='e'&&f.op==='cp'&&f.a[0]==='S'&&f.a[1]!=='kk'&&!f.cnd&&!f.pay));
   assert.deepEqual(bad,[]);

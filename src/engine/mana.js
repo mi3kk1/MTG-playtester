@@ -118,7 +118,13 @@ function smartManaPlan(p,pips,g,S,base){
 // Mana provenance stays with the pool when the source has left play.
 // Plans contain debits only. Evaluating a preview must not consume mana.
 function manaOrigin(i,n){
-  return {id:i?.id,type:i?card(i).t:'',n};
+  const o={id:i?.id,type:i?card(i).t:'',n},rules=i?card(i).fx.filter(isRider):[];
+  if(rules.length){
+    o.rules=rules.map(riderText);
+    // a trigger still needs its source when that has left the battlefield
+    if(rules.some(f=>f.tr==='msp'))o.when={id:i.id,objectId:i.objectId,k:i.k,o:i.o,c:i.c,...(i.t!=null&&{t:i.t})};
+  }
+  return o;
 }
 function floatMana(p,key,n,i){
   if(!(n>0))return;
@@ -189,19 +195,19 @@ function tapForMana(p,i){
   tmA(p,i);
   for(const s of atts(i))queue(G.players[s.c],s,fl(s,'xt'),{xc:p.i});
 }
-const spentIds=spent=>[...new Set((spent?.sources||[]).map(x=>x.id))];
+// Rules on the source of mana that look at what the mana is spent on. They are noted with the mana when it is
+// made (manaOrigin), because the source may be gone when it is spent.
+const isRider=f=>f.tr==='msp'||f.tr==='N'&&(f.op==='mrc'||f.op==='mrk');
+const riderText=f=>f.tr+(f.flt!=null?'='+f.flt:'')+(f.cnd?'?'+f.cnd:'')+':'+[f.op,...f.a].join(',');
+const riderSources=spent=>[...new Map((spent?.sources||[]).filter(x=>x.rules).map(x=>[x.id,x])).values()];
 // "If that mana is spent on …": N:mrc,FILTER,N (it enters with N more +1/+1 counters) and N:mrk,FILTER,KEYWORDS
-// (it has them until end of turn). Read when the mana is spent, since the source may be gone later.
+// (it has them until end of turn).
 function manaRiders(p,i,c,it){
-  for(const id of spentIds(it.spent)){
-    const m=byId(id);
-    if(!m)continue;
-    for(const f of card(m).fx){
-      if(f.tr!=='N'||f.op!=='mrc'&&f.op!=='mrk'||!costHit(c,f.a[0],p,i))continue;
-      const r=it.rider??={n:0,k:''};
-      if(f.op==='mrk')r.k+=f.a[1];
-      else r.n+=num(f.a[1]||'1',p,{id:m.id,subj:{id:i.id}})||0;
-    }
+  for(const m of riderSources(it.spent))for(const f of m.rules.map(parseFx)){
+    if(f.tr!=='N'||!costHit(c,f.a[0],p,i))continue;
+    const r=it.rider??={n:0,k:''};
+    if(f.op==='mrk')r.k+=f.a[1];
+    else r.n+=num(f.a[1]||'1',p,{id:m.id,subj:{id:i.id}})||0;
   }
 }
 function doPay(p,pl,spell){

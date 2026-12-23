@@ -1,4 +1,4 @@
-// Requests 94, 96, 98, 99, 101 and 102-107, with the merged card data. Run from src after the build.
+// Requests 94, 96, 98, 99, 101 and 105-110, with the merged card data. Run from src after the build.
 const E=require('../src/engine.js'),assert=require('node:assert/strict');
 const {preList}=require('./test-decks.js');
 E.loadDB(require('node:fs').readFileSync('cards.txt','utf8'));
@@ -118,39 +118,39 @@ check('94 Curse of Death\'s Hold shrinks only the creatures of enchanted player'
   assert.deepEqual([a,b,c].map(E.pow),[3,2,3]);
 });
 
-// ---- 102, 103: divided damage with a cost and with a second part
-check('102 Kuldotha Flamefiend: no artifact, no damage; a cheap artifact is sacrificed',()=>{
+// ---- 105, 106: divided damage with a cost and with a second part
+check('105 Kuldotha Flamefiend: no artifact, no damage; a cheap artifact is sacrificed',()=>{
   const foe=put('Shivan Dragon',q,'bf',{dmg:1});enter('Kuldotha Flamefiend');assert(on(foe));assert(!foe.dmg||foe.dmg===1);
   const gold=put('Ornithopter');enter('Kuldotha Flamefiend');assert(!on(gold),'paid');assert(!on(foe));
 });
-check('103 Iron Fist: the counters arrive in the same resolution',()=>{
+check('106 Iron Fist: the counters arrive in the same resolution',()=>{
   const i=put('Iron Fist, Hero for Hire'),foe=put('Shivan Dragon',q);lands('Mountain',8);
   const f=E.card(i).fx.find(f=>f.op==='divide'),a=E.abil(p,i,f);E.payAbil(p,i,a);
   E.queue(p,i,E.card(i).fx.filter(z=>z.tr===f.tr),{id:i.id,activated:1});
   assert.equal(g.stack.length,1);E.resolve();assert.equal(i.p1,5);assert.equal(g.stack.length,0);assert(!on(foe));
 });
 
-// ---- 104: counting what is attached to the equipped creature
-check('104 Golem-Skin Gauntlets count Equipment on the creature, not elsewhere',()=>{
+// ---- 107: counting what is attached to the equipped creature
+check('107 Golem-Skin Gauntlets count Equipment on the creature, not elsewhere',()=>{
   const b=put('Grizzly Bears'),e=put('Golem-Skin Gauntlets'),s=put('Bonesplitter');E.attach(e,b);assert.equal(E.pow(b),3);
   E.attach(s,b);assert.equal(E.pow(b),2+2+2);const c=put('Hill Giant');E.attach(s,c);assert.equal(E.pow(b),3);
 });
 
-// ---- 105-107
-check('105 the source of a cast trigger returns, not the spell',()=>{
+// ---- 108-110
+check('108 the source of a cast trigger returns, not the spell',()=>{
   const o=put('Ojutai Exemplars'),spell=put('Opt',p,'gy');
   for(const x of ['xs','rbi,t,,o'])E.apply(E.parseFx('c=nonCreature:'+x),p,o,undefined,{id:o.id,g:77,subj:{id:spell.id,c:0}});
   const back=p.bf.find(i=>i.k==='Ojutai Exemplars');assert(back&&back.tap);assert.equal(p.gy.length,1);
 });
-check('106 Burning Cloak: the damage hits the pumped creature',()=>{
+check('109 Burning Cloak: the damage hits the pumped creature',()=>{
   const foe=put('Grizzly Bears',q),mine=put('Hill Giant');put('Mountain');
   E.cast(p,put('Burning Cloak',p,'hand'),{});flush();assert(!on(foe));assert(on(mine)&&!mine.dmg);
 });
-check('106 without a creature that dies the computer pumps one of its own that survives',()=>{
+check('109 without a creature that dies the computer pumps one of its own that survives',()=>{
   const foe=put('Shivan Dragon',q),mine=put('Hill Giant');
   E.cast(p,put('Burning Cloak',p,'hand'),{});flush();assert(on(foe)&&!foe.dmg);assert.equal(mine.dmg,2);assert.equal(E.pow(mine),5);
 });
-check('107 Prismabasher pumps at most as many creatures as there are colors',()=>{
+check('110 Prismabasher pumps at most as many creatures as there are colors',()=>{
   const L=[put('Hill Giant'),put('Grizzly Bears'),put('Grizzly Bears')],foe=put('Shivan Dragon',q);enter('Prismabasher');
   const up=p.bf.filter(i=>i.mp);assert.equal(up.length,2,'red and green');assert(up.every(i=>i.mp===2&&i.mq===2));assert(!foe.mp);assert(L.some(i=>!i.mp));
 });
@@ -161,4 +161,4 @@ check('cards of these requests are automatic',()=>{
     'Iron Fist, Hero for Hire','Golem-Skin Gauntlets','Ojutai Exemplars','Burning Cloak','Prismabasher','Profane Command'])assert(!E.find(k).un,k);
   for(const k of ['Curse of Echoes','Curse of Bloodletting','Chaotic Transformation','Venser, the Sojourner'])assert(E.find(k).un,k);
 });
-console.log('sc-learning-102-engine: '+tests+' ok');
+console.log('sc-learning-94-engine: '+tests+' ok');
