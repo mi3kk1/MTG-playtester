@@ -6587,6 +6587,12 @@ function lnp(s){
 const lkw=s=>{let o='';for(const k of s.toLowerCase().split(/,? and |, /)){const c=LK[k.trim().replace(/ until end of turn$/,'')]||(k.trim()==='attacks each combat'?'A':null);if(!c)return null;o+=c}return o};
 // amount: "X, where X is …", "for each …", "equal to …"
 function lcount(s){s=s.toLowerCase().trim().replace(/[.]$/,'');let m;
+  // lane: white-blue creatures
+  // lane: black-red creatures
+  // lane: green, multicolor and colorless creatures
+  // lane: white, blue and black spells
+  // lane: red, green and multicolor spells
+  // lane: other permanents
   /* engine counts (Card-learning-engine.md, request 21): domain, colors of mana spent */if(/^(?:the number of )?basic land types? among lands you control$/.test(s))return'domain';if(/^(?:the number of )?colors? of mana spent to cast (?:it|~|this spell|this creature)$/.test(s))return'spentColors';
   /* requests 86, 90 and 74 */
   if(/^your life total$/.test(s))return'lifeTotal';
@@ -6693,6 +6699,12 @@ function lplay(s,X){
 function lcl0(s,X){
   s=s.trim().replace(/\s*[.]$/,'').replace(/^(then|and|also) /i,'').replace(/^you may /i,'');let m,q,n;const L=s.toLowerCase();
   {const r=lplay(s,X);if(r!==undefined)return r}
+  // lane: white-blue creatures
+  // lane: black-red creatures
+  // lane: green, multicolor and colorless creatures
+  // lane: white, blue and black spells
+  // lane: red, green and multicolor spells
+  // lane: other permanents
   /* "the Ring tempts you" (request 33): rng chooses the Ring-bearer, makes it legendary and grows the Ring's abilities */if(/^the ring tempts you$/i.test(s))return['rng'];
   /* "amass Zombies N" / "amass Orcs N" / "amass N" (War of the Spark: Zombies) (request 38): amass,N,TYPE puts counters on the Army you have, else makes a 0/0 Army first */{const q=s.match(/^amass (?:(zombies|orcs) )?(\d+|x)$/i);if(q)return['amass,'+q[2].toLowerCase()+','+(/orc/i.test(q[1]||'')?'Orc':'Zombie')]}
   /* "~ deals N damage divided as you choose among one or two targets" (request 30): divide,N,LIMIT; "any number of targets" divide,N. Only any target: restricted sets ("target creatures") stay manual, as does "divided evenly" */{const q=s.match(/^~ deals (\d+|x) damage divided as you choose among (one or two|one, two, or three|any number of|up to (?:two|three|four|five|six|seven|eight)) targets$/i);if(q){const L={'one or two':'2','one, two, or three':'3','any number of':''}[q[2].toLowerCase()]??ln(q[2].toLowerCase().replace(/^up to /,''));if(L!=null)return['divide,'+q[1].toLowerCase()+(L?','+L:'')]}}
@@ -6948,6 +6960,12 @@ function ltrig(s){/* "TRIGGER or whenever/when/at TRIGGER": both triggers with t
   let r=ltrig0(s);if(r&&/^one or more /i.test(s.trim()))r=r.map(t=>/^(n|nA|m|dY|dA|dO)=/.test(t)&&!t.includes('?')?t+'?ob':t); // once per event, not per creature
   if(!r||!/ during your turn$/.test(s.trim()))return r;return r.map(t=>t+(t.includes('?')?'&':'?')+'my')}
 function ltrig0(s){
+  // lane: white-blue creatures
+  // lane: black-red creatures
+  // lane: green, multicolor and colorless creatures
+  // lane: white, blue and black spells
+  // lane: red, green and multicolor spells
+  // lane: other permanents
   // "~ attacks while you control a creature with power 4 or greater": the plain trigger with a condition
   {const w=s.trim().match(/^(~ attacks) while (you control .+)$/i),c=w&&lasl(w[2]);if(c&&!/[?>]/.test(c))return['k?'+c]}
   if(/^one or more creatures attack$/i.test(s.trim()))return['kA'];
@@ -7132,6 +7150,12 @@ function lactr(t){const m=t.match(/^(.*?)\s*Activate (?:this ability )?only ([^.
     const q=x.match(/^if (.+)$/),c=q&&lasl(q[1]);if(c&&!/^(o1|>)/.test(c)){C.push(c);continue}return null}
   return{t:m[1],c:[...new Set(C)].join('&')}}
 function lasl(w){w=w.toLowerCase().trim().replace(/^your team controls /,'you control ');
+  // lane: white-blue creatures
+  // lane: black-red creatures
+  // lane: green, multicolor and colorless creatures
+  // lane: white, blue and black spells
+  // lane: red, green and multicolor spells
+  // lane: other permanents
   {const c=w.match(/^(no )?((?:\{[wubrgc]\})+) was spent to cast (?:it|~|this spell)$/),l=w.match(/^at least (two|three|four) (white|blue|black|red|green|colorless) mana was spent to cast (?:it|~|this spell)$/);
     if(c){const k=c[2].match(/[a-z]/g);if(new Set(k).size===1)return`${c[1]?'^':''}spent!${k[0].toUpperCase()}${k.length>1?'!'+k.length:''}`;return null}
     if(l)return`spent!${{white:'W',blue:'U',black:'B',red:'R',green:'G',colorless:'C'}[l[2]]}!${{two:2,three:3,four:4}[l[1]]}`;
@@ -7160,6 +7184,12 @@ function lstat(l,d){const r=lstat0(l,d);if(r)return r;let s=l.replace(/\.$/,'');
     const g=x.match(/^~ gets ([+−-]\d+)\/([+−-]\d+)(?:,? and (.+))?$/),sg=v=>v.replace('−','-').replace('+','');if(g){let k='';if(g[3]){const t=lstat0('~ '+g[3].replace(/^has /,'has '),d);if(!t||!t.kw||t.fx?.length)return null;k=t.kw}fx.push(`N?${c}:B,${sg(g[1])},${sg(g[2])},${k}`);continue}
     if(/^~ /.test(x)){const t=lstat0(x,d);if(t&&t.kw&&!t.fx?.length){fx.push(`N?${c}:B,0,0,${t.kw}`);continue}}const t=lstat0(x.replace(/^creatures you control/i,'Creatures you control'),d);if(!t||t.kw||!t.fx?.length||!t.fx.every(f=>/^N:(N|B|A),/.test(f)))return null;fx.push(...t.fx.map(f=>'N?'+c+':'+f.slice(2)))}return{fx}}
 function lstat0(l,d){let m,q,k;let s=l.replace(/\.$/,'');/* "~ enters prepared" (request 36): N:prepared; the engine then offers a copy of the spell half once */if(/^~ enters prepared$/i.test(s))return{fx:['N:prepared']};/* requests 24, 26, 37: "You may have ~ assign its combat damage as though it weren't blocked" N:asUnblocked; "~ can't block creatures with power N or greater" N:blockBelow,N; "You may cast ~ as though it had flash if you pay {N} more to cast it" N:flashCost,N */if(/^You may have ~ assign its combat damage as though it weren't blocked$/i.test(s))return{fx:['N:asUnblocked']};if(q=s.match(/^~ can't block creatures with power (\d+) or greater$/i))return{fx:['N:blockBelow,'+q[1]]};if(q=s.match(/^You may cast ~ as though it had flash if you pay \{(\d+)\} more to cast it$/i))return{fx:['N:flashCost,'+q[1]]};
+  // lane: white-blue creatures
+  // lane: black-red creatures
+  // lane: green, multicolor and colorless creatures
+  // lane: white, blue and black spells
+  // lane: red, green and multicolor spells
+  // lane: other permanents
   if(/^~ enters with a \+1\/\+1 counter on it for each color of mana spent to cast it$/i.test(s))return{fx:['N:e,spentColors']};
   if(/^Sunburst$/i.test(s))return{fx:/Creature/.test(d.t)?['N:e,spentColors']:['N:e,spentColors,qc','N:qn,charge']};
   if(/^A deck can have any number of cards named ~$/.test(s))return{fx:[]};
@@ -8385,7 +8415,7 @@ function step(){
   if(M?.k==='mo'){const mx=M.mx;return{big,h:`<h2>${mx>1?(mx>=M.t.opts.length?'Choose one or more':'Choose '+mx):'Choose one'}</h2>`+row(`data-tr="${M.t.id}"`,'on',cardEl({...M.t.src,id:-9},{a:'noop'}),esc(M.t.n),'')+`<div class="opt">${M.t.opts.map((o,k)=>{const F=o[0],dead=!['pa','pl','U','R'].includes(F.op)&&ask({...M.t,f:F,opts:null})==='-';return`<button class="b${M.ids.includes(k)?' p':''}" data-a="mopt" data-n="${k}"${dead?' disabled':''}>${esc(cdT(F))}${esc(cap(o.map(fxT).join(' and ')))}${dead?' (no target)':''}</button>`}).join('')}</div>`,main:mx>1?['mook',`Confirm (${M.ids.length})`,M.ids.length?'':'disabled']:['trx','None of these',`data-id="${M.t.id}"`,'n'],alt:mx>1?[['trx','None of these',`data-id="${M.t.id}"`]]:[]}}
   if(M?.k==='tgt')return{big,h:`<h2>${M.st==='me'?(M.f.op==='mc'?'From which card?':'Choose your creature'):'Choose a target'}</h2>`+row(`data-tr="${M.t.id}"`,'on',cardEl({...M.t.src,id:-9},{a:'noop'}),esc(M.n),esc(cap(fxT(M.f))),tnum(M.t)!==false?`<label class="nr">Number <input type="number" id="t${M.t.id}" value="${tnum(M.t)??1}" min="0"></label>`:'')+(isPl(M.f)||((M.f.op==='K'||M.f.op==='pvn')&&M.f.a[0].includes('f'))?`<div class="row">${alive().filter(q=>M.f.op==='lookHand'?lookHandOk(me,M.f,q):q.i===HU?!(M.f.op==='D'&&M.f.a[2]==='both'):!pHx(q)).map(q=>B('tp',q.i!==HU?esc(q.name):'You',`data-p="${q.i}"`)).join('')}</div>`:`<p class="dim">Possible targets have a green border.</p>`),main:['cancel',M.f.op==='k'&&M.f.a[2]==='!'||M.f.op==='sux'&&M.f.a[1]!=='t'?'Sacrifice instead':M.f.op==='sux'?'Tap it instead':'Continue without target','','n'],alt:[]};
   if(M?.k==='cost')return{big,h:`<h2>${M.z==='bf'?`${{T:'Tap',R:'Return to hand:'}[M.ty]||'Sacrifice'} ${M.n}× ${esc(flT(M.flt==='Permanent'?'':M.flt)||'permanent')}`:M.z==='gy'?`Exile ${M.n} from the graveyard`:`Discard ${M.n}× ${esc(flT(M.flt)||'card')}`}</h2><p>${esc(M.txt)}</p>`,main:['costok',`Pay (${M.ids.length}/${M.n})`,M.ids.length===M.n?'':'disabled'],alt:[['cancel','Cancel']]};
-  if(M?.k==='atk'){const n=Object.keys(M.atk).length;return{big,h:`<h2>Who attacks?</h2><p>Click your creatures. They attack <b>${defNm(U.def)}</b>.</p><p class="dim">For a different target, click that opponent${M.W?.length?', planeswalker or battle':''} first.</p>`,main:['atkgo',n?`Attack with ${n}`:'Attack',n?'':'disabled','r'],alt:[['atkall','All'],['cancel','Cancel']]}}
+  if(M?.k==='atk'){const n=Object.keys(M.atk).length,by={};for(const d of Object.values(M.atk))by[d]=(by[d]||0)+1;const sum=Object.entries(by).map(([d,k])=>`${k} → <b>${defNm(/^w/.test(d)?d:+d)}</b>`).join(', ');return{big,h:`<h2>Who attacks?</h2><p>Click your creatures. They attack <b>${defNm(U.def)}</b>.</p>${n?`<p>Attacking now: ${sum}</p>`:''}<p class="dim">For a different target, click that opponent${M.W?.length?', planeswalker or battle':''} first.</p>`,main:['atkgo',n?`Attack with ${n}`:'Attack',n?'':'disabled','r'],alt:[['atkall','All'],['cancel','Cancel']]}}
   if(P?.t==='mull'){const l=me.hand.filter(i=>card(i).land).length,fr=G.opts.mull==='free';return{big,h:`<h2>Opening hand with ${l} ${l===1?'land':'lands'}</h2><p>${esc(G.start!==HU?G.players[G.start].name+' starts.':'You start.')}</p><p class="dim">${fr?`Mulligans are free, you always get 7 new cards.${me.mull?` So far ${me.mull}.`:''}`:me.mull?`Mulligan ${me.mull}${me.mull>1?`. If you keep, ${me.mull===2?'1 card goes':(me.mull-1)+' cards go'} to the bottom of the library.`:', still free.'}`:'The first mulligan is free.'}</p>`,main:['keep','Keep'],alt:[['mull','Mulligan']]}}
   if(t&&U.wait==='ask'&&U.ask==='fof'){const T=me.lib.slice(0,+t.f.a[0]||5).sort((x,y)=>hv(me,y)-hv(me,x)),q=L=>`<div class="pl5">${L.map(i=>cardEl(i,{a:'noop'})).join('')}</div>`;return{big,h:`<h2>${esc(t.n)}: Which pile do you take?</h2><p class="dim">An opponent split the top cards like this. The other pile goes to the graveyard.</p>`+q(T.slice(0,1))+B('fof','Take this card','data-n="0"')+q(T.slice(1))+B('fof',`Take these ${T.length-1}`,'data-n="1"'),main:['fof',`Take ${T.length-1} cards`,'data-n="1"'],alt:[]}}
   if(t&&U.wait==='step')return{big,h:`<h2>${me.tr.length>1?me.tr.length+' effects waiting':'Your effect'}</h2>`+neu()+list(),main:['go','Do it'],alt:[['trx','Skip',`data-id="${t.id}"`]]};
@@ -9642,6 +9672,17 @@ const trOf = id => ME().tr.find(x => x.id === id),
 // allowed in a turn in which you handle a card effect by hand (a "?" part the game can't run). Searches and
 // looks that a card asks for open it themselves.
 const libFree = p => p?.manT === G.turns;
+// the target of the attack: any living opponent (a human one too, online), or 'w'+id for a planeswalker or battle.
+// The first target is picked automatically; when the player then picks one, the creatures already marked
+// for that automatic target go along. After that each creature keeps the target it was marked for (a click
+// on a creature marked for another target switches it to the current one), so an attack can be split.
+const atkFoe = p => p && p.i !== HU && !p.dead,
+  setDef = v => {
+    const M = U.mode;
+    if (M?.k === 'atk' && M.auto) for (const id in M.atk) if (M.atk[id] === U.def) M.atk[id] = v;
+    if (M?.k === 'atk') M.auto = false;
+    U.def = v;
+  };
 const CM = {
   rulePick(a) { return answerRule(HU,a); },
   textChoice(a) { textDecision(HU, a.seq, a.value); },
@@ -10540,7 +10581,7 @@ const H = {
   },
   ft(d) {
     U.ftm = +d.p;
-    if (U.mode?.k === 'atk' && !G.players[+d.p].dead) U.def = +d.p;
+    if (U.mode?.k === 'atk' && atkFoe(G.players[+d.p])) setDef(+d.p);
     render();
   },
   fast() {
@@ -10785,16 +10826,17 @@ const H = {
     }
     // a planeswalker or battle: the creatures clicked next attack it
     if (M?.k === 'atk' && w.z === 'bf' && M.W?.includes(id)) {
-      U.def = 'w' + id;
+      setDef('w' + id);
       return render();
     }
     if (M?.k === 'atk' && w.p.i === HU && w.z === 'bf') {
       if (!canAtk(i)) return;
-      M.atk[id] != null ? delete M.atk[id] : (M.atk[id] = U.def);
+      // a creature marked for another target switches to the current one; a second click on it removes it
+      M.atk[id] === U.def ? delete M.atk[id] : (M.atk[id] = U.def);
       return render();
     }
-    if (M?.k === 'atk' && w.p.ai && !w.p.dead) {
-      U.def = w.p.i;
+    if (M?.k === 'atk' && atkFoe(w.p)) {
+      setDef(w.p.i);
       return render();
     }
     if (
@@ -10853,8 +10895,8 @@ const H = {
   },
   pl(d) {
     const p = G.players[+d.p];
-    if (U.mode?.k === 'atk' && p.ai) {
-      if (!p.dead) U.def = p.i;
+    if (U.mode?.k === 'atk' && p.i !== HU) {
+      if (atkFoe(p)) setDef(p.i);
       return render();
     }
     if (U.mode?.k === 'tgt') return H.tp(d);
@@ -10929,9 +10971,9 @@ const H = {
       U.sel = null;
       return act('bc');
     }
-    U.mode = { k: 'atk', atk: {}, W: atkW(ME()).map(w => w.id) };
+    U.mode = { k: 'atk', atk: {}, W: atkW(ME()).map(w => w.id), auto: true };
     U.sel = null;
-    if (G.players[U.def]?.dead || !G.players[U.def]?.ai) U.def = foes(ME())[0].i;
+    if (typeof U.def === 'string' ? !U.mode.W.includes(+U.def.slice(1)) : !atkFoe(G.players[U.def])) U.def = foes(ME())[0].i;
     render();
   },
   atkall() {
@@ -14225,6 +14267,7 @@ const PLUS = (() => {
       if (U.mode?.k !== 'atk') H.atk();
       if (U.mode?.k !== 'atk') return toast('Beginning of combat first. Drag the creature again afterwards.');
       U.def = 'w' + el.dataset.id;
+      U.mode.auto = false; // a dropped attacker keeps its target
       U.mode.atk[id] = U.def;
       render();
     }
@@ -14302,6 +14345,7 @@ const PLUS = (() => {
           drop: el => {
             const p = +el.dataset.pl;
             M.atk[id] = p;
+            M.auto = false;
             U.def = p;
             render();
           }
@@ -14351,6 +14395,7 @@ const PLUS = (() => {
             if (U.mode?.k !== 'atk') H.atk();
             if (U.mode?.k !== 'atk') return toast('Beginning of combat first. Drag the creature again afterwards.');
             U.mode.atk[id] = p;
+            U.mode.auto = false;
             U.def = p;
             render();
             toast('Drag more creatures or press “Attack”.');

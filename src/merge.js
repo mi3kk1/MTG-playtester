@@ -390,6 +390,12 @@ for(const l of A.split('\n')){
     if(ch){f[7]=F.join(';');gs['engine request form from text']=(gs['engine request form from text']||0)+1}}}
   /* divided damage (request 30): the data's single-target K,cpf,#N,1 hits one target; the text's divide,N,L splits it. The engine divides only on cast, so an ability with divide asks */if(r){const dv=(r.fx||[]).find(x=>/^S:divide,/.test(x));if(dv){const F=f[7].split(';'),j=F.findIndex(x=>/^S:K,cpf,#[0-9x]+,1,?$/.test(x)&&x.match(/#([0-9x]+)/)[1]===dv.split(',')[1]);if(j>=0){F[j]=dv;f[7]=F.join(';');gs['divided damage from text']=(gs['divided damage from text']||0)+1}}}
   /* "divided as you choose" without the engine's divide: the data's damage hits every target in full or only one (Tornado Elemental W,c,#6 dealt 6 to each flier) */if(!un&&/divided (?:as you choose|evenly)/i.test(o?.[0]||'')&&!/:!*(?:divide|kd),/.test(f[7])){un=1;gs['divided damage not read']=(gs['divided damage not read']||0)+1}
+  // lane: white-blue creatures
+  // lane: black-red creatures
+  // lane: green, multicolor and colorless creatures
+  // lane: white, blue and black spells
+  // lane: red, green and multicolor spells
+  // lane: other permanents
   /* "up to X target creatures get/gain": the data's p pumps one target (Prismabasher, Profane Command) */if(!un&&/\bX target creatures (?:you control )?(?:each )?(?:get|gain)\b/.test(o?.[0]||'')&&/:!*p,/.test(f[7])){un=1;gs['pump of X targets']=(gs['pump of X targets']||0)+1}
   /* the target is chosen before the source is sacrificed as a cost, so it can't be the source itself (Doomed Necromancer returned itself) */f[7]=f[7].replace(/(^|;)(a[^:;|]*\|[^?:;]*s(?:\?[^:;]*)?:)(h,(?!9)\w+,|J,(?!9)\w+,Y,)([^,;]*)/g,(w,b,h,c,q)=>{if(/[!&~]/.test(h.replace(/\?.*/,''))||/oth|^all/.test(q))return w;
     const TW=f[2].split(' '),TYPES=/^(Creature|Artifact|Enchantment|Land|Instant|Sorcery|Planeswalker|Battle|Vehicle|Aura|Equipment|Arcane|Saga|[A-Z][a-z]+)$/,COL=/^(White|Blue|Black|Red|Green|Colorless|Legendary|Basic|Card)$/;
