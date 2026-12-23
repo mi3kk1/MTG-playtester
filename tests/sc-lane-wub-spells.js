@@ -1561,4 +1561,67 @@ both('Ideas Unbound: three cards, gone at the next end step', n => {
   A(n, l - p.lib.length === 3 && g.ez?.length === 1 && g.ez[0].f.op === 'Q' && g.ez[0].f.a[0] === '3', JSON.stringify(g.ez));
   g.ez = [];
 });
+// package 6: spells that need the functions of requests 98, 99, 101 and 110
+for (const [k, land, cost, type] of [
+  ['Fumarole', 'Swamp', 0, 'c'],
+  ['Spiteful Blow', 'Swamp', 6, 'c'],
+  ['Plague Spores', 'Swamp', 0, 'c'],
+  ['Stomp and Howl', 'Forest', 3, 'ae'],
+])
+  both(k + ': destroys both and needs both targets', n => {
+    const pay = () => (cost ? lands(land, cost) : (lands('Swamp', 5), lands('Mountain', 2)));
+    pay();
+    const one = type === 'c' ? put('Hill Giant', q) : put('Sol Ring', q);
+    const two = type === 'c' ? put('Forest', q) : put('Propaganda', q);
+    const life = p.life;
+    const aim = f => (f.op === 'K' ? { tg: (/[ca]/.test(f.a[0]) ? one : two).id } : {});
+    A(n, cast(k, {}, aim) && !on(one) && (type === 'c' ? p.bf.length + q.bf.length === (cost || 7) : !on(two)), on(one) + ' ' + on(two));
+    if (k === 'Fumarole') A(n + ' life', p.life === life - 3, p.life);
+    if (type === 'c') return;
+    reset();
+    pay();
+    const alone = put('Sol Ring', q);
+    A(n + ' without an enchantment', !cast(k) && on(alone), on(alone));
+  });
+both('Plague Spores: not a black creature', n => {
+  lands('Swamp', 5);
+  lands('Mountain', 2);
+  const t = put('Vampire Nighthawk', q);
+  put('Forest', q);
+  A(n, !cast('Plague Spores') && on(t) && q.bf.length === 2, on(t));
+});
+T('Boom: one land of yours and one of theirs (person)', () => {
+  const n = 'Boom';
+  lands('Mountain', 2);
+  A(n + ' alone', !cast('Boom') && p.bf.length === 2, p.bf.length);
+  reset();
+  lands('Mountain', 3);
+  lands('Island', 2, q);
+  A(n, cast('Boom', {}, f => ({ tg: (f.a[5] === 'Y' ? p : q).bf[0].id })) && p.bf.length === 2 && q.bf.length === 1, p.bf.length + ' ' + q.bf.length);
+}, true);
+both('Rally the Monastery: up to two of your creatures, cheaper after another spell', n => {
+  lands('Plains', 4);
+  const mine = ['Grizzly Bears', 'Hill Giant', 'Craw Wurm'].map(k => put(k)), other = put('Hill Giant', q);
+  const base = mine.map(E.pow);
+  const c = cast('Rally the Monastery');
+  if (!p.ai) E.apply({ ...E.card(c).fx.find(f => f.op === 'p'), tgs: [mine[0].id, mine[1].id] }, p, c, undefined, { id: c.id }); // the mode a person picks
+  const up = mine.map((i, k) => E.pow(i) - base[k]);
+  A(n, p.ai ? up.filter(Boolean).length <= 2 && E.pow(other) === 3 : up.join() === '2,2,0', up.join());
+  for (const [spells, castable] of [[0, false], [1, true]]) {
+    reset();
+    lands('Plains', 2);
+    p.sp = spells;
+    A(n + ' after ' + spells, !!cast('Rally the Monastery') === castable, spells);
+  }
+});
+T('Aquatic Ingress: two creatures get +1/+0 and can’t be blocked', () => {
+  const c = put('Sea Hag', p, 'hand'), [a, b, d] = ['Grizzly Bears', 'Hill Giant', 'Craw Wurm'].map(k => put(k));
+  const f = E.find('Sea Hag').back.fx.find(x => x.op === 'p');
+  E.apply({ ...f, tgs: [a.id, b.id] }, p, c, undefined, { id: c.id });
+  A('Aquatic Ingress', +f.a[5] === 2 && [a, b, d].map(i => E.pow(i) + (E.has(i, '0') ? 'u' : '')).join() === '3u,4u,6', [a, b, d].map(i => E.pow(i)).join());
+}, true);
+T('Exact target counts and unread amounts still ask', () => {
+  const open = new Set(require('fs').readFileSync('cards.txt', 'utf8').split('\n').map(l => l.split('\t')).filter(f => f[9]).map(f => f[0]));
+  for (const k of ['Candlekeep Inspiration', "Oko's Hospitality", 'Symbiosis', 'Hearts on Fire', 'Fight with Fire', 'Fiery Justice', 'Hide on the Ceiling', 'Temporal Tribulation']) A(k, open.has(k));
+});
 console.log(bad ? bad + ' failed' : 'all ok');

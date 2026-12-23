@@ -1851,6 +1851,8 @@ module.exports={
 "Stupor":`S:Q,1,T,r;S:Q,1,U`,
 "Sweet Oblivion":`S:I,4,T;N:f,Es,3U|&G!!4`,
 "Theros Charm":`S:!U,h,1,Enchantment;S:!K,ae,x,1,,Artifact/Enchantment;S:!K,c,d,1,,Creature.pw4;N:nrg`,
+"Rally the Monastery":`S:!O,2,48,Y;S:!p,2,2,,,Creature.mine,2;S:!K,c,d,1,,Creature.pw4;N?csp:r,2`,
+"Spiteful Blow":`N:allTargets;S:K,c,d,1;S:K,l,d,1`,
 // lane: red, green and multicolor spells
 "Comet Storm":`N:kk,1,m;S:K,cpf,#x,kk+1,`,
 "Meteor Blast":`S:K,cpf,#4,x,`,
@@ -2180,6 +2182,11 @@ module.exports={
 "Inspired Ultimatum":`S:H,5,T;S:K,cpf,#5,1,;S:D,5,Y`,
 "Satyr's Cunning":`S:O,1,57,Y;N:f,Es,2R|&G!!2`,
 "Twisted Fates":`S:K,caep,d,1,,nonLand;S:P,1,G`,
+"Aquatic Ingress":`S:p,1,0,0,,Creature,2`,
+"Boom":`N:allTargets;S:K,l,d,1,,,Y;S:K,l,d,1,,,O`,
+"Fumarole":`N:ac,|p3;N:allTargets;S:K,c,d,1;S:K,l,d,1`,
+"Plague Spores":`N:nrg;N:allTargets;S:K,c,d,1,,Creature.nonBlack;S:K,l,d,1`,
+"Stomp and Howl":`N:allTargets;S:K,a,d,1;S:K,e,d,1`,
 // lane: other permanents
 "Creeping Tar Pit":`a1UB|:an,3/2,0,Elemental,UB`,
 "Astral Cornucopia":`N:e,x,qc;N:qn,charge`,
