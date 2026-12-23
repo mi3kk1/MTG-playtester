@@ -519,4 +519,269 @@ T('Dusk // Dawn keeps asking', () => A('Dusk // Dawn', !auto('Dusk')));
 T('the rest at the next upkeep', () => {
   for (const k of ['Bone Harvest', 'Clairvoyance']) A(k + ' draws later', E.find(k).fx.some(f => f.op === 'nu') && auto(k));
 });
+// ==== package 2 ====
+un('Evasive Action', 2);
+un('Oppressive Will', 2, () => ['Opt', 'Opt'].forEach(k => put(k, p, 'hand')));
+un('Override', 2, () => ['Sol Ring', 'Ornithopter'].forEach(k => put(k)));
+un("Rakshasa's Disdain", 2, () => ['Opt', 'Forest'].forEach(k => put(k, p, 'gy')));
+un('Rune Snag', 6, () => (put('Rune Snag', p, 'gy'), put('Rune Snag', q, 'gy')));
+un('Spell Rupture', 3, () => put('Hill Giant'));
+un('Spell Syphon', 2, () => (put('Merfolk Looter'), put('Prodigal Sorcerer'), put('Hill Giant')));
+un("Thassa's Rebuff", 2, () => (put('Merfolk Looter'), put('Prodigal Sorcerer')));
+un('Flip the Switch', 4);
+un('Spell Contortion', 2);
+for (const [k, yes, no] of [['Swan Song', 'Divination', 'Hill Giant'], ['Strix Serenade', 'Hill Giant', 'Divination'], ['Stern Scolding', 'Grizzly Bears', 'Colossal Dreadmaw']]) {
+  A(k + ' hits ' + yes, counter(k, yes).gy, JSON.stringify(counter(k, yes)));
+  A(k + ' does not hit ' + no, counter(k, no).legal === false);
+}
+A('Stern Scolding: toughness 2 is enough', counter('Stern Scolding', 'Boggart Brute').gy);
+for (const k of ['Swan Song', 'Strix Serenade'])
+  T(k + ': the Bird goes to the controller of the spell', () => {
+    lands('Island', 1);
+    const i = put(k === 'Swan Song' ? 'Divination' : 'Hill Giant', q, 'hand');
+    E.cast(q, i, { pay: { free: 1 }, x: 0 });
+    const c = put(k, p, 'hand'), it = g.stack.at(-1);
+    E.cast(p, c, { pay: E.canCast(p, c), x: 0, ctr: it.id });
+    flush();
+    A(k + ': Bird', tokens('Bird', q) === 1 && tokens('Bird') === 0 && E.pow(q.bf.find(i => E.card(i).n === 'Bird')) === 2);
+  });
+A('Thwart: three Islands instead of mana', (z => z.castable && z.tok.split('Island').length === 7)(counter('Thwart', 'Colossal Dreadmaw', () => p.bf.forEach(i => (i.tap = 1)))));
+
+free('Massacre', true, () => (lands('Swamp', 1), put('Plains', q)));
+free('Massacre', false, () => (lands('Swamp', 1), lands('Plains', 1)));
+free('Massacre', false, () => put('Plains', q));
+free('Submerge', true, () => (lands('Island', 1), put('Forest', q)));
+free('Submerge', false, () => (lands('Island', 1), put('Plains', q)));
+free("Sivvi's Ruse", true, () => (lands('Plains', 1), put('Mountain', q)));
+free("Sivvi's Ruse", false, () => (lands('Mountain', 1), put('Mountain', q)));
+free('Outbreak', true, () => put('Swamp', p, 'hand'));
+free('Outbreak', false, () => put('Island', p, 'hand'));
+free('Ramosian Rally', true, () => (lands('Plains', 1), put('Hill Giant')));
+free('Ramosian Rally', false, () => (lands('Plains', 1), put('Hill Giant', p, 'bf', { tap: 1 })));
+free("Orim's Cure", true, () => (lands('Plains', 1), put('Hill Giant')));
+free("Orim's Cure", false, () => put('Hill Giant'));
+free('Rouse', true, () => (lands('Swamp', 1), put('Hill Giant')));
+free('Rouse', false, () => (lands('Island', 1), put('Hill Giant')));
+free('Snapback', true, () => (put('Opt', p, 'hand'), put('Hill Giant', q)));
+free('Snapback', false, () => (put('Shock', p, 'hand'), put('Hill Giant', q)));
+free('Sunscour', true, () => (put('Soul Warden', p, 'hand'), put('Soul Warden', p, 'hand')));
+free('Sunscour', false, () => (put('Soul Warden', p, 'hand'), put('Opt', p, 'hand')));
+free('Soul Spike', true, () => (put('Duress', p, 'hand'), put('Duress', p, 'hand')));
+free('Soul Spike', false, () => put('Duress', p, 'hand'));
+free('Tidal Bore', true, () => (lands('Island', 1), put('Hill Giant', q)));
+free('Tidal Bore', false, () => (lands('Forest', 1), put('Hill Giant', q)));
+trap('Pitfall Trap', 'Plains', 1, 1, true);
+trap('Pitfall Trap', 'Plains', 1, 2, false);
+cost('Of One Mind', null, 3);
+cost('Of One Mind', () => (put('Soul Warden'), put('Hill Giant')), 1);
+cost('Of One Mind', () => put('Hill Giant'), 3);
+cost('Mental Modulation', null, 1);
+cost('Mental Modulation', () => (g.active = 1), 2);
+
+hit('Pitfall Trap', 'takes the one without flying', atkPair('Hill Giant', 'Serra Angel'));
+hit('Sonar Strike', 'takes the tapped one', () => ({ yes: put('Hill Giant', q, 'bf', { tap: 1 }), no: put('Colossal Dreadmaw', q) }));
+hit('Surge of Righteousness', 'takes the red attacker', atkPair('Hill Giant', 'Shivan Dragon'));
+illegal('Surge of Righteousness', 'not a white attacker', () => (i => (attack(i), i))(put('Serra Angel', q)));
+hit("Gideon's Defeat", 'takes the white attacker', atkPair('Serra Angel', 'Hill Giant'));
+hit("Liliana's Defeat", 'takes the black one', () => ({ yes: put('Gravedigger', q), no: put('Colossal Dreadmaw', q) }));
+hit('Practiced Tactics', 'counts the party', () => (put('Soul Warden'), put('Prodigal Sorcerer'), atkPair('Hill Giant', 'Colossal Dreadmaw')()));
+hit('Ghastly Demise', 'takes toughness up to the graveyard', () => (cards(3), { yes: put('Hill Giant', q), no: put('Serra Angel', q) }));
+illegal('Ghastly Demise', 'not a black one', () => (cards(9), put('Gravedigger', q)));
+both("Liliana's Defeat on a Liliana", n => {
+  lands('Swamp', 1);
+  const t = put('Liliana of the Veil', q, 'bf', { loy: 3 });
+  cast("Liliana's Defeat", {}, f => (f.op === 'K' ? { tg: t.id } : {}));
+  A(n, !on(t) && q.life === 37 && p.life === 40, q.life);
+});
+// Fatal Push looks at revolt once: a permanent of yours that it destroys does not let it destroy a second one
+both('Fatal Push', n => {
+  for (const [rvt, big] of [[0, 0], [1, 1]]) {
+    for (const s of g.players) Object.assign(s, { bf: [], hand: [], gy: [], tr: [], rvt: null });
+    if (rvt) p.rvt = g.turns;
+    lands('Swamp', 1);
+    const own = put('Llanowar Elves'), small = put('Grizzly Bears', q), four = put('Serra Angel', r), three = put('Phyrexian Rager', q), five = put('Colossal Dreadmaw', r);
+    let k = 0;
+    cast('Fatal Push', {}, () => (k++, { tg: rvt ? three.id : own.id }));
+    const gone = [own, small, three, four, five].filter(i => !on(i)).length;
+    A(n + ' revolt ' + rvt, gone === 1 && on(four) && on(five) && (p.ai ? on(own) : true), gone);
+  }
+});
+both('Prismatic Ending: colors of mana spent', n => {
+  lands('Plains', 1), lands('Island', 1);
+  const t = put('Grizzly Bears', q), big = put('Hill Giant', q);
+  let legal;
+  cast('Prismatic Ending', { x: 1 }, f => ((legal = f.a[4]), { tg: t.id }));
+  A(n, inZone(t, q, 'ex') && on(big));
+});
+T('Prismatic Ending: one color does not exile a card with mana value 2', () => {
+  lands('Plains', 2);
+  const t = put('Grizzly Bears', q);
+  cast('Prismatic Ending', { x: 1 });
+  A('Prismatic Ending: one color', on(t));
+});
+T('Exert Influence: power up to the colors of mana', () => {
+  lands('Plains', 1), lands('Swamp', 1), lands('Island', 3);
+  const t = put('Hill Giant', q), big = put('Serra Angel', q);
+  cast('Exert Influence');
+  A('Exert Influence', inZone(t, p, 'bf') && inZone(big, q, 'bf'), t.c + ' ' + big.c);
+});
+
+after("Essence Flux", 'e', 'Island', 'mine', 'Rattlechains', 'Hill Giant', i => i.p1 === 1);
+after("Siren's Ruse", 'e', 'Island', 'mine', 'Kitesail Freebooter', 'Hill Giant', (i, t, d) => d > 0);
+after('Splash Portal', 'e', 'Island', 'mine', 'Storm Crow', 'Hill Giant', (i, t, d) => d > 0);
+after("Oblivion's Hunger", 'p', 'Swamp', 'mine', 'Servant of the Scale', 'Hill Giant', (i, t, d) => d > 0, { p1: 1 });
+for (const [k, want] of [['Bloodshot Cyclops', false], ['Hill Giant', true]])
+  T('Eye Gouge on ' + k, () => {
+    lands('Swamp', 1);
+    const t = put(k, q);
+    cast('Eye Gouge', {}, f => (f.op === 'K' ? { tg: t.id } : {}));
+    A('Eye Gouge on ' + k, on(t) === want, on(t));
+  }, true);
+for (const [k, want] of [['Ornithopter', false], ['Hill Giant', true]])
+  both('Topple the Statue with ' + k, n => {
+    lands('Plains', 3);
+    const t = put(k, q);
+    cast('Topple the Statue', {}, f => (f.op === 't' ? { tg: t.id } : {}));
+    A(n, p.ai ? p.hand.length === 1 : on(t) === want && (!want || t.tap) && p.hand.length === 1, JSON.stringify([on(t), t.tap, p.hand.length, g.log.slice(-4).map(l => l.s)]));
+  });
+after('Thwip!', 'p', 'Plains', 'mine', 'Giant Spider', 'Hill Giant', () => p.life === 42);
+both('Gather the Townsfolk: five at 5 life', n => {
+  for (const [life, want] of [[6, 2], [5, 5]]) {
+    Object.assign(p, { bf: [], life });
+    lands('Plains', 2);
+    cast('Gather the Townsfolk');
+    A(n + ' ' + life, tokens('Human') === want, tokens('Human'));
+  }
+});
+both('Force Away: loot only with power 4', n => {
+  for (const w of [0, 1]) {
+    for (const s of g.players) Object.assign(s, { bf: [], hand: [], gy: [], tr: [] });
+    g.prompts = [];
+    lands('Island', 2);
+    if (w) put('Colossal Dreadmaw');
+    const t = put('Hill Giant', q), l = p.lib.length;
+    cast('Force Away', {}, f => (f.op === 'K' ? { tg: t.id } : {}));
+    A(n + ' ' + w, inZone(t, q, 'hand') && (p.ai && w ? l - p.lib.length <= 1 : l - p.lib.length === w), l - p.lib.length);
+  }
+});
+both('two cards or two life: Decode Transmissions, Hymn of the Faller', n => {
+  for (const w of [0, 1]) {
+    for (const s of g.players) Object.assign(s, { hand: [], life: 40 });
+    lands('Swamp', 5);
+    g.nlb = w ? g.turns : null;
+    cast('Decode Transmissions');
+    A(n + ' Decode ' + w, p.hand.length === 2 && p.life === (w ? 40 : 38) && q.life === (w ? 38 : 40), p.life + ' ' + q.life);
+    p.hand = [];
+    cast('Hymn of the Faller');
+    A(n + ' Hymn ' + w, p.hand.length === 1 + w, p.hand.length);
+  }
+});
+both('Gruesome Discovery: you choose after a creature died', n => {
+  for (const w of [0, 1]) {
+    for (const s of g.players) Object.assign(s, { bf: [], hand: [], gy: [] });
+    lands('Swamp', 4);
+    g.died = w;
+    for (const s of [q, r, g.players[3]]) ['Forest', 'Forest', 'Colossal Dreadmaw', 'Shivan Dragon'].forEach(k => put(k, s, 'hand'));
+    cast('Gruesome Discovery', {}, () => ({ tf: 1 }));
+    const s = [q, r, g.players[3]].find(s => s.gy.length);
+    A(n + ' ' + w, s?.gy.length === 2 && (!w || s.gy.every(i => !E.card(i).land)), s?.gy.map(i => i.k).join());
+  }
+});
+back('Predictive Preparations', () => (lands('Plains', 4), (L => ({ L, pick: () => ({ tg: L[0].id, tgs: L.map(i => i.id) }) }))(lands('Hill Giant', 2))), (n, i, z) => A(n, i && z.L.every(i => i.p1 === 1) && inZone(i, p, 'ex')));
+for (const [k, n0, want] of [['Morbid Curiosity', 'Colossal Dreadmaw', 6], ['Morbid Curiosity', 'Sol Ring', 1]])
+  both(k + ' for ' + n0, n => {
+    lands('Swamp', 3);
+    put(n0);
+    cast(k);
+    A(n, p.hand.length === want && tokens(n0) === 0, p.hand.length);
+  });
+both("Tormented Thoughts: as many cards as the creature's power", n => {
+  lands('Swamp', 3);
+  put('Hill Giant');
+  for (let k = 0; k < 5; k++) for (const s of [q, r, g.players[3]]) put('Opt', s, 'hand');
+  cast('Tormented Thoughts', {}, () => ({ tf: 1 }));
+  A(n, [q, r, g.players[3]].some(s => s.hand.length === 2) && tokens('Hill Giant') === 0, q.hand.length);
+});
+both('Necrotic Fumes exiles your creature', n => {
+  lands('Swamp', 3);
+  const own = put('Grizzly Bears'), t = put('Colossal Dreadmaw', q);
+  cast('Necrotic Fumes', {}, at(t));
+  A(n, inZone(own, p, 'ex') && inZone(t, q, 'ex'));
+});
+T('Necrotic Fumes needs a creature', () => {
+  lands('Swamp', 3);
+  put('Colossal Dreadmaw', q);
+  A('Necrotic Fumes without a creature', !cast('Necrotic Fumes'));
+});
+both('Ruthless Disposal: a card and a creature for two creatures', n => {
+  lands('Swamp', 5);
+  put('Opt', p, 'hand'), put('Grizzly Bears');
+  const L = [put('Colossal Dreadmaw', q), put('Shivan Dragon', r)];
+  cast('Ruthless Disposal', {}, () => ({ tg: L[0].id, tgs: L.map(i => i.id) }));
+  A(n, !L.some(on) && p.hand.length === 0 && tokens('Grizzly Bears') === 0, L.map(on).join());
+});
+both('Scrounge for Eternity: mana value 5 or less', n => {
+  lands('Swamp', 3);
+  put('Sol Ring');
+  const t = put('Serra Angel', p, 'gy'), big = put('Colossal Dreadmaw', p, 'gy');
+  cast('Scrounge for Eternity', {}, f => (f.op === 'J' ? { tg: t.id } : {}));
+  A(n, inZone(t, p, 'bf') && inZone(big, p, 'gy') && tokens('Lander') === 1, p.bf.map(i => i.k || E.card(i).n).join());
+});
+both('Desperate Plea: power up to the sacrificed creature', n => {
+  if (!p.ai) return;
+  lands('Swamp', 2);
+  put('Hill Giant');
+  const t = put('Serra Angel', p, 'gy');
+  put('Colossal Dreadmaw', q);
+  cast('Desperate Plea');
+  A(n, inZone(t, p, 'gy'), p.bf.map(i => i.k).join());
+});
+both("Karn's Temporal Sundering needs a legend", n => {
+  lands('Island', 6);
+  const t = put('Hill Giant', q);
+  A(n + ' without', !cast("Karn's Temporal Sundering"));
+  put('Isamaru, Hound of Konda');
+  const c = cast("Karn's Temporal Sundering", {}, f => (f.op === 'K' ? { tg: t.id } : {}));
+  A(n + ' with', c && inZone(c, p, 'ex') && inZone(t, q, 'hand'), JSON.stringify(p.ex));
+});
+both('Shell Shield: hexproof only when kicked', n => {
+  for (const kick of [0, 1]) {
+    Object.assign(p, { bf: [], hand: [] });
+    lands('Island', 1 + kick);
+    const t = put('Hill Giant');
+    cast('Shell Shield', { kick }, f => (f.op === 'p' ? { tg: t.id } : {}));
+    A(n + ' ' + kick, E.tou(t) === 6 && E.has(t, 'X') === !!kick, E.tou(t));
+  }
+});
+both("can't be blocked", n => {
+  for (const k of ["Taigam's Strike", 'Distortion Strike', 'Stealth Mission']) {
+    Object.assign(p, { bf: [], hand: [] });
+    lands('Island', 4);
+    const t = put('Hill Giant'), b = put('Colossal Dreadmaw', q);
+    A(n + ' ' + k + ' before', E.canBlock(b, t));
+    cast(k, {}, f => (f.a[3] === 'Z' ? {} : { tg: t.id }));
+    A(n + ' ' + k, !E.canBlock(b, t));
+  }
+});
+T('Rite of Undoing: delve, yours and theirs', () => {
+  A('Rite of Undoing: delve', E.find('Rite of Undoing').kw.includes('v'));
+  lands('Island', 5);
+  const a = put('Grizzly Bears'), b = put('Hill Giant', q);
+  cast('Rite of Undoing', {}, f => ({ tg: f.a[5] === 'Y' ? a.id : b.id }));
+  A('Rite of Undoing', inZone(a, p, 'hand') && inZone(b, q, 'hand'), on(a) + ' ' + on(b));
+}, true);
+T('Swarm Surge: first strike for the colorless ones', () => {
+  lands('Swamp', 3);
+  const a = put('Ornithopter'), b = put('Hill Giant');
+  cast('Swarm Surge');
+  A('Swarm Surge', E.has(a, '1') && !E.has(b, '1') && E.pow(b) === 5 && E.pow(a) === 2);
+});
+T("Sivvi's Ruse: your creatures take no damage", () => {
+  lands('Plains', 4);
+  const a = put('Grizzly Bears'), b = put('Grizzly Bears', q);
+  cast("Sivvi's Ruse");
+  for (const i of [a, b]) E.hurtCr(i, 5, null, put('Shivan Dragon', r));
+  E.sba();
+  A("Sivvi's Ruse", on(a) && !on(b), on(a) + ' ' + on(b));
+});
 console.log(bad ? bad + ' failed' : 'all ok');
