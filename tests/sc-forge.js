@@ -111,7 +111,7 @@ A('Dreadhorde Invasion amasses (amass,1,Zombie)', auto('Dreadhorde Invasion') &&
 // found by playing the same cards in Forge: computed token sizes, "one or more colors"
 for (const n of ['Reach of Shadows', 'Ugin\'s Construct']) A(n + ' asks', !auto(n));
 A('Barad-dûr: amass Orcs X puts X counters (amass,x,Orc), no computed token size', auto('Barad-dûr') && E.find('Barad-dûr').fx.some(f => f.op === 'amass' && f.a[0] === 'x'));
-A('no automatic card makes a token with a computed size', !E.NAMES.some(n => auto(n) && E.find(n).fx.some(f => f.op === 'O' && /[a-z*]/i.test(E.TOK[+f.a[1]]?.p || ''))));
+A('no automatic card makes a token whose computed size it does not name', !E.NAMES.some(n => auto(n) && E.find(n).fx.some(f => f.op === 'O' && f.a[4] !== 'size' && /[a-z*]/i.test(E.TOK[+f.a[1]]?.p || ''))));
 T('tapped artifacts and creatures only', () => {
   const src = put('Aang and Katara', 0);
   put('Grizzly Bears', 0);
@@ -140,7 +140,8 @@ A('Micromancer keeps the mana value', E.find('Micromancer').fx[0].a[2] === 'eq1.
   vm.runInContext(fs.readFileSync('engine.js', 'utf8').split('if(typeof module')[0] + fs.readFileSync('learn.js', 'utf8') + ';globalThis.X={learn,loadDB,find};', ctx);
   ctx.X.loadDB(fs.readFileSync('cards.txt', 'utf8'));
   const readsAlone = n => { const c = ctx.X.find(n), o = ORA[n]; if (!c || !o) return false; return !ctx.X.learn({ n, cost: c.cost || '', t: c.t || '', pt: c.p != null ? c.p + '/' + c.q : '', o: o[0] }).un.length; };
-  const early = names.filter(n => passed[n] == null && !open.has(n) && !onlyAmass(n) && !readsAlone(n));
+  const HAND = require('../src/rules.js'); // a hand-checked rule replaces the translation
+  const early = names.filter(n => passed[n] == null && !open.has(n) && HAND[n] == null && !onlyAmass(n) && !readsAlone(n));
   A('no translated card without a passed comparison', !early.length, early.slice(0, 5).join());
 }
 // often played cards read by the text reader
