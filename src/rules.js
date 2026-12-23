@@ -909,6 +909,19 @@ module.exports={
 "Tainted Strike":`S:p,1,0,n`,
 // the database draws one card; the card looks at X cards and keeps one
 "Shrine of Piercing Vision":{fx:`u:qc,1;c=Blue:qc,1;a|Ts:?,Look at the top X cards of your library‚ where X is the number of charge counters on ~. Put one of those cards into your hand and the rest on the bottom of your library in any order.;N:qn,charge`,un:1},
+// return from the graveyard as a trigger (request 97): the condition is checked again on resolution
+"Deathless Knight":`lg?o1:bre,h`,
+"Blood Operative":`e:G,1;svl?inGY~|p3:bre,h`,
+"Quakebringer":`u:L,2,O,d;u?inGY&ctl!Giant!1:L,2,O,d;N:ngl,O;y2|:fts,2RR`,
+// graveyard events and mana riders (requests 91 and 100)
+"Hall of Oracles":{fx:`a|T?isc!1&srs:P,1,T`,mana:'WUBRG:1-1:C'},
+"Generator Servant":{fx:`N:mrk,Creature,H`,mana:'C:2:s'},
+"Quest for Ancient Secrets":`pgY:qc,1;a|sQ5:shuffleGY,T;N:qn,quest`,
+"Along the Crooked Way":`a1B|:B,0,0,M,Goblin/Orc;e:h,1,Creature,h;lgE=Creature:amass,1,Goblin`,
+"Leyline of the Void":`N:Y,O;N:ley`,
+"Gigapede":`u?inGY~|&D!1:bre,h`,
+"Master of Death":`e:v,2;u?inGY~|p1:bre,h`,
+"Pyre Zombie":`a1RR|s:K,cpf,#2,1,;u?inGY~1BB|:bre,h`,
 // lane: white-blue creatures
 "Rhox Veteran":`k:B,1,0,,Creature.atkr,o;k:t,c,opp`,
 "Saiba Trespassers":`y3U|:t,c,opp,2,freeze`,
