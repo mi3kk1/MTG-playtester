@@ -118,7 +118,7 @@ function advance(max=1e5){
       }
       case'block':if(!G.cb)break;G.step='declareBlockers';emptyMana();for(const d of new Set(G.cb.atks.map(a=>a.def))){const q=G.players[d];if(q.ai)aiBlock(q);else if(!q.dead&&(G.fullPriority?.[d]||hasBlockChoice(q)))G.prompts.push({t:'block',h:d})}break;
       case'nj':blReq();if(G.cb)G.cb.blk=1;if(G.cb){const q=G.players[G.cb.p];if(q.ai)aiNinja(q);else if(njOpts(q).length)G.prompts.push({t:'nj',h:q.i})}break;
-      case'dmg':if(G.cb&&!t.b&&!t.u&&unbl()){G.tasks.unshift({t:'dmg',u:1});break}if(G.cb&&!t.b&&Object.values(G.cb.bl).some(b=>b.length)){blocked();G.tasks.unshift({t:'dmg',b:1});break}if(G.cb&&!t.w&&!t.f){G.tasks.unshift({t:'bwin'},{t:'dmg',b:1,u:1,w:1});break} // blocking triggers first, then the window
+      case'dmg':if(G.cb&&!t.b&&!t.u){const n=unbl();fixBlocks(G.cb);if(n){G.tasks.unshift({t:'dmg',u:1});break}}if(G.cb&&!t.b&&Object.values(G.cb.bl).some(b=>b.length)){blocked();G.tasks.unshift({t:'dmg',b:1});break}if(G.cb&&!t.w&&!t.f){G.tasks.unshift({t:'bwin'},{t:'dmg',b:1,u:1,w:1});break} // blocking triggers first, then the window
         if(!t.f&&G.cb&&[...G.cb.atks.map(a=>a.id),...Object.values(G.cb.bl).flat()].some(id=>{const i=byId(id);return i&&(has(i,'1')||has(i,'2'))})){emptyMana();combatDmg([1]);if(G.cb&&!G.over){G.tasks.unshift({t:'bwin',fs:1},{t:'dmg',b:1,u:1,w:1,f:1});break}}
         emptyMana();combatDmg([2],true);
         G.tasks.unshift({t:'combatEnd',p:p.i},{t:'combatDone',p:p.i});

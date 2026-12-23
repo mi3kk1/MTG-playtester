@@ -17,6 +17,7 @@ What players get with each version, newest first. The number on the start page a
 - Combat online is faster: everyone who may respond is asked at the same time, and all attacked players block at the same time. The game goes on when all are done.
 - "Pass for this combat" skips your remaining stops of this combat. A new spell, activated ability or ability with a target asks you again. Blocks are always asked.
 - Stops for a single combat: before blocks, before damage, after damage. They are gone when the combat ends and can be set before it. The game halts there for you even if it sees no answer in your cards, and priority goes round in turn order. "Pass for this combat" passes only until your next stop.
+- An attacker that was blocked stays blocked when its blocker is sacrificed, killed or removed before damage. It deals no damage to the player unless it has trample. The same goes for double strike after the first strike killed the blocker.
 - Online, tools by hand (life, mana, moving cards, tokens, "Prevented", casting without mana …) work only while the host has operator mode on.
 - The time per decision runs for each of these players separately. Priority on "every step" still stops at every step.
 - Operator mode for the host of an online table: pause, step back (up to 15 moves), decide for a player who hangs, resolve or remove what is on the stack, jump to another step or turn, and set every visible card and every player by hand. Everyone sees that it is on and reads each change in the log; hands and libraries of the others stay hidden.

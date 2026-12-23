@@ -250,3 +250,41 @@ test('a stop set while its window is open still counts, but not after passing th
   hold(H, 0, 1); hold(H, 1, 1);
   expect(window_(H)).toEqual(['stop', [0, 2]]);
 });
+
+// ---- CR 509.1h: a blocked creature stays blocked
+// D attacks A with k, A blocks with a Mogg Fanatic; sac: A sacrifices it before damage. Returns A's life.
+function blockThenLeave(k, sac) {
+  const H = table([]), x = put(H, 3, k), f = put(H, 0, 'Mogg Fanatic');
+  hold(H, 0, 2);
+  expect(act(H, 3, 'atk', { A: [{ id: x.id, def: 0 }] })).toBe('');
+  while (H.drive() === 'stop' && at(H) !== 2) passAll(H);
+  expect(H.G.prompts[0]).toMatchObject({ t: 'block', h: 0 });
+  H.view(0);
+  expect(act(H, 0, 'blk', { bl: { [x.id]: [f.id] } })).toBe('');
+  expect([H.drive(), at(H)]).toEqual(['stop', 2]);
+  H.view(0);
+  if (sac) {
+    expect(act(H, 0, 'abil', { id: f.id, tr: H.card(f).fx.find(e => e.tr[0] === 'a').tr })).toBe('');
+    for (let n = 0; n < 8 && (H.G.stack.length || H.G.players[0].tr.length); n++) {
+      const T = H.G.players[0].tr[0];
+      if (T) expect(act(H, 0, 'tp', { t: T.id, p: 3 })).toBe('');
+      H.drive();
+      for (const s of H.G.stack.length ? [...H.open()] : []) act(H, s, 'ok');
+    }
+    expect(H.G.players[0].gy.map(i => i.id)).toContain(f.id);
+  }
+  for (let n = 0; n < 9 && H.G.cb; n++) { if (H.drive() === 'stop') passAll(H); else break; }
+  expect(H.G.cb).toBeFalsy();
+  return H.G.players[0].life;
+}
+test('an attacker whose blocker was sacrificed before damage deals none to the player', () => {
+  expect(blockThenLeave('Grizzly Bears', true)).toBe(40);
+  expect(blockThenLeave('Grizzly Bears', false)).toBe(40);
+});
+test('with trample all of its damage goes through then', () => {
+  expect(blockThenLeave('Colossal Dreadmaw', true)).toBe(34);
+  expect(blockThenLeave('Colossal Dreadmaw', false)).toBe(35);
+});
+test('double strike does not go through after the first strike killed the blocker', () => {
+  expect(blockThenLeave('Fencing Ace', false)).toBe(40);
+});
