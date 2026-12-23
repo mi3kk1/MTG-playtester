@@ -1,3 +1,9 @@
+// "an opponent …": the controller chooses which opponent (CR 800.4 as for "an opponent"); with one opponent no question
+function chooseFoe(p,src,it,sn,what){
+  const fo=apnapSeats(p.i).filter(k=>k!==p.i).map(k=>G.players[k]);
+  if(!fo.length)return null;
+  return fo[fo.length>1?rulePick(p,['foe',src.id,it.g],`${sn}: which opponent ${what}?`,fo.map(x=>x.name),0):0];
+}
 function apply1(f,p,src,n,it){ // true = done
   const a=f.a,X=cxo(it),N=s=>n??(/^tn\./.test(s)?num(s,p,{...it,tf:f.tf}):p.ai?numAI(s,p,it):num(s,p,it)??1),me=vai(p)?p.name:'You',sn=src?card(src).n:'',t=f.tg!=null?byId(f.tg):null;
   const L=()=>{const c=pool(f,p,it);if(f.tgs)return f.tgs.map(id=>where(id)?.c).filter(Boolean);if(f.tg!=null)return[where(f.tg)?.c].filter(Boolean);return p.ai||f.auto?c:[]};
@@ -40,6 +46,43 @@ function apply1(f,p,src,n,it){ // true = done
     case'gd':{const L=gdWho(f,p,src,t,X);for(const i of L)goad(i,p.i);if(L.length)log(p.i,`${sn} goads ${group(L.map(i=>card(i).n))}.`,'q');break}
     case'shc':{const i=t||p.bf.filter(i=>card(i).cr).sort((x,y)=>val(y)-val(x))[0];if(i){put(i,'shield',1);log(p.i,`${card(i).n} gets a shield counter.`,'q')}break}
     case'lk':p.lk=1;log(p.i,`${sn}: life totals can’t change this turn.`);break;
+    // "Reveal the top N cards of your library. An opponent chooses K of them. Put those cards into ZA and the rest into ZB"
+    // (request 104): ocr,N,K,ZA,ZB with zones h hand, g graveyard, e exile, t top of the library (stay), b bottom.
+    // You choose the opponent (CR 800.4 for "an opponent"), that player chooses the cards; both through rulePick,
+    // so online play replays them and only the asked seat sees the question. The revealed cards are public.
+    // Two piles from the top of your library (request 104): pile,N,SEP,ZA,ZB. SEP o: an opponent separates the cards
+    // and you choose the pile for ZA (Fact or Fiction); SEP y: you separate and an opponent chooses the pile for ZA
+    // (Steam Augury). N is a number, X or X+1. Every card is put into pile 1 or 2 by a rulePick of the separating
+    // player, the pile choice is one more; online play replays them and only the asked seat sees each question.
+    case'pile':{const n=a[0]==='X'?+(it.x||0):a[0]==='X+1'?+(it.x||0)+1:+a[0]||5,T=p.lib.slice(0,n);if(!T.length)break;
+      const Z={h:'hand',g:'gy',e:'ex',b:'lib'},ZA=a[2]||'h',ZB=a[3]||'g',o=chooseFoe(p,src,it,sn,a[1]==='y'?'chooses a pile':'separates the cards');if(!o)break;
+      log(p.i,`${sn}: ${p.ai?p.name+' reveals':'you reveal'} ${T.map(i=>card(i).n).join(', ')}.`);
+      const sep=a[1]==='y'?p:o,cho=a[1]==='y'?o:p,v=i=>hv(p,i);
+      // computer split: the opponent puts the best card alone, you balance the piles by value
+      const srt=T.slice().sort((x,y)=>v(y)-v(x)),auto=new Map();
+      if(sep===o)srt.forEach((i,j)=>auto.set(i,j?1:0));
+      else{let s0=0,s1=0;for(const i of srt){if(s0<=s1){auto.set(i,0);s0+=v(i)}else{auto.set(i,1);s1+=v(i)}}}
+      const P=[[],[]];
+      T.forEach((i,j)=>P[rulePick(sep,['pile',src.id,it.g,j],`${sn}: separate the cards into two piles. ${card(i).n} goes to`,['Pile 1','Pile 2'],auto.get(i),null,[cardChoice(i),cardChoice(i)])].push(i));
+      const val=L=>L.reduce((s,i)=>s+v(i),0),lbl=L=>L.length?L.map(i=>card(i).n).join(', '):'nothing';
+      const best=val(P[1])>val(P[0])?1:0,fb=cho===p?best:1-best;
+      const w=rulePick(cho,['pile-pick',src.id,it.g],`${sn}: choose the pile that goes to ${ZA==='h'?'the hand':ZA==='g'?'the graveyard':'exile'}.`,[`Pile 1: ${lbl(P[0])}`,`Pile 2: ${lbl(P[1])}`],fb);
+      log(cho.i,`${cho.name} chooses pile ${w+1} (${lbl(P[w])}).`);
+      for(const i of P[w])move(i,Z[ZA],{force:1});for(const i of P[1-w])move(i,Z[ZB],{force:1});
+      break}
+    case'ocr':{const T=p.lib.slice(0,+a[0]||1),K=Math.min(+a[1]||1,T.length),ZA=a[2]||'h',ZB=a[3]||'g';if(!T.length)break;
+      const Z={h:'hand',g:'gy',e:'ex',t:'top',b:'lib'},V={h:1,t:.8,g:.15,b:.1,e:0},names=T.map(i=>card(i).n);
+      log(p.i,`${sn}: ${p.ai?p.name:'you'} reveal${p.ai?'s':''} ${names.join(', ')}.`);
+      const q=chooseFoe(p,src,it,sn,'chooses');if(!q)break;
+      // the opponent's own pick: the cards that help you least where they go
+      const gain=i=>hv(p,i)*(V[ZA]-V[ZB]),left=T.slice(),pick=[];
+      for(let j=0;j<K;j++){const best=left.reduce((m,i)=>gain(i)<gain(m)?i:m,left[0]);
+        const n=rulePick(q,['ocr',src.id,it.g,j],`${sn}: choose ${K-j>1?'a card':'the card'} that goes to ${({h:'the hand',g:'the graveyard',e:'exile',t:'the top of the library',b:'the bottom of the library'})[ZA]}.`,left.map(i=>card(i).n),left.indexOf(best),null,left.map(cardChoice));
+        pick.push(left.splice(n,1)[0])}
+      log(q.i,`${q.name} chooses ${pick.map(i=>card(i).n).join(', ')}.`);
+      for(const i of pick)if(ZA!=='t')move(i,Z[ZA],{force:1});
+      for(const i of (ZB==='t'?[]:left))move(i,Z[ZB],{force:1});
+      break}
     case'tx':{const q=G.players[it.subj?.c??it.xc??-1],k=N(a[0]),e={tr:f.tr,op:a[1],a:a.slice(2)};if(!q||q.dead)break;if(q.ai){const pl=planPay(q,{g:k,pips:[],x:0});if(pl&&rnd()<(G.round<5?.3:.55)){doPay(q,pl);log(q.i,`${q.name} pays ${k} for ${sn}.`,'q')}else apply(e,p,src,undefined,it)}else G.prompts.push({t:'tax',h:q.i,n:k,s:sn,p:p.i,src:{...src},f:e,it:{...it}});break}
     case'dm':{const q=foes(p).sort((x,y)=>gv(x)-gv(y))[0];if(q){log(p.i,`${sn}: ${q.name} gets a copy as well.`);for(const g of card(src).fx.filter(g=>g.tr==='S'&&g.op!=='dm'))apply({...g,pay:null},q,src,undefined,{g:G.nid++})}const F=card(src).fx.filter(g=>g.tr==='S'&&g.op!=='dm');queue(p,src,F,{g:G.nid++});break}
     case'brd':{const C=(f.tgs?f.tgs.map(id=>where(id)?.c).filter(Boolean):p.ai?[...p.lib]:[]).sort((x,y)=>hv(p,y)+card(y).cmc-hv(p,x)-card(x).cmc).slice(0,2);if(C.length===2)log(p.i,`${sn}: the opponent puts ${card(C[1]).n} into your hand, ${card(C[0]).n} goes to the graveyard.`);for(const[j,i]of C.entries())move(i,j?'hand':'gy',{force:1});shuffle(p.lib);break}
