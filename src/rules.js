@@ -202,6 +202,10 @@ module.exports={
 "Bitter Triumph":`S:K,cp,d,1,,Creature/Planeswalker;N:ac,|&D!1/|p3`,
 "Brinelin, the Moon Kraken":`e~|:K,caep,h,1,,nonLand;c=mv6~|:K,caep,h,1,,nonLand`,
 // until request 57: the engine runs both modes of a cast trigger, so the second mode asks
+// the soot counter is optional (Card-review.md, R7)
+"Smokestack":`uA:E,caepl,qc,P,;u:?,You may put a soot counter on Smokestack.;N:qn,soot`,
+// one Squirrel for one or more Foods sacrificed at once (R5): X=Food would make one for each
+"Camellia, the Seedmiser":`a2(Forage)|:P,1,O,Squirrel;N:N,Squirrel,0,0,M,o;X=Food:?,Create a 1/1 green Squirrel creature token (only once for Foods sacrificed together).`,
 "A-Hullbreaker Horror":`c=:!rs;c=:!?,Return target nonland permanent to its owner's hand (choose one mode only).`,
 "Hanabi Blast":`S:K,cpf,#2,1,,;S:?,Return Hanabi Blast to its owner's hand‚ then discard a card at random.`,
 "Aerie Ouphes":`a|s:K,c,#sp,1,,Creature.fly`,
@@ -557,7 +561,7 @@ module.exports={
 "Council's Judgment":`S:vtp,x,nonLand`,
 "Trap the Trespassers":`S:vtp,stun,Creature`,
 "Hobgoblin Bandit Lord":`aR|T:K,cpf,#etn.Goblin,1,;N:N,Goblin,1,1,,o`,
-"Goblin Piledriver":`k:b,oat.Goblin*2,0,`,
+"Goblin Piledriver":`k:b,oat.Goblin*2,0,;N:pr2,Blue`,
 "Mana Echoes":`nA=Creature:M,C,sct`,
 "Overwhelming Stampede":`S:B,gp,gp,T`,
 "Noxious Gearhulk":`e:K,c,d,1,,Creature.oth;e:H,tt`,

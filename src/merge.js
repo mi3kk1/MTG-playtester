@@ -32,6 +32,10 @@ const PREF=(L,old)=>/* a counterspell that sends the spell elsewhere (a[3] = ex,
 const NW={a:1,an:1,one:1,two:2,three:3,four:4,five:5,six:6,seven:7},gs={};
 function fein(f,o,reg){
   const T=o.replace(/\\n/g,'\n').replace(/\([^)]*\)/g,''),name=f[0].replace(/^>/,''),me='(?:'+name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'|[Tt]his (?:land|artifact|creature|permanent|enchantment)|[Ii]t)';let m,un=0,hit=k=>gs[k]=(gs[k]||0)+1;
+  /* Card-review.md, R1 to R4: who may be chosen or gets the counter, taken from the text */
+  if(/\bon each other [^.\n]*you control/.test(T)){const q=T.match(/\bon each other ([A-Z][a-z]+) you control/);if(q&&/:!*P,[^,;]+,A(?=;|$)/.test(f[7])){f[7]=f[7].replace(/(:!*P,[^,;]+),A(?=;|$)/,'$1,O,'+q[1]);hit('counters on each other from text')}}
+  {const tp=T.match(/(?<!un)\btap (?:up to one )?(?:another )?target creatures?[^.\n]*/gi)||[];if(tp.length&&tp.every(x=>/target creature an opponent controls/i.test(x))&&/:!*t,c(?=;|$)/.test(f[7])){f[7]=f[7].replace(/(:!*t,c)(?=;|$)/g,'$1,opp');hit('tap target of an opponent from text')}}
+  {const ut=T.match(/\buntap (?:up to one )?(?:another )?target [^.\n]*/gi)||[];if(ut.length&&ut.every(x=>/^\S+ (?:up to one )?(?:another )?target [^,]*? you control\b/i.test(x)))f[7]=f[7].replace(/(:!*ut,)([^,;]*)/g,(w,h,q)=>/mine/.test(q)?w:(hit('untap target of yours from text'),h+(q?q.split('/').map(y=>y+'.mine').join('/'):'mine')))}
   if(f[6]){if(new RegExp('Add [^\\n]*\\. '+me+' deals 1 damage to you').test(T)){f[6]+='d';hit('pain land')}if(/any (?:color|type) that a land an opponent controls could produce/.test(T)){f[6]+='o';hit('Orchard')}}
   let fx=f[7]?f[7].split(';'):[];
   if((m=T.match(/you may pay (\d) life\. If you don't, [^.]* enters tapped/))&&!fx.some(x=>x.startsWith('N:t,'))){fx.push('N:t,$'+m[1]);un++;hit('life or tapped')}
