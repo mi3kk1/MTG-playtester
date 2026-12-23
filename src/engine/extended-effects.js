@@ -1,7 +1,8 @@
 // short texts for the question of epm (each player may …)
+// epm supports only effects without a choice of their own (a person who says yes would not get to make it):
+// draw, discard (the discard asks the person as usual), gain life, mill. Anything else stays a manual prompt.
 const EPM_T={D:a=>`draw ${a[0]==='1'?'a card':a[0]+' cards'}`,Q:a=>a[0]==='9'?'discard your hand':`discard ${a[0]==='1'?'a card':a[0]+' cards'}`,
-  pa:a=>`put ${a[1]?a[1].replace(/\//g,' or ').toLowerCase()+' card':'a permanent card'} from your hand onto the battlefield`,
-  R:()=>'search your library',w:a=>`scry ${a[0]}`,H:a=>`gain ${a[0]} life`,I:a=>`mill ${a[0]}`};
+  H:a=>`gain ${a[0]} life`,I:a=>`mill ${a[0]}`};
 function apply1(f,p,src,n,it){ // true = done
   const a=f.a,X=cxo(it),N=s=>n??(/^tn\./.test(s)?num(s,p,{...it,tf:f.tf}):p.ai?numAI(s,p,it):num(s,p,it)??1),me=vai(p)?p.name:'You',sn=src?card(src).n:'',t=f.tg!=null?byId(f.tg):null;
   const L=()=>{const c=pool(f,p,it);if(f.tgs)return f.tgs.map(id=>where(id)?.c).filter(Boolean);if(f.tg!=null)return[where(f.tg)?.c].filter(Boolean);return p.ai||f.auto?c:[]};
@@ -52,9 +53,27 @@ function apply1(f,p,src,n,it){ // true = done
       const seats=apnapSeats().filter(k=>who!=='O'||k!==p.i);
       // the answers of one resolution (it.g), kept in G so the later instructions of the same spell see them
       const key=src.id+':'+(it.g??''),M=(G.epm?.k===key?G.epm:(G.epm={k:key,a:{}})),memo=M.a[grp]??={};
-      const what=EPM_T[e.op]?.(e.a)||'use this effect';
+      // an effect with its own choice: a person handles it by hand (a manual task), a computer player decides itself
+      if(!EPM_T[e.op]){const txt=`Each ${who==='O'?'opponent':'player'} may: ${e.op} ${e.a.join(' ')}. Do it by hand if you want to.`;
+        for(const k of seats){const q=G.players[k];if(q.dead)continue;
+          if(!q.ai)q.tr.push({id:G.nid++,s:src.id,n:sn,src:{...src},f:{tr:'S',op:'?',a:[txt]},it:{}});
+          else if(fxScore(q,e,{...it,id:src.id})>0)apply0(e,q,src,undefined,{...it,epmSeat:k})}
+        break}
+      const what=EPM_T[e.op](e.a);
+      // a computer player scores the whole group (discard your hand AND draw seven) and never draws its library empty
+      const group=card(src).fx.filter(x=>x.op==='epm'&&x.tr===f.tr&&(x.a[1]||'0')===grp&&x.a[0]===who).map(x=>({tr:f.tr,op:x.a[2],a:x.a.slice(3)}));
+      const aiYes=q=>{const draw=group.filter(x=>x.op==='D').reduce((n,x)=>n+(num(x.a[0],q)||0),0);
+        if(draw&&q.lib.length<=draw)return false;
+        // its own cards: what it throws away (hand value of the actual cards) against what it draws (the average
+        // value of its library, not its order); life is worth a little, milling a little less than nothing
+        const hand=q.hand.map(i=>hv(q,i)).sort((x,y)=>x-y),avg=q.lib.length?q.lib.reduce((t,i)=>t+hv(q,i),0)/q.lib.length:0;
+        let v=draw*avg;
+        for(const x of group){const n=num(x.a[0],q)||0;
+          if(x.op==='Q')v-=x.a[0]==='9'?hand.reduce((t,h)=>t+h,0):hand.slice(0,n).reduce((t,h)=>t+h,0);
+          if(x.op==='H')v+=n*.3;if(x.op==='I')v-=n*.05}
+        return v>.5};
       for(const k of seats){const q=G.players[k];if(q.dead)continue;
-        if(memo[k]==null){const fb=fxScore(q,e,{...it,id:src.id})>0?0:1;
+        if(memo[k]==null){const fb=aiYes(q)?0:1;
           memo[k]=rulePick(q,['epm',src.id,grp,k],`${sn}: you may ${what}.`,['Yes','No'],fb)===0?1:0;
           log(q.i,`${q.name} ${memo[k]?'does':'doesn’t'}: ${what}.`,'q')}
         if(memo[k])apply0(e,q,src,undefined,{...it,epmSeat:k})}

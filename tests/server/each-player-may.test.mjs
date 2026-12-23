@@ -86,3 +86,55 @@ test('computer seats answer by themselves, a person is still asked', () => {
   expect(drawn[0]).toBe(0);
   expect(drawn.slice(1)).toEqual([1, 1, 1]); // drawing a card scores above zero
 });
+
+test('an effect with its own choice (scry) is not done for a person: it stays a manual prompt (review of PR 6)', () => {
+  const H = table();
+  H.G.players[0].lib = [];
+  put(H, 0, 'Serra Angel', 'lib'); put(H, 0, 'Island', 'lib');
+  cast(H, 0, [['epm', 'A', '1', 'w', '1']]);
+  expect(H.G.prompts.filter(p => p.t === 'rulePick').length).toBe(0);
+  for (const seat of [0, 1, 2, 3]) {  // every person gets the manual task, nobody gets a scry made for them
+    const t = H.G.players[seat].tr.find(x => x.f.op === '?');
+    expect(t?.f.a[0]).toContain('Each player may');
+  }
+  expect(H.G.players[0].lib.map(i => i.k)).toEqual(['Serra Angel', 'Island']); // nothing was scried away
+});
+
+const emptyLibs = H => { for (const p of H.G.players) p.lib = []; };
+const wheel = [['epm', 'A', '1', 'Q', '9', 'Y'], ['epm', 'A', '1', 'D', '7', 'Y']];
+
+test('a computer player never draws its library empty on a wheel', () => {
+  const H = table([1, 2, 3]);
+  emptyLibs(H);
+  for (let k = 0; k < 10; k++) put(H, 0, 'Island', 'lib');
+  const q = H.G.players[1];
+  put(H, 1, 'Swamp'); put(H, 1, 'Swamp');
+  for (let k = 0; k < 2; k++) put(H, 1, 'Lightning Bolt', 'lib');
+  for (const s of [2, 3]) for (let k = 0; k < 10; k++) put(H, s, 'Serra Angel', 'lib');
+  cast(H, 0, wheel);
+  answer(H, 0, 1);
+  expect(q.hand.map(i => i.k)).toEqual(['Swamp', 'Swamp']);
+  expect(q.lib.length).toBe(2);
+});
+
+test('a computer player keeps a good hand and wheels a bad one', () => {
+  const H = table([1, 2, 3]);
+  emptyLibs(H);
+  for (let k = 0; k < 10; k++) put(H, 0, 'Island', 'lib');
+  // seat 1: seven Serra Angels in hand, a library of lands -> keeps
+  for (let k = 0; k < 7; k++) put(H, 1, 'Serra Angel');
+  for (let k = 0; k < 20; k++) put(H, 1, 'Plains', 'lib');
+  for (let k = 0; k < 5; k++) put(H, 1, 'Plains', 'bf');
+  // seat 2: one useless land in hand with seven on the battlefield, a library of good spells -> wheels
+  put(H, 2, 'Swamp');
+  for (let k = 0; k < 7; k++) put(H, 2, 'Swamp', 'bf');
+  for (let k = 0; k < 20; k++) put(H, 2, 'Serra Angel', 'lib');
+  for (let k = 0; k < 20; k++) put(H, 3, 'Island', 'lib');
+  cast(H, 0, wheel);
+  answer(H, 0, 1);
+  const P = H.G.players;
+  expect(P[1].hand.filter(i => i.k === 'Serra Angel').length).toBe(7);
+  expect(P[1].gy.length).toBe(0);
+  expect(P[2].hand.length).toBe(7);
+  expect(P[2].hand.every(i => i.k === 'Serra Angel')).toBe(true);
+});
