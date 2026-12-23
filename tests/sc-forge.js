@@ -140,7 +140,9 @@ A('Micromancer keeps the mana value', E.find('Micromancer').fx[0].a[2] === 'eq1.
   vm.runInContext(fs.readFileSync('engine.js', 'utf8').split('if(typeof module')[0] + fs.readFileSync('learn.js', 'utf8') + ';globalThis.X={learn,loadDB,find};', ctx);
   ctx.X.loadDB(fs.readFileSync('cards.txt', 'utf8'));
   const readsAlone = n => { const c = ctx.X.find(n), o = ORA[n]; if (!c || !o) return false; return !ctx.X.learn({ n, cost: c.cost || '', t: c.t || '', pt: c.p != null ? c.p + '/' + c.q : '', o: o[0] }).un.length; };
-  const early = names.filter(n => passed[n] == null && !open.has(n) && !onlyAmass(n) && !readsAlone(n));
+  // a hand-checked rule in rules.js replaces the translation
+  const hand = require('./../src/rules.js');
+  const early = names.filter(n => passed[n] == null && hand[n] == null && !open.has(n) && !onlyAmass(n) && !readsAlone(n));
   A('no translated card without a passed comparison', !early.length, early.slice(0, 5).join());
 }
 // often played cards read by the text reader
