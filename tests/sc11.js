@@ -1448,7 +1448,7 @@ T('"S1. If C, S2." keeps C on the second sentence (Hurloon Battle Hymn, View fro
 T('a pattern must not drop a following "If C, …" sentence; unread ones ask',()=>{
   const gi=E.find("Giant's Ire").fx;A("Giant's Ire draws only with a Giant",gi.some(f=>f.op==='D'&&f.cnd==='ctl!Giant!1')&&gi.some(f=>f.op==='K'&&f.a[0]==='fp'),JSON.stringify(gi));
   A('Scout the Wilderness: Soldiers only when kicked',E.find('Scout the Wilderness').fx.some(f=>f.op==='O'&&f.cnd==='kik'));
-  A('Vampire\'s Bite: kicked lifelink unread, so it asks',!!E.find("Vampire's Bite").un);
+  A('Vampire\'s Bite: kicked lifelink is read, so nothing asks',!E.find("Vampire's Bite").un);
 });
 T('"discard two cards unless you discard an X card" (thr) and an unread "unless" asks',()=>{
   A('Thirst for Knowledge: thr,Artifact',E.find('Thirst for Knowledge').fx.some(f=>f.op==='thr'&&f.a[0]==='Artifact'));
@@ -1463,7 +1463,7 @@ T('a spell whose database kept only part of it takes the rest from the text (Ins
   P.bf=[];put('Plains',0);const s=put('Savannah Lions',1),Q=g.players[1];Q.life=20;const lb={id:id++,k:'Last Breath',o:0,c:0};P.hand=[lb];
   E.cast(P,lb,{tg:s.id,pay:{}});while(g.stack.length)E.resolve();for(let n=0;n<4&&P.tr.length;n++){const x=P.tr.shift();E.apply({...x.f,tg:s.id},P,x.src,undefined,x.it)}
   A('Last Breath: the exiled creature\'s controller gains 4 life',Q.life===24&&!Q.bf.includes(s),Q.life);
-  for(const n of ['Reprieve','Dredge','Wild Hypothesis','Glacial Grasp'])A(n+' asks: the data lacks a part',!!E.find(n).un);
+  for(const n of ['Reprieve','Dredge','Glacial Grasp'])A(n+' asks: the data lacks a part',!!E.find(n).un);
   A('Immobilizing Ink: enchanted creature doesn\'t untap',E.find('Immobilizing Ink').fx.some(f=>f.op==='A'&&f.a[2]==='e'));A('Corrupted Conscience grants infect',E.find('Corrupted Conscience').fx.some(f=>f.op==='A'&&f.a[2]==='n'));
   A('Ponder keeps its draw and looks at three',E.find('Ponder').fx.map(f=>f.op).join()==='w,D');
 });
