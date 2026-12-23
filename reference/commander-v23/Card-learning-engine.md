@@ -44,6 +44,24 @@ Tests: `tests/sc-learning-91-engine.js` (bots, with the merged data) and `tests/
 
 A bot now values returning a strong creature card (`h`) higher, up to 3 points. Before, it never paid {2}{G} for Genesis.
 
+## Requests 94, 96, 98, 99, 101 and 105–110 (built by Opus 3)
+
+| Request | Interface and checks |
+|---|---|
+| 94 | `N:K,P` is an Aura that enchants a player. `ka` triggers once per combat when that player is attacked, `kaO` does the same for each attacking opponent of the Curse's controller, `kaP` for the attacking player, `kaC` once per attacking creature, `hpE` when a creature deals combat damage to the player. `N:N,FILTER,P,T,,,E` changes only creatures of the enchanted player. An attack on a planeswalker doesn't count. |
+| 96 | Filter `hitBy`: permanents of a player this object dealt combat damage to this turn. A new object doesn't remember. `aX\|?o1:W,caepl,d,,nonLand.eq#x.hitBy`. |
+| 98 | `K,TYPES,x,1,,FILTER,,E` exiles the target and returns it at the next end step under its owner's control, `e` under yours. A token doesn't return. `.oth` excludes the source. |
+| 99 | `bpt,P,Q,A,FILTER,all`: each creature you control on resolution gets this base size until end of turn. `all` adds all creature types. Counters and pumps still add. |
+| 101 | `N:allTargets`: every `K` target of the spell is required. `targetMissing` refuses the spell for people and computers. On resolution the remaining legal targets are still hit. |
+| 105 | `e~COST:divide,N`: the shares are announced, the cost is offered on resolution. |
+| 106 | `P,N,S`, `b`, `H` and `D` for yourself after `divide` belong to the same resolution. |
+| 107 | `N:A,aEquipment.Attached,0,,` counts what is attached to the creature. |
+| 108 | `rbi` in a cast trigger returns the source, not the spell. |
+| 109 | `p` records its target; a later `sj,#2` hits it. |
+| 110 | `p,P,Q,KW,,FILTER,COUNT` pumps up to COUNT targets. |
+
+Run `node ../tests/sc-learning-94-engine.js` from src after building and `bun test tests/server/learning-94.test.mjs` from the root.
+
 ## Integration notes
 
 - Opus 3, reconcile the parallel card-learning changes to mana.js, stack.js, casting-costs.js, checkpoints.js and zones.js at source level. Preserve your activation restrictions, cost filters, ctrOk filter behavior and unrelated work. Regenerate engine.js and the HTML after integration.

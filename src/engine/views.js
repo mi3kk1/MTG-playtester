@@ -41,6 +41,8 @@ function opalStamp(i,c){
   for(const s of G.layers.opal)if(s.id!==i.id)latest=Math.max(latest,s.stamp);
   return latest;
 }
+const typeViews=new WeakMap();
+function allTypes(c){if(!typeViews.has(c))typeViews.set(c,{...c,chg:true});return typeViews.get(c)}
 const landSubtypes=new Set("Cave Desert Gate Lair Locus Mine Monument Power-Plant Sphere Tower Town Urza’s Urza's".split(' '));
 function globalView(i,c){
   const rules=G.layers;
@@ -74,6 +76,7 @@ function card(i){
   let derived=G?.layers&&byId(i.id)===i?globalView(i,c):c;
   if(i.ring&&!derived.leg)derived={...derived,leg:true,t:'Legendary '+derived.t};
   if(i.armyTypes)derived={...derived,t:derived.t+' '+i.armyTypes.join(' ')};
+  if(i.allTypes!=null&&i.allTypes===G?.turns&&derived.cr&&!derived.chg)derived=allTypes(derived);
   return i.nul!=null&&i.nul===G?.turns?withoutAbilities(derived):derived;
 }
 const KC=new Map(),dbk=k=>{let c=KC.get(k);if(!c){c=DB.get(norm(k));if(c)KC.set(k,c)}return c};DB.set=function(k,v){KC.clear();return Map.prototype.set.call(this,k,v)};DB.clear=function(){KC.clear();return Map.prototype.clear.call(this)};

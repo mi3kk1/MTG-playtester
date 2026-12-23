@@ -50,6 +50,8 @@ function queue(p,src,fs,it={}){
     if(!shares.length)return;
     const entry={id:G.nid++,trig:1,ab:isAb(fs[0])?1:0,p:p.i,c:{...src},it,
       divided:true,fx:shares,shareCount:shares.length,after:fs.slice(1)};
+    // "You may pay. If you do, … divided": targets are chosen now, the cost is offered on resolution.
+    if(fs[0].pay)entry.price=fs[0].pay;
     G.stack.push(markAbility(entry));
     for(const f of shares)if(f.tg!=null){
       zielt(p,byId(f.tg));

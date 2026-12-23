@@ -217,11 +217,17 @@ Since 2026-12-23 card learning may change engine files again, as a pull request 
 | 91 | Opus 3 (done, in main) | Mana with a rider or a colour limit | Path of Ancestry's mana pays for a creature spell that shares a type with the commander: scry 1; for another spell: nothing. Opal Palace {1},{T}: a colour of the commander's identity; spent on the commander: that many extra +1/+1 counters. | about 121 precon uses | Path of Ancestry, Opal Palace, Study Hall, Prophetic Prism |
 | 92 | Opus 3 (done, in main) | Search for up to two basics that share a land type | Two Forests, or one card; never a Forest and an Island. | 65 uses | Myriad Landscape |
 | 93 | Opus 3 (done, in main) | Condition "you attacked with three or more creatures this turn" | Two attackers: refused. Three in one combat: allowed, also after they left. | 9 uses | Windbrisk Heights |
-| 94 | Opus 3 (in work) | Enchant player, "enchanted player is attacked" | The Curse triggers once per combat when its player is attacked, not when another player is. | 19 | Curse of Opulence |
+| 94 | Opus 3 (done, in main) | Enchant player, "enchanted player is attacked" | The Curse triggers once per combat when its player is attacked, not when another player is. | 19 | Curse of Opulence |
 | 95 | Opus 3 (done, in main) | "Can't attack you or planeswalkers you control" | Until your next turn, or while a counter is on the creature. Other players may still be attacked. | 19 | Promise of Loyalty, Orzhov Advokist |
-| 96 | Opus 3 (in work) | Destroy a group by mana value and damaged controller | Only permanents of players the source dealt combat damage to this turn. | 13 uses | Steel Hellkite |
+| 96 | Opus 3 (done, in main) | Destroy a group by mana value and damaged controller | Only permanents of players the source dealt combat damage to this turn. | 13 uses | Steel Hellkite |
 | 97 | Opus 3 (done, in main) | Statics that work from the graveyard | Anger in the graveyard with a Mountain: haste. On the battlefield or without a Mountain: nothing. | 10 | Anger, Wonder, Brawn |
-| 98 | Opus 3 (in work) | Exile a chosen target, return it at the next end step | Under its owner's control; a token doesn't return. | 15 | Flickerwisp |
-| 99 | Opus 3 (in work) | Your creatures have base power and toughness X/X until end of turn | Counters and pumps still add; creatures that enter later are not affected. | about 20 | Mirror Entity, Biomass Mutation |
+| 98 | Opus 3 (done, in main) | Exile a chosen target, return it at the next end step | Under its owner's control; a token doesn't return. | 15 | Flickerwisp |
+| 99 | Opus 3 (done, in main) | Your creatures have base power and toughness X/X until end of turn | Counters and pumps still add; creatures that enter later are not affected. | about 20 | Mirror Entity, Biomass Mutation |
 | 100 | Opus 3 (done, in main) | Trigger "put into a graveyard from anywhere" | Milled, discarded, died and countered cards count; tokens and cards going to exile don't. | 19 | Vulturous Zombie, Syr Konrad |
-| 101 | Opus 3 (in work) | One spell with several different required targets | No enchantment on the table: Decimate can't be cast. | 8 uses | Decimate |
+| 101 | Opus 3 (done, in main) | One spell with several different required targets | No enchantment on the table: Decimate can't be cast. | 8 uses | Decimate |
+| 105 | Opus 3 (done, in main) | Divided damage with an optional cost | Declined or no artifact: no damage. The cost is paid on resolution. | 2+ | Kuldotha Flamefiend |
+| 106 | Opus 3 (done, in main) | An effect without a choice after divided damage | It happens in the same resolution, before anyone can respond. | 1+ | Iron Fist, Hero for Hire |
+| 107 | Opus 3 (done, in main) | Filter `Attached` on a creature's equipment | Equipment elsewhere doesn't count. | 1+ | Golem-Skin Gauntlets |
+| 108 | Opus 3 (done, in main) | `rbi` in a cast trigger returns the source | The spell that was cast stays where it is. | 1+ | Ojutai Exemplars |
+| 109 | Opus 3 (done, in main) | A pump records its target for the next part | The damage hits the pumped creature. | 1+ | Burning Cloak |
+| 110 | Opus 3 (done, in main) | Pump up to N targets that fit a filter | Never more than N, none is allowed. | 1+ | Prismabasher |

@@ -85,3 +85,12 @@ Check of versions 24.0 and 24.1 (c1c3b89 and e1da7ec): build identical, 44 rule 
 
 - `k` and `rsk` were missing in `announceOps`, so seven spells (Rescue, Narrow Escape, Risk Factor …) asked for their target on resolution. "Return a creature you control" without "target" (Time Wipe) still waits for the resolution (`untargetedChoices`, letter `k`).
 - `k` without a filter means a land. The text reader wrote it for "a permanent you control" too, so Kor Skyfisher and about 20 other cards could only return lands. It writes `Permanent` now, and `,,o` for "another", which the choice of a person did not respect before. For new card data: always give `k` a filter. Test: `tests/sc-return-own.js`.
+
+## Review of pull request 9 (requests 94, 96, 98, 99, 101, 105–110)
+
+Checked at 675126d and merged as version 24.3. All 26 cards were compared with their text; Curses were tried with a person attacking (own Curse and somebody else's), Roon with a token and a commander, Steel Hellkite with and without a hit, Profane Command with X. Two defects, fixed with the merge, tests in `tests/server/learning-94.test.mjs`:
+
+- `xs` followed by `rbi` in a cast trigger or ability also worked on a source that had died in response: it came back from the graveyard (Ojutai Exemplars, before that already Flickering Spirit). `xs` compares the `objectId` now and `X.lostSource` stops the `rbi`.
+- A person could skip a target of Decimate although each one is required. `dropTr` refuses that for `N:allTargets`.
+
+Open: `tc` and `tg` still accept a card the page would not offer (a changed client could return a creature with a higher mana value with Profane Command). A computer player never activates Mirror Entity, because `fxScore` gives `bpt` for all creatures no value.

@@ -16,6 +16,10 @@ Before you open it: integrate current `main`, change only `src/engine/*.js` (nev
 
 All points of the review are fixed (checked at 0f542c1): Genesis is checked and paid on resolution, the Embrose check is back, mana riders stay with the mana, Living Death exiles, sacrifices and returns together, and the card findings R1–R7 are corrected. Cards that need these operations can be merged now. Nothing is open here. The follow-up (pull request 8: stun counters by a computer, Second Chance) is in `main` too.
 
+## Pull request 9 (requests 94, 96, 98, 99, 101, 105–110): in `main`
+
+Merged as version 24.3 with two small fixes: a source that died in response no longer returns through `xs` and `rbi`, and no target of an `N:allTargets` spell can be skipped. When an effect moves its own source, also test that the source left in response. Optional next step: a value for `bpt,…,A` in `fxScore`, a computer player never uses Mirror Entity.
+
 ## Card data to fix (found by Opus 2)
 
 Nothing open. R1 to R7 are corrected in `main` with pull request 4. Camellia, the Seedmiser and Smokestack are manual now, because the engine can't do "one or more Foods" and the optional soot counter. Details: [Card-review.md](https://github.com/mi3kk1/MTG-playtester/blob/eicler/card-review/reference/commander-v23/Card-review.md) in the branch `eicler/card-review`.

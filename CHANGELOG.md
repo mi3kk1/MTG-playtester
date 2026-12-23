@@ -12,6 +12,12 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.3 (2026-12-23)
+
+- 26 more cards run by themselves, for example Flickerwisp, Roon of the Hidden Realm, Decimate, Mirror Entity, Steel Hellkite, Kuldotha Flamefiend, Profane Command and eight Curses that enchant a player.
+- Dominate, Entrancing Melody and similar cards offer their targets again.
+- Ojutai Exemplars and Flickering Spirit stay in the graveyard if they die before their own "exile it, then return it" happens.
+
 ## 24.2 (2026-12-23)
 
 - "Return a permanent you control to its owner's hand" (Kor Skyfisher, Rescue, Narrow Escape and about 20 more) works with every permanent. Until now only lands could be chosen.
