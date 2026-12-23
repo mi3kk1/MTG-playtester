@@ -3662,7 +3662,7 @@ function declare(p,atks){
     if(has(i,'&'))for(let my=card(i).fx.some(f=>f.op==='my2')?2:1;my-->0;)for(const q of foes(p))if(q.i!==a.def&&G.cb){const n={id:G.nid++,k:i.k,o:p.i,c:p.i,tk:1,tap:1,my:1};if(i.t!=null)n.t=i.t;p.bf.push(n);G.cb.atks.push({id:n.id,def:q.i})}}
   {const nk=f=>f.flt==null?atks.length:atks.filter(a=>{const x=byId(a.id);return!!x&&fit(x,f.flt,p)}).length;for(const i of[...p.bf]){const F=trigs(i,'k2').filter(f=>nk(f)>0);if(F.length)queue(p,i,F,{def:atks[0].def,amt:nk(F[0])})}} // k2=filter: one or more matching creatures attack; amt: how many
   for(const q of alive())for(const s of[...q.bf])queue(q,s,fl(s,'kA'),{xc:p.i,def:atks[0].def,amt:atks.length});
-  G.tasks.unshift({t:'stp',k:4,p:p.i,beforeBlocks:true},{t:'atkwin'},{t:'block'},{t:'nj'},{t:'dmg'});
+  G.tasks.unshift({t:'stp',k:4,p:p.i,beforeBlocks:true,cs:1},{t:'atkwin'},{t:'block'},{t:'nj'},{t:'dmg'});
 }
 const group=L=>{const m={};for(const n of L)m[n]=(m[n]||0)+1;return Object.entries(m).map(([n,q])=>q>1?`${q}× ${n}`:n).join(', ')};
 // "all creatures able to block it do so" (kw Y) and "must be blocked if able" (kw k): applied to the declared blocks of every defender
@@ -4049,6 +4049,22 @@ function windowSeats(t){
   return apnapSeats(t.p).filter(k=>requested.includes(k)||
     (!G.players[k].ai&&(G.fullPriority?.[k]||canAnswer(G.players[k]))));
 }
+// Stops for one combat, set by each player and gone when it ends: G.cstop[seat] = bits 1 before blocks, 2 before damage
+// (also between first-strike and regular damage), 4 after damage. A window knows its bit as t.cs. Where someone holds the
+// game, the players get priority one after the other (t.ord); "pass for this combat" (G.cpass) ends at an own stop.
+const held=(k,t)=>!!(t.cs&&(G.cstop?.[k]&t.cs));
+function askSeats(t){
+  const base=t.afterStack?apnapSeats().filter(k=>G.fullPriority?.[k]):t.bw?combatResponders(t.p):windowSeats(t);
+  return t.cs?apnapSeats(t.p).filter(k=>!G.players[k].ai&&(base.includes(k)||held(k,t))):base.filter(k=>!G.players[k].ai);
+}
+// (re)opens a window: who is asked, and whether in turn order
+function openWindow(t){t.w=askSeats(t);delete t.pd;t.ord=t.w.some(k=>held(k,t))||undefined}
+// drops everyone who no longer needs to be asked
+function settleWindow(t){
+  if(!t.w)openWindow(t);
+  for(const k of t.w)if(G.cpass?.[k]&&held(k,t))delete G.cpass[k];
+  return t.w=t.w.filter(k=>!G.players[k].ai&&!G.players[k].dead&&!G.cpass?.[k]);
+}
 function stopSeats(k,a){const n=G.players.length,w=[];if(!G.stops)return w;
   for(let j=0;j<n;j++){const q=G.players[(a+j)%n];if(q.ai||q.dead||q.i===a&&k!==1&&k!==2&&k!==6)continue;if(G.fullPriority?.[q.i]||((G.stops[q.i]?.[a]|0)&STPB[k]))w.push(q.i)}return w}
 const stopNow=()=>{const t=G.tasks[0];return(!G.mine||t?.afterStack)&&!G.stack.length&&t?.t==='stp'&&t.w?.length?t:null};
@@ -4106,9 +4122,10 @@ function markAbility(it) {
 
 // CR 117.3–4. A window belongs to a single visit to the top of the stack.
 // Passing on X before a response never passes on X after that response.
-function manualCombatStop(p){
-  const w=apnapSeats(p.i).filter(k=>!G.players[k].ai&&G.fullPriority?.[k]);
-  if(w.length)G.tasks.unshift({t:'stp',p:p.i,k:4,w,afterStack:true});
+function manualCombatStop(p,cs){
+  const t={t:'stp',p:p.i,k:4,afterStack:true,cs};
+  openWindow(t);
+  if(t.w.length)G.tasks.unshift(t);
 }
 function combatResponders(start){
   return apnapSeats(start).filter(k=>!G.players[k].ai&&(G.fullPriority?.[k]||canAnswer(G.players[k])));
@@ -4123,9 +4140,7 @@ function priorityWindow(it) {
   const stop = G.tasks[0];
   if (stop?.t === 'stp' && stop.w) {
     // An action during an empty-stack stop invalidates earlier passes.
-    stop.w = stop.afterStack ? apnapSeats().filter(k => !G.players[k].ai && G.fullPriority?.[k])
-             : stop.bw ? combatResponders(stop.p)
-                     : windowSeats(stop);
+    openWindow(stop);
   }
   delete it.okh;
   delete it.hold;
@@ -4283,8 +4298,7 @@ function advance(max=1e5){
     delete G.priorityStart;
     if (G.tasks[0]?.afterStack) {
       const t = G.tasks[0];
-      t.w = t.w.filter(k => !G.players[k].ai && !G.players[k].dead && !G.cpass?.[k]);
-      if (t.w.length) return 'stop';
+      if (settleWindow(t).length) return 'stop';
       G.tasks.shift();
     }
     if(G.mine)return'main';
@@ -4294,7 +4308,7 @@ function advance(max=1e5){
     if(p.dead&&t.t!=='next'){if(t.t==='turn')G.tasks.unshift({t:'turn',p:nextP(t.p)});continue}
     switch(t.t){
       case'turn':startTurn(p,t.x);if(p.dead)break;G.tasks.unshift({t:'stp',k:1,p:p.i},{t:'t2',p:p.i});break;
-      case'stp':if(!t.bw&&!t.afterStack&&!G.inCleanup&&[3,5].includes(t.k))G.step=t.k===3?'precombatMain':'postcombatMain';t.w=(t.w??windowSeats(t)).filter(i=>!G.players[i].ai&&!G.players[i].dead&&!G.cpass?.[i]);if(t.w.length){G.tasks.unshift(t);return'stop'}break;
+      case'stp':if(!t.bw&&!t.afterStack&&!G.inCleanup&&[3,5].includes(t.k))G.step=t.k===3?'precombatMain':'postcombatMain';if(settleWindow(t).length){G.tasks.unshift(t);return'stop'}break;
       case'mine':G.mine=p.i+1;break;
       case'decl':if(G.active===p.i&&!G.cb){const A=(t.A||[]).filter(a=>{const i=byId(a.id);return i&&i.c===p.i&&!i.tap&&G.players[a.def]&&!G.players[a.def].dead});if(A.length)declare(p,A);else G.mine=p.i+1}break;
       case't2':{
@@ -4314,8 +4328,7 @@ function advance(max=1e5){
         if(!G.cb)break;
         aiInstants('atk');
         if(!G.cb)break;
-        const w=combatResponders(G.cb.p);
-        if(w.length)G.tasks.unshift({t:'stp',k:4,p:G.cb.p,w,bw:t.fs?2:1});
+        G.tasks.unshift({t:'stp',k:4,p:G.cb.p,bw:t.fs?2:1,cs:2});
         break;
       }
       case'block':if(!G.cb)break;G.step='declareBlockers';emptyMana();for(const d of new Set(G.cb.atks.map(a=>a.def))){const q=G.players[d];if(q.ai)aiBlock(q);else if(!q.dead&&(G.fullPriority?.[d]||hasBlockChoice(q)))G.prompts.push({t:'block',h:d})}break;
@@ -4324,10 +4337,10 @@ function advance(max=1e5){
         if(!t.f&&G.cb&&[...G.cb.atks.map(a=>a.id),...Object.values(G.cb.bl).flat()].some(id=>{const i=byId(id);return i&&(has(i,'1')||has(i,'2'))})){emptyMana();combatDmg([1]);if(G.cb&&!G.over){G.tasks.unshift({t:'bwin',fs:1},{t:'dmg',b:1,u:1,w:1,f:1});break}}
         emptyMana();combatDmg([2],true);
         G.tasks.unshift({t:'combatEnd',p:p.i},{t:'combatDone',p:p.i});
-        manualCombatStop(p);break;
+        manualCombatStop(p,4);break;
       case'combatEnd':finishCombatStep();manualCombatStop(p);break;
       case'combatDone':
-        delete G.cpass;
+        delete G.cpass;delete G.cstop;
         if(!G.xc)main2(p);
         if(!p.ai&&!p.dead)G.mine=p.i+1;
         break;

@@ -257,6 +257,7 @@ const HOST = (() => {
     // the ids of a mode choice are option numbers, not cards (CM.mo checks them)
     if (!idsOk(seat, n === 'mo' ? { ...a, ids: null } : a)) return 'That card is not visible to you.';
     HU = seat;
+    if (!handOk() && byHand(n, a, seat)) return HANDNO;
     if (!['stops', 'unpeek'].includes(n)) OP.remember();
     const note = handNote(seat, n, a);
     return tableStep(() => {
@@ -324,6 +325,7 @@ const HOST = (() => {
     const t = stopNow();
     if (!t || !openSeats().includes(seat) || !t.w.includes(seat)) return false;
     t.w = t.w.filter(i => i !== seat);
+    (t.pd ??= []).push(seat);
     return true;
   }
   // the "Moment!" window of the top of the stack: ms left (it starts now if new), or -1 if no window is open
@@ -365,6 +367,7 @@ const HOST = (() => {
     const g = JSON.parse(JSON.stringify(G)), shown = new Set(), me = G.players[seat], pk = G.pk?.[seat];
     // The card is private until its owner chooses to reveal it.
     delete g.ruleReplay;
+    if (g.cstop) g.cstop = { [seat]: g.cstop[seat] || 0 }; // where someone means to act in combat is their secret
     delete g.afterChoices;
     Object.assign(g,decisionFields(),{open:openSeats(),opBack:OP.steps()});
     // pub: public text of a rule question (revealed cards), shown to the waiting seats too

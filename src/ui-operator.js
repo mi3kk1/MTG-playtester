@@ -33,7 +33,7 @@ function opPlayer() {
   <div class="r">${G.net.ids[p.i] != null ? b(p.away ? 'Give the seat back' : 'Computer plays this seat', { k: 'seat', on: p.away ? 0 : 1 }) : ''}<button type="button" class="bad" data-opa="kick">${OPER.sure > Date.now() ? 'Really remove them?' : 'Remove from the game'}</button></div>`;
 }
 function opBody() {
-  if (G.op !== HU) return `<p>For emergencies: you can set every step, card and player of this table by hand, also when it isn’t your turn. Everyone sees that the mode is on and reads every change in the log. Hands and libraries of the others stay hidden from you.</p><div class="r">${opB('Switch on operator mode', { k: 'on' }, ' class="on"')}</div>`;
+  if (G.op !== HU) return `<p>For emergencies: you can set every step, card and player of this table by hand, also when it isn’t your turn. Everyone sees that the mode is on and reads every change in the log. Hands and libraries of the others stay hidden from you. While it is on, every player can also use the tools by hand (life, mana, moving cards) when it is their decision.</p><div class="r">${opB('Switch on operator mode', { k: 'on' }, ' class="on"')}</div>`;
   const open = G.opPause || G.over ? [] : momentOpenNow() ? [G.priority.seat] : G.open || [], S = [...G.stack].reverse();
   return `<div class="r">${G.opPause ? opB('Go on', { k: 'pause', on: 0 }, ' class="on"') : opB('Pause the game', { k: 'pause', on: 1 })}${opB(`Step back${G.opBack ? ' (' + G.opBack + ')' : ''}`, { k: 'back' }, G.opBack ? '' : ' disabled')}${opB('Switch off', { k: 'off' })}</div>
   <div class="r optb">${OPTAB.map(([k, l]) => `<button type="button" data-opt="${k}" aria-pressed="${k === OPER.tab}"${k === OPER.tab ? ' class="on"' : ''}>${l}</button>`).join('')}</div>

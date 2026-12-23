@@ -10,6 +10,22 @@ function windowSeats(t){
   return apnapSeats(t.p).filter(k=>requested.includes(k)||
     (!G.players[k].ai&&(G.fullPriority?.[k]||canAnswer(G.players[k]))));
 }
+// Stops for one combat, set by each player and gone when it ends: G.cstop[seat] = bits 1 before blocks, 2 before damage
+// (also between first-strike and regular damage), 4 after damage. A window knows its bit as t.cs. Where someone holds the
+// game, the players get priority one after the other (t.ord); "pass for this combat" (G.cpass) ends at an own stop.
+const held=(k,t)=>!!(t.cs&&(G.cstop?.[k]&t.cs));
+function askSeats(t){
+  const base=t.afterStack?apnapSeats().filter(k=>G.fullPriority?.[k]):t.bw?combatResponders(t.p):windowSeats(t);
+  return t.cs?apnapSeats(t.p).filter(k=>!G.players[k].ai&&(base.includes(k)||held(k,t))):base.filter(k=>!G.players[k].ai);
+}
+// (re)opens a window: who is asked, and whether in turn order
+function openWindow(t){t.w=askSeats(t);delete t.pd;t.ord=t.w.some(k=>held(k,t))||undefined}
+// drops everyone who no longer needs to be asked
+function settleWindow(t){
+  if(!t.w)openWindow(t);
+  for(const k of t.w)if(G.cpass?.[k]&&held(k,t))delete G.cpass[k];
+  return t.w=t.w.filter(k=>!G.players[k].ai&&!G.players[k].dead&&!G.cpass?.[k]);
+}
 function stopSeats(k,a){const n=G.players.length,w=[];if(!G.stops)return w;
   for(let j=0;j<n;j++){const q=G.players[(a+j)%n];if(q.ai||q.dead||q.i===a&&k!==1&&k!==2&&k!==6)continue;if(G.fullPriority?.[q.i]||((G.stops[q.i]?.[a]|0)&STPB[k]))w.push(q.i)}return w}
 const stopNow=()=>{const t=G.tasks[0];return(!G.mine||t?.afterStack)&&!G.stack.length&&t?.t==='stp'&&t.w?.length?t:null};
@@ -67,9 +83,10 @@ function markAbility(it) {
 
 // CR 117.3–4. A window belongs to a single visit to the top of the stack.
 // Passing on X before a response never passes on X after that response.
-function manualCombatStop(p){
-  const w=apnapSeats(p.i).filter(k=>!G.players[k].ai&&G.fullPriority?.[k]);
-  if(w.length)G.tasks.unshift({t:'stp',p:p.i,k:4,w,afterStack:true});
+function manualCombatStop(p,cs){
+  const t={t:'stp',p:p.i,k:4,afterStack:true,cs};
+  openWindow(t);
+  if(t.w.length)G.tasks.unshift(t);
 }
 function combatResponders(start){
   return apnapSeats(start).filter(k=>!G.players[k].ai&&(G.fullPriority?.[k]||canAnswer(G.players[k])));
@@ -84,9 +101,7 @@ function priorityWindow(it) {
   const stop = G.tasks[0];
   if (stop?.t === 'stp' && stop.w) {
     // An action during an empty-stack stop invalidates earlier passes.
-    stop.w = stop.afterStack ? apnapSeats().filter(k => !G.players[k].ai && G.fullPriority?.[k])
-             : stop.bw ? combatResponders(stop.p)
-                     : windowSeats(stop);
+    openWindow(stop);
   }
   delete it.okh;
   delete it.hold;

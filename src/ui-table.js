@@ -83,7 +83,7 @@ const TABLE=(()=>{
     st.setProperty('--ovx',(R-w)+'px');st.setProperty('--ovy',(r.top+12)+'px');st.setProperty('--ovw',w+'px');st.setProperty('--ovh',Math.max(200,r.height-24)+'px');st.setProperty('--dwb',Math.max(0,innerHeight-r.bottom)+'px')}
   Object.assign(H,{tlog(){U.tlog=!U.tlog;render()},tpin(d){const id=+d.id;U.tpin=U.tpin===id?null:id;render()},
     tunpin(){U.tpin=U.tdet=null;U.sel=null;render()},tdet(){U.tdet=U.sel;render()}});
-  for(const a of['tlog','tswap','tpin','tunpin','tdet','tbig','tstops','tstg','tstc','tmom','tpriority','thov'])NETVIEW.add(a);
+  for(const a of['tlog','tswap','tpin','tunpin','tdet','tbig','tstops','tstg','tstc','tsfg','tmom','tpriority','thov'])NETVIEW.add(a);
   addEventListener('keydown',e=>{if(e.key==='Escape'&&on()&&(U.tpin!=null||U.tlog)){U.tpin=null;U.tlog=false;render()}},true);
   // hand cards show their details on hover only when that is switched on (S.hhov: menu or key H); a card name in the log always does
   app.addEventListener('mouseover',e=>{if(!on())return;const h=$('#hov');if(!h)return;
@@ -100,7 +100,13 @@ const TABLE=(()=>{
     const row=p=>{const me=p.i===HU,t=p.i===G.active,w=rs(p),nm=me?'You':esc(p.name),on=spec?[]:stops(w),now=t?HIT[k0]||[k0]:[];
       return`<div class="tsr0${t?' on':''}${pr===p.i?' prio':''}" role="row" style="--sc:${colOf(p)[1]}"><span class="tsn" role="rowheader" title="${nm}${t?': taking turn':''}${pr===p.i?': has to act':''}${me&&U.hold?' · paused':''}">${sym(p)}<span>${nm}</span></span>${spec?'':PH7.map((h,k)=>{const ok=okK(w,k),x=on.includes(k),whose=me?'your turn':nm+'’s turn';
         return`<button type="button" class="tsc${x?' on':''}${now.includes(k)?' now':''}" data-a="tstg" data-r="${w}" data-k="${k}"${ok?'':' disabled'} aria-pressed="${x}" aria-label="${h}, ${whose}" title="${h}, ${whose}${ok?x?': the game stops here. Click to remove':': click to stop here':': no stop needed, the game waits for you here'}"></button>`}).join('')}</div>`};
-    return`<div class="tsg${spec?' spec':''}" role="table" aria-label="Turn order and stops">${spec?'':`<div class="tsr0 hd0" role="row"><span class="tsn">Stops</span>${PH7.map((h,k)=>`<button type="button" data-a="tstc" data-k="${k}" title="${h}: set or remove the stop for all opponents" aria-label="${h}: stop for all opponents">${PS[k]}</button>`).join('')}</div>`}${L.map(row).join('')}</div>`}
+    return`<div class="tsg${spec?' spec':''}" role="table" aria-label="Turn order and stops">${spec?'':`<div class="tsr0 hd0" role="row"><span class="tsn">Stops</span>${PH7.map((h,k)=>`<button type="button" data-a="tstc" data-k="${k}" title="${h}: set or remove the stop for all opponents" aria-label="${h}: stop for all opponents">${PS[k]}</button>`).join('')}</div>`}${L.map(row).join('')}${spec?'':fightStops()}</div>`}
+
+  // stops for one combat: they go when it ends, so they can also be set before it (G.cstop, bits see priority.js)
+  const FS=[[1,'Before blocks','Pre-block'],[2,'Before damage','Pre-damage'],[4,'After damage','After']];
+  function fightStops(){if(!G||G.over||NET.spec||!ME()||ME().dead)return'';const c=G.cstop?.[HU]||0,t=stopNow(),now=G.cb&&t?.cs||0;
+    return`<div class="tsf" role="group" aria-label="Stops in ${G.cb?'this':'the next'} combat"><span>${G.cb?'This':'Next'} combat only</span>${FS.map(([b,l,s])=>`<button type="button" class="tsfb${c&b?' on':''}${now===b?' now':''}" data-a="tsfg" data-k="${b}" aria-pressed="${!!(c&b)}" aria-label="${l}" title="${l}: ${c&b?'the game stops here for you. Click to remove':'click to stop here in '+(G.cb?'this':'the next')+' combat'}"><i class="tsc${c&b?' on':''}"></i><b class="lg">${l}</b><b class="sh">${s}</b></button>`).join('')}</div>`}
+  H.tsfg=d=>{const b=+d.k;if([1,2,4].includes(b))cmd('stops',{c:(G.cstop?.[HU]||0)^b})};
 
   // ---- stops: phases where the game halts for you (solo and online), chosen for your own turn and for the opponents' turns
   // per seat (counted from you, like the seat colours) and per phase of that player's turn. They are kept in this browser
@@ -119,7 +125,7 @@ const TABLE=(()=>{
     U.tstk=key;cmd('stops',{b,m,full})}
   // how the game asks you, next to each other: priority, the "Moment!" window, auto-pass (solo: online Smart priority passes on the server)
   function modes(){if(NET.spec||G.over)return'';const m=momS(),full=!!S.fullPriority,t=(a,on,l,v,tt)=>`<button type="button" class="tmd${on?' on':''}" data-a="${a}" aria-pressed="${!!on}" title="${tt}"><span>${l}</span><b>${v}</b></button>`;
-    return`<div class="tmds" role="group" aria-label="How the game asks you">${t('tpriority',full,'Priority',full?'Manual':'Smart',full?'Manual: the game asks you every time you get priority. Click for Smart':'Smart: the game asks you only when you can respond. Click for Manual')}${t('tmom',m,'Moment!',m?m+' s':'Off','Moment!: when someone else’s triggered ability goes on the stack, you get this many seconds to respond. Click to change')}${G.net?'':t('tauto',U.tauto,'Auto-pass',U.tauto?'On':'Off','Pass automatically whenever you need not decide anything; stops still halt')}${on()?'':t('tstops',U.tstops,'Stops',U.tstops?'Hide':'Set','Phases where the game halts for you')}</div>${!on()&&U.tstops?`<div class="tstp">${order()}</div>`:''}`}
+    return`<div class="tmds" role="group" aria-label="How the game asks you">${t('tpriority',full,'Priority',full?'Manual':'Smart',full?'Manual: the game asks you every time you get priority. Click for Smart':'Smart: the game asks you only when you can respond. Click for Manual')}${t('tmom',m,'Moment!',m?m+' s':'Off','Moment!: when someone else’s triggered ability goes on the stack, you get this many seconds to respond. Click to change')}${G.net?'':t('tauto',U.tauto,'Auto-pass',U.tauto?'On':'Off','Pass automatically whenever you need not decide anything; stops still halt')}${on()?'':t('tstops',U.tstops,'Stops',U.tstops?'Hide':'Set','Phases where the game halts for you')}</div>${on()?'':U.tstops?`<div class="tstp">${order()}</div>`:G.cb?`<div class="tstp">${fightStops()}</div>`:''}`}
   H.tstops=()=>{U.tstops=!U.tstops;render()};
   const setStops=F=>{const o=S.tstop7&&typeof S.tstop7==='object'&&!Array.isArray(S.tstop7)?{...S.tstop7}:{};for(const[w,k,v]of F){const L=new Set(o[w]?stops(w):[]);v?L.add(k):L.delete(k);o[w]=[...L].sort()}S.tstop7=o;save();render()};
   H.tstg=d=>{const w=+d.r,k=+d.k;if(w>=0&&w<G.players.length&&okK(w,k))setStops([[w,k,!stops(w).includes(k)]])};

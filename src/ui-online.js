@@ -168,8 +168,11 @@ function decisionFields(){
 }
 function invalidateDecision(seat){if(seat==null)lastDecision.clear();else lastDecision.delete(seat)}
 // In combat everyone who may respond is asked at the same time, and so are all players who can block.
-const sharedStop=()=>{const t=stopNow();return t&&(combatStop()||G.tasks[1]?.t==='decl')?t:null}; // decl: the attack waits for this stop
+const sharedStop=()=>{const t=stopNow();return t&&!t.ord&&(combatStop()||G.tasks[1]?.t==='decl')?t:null}; // decl: the attack waits for this stop; ord: someone holds the game here, turn order
 const combatStop=()=>{const t=stopNow();return!!t&&(t.k===4||!!G.cb)};
+// the button that passes for the combat, with the next own stop it would end at
+const nextHold=()=>{const c=(G.cstop?.[HU]||0)&-2*(stopNow()?.cs||1),n=c&2?'before damage':c&4?'after damage':'';
+  return n?'Pass until '+n:'Pass for this combat'};
 function openSeats(){
   const o=owner(),P=G?.prompts[0];if(o==null)return[];
   const here=k=>G.players[k]&&!G.players[k].ai&&!G.players[k].dead;

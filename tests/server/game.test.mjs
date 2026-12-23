@@ -59,6 +59,7 @@ test('looking at your own library shows the cards but not their order, and is lo
   H.act(0, 'keep', {}); H.drive(); H.act(1, 'keep', {}); H.drive();
   const seat = H.owner();
   H.view(seat);
+  H.G.op = seat; // tools by hand need operator mode
   // the library stays closed until a card effect is handled by hand this turn
   const order = H.G.players[seat].lib.map(i => i.id).join();
   expect(H.act(seat, 'peek', { n: 'all' })).toBe('');
@@ -205,6 +206,7 @@ test('the clock: when a decision takes too long the computer plays the seat unti
 
 test('a change by hand to another player is written into the log for everyone', () => {
   const H = table(), s = H.owner(), o = s === 0 ? 1 : 0, other = H.G.players[o].name, life = H.G.players[o].life;
+  H.G.op = s; // tools by hand need operator mode
   expect(H.act(s, 'life', { p: o, n: -3 })).toBe('');
   expect(H.G.players[o].life).toBe(life - 3);
   expect(H.G.log.at(-1).s).toBe(`${H.G.players[s].name} by hand: changes the life of ${other} by -3.`);

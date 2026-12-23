@@ -88,6 +88,7 @@ while (Date.now() - t0 < SECS * 1000) {
       if (steps % 25 === 0) for (let k = 0; k < n; k++) if (!players[k].ai) { const l = leak(H, k); if (l) stats.leaks++; }
       let [c, a] = decide(H, s, tried);
       if (c === 'pass' && Math.random() < .2) c = 'passc';
+      if (Math.random() < .03) H.act(s, 'stops', { c: Math.floor(Math.random() * 8) });
       const e = H.act(s, c, a);
       stats.cmds++;
       if (e) { stats.refused[c + ': ' + e] = (stats.refused[c + ': ' + e] || 0) + 1; if (!/not your decision/.test(e)) H.act(s, 'skip', {}); }

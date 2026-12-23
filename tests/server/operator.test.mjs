@@ -178,3 +178,38 @@ test("a commander's owner is still asked when the operator moves it", () => {
   if (H.G.prompts[0]) ok(H, 'force', { p: 1 });
   expect(on(H, 'cmd', 1, c.id) || on(H, 'gy', 1, c.id)).toBe(true);
 });
+
+test('tools by hand work only while operator mode is on, normal moves always', () => {
+  const H = table(), bear = put(H, 3, 'Grizzly Bears'), land = put(H, 3, 'Forest'), hand = put(H, 3, 'Grizzly Bears', 'hand'), foe = put(H, 1, 'Grizzly Bears');
+  const tools = [['life', { p: 3, n: 5 }], ['life', { p: 1, n: -5 }], ['pool', { k: 'G', n: 1 }], ['draw1'], ['mymill'], ['untapall'], ['tok', { v: 'Soldier 1/1', q: 1 }],
+    ['put', { id: hand.id }], ['mv', { id: bear.id, z: 'hand' }], ['mv', { id: foe.id, z: 'ex' }], ['mv', { id: hand.id, z: 'gy' }], ['tap', { id: bear.id }], ['tap', { id: foe.id }],
+    ['steal', { id: foe.id }], ['dmg', { id: foe.id, n: 3 }], ['ctr', { id: bear.id, k: 'p1', n: 1 }], ['pt', { id: bear.id, p: 9, q: 9 }], ['tmp', { id: bear.id }], ['cpy', { id: bear.id }],
+    ['flip', { id: bear.id }], ['pm', { p: 1, k: 'poison', n: 1 }], ['mill', { p: 1 }], ['odisc', { p: 1 }], ['odraw', { p: 1 }], ['shuf'], ['fog'], ['peek', { n: 3 }],
+    ['cast', { id: hand.id, o: { free: 1 } }], ['cast', { id: hand.id, adj: -2 }], ['cast', { id: hand.id, o: { free: 1 }, wsp: 1 }]];
+  const state = () => JSON.stringify(H.G.players.map(p => [p.life, p.hand, p.bf, p.gy, p.ex, p.pool, p.lib.length]));
+  const before = state();
+  for (const [n, a] of tools) expect([n, act(H, 3, n, a)]).toEqual([n, 'Tools by hand work online only while the host has operator mode on.']);
+  expect(state()).toBe(before);
+  expect(act(H, 3, 'tap', { id: land.id })).toBe(''); // mana from an own land, and back
+  expect(P(H, 3).pool.G).toBe(1);
+  expect(act(H, 3, 'tap', { id: land.id })).toBe('');
+  expect(P(H, 3).pool.G).toBe(0);
+  P(H, 3).pool = { G: 2 };
+  expect(act(H, 3, 'cast', { id: hand.id })).toBe('');
+  const J = table(), b = put(J, 3, 'Grizzly Bears');
+  ok(J, 'on');
+  expect(act(J, 3, 'life', { p: 3, n: 5 })).toBe('');
+  expect(act(J, 3, 'mv', { id: b.id, z: 'hand' })).toBe('');
+  expect([P(J, 3).life, P(J, 3).hand.length]).toEqual([45, 1]);
+  ok(J, 'off');
+  expect(act(J, 3, 'life', { p: 3, n: 5 })).not.toBe('');
+});
+
+test('scry still puts a card on the bottom without operator mode', () => {
+  const H = table(), top = P(H, 3).lib[0].id;
+  P(H, 3).tr.push({ id: 9e6, n: 'Opt', src: put(H, 3, 'Opt', 'gy'), f: { tr: 'S', op: 'w', a: ['1'] }, it: {} });
+  expect(act(H, 3, 'trdrop', { t: 9e6, peek: 1 })).toBe('');
+  expect(H.view(3).players[3].lib[0].id).toBe(top);
+  expect(act(H, 3, 'mv', { id: top, z: 'lib' })).toBe('');
+  expect(P(H, 3).lib.at(-1).id).toBe(top);
+});

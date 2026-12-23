@@ -255,6 +255,10 @@ function cmd(n, a = {}) {
 } // a function: only for tests
 function act(n, a) {
   if (G.fault) return;
+  if (!handOk() && byHand(n, a)) {
+    U.note = HANDNO;
+    return render();
+  }
   ksOff();
   clearTimeout(timer);
   if (!NET.srv) {

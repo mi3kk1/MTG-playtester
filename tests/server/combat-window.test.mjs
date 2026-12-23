@@ -166,3 +166,87 @@ test('stops outside combat keep the turn order', () => {
   expect(H.drive()).toBe('stop');
   expect(H.open()).toEqual([H.owner()]);
 });
+
+// ---- stops for one combat
+const hold = (H, s, c) => expect(H.onlineAct(s, 'stops', { c })).toBe('');
+const passAll = H => { for (const s of [...H.open()]) expect(act(H, s, 'pass')).toBe(''); };
+// goes on to the window before damage without blocks
+const toDamage = H => {
+  for (let k = 0; k < 20; k++) {
+    const r = H.drive();
+    if (r === 'prompt' && H.G.prompts[0]?.t === 'block') expect(act(H, H.G.prompts[0].h, 'blk', { bl: {} })).toBe('');
+    else if (r === 'stop' && at(H) !== 2) passAll(H);
+    else return r;
+  }
+};
+const at = H => H.G.tasks[0]?.t === 'stp' ? H.G.tasks[0].cs : null;
+
+test('a stop before damage halts even without an answer, and priority goes round there', () => {
+  const H = table([1]); // B is asked at every step, the others can do nothing
+  put(H, 0, 'Grizzly Bears'); hold(H, 0, 2); hold(H, 2, 2);
+  attack(H);
+  toDamage(H);
+  expect(H.G.players[0].life).toBe(40);
+  const seen = [];
+  while (H.drive() === 'stop' && at(H) === 2) { expect(H.open()).toHaveLength(1); seen.push(H.open()[0]); passAll(H); }
+  expect(seen).toEqual([0, 1, 2]); // turn order from D, who attacks
+  expect(H.G.players[0].life).toBeLessThan(40);
+});
+
+test('"pass for this combat" ends at an own stop, for the others it goes on', () => {
+  const H = table();
+  hold(H, 2, 2);
+  attack(H);
+  window_(H);
+  for (const s of [0, 1, 2, 3]) expect(act(H, s, 'passc')).toBe('');
+  toDamage(H);
+  expect([H.open(), at(H)]).toEqual([[2], 2]);
+  expect(act(H, 2, 'passc')).toBe('');
+  H.drive();
+  expect(H.G.cb).toBeFalsy();
+});
+
+test('at the stop a spell can be cast before damage; then everyone is asked again', () => {
+  const H = table([0]), g = H.G, bolt = put(H, 0, 'Lightning Bolt', 'hand');
+  hold(H, 0, 2);
+  const [x] = attack(H);
+  toDamage(H);
+  g.players[0].pool = { R: 1 };
+  H.view(0);
+  expect(act(H, 0, 'cast', { id: bolt.id })).toBe('');
+  for (let k = 0; k < 6 && H.G.players[3].bf.some(i => i.id === x.id); k++) {
+    const T = H.G.players[0].tr[0];
+    if (T) expect(act(H, 0, 'tg', { t: T.id, id: x.id })).toBe('');
+    if (H.drive() === 'stop' && at(H) === 2) break;
+    for (const s of H.G.stack.length ? [...H.open()] : []) act(H, s, 'ok');
+  }
+  expect(H.G.players[3].bf.some(i => i.id === x.id)).toBe(false);
+  H.drive();
+  expect([H.G.players[0].life, at(H), H.open()]).toEqual([40, 2, [0]]); // still before damage, asked again
+  passAll(H); H.drive();
+  expect(H.G.players[0].life).toBe(40);
+});
+
+test('the stops go with the combat, can be set before it, and only their owner sees them', () => {
+  const H = table([]);
+  hold(H, 0, 7);
+  expect(H.view(0).cstop).toEqual({ 0: 7 });
+  expect(H.view(1).cstop).toEqual({ 1: 0 });
+  attack(H);
+  const seen = [];
+  for (let k = 0; k < 20 && H.drive() === 'stop'; k++) { seen.push(at(H)); expect(H.open()).toEqual([0]); passAll(H); }
+  expect(seen).toEqual([1, 2, 4]);
+  expect(H.G.cstop).toBeUndefined();
+  const y = put(H, 3, 'Grizzly Bears');
+  H.G.mine = 4;
+  expect(H.drive()).toBe('main');
+});
+
+test('a stop set while its window is open still counts, but not after passing there', () => {
+  const H = table([1, 2]);
+  attack(H);
+  expect(window_(H)).toEqual(['stop', [1, 2]]);
+  expect(act(H, 1, 'pass')).toBe('');
+  hold(H, 0, 1); hold(H, 1, 1);
+  expect(window_(H)).toEqual(['stop', [0, 2]]);
+});

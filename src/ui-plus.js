@@ -1760,7 +1760,7 @@ const PLUS = (() => {
       me = ME(),
       R = [];
     const fromHand = w.z === 'hand' || w.z === 'cmd' || (w.z !== 'bf' && xpL(me).some(x => x.id === id));
-    const mv = (sel, z, t) => R.push({ sel, t, drop: () => H.mv({ id, z }) });
+    const mv = (sel, z, t) => handOk() && R.push({ sel, t, drop: () => H.mv({ id, z }) });
     if (P?.t === 'block') {
       if (w.z === 'bf' && c.cr && !i.tap)
         R.push({
@@ -1790,6 +1790,7 @@ const PLUS = (() => {
       !P &&
       !M
     ) {
+      if (!handOk()) return null;
       R.push(
         { sel: '.fld', t: 'Onto the battlefield', drop: () => H.put({ id }) },
         { sel: '.hand', t: 'To hand', drop: () => H.mv({ id, z: 'hand' }) }
