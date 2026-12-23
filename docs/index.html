@@ -6587,6 +6587,12 @@ function lnp(s){
 const lkw=s=>{let o='';for(const k of s.toLowerCase().split(/,? and |, /)){const c=LK[k.trim().replace(/ until end of turn$/,'')]||(k.trim()==='attacks each combat'?'A':null);if(!c)return null;o+=c}return o};
 // amount: "X, where X is …", "for each …", "equal to …"
 function lcount(s){s=s.toLowerCase().trim().replace(/[.]$/,'');let m;
+  // lane: white-blue creatures
+  // lane: black-red creatures
+  // lane: green, multicolor and colorless creatures
+  // lane: white, blue and black spells
+  // lane: red, green and multicolor spells
+  // lane: other permanents
   /* engine counts (Card-learning-engine.md, request 21): domain, colors of mana spent */if(/^(?:the number of )?basic land types? among lands you control$/.test(s))return'domain';if(/^(?:the number of )?colors? of mana spent to cast (?:it|~|this spell|this creature)$/.test(s))return'spentColors';
   /* requests 86, 90 and 74 */
   if(/^your life total$/.test(s))return'lifeTotal';
@@ -6693,6 +6699,12 @@ function lplay(s,X){
 function lcl0(s,X){
   s=s.trim().replace(/\s*[.]$/,'').replace(/^(then|and|also) /i,'').replace(/^you may /i,'');let m,q,n;const L=s.toLowerCase();
   {const r=lplay(s,X);if(r!==undefined)return r}
+  // lane: white-blue creatures
+  // lane: black-red creatures
+  // lane: green, multicolor and colorless creatures
+  // lane: white, blue and black spells
+  // lane: red, green and multicolor spells
+  // lane: other permanents
   /* "the Ring tempts you" (request 33): rng chooses the Ring-bearer, makes it legendary and grows the Ring's abilities */if(/^the ring tempts you$/i.test(s))return['rng'];
   /* "amass Zombies N" / "amass Orcs N" / "amass N" (War of the Spark: Zombies) (request 38): amass,N,TYPE puts counters on the Army you have, else makes a 0/0 Army first */{const q=s.match(/^amass (?:(zombies|orcs) )?(\d+|x)$/i);if(q)return['amass,'+q[2].toLowerCase()+','+(/orc/i.test(q[1]||'')?'Orc':'Zombie')]}
   /* "~ deals N damage divided as you choose among one or two targets" (request 30): divide,N,LIMIT; "any number of targets" divide,N. Only any target: restricted sets ("target creatures") stay manual, as does "divided evenly" */{const q=s.match(/^~ deals (\d+|x) damage divided as you choose among (one or two|one, two, or three|any number of|up to (?:two|three|four|five|six|seven|eight)) targets$/i);if(q){const L={'one or two':'2','one, two, or three':'3','any number of':''}[q[2].toLowerCase()]??ln(q[2].toLowerCase().replace(/^up to /,''));if(L!=null)return['divide,'+q[1].toLowerCase()+(L?','+L:'')]}}
@@ -6948,6 +6960,12 @@ function ltrig(s){/* "TRIGGER or whenever/when/at TRIGGER": both triggers with t
   let r=ltrig0(s);if(r&&/^one or more /i.test(s.trim()))r=r.map(t=>/^(n|nA|m|dY|dA|dO)=/.test(t)&&!t.includes('?')?t+'?ob':t); // once per event, not per creature
   if(!r||!/ during your turn$/.test(s.trim()))return r;return r.map(t=>t+(t.includes('?')?'&':'?')+'my')}
 function ltrig0(s){
+  // lane: white-blue creatures
+  // lane: black-red creatures
+  // lane: green, multicolor and colorless creatures
+  // lane: white, blue and black spells
+  // lane: red, green and multicolor spells
+  // lane: other permanents
   // "~ attacks while you control a creature with power 4 or greater": the plain trigger with a condition
   {const w=s.trim().match(/^(~ attacks) while (you control .+)$/i),c=w&&lasl(w[2]);if(c&&!/[?>]/.test(c))return['k?'+c]}
   if(/^one or more creatures attack$/i.test(s.trim()))return['kA'];
@@ -7132,6 +7150,12 @@ function lactr(t){const m=t.match(/^(.*?)\s*Activate (?:this ability )?only ([^.
     const q=x.match(/^if (.+)$/),c=q&&lasl(q[1]);if(c&&!/^(o1|>)/.test(c)){C.push(c);continue}return null}
   return{t:m[1],c:[...new Set(C)].join('&')}}
 function lasl(w){w=w.toLowerCase().trim().replace(/^your team controls /,'you control ');
+  // lane: white-blue creatures
+  // lane: black-red creatures
+  // lane: green, multicolor and colorless creatures
+  // lane: white, blue and black spells
+  // lane: red, green and multicolor spells
+  // lane: other permanents
   {const c=w.match(/^(no )?((?:\{[wubrgc]\})+) was spent to cast (?:it|~|this spell)$/),l=w.match(/^at least (two|three|four) (white|blue|black|red|green|colorless) mana was spent to cast (?:it|~|this spell)$/);
     if(c){const k=c[2].match(/[a-z]/g);if(new Set(k).size===1)return`${c[1]?'^':''}spent!${k[0].toUpperCase()}${k.length>1?'!'+k.length:''}`;return null}
     if(l)return`spent!${{white:'W',blue:'U',black:'B',red:'R',green:'G',colorless:'C'}[l[2]]}!${{two:2,three:3,four:4}[l[1]]}`;
@@ -7160,6 +7184,12 @@ function lstat(l,d){const r=lstat0(l,d);if(r)return r;let s=l.replace(/\.$/,'');
     const g=x.match(/^~ gets ([+−-]\d+)\/([+−-]\d+)(?:,? and (.+))?$/),sg=v=>v.replace('−','-').replace('+','');if(g){let k='';if(g[3]){const t=lstat0('~ '+g[3].replace(/^has /,'has '),d);if(!t||!t.kw||t.fx?.length)return null;k=t.kw}fx.push(`N?${c}:B,${sg(g[1])},${sg(g[2])},${k}`);continue}
     if(/^~ /.test(x)){const t=lstat0(x,d);if(t&&t.kw&&!t.fx?.length){fx.push(`N?${c}:B,0,0,${t.kw}`);continue}}const t=lstat0(x.replace(/^creatures you control/i,'Creatures you control'),d);if(!t||t.kw||!t.fx?.length||!t.fx.every(f=>/^N:(N|B|A),/.test(f)))return null;fx.push(...t.fx.map(f=>'N?'+c+':'+f.slice(2)))}return{fx}}
 function lstat0(l,d){let m,q,k;let s=l.replace(/\.$/,'');/* "~ enters prepared" (request 36): N:prepared; the engine then offers a copy of the spell half once */if(/^~ enters prepared$/i.test(s))return{fx:['N:prepared']};/* requests 24, 26, 37: "You may have ~ assign its combat damage as though it weren't blocked" N:asUnblocked; "~ can't block creatures with power N or greater" N:blockBelow,N; "You may cast ~ as though it had flash if you pay {N} more to cast it" N:flashCost,N */if(/^You may have ~ assign its combat damage as though it weren't blocked$/i.test(s))return{fx:['N:asUnblocked']};if(q=s.match(/^~ can't block creatures with power (\d+) or greater$/i))return{fx:['N:blockBelow,'+q[1]]};if(q=s.match(/^You may cast ~ as though it had flash if you pay \{(\d+)\} more to cast it$/i))return{fx:['N:flashCost,'+q[1]]};
+  // lane: white-blue creatures
+  // lane: black-red creatures
+  // lane: green, multicolor and colorless creatures
+  // lane: white, blue and black spells
+  // lane: red, green and multicolor spells
+  // lane: other permanents
   if(/^~ enters with a \+1\/\+1 counter on it for each color of mana spent to cast it$/i.test(s))return{fx:['N:e,spentColors']};
   if(/^Sunburst$/i.test(s))return{fx:/Creature/.test(d.t)?['N:e,spentColors']:['N:e,spentColors,qc','N:qn,charge']};
   if(/^A deck can have any number of cards named ~$/.test(s))return{fx:[]};
