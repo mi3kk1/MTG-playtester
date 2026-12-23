@@ -11,15 +11,20 @@ function stepRandom(){
 }
 // privateHand {seat,names}: shown to this player only while the prompt is open (a single Continue will do then).
 // Keep the names out of key and options: those are recorded in the replay signature.
-function rulePick(player,key,title,options,fallback=0,privateHand=null){
+// Match only a public instance, never a printed name or a hidden card.
+function cardChoice(i){
+  return i?.id==null?null:{cardId:i.id,objectId:i.objectId??null};
+}
+function rulePick(player,key,title,options,fallback=0,privateHand=null,optionTargets=null){
   const f=decisionFrame;
   if(!f||G.sim||player.dead||options.length<(privateHand?1:2))return fallback;
   const previous=f.tape.answers[f.index];
-  const sig=JSON.stringify([player.i,key,options]);
+  if(optionTargets&&optionTargets.length!==options.length)throw Error('Rule choices and targets differ');
+  const sig=JSON.stringify(optionTargets?[player.i,key,options,optionTargets]:[player.i,key,options]);
   if(previous?.sig===sig){f.index++;return previous.pick}
   if(player.ai)return fallback;
   f.tape.answers.length=f.index;
-  f.pending={h:player.i,title,options,fallback,sig,...(privateHand&&{privateHand})};
+  f.pending={h:player.i,title,options,fallback,sig,...(optionTargets&&{optionTargets}),...(privateHand&&{privateHand})};
   throw pendingRule;
 }
 function ruleAnswerOK(seat,a){
@@ -57,7 +62,8 @@ function replaceAmount(p,kind,n,effects,preview=false){
     const group=remaining[0].op[0];
     const index=!preview&&remaining.some(e=>e.op[0]!==group)
       ?rulePick(p,[kind,n,remaining.map(e=>e.id)],kind+' ('+n+'): apply first',
-        remaining.map(e=>e.name+' '+(e.op==='h'?'÷2':e.op))):0;
+        remaining.map(e=>e.name+' '+(e.op==='h'?'÷2':e.op)),0,null,
+        remaining.map(e=>cardChoice(byId(e.id)))):0;
     const {op,target}=remaining.splice(index,1)[0];
     if(op==='prevent'){n=pvUse(target,n);continue}
     n=op==='h'?Math.floor(n/2):op[0]==='x'?n*Number(op.slice(1)):n+Number(op);

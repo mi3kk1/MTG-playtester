@@ -3761,15 +3761,20 @@ function stepRandom(){
 }
 // privateHand {seat,names}: shown to this player only while the prompt is open (a single Continue will do then).
 // Keep the names out of key and options: those are recorded in the replay signature.
-function rulePick(player,key,title,options,fallback=0,privateHand=null){
+// Match only a public instance, never a printed name or a hidden card.
+function cardChoice(i){
+  return i?.id==null?null:{cardId:i.id,objectId:i.objectId??null};
+}
+function rulePick(player,key,title,options,fallback=0,privateHand=null,optionTargets=null){
   const f=decisionFrame;
   if(!f||G.sim||player.dead||options.length<(privateHand?1:2))return fallback;
   const previous=f.tape.answers[f.index];
-  const sig=JSON.stringify([player.i,key,options]);
+  if(optionTargets&&optionTargets.length!==options.length)throw Error('Rule choices and targets differ');
+  const sig=JSON.stringify(optionTargets?[player.i,key,options,optionTargets]:[player.i,key,options]);
   if(previous?.sig===sig){f.index++;return previous.pick}
   if(player.ai)return fallback;
   f.tape.answers.length=f.index;
-  f.pending={h:player.i,title,options,fallback,sig,...(privateHand&&{privateHand})};
+  f.pending={h:player.i,title,options,fallback,sig,...(optionTargets&&{optionTargets}),...(privateHand&&{privateHand})};
   throw pendingRule;
 }
 function ruleAnswerOK(seat,a){
@@ -3807,7 +3812,8 @@ function replaceAmount(p,kind,n,effects,preview=false){
     const group=remaining[0].op[0];
     const index=!preview&&remaining.some(e=>e.op[0]!==group)
       ?rulePick(p,[kind,n,remaining.map(e=>e.id)],kind+' ('+n+'): apply first',
-        remaining.map(e=>e.name+' '+(e.op==='h'?'÷2':e.op))):0;
+        remaining.map(e=>e.name+' '+(e.op==='h'?'÷2':e.op)),0,null,
+        remaining.map(e=>cardChoice(byId(e.id)))):0;
     const {op,target}=remaining.splice(index,1)[0];
     if(op==='prevent'){n=pvUse(target,n);continue}
     n=op==='h'?Math.floor(n/2):op[0]==='x'?n*Number(op.slice(1)):n+Number(op);
@@ -3979,7 +3985,7 @@ function replaceDraw(p){
   }
   if(!eligible.length)return false;
   const pick=rulePick(p,['dredge',eligible.map(e=>e.i.id)],'Replace your next draw?',
-    ['Draw a card',...eligible.map(e=>card(e.i).n+' · dredge '+e.count)]);
+    ['Draw a card',...eligible.map(e=>card(e.i).n+' · dredge '+e.count)],0,null,[null,...eligible.map(e=>cardChoice(e.i))]);
   if(!pick)return false;
   const {i,count}=eligible[pick-1],milled=p.lib.slice(0,count);
   together(()=>{for(const x of milled)move(x,'gy')});
@@ -4513,7 +4519,7 @@ function apply0(f,p,src,n,it){
       const type=a[1]||'Zombie',amount=N(a[0]);
       const armies=()=>p.bf.filter(i=>card(i).cr&&fit(i,'Army',p));
       if(!armies().length)token(p,tokIx('{'+type+' Army~0/0~B~~Creature '+type+' Army'),1);
-      const L=armies(),i=L[rulePick(p,['amass',type,L.map(i=>i.id)],'Choose an Army',L.map(i=>card(i).n+' #'+i.id))];
+      const L=armies(),i=L[rulePick(p,['amass',type,L.map(i=>i.id)],'Choose an Army',L.map(i=>card(i).n+' #'+i.id),0,null,L.map(cardChoice))];
       if(i){
         if(!fit(i,type,p))(i.armyTypes??=[]).push(type);
         put(i,'p1',amount);
@@ -4638,7 +4644,7 @@ function apply0(f,p,src,n,it){
         const kill=copy.fx.find(f=>f.op==='K');
         const L=all().filter(t=>costTargetLegal(p,copy.c,kill,t)&&(t.id!==kill.tg||t.objectId!==copy.targetObjects[kill.tg]));
         const pick=rulePick(p,['casualtyTarget',id,L.map(t=>t.id)],sn+' — Copy',
-          ['Keep target',...L.map(t=>card(t).n+' ('+G.players[t.c].name+')')]);
+          ['Keep target',...L.map(t=>card(t).n+' ('+G.players[t.c].name+')')],0,null,[null,...L.map(cardChoice)]);
         const t=L[pick-1];
         if(t){kill.tg=t.id;copy.ctl=t.c;copy.targetObjects={[t.id]:t.objectId??0}}
         const chosen=byId(kill.tg);
@@ -5154,7 +5160,7 @@ function apply1(f,p,src,n,it){ // true = done
     case'rng':{p.ring=Math.min(4,(p.ring||0)+1);
       const L=p.bf.filter(i=>card(i).cr);
       const best=p.ai?[...L].sort((x,y)=>(y.ring||0)-(x.ring||0)||val(y)-val(x))[0]:L[0];
-      const i=L[rulePick(p,['ring',src.id,L.map(x=>x.id)],'Choose your Ring-bearer',L.map(x=>card(x).n+' #'+x.id),Math.max(0,L.indexOf(best)))];for(const x of p.bf)if(x!==i)delete x.ring;if(i)i.ring=1;log(p.i,`The Ring tempts ${vai(p)?p.name:'you'} (level ${p.ring})${i?`, ring-bearer is ${card(i).n}`:''}.`);break}
+      const i=L[rulePick(p,['ring',src.id,L.map(x=>x.id)],'Choose your Ring-bearer',L.map(x=>card(x).n+' #'+x.id),Math.max(0,L.indexOf(best)),null,L.map(cardChoice))];for(const x of p.bf)if(x!==i)delete x.ring;if(i)i.ring=1;log(p.i,`The Ring tempts ${vai(p)?p.name:'you'} (level ${p.ring})${i?`, ring-bearer is ${card(i).n}`:''}.`);break}
     case'wmf':{const W=alive().map(q=>({q,n:q.ai?Math.floor(rnd()*(q.life>25?8:q.life>12?5:2)):Math.max(0,Math.min(99,n??0))})),hi=Math.max(...W.map(w=>w.n)),lo=Math.min(...W.map(w=>w.n));log(p.i,`${sn}: ${W.map(w=>`${vai(w.q)?w.q.name:'du'} ${w.n}`).join(', ')}.`);for(const w of W){if(w.n===hi&&hi>0)dmgP(w.q,hi,p,src,sn)}for(const w of W)if(w.n!==lo&&!w.q.dead){for(const h of[...w.q.hand])move(h,'gy');draw(w.q,7)}break}
     case'rsk':case'cgh':{const q=f.tf!=null?G.players[f.tf]:top(p);if(!q)break;const R=f.op==='rsk',A=R?{op:'L',a:['4','T','d'],tr:'S',tf:q.i}:{op:'D',a:['3','Y'],tr:'S'},B=R?{op:'D',a:['3','Y'],tr:'S'}:{op:'cg2',a:[],tr:'S',tf:q.i};
       if(q.ai){const g=R?q.life>13||p.hand.length>6&&q.life>6:q.life<22;log(p.i,`${q.name} decides: ${R?(g?'4 damage':'3 cards for '+(vai(p)?p.name:'you')):(g?(vai(p)?p.name:'you')+' draws 3':'mill cards')}.`.replace('you draws','you draw'));apply(g?A:B,p,src,undefined,{g:G.nid++,...(g?{}:{})})}else G.prompts.push({t:'w2',h:q.i,s:sn,p:p.i,src:{...src},A,B,l:R?['Take 4 damage',p.name+' draws 3 cards']:[p.name+' draws 3 cards','Mill 3 cards, take damage equal to their mana values']});break}
@@ -5223,7 +5229,8 @@ function divideDamage(p,i,f,x,context={}){
     const key=['divide',i.id,result.length,left];
     let best=targets.findIndex(t=>!t.own&&t.need<=left);
     if(best<0)best=targets.findIndex(t=>!t.own&&t.tf!=null);
-    const j=rulePick(p,key,card(i).n+' — '+left+' damage left',targets.map(t=>t.label),p.ai?Math.max(0,best):0);
+    const j=rulePick(p,key,card(i).n+' — '+left+' damage left',targets.map(t=>t.label),p.ai?Math.max(0,best):0,null,
+      targets.map(t=>t.tf!=null?{seat:t.tf}:cardChoice(byId(t.tg))));
     const t=targets.splice(j,1)[0];limit--;
     let n=left;
     if(limit&&targets.length&&left>1){
@@ -5260,7 +5267,7 @@ function cast(p,i,o={}){
   if(casualty){
     const n=+casualty.a[0],L=p.bf.filter(b=>card(b).cr&&pow(b)>=n&&!sc.includes(b.id));
     const pick=rulePick(p,['casualty',i.id,L.map(b=>b.id)],c.n+' — Casualty '+n,
-      ['Decline',...L.map(b=>'Sacrifice '+card(b).n+' ('+pow(b)+'/'+tou(b)+')')],p.ai?L.findIndex(b=>isTok(b)&&pow(b)===n)+1:0);
+      ['Decline',...L.map(b=>'Sacrifice '+card(b).n+' ('+pow(b)+'/'+tou(b)+')')],p.ai?L.findIndex(b=>isTok(b)&&pow(b)===n)+1:0,null,[null,...L.map(cardChoice)]);
     victim=L[pick-1];
   }
   const ms=c.fx.some(f=>f.op==='e'&&f.a[0]==='ms')?(o.pay?.pl?total(costOf(p,i))+(o.x||0)*(c.c.x||0):0):null;
@@ -5698,7 +5705,7 @@ function declare(p,atks){
     if(!i||!card(i).fx.some(f=>f.tr==='N'&&f.op==='enlist'))continue;
     const L=p.bf.filter(b=>card(b).cr&&!b.tap&&(!b.sick||has(b,'H'))&&!atks.some(x=>x.id===b.id));
     const pick=rulePick(p,['enlist',i.id,L.map(b=>b.id)],card(i).n+' — Enlist',
-      ['Decline',...L.map(b=>'Tap '+card(b).n+' ('+pow(b)+'/'+tou(b)+')')],p.ai?L.findIndex(b=>pow(b)>0)+1:0);
+      ['Decline',...L.map(b=>'Tap '+card(b).n+' ('+pow(b)+'/'+tou(b)+')')],p.ai?L.findIndex(b=>pow(b)>0)+1:0,null,[null,...L.map(cardChoice)]);
     const b=L[pick-1];if(!b)continue;
     b.tap=1;
     G.stack.push(markAbility({id:G.nid++,p:p.i,trig:1,c:{...i},fx:[{tr:'enlisted',op:'enlistBoost',a:[]}],
@@ -9410,7 +9417,8 @@ function castMe(i, o = {}, xv) {
     if(!choices.length&&!modalCtr(c))return;
     if(choices.length){
       const pick=rulePick(p,['counter',i.id,choices.map(t=>t.id)],'Choose a spell for '+c.n,
-        choices.map(t=>card(t.c).n+' ('+G.players[t.p].name+') #'+t.id));
+        choices.map(t=>card(t.c).n+' ('+G.players[t.p].name+') #'+t.id),0,null,
+        choices.map(t=>({...cardChoice(t.c),stackId:t.id})));
       counter=choices[pick].id;
     }
   }
@@ -9424,7 +9432,8 @@ function castMe(i, o = {}, xv) {
         const t=byId(x.target);
         return card(t).n+' #'+t.id+' ('+G.players[t.c].name+') — '+x.n+' mana';
       });
-      const pick=rulePick(p,['costTarget',i.id,list.map(x=>x.objectId)],'Choose a target for '+c.n,labels);
+      const pick=rulePick(p,['costTarget',i.id,list.map(x=>x.objectId)],'Choose a target for '+c.n,labels,0,null,
+        list.map(x=>cardChoice(byId(x.target))));
       o={...o,target:list[pick].target};
     }
     const q = payFor(i, o.alt, o.f, o);

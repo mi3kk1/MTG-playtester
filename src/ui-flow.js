@@ -537,7 +537,8 @@ function castMe(i, o = {}, xv) {
     if(!choices.length&&!modalCtr(c))return;
     if(choices.length){
       const pick=rulePick(p,['counter',i.id,choices.map(t=>t.id)],'Choose a spell for '+c.n,
-        choices.map(t=>card(t.c).n+' ('+G.players[t.p].name+') #'+t.id));
+        choices.map(t=>card(t.c).n+' ('+G.players[t.p].name+') #'+t.id),0,null,
+        choices.map(t=>({...cardChoice(t.c),stackId:t.id})));
       counter=choices[pick].id;
     }
   }
@@ -551,7 +552,8 @@ function castMe(i, o = {}, xv) {
         const t=byId(x.target);
         return card(t).n+' #'+t.id+' ('+G.players[t.c].name+') — '+x.n+' mana';
       });
-      const pick=rulePick(p,['costTarget',i.id,list.map(x=>x.objectId)],'Choose a target for '+c.n,labels);
+      const pick=rulePick(p,['costTarget',i.id,list.map(x=>x.objectId)],'Choose a target for '+c.n,labels,0,null,
+        list.map(x=>cardChoice(byId(x.target))));
       o={...o,target:list[pick].target};
     }
     const q = payFor(i, o.alt, o.f, o);

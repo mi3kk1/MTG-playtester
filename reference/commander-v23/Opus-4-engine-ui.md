@@ -1,5 +1,18 @@
 # Opus 4 · UI after engine requests 54–83
 
+## Clickable targets for rulePick
+
+Use `P.optionTargets?.[j]` alongside `P.options[j]`. Keep the original index even when sorting labels.
+
+- `{cardId, objectId}` identifies the card instance by `i.id`. If objectId is present it must also match `i.objectId`. Stack choices additionally include `stackId`.
+- `{seat}` identifies a player by zero-based seat, including 0. Check `seat != null`.
+- A null entry, missing array, hidden or ambiguous target stays a button. Amount and color choices have no targets.
+- On click send the existing `rulePick` with `seq: P.seq, pick: j` and the current decisionId. Recompute the map on every prompt. Never use a card ID as the pick index or parse a printed name.
+
+Example: Bogardan Hellkite offers cards and players. After selecting a target, choose a damage amount via buttons. The next target prompt has new indices and excludes the selected target.
+
+## Previous assignment
+
 Updated assignment: Opus 4 owns all of #75, including targeting, privacy, transport and regression tests. Astra owns all other requests including #62 and #77. Keep the existing rulePick protocol.
 
 1. #75 — Render P.privateHand only inside the current rulePick. Shape {seat:number, names:string[]}. Show the player's name, card names (duplicates allowed), an empty-hand state and one Continue button. Use text escaping. Display only. Never fetch the opponent's hand, record names in logs, cache them or include them in replay. Clear on answer, prompt change or disconnect. Other seats get waiting.

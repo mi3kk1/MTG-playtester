@@ -50,16 +50,48 @@ test('split before paying, then resolve both shares online',()=>{
   permanent(H,0,'Llanowar Elves');permanent(H,1,'Llanowar Elves');
   H.G.players[2].pool={R:1};
   cast(H,i);
-  choose(H,0);choose(H,0);choose(H,0);
+  const first=H.view(2).prompts[0];
+  const elves=H.G.players.slice(0,2).map(p=>({cardId:p.bf[0].id,objectId:p.bf[0].objectId}));
+  expect(first.optionTargets).toEqual([...elves,...[0,1,2,3].map(seat=>({seat}))]);
+  expect(first.options.length).toBe(first.optionTargets.length);
+  expect(H.view(1).prompts[0]).toEqual({t:'waiting',h:2});
+  choose(H,0);
+  expect(H.drive()).toBe('prompt');
+  expect(H.view(2).prompts[0].optionTargets).toBeUndefined();
+  choose(H,0);
+  expect(H.drive()).toBe('prompt');
+  const second=H.view(2).prompts[0];
+  expect(second.optionTargets[0]).toEqual(elves[1]);
+  expect(second.optionTargets).not.toContainEqual(elves[0]);
+  expect(second.seq).not.toBe(first.seq);
+  choose(H,0);
   H.drive();
   expect(H.G.players.slice(0,2).map(p=>p.gy.length)).toEqual([1,1]);
+});
+test('Hellkite trigger maps the two identical Angels and the player seats',()=>{
+  const H=table(),i=hand(H,2,'Bogardan Hellkite');
+  rules(H,i,op('e','divide','5'));
+  const angels=[0,1].map(s=>permanent(H,s,'Serra Angel'));
+  H.G.players[2].pool={R:8};
+  cast(H,i);
+  expect(H.drive()).toBe('prompt');
+  const P=H.view(2).prompts[0];
+  expect(P.title).toContain('5 damage left');
+  for(const a of angels)expect(P.optionTargets).toContainEqual({cardId:a.id,objectId:a.objectId});
+  const j=P.optionTargets.findIndex(t=>t.seat===0);
+  expect(j).toBeGreaterThanOrEqual(0);
+  const life=H.G.players[0].life;
+  choose(H,j);choose(H,4);H.drive();
+  expect(H.G.players[0].life).toBe(life-5);
 });
 test('human chooses second Ring-bearer',()=>{
   const H=table(),i=hand(H,2,'Ponder');
   rules(H,i,op('S','rng'));
   permanent(H,2,'Grizzly Bears');permanent(H,2,'Llanowar Elves');
   H.G.players[2].pool={U:1};
-  cast(H,i);choose(H,1);H.drive();
+  cast(H,i);expect(H.drive()).toBe('prompt');
+  expect(H.view(2).prompts[0].optionTargets.map(t=>t.cardId)).toEqual(H.G.players[2].bf.map(i=>i.id));
+  choose(H,1);H.drive();
   expect(H.G.players[2].bf.map(i=>!!i.ring)).toEqual([false,true]);
 });
 test('instant counter can select the lower spell and leave the top one',()=>{
@@ -72,7 +104,9 @@ test('instant counter can select the lower spell and leave the top one',()=>{
   }
   g.priority={id:g.stack.at(-1).id,seat:2,wait:'stack',passed:[],seq:1};
   const lower=g.stack[0].id;
-  cast(H,h);choose(H,1);
+  cast(H,h);
+  expect(H.view(2).prompts[0].optionTargets[1]).toEqual({cardId:g.stack[0].c.id,objectId:g.stack[0].c.objectId,stackId:lower});
+  choose(H,1);
   expect(H.G.stack.at(-1).ctr).toBe(lower);
 });
 test('prepared spell with an original printed back is available to its controller',()=>{

@@ -36,7 +36,7 @@ function apply0(f,p,src,n,it){
       const type=a[1]||'Zombie',amount=N(a[0]);
       const armies=()=>p.bf.filter(i=>card(i).cr&&fit(i,'Army',p));
       if(!armies().length)token(p,tokIx('{'+type+' Army~0/0~B~~Creature '+type+' Army'),1);
-      const L=armies(),i=L[rulePick(p,['amass',type,L.map(i=>i.id)],'Choose an Army',L.map(i=>card(i).n+' #'+i.id))];
+      const L=armies(),i=L[rulePick(p,['amass',type,L.map(i=>i.id)],'Choose an Army',L.map(i=>card(i).n+' #'+i.id),0,null,L.map(cardChoice))];
       if(i){
         if(!fit(i,type,p))(i.armyTypes??=[]).push(type);
         put(i,'p1',amount);
@@ -161,7 +161,7 @@ function apply0(f,p,src,n,it){
         const kill=copy.fx.find(f=>f.op==='K');
         const L=all().filter(t=>costTargetLegal(p,copy.c,kill,t)&&(t.id!==kill.tg||t.objectId!==copy.targetObjects[kill.tg]));
         const pick=rulePick(p,['casualtyTarget',id,L.map(t=>t.id)],sn+' — Copy',
-          ['Keep target',...L.map(t=>card(t).n+' ('+G.players[t.c].name+')')]);
+          ['Keep target',...L.map(t=>card(t).n+' ('+G.players[t.c].name+')')],0,null,[null,...L.map(cardChoice)]);
         const t=L[pick-1];
         if(t){kill.tg=t.id;copy.ctl=t.c;copy.targetObjects={[t.id]:t.objectId??0}}
         const chosen=byId(kill.tg);

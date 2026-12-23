@@ -161,7 +161,7 @@ function replaceDraw(p){
   }
   if(!eligible.length)return false;
   const pick=rulePick(p,['dredge',eligible.map(e=>e.i.id)],'Replace your next draw?',
-    ['Draw a card',...eligible.map(e=>card(e.i).n+' · dredge '+e.count)]);
+    ['Draw a card',...eligible.map(e=>card(e.i).n+' · dredge '+e.count)],0,null,[null,...eligible.map(e=>cardChoice(e.i))]);
   if(!pick)return false;
   const {i,count}=eligible[pick-1],milled=p.lib.slice(0,count);
   together(()=>{for(const x of milled)move(x,'gy')});

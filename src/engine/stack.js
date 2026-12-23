@@ -18,7 +18,8 @@ function divideDamage(p,i,f,x,context={}){
     const key=['divide',i.id,result.length,left];
     let best=targets.findIndex(t=>!t.own&&t.need<=left);
     if(best<0)best=targets.findIndex(t=>!t.own&&t.tf!=null);
-    const j=rulePick(p,key,card(i).n+' — '+left+' damage left',targets.map(t=>t.label),p.ai?Math.max(0,best):0);
+    const j=rulePick(p,key,card(i).n+' — '+left+' damage left',targets.map(t=>t.label),p.ai?Math.max(0,best):0,null,
+      targets.map(t=>t.tf!=null?{seat:t.tf}:cardChoice(byId(t.tg))));
     const t=targets.splice(j,1)[0];limit--;
     let n=left;
     if(limit&&targets.length&&left>1){
@@ -55,7 +56,7 @@ function cast(p,i,o={}){
   if(casualty){
     const n=+casualty.a[0],L=p.bf.filter(b=>card(b).cr&&pow(b)>=n&&!sc.includes(b.id));
     const pick=rulePick(p,['casualty',i.id,L.map(b=>b.id)],c.n+' — Casualty '+n,
-      ['Decline',...L.map(b=>'Sacrifice '+card(b).n+' ('+pow(b)+'/'+tou(b)+')')],p.ai?L.findIndex(b=>isTok(b)&&pow(b)===n)+1:0);
+      ['Decline',...L.map(b=>'Sacrifice '+card(b).n+' ('+pow(b)+'/'+tou(b)+')')],p.ai?L.findIndex(b=>isTok(b)&&pow(b)===n)+1:0,null,[null,...L.map(cardChoice)]);
     victim=L[pick-1];
   }
   const ms=c.fx.some(f=>f.op==='e'&&f.a[0]==='ms')?(o.pay?.pl?total(costOf(p,i))+(o.x||0)*(c.c.x||0):0):null;
