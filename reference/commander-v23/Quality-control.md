@@ -93,4 +93,10 @@ Checked at 675126d and merged as version 24.3. All 26 cards were compared with t
 - `xs` followed by `rbi` in a cast trigger or ability also worked on a source that had died in response: it came back from the graveyard (Ojutai Exemplars, before that already Flickering Spirit). `xs` compares the `objectId` now and `X.lostSource` stops the `rbi`.
 - A person could skip a target of Decimate although each one is required. `dropTr` refuses that for `N:allTargets`.
 
-Open: `tc` and `tg` still accept a card the page would not offer (a changed client could return a creature with a higher mana value with Profane Command). A computer player never activates Mirror Entity, because `fxScore` gives `bpt` for all creatures no value.
+Open: a computer player never activates Mirror Entity, because `fxScore` gives `bpt` for all creatures no value.
+
+## Review of pull request 10 (requests 111–116)
+
+Checked at 221d400 and merged as version 24.4. All 135 changed cards were compared with their text. Tried with a person: Trygon Predator at a table of four, a disturbed creature that dies or returns to the hand, Serra Avatar as a commander, a stolen Worldspine Wurm, a fetch land at 1 life. An attack with 250 creatures per player takes about as long as before. No defect in the package.
+
+Closed with this merge: the server accepted any card as the target of an effect, so a changed client could destroy another player's artifact with Trygon Predator. `tg`, `tc` and `pk` in `ui-commands.js` now check the pick with the same functions that mark the choices on the page (`okT`, `cand`, `multi`). Not checked: redirecting a spell (`rt`), moving counters (`mc`), players as targets (`tp`) and cards picked from a list. Small gap: abilities that backup hands on ("artifact that player controls", Joven and Chandler) are not limited to that player.

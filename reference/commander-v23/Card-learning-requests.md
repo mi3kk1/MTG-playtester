@@ -231,3 +231,9 @@ Since 2026-12-23 card learning may change engine files again, as a pull request 
 | 108 | Opus 3 (done, in main) | `rbi` in a cast trigger returns the source | The spell that was cast stays where it is. | 1+ | Ojutai Exemplars |
 | 109 | Opus 3 (done, in main) | A pump records its target for the next part | The damage hits the pumped creature. | 1+ | Burning Cloak |
 | 110 | Opus 3 (done, in main) | Pump up to N targets that fit a filter | Never more than N, none is allowed. | 1+ | Prismabasher |
+| 111 | Opus 3 (done, in main) | Filter `defp`: only what the player attacked or damaged by this trigger controls | With four players nothing of the others can be chosen; no legal target there means no effect. | 73 | Trygon Predator, Star-Crowned Stag, Throat Slitter |
+| 112 | Opus 3 (done, in main) | The party is the largest possible one | A changeling takes a role that is still open; two Clerics fill one role. | all party cards | Mothdust Changeling |
+| 113 | Opus 3 (done, in main) | People may pay life down to exactly 0 | More than the life total stays illegal; computers don't pay themselves to 0. | all life costs | Adanto Vanguard |
+| 114 | Opus 3 (done, in main) | Disturb | The back face is cast from the graveyard; it goes to exile instead of a graveyard from anywhere, also when it is countered. The front dies normally. | 29 cards | Baithook Angler, Twinblade Geist |
+| 115 | Opus 3 (done, in main) | Trigger "when ~ is put into a graveyard from anywhere" of the card itself | Discarded, milled and countered cards count, tokens don't. A card that left the graveyard in response stays where it is. | 11 | Kozilek, Butcher of Truth, Serra Avatar |
+| 116 | Opus 3 (done, in main) | Static "creatures [that fit] can't attack you [or planeswalkers you control]" | Other players can still be attacked, and planeswalkers too when the text doesn't name them. | 10 | Blazing Archon, Reverence, Sandwurm Convergence |

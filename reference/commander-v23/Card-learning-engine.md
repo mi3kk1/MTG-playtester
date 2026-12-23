@@ -62,6 +62,19 @@ A bot now values returning a strong creature card (`h`) higher, up to 3 points. 
 
 Run `node ../tests/sc-learning-94-engine.js` from src after building and `bun test tests/server/learning-94.test.mjs` from the root.
 
+## Requests 111–116 (built by Opus 3)
+
+| Request | Interface and checks |
+|---|---|
+| 111 | `defp` as a filter part (`h:K,ae,d,1,,defp,O`, `k:t,c,defp`, `k:p,2,0,,,Creature.defp`) means "that player controls" or "defending player controls". `queue` replaces it with `ctl` and the seat: the defending player, else the damaged player, else the active player. Later parts and people's choices see only the fixed seat. `scopeTargets` in `src/learn.js` adds it, and `merge.js` applies it to older data too, but only when every target in that trigger's sentence is limited to that player. "Each creature that player controls" (`W`) and "for each opponent" are not covered. |
+| 112 | `partySize` in `values.js` assigns creatures to roles so that the count is as large as possible. |
+| 113 | `exOk` refuses a life payment above the life total. For computers it also refuses one that would leave them at 0. |
+| 114 | `N:f,Di,COST|` on the front casts the back face (`castFace`, `cast` sets `o.f`). The back needs `N:dxi,A`: exile instead of a graveyard from any zone, also from the stack. `N:dxi` without `A` stays "if it would die". |
+| 115 | Trigger `pgs` with `shs` (shuffle ~ into the library) or `shuffleGY,Y` (Kozilek). `gyArrival` queues it for the card's owner. For `pgs` and `dS`, `shs` only moves the card while it is still in the graveyard. |
+| 116 | `N:ncat,FILTER` on a permanent, with a third value `p` for "or planeswalkers you control". Conditions work (`N?mon:ncat,…`). `nay` includes it for players, `nayBoth` for their planeswalkers; battles stay open. Not covered: a chosen color (Teferi's Moat), "or block creatures you control" (Storm, Windrider). |
+
+Run `node ../tests/sc-learning-111-engine.js` and `sc-learning-114-engine.js` from src after building, and `bun test tests/server/learning-111.test.mjs tests/server/learning-114.test.mjs` from the root. The offered targets are checked in `tests/u8.json` (Trygon Predator).
+
 ## Integration notes
 
 - Opus 3, reconcile the parallel card-learning changes to mana.js, stack.js, casting-costs.js, checkpoints.js and zones.js at source level. Preserve your activation restrictions, cost filters, ctrOk filter behavior and unrelated work. Regenerate engine.js and the HTML after integration.

@@ -13,6 +13,7 @@ function resolvingCondition(f){
 }
 // effects that always wait on the stack, for a person too (compare trOnStk in ui-flow.js)
 const lateOk=f=>onStk(f)&&!f.m&&f.pay?.[0]!=='^'&&!['?','at','dg','pk','eva','brw','kpa','dar','v','w','nec','wld','wmf','mo'].includes(f.op);
+const DEFP=/(^|[./])defp(?=$|[./])/g;
 function queue(p,src,fs,it={}){
   if(fs.some(f=>f.cnd))fs=fs.map(f=>{
     if(it.activated&&f.cnd&&isAb(f))return {...f,cnd:f.cnd.split('&').filter(x=>x!=='srs'&&x!=='beforeAttack').join('&')};
@@ -25,6 +26,11 @@ function queue(p,src,fs,it={}){
     fs=[fs[0],{...fs[1],a:['T'+fs[1].a[0].slice(1),...fs[1].a.slice(1)],needsTarget:true}];
   if(fs.some(f=>f.a?.some(x=>typeof x==='string'&&/(^|[./])oth($|[./])/.test(x))))
     fs=fs.map(f=>({...f,a:f.a?.map(x=>typeof x==='string'?sourceFilter(x,src.id):x)}));
+  // defp in a filter: only what the attacked, damaged or active player of this trigger controls
+  if(fs.some(f=>f.a?.some(x=>typeof x==='string'&&x.search(DEFP)>=0))){
+    const seat=it.def??it.xc??G.active;
+    fs=fs.map(f=>({...f,a:f.a?.map(x=>typeof x==='string'?x.replace(DEFP,(_,sep)=>sep+'ctl'+seat):x)}));
+  }
   if(fs.some(f=>f.op==='U'&&f.a[2]==='namedSelf'))
     fs=fs.map(f=>f.op==='U'&&f.a[2]==='namedSelf'?{...f,a:f.a.map((x,j)=>j===2?'name:'+encodeURIComponent(card(src).n).replaceAll('.','%2E'):x)}:f);
   if(fs.some(f=>f.cnd)){const C={};fs=fs.filter(f=>!f.cnd||f.cnd[0]==='>'||(C[f.cnd]??=cond(f.cnd,p,src,it)))}
@@ -164,13 +170,16 @@ let LBK=null;const together=fn=>{
   for(const[n,from]of mine||[])gyArrival(n,from);
   return r;
 };
-// "Whenever a card is put into a graveyard from anywhere": pgA any, pgO an opponent's, pgY your graveyard.
+// "Whenever a card is put into a graveyard from anywhere": pgA any, pgO an opponent's, pgY your graveyard, pgs ~ itself.
 // it.fz is the zone it came from (condition zone!…), it.xc the graveyard's owner. Tokens aren't cards.
 function gyArrival(n,from){
   if(G.active<0||isTok(n))return;
   if(LBK){(LBK.toGY??=[]).push([n,from]);return}
   const own=G.players[n.o];
   let it;
+  // "When ~ is put into a graveyard from anywhere": the card itself, controlled by its owner
+  const self=own.dead?[]:card(n).fx.filter(f=>f.tr==='pgs');
+  if(self.length)queue(own,n,self,{subj:{...info(n),c:n.o},xc:n.o,fz:from});
   for(const q of alive())for(const s of [...q.bf]){
     if(!card(s).gE)continue;
     const L=card(s).fx.filter(f=>(f.tr==='pgA'||f.tr===(q===own?'pgY':'pgO'))&&fit(n,f.flt,q));

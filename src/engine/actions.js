@@ -120,11 +120,11 @@ function aiAct(p){
   const sea=p.bf.some(i=>card(i).fx.some(f=>f.op==='E'&&f.tr==='N'));
   if(sea)for(const h of p.hand){const c=card(h);if(!c.cr||!costHit(c,SEA))continue;for(const v of p.bf.filter(i=>card(i).cr&&!i.cmd).sort((a,b)=>card(b).cmc-card(a).cmc).slice(0,3)){const pl=planPay(p,c.c,-card(v).cmc);if(!pl||pl.tap.includes(v.id)||val(v)>c.cmc*.8)continue;const s=spellScore(p,h)+3-val(v)*.6;if(!b||s>b.s)b={s,h,pay:{pl,x:0},sacs:[v.id],em:1}}}
   for(const h of[...p.hand,...p.cmd,...xpL(p).filter(h=>!p.gy.includes(h)),...p.gy.filter(h=>gyInfo(p,h)),...(p.lib[0]&&topOk(p,p.lib[0])?[p.lib[0]]:[])])for(const alt of alts(h)){
-    const c=card(h),ig=p.gy.includes(h);if(c.land||(ig&&alt))continue;
-    const gk=ig&&gyInfo(p,h).k;if(ig&&!['Fl','Ha','Js','Es','gc','Di','Un','sp','Rt'].includes(gk))continue;
+    const ig=p.gy.includes(h),gk=ig&&gyInfo(p,h).k,face=castFace(h,gk),c=card(face);if(c.land||(ig&&alt))continue;
+    if(ig&&!['Fl','Ha','Js','Es','gc','Di','Un','sp','Rt'].includes(gk))continue;
     const pay=ig?gyCast(p,h):canCast(p,h,alt);if(!pay)continue;
     if(pay.pitch)continue;
-    let s=alt?c.fx.filter(f=>f.tr==='o'+alt).reduce((a,f)=>a+fxScore(p,f,{}),0):spellScore(p,h,pay.x);if(pay.gk==='Un')s=c.cr?s*.6:c.fx.some(f=>f.tr==='e')?s*.45:-1;if(pay.ex?.disc)s-=pay.ex.disc*1.5;if(pay.ex?.sac)s-=aiSac(p,pay.ex.sac).reduce((a,i)=>a+val(i),0);
+    let s=alt?c.fx.filter(f=>f.tr==='o'+alt).reduce((a,f)=>a+fxScore(p,f,{}),0):spellScore(p,face,pay.x);if(pay.gk==='Un')s=c.cr?s*.6:c.fx.some(f=>f.tr==='e')?s*.45:-1;if(pay.ex?.disc)s-=pay.ex.disc*1.5;if(pay.ex?.sac)s-=aiSac(p,pay.ex.sac).reduce((a,i)=>a+val(i),0);
     const co=costOf(p,h,alt),tot=total(co);
     if(p.hold&&av-tot<p.hold&&s<9)continue;
     s+=rnd()*.8;if(s>0&&(!b||s>b.s))b={s,h,pay,alt};

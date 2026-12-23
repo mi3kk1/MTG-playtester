@@ -12,6 +12,15 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.4 (2026-12-23)
+
+- "Target creature that player controls" and "… defending player controls" offer only the permanents of that player (Trygon Predator, Star-Crowned Stag, Throat Slitter and about 70 more).
+- Cards with disturb can be cast from the graveyard with their back face.
+- Kozilek, Ulamog, Serra Avatar and similar cards shuffle themselves back when they are put into a graveyard from anywhere.
+- "Creatures can't attack you" works (Blazing Archon, Reverence, Sandwurm Convergence).
+- You may pay your last life points, and a changeling counts as well as possible for your party.
+- Online, the server refuses a target that the rules don't allow.
+
 ## 24.3 (2026-12-23)
 
 - 26 more cards run by themselves, for example Flickerwisp, Roon of the Hidden Realm, Decimate, Mirror Entity, Steel Hellkite, Kuldotha Flamefiend, Profane Command and eight Curses that enchant a player.

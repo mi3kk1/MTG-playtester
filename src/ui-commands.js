@@ -4,6 +4,11 @@
 // Solo play runs them here; in an online game the server runs them on its own copy of the game (server/game.mjs),
 // with HU set to the seat of the player who sent them, and sends everyone back only what they may see.
 const trOf = id => ME().tr.find(x => x.id === id),
+  // online: a browser may only name a permanent that the page would offer (redirecting and moving counters pick in two steps)
+  legalPick = (t, id) => {
+    const i = byId(id);
+    return !i || !needT(t.f) || ['rt', 'mc'].includes(t.f.op) || okT(i, t.f, t);
+  },
   dropTr = (t, g) => {
     // a skipped vote still counts as cast, so the vote can end
     if (t?.f.op === 'vtc') apply(t.f, ME(), t.src, undefined, {});
@@ -138,6 +143,15 @@ const CM = {
       )
         return;
     }
+    if (!Array.isArray(a.ids)) return;
+    if (needT(t.f)) {
+      const spec = multi(t);
+      if (
+        spec?.z === 'bf' &&
+        (a.ids.length > spec.max || !a.ids.every(id => typeof id === 'string' || spec.L.some(i => i.id === id)))
+      )
+        return;
+    }
     const n = a.ids.length;
     if (!n && !['dg', 'pk', 'eva', 'brw', 'kpa', 'dar'].includes(t.f.op)) return dropTr(t);
     if (a.one && typeof a.ids[0] === 'number') doTr(t, { tg: a.ids[0], ctl: byId(a.ids[0])?.c });
@@ -149,6 +163,7 @@ const CM = {
     if ((t.f.op === 'ut' && +t.f.a[1] > 1) || (t.f.op === 't' && +t.f.a[2] > 0)) return;
     if (t.f.op === 'h' && t.f.a[2] === 'bottom' && !cand(t.f, t).some(i => i.id === a.id)) return;
     if (a.me != null) t.f.me = a.me;
+    if (!legalPick(t, a.id)) return;
     doTr(t, { tg: a.id, ...(a.me != null ? { me: a.me } : {}), ...(a.ctl ? { ctl: byId(a.id)?.c } : {}) });
   },
   mo(a) {
@@ -175,7 +190,7 @@ const CM = {
   tc(a) {
     const t = trOf(a.t),
       i = where(a.id);
-    if (!t || !i) return;
+    if (!t || !i || (isGy(t.f) && !cand(t.f, t).some(c => c.id === a.id))) return;
     if (t.f.op === 'G') {
       if (t.ann) return doTr(t, { tg: a.id });
       dropTr(t);

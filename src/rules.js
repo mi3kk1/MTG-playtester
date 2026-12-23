@@ -934,6 +934,8 @@ module.exports={
 // the database ties the damage to the kicker
 "Fires of Victory":`N:kk,2U;S?kik:D,1,Y;S:K,cp,#hn,1,,`,
 "Tainted Strike":`S:p,1,0,n`,
+// the database gives the token to the opponents
+"Sandwurm Convergence":`z:O,1,589,Y;N:ncat,Creature.fly,p`,
 // the database draws one card; the card looks at X cards and keeps one
 "Shrine of Piercing Vision":{fx:`u:qc,1;c=Blue:qc,1;a|Ts:?,Look at the top X cards of your library‚ where X is the number of charge counters on ~. Put one of those cards into your hand and the rest on the bottom of your library in any order.;N:qn,charge`,un:1},
 };
