@@ -837,4 +837,89 @@ T('any number of Dragons, two permanent cards', w => {
   fire(t, 'C3');
   A('The World Spell: two cards, no Saga and no instant' + w, p.hand.length === 3 && ['Tymaret Calls the Dead', 'Lightning Bolt'].every(k => p.hand.some(i => i.k === k)), p.hand.map(i => i.k));
 }, [true]);
+// declare k attackers of a seat against a victim
+const strike = (seat, victim, k = 1) => {
+  g.active = seat.i;
+  g.cb = null;
+  const L = Array.from({ length: k }, () => put('Grizzly Bears', seat));
+  E.declare(seat, L.map(i => ({ id: i.id, def: victim.i })));
+  flush();
+  return L;
+};
+T('Curses that watch attacks', w => {
+  const c = put('Curse of Bounty');
+  c.atp = q.i;
+  const mine = put('Sol Ring', p, 'bf', { tap: 1 }), land = put('Forest', p, 'bf', { tap: 1 }), his = put('Sol Ring', r, 'bf', { tap: 1 }), other = put('Sol Ring', q, 'bf', { tap: 1 });
+  strike(p, r);
+  A('Curse of Bounty: another player is attacked, nothing untaps' + w, mine.tap && his.tap);
+  strike(r, q);
+  A('Curse of Bounty: you and the attacking opponent untap' + w, !mine.tap && !his.tap);
+  A('Curse of Bounty: lands and the enchanted player do not' + w, land.tap && other.tap);
+  const n = put('Curse of the Nightly Hunt');
+  n.atp = q.i;
+  const x = put('Grizzly Bears', q), y = put('Grizzly Bears', r);
+  A('Curse of the Nightly Hunt: only creatures of the enchanted player must attack' + w, E.has(x, 'A') && !E.has(y, 'A'));
+});
+T('Curse of Chaos, Curse of Inertia', w => {
+  put('Curse of Chaos').atp = q.i;
+  put('Forest', r, 'hand');
+  r.lib.unshift({ id: g.nid++, objectId: g.nid++, k: 'Hill Giant', o: r.i, c: r.i });
+  strike(r, p);
+  A('Curse of Chaos: another player is attacked, no discard' + w, !r.gy.length);
+  strike(r, q, 2);
+  A('Curse of Chaos: at most one card for the attacking player' + w, r.gy.length <= 1 && r.hand.length === 1, [r.gy.length, r.hand.length]);
+  A('Curse of Chaos: its controller gets nothing' + w, !p.hand.length);
+  p.bf = [];
+  const wall = put('Hill Giant', q);
+  put('Curse of Inertia').atp = q.i;
+  strike(r, p);
+  A('Curse of Inertia: another player is attacked, nothing is tapped' + w, !wall.tap);
+  strike(r, q);
+  const down = [p, q].flatMap(s => s.bf).filter(i => i.tap).length;
+  A('Curse of Inertia: the attacking player taps one permanent' + w, down === 1, [down, g.log.slice(-3).map(l => JSON.stringify(l))]);
+});
+const COLOR_MANA = ['Uncharted Haven', 'Shimmerdrift Vale', 'Crossroads Village', 'Mirage Mesa', 'Night Market', 'Big Apple, 3 a.m.', "Valgavoth's Lair", 'Room of Refuge', 'Coldsteel Heart', 'Sol Grail'];
+T('mana of the chosen color', w => {
+  for (const k of COLOR_MANA) {
+    const a = put(k), b = put(k);
+    E.etb(a);
+    E.etb(b);
+    A(k + ': a color is chosen' + w, 'WUBRG'.includes(a.chosenColor || '?'), a.chosenColor);
+    a.chosenColor = 'G';
+    b.chosenColor = 'R';
+    a.tap = b.tap = 0;
+    const of = i => E.sources(p).find(s => s.i === i)?.c;
+    A(k + ': only the chosen color, each one its own' + w, of(a) === 'G' && of(b) === 'R', [of(a), of(b)]);
+  }
+});
+T('other abilities of the color lands', w => {
+  const a = put('Big Apple, 3 a.m.');
+  lands('Swamp', 5);
+  use(a, 'O');
+  A('Big Apple: one Rat for each opponent' + w, p.bf.filter(i => E.card(i).t.includes('Rat')).length === 3, p.bf.length);
+  const c = put('Grizzly Bears'), b = put('Room of Refuge');
+  lands('Swamp', 5);
+  g.cb = { p: 0, atks: [], bl: {} };
+  A('Room of Refuge: not outside the main phase' + w, !E.abil(p, b, abilityOf(b, 'P')));
+  g.cb = null;
+  use(b, 'P', c.id);
+  A('Room of Refuge: two counters, the land is gone' + w, E.pow(c) === 4 && !E.byId(b.id), E.pow(c));
+});
+T("Auramancer's Guise", w => {
+  const c = put('Grizzly Bears'), d = put('Grizzly Bears');
+  on("Auramancer's Guise", c);
+  A('alone: +2/+2 and vigilance' + w, E.pow(c) === 4 && E.tou(c) === 4 && E.has(c, 'V'), E.pow(c));
+  on('Spirit Mantle', c);
+  A('with a second Aura: +4/+4 and that Aura' + w, E.pow(c) === 7, E.pow(c));
+  on('Spirit Mantle', d);
+  A('an Aura on another creature does not count' + w, E.pow(c) === 7 && !E.has(d, 'V'));
+});
+T('Endurance Bobblehead', w => {
+  const a = put('Endurance Bobblehead'), L = [put('Grizzly Bears'), put('Hill Giant'), put('Grizzly Bears')], foe = put('Grizzly Bears', q);
+  put('Agility Bobblehead');
+  lands('Forest', 3);
+  use(a, 'p');
+  const n = L.filter(i => E.has(i, 'I')).length;
+  A('two Bobbleheads: two of your creatures' + w, n === 2 && !E.has(foe, 'I'), n);
+}, [true]);
 console.log(`${ok} ok, ${bad} failed`);
