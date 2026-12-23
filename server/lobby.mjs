@@ -16,7 +16,8 @@
 //                    {t:'act', n, a}      a command (CM in ui.js) with its arguments
 //                    {t:'chat', text}     a line for everyone at the table (at most 300 characters)
 //   server → client  {t:'welcome', v, id, token}   {t:'left'}   {t:'pong'}   {t:'error', code, msg}
-//                    {t:'room', code, host, playing, seats:[{id, name, online, ready, deck}], ai:[{name, deck}], watch:[names]}
+//                    {t:'room', code, host, playing, seats:[{id, name, online, ready, deck, cmd}], ai:[{name, deck, cmd}], watch:[names]}
+//                    cmd: the names of the deck's commanders (public); missing without a deck and for a random deck, which stays a secret
 //                    joining while a game runs makes you a spectator (view with seat -1: no hands, no libraries)
 //                    {t:'decks', opts, players:[{id, name, ai, deck:{label, c}}], unknown:[names]}  to the host after 'start': the cards to look up, never the lists
 //                    {t:'view', seq, seat, g}   the game as this player may see it, after every change
@@ -24,7 +25,7 @@
 // A player who loses the connection keeps the seat for `grace` milliseconds and can take it back with the
 // token from 'welcome' (the browser keeps it per tab). The token is secret; ids are shown to everyone.
 import { randomUUID, randomBytes, getRandomValues } from 'node:crypto';
-import { createGame, unknownCards } from './game.mjs';
+import { createGame, unknownCards, deckCommanders } from './game.mjs';
 
 export const PROTOCOL = 3;
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 letters without 0/O and 1/I: easy to read out loud
@@ -50,15 +51,17 @@ function cleanDeck(m) {
   return { label, text: m.text, c };
 }
 
-export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, perAccount = 6, grace = 60_000, keep = 3 * 3600_000, rate = { n: 20, per: 10_000 }, stateRate = { n: 80, per: 10_000 }, now = Date.now, code = roomCode, game = createGame, botDeck = null, unknown = unknownCards } = {}) {
+export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, perAccount = 6, grace = 60_000, keep = 3 * 3600_000, rate = { n: 20, per: 10_000 }, stateRate = { n: 80, per: 10_000 }, now = Date.now, code = roomCode, game = createGame, botDeck = null, unknown = unknownCards, commanders = deckCommanders } = {}) {
   const clients = new Map(), rooms = new Map(), tokens = new Map();
 
   const send = (c, msg) => { if (c?.send) c.send(typeof msg === 'string' ? msg : JSON.stringify(msg)); };
   const fail = (c, code, msg) => send(c, { t: 'error', code, msg });
+  // worked out once per deck, because the table is sent again with every change
+  const shown = d => { if (!d || d.secret) return {}; d.cmd ??= commanders(d.text, d.c); return d.cmd.length ? { cmd: d.cmd } : {}; };
   const view = r => ({
     t: 'room', code: r.code, host: r.host, playing: !!r.playing,
-    seats: r.seats.map(id => { const c = clients.get(id); return { id, name: c.name, online: !c.gone, ready: !!c.ready, deck: c.deck?.label ?? null }; }),
-    ai: r.ai.map(a => ({ name: a.name, deck: a.deck.label })),
+    seats: r.seats.map(id => { const c = clients.get(id); return { id, name: c.name, online: !c.gone, ready: !!c.ready, deck: c.deck?.label ?? null, ...shown(c.deck) }; }),
+    ai: r.ai.map(a => ({ name: a.name, deck: a.deck.label, ...shown(a.deck) })),
     ...(r.watch?.length ? { watch: r.watch.map(id => clients.get(id)?.name ?? '?') } : {}),
   });
   const everyone = r => [...r.seats, ...(r.watch || [])]; // players and spectators
@@ -198,7 +201,7 @@ export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, per
         const base = cleanName(d.name) || 'Computer';
         let name = base;
         for (let i = 2; [...r.seats.map(id => clients.get(id)?.name), ...r.ai.map(a => a.name)].includes(name); i++) name = cleanName(`${base} ${i}`);
-        r.ai.push({ name, deck: { label: d.label.slice(0, LIMITS.label), text: d.text, c: d.c } });
+        r.ai.push({ name, deck: { label: d.label.slice(0, LIMITS.label), text: d.text, c: d.c, secret: m.pick.random != null } });
         return broadcast(r);
       }
       const name = cleanName(m.name), deck = cleanDeck(m);

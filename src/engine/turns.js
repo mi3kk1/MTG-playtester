@@ -59,8 +59,8 @@ function drawStep(p){
 function firstMain(p){
   G.step='precombatMain';
   emptyMana();
-  for(const i of[...p.bf])if(i.lo&&!i.end){i.lo++;chapter(i)}evp('f1',p);
-  for(const i of[...p.bf])if(i.end&&i.end++>1){log(p.i,`${card(i).n} is complete.`,'q');move(i,'gy')}
+  for(const i of[...p.bf])if(lastChapter(card(i)))put(i,'lo',1);
+  evp('f1',p);
 }
 function phase(k,p){ // upkeep and end step with everyone involved
   evp(k,p);for(const q of alive()){evp(k+'A',q,{xc:p.i});if(q!==p)evp(k+'O',q,{xc:p.i});

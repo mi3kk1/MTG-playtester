@@ -331,8 +331,9 @@ for(const mana of [false,true])test('Snuff Out before blockers with '+(mana?'3B'
   expect(H.drive()).toBe('ask');
   expect(p.life).toBe(before-(mana?0:4));
   act(0,'tg',{t:p.tr[0].id,id:attacker.id});
-  expect(g.players[2].gy.some(i=>i.k==='Grizzly Bears')).toBe(true);
+  expect(g.stack.at(-1).fx[0].tg).toBe(attacker.id); // named while casting, everyone may answer
   expect(H.drive()).toBe('main');
+  expect(g.players[2].gy.some(i=>i.k==='Grizzly Bears')).toBe(true);
   expect(p.life).toBe(before-(mana?0:4));
   expect(p.gy.filter(i=>i.k==='Snuff Out')).toHaveLength(1);
 });

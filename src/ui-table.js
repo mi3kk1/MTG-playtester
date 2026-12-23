@@ -83,11 +83,11 @@ const TABLE=(()=>{
     st.setProperty('--ovx',(R-w)+'px');st.setProperty('--ovy',(r.top+12)+'px');st.setProperty('--ovw',w+'px');st.setProperty('--ovh',Math.max(200,r.height-24)+'px');st.setProperty('--dwb',Math.max(0,innerHeight-r.bottom)+'px')}
   Object.assign(H,{tlog(){U.tlog=!U.tlog;render()},tpin(d){const id=+d.id;U.tpin=U.tpin===id?null:id;render()},
     tunpin(){U.tpin=U.tdet=null;U.sel=null;render()},tdet(){U.tdet=U.sel;render()}});
-  for(const a of['tlog','tswap','tpin','tunpin','tdet','tbig','tstops','tstg','tstc','tmom','tpriority'])NETVIEW.add(a);
+  for(const a of['tlog','tswap','tpin','tunpin','tdet','tbig','tstops','tstg','tstc','tmom','tpriority','thov'])NETVIEW.add(a);
   addEventListener('keydown',e=>{if(e.key==='Escape'&&on()&&(U.tpin!=null||U.tlog)){U.tpin=null;U.tlog=false;render()}},true);
-  // hand cards show nothing large on hover (they only come to the front); a card name in the log does
+  // hand cards show their details on hover only when that is switched on (S.hhov: menu or key H); a card name in the log always does
   app.addEventListener('mouseover',e=>{if(!on())return;const h=$('#hov');if(!h)return;
-    if(e.target.closest?.('.hand .c')){h.innerHTML='';h.className='';return}
+    if(!S.hhov&&e.target.closest?.('.hand .c')){h.innerHTML='';h.className='';U.hc=null;return}
     const n=e.target.closest?.('.tcn[data-id],.tlr[data-id]'),i=n&&cOf(+n.dataset.id);if(!i)return;U.hc=-2;h.innerHTML=cinfo(i);h.className='on';fitInfo(h)});
   // after the listener in ui-commands.js that fills it. The details and the large view of an opponent's board never cover each other:
   // pointing at a card on the table hides the board view, pointing at a card inside the board view shows the details beside it
@@ -127,6 +127,7 @@ const TABLE=(()=>{
   // arrangement of the table on wide screens, chosen in the game menu (S.tview, see the end of ui-table.css)
   const VIEWS=[['panels','Legacy design'],['rail','Opponents on the left'],['open','Open table']],view=()=>VIEWS.some(v=>v[0]===S.tview)?S.tview:'panels';
   H.tmom=()=>{S.tmom=MOM[(MOM.indexOf(momS())+1)%MOM.length];save();render()};
+  H.thov=()=>{S.hhov=!S.hhov;U.hc=null;save();render();rehover();PLUS.toast('Hand card details on hover: '+(S.hhov?'on':'off'))};
   H.tpriority=()=>{S.fullPriority=!S.fullPriority;save();render()};
   H.tauto=()=>{U.tauto=!U.tauto;render();if(U.tauto&&!U.wait)return;if(U.tauto&&['step','stack','moment'].includes(U.wait))go()};
 
@@ -136,7 +137,7 @@ const TABLE=(()=>{
     const T=ME().tr||[],S0=[...G.stack].reverse().slice(skip?1:0);if(!S0.length&&!T.length)return'';
     // one compact line per entry; equal entries next to each other are counted instead of repeated
     const G0=[];for(const it of S0){const r=stRow(it),k=[it.p,it.c.k,kind(it),r.w].join('|'),l=G0.at(-1);if(l&&l.k===k)l.n++;else G0.push({k,it,r,n:1})}
-    const R=G0.map(({it,r,n},x)=>`<div class="tsr${x?'':' top'}${r.mine?' me':hits1(it)?' bd':''}${r.lost?' lost':''}" data-sid="${it.id}"><span class="tth">${cardEl(it.c,{a:'noop'})}</span><span><b>${esc(r.c.n)}${n>1?` <em>×${n}</em>`:''}</b><small>${G.players[it.p]?sym(G.players[it.p]):''}${kind(it)} · ${r.mine?'You':esc(r.p?.name||'')}</small><i>${esc(r.w)}</i></span></div>`);
+    const R=G0.map(({it,r,n},x)=>`<div class="tsr${x?'':' top'}${r.lost?' lost':''}" style="--sc:${colOf(G.players[it.p])[1]}" data-sid="${it.id}"><span class="tth">${cardEl(it.c,{a:'noop'})}</span><span><b>${esc(r.c.n)}${n>1?` <em>×${n}</em>`:''}</b><small>${G.players[it.p]?sym(G.players[it.p]):''}${kind(it)} · ${r.mine?'You':esc(r.p?.name||'')}</small><i>${esc(r.w)}</i></span></div>`);
     const W=T.map(t=>`<div class="tsr me wt"><span class="tth">${cardEl({...t.src,id:-9-t.id},{a:'noop'})}</span><span><b>${esc(t.n)}${t.k>1?' ×'+t.k:''}</b><small>Your ability, waiting</small><i>${esc(cap(fxTn(t.f,tnum(t))||'Effect'))}</i></span></div>`);
     return`<section class="tstk${S0.length+T.length>2?' big':''}" aria-label="Stack"><div class="tlh"><b>${skip?'Below on the stack':'Stack'}${S0.length>1?' · '+S0.length:''}</b><span class="dim">${skip?'':'top resolves first'}</span></div>${R.join('')}${W.length?`<p class="tlp">Waiting for you</p>${W.join('')}`:''}</section>`}
   const kind=it=>it.trig?(it.ab?'Activated ability':'Triggered ability'):it.copy?'Copy':card(it.c).perm?'Permanent spell':'Spell';
@@ -308,7 +309,6 @@ const TABLE=(()=>{
     e.querySelector('label')?.insertAdjacentHTML('beforebegin',(WQ.matches?pick('tview','tview','Table design',VIEWS,view()):'')+seatControls()+matControls()+'<p class="dim">Your own picture stays in this browser and is not sent to anyone.</p>');place()}
   // before the game: the three table designs with a small sketch of each. Only for this browser; small screens have one layout.
   const viewPick=()=>!WQ.matches?'':`<fieldset class="tvp"><legend>Table design</legend>${VIEWS.map(([k,t])=>`<label><input type="radio" name="tview" data-c="tview" value="${k}"${view()===k?' checked':''}><span class="tvs tvs-${k}" aria-hidden="true"><i></i><i></i><i></i><i class="f"></i><i class="h"></i><i class="a"></i></span><b>${t}</b></label>`).join('')}</fieldset>`;
-  function setupOpts(){const o=$('.setup .opts');if(!o||o.querySelector('#tmat'))return;o.insertAdjacentHTML('beforeend',matControls())}
   app.addEventListener('change',e=>{const t=e.target,c=t.dataset?.c;
     if(c==='tlook'){S.look=t.value==='classic'?'classic':'glass';save();U.more=0;render()}
     else if(c==='tview'){S.tview=t.value;save();if(U.view==='game')render()}
@@ -372,8 +372,8 @@ const TABLE=(()=>{
       const w=a.pw!=null&&byId(a.pw);e.insertAdjacentHTML('beforeend',`<span class="tdef${a.def===HU?' you':''}">→ ${w?esc(card(w).n):a.def===HU?'You':esc(d.name)}</span>`)}
     // the card the shown stack entry comes from gets a thin outline instead of an arrow into the side panels
     for(const e of document.querySelectorAll('.c.tsrc'))e.classList.remove('tsrc');
-    {const it=U.hst!=null&&G.stack.find(s=>s.id===U.hst)||G.stack.at(-1);const e=it&&byId(it.c.id)&&elOf({id:it.c.id});if(e&&e.classList.contains('c'))e.classList.add('tsrc')}const l=$('#life');if(!l)return;l.querySelector('.thl')?.remove();l.classList.toggle('thit',me.length>0);
-    if(me.length){const c=me[0].c;l.style.setProperty('--hc',isDark()?{[RED]:'#ff8a66',[GRN]:'#5fd3bd',[GLD]:'#f0c04a',[GRY]:'#a9bcb6'}[c]||c:c);
+    {const it=U.hst!=null&&G.stack.find(s=>s.id===U.hst)||G.stack.at(-1);const e=it&&byId(it.c.id)&&elOf({id:it.c.id});if(e&&e.classList.contains('c')){e.classList.add('tsrc');e.style.setProperty('--hc',drawC(seatC(it.p)))}}const l=$('#life');if(!l)return;l.querySelector('.thl')?.remove();l.classList.toggle('thit',me.length>0);
+    if(me.length){const c=me[0].c;l.style.setProperty('--hc',drawC(c));
       l.insertAdjacentHTML('beforeend',`<span class="thl">${esc([...new Set(me.map(r=>r.l).filter(Boolean))].join(' · ')||'targets you')}</span>`)}else l.style.removeProperty('--hc')};
   // ---- someone else casts or activates something: the floating box in the middle, every time, also when you can respond
   // (ui-flow.js and ui-online.js show it only when you can't), and a small box in that player's panel for a few seconds longer
@@ -398,7 +398,10 @@ const TABLE=(()=>{
     // first the picture of the same card, then any other with the same art
     for(const key of[of,src])for(const e of app.querySelectorAll('img[data-k]')){if(used.has(e))continue;const o=P.get(key(e))?.find(x=>!used.has(x));if(o){used.add(o);e.replaceWith(o)}}}
   const render1=render;
-  render=function(){try{look()}catch(e){console.error(e)}try{syncStops()}catch(e){console.error(e)}try{casts()}catch(e){console.error(e)}keepPics(()=>{render1();try{if(on())deco();else{zp=null;if(U.view==='game'&&$('.game'))ruleTable()}}catch(e){console.error(e)}});};
+  // a redraw while the pointer rests on a card: its details come straight back (no mouse event would bring them)
+  let mx=-1,my=-1;app.addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY},true);
+  const rehover=()=>{if(U.view!=='game'||mx<0||$('#hov')?.className==='on')return;const e=document.elementFromPoint(mx,my);if(e?.closest('.c[data-id],.tcn[data-id],.tlr[data-id]'))e.dispatchEvent(new MouseEvent('mouseover',{bubbles:true}))};
+  render=function(){const open=$('#hov')?.className==='on';try{look()}catch(e){console.error(e)}try{syncStops()}catch(e){console.error(e)}try{casts()}catch(e){console.error(e)}keepPics(()=>{render1();try{if(on())deco();else{zp=null;if(U.view==='game'&&$('.game'))ruleTable()}}catch(e){console.error(e)}});if(open)rehover()};
   WQ.addEventListener('change',()=>render());
   let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{look();if(on())ovPos()},100)});look();
   // a double click on a pass button passes once: the second click was meant for the window that is already gone

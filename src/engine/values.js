@@ -17,6 +17,7 @@ function num(s,p,it){if(it?.ty!=null&&p&&p.typ!==it.ty){const o=p.typ;p.typ=it.t
     const name=it?.sourceName??it?.c?.k??where(it?.id)?.c?.k;
     return name?alive().reduce((n,q)=>n+q.gy.filter(i=>i.id!==it?.c?.id&&card(i).n===name).length,0):null;
   }
+  if(s==='cmdCasts')return (p.tax?.[it?.subj?.id??it?.id]||0)/2; // how often this commander was cast from the command zone
   if(s==='mvRevealed')return cxo(it).revealedMV??0;
   if(s==='mvExiled')return cxo(it).exiledMV??0;
   if(s==='discarded'||s==='sacrificed')return cxo(it)[s]||0;

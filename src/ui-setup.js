@@ -70,6 +70,13 @@ const SEG = {
       ['free', 'Always free']
     ])
 };
+// The commander's card at a seat. `none` stands there while no commander is known.
+const lobCard = (j, cmd, none = '') =>
+  `<div class="lobc"${cmd ? ` data-j="${j}" data-k="${esc(cmd)}"` : ''}>${cmd ? cardEl({ id: -1 - j, k: cmd }, { a: 'noop', raw: 0 }) : none}</div>`;
+// Pictures that arrive while someone types or picks from a menu: only the cards are drawn again, the field keeps its focus.
+function lobPics() {
+  for (const e of document.querySelectorAll('.lobc[data-k]')) if (!e.querySelector('img')) e.outerHTML = lobCard(+e.dataset.j, e.dataset.k);
+}
 // One seat with a deck of mine: j 0 = my own deck (large), 1 to 3 = computer opponents in solo play.
 // o.name replaces the name field, o.tag stands at the right end of the heading (both for the online table).
 function seat(j, o = {}) {
@@ -97,7 +104,7 @@ function seat(j, o = {}) {
       ].filter(Boolean)
     : [];
   return `<section class="lobp seat${me ? ' me' : ''}${k ? '' : ' none'}" style="--sc:${TABLE.colAt(j)[1]}">
-  <div class="lobc">${cmd ? cardEl({ id: -1 - j, k: cmd }, { a: 'noop', raw: 0 }) : ''}</div>
+  ${lobCard(j, cmd)}
   <div class="lobd"><div class="lobh">${TABLE.symAt(j)}${name}${tag}</div>
   <select id="seat${j}" data-c="seat" data-j="${j}" aria-label="Choose deck">${!me ? opt('', 'Empty seat') : ''}${deckGroups()
     .map(([g, L]) => `<optgroup label="${esc(g)}">${L.map(x => opt(x, dname(x))).join('')}</optgroup>`)
