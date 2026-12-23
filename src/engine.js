@@ -210,7 +210,7 @@ function cardV(i){if(i.vr==='m')return MOON();let b=card0({...i,vr:i.vr==='z'?i.
 const morphOf=c=>c.fx.find(f=>f.tr==='N'&&f.op==='mph');
 // Layer 1 (CR 707.2). Copy only the current face and explicit copy
 // exceptions. Never snapshot counters, text changes or derived views.
-const copyFields=['k','k0','f','t2','copyCustom','copyDown','copyKW','noc','copyVehicle','bp','bq','prt'];
+const copyFields=['k','k0','f','t2','copyCustom','copyDown','copyKW','noc','copyVehicle','bp','bq','prt','copyNL','copyAddT'];
 const faceDownCopy=mkCard('\t\tCreature\t2/2');
 function copyInto(i,o,temporary=false){
   if(i===o)return;
@@ -232,6 +232,22 @@ function copyInto(i,o,temporary=false){
     if(o.noc)i.noc=1;
     if(o.copyVehicle)i.copyVehicle=true;
     if(o.copyKW)i.copyKW=o.copyKW;
+    // exceptions of an earlier copy are part of the copiable values (CR 707.9b)
+    if(o.copyNL)i.copyNL=1;
+    if(o.copyAddT)i.copyAddT=o.copyAddT;
+  }
+}
+// Copy exceptions written after a copy operation, joined by '+' (CR 707.9):
+// nl = it isn't legendary, t:Type Type = those types in addition, k:LETTERS = those keywords,
+// c:N = N additional +1/+1 counters (a loyalty counter instead if it's a planeswalker), c:X = X of the spell.
+// The counters are placed as it enters; the rest stays part of the copy.
+function copyExcept(i,ex,it){
+  if(!i||!ex)return;
+  for(const e of ex.split('+')){
+    if(e==='nl')i.copyNL=1;
+    else if(e.startsWith('t:'))i.copyAddT=[...new Set([...(i.copyAddT||'').split(' '),...e.slice(2).split(' ')].filter(Boolean))].join(' ');
+    else if(e.startsWith('k:'))i.copyKW=(i.copyKW||'')+e.slice(2);
+    else if(e.startsWith('c:')){const n=e[2]==='X'?+(it?.x||0):+e.slice(2);if(n>0){if(card(i).loy!=null&&!card(i).cr)i.loy=(i.loy??+card(i).loy)+n;else put(i,'p1',n)}}
   }
 }
 function restoreCopy(i){
@@ -241,14 +257,16 @@ function restoreCopy(i){
 }
 const copiedViews=new WeakMap();
 function copyView(i,c){
-  if(i.copyColor==null&&!i.copyType&&!i.copyKW&&!i.copyVehicle&&!i.prt)return c;
-  const key=[i.copyKW,i.copyVehicle,i.bp,i.bq,i.copyColor??'-',i.copyType].join('|');
+  if(i.copyColor==null&&!i.copyType&&!i.copyKW&&!i.copyVehicle&&!i.prt&&!i.copyNL&&!i.copyAddT)return c;
+  const key=[i.copyKW,i.copyVehicle,i.bp,i.bq,i.copyColor??'-',i.copyType,i.copyNL?1:0,i.copyAddT||''].join('|');
   let views=copiedViews.get(c);
   if(!views)copiedViews.set(c,views=new Map());
   if(!views.has(key)){
     const v={...c,kw:c.kw+(i.copyKW||'')};
     if(i.copyColor!=null)v.col=i.copyColor==='C'?'':i.copyColor;
     if(i.copyType&&!v.t.split(' ').includes(i.copyType))v.t+=' '+i.copyType;
+    if(i.copyNL&&v.leg){v.t=v.t.split(' ').filter(w=>w!=='Legendary').join(' ');v.leg=false}
+    if(i.copyAddT)for(const w of i.copyAddT.split(' '))if(!v.t.split(' ').includes(w)){v.t+=' '+w;if(w==='Creature')v.cr=true}
     if(i.prt){v.p=String(i.bp);v.q=String(i.bq)}
     if(i.copyVehicle)Object.assign(v,{cr:false,t:(c.leg?'Legendary ':'')+'Artifact Vehicle',fx:[...c.fx,parseFx('a|:cw,3')]});
     views.set(key,v);
@@ -1073,7 +1091,7 @@ function stepRandom(){
 function cardChoice(i){
   return i?.id==null?null:{cardId:i.id,objectId:i.objectId??null};
 }
-function rulePick(player,key,title,options,fallback=0,privateHand=null,optionTargets=null){
+function rulePick(player,key,title,options,fallback=0,privateHand=null,optionTargets=null,pub=null){
   const f=decisionFrame;
   if(!f||G.sim||player.dead||options.length<(privateHand?1:2))return fallback;
   const previous=f.tape.answers[f.index];
@@ -1082,7 +1100,7 @@ function rulePick(player,key,title,options,fallback=0,privateHand=null,optionTar
   if(previous?.sig===sig){f.index++;return previous.pick}
   if(player.ai)return fallback;
   f.tape.answers.length=f.index;
-  f.pending={h:player.i,title,options,fallback,sig,...(optionTargets&&{optionTargets}),...(privateHand&&{privateHand})};
+  f.pending={h:player.i,title,options,fallback,sig,...(optionTargets&&{optionTargets}),...(privateHand&&{privateHand}),...(pub&&{pub})};
   throw pendingRule;
 }
 function ruleAnswerOK(seat,a){
@@ -1259,7 +1277,7 @@ function enter(n,x,o={}){
       if(k[0]==='$'){if(p.ai?p.life>12&&G.round<9:o.pay){hurt(p,+k.slice(1)||2,c.n)}else{n.tap=1;if(!p.ai&&o.pay===undefined&&G.active>=0)G.prompts.push({t:'shock',h:p.i,id:n.id,n:+k.slice(1)||2,s:c.n})}}
       else if(k[0]==='#'?L.filter(i=>card(i).t.includes(k.slice(1,-1))).length<+k.at(-1):k==='b2'?L.filter(i=>card(i).t.startsWith('Basic')).length<2:k==='o2'?foes(p).length<2:k==='l13'?!alive().some(q=>q.life<=13):k==='ol8'?foes(p).reduce((a,q)=>a+lands(q),0)<8:k==='lc'?!p.bf.some(i=>card(i).cr&&card(i).leg):k==='f2'?L.length>2:k==='s2'?L.length<2:k[0]==='h'?!p.hand.some(h=>k.split('/').slice(1).some(t=>card(h).t.includes(t))):!k.split('/').some(t=>L.some(i=>card(i).t.includes(t))))n.tap=1}}
   if(c.unl&&c.cr){if(p.ai){if(!(p.life<15&&G.round>4))rawC(n,'p1',1)}else if(G.active>=0)G.prompts.push({t:'unl',h:p.i,id:n.id,s:c.n})}
-  entC(n,p,x,o.cast);if(c.p==='0'&&c.cr&&x&&!n.p1)n.p1=n.pe=x;
+  entC(n,p,x,o.cast);if(c.p==='0'&&c.cr&&x&&!n.p1&&!c.fx.some(f=>f.tr==='e'&&f.op==='cln'))n.p1=n.pe=x;
   if(c.cr&&all().some(s=>s.atp===n.c&&card(s).fx.some(f=>f.op==='tt')))n.tap=1;if(ttO(n,p))n.tap=1;if(n.tap&&stat(p,'av').some(({f})=>!f.a[0]||fit(n,f.a[0],p)))n.tap=0;if(c.fx.some(f=>f.op==='spd'))p.spd??=1;
 }
 const ttO=(n,p)=>foes(p).some(q=>q.bf.some(s=>card(s).fx.some(f=>f.op==='tto'&&fit(n,f.a[0],p))));
@@ -1981,7 +1999,7 @@ function apply0(f,p,src,n,it){
         break}
       if(!it.nd){const z=all().filter(s=>card(s).aT&&(s.c===p.i||card(s).fx.some(f=>f.op==='tdb'&&f.a[0]==='A'))).length;if(z){const T0=t?.id??f.tg;for(let k=Math.min(8,2**z);k-->0;)apply0({...f,tg:T0},p,src,undefined,{...it,nd:1});break}}const[w,flt,e,k,pt,ac]=a;let o=t;if(w==='S')o=byId(src.id)||src;else if(w==='X'){const me=byId(src.id);o=me?.at!=null?byId(me.at):null}else if(!o){const L=(w==='A'?all():p.bf).filter(i=>fit(i,flt,p)&&i.id!==src.id&&!card(i).land&&!card(i).aura&&!(card(i).leg&&!pt&&i.c===p.i));o=L.sort((x,y)=>val(y)+fl(y,'e').length*1.5-val(x)-fl(x,'e').length*1.5)[0]}
       if(!o||w==='T'&&(o.c!==p.i||flt&&!fit(o,flt,p)))break;const n={id:G.nid++,objectId:nextObject(),o:p.i,c:p.i,sick:1,tk:1};copyInto(n,o);X.tok=n.id;
-      if(ac)n.ac=1,n.acp=1;if(a[6]==='t')n.tap=1;if(pt){const[x,y]=pt.split('/');n.bp=+x;n.bq=+y;n.prt=1}if(k)n.copyKW=(n.copyKW||'')+k;if(e)n.eot=e;if(card(n).loy!=null)n.loy=card(n).loy;entC(n,p);p.bf.push(n);log(p.i,`${sn}: copy of ${card(n).n}${pt?' as '+pt:''}${e?' until end of turn':''}.`,'');evp('tc',p,{subj:info(n)});etb(n);break}
+      if(ac)n.ac=1,n.acp=1;if(a[6]==='t')n.tap=1;if(pt){const[x,y]=pt.split('/');n.bp=+x;n.bq=+y;n.prt=1}if(k)n.copyKW=(n.copyKW||'')+k;if(e)n.eot=e;if(card(n).loy!=null)n.loy=card(n).loy;copyExcept(n,a[7],it);entC(n,p);p.bf.push(n);log(p.i,`${sn}: copy of ${card(n).n}${pt?' as '+pt:''}${e?' until end of turn':''}.`,'');evp('tc',p,{subj:info(n)});etb(n);break}
     case'noCombat':case'drawInstead':{
       const live=byId(src.id);
       if(f.op==='drawInstead'&&rulePick(p,['drawInstead',src.id,it.g],'Draw instead of assigning combat damage?',
@@ -2390,6 +2408,17 @@ function freeCast(p,i,o={}){const c=card(i);if(c.land)return;const w=where(i.id)
 function castCopy(p,k,o={}){const n={id:G.nid++,k,o:p.i,c:p.i,tmpc:1};p.ex.push(n);cast(p,n,{pay:{},x:0,copy:1,...o})}
 const isAtkE=i=>!!G.cb?.atks.some(a=>a.id===i.id);
 const tokEx=(p,ix,P,Q,kw,eot,atk)=>{const r=token(p,ix,1,atk);const i=r[0];if(!i)return;if(P!=null){i.bp=P;i.bq=Q}if(kw)i.kx=kw;if(eot)i.eot=eot;if(atk&&G.cb&&G.cb.p===p.i){const d=G.cb.atks[0]?.def??foes(p)[0]?.i;G.cb.atks.push({id:i.id,def:d})}sba();return i};
+// short texts for the question of epm (each player may …)
+// epm supports only effects without a choice of their own (a person who says yes would not get to make it):
+// draw, discard (the discard asks the person as usual), gain life, mill. Anything else stays a manual prompt.
+const EPM_T={D:a=>`draw ${a[0]==='1'?'a card':a[0]+' cards'}`,Q:a=>a[0]==='9'?'discard your hand':`discard ${a[0]==='1'?'a card':a[0]+' cards'}`,
+  H:a=>`gain ${a[0]} life`,I:a=>`mill ${a[0]}`};
+// "an opponent …": the controller chooses which opponent (CR 800.4 as for "an opponent"); with one opponent no question
+function chooseFoe(p,src,it,sn,what,pub=null){
+  const fo=apnapSeats(p.i).filter(k=>k!==p.i).map(k=>G.players[k]);
+  if(!fo.length)return null;
+  return fo[fo.length>1?rulePick(p,['foe',src.id,it.g],`${sn}: ${pub?pub+'. ':''}which opponent ${what}?`,fo.map(x=>x.name),0,null,null,pub):0];
+}
 function apply1(f,p,src,n,it){ // true = done
   const a=f.a,X=cxo(it),N=s=>n??(/^tn\./.test(s)?num(s,p,{...it,tf:f.tf}):p.ai?numAI(s,p,it):num(s,p,it)??1),me=vai(p)?p.name:'You',sn=src?card(src).n:'',t=f.tg!=null?byId(f.tg):null;
   const L=()=>{const c=pool(f,p,it);if(f.tgs)return f.tgs.map(id=>where(id)?.c).filter(Boolean);if(f.tg!=null)return[where(f.tg)?.c].filter(Boolean);return p.ai||f.auto?c:[]};
@@ -2465,6 +2494,77 @@ function apply1(f,p,src,n,it){ // true = done
     case'gd':{const L=gdWho(f,p,src,t,X);for(const i of L)goad(i,p.i);if(L.length)log(p.i,`${sn} goads ${group(L.map(i=>card(i).n))}.`,'q');break}
     case'shc':{const i=t||p.bf.filter(i=>card(i).cr).sort((x,y)=>val(y)-val(x))[0];if(i){put(i,'shield',1);log(p.i,`${card(i).n} gets a shield counter.`,'q')}break}
     case'lk':p.lk=1;log(p.i,`${sn}: life totals can’t change this turn.`);break;
+    // "Each player may …" / "each opponent may …" (request 103): epm,WHO,GROUP,OP,args… asks every living player of WHO
+    // (A each player, O each opponent) in turn order from the active player (CR 101.4). A yes applies the inner
+    // effect with that player as "you" (Y). Instructions with the same GROUP share one answer per player, so
+    // "may discard their hand and draw seven cards" is one question. The computer answers with its own score.
+    case'epm':{const who=a[0],grp=a[1]||'0',e={tr:f.tr,op:a[2],a:a.slice(3)};
+      const seats=apnapSeats().filter(k=>who!=='O'||k!==p.i);
+      // the answers of one resolution (it.g), kept in G so the later instructions of the same spell see them
+      const key=src.id+':'+(it.g??''),M=(G.epm?.k===key?G.epm:(G.epm={k:key,a:{}})),memo=M.a[grp]??={};
+      // an effect with its own choice: a person handles it by hand (a manual task), a computer player decides itself
+      if(!EPM_T[e.op]){const txt=`Each ${who==='O'?'opponent':'player'} may: ${e.op} ${e.a.join(' ')}. Do it by hand if you want to.`;
+        for(const k of seats){const q=G.players[k];if(q.dead)continue;
+          if(!q.ai)q.tr.push({id:G.nid++,s:src.id,n:sn,src:{...src},f:{tr:'S',op:'?',a:[txt]},it:{}});
+          else if(fxScore(q,e,{...it,id:src.id})>0)apply0(e,q,src,undefined,{...it,epmSeat:k})}
+        break}
+      const what=EPM_T[e.op](e.a);
+      // a computer player scores the whole group (discard your hand AND draw seven) and never draws its library empty
+      const group=card(src).fx.filter(x=>x.op==='epm'&&x.tr===f.tr&&(x.a[1]||'0')===grp&&x.a[0]===who).map(x=>({tr:f.tr,op:x.a[2],a:x.a.slice(3)}));
+      const aiYes=q=>{const draw=group.filter(x=>x.op==='D').reduce((n,x)=>n+(num(x.a[0],q)||0),0);
+        if(draw&&q.lib.length<=draw)return false;
+        // its own cards: what it throws away (hand value of the actual cards) against what it draws (the average
+        // value of its library, not its order); life is worth a little, milling a little less than nothing
+        const hand=q.hand.map(i=>hv(q,i)).sort((x,y)=>x-y),avg=q.lib.length?q.lib.reduce((t,i)=>t+hv(q,i),0)/q.lib.length:0;
+        let v=draw*avg;
+        for(const x of group){const n=num(x.a[0],q)||0;
+          if(x.op==='Q')v-=x.a[0]==='9'?hand.reduce((t,h)=>t+h,0):hand.slice(0,n).reduce((t,h)=>t+h,0);
+          if(x.op==='H')v+=n*.3;if(x.op==='I')v-=n*.05}
+        return v>.5};
+      for(const k of seats){const q=G.players[k];if(q.dead)continue;
+        if(memo[k]==null){const fb=aiYes(q)?0:1;
+          memo[k]=rulePick(q,['epm',src.id,grp,k],`${sn}: you may ${what}.`,['Yes','No'],fb)===0?1:0;
+          log(q.i,`${q.name} ${memo[k]?'does':'doesn’t'}: ${what}.`,'q')}
+        if(memo[k])apply0(e,q,src,undefined,{...it,epmSeat:k})}
+      break}
+    // "Reveal the top N cards of your library. An opponent chooses K of them. Put those cards into ZA and the rest into ZB"
+    // (request 104): ocr,N,K,ZA,ZB with zones h hand, g graveyard, e exile, t top of the library (stay), b bottom.
+    // You choose the opponent (CR 800.4 for "an opponent"), that player chooses the cards; both through rulePick,
+    // so online play replays them and only the asked seat sees the question. The revealed cards are public.
+    // Two piles from the top of your library (request 104): pile,N,SEP,ZA,ZB. SEP o: an opponent separates the cards
+    // and you choose the pile for ZA (Fact or Fiction); SEP y: you separate and an opponent chooses the pile for ZA
+    // (Steam Augury). N is a number, X or X+1. Every card is put into pile 1 or 2 by a rulePick of the separating
+    // player, the pile choice is one more; online play replays them and only the asked seat sees each question.
+    case'pile':{const n=a[0]==='X'?+(it.x||0):a[0]==='X+1'?+(it.x||0)+1:+a[0]||5,T=p.lib.slice(0,n);if(!T.length)break;
+      const Z={h:'hand',g:'gy',e:'ex',b:'lib'},ZA=a[2]||'h',ZB=a[3]||'g',rv=`${p.name} reveals ${T.map(i=>card(i).n).join(', ')}`;log(p.i,`${sn}: ${rv}.`);
+      const o=chooseFoe(p,src,it,sn,a[1]==='y'?'chooses a pile':'separates the cards',rv);if(!o)break;
+
+      const sep=a[1]==='y'?p:o,cho=a[1]==='y'?o:p,v=i=>hv(p,i);
+      // computer split: the opponent puts the best card alone, you balance the piles by value
+      const srt=T.slice().sort((x,y)=>v(y)-v(x)),auto=new Map();
+      if(sep===o)srt.forEach((i,j)=>auto.set(i,j?1:0));
+      else{let s0=0,s1=0;for(const i of srt){if(s0<=s1){auto.set(i,0);s0+=v(i)}else{auto.set(i,1);s1+=v(i)}}}
+      const P=[[],[]];
+      const val=L=>L.reduce((s,i)=>s+v(i),0),lbl=L=>L.length?L.map(i=>card(i).n).join(', '):'nothing';
+      T.forEach((i,j)=>P[rulePick(sep,['pile',src.id,it.g,j],`${sn}: ${rv}. Separate them into two piles (so far pile 1: ${lbl(P[0])}; pile 2: ${lbl(P[1])}). ${card(i).n} goes to`,['Pile 1','Pile 2'],auto.get(i),null,[cardChoice(i),cardChoice(i)],rv)].push(i));
+      const best=val(P[1])>val(P[0])?1:0,fb=cho===p?best:1-best;
+      const w=rulePick(cho,['pile-pick',src.id,it.g],`${sn}: choose the pile that goes to ${({h:'the hand',g:'the graveyard',e:'exile',b:'the bottom of the library'})[ZA]}.`,[`Pile 1: ${lbl(P[0])}`,`Pile 2: ${lbl(P[1])}`],fb,null,null,`${rv}. Pile 1: ${lbl(P[0])}; pile 2: ${lbl(P[1])}`);
+      log(cho.i,`${cho.name} chooses pile ${w+1} (${lbl(P[w])}).`);
+      for(const i of P[w])move(i,Z[ZA],{force:1});for(const i of P[1-w])move(i,Z[ZB],{force:1});
+      break}
+    case'ocr':{const T=p.lib.slice(0,+a[0]||1),K=Math.min(+a[1]||1,T.length),ZA=a[2]||'h',ZB=a[3]||'g';if(!T.length)break;
+      const Z={h:'hand',g:'gy',e:'ex',t:'top',b:'lib'},V={h:1,t:.8,g:.15,b:.1,e:0},names=T.map(i=>card(i).n);
+      const rv=`${p.name} reveals ${names.join(', ')}`;log(p.i,`${sn}: ${rv}.`);
+      const q=chooseFoe(p,src,it,sn,'chooses',rv);if(!q)break;
+      // the opponent's own pick: the cards that help you least where they go
+      const gain=i=>hv(p,i)*(V[ZA]-V[ZB]),left=T.slice(),pick=[];
+      for(let j=0;j<K;j++){const best=left.reduce((m,i)=>gain(i)<gain(m)?i:m,left[0]);
+        const n=rulePick(q,['ocr',src.id,it.g,j],`${sn}: ${rv}. Choose ${K-j>1?'a card':'the card'} that goes to ${({h:'the hand',g:'the graveyard',e:'exile',t:'the top of the library',b:'the bottom of the library'})[ZA]}${pick.length?` (chosen: ${pick.map(i=>card(i).n).join(', ')})`:''}.`,left.map(i=>card(i).n),left.indexOf(best),null,left.map(cardChoice),rv);
+        pick.push(left.splice(n,1)[0])}
+      log(q.i,`${q.name} chooses ${pick.map(i=>card(i).n).join(', ')}.`);
+      for(const i of pick)if(ZA!=='t')move(i,Z[ZA],{force:1});
+      for(const i of (ZB==='t'?[]:left))move(i,Z[ZB],{force:1});
+      break}
     case'tx':{const q=G.players[it.subj?.c??it.xc??-1],k=N(a[0]),e={tr:f.tr,op:a[1],a:a.slice(2)};if(!q||q.dead)break;if(q.ai){const pl=planPay(q,{g:k,pips:[],x:0});if(pl&&rnd()<(G.round<5?.3:.55)){doPay(q,pl);log(q.i,`${q.name} pays ${k} for ${sn}.`,'q')}else apply(e,p,src,undefined,it)}else G.prompts.push({t:'tax',h:q.i,n:k,s:sn,p:p.i,src:{...src},f:e,it:{...it}});break}
     case'dm':{const q=foes(p).sort((x,y)=>gv(x)-gv(y))[0];if(q){log(p.i,`${sn}: ${q.name} gets a copy as well.`);for(const g of card(src).fx.filter(g=>g.tr==='S'&&g.op!=='dm'))apply({...g,pay:null},q,src,undefined,{g:G.nid++})}const F=card(src).fx.filter(g=>g.tr==='S'&&g.op!=='dm');queue(p,src,F,{g:G.nid++});break}
     case'brd':{const C=(f.tgs?f.tgs.map(id=>where(id)?.c).filter(Boolean):p.ai?[...p.lib]:[]).sort((x,y)=>hv(p,y)+card(y).cmc-hv(p,x)-card(x).cmc).slice(0,2);if(C.length===2)log(p.i,`${sn}: the opponent puts ${card(C[1]).n} into your hand, ${card(C[0]).n} goes to the graveyard.`);for(const[j,i]of C.entries())move(i,j?'hand':'gy',{force:1});shuffle(p.lib);break}
@@ -2519,6 +2619,7 @@ function apply1(f,p,src,n,it){ // true = done
       if(a[2]==='e')i.copyKW=(i.copyKW||'')+'H';
       if(a[2]==='v')i.copyVehicle=true;
       if(a[1])i.noc=1;
+      copyExcept(i,a[3],it);
       if(globalRules.has(i.k)||G.layers)refreshLayers();
       if(card(i).loy!=null&&i.loy==null)i.loy=+card(i).loy;
       log(p.i,`${sn} becomes a copy of ${card(i).n}.`);
@@ -3556,7 +3657,7 @@ function finishCleanup(p){
     }
   }else G.tasks.unshift({t:'turn',p:nextP(p.i)});
 }
-function cleanup(){ctlSync(true);
+function cleanup(){ctlSync(true);delete G.epm;
   for(const i of all()){restoreCopy(i);
     if(i.textChanges){
       i.textChanges=i.textChanges.filter(e=>!e.temporary);

@@ -86,7 +86,7 @@ Each change was made on its own branch, tested, and then merged into `main`.
 - **Interrupts while it isn't your decision (online).** Only Moment! (`moment`, `mpass`), the stops and looking at cards are free commands (`FREE` in `server/engine-host.js`). Something like "hold priority at any time" would need a server change.
 - **`tests/online.py` leak check.** Fixed in version 22: "look at / reveal the top N" (for example Muxus with six cards) is no longer counted as a leak.
 - **Moxfield import** fails often because Moxfield blocks programs without permission (HTTP 403). Archidekt links work. The real Archidekt and Scryfall requests could not be tested from the cloud environment.
-- **Known engine gaps** (from `CLAUDE.md`): voting, goad, dungeons and initiative, day/night, regeneration shields on other cards, morph and disguise.
+- **Known engine gaps:** see goal 1 in `CLAUDE.md` and `reference/commander-v23/Card-learning-requests.md`.
 - `node tools/trigger-check.js` finds no wrong automatic cards for its patterns now. Add patterns for other trigger phrases (for example "Whenever you draw", "Whenever you sacrifice") and spot-check each hit against `ora.json`.
 
 ## Checks that ran on the merged version 23

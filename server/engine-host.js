@@ -344,7 +344,8 @@ const HOST = (() => {
     delete g.ruleReplay;
     delete g.afterChoices;
     Object.assign(g,decisionFields());
-    g.prompts = g.prompts.map(p => (p.mir || p.t === 'rulePick') && p.h !== seat ? { t: 'waiting', h: p.h } : p);
+    // pub: public text of a rule question (revealed cards), shown to the waiting seats too
+    g.prompts = g.prompts.map(p => (p.mir || p.t === 'rulePick') && p.h !== seat ? { t: 'waiting', h: p.h, ...(p.t === 'rulePick' && p.pub && { pub: p.pub }) } : p);
     let k = 0;
     const hid = i => ({ id: -100000 - (++k), k: HIDK, o: i.o, c: i.c });
     const byName = L => [...L].sort((x, y) => card(x).n.localeCompare(card(y).n) || x.id - y.id);
