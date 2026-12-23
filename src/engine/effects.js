@@ -211,7 +211,7 @@ function apply0(f,p,src,n,it){
     case'at':if(t){const me=byId(src.id)||src;attach(me,t);if(me.tpx){delete me.tpx;const i=byId(me.at);if(i&&!i.tap){i.tap=1;log(p.i,`${sn} taps ${card(i).n}.`,'q')}}}break;
     case'?':if(p.ai)log(p.i,`${sn}: “${(a.join(',')||'Effect').replace(/‚/g,',').replace(/\u037e/g,';')}” (not automatic)`,'q');break;
     case'ss':{const i=byId(src.id);if(i){log(p.i,`${sn} is sacrificed.`,'q');sacr(i)}break}
-    case'xs':{if(f.tr==='S'){X.spellZone='ex';break}const w=where(src.id);if(w)move(w.c,'ex');break}
+    case'xs':{if(f.tr==='S'){X.spellZone='ex';break}const w=where(src.id);/* it left the battlefield before its own trigger or ability resolved: a new object, neither exiled nor returned by the rbi that follows */if(w&&w.z!=='bf'&&/^[ac]/.test(f.tr)&&src.objectId!=null&&w.c.objectId!==src.objectId){X.lostSource=1;break}if(w)move(w.c,'ex');break}
     case'us':{const i=a[0]==='J'?byId(it?.subj?.id):a[0]==='Z'?byId(X.tg?.id):byId(src.id);if(i)unt(i);break}
     case'pr':{let k=a[0]?N(a[0]):1;const z=k;for(;k-->0;){for(const i of[...p.bf]){if(i.p1>0)put(i,'p1',1);if(i.loy>0)put(i,'loy',1);if(i.qc)put(i,'qc',1);if(i.lo&&i.lo<lastChapter(card(i)))put(i,'lo',1);for(const q in i.ct||{})if(!/^(stun|finality|defense|.)$/.test(q))put(i,q,1)}
       for(const q of foes(p)){for(const i of q.bf){if(i.p1<0)rawC(i,'m1',1);if(cnt(i,'stun'))rawC(i,'stun',1)}if(q.pm?.poison)putP(q,'poison',1)}for(const q of['energy','experience'])if(p.pm?.[q])putP(p,q,1)}if(z)log(p.i,`${sn}: Proliferate${z>1?` ${z}×`:''}.`,p.i!==HU?'bad':'');break}

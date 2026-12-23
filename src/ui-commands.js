@@ -7,6 +7,7 @@ const trOf = id => ME().tr.find(x => x.id === id),
   dropTr = (t, g) => {
     // a skipped vote still counts as cast, so the vote can end
     if (t?.f.op === 'vtc') apply(t.f, ME(), t.src, undefined, {});
+    if (t?.ann && card(t.src).fx.some(f => f.op === 'allTargets') && ask(t) === 'tgt') return; // each target is required
     if (t?.ann) announceAnswer(ME(), t, { skip: 1 });
     if (t) ME().tr = ME().tr.filter(x => x !== t && !(g && t.f.pay && x.g && x.g === t.g));
   };

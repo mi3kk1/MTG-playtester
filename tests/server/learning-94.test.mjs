@@ -207,3 +207,25 @@ for (const yes of [true, false]) test(`94 Curse of Shallow Graves asks the attac
   if (yes) expect(Z[0].tap).toBe(1);
   expect(H.G.players[0].bf.length).toBe(1);
 });
+
+test('101 no target of Decimate can be skipped', () => {
+  const H = table();
+  for (const k of ['Sol Ring', 'Grizzly Bears', 'Rhystic Study', 'Forest']) put(H, 1, k);
+  cast(H, 'Decimate');
+  act(H, 0, 'trdrop', { t: first(H).id });
+  expect(H.G.players[0].tr.length).toBe(4);
+});
+
+for (const dies of [false, true]) test(`108 Ojutai Exemplars ${dies ? 'that died in response stay in the graveyard' : 'return tapped'}`, () => {
+  const H = table(), g = H.G, ojutai = put(H, 0, 'Ojutai Exemplars');
+  cast(H, 'Lotus Petal');
+  if (dies) g.players[0].gy.push({ ...g.players[0].bf.splice(0, 1)[0], objectId: g.nid++ });
+  for (let n = 0; n < 8; n++) {
+    settle(H);
+    const t = first(H);
+    if (t) act(H, 0, t.opts ? 'mo' : 'tr', { t: t.id, ids: [2] });
+  }
+  expect(names(H, 0, 'gy')).toEqual(dies ? ['Ojutai Exemplars'] : []);
+  expect(names(H, 0, 'ex')).toEqual([]);
+  if (!dies) expect(g.players[0].bf.find(i => i.id === ojutai.id)?.tap).toBeTruthy();
+});
