@@ -58,8 +58,8 @@ const TABLE=(()=>{
   const COLS=[['Sky','#56B4E9','ci'],['Orange','#E69F00','tr'],['Pink','#CC79A7','sq'],['Yellow','#F0E442','di'],['Green','#3CC79F','pe'],['Vermilion','#F07B3F','he'],['Blue','#8AB4FF','st'],['Grey','#C9D1CF','cr']];
   const SHAPE={ci:'circle',tr:'triangle',sq:'square',di:'diamond',pe:'pentagon',he:'hexagon',st:'star',cr:'cross'};
   const rs=p=>{const n=G.players.length;return((p.i-HU)%n+n)%n};
-  const colOf=p=>{const k=S.tcol?.[rs(p)];return COLS[Number.isInteger(k)&&COLS[k]?k:rs(p)%COLS.length]};
-  const sym=p=>{const c=colOf(p);return`<i class="tsy tsy-${c[2]}" style="--sc:${c[1]}" aria-hidden="true"></i>`};
+  const colAt=r=>{const k=S.tcol?.[r];return COLS[Number.isInteger(k)&&COLS[k]?k:r%COLS.length]},colOf=p=>colAt(rs(p)); // r = seat counted from mine
+  const symAt=r=>{const c=colAt(r);return`<i class="tsy tsy-${c[2]}" style="--sc:${c[1]}" aria-hidden="true"></i>`},sym=p=>symAt(rs(p));
   const who=x=>{const p=G.players[x];return p?`<b class="tpn" style="--sc:${colOf(p)[1]}">${sym(p)}${p.i===HU?'You':esc(p.name)}</b>`:`<b class="tpn">${esc(pn(x))}</b>`};
 
   // a log line as a chip: seat symbol and the player's name in their colour, then the line with card names to point at
@@ -385,5 +385,5 @@ const TABLE=(()=>{
   let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{look();if(on())ovPos()},100)});look();
   // a double click on a pass button passes once: the second click was meant for the window that is already gone
   app.addEventListener('click',e=>{if(e.detail>1&&['ok','pass','mpass'].includes(e.target.closest?.('[data-a]')?.dataset.a)){e.stopPropagation();e.preventDefault()}},true);
-  return{on,matControls,modes,sym,colOf,shown,viewPick}
+  return{on,matControls,modes,sym,colOf,colAt,symAt,shown,viewPick}
 })();

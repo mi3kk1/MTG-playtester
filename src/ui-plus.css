@@ -2,19 +2,6 @@
 .grow {
   flex: 1;
 }
-.pbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  margin: 0 0 18px;
-  padding: 10px 12px;
-  background: var(--pan);
-  border-radius: 14px;
-}
-.sbt .b {
-  flex: 1 1 auto;
-}
 .seat.dz-on,
 body.fdrop .seat {
   outline: 3px dashed var(--go);
@@ -996,20 +983,6 @@ kbd {
   gap: 32px;
   margin-top: 6px;
 }
-.setup .startbar {
-  position: sticky;
-  bottom: 0;
-  z-index: 4;
-  background: var(--mat);
-  padding: 12px 0;
-  margin-top: 4px;
-  box-shadow: 0 -10px 12px -10px #0004;
-}
-.setup .startbar .b.p {
-  min-width: 200px;
-  min-height: 52px;
-  font-size: 19px;
-}
 .pbar .arkb {
   display: flex;
   gap: 8px;
@@ -1031,10 +1004,6 @@ kbd {
 .dtx .pex summary.b.s {
   min-height: 36px;
   font-size: 15px;
-}
-.seat .sbt .b {
-  min-height: 40px;
-  padding: 4px 10px;
 }
 .sim .in {
   max-width: 900px;

@@ -34,37 +34,33 @@ function onPage(){
   ${onNameBox(N,1)}
   <div class="onchoice"><div class="oncard"><h2>New table</h2><p class="dim s">You become the host: you can add computer opponents and you start the game.</p><button class="b p" data-a="onnew"${ON.st==='conn'?' disabled':''}>Open a table</button></div>
   <div class="oncard"><h2>Join a table</h2><label>Code from the invitation<input id="onc" data-c="onc" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(ON.code)}" placeholder="ABC234"></label><button class="b p" data-a="onjoin"${ON.st==='conn'?' disabled':''}>Join</button></div></div>${msg}</section>`;
-  const me=onMeSeat(),host=onHost(),free=4-R.seats.length-R.ai.length,mine=S.seats[0],ok=onDeckOk(mine);
-  const who=s=>`${esc(s.name)}${s.id===ON.me?' <span class="dim">(you)</span>':''}${s.id===R.host?' <span class="tag">host</span>':''}`;
-  const state=s=>!s.online?'<span class="bad">offline</span>':s.ready||s.id===R.host&&s.deck?'<span class="gd">ready</span>':s.deck?'<span class="dim">choosing …</span>':'<span class="dim">no deck yet</span>';
-  const rows=R.seats.map(s=>`<li><span class="onw">${who(s)}</span><span class="ond">${s.deck?esc(s.deck):'—'}</span><span class="ons">${s.id===R.host?(s.deck?'<span class="gd">starts the game</span>':'<span class="dim">no deck yet</span>'):state(s)}</span></li>`)
-    .concat(R.ai.map((a,i)=>`<li class="ai"><span class="onw">${esc(a.name)} <span class="tag">computer</span></span><span class="ond">${esc(a.deck)}</span><span class="ons">${host?`<button class="b s" data-a="ondelai" data-i="${i}">Remove</button>`:'<span class="gd">ready</span>'}</span></li>`))
-    .concat(Array.from({length:free},()=>`<li class="free"><span class="onw dim">Free seat</span></li>`))
-    .concat((R.watch||[]).map(n=>`<li class="free"><span class="onw">${esc(n)} <span class="tag">watching</span></span><span class="ond dim">takes a free seat after the game</span></li>`)).join('');
-  const aiSel=`<select id="onaik" data-c="onai" aria-label="Deck of the computer opponent">${deckGroups().map(([g,L])=>`<optgroup label="${esc(g)}">${L.map(x=>`<option value="${esc(x)}"${x===(ON.ai||mine)?' selected':''}>${esc(dname(x))}</option>`).join('')}</optgroup>`).join('')}</select>`;
-  const sel=(id,l,o)=>`<label>${l}<select id="${id}" data-c="opt">${o.map(([v,t])=>`<option value="${v}"${S[id]===v?' selected':''}>${t}</option>`).join('')}</select></label>`;
-  const why=onWhy();
-  return`<section id="onl" class="onl onr2">
-  <div class="onhead"><h2>Table ${esc(R.code)}</h2><button class="b s" data-a="onleave">Leave table</button></div>
-  ${free?`<div class="onrow"><label class="grow">Invite friends with this link<input id="onlink" readonly value="${esc(onLink(R.code))}"></label><button class="b" data-a="oncopy">Copy link</button></div>${/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname)?'<p class="dim s">This link works for friends in the same network (the same Wi-Fi). For friends elsewhere the server needs a public address: see “Self-hosting” in the README (a free tunnel takes one command).</p>':''}`:''}
-  <h3>Players</h3><ol class="onp">${rows}</ol>
-  <h3>Chat</h3>${chatBox('chin')}
-  ${host&&free?(ON.acct&&ON.cat?onBotPick(R):`<div class="onrow onaddai"><label class="grow">Add a computer opponent${aiSel}</label><button class="b" data-a="onaddai">Add</button></div>`):''}
-  ${TABLE.viewPick()}<div class="onme"><div class="seats one">${seat(0,{on:1})}</div>
-  <div class="ongo">${host?`<h3>Start</h3>${R.ai.length?sel('lvl','Computer opponents play',[['0','Relaxed, simple turns'],['1','Normal, thinks ahead'],['2','Ruthless, looks for the best play']]):''}${sel('mull','Mulligans',[['cmd','Commander rule (only the first is free)'],['free','Always free, for everyone']])}${sel('clock','Time per decision',[['180','3 minutes'],['60','1 minute'],['600','10 minutes'],['0','No limit']])}
-    <button class="b p big" data-a="onstart"${why||ON.busy?' disabled':''}>${ON.busy?'Dealing …':'Start game'}</button><p class="dim s">${why||'Everyone is ready.'}</p>`
-    :`<h3>Ready?</h3><p class="dim s">${ok?'When you are happy with your deck, say so. The host starts the game once everyone is ready.':'Choose a deck with at least 40 cards first.'}</p>
-    <button class="b ${me?.ready?'':'p '}big" data-a="onready"${ok?'':' disabled'}>${me?.ready?'Not ready after all':'I’m ready'}</button><p class="dim s">${me?.ready?`Waiting for ${esc(R.seats.find(s=>s.id===R.host)?.name||'the host')} to start the game.`:''}</p>`}
-  ${onNameBox(N)}</div></div>${msg}</section>`}
+  const me=onMeSeat(),host=onHost(),free=4-R.seats.length-R.ai.length,ok=onDeckOk(S.seats[0]);
+  // the others in table order, counted from my seat, so the colours are the ones of the game
+  const T=[...R.seats,...R.ai.map((a,i)=>({...a,bot:1,i}))],at=Math.max(0,R.seats.findIndex(s=>s.id===ON.me)),O=[...T.slice(at+1),...T.slice(0,at)];
+  const state=s=>!s.online?'<span class="bad">offline</span>':s.id===R.host?'<span class="tag">host</span>':s.ready?'<span class="gd">✓ Ready</span>':s.deck?'<span class="dim">choosing …</span>':'';
+  const other=(s,j)=>`<li class="lobp${s.bot?' ai':''}" style="--sc:${TABLE.colAt(j)[1]}"><div class="lobc"><span class="lobb">${TABLE.symAt(j)}</span></div><div class="lobd"><div class="lobh">${TABLE.symAt(j)}<h2>${esc(s.name)}</h2>${s.bot?'<span class="tag">computer</span>':state(s)}</div><p class="lobk">${s.deck?esc(s.deck):'<span class="dim">No deck yet</span>'}</p>${s.bot&&host?`<div class="sbt"><button class="b" data-a="ondelai" data-i="${s.i}">Remove</button></div>`:''}</div></li>`;
+  const lan=/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname);
+  const invite=()=>`<div class="lobd"><h2>Invite friends</h2><p class="lobcode">${esc(R.code)}</p><div class="onrow"><input id="onlink" class="grow" readonly aria-label="Invite link" value="${esc(onLink(R.code))}"><button class="b p" data-a="oncopy">Copy link</button></div>${lan?'<p class="dim s">Works in the same network. For friends elsewhere see “Self-hosting” in the README.</p>':''}</div>`;
+  const aiSel=()=>`<select id="onaik" data-c="onai" aria-label="Deck of the computer opponent">${deckGroups().map(([g,L])=>`<optgroup label="${esc(g)}">${L.map(x=>`<option value="${esc(x)}"${x===(ON.ai||S.seats[0])?' selected':''}>${esc(dname(x))}</option>`).join('')}</optgroup>`).join('')}</select>`;
+  const addAi=()=>!host?'':ON.acct&&ON.cat?onBotPick(R):`<div class="lobd"><h2>Computer opponent</h2><div class="onrow"><div class="grow">${aiSel()}</div><button class="b" data-a="onaddai">Add</button></div></div>`;
+  // free seats: the first one holds the invitation, the last one the computer opponents
+  const seats=Array.from({length:free},(_,i)=>{const h=(i?'':invite())+(i===free-1?addAi():'');return`<li class="lobp free">${h||'<h2 class="dim">Free seat</h2>'}</li>`});
+  const nm=ON.acct?`<h2>${esc(ON.acct.name)}</h2>`:`<input class="lobn" id="onn" data-c="onn" maxlength="24" autocomplete="nickname" aria-label="Your name" title="Click to change your name" value="${N}">`;
+  const why=onWhy(),hn=esc(R.seats.find(s=>s.id===R.host)?.name||'the host');
+  return`<section id="onl" class="lobg">${seat(0,{name:nm,tag:me?state(me):''})}<ol class="lobo onp">${O.map((s,i)=>other(s,i+1)).concat(seats).join('')}</ol>
+  <section class="lobp lobs">${TABLE.viewPick()}${host?`${R.ai.length?SEG.lvl():''}${SEG.mull()}${seg('clock','Time per decision',[['60','1 min'],['180','3 min'],['600','10 min'],['0','No limit']],S.clock||'180')}`:''}
+  ${R.watch?.length?`<p class="dim s">Watching: ${R.watch.map(esc).join(', ')}. They take a free seat after the game.</p>`:''}<h3>Chat</h3>${chatBox('chin')}
+  <div class="lobgo">${host?`<button class="b p big" data-a="onstart"${why||ON.busy?' disabled':''}>${ON.busy?'Dealing …':'Start game'}</button><p class="dim">${why||'Everyone is ready.'}</p>`
+    :`<button class="b ${me?.ready?'':'p '}big" data-a="onready"${ok?'':' disabled'}>${me?.ready?'Not ready after all':'I’m ready'}</button><p class="dim">${me?.ready?`Waiting for ${hn} to start the game.`:ok?`${hn} starts the game once everyone is ready.`:'Choose a deck with at least 40 cards first.'}</p>`}${ON.err||st?msg:''}</div></section></section>`}
 // with accounts: a computer opponent plays a deck from the server. First find a player (search), then one of their decks
 // or a random one. Players at the table come first, the standard decks are one more "player".
 function onCat(){if(!ON.acct||ON.catBusy)return;ON.catBusy=1;fetch('/api/decks/catalog',{method:'POST',headers:{'content-type':'application/json'},body:'{}',cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.players)){ON.cat=j;onDraw()}}).catch(()=>{}).finally(()=>{ON.catBusy=0})}
 function onBotPick(R){const C=ON.cat,at=new Set(R.seats.map(s=>s.name.toLowerCase()));
   const P=[...C.players.filter(p=>at.has(p.name.toLowerCase())),{id:'std',name:'Standard decks',decks:C.standard},...C.players.filter(p=>!at.has(p.name.toLowerCase()))].filter(p=>p.decks.length);
-  const q=(ON.aiQ||'').trim().toLowerCase(),M=(q?P.filter(p=>p.name.toLowerCase().includes(q)):P).slice(0,8),sel=P.find(p=>String(p.id)===String(ON.aiP));
+  const q=(ON.aiQ||'').trim().toLowerCase(),M=(q?P.filter(p=>p.name.toLowerCase().includes(q)):P).slice(0,6),sel=P.find(p=>String(p.id)===String(ON.aiP));
   const list=M.length?M.map(p=>`<button class="b s${sel===p?' p':''}" data-a="onaip" data-p="${esc(String(p.id))}">${esc(p.name)}${at.has(p.name.toLowerCase())?' <span class="tag">at the table</span>':''} <span class="dim">${p.decks.length}</span></button>`).join(''):'<span class="dim s">No player with decks found.</span>';
-  const dk=sel?`<label class="grow">${sel.id==='std'?'Standard deck':'Deck of '+esc(sel.name)}<select id="onaid" aria-label="Deck of the computer opponent"><option value="r">Random deck (nobody sees which)</option>${sel.decks.map(d=>`<option value="${d.id}"${String(d.id)===String(ON.aiD)?' selected':''}>${esc(d.name)} (${d.n} cards)</option>`).join('')}</select></label><button class="b" data-a="onaddai">Add</button>`:'';
-  return`<div class="onbot"><h3>Add a computer opponent</h3><label class="onn">Player<input id="onaiq" type="search" maxlength="24" autocomplete="off" spellcheck="false" value="${esc(ON.aiQ||'')}" placeholder="Search a player"></label><div class="onbotp">${list}</div>${dk?`<div class="onrow">${dk}</div>`:''}</div>`}
+  const dk=sel?`<select id="onaid" class="grow" aria-label="Deck of the computer opponent"><option value="r">Random deck (nobody sees which)</option>${sel.decks.map(d=>`<option value="${d.id}"${String(d.id)===String(ON.aiD)?' selected':''}>${esc(d.name)} (${d.n} cards)</option>`).join('')}</select><button class="b" data-a="onaddai">Add</button>`:'';
+  return`<div class="lobd onbot"><div class="lobh"><h2>Computer opponent</h2><input id="onaiq" type="search" maxlength="24" autocomplete="off" spellcheck="false" aria-label="Player whose deck it plays" value="${esc(ON.aiQ||'')}" placeholder="Search a player"></div><div class="onbotp">${list}</div>${dk?`<div class="onrow">${dk}</div>`:'<p class="dim s">Choose whose deck it plays.</p>'}</div>`}
 // the page did not come from the game server (GitHub Pages, a file from disk): explain how to get there
 function onNoServer(){const file=location.protocol==='file:';
   return`<section id="onl" class="onl"><p>Online games run on a small server that one of you starts on their computer. ${file?'This page was opened as a file':'This page comes from a site without that server'}, so it cannot open a table itself: open the page from the server instead.</p>
@@ -86,7 +82,7 @@ function chatPanel(){let p=$('#chatp');if(!ON.chOpen||!G?.net||U.view!=='game'){
 // redraws only the online part, so typing elsewhere on the page is not interrupted
 function onDraw(){if(U.view!=='setup'){netBar();return}const e=$('#onl');if(!e){if(ON.avail&&$('.setup'))render();return}
   if(e.contains(document.activeElement)&&document.activeElement.matches('select'))return; // an open menu would close
-  const a=document.activeElement,id=a?.id,s=a?.selectionStart,t=a?.selectionEnd;e.outerHTML=onPage();onDeckSync();
+  const a=document.activeElement,id=a?.id,s=a?.selectionStart,t=a?.selectionEnd;e.outerHTML=onPage();const h=$('.setup.lob>.mtop');if(h)h.outerHTML=MENU.top();onDeckSync();
   const n=id&&$('#'+id);if(n&&n.closest('#onl')){n.focus();try{n.setSelectionRange(s,t)}catch{}}}
 // tells the table which deck this player brings, whenever it changes
 function onDeckSync(){const R=ON.room;if(!R||R.playing)return;const k=S.seats[0];if(!onDeckOk(k))return;
@@ -245,6 +241,7 @@ const NETVIEW=new Set(['onstop','ft','sel','zone','dclose','pl','more','close','
 const netWatch=()=>!!(G?.net&&U.view==='game'&&(NET.spec||!NET.srv||NET.wait||G.over||owner()!==HU&&!momentMine()));
 
 Object.assign(H,{
+  lobEmpty(d){S.seats[+d.j]='';save();render()},
   ontab(d){ON.tab=d.k;LS.set('ontab',d.k);ON.err='';render()},
   onsrvgo(){let v=($('#onsrv')?.value||'').trim();if(!v){ON.err='Enter the address the server shows, e.g. http://192.168.1.20:8080';return render()}
     if(!/^https?:\/\//i.test(v))v='http://'+v;let u;try{u=new URL(v)}catch{ON.err='That is not a web address.';return render()}
@@ -270,6 +267,10 @@ Object.assign(H,{
   async oncopy(){const l=$('#onlink');if(!l)return;try{await navigator.clipboard.writeText(l.value);const b=$('[data-a=oncopy]');if(b)b.textContent='Copied'}catch{l.focus();l.select()}}});
 app.addEventListener('input',e=>{const t=e.target;if(t.id==='onsrv'){ON.srv=t.value;return}if(t.id==='onaiq'){ON.aiQ=t.value;onDraw();return}if(t.id==='onc'){const v=t.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);if(v!==t.value)t.value=v;ON.code=v}else if(t.id==='onn')ON.name=t.value});
 app.addEventListener('change',e=>{const t=e.target;if(t.id==='onaik'){ON.ai=t.value;return}if(t.id==='onaid'){ON.aiD=t.value;return}if(t.id!=='onn')return;const n=t.value.replace(/\s+/g,' ').trim().slice(0,24);ON.name=n;LS.set('onname',n);if(ON.room&&n)onSend({t:'hello',name:n})});
+// lobby options as button rows (seg in ui-setup.js): no redraw, the browser shows the choice itself
+app.addEventListener('change',e=>{const t=e.target;if(t.dataset.c==='seg'){S[t.name]=t.value;save()}});
+// the small "More" menus close as soon as something else is clicked
+document.addEventListener('click',e=>{for(const d of document.querySelectorAll('.lobm[open]'))if(!d.contains(e.target))d.open=false});
 app.addEventListener('focusin',e=>{if(e.target.id==='onaiq')onCat()});
 app.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.classList?.contains('chin')){e.preventDefault();chatSend(e.target)}else if(e.target.id==='onsrv'){e.preventDefault();H.onsrvgo()}else if(e.target.id==='onc'){e.preventDefault();H.onjoin()}else if(e.target.id==='onn'&&!ON.room){e.preventDefault();ON.code?H.onjoin():H.onnew()}});
 // the online tab is offered only if this page's server answers /healthz (GitHub Pages and a file opened from disk do not)

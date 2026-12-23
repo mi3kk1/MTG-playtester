@@ -24,6 +24,10 @@ with sync_playwright() as p:
     pg.on('console',lambda m:er.append(m.text[:300]) if m.type=='error' and 'ERR_' not in m.text else None)
     pg.goto('file://'+os.path.abspath('out/test.html'));pg.wait_for_selector('.seat',timeout=30000);T=f'{w}: '
     A(T+'the design is chosen before the game',pg.locator('.tvp label').all_inner_texts()==([] if mob else ['Legacy design','Opponents on the left','Open table']))
+    r=pg.evaluate("()=>[document.documentElement.scrollWidth<=innerWidth+1,document.documentElement.scrollHeight<=innerHeight+1&&[...document.querySelectorAll('.lobg,.lobp')].every(e=>e.scrollHeight<=e.clientHeight+6&&e.getBoundingClientRect().bottom<=innerHeight+1),document.querySelectorAll('.lobg .seat').length]")
+    A(T+'the solo lobby fits the window',r[0] and (mob or r[1]) and r[2]==4,r)
+    pg.evaluate("()=>document.querySelector('#lvl-2').click()");A(T+'a lobby option is kept',pg.evaluate("TT.E('S.lvl')")=='2');pg.evaluate("()=>document.querySelector('#lvl-1').click()")
+    pg.click('.lobx >> nth=2');A(T+'a seat can be left empty',pg.evaluate("TT.E('S.seats[3]')")=='' and pg.locator('.seat.none').count()==1);pg.select_option('#seat3','lathril')
     if not mob:pg.evaluate("()=>document.querySelector('.tvp [value=rail]').click()");A(T+'the choice is kept',pg.evaluate("TT.E('S.tview')")=='rail')
     pg.evaluate("()=>TT.E('busy=true')") # no picture downloads: their redraw could replace a card in the middle of a click
     if w==1440: # every sentence of every known card appears in exactly one group

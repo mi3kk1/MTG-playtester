@@ -14,12 +14,12 @@ function getDeck(k) {
 }
 const dname = k => S.lists[k]?.n || PRE[k]?.name || 'Deck';
 function mix(d) {
-  const r = { Counter: 0, Removal: 0, Boardwipes: 0, Edicts: 0, 'Graveyard hate': 0 };
+  const r = { Counterspells: 0, Removal: 0, 'Board wipes': 0, Edicts: 0, 'Graveyard hate': 0 };
   for (const [n, q] of [...d.cards, ...d.cmd.map(n => [n, 1])]) {
     const c = find(n),
       h = o => c.fx.some(f => f.op === o);
-    if (h('C')) r.Counter += q;
-    if (h('W') || h('X')) r.Boardwipes += q;
+    if (h('C')) r.Counterspells += q;
+    if (h('W') || h('X')) r['Board wipes'] += q;
     else if (h('K') || h('S')) r.Removal += q;
     if (h('E')) r['Edicts'] += q;
     if (h('G') || h('Y')) r['Graveyard hate'] += q;
@@ -36,32 +36,74 @@ function deckGroups() {
   ];
   return R.filter(([, L]) => L.length).map(([g, L]) => [g, L.sort((a, b) => abc(dname(a), dname(b)))]);
 }
+// How much of the deck runs by itself; the button opens the list of the other cards.
+function autoInfo(d, j) {
+  const r = pruef(d),
+    n = r.v + r.h.length + r.t.length,
+    k = r.h.length + r.t.length;
+  return n
+    ? `<div class="lobi">${r.v} of ${n} cards automatic${k ? ` · <button class="lk" data-a="chk" data-j="${j}">${k} need${k === 1 ? 's' : ''} help</button>` : ''}</div>`
+    : '';
+}
+const mixBars = d =>
+  `<div class="mix">${Object.entries(mix(d))
+    .map(([a, n]) => `<span>${a}</span><i><u style="width:${Math.min(100, n * 4)}%"></u></i><b>${n}</b>`)
+    .join('')}</div>`;
+// A lobby option as a row of buttons (radio buttons, so the keyboard works). The change listener is in ui-online.js.
+const seg = (id, l, o, v = S[id]) =>
+  `<fieldset class="lobf" id="${id}" data-c="opt"><legend>${l}</legend><div class="lobseg">${o
+    .map(
+      ([k, t]) =>
+        `<label><input type="radio" id="${id}-${k}" name="${id}" data-c="seg" value="${k}"${v === k ? ' checked' : ''}><span>${t}</span></label>`
+    )
+    .join('')}</div></fieldset>`;
+const SEG = {
+  lvl: () =>
+    seg('lvl', 'Computer opponents', [
+      ['0', 'Relaxed'],
+      ['1', 'Normal'],
+      ['2', 'Ruthless']
+    ]),
+  mull: () =>
+    seg('mull', 'Mulligans', [
+      ['cmd', 'Only the first is free'],
+      ['free', 'Always free']
+    ])
+};
+// One seat with a deck of mine: j 0 = my own deck (large), 1 to 3 = computer opponents in solo play.
+// o.name replaces the name field, o.tag stands at the right end of the heading (both for the online table).
 function seat(j, o = {}) {
   const k = S.seats[j],
     me = !j,
     d = k ? getDeck(k) : null,
-    own = k && S.lists[k],
     cmd = d?.cmd[0],
-    rec = me && LS.get('rec', {})[k];
+    rec = me && k && LS.get('rec', {})[k];
   const opt = (v, t) => `<option value="${esc(v)}"${v === k ? ' selected' : ''}>${esc(t)}</option>`;
-  return (
-    `<section class="seat${me ? ' me' : ''}"><h2>${me ? 'Your deck' : 'Opponent ' + j}</h2>
-  ${k && !o.on ? `<label class="nm">${me ? 'Your name' : 'Name'}<input id="name${j}" data-c="name" data-j="${j}" maxlength="18" autocomplete="off" value="${esc(S.names?.[j] || '')}" placeholder="${me ? 'You' : esc(dname(k).split(',')[0])}"></label>` : ''}
+  const name =
+    o.name ??
+    (k
+      ? `<input class="lobn" id="name${j}" data-c="name" data-j="${j}" maxlength="18" autocomplete="off" aria-label="${me ? 'Your name' : 'Name of opponent ' + j}" title="Click to change the name" value="${esc(S.names?.[j] || '')}" placeholder="${me ? 'You' : esc(dname(k).split(',')[0])}">`
+      : '<h2 class="dim">Empty seat</h2>');
+  const tag =
+    o.tag ??
+    (!me && k
+      ? `<span class="tag">computer</span><button class="lobx" data-a="lobEmpty" data-j="${j}" aria-label="Leave this seat empty" title="Leave this seat empty">✕</button>`
+      : '');
+  const bad = d
+    ? [
+        d.n !== 100 ? `${d.n} cards (Commander: 100)` : '',
+        d.n && !cmd ? 'No commander found' : '',
+        d.unknown.length ? `${d.unknown.length} card${d.unknown.length > 1 ? 's' : ''} not found` : ''
+      ].filter(Boolean)
+    : [];
+  return `<section class="lobp seat${me ? ' me' : ''}${k ? '' : ' none'}" style="--sc:${TABLE.colAt(j)[1]}">
+  <div class="lobc">${cmd ? cardEl({ id: -1 - j, k: cmd }, { a: 'noop', raw: 0 }) : ''}</div>
+  <div class="lobd"><div class="lobh">${TABLE.symAt(j)}${name}${tag}</div>
   <select id="seat${j}" data-c="seat" data-j="${j}" aria-label="Choose deck">${!me ? opt('', 'Empty seat') : ''}${deckGroups()
     .map(([g, L]) => `<optgroup label="${esc(g)}">${L.map(x => opt(x, dname(x))).join('')}</optgroup>`)
-    .join('')}</select>${PLUS.seatBtns(j)}` +
-    (!k
-      ? '<p class="dim">Nobody sits here.</p>'
-      : (cmd ? cardEl({ id: -1 - j, k: cmd }, { a: 'noop', raw: 0 }) : '') +
-        `<div><b>${d.n} cards</b>${d.n && d.n !== 100 ? ` <span class="bad">(Commander: 100)</span>` : ''}${d.n && !cmd ? '<br><span class="bad">No commander found</span>' : ''}${d.unknown.length ? `<br><span class="bad">${d.unknown.length} card${d.unknown.length > 1 ? 's' : ''} not found</span>` : ''}</div>` +
-        lernInfo(d, j) +
-        `<div class="mix">${Object.entries(mix(d))
-          .map(([a, n]) => `<span>${a}</span><i style="width:${Math.min(100, n * 5)}%"></i><b>${n}</b>`)
-          .join('')}</div>` +
-        (me && rec ? `<div>Record with this deck: ${rec.w} wins, ${rec.l} losses</div>` : '') +
-        `<div class="row"><button class="b s" data-a="edit" data-j="${j}">Edit as text</button>${own ? `<button class="b s" data-a="del" data-j="${j}">Delete</button>` : ''}</div>`) +
-    `</section>`
-  );
+    .join('')}</select>${bad.length ? `<div class="bad">${bad.join(' · ')}</div>` : ''}${d ? autoInfo(d, j) : ''}${
+    rec ? `<div class="lobi">Record with this deck: ${rec.w} wins, ${rec.l} losses</div>` : ''
+  }${PLUS.seatBtns(j)}</div>${d ? mixBars(d) : ''}</section>`;
 }
 
 // Dialog: paste decklist
@@ -114,9 +156,21 @@ const impUpd = () => {
   $('#impi').innerHTML = I;
   $('#impok').disabled = !impOk();
 };
+// The lobby: my deck large on the left, the opponents as rows, options and start on the right. Wide windows show all of it
+// without scrolling (ui-menu.css, "Lobby"); small ones stack the same parts.
+function soloPage(ok) {
+  const g = LS.get('game3');
+  return `<div class="lobg">${seat(0)}<div class="lobo">${[1, 2, 3].map(j => seat(j)).join('')}</div>
+  <section class="lobp lobs">${TABLE.viewPick()}${SEG.lvl()}${SEG.mull()}${seg('start', 'Who starts', [
+    ['rnd', 'Random'],
+    ['me', 'Me']
+  ])}${seg('stop', 'Stop', [
+    ['smart', 'When it affects me'],
+    ['all', 'On every spell']
+  ])}<label class="lobf">Advance effects<select id="tempo" data-c="opt">${TEMPO.map(([v, t]) => `<option value="${v}"${S.tempo === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+  <div class="lobgo"><button class="b p big" data-a="start"${ok ? '' : ' disabled'}>Start game</button>${ok ? '' : '<p class="dim">You and at least one opponent need a deck with 40 cards or more.</p>'}${g ? `<button class="b" data-a="resume" title="Saved automatically">Continue last game${g.G?.turns ? ` (turn ${g.G.turns})` : ''}</button>` : ''}</div></section></div>`;
+}
 function setup() {
-  const sel = (id, l, o) =>
-    `<label>${l}<select id="${id}" data-c="opt">${o.map(([v, t]) => `<option value="${v}"${S[id] === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
   learnNew(S.seats.filter(Boolean).flatMap(k => getDeck(k).unknown.map(u => u.n)));
   want(
     S.seats
@@ -125,28 +179,9 @@ function setup() {
       .filter(Boolean)
   );
   const ok = S.seats[0] && getDeck(S.seats[0]).n >= 40 && S.seats.slice(1).some(k => k && getDeck(k).n >= 40);
-  app.innerHTML = `<div class="setup">${MENU.top()}
-  ${PLUS.bar()}${onTabs()}${
-    ON.tab === 'online'
-      ? onPage()
-      : `<div class="seats">${[0, 1, 2, 3].map(seat).join('')}</div>
-  <div class="opts">${sel('lvl', 'Opponents play', [
-    ['0', 'Relaxed, simple turns'],
-    ['1', 'Normal, thinks ahead'],
-    ['2', 'Ruthless, looks for the best play']
-  ])}${sel('stop', 'Stop', [
-    ['smart', 'When it affects me'],
-    ['all', 'On every spell']
-  ])}${sel('start', 'Who starts', [
-    ['rnd', 'Random'],
-    ['me', 'Me']
-  ])}${sel('mull', 'Mulligans', [
-    ['cmd', 'Commander rule (only the first is free)'],
-    ['free', 'Always free, for everyone']
-  ])}${sel('tempo', 'Advance effects', TEMPO)}</div>
-  ${TABLE.viewPick()}<div class="row startbar"><button class="b p" data-a="start"${ok ? '' : ' disabled'}>Start game</button>${(g => (g ? `<button class="b" data-a="resume" title="Saved automatically">Continue last game${g.G?.turns ? ` (turn ${g.G.turns})` : ''}</button>` : ''))(LS.get('game3'))}</div>`
-  }
-  <p id="qs" class="dim" aria-live="polite">${qText()}</p><footer class="foot">Decks can be imported from files of Cockatrice, Moxfield, Archidekt, Arena, MTGO, Forge and XMage, pasted as text, or dropped anywhere on this page. More in <button class="lk" data-a="mSet">Settings</button>.<br><b class="ver">/*VERSION*/</b></footer></div>${impDlg()}${chkDlg()}${PLUS.dlg()}`;
+  app.innerHTML = `<div class="setup lob">${MENU.top()}
+  ${ON.tab === 'online' ? onPage() : soloPage(ok)}
+  <footer class="foot">Decks can be imported from files of Cockatrice, Moxfield, Archidekt, Arena, MTGO, Forge and XMage, pasted as text, or dropped anywhere on this page. More in <button class="lk" data-a="mSet">Settings</button>.<br><b class="ver">/*VERSION*/</b></footer></div>${impDlg()}${chkDlg()}${PLUS.dlg()}`;
   PLUS.edWire();
   if (ON.avail && ON.tab === 'online') onDeckSync();
 }

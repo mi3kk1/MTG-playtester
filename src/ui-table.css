@@ -126,11 +126,10 @@
 :root[data-look=glass] body{background:none}
 :root[data-look=glass] body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--matimg,none) center/cover no-repeat,var(--matbg,#0a1513)}
 :root[data-look=glass] .setup>h1{text-shadow:0 2px 10px #0009}
-:root[data-look=glass] :is(.seat,.oncard,.ongo,.onp li,.pbar,.grpb,.cl){border:1px solid var(--gl);backdrop-filter:blur(3px)}
+:root[data-look=glass] :is(.lobp,.oncard,.grpb,.cl){border:1px solid var(--gl);backdrop-filter:blur(3px)}
 :root[data-look=glass] .b:not(.p){background:#ffffff10;border-color:var(--gl)}
 :root[data-look=glass] .b:not(.p):hover{background:#ffffff22}
 :root[data-look=glass] :is(select,input,textarea){background:#0a1412cc;border-color:var(--gl)}
-:root[data-look=glass] .setup .startbar{background:#0a1412cc;backdrop-filter:blur(4px)}
 :root[data-look=glass] .dlg{background:#0a1412f7;backdrop-filter:blur(6px)}
 :root[data-look=glass] #netbar{background:#0a1412e6}
 /* menus grow with the window like the table */

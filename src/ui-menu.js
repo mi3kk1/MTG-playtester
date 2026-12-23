@@ -84,7 +84,7 @@ const MENU = (() => {
 
   // heading of the solo and online page
   const top = () =>
-    `<div class="mtop">${back()}<h1>${ON.tab === 'online' ? 'Play online' : 'Play solo'}</h1></div><p class="dim">${ON.tab === 'online' ? 'Open a table or join one with a code.' : 'Choose your deck and up to three opponents. They play real decklists: they build their boards, attack, and hold back counterspells and removal until you play something important.'}</p>`;
+    `<div class="mtop">${back()}<h1>${ON.tab !== 'online' ? 'Play solo' : ON.room ? `Table ${esc(ON.room.code)}` : 'Play online'}</h1>${onTabs()}<p id="qs" class="dim s" aria-live="polite">${qText()}</p>${PLUS.bar()}${ON.tab === 'online' && ON.room ? '<button class="b" data-a="onleave">Leave table</button>' : ''}</div>`;
 
   const goSetup = f => {
     ret = 0;

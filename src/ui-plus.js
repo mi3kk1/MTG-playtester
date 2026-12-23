@@ -1363,9 +1363,13 @@ const PLUS = (() => {
   }
   // ---------- Setup page additions ----------
   const bar = () =>
-    `<div class="pbar"><button class="b p" data-a="pLib">Deck library</button>${B('pImp', 'Import deck files')}${B('pNew', 'New deck')}<span class="dim s">or drop deck files anywhere on this page</span></div>`;
-  const seatBtns = j =>
-    `<div class="row sbt">${B('pImp', j ? 'Import file' : 'Import deck file', `data-j="${j}"`, !j)}${B('imp', 'Paste list', `data-j="${j}"`)}${S.seats[j] ? B('pEd', 'Deck editor', `data-j="${j}"`) : ''}</div>`;
+    `<div class="pbar"><button class="b" data-a="pLib">Deck library</button><button class="b" data-a="pImp" title="Or drop deck files anywhere on this page">Import deck files</button>${B('pNew', 'New deck')}</div>`;
+  // the deck of a seat: editor and import directly, the rarer actions in a small menu
+  const seatBtns = j => {
+    const x = `data-j="${j}"`,
+      k = S.seats[j];
+    return `<div class="sbt">${k ? B('pEd', 'Edit deck', x) : ''}${B('pImp', 'Import', x)}<details class="lobm"><summary class="b">More</summary><div>${B('imp', 'Paste list', x)}${k ? B('edit', 'Edit as text', x) : ''}${k && S.lists[k] ? B('del', 'Delete deck', x) : ''}</div></details></div>`;
+  };
   const dlg = () => (U.lib ? libDlg() : U.ed ? edDlg() : U.sim ? simDlg() : '');
   // file drop anywhere on the setup page; onto a seat it also chooses the deck for that seat
   let dd = 0;
