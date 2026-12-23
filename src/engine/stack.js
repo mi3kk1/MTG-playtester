@@ -134,7 +134,7 @@ function cast(p,i,o={}){
 // anyone can respond. Each choice waits in p.tr like the effects of a resolving spell, marked with the spell's stack
 // id (ann). The answer is kept on the spell: it.fx carries the targets, so everyone sees them, and it.ann what else was said.
 const announceOps=new Set(['K','P','p','b','Q','L','F','t','D','G','S','E','I','H','J','h','ut','cp','ct','dbc','pvn','nbl','pc','fz','rg','gd','bpt',
-  'swp','shuffleGY','tou','rt','lkw','nby','nbs','mbk','hi','ana','anv','shc','kd','nrt','gxt','dpw','xse','zg','ncO','e','lookHand','tn','xp','lac','wkt','mva','mc','at']);
+  'swp','shuffleGY','tou','rt','lkw','nby','nbs','mbk','hi','ana','anv','shc','kd','nrt','gxt','dpw','xse','zg','ncO','e','lookHand','tn','xp','lac','wkt','mva','mc','at','k','rsk']);
 // the effects a person's instant or sorcery has when it resolves, each with its number (ax)
 function spellEffects(it){
   const c=card(it.c),counters=!c.perm&&modalCtr(c);
@@ -144,7 +144,7 @@ function announces(t){ // is this waiting effect chosen for while casting?
   const f=t.f,why=untargetedChoices[t.n]||'';
   if(f.op==='mo')return !f.pay&&!t.pw;
   if(f.pay||!announceOps.has(f.op)||f.op==='e'&&f.a[0]!=='1')return false;
-  if(why.includes('g')&&'Jh'.includes(f.op)||why.includes('p')&&f.op==='cp'||why.includes('u')&&f.op==='ut')return false;
+  if(why.includes('g')&&'Jh'.includes(f.op)||why.includes('p')&&f.op==='cp'||why.includes('u')&&f.op==='ut'||why.includes('k')&&f.op==='k')return false;
   return typeof choosesTarget==='function'&&choosesTarget(t);
 }
 function announce(p,it){

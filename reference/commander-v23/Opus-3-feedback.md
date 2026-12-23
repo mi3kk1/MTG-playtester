@@ -31,6 +31,8 @@ Nothing open. R1 to R7 are corrected in `main` with pull request 4. Camellia, th
 - `wk` counts tokens. Use `wkNontoken` for "for each nontoken … destroyed this way" (Blood Money).
 - "Counter that spell" cards with a condition the engine can't check are manual again (Counterbalance, Nether Void, Ice Cave). Don't switch them on through a pattern.
 - Triggered and activated counters with "unless its controller pays" ask a person, like counter spells do.
+- `k` (return one of your permanents to hand) without a filter means a land. Write `k,1,Permanent` for "a permanent you control", and add `,,o` for "another" (version 24.2; the text reader does both).
+- A new operation that targets belongs into `announceOps` in `stack.js`, otherwise a person chooses the target only on resolution (since version 24.0).
 - `rbi` prefers an earlier target over the trigger's subject. Keep a death trigger manual if it targets something first and then returns the dead card.
 
 ## What the existing tests missed so far

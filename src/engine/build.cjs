@@ -28,7 +28,8 @@ function untargeted(load) {
     const k = (/\b(return|put|choose)s?\b[^.•\n]*\b(from|in)\b[^.•\n]*\bgraveyards?\b/i.test(s) &&
         !/target[^.•\n]*(cards?|graveyard)|graveyard[^.•\n]*target/i.test(s) ? 'g' : '') +
       (/\bpopulate\b/i.test(s) ? 'p' : '') +
-      (/\buntap (up to|a|an|all|one|two|three)\b/i.test(s) && !/\buntap[^.•\n]*target/i.test(s) ? 'u' : '');
+      (/\buntap (up to|a|an|all|one|two|three)\b/i.test(s) && !/\buntap[^.•\n]*target/i.test(s) ? 'u' : '') +
+      (/\breturn (a|an|another) [^.•\n]*\byou control to (its|their) owner's hand/i.test(s) ? 'k' : '');
     if (k) R[name.replace(/^>/, '')] = k;
   }
   return Object.fromEntries(Object.entries(R).sort(([a], [b]) => (a < b ? -1 : 1)));

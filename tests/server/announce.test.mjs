@@ -153,3 +153,35 @@ test('heroic counts an Aura spell once', () => {
   expect(hero.p1).toBe(1);
   expect(g.players[0].bf.find(i => i.k === 'Ethereal Armor').at).toBe(hero.id);
 });
+
+test('"return target permanent you control" names its target while casting; "return a creature" waits', () => {
+  const H = table(), g = H.G, A = g.players[0];
+  const bear = put(H, 0, 'Grizzly Bears'), other = put(H, 1, 'Sol Ring');
+  put(H, 0, 'Forest');
+  cast(H, 'Narrow Escape');
+  expect(first(H).ann).toBe(g.stack[0].id);
+  expect(act(H, 0, 'tg', { t: first(H).id, id: bear.id })).toBe('');
+  expect(H.view(1).stack[0].fx[0].tg).toBe(bear.id);
+  H.drive();
+  expect(A.hand.map(i => i.k)).toEqual(['Grizzly Bears']);
+  expect(A.life).toBe(44);
+  expect(g.players[1].bf.map(i => i.id)).toEqual([other.id]);
+  // its target left: no life either
+  const late = put(H, 0, 'Grizzly Bears');
+  cast(H, 'Narrow Escape');
+  act(H, 0, 'tg', { t: first(H).id, id: late.id });
+  A.gy.push({ ...A.bf.splice(A.bf.findIndex(i => i.id === late.id), 1)[0], objectId: g.nid++ });
+  H.drive();
+  expect(A.life).toBe(44);
+  put(H, 0, 'Grizzly Bears');
+  cast(H, 'Time Wipe');
+  expect(A.tr).toEqual([]); // not a target: chosen on resolution
+});
+
+test('"target opponent may …" names the opponent while casting', () => {
+  const H = table(), g = H.G;
+  cast(H, 'Risk Factor');
+  expect(first(H).ann).toBe(g.stack[0].id);
+  expect(act(H, 0, 'tp', { t: first(H).id, p: 2 })).toBe('');
+  expect(H.view(1).stack[0].fx[0].tf).toBe(2);
+});
