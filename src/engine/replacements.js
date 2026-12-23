@@ -9,15 +9,17 @@ function stepRandom(){
   if(f.draw===f.tape.random.length)f.tape.random.push(RND());
   return f.tape.random[f.draw++];
 }
-function rulePick(player,key,title,options,fallback=0){
+// privateHand {seat,names}: shown to this player only while the prompt is open (a single Continue will do then).
+// Keep the names out of key and options: those are recorded in the replay signature.
+function rulePick(player,key,title,options,fallback=0,privateHand=null){
   const f=decisionFrame;
-  if(!f||G.sim||player.dead||options.length<2)return fallback;
+  if(!f||G.sim||player.dead||options.length<(privateHand?1:2))return fallback;
   const previous=f.tape.answers[f.index];
   const sig=JSON.stringify([player.i,key,options]);
   if(previous?.sig===sig){f.index++;return previous.pick}
   if(player.ai)return fallback;
   f.tape.answers.length=f.index;
-  f.pending={h:player.i,title,options,fallback,sig};
+  f.pending={h:player.i,title,options,fallback,sig,...(privateHand&&{privateHand})};
   throw pendingRule;
 }
 function ruleAnswerOK(seat,a){

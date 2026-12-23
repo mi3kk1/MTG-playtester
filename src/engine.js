@@ -975,15 +975,17 @@ function stepRandom(){
   if(f.draw===f.tape.random.length)f.tape.random.push(RND());
   return f.tape.random[f.draw++];
 }
-function rulePick(player,key,title,options,fallback=0){
+// privateHand {seat,names}: shown to this player only while the prompt is open (a single Continue will do then).
+// Keep the names out of key and options: those are recorded in the replay signature.
+function rulePick(player,key,title,options,fallback=0,privateHand=null){
   const f=decisionFrame;
-  if(!f||G.sim||player.dead||options.length<2)return fallback;
+  if(!f||G.sim||player.dead||options.length<(privateHand?1:2))return fallback;
   const previous=f.tape.answers[f.index];
   const sig=JSON.stringify([player.i,key,options]);
   if(previous?.sig===sig){f.index++;return previous.pick}
   if(player.ai)return fallback;
   f.tape.answers.length=f.index;
-  f.pending={h:player.i,title,options,fallback,sig};
+  f.pending={h:player.i,title,options,fallback,sig,...(privateHand&&{privateHand})};
   throw pendingRule;
 }
 function ruleAnswerOK(seat,a){
@@ -1583,6 +1585,8 @@ function ctAim(p,f,it){const ft=dynF(f.op==='dbc'?f.a[1]:f.op==='ct'?f.a[3]:f.a[
   if(ng||f.op==='ct'&&f.a[0]==='stun'){const b=bestTarget(p,{a:['c',ng?f.a[0]:'x','1','',ft]},it)||bestTarget(p,{a:['c','x','1','',ft]},it);return b?[b.i]:[]}
   const e=i=>(f.op==='dbc'?cnt(i,'p1')*3:0)+val(i)*.3+(has(i,'F')||has(i,'0')||has(i,'T')?2:0)+(has(i,'2')?2:0)+(has(i,'d')||locked(i,'a')?-4:0)-(i.sick?.3:0)-(i.eot?6:0);return p.bf.filter(i=>card(i).cr&&fit(i,ft,p)).sort((x,y)=>e(y)-e(x))}
 const muAdd=(i,op)=>{if(i.mu?.t!==G.turns)i.mu={t:G.turns,L:[]};i.mu.L.push(op)};
+// lookHand,T: any player; lookHand,O: an opponent
+const lookHandOk=(p,f,q)=>!!q&&!q.dead&&(q===p?f.a[0]!=='O':!pHx(q));
 function aim(p,fs,it){ // the AI picks targets
   for(const f of fs)if(f.op==='ncO'&&f.a[0]==='T'&&f.tf==null)f.tf=topT(p).i;
   for(const f of fs)if(f.op==='pvn'&&f.a[0]!=='Y'&&f.a[0]!=='S'){const inC=i=>i.dmg>0||!!G.cb?.atks.some(x=>x.id===i.id)||Object.values(G.cb?.bl||{}).some(b=>b.includes(i.id));const c=p.bf.filter(i=>card(i).cr&&matches(i,f.a[0])&&inC(i)).sort((x,y)=>val(y)-val(x))[0];if(c)f.tg=c.id;else if(f.a[0].includes('f'))f.tf=p.i}
@@ -1618,6 +1622,7 @@ function aim(p,fs,it){ // the AI picks targets
     else if(f.op==='swp'&&f.a[0]==='T'){const t=swpT(p);if(t)f.tg=t.id}
     else if(f.op==='bku'){const me=it?.id!=null&&byId(it.id),L=p.bf.filter(i=>card(i).cr&&i.id!==me?.id&&!i.sick&&!i.tap).sort((x,y)=>pow(y)-pow(x));f.tg=(G.active===p.i&&L[0]?L[0]:me||L[0])?.id} // backup: on a creature that can still attack this turn, else on itself
     else if(f.op==='at'&&f.tg==null&&!f.a[0]){const me=it?.id!=null&&byId(it.id);if(me&&card(me).t.includes('Equipment')){const x=p.bf.filter(i=>card(i).cr&&i.id!==me.id).sort((a,b)=>val(b)-val(a))[0];if(x)f.tg=x.id}}
+    else if(f.op==='lookHand')f.tf=foes(p).filter(q=>!pHx(q)).sort((a,b)=>threat(b)-threat(a))[0]?.i;
     else if(f.op==='shuffleGY'&&f.a[0]==='T')f.tf=foes(p).find(q=>!pHx(q))?.i;
     else if(f.op==='G'&&f.a[0]!=='A'){const q=[...foes(p)].sort((a,b)=>gv(b)-gv(a))[0];if(q)f.tf=q.i}
     else if(ctWho(f)==='T'){const L=ctAim(p,f,it),k=f.op==='P'?numAI(f.a[3]||'1',p,it):1;if(L[0]){f.tg=L[0].id;if(k>1&&L.length>1&&f.a[4]!=='d')f.tgs=L.slice(0,k).map(i=>i.id)}}
@@ -2212,6 +2217,12 @@ function apply1(f,p,src,n,it){ // true = done
       for(const i of [...q.gy])move(i,'lib',{force:1});
       if(self){move(self,'lib',{force:1});if(self.o!==q.i)shuffle(G.players[self.o].lib)}
       shuffle(q.lib);break}
+    case'lookHand':{ // CR 701 (reveal, look at): only this player sees the cards, the log just says that it happened
+      const q=G.players[f.tf];
+      if(!lookHandOk(p,f,q))break;
+      log(p.i,`${sn}: ${me} ${vai(p)?'looks':'look'} at ${q===p?(vai(p)?'their own':'your own'):nm(q)==='you'?'your':q.name+'’s'} hand.`,'q');
+      if(q!==p)rulePick(p,['lookHand',src.id,q.i],sn,['Continue'],0,{seat:q.i,names:q.hand.map(i=>card(i).n).sort()});
+      break}
     case'gsh':for(const i of [...L()]){move(i,'lib',{force:1})}shuffle(p.lib);break;
     case'hw':{for(const i of p.ex.filter(i=>i.av===src.id)){if(card(i).land){const r=move(i,'bf',{c:p.i});if(r)etb(r)}else freeCast(p,i)}break}
     case'lx':for(const i of p.ex.filter(i=>i.av===src.id)){log(p.i,`${sn} reveals ${card(i).n}.`);if(card(i).cr)hurt(p,card(i).cmc,sn)}break;

@@ -98,12 +98,15 @@ function onConnect(){
   let w;try{w=new WebSocket(u)}catch{ON.st='off';ON.err='Online play is not available here.';return onDraw()}
   ON.ws=w;if(ON.st!=='lost')ON.st='conn';onDraw();
   w.onmessage=e=>{if(ON.ws===w){let m;try{m=JSON.parse(e.data)}catch{return}onMsg(m)}};
-  w.onclose=e=>{if(ON.ws!==w)return;ON.ws=null;clearInterval(ON.ping);
+  w.onclose=e=>{if(ON.ws!==w)return;ON.ws=null;clearInterval(ON.ping);dropHand();
     if(e.code===4000){ON.st='off';ON.room=null;ON.err='This seat was taken over in another tab or window.';return onDraw()}
     if(e.code===4001||e.code===1006&&ON.acct&&ON.try>2){fetch(new URL('healthz',location.href),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(!j.user)location.replace('/login')}).catch(()=>{})} // logged out elsewhere
     if(ON.room||ON.pend){ON.st='lost';ON.try++;ON.again=setTimeout(onConnect,Math.min(15000,1000*2**Math.min(ON.try,4)))}
     else ON.st='off';
     onDraw()}}
+// connection lost: another player's hand leaves the screen and this browser. The seat gets the same view again when it is
+// back, so its number must count as new.
+function dropHand(){const P=G?.net&&G.prompts?.[0];if(!P?.privateHand)return;delete P.privateHand;NET.seq=0;if(U.view==='game')render()}
 const onClose=()=>{onSS.set(null);const w=ON.ws;ON.ws=null;clearInterval(ON.ping);w?.close(1000);ON.st='off'};
 function onPend(){if(!ON.pend)return;const p=ON.pend;ON.pend=null;onSend({t:'hello',name:onName()});onSend(p)}
 function onMsg(m){
