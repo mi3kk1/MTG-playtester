@@ -75,6 +75,19 @@ Run `node ../tests/sc-learning-94-engine.js` from src after building and `bun te
 
 Run `node ../tests/sc-learning-111-engine.js` and `sc-learning-114-engine.js` from src after building, and `bun test tests/server/learning-111.test.mjs tests/server/learning-114.test.mjs` from the root. The offered targets are checked in `tests/u8.json` (Trygon Predator).
 
+## Requests 117–119, 121 and 123 (built by Opus 3)
+
+| Request | Interface | Notes |
+|---|---|---|
+| 117 | `N:mx,3,r` exactly three, `N:mx,4,ru` up to four, repeats allowed | The build adds `r`/`ru` from the card text. Every repetition is announced with its own target. |
+| 118 | Cost tokens `&m!N` mill, `&t!N` exile the top N cards, `&n!N` -1/-1 counters on ~, `&A` discard the hand, `&h` return ~ to its owner's hand, flag `E` exile ~ | `plainWorth` is what a computer player thinks they cost. `P,X` counts on the last host when ~ left as a cost. |
+| 119 | `n=Creature~\|:atl,S`, `nA=Shaman.Creature~\|:atl,S`, with a cost `~1\|`, without "may" no `~` | `info()` now carries `objectId`, so a creature that was blinked is not the same one. |
+| 121 | `N?ctl!Artifact!3:pr2,White/Blue/Black/Red/Green`, `N?hst!Creature:ycs`, condition `untapped` | |
+| 123 | `S?kik:divide,10`; `S:divide,7,3,,,spent!R!7` | The last place is a condition checked on resolution: the full amount to each target instead of the shares. |
+| | `H,3,T,O` | Only an opponent can be the target. |
+
+Tests: `tests/sc-learning-117-engine.js` (computer) and `tests/server/learning-117.test.mjs` (person).
+
 ## Integration notes
 
 - Opus 3, reconcile the parallel card-learning changes to mana.js, stack.js, casting-costs.js, checkpoints.js and zones.js at source level. Preserve your activation restrictions, cost filters, ctrOk filter behavior and unrelated work. Regenerate engine.js and the HTML after integration.

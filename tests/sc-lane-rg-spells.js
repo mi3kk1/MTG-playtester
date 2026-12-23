@@ -238,8 +238,8 @@ A('cards that lack an engine function keep asking', ['Pyroblast', 'Venture Forth
   human('Hull Breach', { cards: [['a', 1, 'bf', 'Sol Ring'], ['e', 1, 'bf', 'Telepathy']],
     steps: [['mo', { ids: [2] }], ['tg', c => ({ id: c.a.id })], ['tg', c => ({ id: c.e.id })]] },
     v => A('Hull Breach, third mode', !v.live(v.a) && !v.live(v.e)));
-  // a person can choose each mode only once so far (modesOk in ui-commands.js)
-  A('Fiery Confluence asks', !auto('Fiery Confluence'));
+
+  A('Fiery Confluence repeats a mode', auto('Fiery Confluence') && E.find('Fiery Confluence').fx.some(f => f.op === 'mx' && f.a[1] === 'r'));
   human('Malevolent Whispers', { cards: bears, steps: [['tg', c => ({ id: c.b.id })]] },
     v => A('Malevolent Whispers steals and pumps', v.me.bf.some(i => i.id === v.b.id && i.c === 0)));
   human('Culling Ritual', { cards: bears.concat([['d', 1, 'bf', 'Sol Ring']]), steps: [] },

@@ -110,3 +110,14 @@ Blocked attackers (CR 509.1h): `isBlocked(cb, a)` in combat.js answers whether a
 Tools by hand: `byHand` in ui-commands.js says which commands go past the rules. Online the server refuses them while `G.op` is missing, and the page leaves their buttons out (`btnOff` in ui-board.js). A new command that changes the game without the rules belongs into `HANDS`. Effects marked `?` can therefore only be carried out with operator mode on. Not covered: `srch` and `peek` with `fx` still trust the page, as before.
 
 Operator mode (version 24.5): `server/operator.js`, in one scope with engine-host.js; panel in `src/ui-operator.js`. One command `op` with `{k, …}` that only the host may send (lobby.mjs) and that needs no decision number. It runs in `tableStep` like every command, so a rule question it raises is replayed through `CM.op`. A card must be visible to the operator's seat (`VIS`). A refused change restores the state before it. `G.opPause` stops `drive()`, the clocks and all other commands. "Step back" keeps 15 copies of `G` in memory, each taken before a command of a player or the operator. New state on `G` that belongs to the seats and not to the game has to be added to the `keep` list there. Tests: `tests/server/operator.test.mjs`, `OPERATOR=1 python3 tests/online.py`, and random operations in `tests/server/soak.mjs`.
+
+## Review of version 24.5 and pull request 11 (requests 117–119, 121, 123)
+
+Version 24.5 (365957f, shared combat windows, blocked attackers, operator mode): build identical, no defect found. Checked in the code: only the host may send `op`, a card hidden from the host can't be reached, the stops of one seat are not in the views of the others.
+
+Pull request 11, checked at 1fa7595 on top of 24.5 and merged as version 24.6. The crash it fixes came in with pull request 10 (24.4): `noAttack` looked up a card name that copies of custom tokens don't have. All changed cards without an open part were read against the encoding, and a person paid the new costs of 26 permanents once each: nothing was paid twice, no source stayed behind. 3,879 instants, sorceries and Auras were cast with random choices, without an exception. With the merge:
+
+- Thornbite Staff gave islandwalk (`w`) instead of "Whenever a creature dies, untap this creature". This was older than the pull request. `N:ga,X,…` only grants activated abilities, so the trigger sits on the Staff: `dA=Creature:enx,u`.
+- The tests for request 119 put creatures onto the table by hand, which needs operator mode online since 24.5. They set `G.op` now.
+
+Repeated modes are known only for cards with `N:mx,n,r` or `ru`. A new Confluence needs that third value, otherwise each mode counts once.

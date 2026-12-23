@@ -1219,9 +1219,10 @@ both('Shower of Coals', n => {
     A(n + ' ' + c, p.ai && !dead ? true : L.every(i => on(i) === !dead), L.map(on).join());
   }
 });
-// the engine ignores a condition on S:divide, so both halves could happen
+// seven to each target with seven red mana, otherwise divided (played in sc-learning-117-engine.js)
 T('Sundering Stroke', () => {
-  A('Sundering Stroke asks', !!E.find('Sundering Stroke').un);
+  const c = E.find('Sundering Stroke');
+  A('Sundering Stroke is one divided effect', !c.un && c.fx.length === 1 && c.fx[0].a[4] === 'spent!R!7');
 });
 both('Withering Curse', n => {
   for (const w of [0, 1]) {
@@ -1616,6 +1617,6 @@ T('Aquatic Ingress: two creatures get +1/+0 and can’t be blocked', () => {
 }, true);
 T('Exact target counts and unread amounts still ask', () => {
   const open = new Set(require('fs').readFileSync('cards.txt', 'utf8').split('\n').map(l => l.split('\t')).filter(f => f[9]).map(f => f[0]));
-  for (const k of ['Candlekeep Inspiration', "Oko's Hospitality", 'Symbiosis', 'Hearts on Fire', 'Fight with Fire', 'Fiery Justice', 'Hide on the Ceiling', 'Temporal Tribulation']) A(k, open.has(k));
+  for (const k of ['Candlekeep Inspiration', "Oko's Hospitality", 'Symbiosis', 'Hearts on Fire', 'Fiery Justice', 'Hide on the Ceiling', 'Temporal Tribulation']) A(k, open.has(k));
 });
 console.log(bad ? bad + ' failed' : 'all ok');

@@ -12,11 +12,19 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.7 (2026-12-23)
+
+- About 2,000 more cards run by themselves; 55.7 % of all cards do now.
+- About 260 cards that already ran follow their text more closely, for example who may be chosen, counters on a new token and "you may draw a card. If you do, discard a card".
+
 ## 24.6 (2026-12-23)
 
-- About 2,000 more cards run by themselves; 55.6 % of all cards do now.
-- About 260 cards that already ran follow their text more closely, for example who may be chosen, counters on a new token and "you may draw a card. If you do, discard a card".
-- Mystic Confluence and Moment of Reckoning ask for now, because the same mode can't be chosen more than once yet.
+- Fixed a crash: the game stopped when a computer thought about attacking a player who controls a copy of a custom token.
+- "You may choose the same mode more than once" works: Mystic, Fiery, Wretched, Righteous and Verdant Confluence, Planewide Celebration, Moment of Reckoning. Every repetition has its own target.
+- More costs are paid automatically: mill, exile the top cards of the library, -1/-1 counters on the card itself, discard the hand, return or exile the card itself (Devoted Druid, Millikin, Lion's Eye Diamond, Feldon's Cane).
+- Equipment and Auras that may move to a creature that just entered (Hero's Blade, Obsidian Battle-Axe, Shielded by Faith) ask and attach.
+- Protection that depends on a condition (Etched Champion, Pristine Angel, Mystic Familiar), Conqueror's Flail, Sundering Stroke and Fight with Fire follow their text.
+- Thornbite Staff untaps the equipped creature whenever a creature dies.
 
 ## 24.5 (2026-12-23)
 
