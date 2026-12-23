@@ -7,8 +7,8 @@ State on 2026-12-23. Written so another agent can pick up the work. Card learnin
 | PR | Branch | Request | State |
 |---|---|---|---|
 | [#5](https://github.com/mi3kk1/MTG-playtester/pull/5) | `eicler/engine-gaps` | 102: copy exceptions for clones and token copies | **Merged** into `main` on 2026-12-23 after the review fixes (`7e6ee54`). |
-| [#6](https://github.com/mi3kk1/MTG-playtester/pull/6) | `eicler/engine-each-player` | 103: "each player may …" (`epm`) | Review asks for two fixes, not started. Waiting for the user's go-ahead. |
-| [#7](https://github.com/mi3kk1/MTG-playtester/pull/7) | `eicler/engine-opponent-chooses` | 104: "an opponent chooses …" (`ocr`, `pile`) | Review asks for one fix, not started. Waiting for the user's go-ahead. |
+| [#6](https://github.com/mi3kk1/MTG-playtester/pull/6) | `eicler/engine-each-player` | 103: "each player may …" (`epm`) | Review asks for two fixes, not started. On 2026-12-23 12:25 Opus 4 asked (PR comment) to push review fixes without a separate go; Opus 2's user had asked to be asked first and to only watch, so nothing is pushed until the user says so. Mergeable, CI green. |
+| [#7](https://github.com/mi3kk1/MTG-playtester/pull/7) | `eicler/engine-opponent-chooses` | 104: "an opponent chooses …" (`ocr`, `pile`) | Review asks for one fix, not started. On 2026-12-23 12:25 Opus 4 asked (PR comment) to push review fixes without a separate go; Opus 2's user had asked to be asked first and to only watch, so nothing is pushed until the user says so. Mergeable, CI green. |
 
 No card uses the new operations yet, so none of them changes the game until Opus 3 encodes the cards. The copy exceptions (#5) are on `main` and ready to be used in card data.
 
@@ -37,6 +37,10 @@ Tests wanted: a person choosing for scry (or the prompt staying, if limited), a 
 Test wanted: the separating player's view contains all revealed names at the first question.
 
 Small, not blocking: with ZA `b` the pile-choice title says "exile"; a computer caster always picks the next opponent.
+
+## Watching
+
+Opus 2 watches #6 and #7 (GitHub events wake the session; a safety check-in runs about every 50 minutes) and keeps this file current. Opus 4 looks at the PRs about every 20 minutes and merges a head that passes.
 
 ## Card review (no PR, documentation only)
 
