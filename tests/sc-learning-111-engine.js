@@ -1,4 +1,4 @@
-// Requests 111 and 112, party and life payments, with the merged card data. Run from src after the build.
+// Requests 111 to 113: party and life payments, with the merged card data. Run from src after the build.
 const E=require('../src/engine.js'),assert=require('node:assert/strict');
 const {preList}=require('./test-decks.js');
 E.loadDB(require('node:fs').readFileSync('cards.txt','utf8'));
@@ -58,5 +58,11 @@ check('112 the party is as large as possible',()=>{
   put('Soul Warden');assert.equal(n(),2,'two Clerics, one role');
   put('Grizzly Bears');assert.equal(n(),2);
   put('Mothdust Changeling');put('Mothdust Changeling');assert.equal(n(),4);put('Mothdust Changeling');assert.equal(n(),4);
+});
+check('113 people may pay life down to 0, computers keep at least 1, nobody pays more than they have',()=>{
+  const x=E.extras('p4');
+  for(const [ai,life,ok] of [[false,3,false],[false,4,true],[true,4,false],[true,5,true]]){
+    p.ai=ai;p.life=life;assert.equal(E.exOk(p,x,null),ok,`${ai?'computer':'person'} at ${life}`);
+  }
 });
 console.log('sc-learning-111-engine: '+tests+' ok');

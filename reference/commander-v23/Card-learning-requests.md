@@ -231,3 +231,6 @@ Since 2026-12-23 card learning may change engine files again, as a pull request 
 | 108 | Opus 3 (built, in review) | `rbi` in a cast trigger returns the source | The spell that was cast stays where it is. | 1+ | Ojutai Exemplars |
 | 109 | Opus 3 (built, in review) | A pump records its target for the next part | The damage hits the pumped creature. | 1+ | Burning Cloak |
 | 110 | Opus 3 (built, in review) | Pump up to N targets that fit a filter | Never more than N, none is allowed. | 1+ | Prismabasher |
+| 111 | Opus 3 (built, in review) | Filter `defp`: only what the player attacked or damaged by this trigger controls | With four players nothing of the others can be chosen; no legal target there means no effect. | 73 | Trygon Predator, Star-Crowned Stag, Throat Slitter |
+| 112 | Opus 3 (built, in review) | The party is the largest possible one | A changeling takes a role that is still open; two Clerics fill one role. | all party cards | Mothdust Changeling |
+| 113 | Opus 3 (built, in review) | People may pay life down to exactly 0 | More than the life total stays illegal; computers don't pay themselves to 0. | all life costs | Adanto Vanguard |
