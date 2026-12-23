@@ -40,3 +40,9 @@ Both were fixed after the first review and are in `main`. The two branches were 
 - `epm` does only draw, discard, gain life and mill for a person. Every other operation is a manual prompt that shows the shorthand (for example "w 1") instead of a sentence.
 - A computer player answers `epm` with an estimate (value of its hand against the average of its library). It says no if the draw would empty its library.
 - Not compared with Forge, because no card uses these operations yet.
+
+## Review of pull request 8 (follow-up to 91–100)
+
+In `main` since the head beed9eb. A computer remembers the creature it taps, so stun counters land on it, and it respects protection. "Tap and stun" on a cast trigger is one ability (Galvanic Giant, checked for a person and a computer). Second Chance has its life condition and its sacrifice.
+
+- Open, not new: for a triggered ability the server accepts any card as the target (`tc` in `ui-commands.js`). The page only offers legal ones, but a changed client could tap its own creature for "an opponent controls".

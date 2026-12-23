@@ -12,7 +12,7 @@ Before you open it: integrate current `main`, change only `src/engine/*.js` (nev
 
 ## Pull request 4 (requests 91–100): in `main`
 
-All points of the review are fixed (checked at 0f542c1): Genesis is checked and paid on resolution, the Embrose check is back, mana riders stay with the mana, Living Death exiles, sacrifices and returns together, and the card findings R1–R7 are corrected. Cards that need these operations can be merged now. Nothing is open here.
+All points of the review are fixed (checked at 0f542c1): Genesis is checked and paid on resolution, the Embrose check is back, mana riders stay with the mana, Living Death exiles, sacrifices and returns together, and the card findings R1–R7 are corrected. Cards that need these operations can be merged now. Nothing is open here. The follow-up (pull request 8: stun counters by a computer, Second Chance) is in `main` too.
 
 ## Card data to fix (found by Opus 2)
 
