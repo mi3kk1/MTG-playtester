@@ -2290,6 +2290,10 @@ function freeCast(p,i,o={}){const c=card(i);if(c.land)return;const w=where(i.id)
 function castCopy(p,k,o={}){const n={id:G.nid++,k,o:p.i,c:p.i,tmpc:1};p.ex.push(n);cast(p,n,{pay:{},x:0,copy:1,...o})}
 const isAtkE=i=>!!G.cb?.atks.some(a=>a.id===i.id);
 const tokEx=(p,ix,P,Q,kw,eot,atk)=>{const r=token(p,ix,1,atk);const i=r[0];if(!i)return;if(P!=null){i.bp=P;i.bq=Q}if(kw)i.kx=kw;if(eot)i.eot=eot;if(atk&&G.cb&&G.cb.p===p.i){const d=G.cb.atks[0]?.def??foes(p)[0]?.i;G.cb.atks.push({id:i.id,def:d})}sba();return i};
+// short texts for the question of epm (each player may …)
+const EPM_T={D:a=>`draw ${a[0]==='1'?'a card':a[0]+' cards'}`,Q:a=>a[0]==='9'?'discard your hand':`discard ${a[0]==='1'?'a card':a[0]+' cards'}`,
+  pa:a=>`put ${a[1]?a[1].replace(/\//g,' or ').toLowerCase()+' card':'a permanent card'} from your hand onto the battlefield`,
+  R:()=>'search your library',w:a=>`scry ${a[0]}`,H:a=>`gain ${a[0]} life`,I:a=>`mill ${a[0]}`};
 function apply1(f,p,src,n,it){ // true = done
   const a=f.a,X=cxo(it),N=s=>n??(/^tn\./.test(s)?num(s,p,{...it,tf:f.tf}):p.ai?numAI(s,p,it):num(s,p,it)??1),me=vai(p)?p.name:'You',sn=src?card(src).n:'',t=f.tg!=null?byId(f.tg):null;
   const L=()=>{const c=pool(f,p,it);if(f.tgs)return f.tgs.map(id=>where(id)?.c).filter(Boolean);if(f.tg!=null)return[where(f.tg)?.c].filter(Boolean);return p.ai||f.auto?c:[]};
@@ -2332,6 +2336,21 @@ function apply1(f,p,src,n,it){ // true = done
     case'gd':{const L=gdWho(f,p,src,t,X);for(const i of L)goad(i,p.i);if(L.length)log(p.i,`${sn} goads ${group(L.map(i=>card(i).n))}.`,'q');break}
     case'shc':{const i=t||p.bf.filter(i=>card(i).cr).sort((x,y)=>val(y)-val(x))[0];if(i){put(i,'shield',1);log(p.i,`${card(i).n} gets a shield counter.`,'q')}break}
     case'lk':p.lk=1;log(p.i,`${sn}: life totals can’t change this turn.`);break;
+    // "Each player may …" / "each opponent may …" (request 103): epm,WHO,GROUP,OP,args… asks every living player of WHO
+    // (A each player, O each opponent) in turn order from the active player (CR 101.4). A yes applies the inner
+    // effect with that player as "you" (Y). Instructions with the same GROUP share one answer per player, so
+    // "may discard their hand and draw seven cards" is one question. The computer answers with its own score.
+    case'epm':{const who=a[0],grp=a[1]||'0',e={tr:f.tr,op:a[2],a:a.slice(3)};
+      const seats=apnapSeats().filter(k=>who!=='O'||k!==p.i);
+      // the answers of one resolution (it.g), kept in G so the later instructions of the same spell see them
+      const key=src.id+':'+(it.g??''),M=(G.epm?.k===key?G.epm:(G.epm={k:key,a:{}})),memo=M.a[grp]??={};
+      const what=EPM_T[e.op]?.(e.a)||'use this effect';
+      for(const k of seats){const q=G.players[k];if(q.dead)continue;
+        if(memo[k]==null){const fb=fxScore(q,e,{...it,id:src.id})>0?0:1;
+          memo[k]=rulePick(q,['epm',src.id,grp,k],`${sn}: you may ${what}.`,['Yes','No'],fb)===0?1:0;
+          log(q.i,`${q.name} ${memo[k]?'does':'doesn’t'}: ${what}.`,'q')}
+        if(memo[k])apply0(e,q,src,undefined,{...it,epmSeat:k})}
+      break}
     case'tx':{const q=G.players[it.subj?.c??it.xc??-1],k=N(a[0]),e={tr:f.tr,op:a[1],a:a.slice(2)};if(!q||q.dead)break;if(q.ai){const pl=planPay(q,{g:k,pips:[],x:0});if(pl&&rnd()<(G.round<5?.3:.55)){doPay(q,pl);log(q.i,`${q.name} pays ${k} for ${sn}.`,'q')}else apply(e,p,src,undefined,it)}else G.prompts.push({t:'tax',h:q.i,n:k,s:sn,p:p.i,src:{...src},f:e,it:{...it}});break}
     case'dm':{const q=foes(p).sort((x,y)=>gv(x)-gv(y))[0];if(q){log(p.i,`${sn}: ${q.name} gets a copy as well.`);for(const g of card(src).fx.filter(g=>g.tr==='S'&&g.op!=='dm'))apply({...g,pay:null},q,src,undefined,{g:G.nid++})}const F=card(src).fx.filter(g=>g.tr==='S'&&g.op!=='dm');queue(p,src,F,{g:G.nid++});break}
     case'brd':{const C=(f.tgs?f.tgs.map(id=>where(id)?.c).filter(Boolean):p.ai?[...p.lib]:[]).sort((x,y)=>hv(p,y)+card(y).cmc-hv(p,x)-card(x).cmc).slice(0,2);if(C.length===2)log(p.i,`${sn}: the opponent puts ${card(C[1]).n} into your hand, ${card(C[0]).n} goes to the graveyard.`);for(const[j,i]of C.entries())move(i,j?'hand':'gy',{force:1});shuffle(p.lib);break}
@@ -3415,7 +3434,7 @@ function finishCleanup(p){
     }
   }else G.tasks.unshift({t:'turn',p:nextP(p.i)});
 }
-function cleanup(){ctlSync(true);
+function cleanup(){ctlSync(true);delete G.epm;
   for(const i of all()){restoreCopy(i);
     if(i.textChanges){
       i.textChanges=i.textChanges.filter(e=>!e.temporary);
