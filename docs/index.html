@@ -7712,7 +7712,7 @@ function pop() {
       ).entries()
     ]);
     return `<h3>Menu</h3><div class="row">${B('showlog', 'Log')}${G.net ? B('setup', 'Leave the table') : B('mHome', 'Main menu')}${B('pHelp', 'Shortcuts <kbd>?</kbd>')}${B('fbOpen', 'Report a bug')}${document.fullscreenEnabled ? B('pFull', document.fullscreenElement ? 'Leave full screen' : 'Full screen') : ''}${G.over || ME().dead ? '' : B('pConc', U.cc ? 'Really concede?' : 'Concede')}</div><label>Advance effects<select id="tempo" data-c="opt">${TEMPO.map(([v, t]) => `<option value="${v}"${S.tempo === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label>Appearance<select id="theme" data-c="opt">${THEMES.map(([v, t]) => `<option value="${v}"${S.theme === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label>Hand order<select id="hsort" data-c="opt">${PLUS.HSORT.map(([v, t]) => `<option value="${v}"${(S.hsort || '') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-    <details${U.mo ? ' open' : ''}><summary>Intervene by hand</summary><div class="row">${B('draw1', 'Draw a card')}${B('scry', 'Look at top cards')}${B('mymill', 'Mill 1')}${B('shuf', 'Shuffle')}${B('die', 'Roll a d20')}${B('untapall', 'Untap all')}</div><label>Create token<input id="tokn" list="tokl" placeholder="e.g. Zombie 2/2"></label><datalist id="tokl">${T.map(x => `<option value="${esc(x[0])}">`).join('')}</datalist><div class="row"><input type="number" id="tokq" value="1" min="1" max="40" aria-label="Number">${B('tok', 'Create')}</div></details><p class="ver">Version 23, 2026-12-19</p>`;
+    <details${U.mo ? ' open' : ''}><summary>Intervene by hand</summary><div class="row">${B('draw1', 'Draw a card')}${libFree(ME()) ? B('scry', 'Look at top cards') : ''}${B('mymill', 'Mill 1')}${libFree(ME()) ? B('shuf', 'Shuffle') : ''}${B('die', 'Roll a d20')}${B('untapall', 'Untap all')}</div><label>Create token<input id="tokn" list="tokl" placeholder="e.g. Zombie 2/2"></label><datalist id="tokl">${T.map(x => `<option value="${esc(x[0])}">`).join('')}</datalist><div class="row"><input type="number" id="tokq" value="1" min="1" max="40" aria-label="Number">${B('tok', 'Create')}</div></details><p class="ver">Version 23, 2026-12-19</p>`;
   }
   const w = U.sel != null && !U.mode && where(U.sel);
   if (!w || G.over || G.prompts[0]?.t === 'mull') return '';
@@ -8160,7 +8160,7 @@ function dlg() {
       L = L.filter(i => (card(i).n + ' ' + card(i).t + ' ' + typ(card(i).t)).toLowerCase().includes(d.f.toLowerCase()));
   }
   const N = { lib: 'Library', gy: 'Graveyard', ex: 'Exile', hand: 'Hand' }[d.z];
-  return `<div class="dlg"><div class="in"><div class="row"><h2 style="flex:1">${d.fx ? `${esc(d.n)}: search for ${d.fx.op === 'R' ? flT(d.fx.a[2]) || 'basic land' : flT(d.fx.a[2]) || 'card'}${d.q > 1 ? ` (${d.q} left)` : ''}` : (d.p != null && d.p !== HU ? esc(p.name) + ': ' : '') + (d.sv ? (d.sv === 'o' ? 'Put them back in any order: the card you move to the top last ends up on top' : d.sv === 'v' ? 'What goes to the graveyard?' : 'What goes to the bottom of the library?') : d.top ? `Top ${d.top}` : `${N} (${L.length})`)}</h2>${d.top && !d.sv ? B('scry', 'One more') : ''}${B('dclose', d.sv === 'o' ? 'Keep this order' : d.sv ? 'Keep the rest' : d.fx ? 'Done' : d.z === 'lib' && !d.top ? 'Shuffle and close' : 'Close', '', !d.fx)}</div>${d.z === 'lib' && !d.top ? `<input id="flt" data-c="flt" placeholder="Filter by name or type" aria-label="Filter" value="${esc(d.f || '')}">` : ''}<div class="g">${L.map(i => cardEl(i, {})).join('') || '<p class="dim">Empty.</p>'}</div></div></div>`;
+  return `<div class="dlg"><div class="in"><div class="row"><h2 style="flex:1">${d.fx ? `${esc(d.n)}: search for ${d.fx.op === 'R' ? flT(d.fx.a[2]) || 'basic land' : flT(d.fx.a[2]) || 'card'}${d.q > 1 ? ` (${d.q} left)` : ''}` : (d.p != null && d.p !== HU ? esc(p.name) + ': ' : '') + (d.sv ? (d.sv === 'o' ? 'Put them back in any order: the card you move to the top last ends up on top' : d.sv === 'v' ? 'What goes to the graveyard?' : 'What goes to the bottom of the library?') : d.top ? `Top ${d.top}` : `${N} (${L.length})`)}</h2>${d.top && !d.sv && libFree(ME()) ? B('scry', 'One more') : ''}${B('dclose', d.sv === 'o' ? 'Keep this order' : d.sv ? 'Keep the rest' : d.fx ? 'Done' : d.z === 'lib' && !d.top ? 'Shuffle and close' : 'Close', '', !d.fx)}</div>${d.z === 'lib' && !d.top ? `<input id="flt" data-c="flt" placeholder="Filter by name or type" aria-label="Filter" value="${esc(d.f || '')}">` : ''}<div class="g">${L.map(i => cardEl(i, {})).join('') || '<p class="dim">Empty.</p>'}</div></div></div>`;
 }
 function render() {
   if(U.view==='game'&&G&&!NET.srv)Object.assign(G,decisionFields());
@@ -8849,6 +8849,10 @@ const trOf = id => ME().tr.find(x => x.id === id),
     if (t?.f.op === 'vtc') apply(t.f, ME(), t.src, undefined, {});
     if (t) ME().tr = ME().tr.filter(x => x !== t && !(g && t.f.pay && x.g && x.g === t.g));
   };
+// Your own library stays closed: looking through it, looking at its top cards and shuffling it by hand are only
+// allowed in a turn in which you handle a card effect by hand (a "?" part the game can't run). Searches and
+// looks that a card asks for open it themselves.
+const libFree = p => p?.manT === G.turns;
 const CM = {
   rulePick(a) { return answerRule(HU,a); },
   textChoice(a) { textDecision(HU, a.seq, a.value); },
@@ -8875,12 +8879,14 @@ const CM = {
     const t0 = trOf(a.t);
     if (a.peek != null && t0 && 'vw'.includes(t0.f.op) && t0.f.a[1] !== 'n' && t0.f.a[1] !== 'o')
       evp(t0.f.op === 'w' ? 'scr' : 'svl', ME());
+    if (t0?.f.op === '?') ME().manT = G.turns;
     dropTr(t0, a.g);
     if (a.peek != null) CM.peek({ n: a.peek, fx: 1 });
   },
   // online: which of your own library cards your browser may see right now (top n, or 'all' while you search it)
   peek(a) {
     if (!G.net) return;
+    if (!a.fx && !libFree(ME())) return;
     const n = a.n === 'all' ? 'all' : Math.max(0, Math.min(+a.n || 0, 99));
     (G.pk ??= {})[HU] = n;
     if (!a.fx)
@@ -9570,6 +9576,7 @@ const CM = {
     }
   },
   shuf(a) {
+    if (!a?.q && !libFree(ME())) return;
     CM.unpeek();
     shuffle(ME().lib);
     if (!a?.q) log(HU, 'Library shuffled.', 'q');
@@ -10432,6 +10439,10 @@ const H = {
     U.pl = null;
     U.more = 0;
     U.sel = null;
+    if (d.z === 'lib' && +d.p === HU && !libFree(ME())) {
+      U.note = 'Your library stays closed. You can look through it or shuffle it only when a card tells you to.';
+      return render();
+    }
     U.dlg = { p: +d.p, z: d.z };
     if (NET.srv && d.z === 'lib' && +d.p === HU && !netWatch()) return cmd('peek', { n: 'all' });
     render();
@@ -10471,6 +10482,7 @@ const H = {
     act('shuf');
   },
   scry() {
+    if (!libFree(ME())) return;
     U.more = 0;
     U.dlg = { p: HU, z: 'lib', top: (U.dlg?.top || 0) + 1 };
     cmd('peek', { n: U.dlg.top });

@@ -9,6 +9,10 @@ const trOf = id => ME().tr.find(x => x.id === id),
     if (t?.f.op === 'vtc') apply(t.f, ME(), t.src, undefined, {});
     if (t) ME().tr = ME().tr.filter(x => x !== t && !(g && t.f.pay && x.g && x.g === t.g));
   };
+// Your own library stays closed: looking through it, looking at its top cards and shuffling it by hand are only
+// allowed in a turn in which you handle a card effect by hand (a "?" part the game can't run). Searches and
+// looks that a card asks for open it themselves.
+const libFree = p => p?.manT === G.turns;
 const CM = {
   rulePick(a) { return answerRule(HU,a); },
   textChoice(a) { textDecision(HU, a.seq, a.value); },
@@ -35,12 +39,14 @@ const CM = {
     const t0 = trOf(a.t);
     if (a.peek != null && t0 && 'vw'.includes(t0.f.op) && t0.f.a[1] !== 'n' && t0.f.a[1] !== 'o')
       evp(t0.f.op === 'w' ? 'scr' : 'svl', ME());
+    if (t0?.f.op === '?') ME().manT = G.turns;
     dropTr(t0, a.g);
     if (a.peek != null) CM.peek({ n: a.peek, fx: 1 });
   },
   // online: which of your own library cards your browser may see right now (top n, or 'all' while you search it)
   peek(a) {
     if (!G.net) return;
+    if (!a.fx && !libFree(ME())) return;
     const n = a.n === 'all' ? 'all' : Math.max(0, Math.min(+a.n || 0, 99));
     (G.pk ??= {})[HU] = n;
     if (!a.fx)
@@ -730,6 +736,7 @@ const CM = {
     }
   },
   shuf(a) {
+    if (!a?.q && !libFree(ME())) return;
     CM.unpeek();
     shuffle(ME().lib);
     if (!a?.q) log(HU, 'Library shuffled.', 'q');
@@ -1592,6 +1599,10 @@ const H = {
     U.pl = null;
     U.more = 0;
     U.sel = null;
+    if (d.z === 'lib' && +d.p === HU && !libFree(ME())) {
+      U.note = 'Your library stays closed. You can look through it or shuffle it only when a card tells you to.';
+      return render();
+    }
     U.dlg = { p: +d.p, z: d.z };
     if (NET.srv && d.z === 'lib' && +d.p === HU && !netWatch()) return cmd('peek', { n: 'all' });
     render();
@@ -1631,6 +1642,7 @@ const H = {
     act('shuf');
   },
   scry() {
+    if (!libFree(ME())) return;
     U.more = 0;
     U.dlg = { p: HU, z: 'lib', top: (U.dlg?.top || 0) + 1 };
     cmd('peek', { n: U.dlg.top });

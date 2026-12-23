@@ -59,6 +59,13 @@ test('looking at your own library shows the cards but not their order, and is lo
   H.act(0, 'keep', {}); H.drive(); H.act(1, 'keep', {}); H.drive();
   const seat = H.owner();
   H.view(seat);
+  // the library stays closed until a card effect is handled by hand this turn
+  const order = H.G.players[seat].lib.map(i => i.id).join();
+  expect(H.act(seat, 'peek', { n: 'all' })).toBe('');
+  expect(H.view(seat).players[seat].lib.every(i => i.k === 'Face-down card')).toBe(true);
+  expect(H.act(seat, 'shuf', {})).toBe('');
+  expect(H.G.players[seat].lib.map(i => i.id).join()).toBe(order);
+  H.G.players[seat].manT = H.G.turns;
   expect(H.act(seat, 'peek', { n: 'all' })).toBe('');
   expect(secretsOk(H, seat)).toBe('');
   const v = H.view(seat), real = H.G.players[seat].lib;
