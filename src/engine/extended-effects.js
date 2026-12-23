@@ -268,7 +268,14 @@ function apply1(f,p,src,n,it){ // true = done
     case'drr':{const w=where(src.id),h=where(it.dr);if(w?.z!=='gy'||h?.z!=='hand')break;move(h.c,'top',{force:1});for(let k=+a[0];k-->0&&p.lib.length;)move(p.lib[0],'gy',{force:1});const x=where(src.id);if(x)move(x.c,'hand');log(p.i,`Dredge: ${sn} to hand, ${a[0]} milled.`);break}
     case'cbn':{const i=p.cmd[0];if(i){p.cmd.splice(0,1);p.hand.push(i);log(p.i,`${card(i).n} is put into hand.`)}break}
     case'xld':p.land-=N(a[0]);log(p.i,`${sn}: ${N(a[0])} additional land${N(a[0])>1?'s':''} this turn.`,'q');break;
-    case'bpt':{const i=a[2]==='T'?t:byId(src.id);if(i){setBasePT(i,+a[0],+a[1]);log(p.i,`${card(i).n} has base power and toughness ${a[0]}/${a[1]} until end of turn.`,'q')}break}
+    case'bpt':{
+      // A: each creature you control now that fits a[3]; a[4]=all: they gain all creature types.
+      if(a[2]==='A'){
+        const L=p.bf.filter(i=>card(i).cr&&(!a[3]||fit(i,dynF(a[3],p,it),p))),P=num(a[0],p,it)??0,Q=num(a[1],p,it)??0;
+        for(const i of L){setBasePT(i,P,Q);if(a[4]==='all')i.allTypes=G.turns}
+        log(p.i,`${sn}: ${L.length} creature${L.length===1?' has':'s have'} base power and toughness ${P}/${Q} until end of turn.`,'q');break;
+      }
+      const i=a[2]==='T'?t:byId(src.id);if(i){setBasePT(i,+a[0],+a[1]);log(p.i,`${card(i).n} has base power and toughness ${a[0]}/${a[1]} until end of turn.`,'q')}break}
     case'utl':{let n=N(a[0]);const L=p.bf.filter(i=>card(i).land&&i.tap).sort((x,y)=>(card(y).mana?.n||'').length-(card(x).mana?.n||'').length);let k=0;for(const i of L){if(k>=n)break;unt(i);k++}if(k)log(p.i,`${sn}: ${k} land${k>1?'s':''} untapped.`,'q');break}
     case'tlb':{const w=where(src.id);if(w&&w.z!=='lib'){move(w.c,'top',{force:1});log(p.i,`${sn} is put on top of its owner’s library.`,'q')}break}
     case'slb':{const w=where(src.id);if(w&&w.z!=='lib'){move(w.c,'lib',{force:1})}break}
@@ -327,7 +334,7 @@ function apply1(f,p,src,n,it){ // true = done
     case'lgm':lose(p,sn);break;
     case'xse':{const i=a[0]==='T'?t:byId(src.id);if(!i||where(i.id)?.z!=='bf')break;log(p.i,`${sn}: ${card(i).n} is exiled until the next end step.`,'q');move(i,'ex',{force:1});(G.blk??=[]).push({id:i.id,c:i.o});break} // exile it, return it at the beginning of the next end step
     case'lac':{const me=byId(src.id);if(!t||!me)break;strike(t,'#'+pow(me),p,it||src,sn);me.nby={t:G.turns,a:0};break} // "have it deal damage equal to its power to target creature. If you do, ~ assigns no combat damage this turn"
-    case'rbi':{let w=null;for(const id of X.tg?[X.tg.id]:[it?.subj?.id??src?.id]){const z=id!=null&&where(id);if(z&&(z.z==='gy'||z.z==='ex')){w=z;break}}if(!w)break;/* the creature that died, the target just exiled (Flicker) or the card itself ("exile ~, then return it") */const r=move(w.c,'bf',{c:a[2]==='y'?p.i:w.c.o,tap:a[0]==='t'?1:0});if(!r)break;if(a[0]==='t')r.tap=1;if(a[1])put(r,a[1],1);log(p.i,`${sn}: ${card(r).n} returns to the battlefield.`,'q');etb(r);break} // "return it (that card) to the battlefield [tapped] under its owner's (your) control [with a … counter on it]"
+    case'rbi':{if(X.lostSource)break;let w=null;for(const id of X.tg?[X.tg.id]:[(f.tr[0]==='c'?null:it?.subj?.id)??src?.id]){const z=id!=null&&where(id);if(z&&(z.z==='gy'||z.z==='ex')){w=z;break}}if(!w)break;/* the creature that died, the target just exiled (Flicker) or the card itself ("exile ~, then return it") */const r=move(w.c,'bf',{c:a[2]==='y'?p.i:w.c.o,tap:a[0]==='t'?1:0});if(!r)break;if(a[0]==='t')r.tap=1;if(a[1])put(r,a[1],1);log(p.i,`${sn}: ${card(r).n} returns to the battlefield.`,'q');etb(r);break} // "return it (that card) to the battlefield [tapped] under its owner's (your) control [with a … counter on it]"
     case'sux':{const me=byId(src.id);if(!me)break;const ok=i=>i&&i.c===p.i&&i.id!==me.id&&where(i.id)?.z==='bf'&&fit(i,a[0],p);let c=t&&ok(t)?t:null;if(p.ai&&!c){const L=p.bf.filter(ok).sort((x,y)=>val(x)-val(y));if(L[0]&&val(L[0])<val(me)*.9)c=L[0]}
       if(c&&a[2]==='p'){c.tap=1;log(p.i,`${sn}: ${card(c).n} is tapped instead.`,'q')}else if(c&&a[2]==='x'){log(p.i,`${sn}: ${card(c).n} is exiled instead.`,'q');const r=move(c,'ex');if(r)r.xw=me.id}else if(c){log(p.i,`${sn}: ${card(c).n} is sacrificed instead.`,'q');sacr(c)}else if(a[1]==='t'){me.tap=1;log(p.i,`${sn} is tapped.`,'q')}else{log(p.i,`${sn} is sacrificed.`,'q');sacr(me)}break} // "sacrifice (tap) ~ unless you sacrifice a …"
     case'ncp':G.ncp=G.turns+alive().length;log(p.i,`${sn}: until the end of ${vai(p)?'the next turn of '+p.name:'your next turn'}, nobody can cast creatures or planeswalkers.`,'bad');break;

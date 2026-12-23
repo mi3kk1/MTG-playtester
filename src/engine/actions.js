@@ -41,6 +41,12 @@ function powerCost(cost,printed){
   const g=Math.max(0,cost.g-printed.g);
   return {...cost,pips,g,cmc:g+pips.length};
 }
+// The mana value a computer player names for "destroy each … with mana value X".
+function sweepX(p,i,f,most){
+  let best=0,score=0;
+  for(let x=0;x<=Math.min(most,20);x++){const s=wipeDelta(p,f,{id:i.id,x});if(s>score){score=s;best=x}}
+  return best;
+}
 function abil1(p,i,f,o={}){
   const limit=activationLimit(i,f),used=i.activationUses?.[f.tr];
   if(limit&&used&&(limit!=='twice'||used.turn===G.turns&&used.n>=2))return null;
@@ -54,7 +60,7 @@ function abil1(p,i,f,o={}){
   if(fl.includes('T')&&(i.tap||(card(i).cr&&i.sick&&!has(i,'H'))))return null;
   {const q=fl.match(/[qQ](\d+)/);if(q&&!((i.qc||0)>=+q[1]))return null}if(f.op==='sdl'&&(i.sad===G.turns||G.active!==p.i))return null;if(f.op==='cw'||f.op==='sdl'){if(i.ac&&f.op==='cw')return null;const C=crew(p,i,+f.a[0]);if(!C)return null;return{pl:planPay(p,parseCost(cs)),cw:C}}
   if(p.ai&&!limit&&(i.used||0)>=(x.sac?3:1))return null;
-  const was=i.tap;if(fl.includes('T'))i.tap=1;const ok=exOk(p,x,i.id);let C=parseCost(cs),X=0;if(limit==='power'&&i.ent===G.turns)C=powerCost(C,card(i).c);for(const q of card(i).fx)if(q.op==='abr'&&q.tr==='N'){const n=Math.min(C.g,num(q.a[0],p,i)||0);C={...C,g:C.g-n,cmc:C.cmc-n}}if(C.cmc>1&&C.g&&stat(p,'acl').some(({f})=>fit(i,f.a[0],p)))C={...C,g:C.g-1,cmc:C.cmc-1};if(f.op==='et'&&f.a[0]==='y'&&G.active!==p.i)return null;if(f.op==='at'&&f.a[0]==='leg'&&!p.bf.some(x=>card(x).cr&&card(x).leg))return null;if(C.x){X=o.x??Math.max(0,avail(p)-C.cmc)}const pl=ok&&planPay(p,C,0,X);i.tap=was;
+  const was=i.tap;if(fl.includes('T'))i.tap=1;const ok=exOk(p,x,i.id);let C=parseCost(cs),X=0;if(limit==='power'&&i.ent===G.turns)C=powerCost(C,card(i).c);for(const q of card(i).fx)if(q.op==='abr'&&q.tr==='N'){const n=Math.min(C.g,num(q.a[0],p,i)||0);C={...C,g:C.g-n,cmc:C.cmc-n}}if(C.cmc>1&&C.g&&stat(p,'acl').some(({f})=>fit(i,f.a[0],p)))C={...C,g:C.g-1,cmc:C.cmc-1};if(f.op==='et'&&f.a[0]==='y'&&G.active!==p.i)return null;if(f.op==='at'&&f.a[0]==='leg'&&!p.bf.some(x=>card(x).cr&&card(x).leg))return null;if(C.x){X=o.x??(p.ai&&f.op==='W'&&f.a[3]?.includes('#x')?sweepX(p,i,f,avail(p)-C.cmc):Math.max(0,avail(p)-C.cmc))}const pl=ok&&planPay(p,C,0,X);i.tap=was;
   return pl?{pl,limitKey:limit?f.tr:null,tap:fl.includes('T'),sac:fl.includes('s'),exs:fl.includes('E'),oth:fl.includes('x'),life:x.life,S:x.sac,D:x.disc,ex:{...x,life:0},x:C.x?X:undefined,rq:(fl.match(/Q(\d+)/)||[])[1]}:null;
 }
 function aiSaddle(p){for(const i of p.bf)for(const f of card(i).fx)if(f.op==='sdl'&&i.sad!==G.turns&&canAtk(i)){const C=crew(p,i,+f.a[0]);if(C&&C.every(id=>!canAtk(byId(id))||pow(byId(id))<2)){for(const id of C)byId(id).tap=1;i.sad=G.turns;log(p.i,`${card(i).n} is being saddled.`,'q')}}}

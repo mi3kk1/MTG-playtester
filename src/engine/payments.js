@@ -2,7 +2,7 @@
 // shared context of all effects of a trigger: target hit (tg), milled cards (ml), discarded cards (dc), new token (tok)
 const cxo=it=>it?.g!=null?((G.cx??={})[it.g]??={}):{};
 function sourceFilter(flt,id){
-  return flt?.replace(/(^|[./])oth(?=$|[./])/g,(_,sep)=>sep+'no'+id);
+  return flt?.replace(/(^|[./])(oth|hitBy)(?=$|[./])/g,(_,sep,word)=>sep+(word==='oth'?'no':word)+id);
 }
 const dynF=(flt,p,it)=>flt?sourceFilter(flt,it?.c?.id??it?.id).replace(/#([\w@]+(?:[*+]-?\d+)?)/g,(_,c)=>num(c,p,it)??0):flt;
 const tgo=x=>typeof x==='string'?{tf:+x.slice(1),tg:null}:{tg:x,tf:null};

@@ -82,6 +82,7 @@ function decide(H, s) {
   const G = H.G, p = G.players[s], P = G.prompts[0];
   H.view(s);
   if (P && (P.h ?? 0) === s && !(P.t === 'block' && G.stack.length)) {
+    if (P.t === 'rulePick') return ['rulePick', { seq: P.seq, pick: 0 }];
     if (P.t === 'legend') return ['legend', { id: P.ids[0] }];
     if (P.t === 'mull') return ['keep', {}];
     if (P.t === 'block') return ['blk', { bl: {} }];

@@ -52,6 +52,16 @@ function strike(i,m,p,it,sn,n){
   if(sn)log(p.i,`${sn} ${{d:'destroys',x:'exiles',h:'returns to hand:',s:'shuffles away:',t:'puts on top of the library:',q:'sacrifices'}[m]} ${c.n}.`,me?'bad':'');
   if(m==='q')sacr(i);else move(i,{d:'gy',x:'ex',h:'hand',s:'lib',t:'top'}[m]);
 }
+// Players a source dealt combat damage to this turn (filter hitBy).
+function noteHit(s,q){
+  if(G.hits?.t!==G.turns)G.hits={t:G.turns,L:[]};
+  G.hits.L.push({id:s.id,o:s.objectId??0,q:q.i});
+}
+function wasHitBy(id,q){
+  if(G.hits?.t!==G.turns)return false;
+  const live=byId(id);
+  return G.hits.L.some(h=>h.id===id&&h.q===q&&(!live||(live.objectId??0)===h.o));
+}
 function recordDiscard(X,i){
   (X.dc??=[]).push(info(i));
   X.discarded=(X.discarded||0)+1;

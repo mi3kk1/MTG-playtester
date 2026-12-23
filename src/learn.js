@@ -114,6 +114,19 @@ function othT(r){
 // sentences of often played cards, each with commands the engine already has
 function lplay(s,X){
   let m,q,n;/* X: the count after "where X is", else the X that was paid */const wh=s.match(/^(.+?),? where X is (.+)$/i),W0=wh?wh[1]:s,cx=wh?lcount(wh[2]):'x';const F=q=>q.flt==='caepl'||/^(Creature|Artifact|Enchantment|Planeswalker|Land|\/)*$/.test(q.flt)?'':q.flt;
+  if(m=s.match(/^exile (?:up to one )?(another |other )?target ([^.]+?) blinkedtonextend$/i)){
+    if(/ and |target|attacked|blocked|other than|graveyard|\bwith\b/i.test(m[2]))return null;
+    q=lnp('target '+m[2]);if(!q||q.other||/[!:;,?~]/.test(q.flt))return null;
+    const f=F(q),o=m[1]?'oth':'';return[`K,${q.ts},x,1,,${f&&o?f.split('/').map(x=>x+'.oth').join('/'):f+o},${q.who==='Y'?'Y':q.who==='O'?'O':''},E`]}
+  /* request 110: "up to two target creatures each get +2/+2 and gain trample until end of turn": p with a filter and a count */
+  if(m=s.match(/^up to (two|three|four) target creatures( you control)?( each)? ((?:get|gain) .+ until end of turn)$/i)){
+    const r=lcl('target creature'+(m[2]||'')+' '+m[4].replace(/^(get|gain)\b/i,'$1s').replace(/ and gain /i,' and gains '),X);if(!r||r.length!==1||!/^p,/.test(r[0]))return null;
+    const z=r[0].split(',');if(z.length>6)return null;while(z.length<6)z.push('');if(z[4]&&z[4]!=='*')return null;z[4]='';z[5]=z[5]||(m[2]?'mine':'Creature');return[z.join(',')+','+ln(m[1])]}
+  /* request 99 and bpt: base power and toughness until end of turn, with an ability gained at the same time */
+  if(m=s.match(/^(?:until end of turn, )?(~|it|target creature|creatures you control) (?:has|have) base power and toughness (\d+|x)\/(\d+|x)(?: until end of turn)?(?:,? and (?:gains?|has|have) (.+?))?(?: until end of turn)?(?:, where x is (.+))?$/i)){
+    if(!/until end of turn/i.test(s)||m[1]==='it')return null;const x=m[5]?lcount(m[5]):null;if(/x/i.test(m[2]+m[3])&&m[5]&&!x)return null;
+    const v=y=>/x/i.test(y)?(x||'x'):y,w=/^c/i.test(m[1])?'A':m[1]==='~'?'S':'T',k=m[4]?lkw(m[4]):'';if(k==null||w!=='A'&&/x/i.test(m[2]+m[3]))return null;
+    return[`bpt,${v(m[2])},${v(m[3])},${w}`,...(k?[w==='A'?'B,0,0,'+k:w==='S'?'b,0,0,'+k:'p,0,0,'+k+',Z']:[])]}
   if(m=s.match(/^destroy target artifact or enchantment and up to one other target artifact or enchantment$/i))return['K,ae,d,2,,Artifact/Enchantment'];
   /* "another target X", "target X other than ~", "up to one other target X": read it as "target X", then keep ~ out of the choice with oth (request 40) */
   if(/\banother target\b|\bother target\b|\btarget [^.,]+? other than ~/i.test(s)){
@@ -392,6 +405,8 @@ function ldmg(n,w){w=w.toLowerCase().trim();let q;{const d=w.match(/^(.+?) and (
 const QT=s=>'?,'+s.replace(/,/g,'‚').replace(/;/g,';').replace(/[\t\n]/g,' ').slice(0,260);
 // whole effect text → {fx, ok}
 function leff(t){
+  /* request 98: "Exile target X. Return it to the battlefield under its owner's control at the beginning of the next end step" is one instruction for the engine (K …,E, read in lplay) */
+  t=t.replace(/\b(exile (?:up to one )?(?:another |other )?target [^.]+?)\. (?:if you do, )?return (?:it|that card|that permanent|the exiled card) to the battlefield under (?:its|their) owner's control at the beginning of the next end step/gi,'$1 blinkedtonextend');
   /* "create a number of 1/1 … tokens equal to …" = "create X 1/1 … tokens, where X is …" */t=t.trim().replace(/^create a number of (.+? tokens?) equal to (.+?)\.?$/i,'Create X $1, where X is $2.');
   t=t.trim().replace(/^([^.]+?) and you (scry|surveil) (one|two|three|\d+)\.?$/i,(_,x,k,n)=>x+'. '+k[0].toUpperCase()+k.slice(1)+' '+n+'.');/* only your creatures attack on your turn: "other attacking creatures get" is "other attacking creatures you control get" */t=t.replace(/^(?:Each other attacking creature gets|Other attacking creatures get)\b/i,'Other attacking creatures you control get').replace(/^(?:Each other attacking creature gains|Other attacking creatures gain)\b/i,'Other attacking creatures you control gain');t=t.replace(/^((?:Other )?(?:attacking |blocking )creatures you control) gain ([a-z ,]+?) until end of turn(\.?)$/i,'$1 get +0/+0 and gain $2 until end of turn$3');/* "Create … tokens. Those tokens gain haste until end of turn.": the tokens get haste (it only matters while they are new) */t=t.replace(/\b(create (?:a|an|one|two|three|four|five|x|\d+) [^.]*?tokens?)(?: with ([a-z ,]+?))?\. (?:That token gains|Those tokens gain|They gain|It gains) haste until end of turn\.?$/i,(_,x,k)=>x+' with '+(k?k.replace(/ and /,', ')+' and ':'')+'haste.');let m,pay='',cnd='';t=t.replace(/\s*(Activate (?:this ability )?only [^.]*\.|This ability triggers only once each turn\.|Do this only once each turn\.)/gi,x=>{if(/once each turn/i.test(x)&&/trigger|Do this/i.test(x))cnd='?o1';return''}).trim();
   if(m=t.match(/^you may exert ~\. (?:If|When) you do, (.+)$/is)){const r=leff(m[1].replace(/^it (?=can't|gets|gains|has)/i,'~ '));return r.ok&&!r.pay&&!r.cnd?{...r,fx:['exr',...r.fx],pay:'~|'}:{fx:[QT(t)],ok:0}}

@@ -11,12 +11,11 @@ function loadEngine() {
   const rules = ui.slice(0, 40).filter(l => /^const (cr0|rtOf|needT|isPl|isGy|cand|ctWho)=/.test(l));
   const a = ui.findIndex(l => l.startsWith('const okT=')), b = ui.findIndex((l, i) => i > a && /return false};$/.test(l));
   let engine = read('engine.js').split("if(typeof module")[0];
-  // The referee decides "you may" and "you may pay", not the computer opponent's judgment.
-  const judge = 'if(v<(f.pay===';
-  if (!engine.includes(judge)) throw new Error('payAI changed: update compare.js');
-  engine = engine.replace(judge, "if(globalThis.SAY==='no')return null;if(!globalThis.SAY&&v<(f.pay===");
-  // It also decides what an Aura enters attached to, and tries different creatures for a sacrifice.
   const patch = (a, b) => { if (!engine.includes(a)) throw new Error(`engine changed, update compare.js: ${a}`); engine = engine.replace(a, b); };
+  // The referee decides "you may" and "you may pay", not the computer opponent's judgment.
+  patch('if(v<(f.pay===', "if(globalThis.SAY==='no')return null;if(!globalThis.SAY&&v<(f.pay===");
+  patch('if(worth<=sac', "if(globalThis.SAY==='no')return false;if(!globalThis.SAY&&worth<=sac");
+  // It also decides what an Aura enters attached to, and tries different creatures for a sacrifice.
   patch('attach(i,it.host||auraHost(p,i))', 'attach(i,globalThis.HOST?.(i)??(it.host||auraHost(p,i)))');
   patch('return sacPool(p,s,self).sort((a,b)=>val(a)-val(b)).slice(0,s.n)', 'const L=sacPool(p,s,self).sort((a,b)=>val(a)-val(b)),t=globalThis.TURN||0;return[...L.slice(t),...L.slice(0,t)].slice(0,s.n)');
   const names = 'canAtk,CTY,extras,cyc,attach,loadDB,find,NAMES,newGame,parseDeck,resolve,bindTargets,nextObject,has,pow,tou,card,all,byId,where,aim,okT,needT,isPl,isGy,cand,advance,sba,strike,prepareStack,move,etb,cast,gain,hurt,draw,abils,abil,payAbil,queue,cond,fit,combatDmg,declare,evp,unbl,cnt';

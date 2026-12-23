@@ -100,7 +100,6 @@ T('divided damage', () => {
   const t = put('Inferno Titan');
   fire(t, 'e');
   A('Inferno Titan kills a creature with its three damage', !q.bf.length);
-  A('an optional payment before divide asks', !auto('Kuldotha Flamefiend'));
 });
 T('only the matching target is cheaper', () => {
   const i = put('Price of Fame', p, 'hand');
@@ -166,7 +165,7 @@ T('Shrine of Burning Rage deals its counters', () => {
   A('three damage after it was sacrificed', !p.bf.length && (lost === 3 || !q.bf.length), lost);
 });
 T('what the engine still lacks asks', () => {
-  for (const n of ['Hanabi Blast', 'Iron Fist, Hero for Hire', 'Ojutai Exemplars', 'Golem-Skin Gauntlets', 'Prismabasher', 'Profane Command', 'A-Hullbreaker Horror']) A(n, !auto(n));
+  for (const n of ['Hanabi Blast', 'A-Hullbreaker Horror']) A(n, !auto(n));
   A('Aerie Ouphes hits fliers only', E.find('Aerie Ouphes').fx[0].a.includes('Creature.fly'));
 });
 console.log(`learning-91: ${ok} ok, ${bad} failed`);
