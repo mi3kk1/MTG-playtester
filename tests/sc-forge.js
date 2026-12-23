@@ -262,7 +262,9 @@ T('"can\'t be blocked" keeps the filter of its target', () => {
 });
 A('activation limits', ['Fire-Belly Changeling', 'Hazard of the Dunes', 'Aerial Doombot'].every(n => auto(n) && E.find(n).fx.some(f => f.op === 'limit')));
 A('Relic Crush destroys up to two', auto('Relic Crush'));
-for (const n of ['Burning Cloak', 'Embrose, Dean of Shadow']) A(n + ' asks: "that creature" without a trigger', !auto(n));
+// Embrose's own side is complete, but the card asks because of its front face Shaile
+A('Embrose, Dean of Shadow asks', !auto('Embrose, Dean of Shadow'));
+A('Burning Cloak: "that creature" is the target chosen before (behavior in sc-learning-54.js)', auto('Burning Cloak'));
 // a translation answers only for exactly the text it was made from
 {
   const vm = require('vm');

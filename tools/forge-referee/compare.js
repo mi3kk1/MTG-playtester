@@ -17,7 +17,7 @@ function loadEngine() {
   engine = engine.replace(judge, "if(globalThis.SAY==='no')return null;if(!globalThis.SAY&&v<(f.pay===");
   // It also decides what an Aura enters attached to, and tries different creatures for a sacrifice.
   const patch = (a, b) => { if (!engine.includes(a)) throw new Error(`engine changed, update compare.js: ${a}`); engine = engine.replace(a, b); };
-  patch('attach(i,auraHost(p,i))', 'attach(i,globalThis.HOST?.(i)??auraHost(p,i))');
+  patch('attach(i,it.host||auraHost(p,i))', 'attach(i,globalThis.HOST?.(i)??(it.host||auraHost(p,i)))');
   patch('return sacPool(p,s,self).sort((a,b)=>val(a)-val(b)).slice(0,s.n)', 'const L=sacPool(p,s,self).sort((a,b)=>val(a)-val(b)),t=globalThis.TURN||0;return[...L.slice(t),...L.slice(0,t)].slice(0,s.n)');
   const names = 'canAtk,CTY,extras,cyc,attach,loadDB,find,NAMES,newGame,parseDeck,resolve,bindTargets,nextObject,has,pow,tou,card,all,byId,where,aim,okT,needT,isPl,isGy,cand,advance,sba,strike,prepareStack,move,etb,cast,gain,hurt,draw,abils,abil,payAbil,queue,cond,fit,combatDmg,declare,evp,unbl,cnt';
   const src = [engine, 'const U={};', ...targets, ...rules, ...ui.slice(a, b + 1),

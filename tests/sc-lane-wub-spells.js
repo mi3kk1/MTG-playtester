@@ -1309,4 +1309,256 @@ T('Lorehold Command: life for the target player, draw two for the sacrifice', ()
   const L = E.find('Lorehold Command').fx.filter(f => f.tr === 'S').map(f => f.op + f.m);
   A('Lorehold Command', L.join() === 'O1,B1,K1,H2,E1,D2', L.join());
 });
+// ---- package 5: learn, cleave and overload, replicate, additional combats, damage to a player or planeswalker ----
+// cast for the alternative cost in the text (cleave, overload), with exactly the mana it needs
+const castAlt = (k, alt, pick) => {
+  const i = put(k, p, 'hand'), pay = E.canCast(p, i, alt, {});
+  if (!pay) return null;
+  E.cast(p, i, { pay, alt, x: pay.x });
+  flush(pick);
+  return i;
+};
+const face = s => f => (f.op === 'K' && f.a[0].includes('f') ? { tf: s.i } : {});
+both('Path of Peril: mana value 2 or less, all creatures when cleaved', n => {
+  for (const cleave of [0, 1]) {
+    reset();
+    lands('Swamp', 5), lands('Plains', 1);
+    const a = put('Grizzly Bears', q), b = put('Hill Giant', q);
+    const c = cleave ? castAlt('Path of Peril', '4WB') : cast('Path of Peril');
+    A(n + ' ' + cleave, c && !on(a) && on(b) === !cleave, on(a) + ' ' + on(b));
+  }
+});
+both('Winged Portent: flyers only, every creature when cleaved', n => {
+  for (const cleave of [0, 1]) {
+    reset();
+    lands('Island', 5), lands('Forest', 1);
+    put('Hill Giant'), put('Wind Drake'), put('Grizzly Bears');
+    const h = p.hand.length;
+    const c = cleave ? castAlt('Winged Portent', '4GU') : cast('Winged Portent');
+    A(n + ' ' + cleave, c && p.hand.length - h === (cleave ? 3 : 1), p.hand.length - h);
+  }
+  reset();
+  lands('Island', 5);
+  A(n + ' without green mana', !castAlt('Winged Portent', '4GU'));
+});
+for (const [k, alt, basic, yes, no, dead] of [
+  ['Fierce Retribution', '5W', 'Plains', 'Hill Giant', null, 1],
+  ['Parasitic Grasp', '1BB', 'Swamp', 'Elite Vanguard', 'Grizzly Bears', 1],
+])
+  T(k + ': the cleaved spell takes any creature', () => {
+    lands(basic, 6);
+    const t = put(no || yes, q);
+    A(k + ' cleaved', castAlt(k, alt, at(t)) && !on(t) === !!dead, on(t));
+  });
+both('Blustersquall: one creature, overloaded all of the opponents', n => {
+  for (const over of [0, 1]) {
+    reset();
+    lands('Island', 4);
+    const own = put('Hill Giant'), a = put('Craw Wurm', q), b = put('Grizzly Bears', r);
+    const c = over ? castAlt('Blustersquall', '3U') : cast('Blustersquall', {}, at(a));
+    A(n + ' ' + over, c && !own.tap && !!a.tap && !!b.tap === !!over, [own.tap, a.tap, b.tap].join());
+  }
+});
+T('Teleportal overloaded: every own creature', () => {
+  lands('Island', 4), lands('Mountain', 1);
+  const a = put('Hill Giant'), b = put('Grizzly Bears'), c = put('Grizzly Bears', q);
+  A('Teleportal', castAlt('Teleportal', '3UR') && E.pow(a) === 4 && E.pow(b) === 3 && E.pow(c) === 2, [a, b, c].map(E.pow).join());
+});
+both('Blightning: the player who is dealt damage discards', n => {
+  lands('Swamp', 2), lands('Mountain', 1);
+  lands('Forest', 0);
+  for (const s of [q, r]) for (let k = 0; k < 3; k++) put('Forest', s, 'hand');
+  cast('Blightning', {}, face(q));
+  const hit = [q, r, g.players[3]].find(s => s.life === 37);
+  A(n, hit && (hit === q || p.ai) && (hit === g.players[3] || hit.hand.length === 1) && p.life === 40, [q, r].map(s => s.life + '/' + s.hand.length).join(' '));
+});
+T('Blightning on a planeswalker: its controller discards', () => {
+  lands('Swamp', 2), lands('Mountain', 1);
+  for (let k = 0; k < 3; k++) put('Forest', q, 'hand'), put('Forest', p, 'hand');
+  const w = put('Garruk Wildspeaker', q, 'bf', { loy: 4 });
+  cast('Blightning', {}, f => (f.op === 'K' ? { tg: w.id } : {}));
+  A('Blightning, planeswalker', q.life === 40 && w.loy === 1 && q.hand.length === 1 && p.hand.length === 3, [q.life, w.loy, q.hand.length, p.hand.length].join());
+}, true);
+both('Eternal Flame: half, rounded up, to yourself', n => {
+  lands('Mountain', 5);
+  cast('Eternal Flame', {}, face(q));
+  A(n, p.life === 37 && [q, r, g.players[3]].some(s => s.life === 35), p.life);
+});
+both('Final Strike: the power of the sacrificed creature', n => {
+  A(n + ' without a creature', (lands('Swamp', 4), !E.canCast(p, put('Final Strike', p, 'hand'), null, {})));
+});
+both('Sulfurous Blast: 3 in your main phase, else 2', n => {
+  for (const mine of [1, 0]) {
+    reset();
+    g.active = mine ? 0 : 1;
+    lands('Mountain', 4);
+    const t = put('Hill Giant', q);
+    cast('Sulfurous Blast');
+    const d = mine ? 3 : 2;
+    A(n + ' ' + mine, on(t) === !mine && p.life === 40 - d && q.life === 40 - d, on(t) + ' ' + p.life);
+  }
+  g.active = 0;
+});
+both('Impossible Inferno: a card from exile only with delirium', n => {
+  for (const w of [0, 1]) {
+    reset();
+    lands('Mountain', 5);
+    if (w) for (const k of ['Shock', 'Forest', 'Hill Giant', 'Divination']) put(k, p, 'gy');
+    const t = put('Craw Wurm', q), x = p.ex.length;
+    cast('Impossible Inferno', {}, at(t));
+    A(n + ' ' + w, !on(t) && p.ex.length - x === w, p.ex.length - x);
+  }
+});
+both("Outlaws' Fury: the card needs an outlaw", n => {
+  for (const [k, w] of [['Hill Giant', 0], ['Goblin Deathraiders', 0], ['Prosperous Pirates', 1]]) {
+    reset();
+    lands('Mountain', 3);
+    put(k);
+    const x = p.ex.length;
+    cast("Outlaws' Fury");
+    A(n + ' ' + k, p.ex.length - x === w, p.ex.length - x);
+  }
+});
+both("Kami's Flare: 2 more to the controller with a modified creature", n => {
+  for (const w of [0, 1]) {
+    reset();
+    lands('Mountain', 2);
+    put('Hill Giant', p, 'bf', w ? { p1: 1 } : {});
+    const t = put('Grizzly Bears', q);
+    cast("Kami's Flare", {}, at(t));
+    A(n + ' ' + w, !on(t) && q.life === 40 - 2 * w, q.life);
+  }
+});
+both('Skull Raid: a card for each one not discarded', n => {
+  for (const have of [0, 1, 3]) {
+    reset();
+    lands('Swamp', 4);
+    for (const s of [q, r, g.players[3]]) {
+      s.hand = [];
+      for (let k = 0; k < have; k++) put('Forest', s, 'hand');
+    }
+    const l = p.lib.length;
+    cast('Skull Raid', {}, f => (f.op === 'Q' ? { tf: q.i } : {}));
+    A(n + ' ' + have, l - p.lib.length === Math.max(0, 2 - have), l - p.lib.length);
+  }
+});
+both('Fury of the Horde: only the creatures that attacked untap, one more combat', n => {
+  lands('Mountain', 7);
+  const a = put('Hill Giant', p, 'bf', { tap: 1, atk: g.turns }), b = put('Hill Giant', p, 'bf', { tap: 1 });
+  A(n, cast('Fury of the Horde') && !a.tap && !!b.tap && !!g.xc, [a.tap, b.tap, g.xc].join());
+});
+T('Quantum Misalignment: the copy of a legend stays beside it', () => {
+  const n = 'Quantum Misalignment';
+  lands('Island', 5);
+  const t = put('Isamaru, Hound of Konda');
+  cast('Quantum Misalignment', {}, f => (f.op === 'cp' ? { tg: t.id } : {}));
+  A(n, p.bf.filter(i => E.card(i).n === 'Isamaru, Hound of Konda').length === 2, p.bf.length);
+}, true);
+T('Learn: discard a card to draw one, or nothing', () => {
+  for (const have of [0, 1]) {
+    reset();
+    lands('Island', 3);
+    p.hand = [];
+    if (have) put('Forest', p, 'hand');
+    const l = p.lib.length;
+    cast('Pop Quiz');
+    A('Pop Quiz ' + have, [1, 2].includes(l - p.lib.length) && p.hand.length === 1 + have, l - p.lib.length + ' ' + p.hand.length);
+  }
+});
+both('Hatred: X life for +X/+0', n => {
+  lands('Swamp', 5);
+  const t = put('Hill Giant');
+  const c = cast('Hatred', p.ai ? {} : { x: 3 }, at(t));
+  A(n, c && p.life < 40 && E.pow(t) === 3 + 40 - p.life, p.life + ' ' + E.pow(t));
+});
+both('Foolish Fate: 3 life only after you gained life', n => {
+  for (const w of [0, 1]) {
+    reset();
+    p.gained = w;
+    lands('Swamp', 3);
+    const t = put('Hill Giant', q);
+    cast('Foolish Fate', {}, at(t));
+    A(n + ' ' + w, !on(t) && q.life === 40 - 3 * w, q.life);
+  }
+  p.gained = 0;
+});
+both('Aggressive Sabotage: 3 damage only when kicked', n => {
+  for (const kick of [0, 1]) {
+    reset();
+    lands('Swamp', 3);
+    if (kick) lands('Mountain', 1);
+    for (const s of g.players) if (s !== p) s.hand = [put('Forest', s, 'hand'), put('Forest', s, 'hand')];
+    cast('Aggressive Sabotage', { kick }, f => (f.op === 'Q' ? { tf: q.i } : {}));
+    const hit = g.players.filter(s => s !== p && !s.hand.length);
+    A(n + ' ' + kick, hit.length === 1 && hit[0].life === 40 - 3 * kick && p.life === 40, hit.map(s => s.life).join());
+  }
+});
+both('To the Slaughter: one permanent, both kinds with delirium', n => {
+  for (const w of [0, 1]) {
+    reset();
+    lands('Swamp', 3);
+    if (w) for (const k of ['Shock', 'Forest', 'Hill Giant', 'Divination']) put(k, p, 'gy');
+    for (const s of g.players) if (s !== p) put('Hill Giant', s), put('Garruk Wildspeaker', s, 'bf', { loy: 3 });
+    cast('To the Slaughter', {}, f => (f.op === 'E' && f.a[2] === 'T' ? { tf: q.i } : {}));
+    const left = g.players.filter(s => s !== p).map(s => s.bf.length).sort().join();
+    A(n + ' ' + w, left === (w ? '0,2,2' : '1,2,2'), left);
+  }
+});
+for (const [k, basic, cost, need] of [
+  ["Satyr's Cunning", 'Mountain', 3, 2],
+  ['Sleep of the Dead', 'Island', 3, 3],
+  ['Sweet Oblivion', 'Island', 4, 4],
+])
+  T(k + ': escape needs the other cards', () => {
+    for (const have of [need - 1, need]) {
+      reset();
+      lands(basic, cost);
+      const t = put('Hill Giant', q);
+      for (let n = 0; n < have; n++) put('Forest', p, 'gy');
+      const c = fromGy(k, f => (f.op === 't' ? { tg: t.id } : f.op === 'I' ? { tf: q.i } : {}));
+      A(k + ' ' + have, !!c === (have === need) && p.ex.length === (c ? need : 0), !!c + ' ' + p.ex.length);
+    }
+  });
+both('Caught in the Crossfire: outlaws and the others are separate modes', n => {
+  lands('Mountain', 4);
+  const a = put('Prosperous Pirates', q, 'bf', { dmg: 1 }), b = put('Grizzly Bears', q);
+  A(n, cast('Caught in the Crossfire', { md: [1] }) && (p.ai || (on(a) && !on(b))), on(a) + ' ' + on(b));
+});
+both('Assault on Osgiliath: an Orc Army with X counters, haste and double strike for Goblins and Orcs', n => {
+  lands('Mountain', 6);
+  const a = put('Hill Giant');
+  cast('Assault on Osgiliath', { x: 3 });
+  const army = p.bf.find(i => E.isT?.(E.card(i), 'Army') || /Army/.test(E.card(i).t));
+  A(n, army && E.pow(army) === 3 && E.has(army, 'H') && E.has(army, '2') && !E.has(a, 'H'), army && E.pow(army));
+});
+both('Formless Genesis: as big as your lands in the graveyard', n => {
+  lands('Forest', 3);
+  for (let k = 0; k < 4; k++) put('Forest', p, 'gy');
+  cast('Formless Genesis');
+  const t = p.bf.find(i => E.card(i).n === 'Shapeshifter');
+  A(n, t && E.pow(t) === 4 && E.tou(t) === 4 && E.has(t, 'D'), t && E.pow(t));
+});
+both('Faebloom Trick without a creature to tap', n => {
+  lands('Island', 3);
+  A(n, cast('Faebloom Trick') && tokens('Faerie') === 2, tokens('Faerie'));
+});
+T('Ooze Spill: counter and a Mutagen', () => {
+  lands('Island', 3);
+  const c = counter('Ooze Spill', 'Hill Giant');
+  A('Ooze Spill', c && tokens('Mutagen') === 1, tokens('Mutagen'));
+});
+T('Return of the Nightstalkers: only your own Swamps', () => {
+  lands('Swamp', 7);
+  lands('Swamp', 2, q);
+  const c = put('Abyssal Nightstalker', p, 'gy'), d = put('Hill Giant', p, 'gy');
+  cast('Return of the Nightstalkers');
+  A('Return of the Nightstalkers', on(c) && !on(d) && p.bf.length === 1 && q.bf.length === 2, p.bf.length + ' ' + q.bf.length);
+});
+both('Ideas Unbound: three cards, gone at the next end step', n => {
+  lands('Island', 2);
+  const l = p.lib.length;
+  cast('Ideas Unbound');
+  A(n, l - p.lib.length === 3 && g.ez?.length === 1 && g.ez[0].f.op === 'Q' && g.ez[0].f.a[0] === '3', JSON.stringify(g.ez));
+  g.ez = [];
+});
 console.log(bad ? bad + ' failed' : 'all ok');
