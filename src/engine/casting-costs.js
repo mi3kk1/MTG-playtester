@@ -95,9 +95,15 @@ const mdL=c=>{const R=[];for(const f of c.fx)if(f.tr==='S'){if(f.m===1)R.push([f
 // counter the spell or ability with stack id sid (unless its controller pays un: the computer pays when it can)
 /* can't be countered: keyword U, "the next spell" (nc), or N:ucn,FILTER on a permanent its controller controls (Gaea's Herald: N:ucn,Creature,A for everyone) */
 const ucnt=t=>!t.trig&&(card(t.c).kw.includes('U')||!!t.nc||all().some(s=>card(s).fx.some(f=>f.op==='ucn'&&f.tr==='N'&&(f.a[1]==='A'||s.c===t.p)&&fit(t.c,f.a[0],G.players[t.p]))));
-function counterIt(p,sid,un,sn,fx){const k=G.stack.findIndex(s=>s.id===sid);if(k<0)return false;const t=G.stack[k],q=G.players[t.p];
+function counterIt(p,sid,un,sn,fx,context){const k=G.stack.findIndex(s=>s.id===sid);if(k<0)return false;const t=G.stack[k],q=G.players[t.p];
   if(t.trig)return false;if(ucnt(t)){log(p.i,`${card(t.c).n} can’t be countered.`,'q');return false}if(fx&&!ctrOk(fx,t))return false;
   if(un&&q.ai){const pl=planPay(q,{g:un,pips:[],x:0});if(pl){doPay(q,pl);log(q.i,`${q.name} pays ${un}.`);return false}}
+  if(context){
+    const c=card(t.c),snap={...info(t.c),o:t.c.o,c:t.p,mv:c.cmc+(t.x||0)*(c.c.x||0)};
+    // Save last known characteristics before the stack object changes zones.
+    Object.assign(cxo(context),{tg:snap,countered:snap});
+    context.targetController=t.p;
+  }
   G.stack.splice(k,1);log(p.i,`${sn} counters ${card(t.c).n}.`,t.p===HU?'bad':'good');if(!t.trig)evp('ctr',p);if(G.net?t.p!==p.i:t.p===HU)stOf(t.p).ctr++;if(!t.copy){
     const dest=fx?.a[3];
     toZone(t.c,t.fb?'ex':['hand','top','lib','ex'].includes(dest)?dest:'gy');
@@ -139,7 +145,7 @@ function canCast1(p,i,alt,o={}){
   if(!r&&!alt&&(p.ai||o.checkAlternatives))for(const f of altOf(c,p,i)){const[m,e]=f.a[0].split('|'),x=extras(e);if(f.cnd&&!cond(f.cnd,p,i))continue;if(!exOk(p,x,i.id))continue;const pl=planPay(p,parseCost(m));if(pl){r={pl,x:0,ex:x,...altX(f)};break}}
   if(r&&c.fx.some(f=>f.op==='xlf')){let b=0,bs=0;const f=c.fx.find(f=>f.op==='W');if(!f&&p.ai)b=Math.max(0,Math.min(8,Math.floor(p.life/3)));if(f)for(let x=1;x<=Math.min(15,p.life-5);x++){const s=wipeDelta(p,f,{x})-x*.35;if(s>bs){bs=s;b=x}}if(p.ai&&!b)return null;r={...r,x:b||1,xl:1}}
   return r&&{...r,ex:r.ex||ex}}
-// N:targetLess,tapped|damaged,amount is for a single K target. A
+// N:targetLess,<filter>,<generic amount> is for a single K target. A
 // preview lists payable choices. Only the cast command selects and pays.
 function costTargetLegal(p,i,f,t){
   const a=f.a;
@@ -152,11 +158,13 @@ function pricedTargets(p,i,adjust=0){
   const c=card(i),rule=c.fx.find(f=>f.tr==='N'&&f.op==='targetLess');
   if(!rule)return null;
   const targets=c.fx.filter(f=>f.tr==='S'&&f.op==='K');
-  if(targets.length!==1||+targets[0].a[2]!==1||!['tapped','damaged'].includes(rule.a[0]))return [];
+  if(targets.length!==1||+targets[0].a[2]!==1||!rule.a[0]||!/^\d+$/.test(rule.a[1]))return [];
   const co=costOf(p,i),list=[];
   for(const t of all()){
     if(!costTargetLegal(p,i,targets[0],t))continue;
-    const reduced=rule.a[0]==='tapped'?t.tap:t.damageTurn===G.turns||t.dmg>0;
+    const filter=rule.a[0];
+    const reduced=filter==='tapped'?t.tap:filter==='damaged'?t.damageTurn===G.turns||t.dmg>0:
+      fit(t,filter,p);
     const extra=co.extra+adjust-(reduced?+rule.a[1]:0);
     const pl=withPay(i,()=>planPay(p,co.cost,extra));
     if(pl)list.push({target:t.id,objectId:t.objectId??0,pl,x:0,n:total({cost:co.cost,extra})});

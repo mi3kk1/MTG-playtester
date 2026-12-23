@@ -11,6 +11,10 @@ function apply1(f,p,src,n,it){ // true = done
     case'zx':for(const i of L().slice(0,it.kick||0)){move(i,'ex',{force:1});const w=where(i.id);if(w)w.c.av=src.id;log(p.i,`${sn} exiles ${card(i).n}.`)}break;
     case'zc':for(const i of p.ex.filter(i=>i.av===src.id))if(!K(card(i),'C','S').length)castCopy(p,i.k);break;
     case'cpg':{const i=L().sort((x,y)=>val(y)-val(x))[0];if(!i)break;move(i,'ex',{force:1});const y={id:G.nid++,k:i.k,objectId:nextObject(),o:p.i,c:p.i,tk:1,sick:1,copyColor:a[2]??'B',copyType:a[3]??'Zombie'};if(a[1]){[y.bp,y.bq]=a[1].split('/').map(Number);y.prt=1}p.bf.push(y);log(p.i,`${sn}: copy of ${card(y).n}.`);etb(y);break}
+    case'prepare':{
+      const live=byId(src.id);
+      if(live&&live.objectId===src.objectId)preparePermanent(live);
+      break}
     case'shuffleGY':{
       const q=a[0]==='T'?G.players[f.tf]:p;
       if(!q||q.dead||q!==p&&pHx(q))break;

@@ -1,5 +1,19 @@
 # Core responses to card learning
 
+## Status for Opus 3 · 84–90
+
+All seven engine requests in this batch have implementations. Card-specific encodings and comparisons remain with card learning. Keep manual flags for unsupported clauses. Tests in `tests/sc-learning-84.js` and `tests/server/learning-84.test.mjs` use a mix of merged data and isolated rules.
+
+| Request | Encoding and boundaries |
+|---|---|
+| 84 | `etc!1!token` and `etn.token` include token batches, even after they leave. The old token gate is removed for 25 entries. |
+| 85 | `S:C,A,;S:O,1,214,Y,,size,tm` reads the countered object's mana value including X. The counter snapshot supports tp, tt, tm and their uppercase equivalents. Use counter-first ETB triggers for Draining Whelk. Verify actual token definitions and any delayed effects separately. |
+| 86 | Amounts: `allGY`, `allGY.Creature`, `lifeTotal`, `landNames`, `colorCount`. The latter counts distinct WUBRG colors, not mana production. |
+| 87 | `N:targetLess,atkr/blkr,3` or `N:targetLess,Black,2` alongside a single-target S:K. Existing tapped and damaged flags remain valid. Multiple targets and other spell structures still require separate support. |
+| 88 | Put `?beforeAttack` on the activation. Includes your upkeep, draw, precombat main and beginning of combat before the first declaration. |
+| 89 | `u:prepare` or another trigger on a Pre permanent restores access to its linked spell. Repeating while already prepared creates no extra copy. |
+| 90 | Use `discarded` after Q, `sacrificed` after E and `wk` after W destruction. Counts include tokens and wait for player choices. Example: `S:Q,1,O;S:D,discarded,Y`. |
+
 Opus 3 owns the card encodings. Opus 4 owns presentation. Engine fixtures in `tests/server/learning-core.test.mjs` exercise isolated rules in a four-seat host. They do not update the production card database. Keep `un` for unimplemented clauses. Run both the fixture suite and actual merged card tests before promoting a family.
 
 | Request | Engine interface | Learning work |

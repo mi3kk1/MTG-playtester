@@ -48,7 +48,39 @@ function payAI(p,src,F,h){
   const S=x.sac?aiSac(p,x.sac,x.sac.o?src.id:null):[],v=f.tgs?f.tgs.reduce((a,id)=>a+val(where(id).c),0):F.reduce((a,g)=>a+fxScore(p,g,{...src,...h}),0);
   if(v<(f.pay==='|'?.1:1.2)+S.reduce((a,i)=>a+val(i)*.8,0)+pl.tap.length*.25+(x.life||0)*(p.life<12?.8:.2)+(x.disc||0)+(x.ssf?val(src)*.8:0))return null;
   doPay(p,pl);return exPay(p,x,src.id)}
-function runFx(p,src,fs,h){const D={};for(const f of fs){if(f.pay){if(!(f.pay in D)){D[f.pay]=f.cnd?.[0]==='>'&&!cond(f.cnd,p,src,h)?null:payAI(p,src,fs.filter(g=>g.pay===f.pay),h);if(D[f.pay]){Object.assign(h,D[f.pay].sac?{sac:D[f.pay].sac}:{});Object.assign(cxo(h),{did:1,dc:D[f.pay].dc})}}if(!D[f.pay])continue}apply({...f,pay:null},p,src,undefined,h)}}
+function runFx(p,src,fs,h,D={}){
+  for(const [index,f] of fs.entries()){
+    if(f.pay){
+      if(!(f.pay in D)){
+        D[f.pay]=f.cnd?.[0]==='>'&&!cond(f.cnd,p,src,h)?null:payAI(p,src,fs.filter(g=>g.pay===f.pay),h);
+        if(D[f.pay]){
+          Object.assign(h,D[f.pay].sac?{sac:D[f.pay].sac}:{});
+          Object.assign(cxo(h),{did:1,dc:D[f.pay].dc});
+        }
+      }
+      if(!D[f.pay])continue;
+    }
+    apply({...f,pay:null},p,src,undefined,h);
+    // Human choices in a bot's effect complete before the next instruction.
+    if(index+1<fs.length&&(f.op==='Q'||f.op==='E')&&h?.g!=null&&
+        G.prompts.some(t=>t.discardGroup===h.g||t.sacGroup===h.g)){
+      (G.afterChoices??=[]).push({p:p.i,src,fs:fs.slice(index+1),h,D});
+      return;
+    }
+  }
+}
+function resumeChoices(){
+  while(G.afterChoices?.length){
+    const {p,src,fs,h,D}=G.afterChoices[0];
+    if(G.prompts.some(t=>t.discardGroup===h.g||t.sacGroup===h.g))return false;
+    G.afterChoices.shift();
+    G.resolving=true;
+    try{if(!G.players[p].dead)runFx(G.players[p],src,fs,h,D)}
+    finally{G.resolving=false}
+  }
+  delete G.afterChoices;
+  return true;
+}
 const reanL=(p,f,it)=>{const z=f.a[1]!=='A'?p.gy:G.players.flatMap(q=>q.gy),F=dynF(f.a[2],p,it);return z.filter(i=>F?fit(i,F,p)&&card(i).perm:card(i).cr).sort((a,b)=>val(b)-val(a))};
 // candidates for a choice from the graveyard, milled cards or cards on top
 function pool(f,p,it){const X=cxo(it);switch(f.op){

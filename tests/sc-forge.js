@@ -280,7 +280,7 @@ T('hideaway: the exiled card is played for free once the condition holds', () =>
   put('Grizzly Bears');
   A('total power 10 is enough', E.cond(f.cnd, P, bridge, {}));
 });
-A('tokens are not recorded as entered this turn: cards that count them ask', ['Idol of Oblivion', 'Armory Mice', 'Gargoyle Flock', 'Bennie Bracks, Zoologist'].every(n => !auto(n)) && auto('Groundswell') && auto('Oath of Liliana'));
+A('token entry history enables the learned conditions', ['Idol of Oblivion', 'Armory Mice', 'Gargoyle Flock', 'Bennie Bracks, Zoologist'].every(n => auto(n)) && auto('Groundswell') && auto('Oath of Liliana'));
 T('Eldrazi Displacer returns the target tapped under its owner', () => {
   const src = put('Eldrazi Displacer');
   const bear = put('Grizzly Bears', 1);

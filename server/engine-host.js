@@ -342,6 +342,7 @@ const HOST = (() => {
     const g = JSON.parse(JSON.stringify(G)), shown = new Set(), me = G.players[seat], pk = G.pk?.[seat];
     // The card is private until its owner chooses to reveal it.
     delete g.ruleReplay;
+    delete g.afterChoices;
     Object.assign(g,decisionFields());
     g.prompts = g.prompts.map(p => (p.mir || p.t === 'rulePick') && p.h !== seat ? { t: 'waiting', h: p.h } : p);
     let k = 0;

@@ -44,6 +44,10 @@ function cast(p,i,o={}){
   if(o.f&&card(i).mode==='Pre')return null;
   const prepared=i.preparedBy!=null?preparedSource(i):null;
   if(i.preparedBy!=null&&(!prepared||prepared.c!==p.i||!p.ex.includes(i)||!o.pay?.pl||!canCast(p,i)))return null;
+  if(o.pay?.target!=null&&card(i).fx.some(f=>f.tr==='N'&&f.op==='targetLess')){
+    const target=byId(o.pay.target),f=card(i).fx.find(f=>f.tr==='S'&&f.op==='K');
+    if(!target||!f||(target.objectId??0)!==o.pay.objectId||!costTargetLegal(p,i,f,target))return null;
+  }
   const requiredCounter=K(o.f?card(i).back:card(i),'C','S').find(f=>!f.m&&!f.cnd);
   if(requiredCounter&&!o.alt&&!o.copy&&!ctrOk(requiredCounter,G.stack.find(s=>s.id===o.ctr)))return null;
   // o: {pay, x, alt, f(face), gk(from the graveyard), em(emerge)}
@@ -237,7 +241,14 @@ function resolve1(){
     return;
   }
   const mdC=!p.ai&&!c.perm&&modalCtr(c); // a person's modal spell: "counter" is one of the modes, chosen when it resolves
-  if(it.ctr!=null&&!mdC&&!it.counterPaid)counterIt(p,it.ctr,it.un,c.n,K(c,'C','S').find(f=>!f.m));
+  if(it.ctr!=null&&!mdC&&!it.counterPaid){
+    const fx=K(c,'C','S').find(f=>!f.m);
+    if(fx&&!ctrOk(fx,G.stack.find(s=>s.id===it.ctr))){
+      if(!it.copy)spDone(it,c);
+      return;
+    }
+    counterIt(p,it.ctr,it.un,c.n,fx,it);
+  }
   if(c.perm){
     const i={id:it.c.id,objectId:nextObject(),k:it.c.k,o:it.c.o,c:p.i,sick:1};if(G.hst?.[i.id]===G.turns)i.kw=(i.kw||'')+'H';if(it.c.cmd&&!it.copy)i.cmd=1;if(it.copy)i.tk=1;else if(it.spent)i.spent=it.spent;if(it.surge)i.surge=true;if(it.c.vr==='fd'||it.c.vr==='bw')i.vr=it.c.vr;if(it.spx)i.spx=1;if(it.c.f)i.f=1;
     if(it.c.pt)[i.bp,i.bq]=it.c.pt.split('/').map(Number);if(it.c.pt)i.prt=1;if(it.warp)i.eot='w';if(it.dash){i.eot='h';i.kw=(i.kw||'')+'H'}if(it.blz){i.eot='s';i.kw=(i.kw||'')+'H';(i.gx??=[]).push('dS:D,1,Y')}enter(i,it.x,{cast:{from:it.from,kick:it.kick,ms:it.ms}});p.bf.push(i);etb(i,it);

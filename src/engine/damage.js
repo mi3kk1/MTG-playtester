@@ -50,8 +50,19 @@ function strike(i,m,p,it,sn,n){
   if(sn)log(p.i,`${sn} ${{d:'destroys',x:'exiles',h:'returns to hand:',s:'shuffles away:',t:'puts on top of the library:',q:'sacrifices'}[m]} ${c.n}.`,me?'bad':'');
   if(m==='q')sacr(i);else move(i,{d:'gy',x:'ex',h:'hand',s:'lib',t:'top'}[m]);
 }
-function edict(q,ts,n,sn,flt,g,xid){
+function recordDiscard(X,i){
+  (X.dc??=[]).push(info(i));
+  X.discarded=(X.discarded||0)+1;
+}
+function effectSacrifice(i,group){
+  const u=sacr(i);
+  if(group!=null&&u){
+    const X=cxo({g:group});
+    X.sacrificed=(X.sacrificed||0)+1;
+  }
+}
+function edict(q,ts,n,sn,flt,g,xid,group){
   let L=q.bf.filter(i=>matches(i,ts)&&!(g==='o'&&i.id===xid)&&(!flt||fit(i,flt,q)));if(g==='g'&&L.length){const m=Math.max(...L.map(i=>card(i).cmc));L=L.filter(i=>card(i).cmc===m);flt='mv'+m}if(!L.length)return;
-  if(q.ai)for(const i of L.sort((a,b)=>val(a)-val(b)).slice(0,n)){log(q.i,`${q.name} sacrifices ${card(i).n}.`);sacr(i)}
-  else G.prompts.push({t:'sac',h:q.i,n:Math.min(n,L.length),ts,flt,s:sn,no:g==='o'?xid:undefined});
+  if(q.ai)for(const i of L.sort((a,b)=>val(a)-val(b)).slice(0,n)){log(q.i,`${q.name} sacrifices ${card(i).n}.`);effectSacrifice(i,group)}
+  else G.prompts.push({t:'sac',h:q.i,n:Math.min(n,L.length),ts,flt,s:sn,sacGroup:group,no:g==='o'?xid:undefined});
 }

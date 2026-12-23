@@ -19,6 +19,14 @@ function num(s,p,it){if(it?.ty!=null&&p&&p.typ!==it.ty){const o=p.typ;p.typ=it.t
   }
   if(s==='mvRevealed')return cxo(it).revealedMV??0;
   if(s==='mvExiled')return cxo(it).exiledMV??0;
+  if(s==='discarded'||s==='sacrificed')return cxo(it)[s]||0;
+  if(s==='lifeTotal')return p.life;
+  if(s==='landNames')return new Set(p.bf.filter(i=>card(i).land).map(i=>card(i).n)).size;
+  if(s==='colorCount')return [...'WUBRG'].filter(k=>p.bf.some(i=>card(i).col.includes(k))).length;
+  if(s==='allGY'||typeof s==='string'&&s.startsWith('allGY.')&&!/[+*]/.test(s)){
+    const filter=s.slice(6);
+    return alive().reduce((n,q)=>n+(filter?q.gy.filter(i=>fit(i,filter,p)).length:q.gy.length),0);
+  }
   if(s==='mvDiscarded')return cxo(it).dc?.at(-1)?.mv??0;
   if(s==='targetHand')return G.players[it?.tf??cxo(it).tp]?.hand.length??null;
   if(typeof s==='string'&&s.startsWith('diff!')){
@@ -33,8 +41,8 @@ function num(s,p,it){if(it?.ty!=null&&p&&p.typ!==it.ty){const o=p.typ;p.typ=it.t
   if(s[0]==='k'&&/^k\d+\/\d+$/.test(s)){const[a,b]=s.slice(1).split('/');return it?.kick?+a:+b}
   const u=it?.subj;
   switch(s){case'x':return it?.x??null;case'ms':return it?.ms??null;case'@':return it?.amt??null;case'tp':case'tt':case'tm':{
-    // Lowercase refers to the event, uppercase explicitly selects the target.
-    const ref=u??cxo(it).tg;
+    // A counter effect binds the stack object. Otherwise lowercase prefers the event.
+    const ref=cxo(it).countered??u??cxo(it).tg;
     return ref?.[s==='tp'?'p':s==='tt'?'q':'mv']??null;
   }
     case'sp':return it?.sac?.p??null;case'st':return it?.sac?.q??null;case'sm':return it?.sac?.mv??null;case'ang':return it?.sac?(it.sac.ang?it.sac.q:1):null;

@@ -338,6 +338,12 @@ const CM = {
   },
   picked(a) {
     const current=G.prompts[0];
+    if(current?.sacGroup!=null||current?.discardGroup!=null){
+      const p=ME(),pool=current.t==='disc'?p.hand:p.bf.filter(i=>i.id!==current.no&&
+        matches(i,current.ts)&&(!current.flt||fit(i,current.flt,p)));
+      if(!Array.isArray(a.ids)||new Set(a.ids).size!==a.ids.length||
+          a.ids.length!==Math.min(pool.length,current.n)||a.ids.some(id=>!pool.some(i=>i.id===id)))return;
+    }
     if(current?.cleanup&&(!Array.isArray(a.ids)||new Set(a.ids).size!==current.n||
       a.ids.length!==current.n||a.ids.some(id=>!ME().hand.some(i=>i.id===id))))return;
     const P = G.prompts.shift(),
@@ -378,8 +384,8 @@ const CM = {
           if (j) put(j, 'p1', 1);
         }
         log(HU, `You ${P.t === 'sac' ? 'sacrifice' : 'discard'} ${card(i).n}.`);
-        if(P.t==='disc'&&P.discardGroup!=null)(cxo({g:P.discardGroup}).dc??=[]).push(info(i));
-        if (P.t === 'sac') sacr(i);
+        if(P.t==='disc'&&P.discardGroup!=null)recordDiscard(cxo({g:P.discardGroup}),i);
+        if (P.t === 'sac') effectSacrifice(i,P.sacGroup);
         else move(i, 'gy');
       }
     }

@@ -28,7 +28,7 @@ function apnapSeats(start = G.active) {
 }
 function prepareStack() {
   // A skipped or declined last instruction can leave the queue without apply().
-  if(G.spellEnds)sba();
+  if(G.spellEnds||G.afterChoices)sba();
   if (!G.pendingTriggers) return;
   const seats = apnapSeats(), batch = [];
   G.pendingTriggers = false;

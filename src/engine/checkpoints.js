@@ -21,6 +21,7 @@ function checkLosses(){
 }
 function sba(){
   if(G.cleanupDiscard || G.resolving || G.checking || G.over || G.prompts[0]?.t==='textChoice') return;
+  if(G.afterChoices&&!resumeChoices())return;
   if(G.spellEnds){
     finishReadySpells();
     if(G.spellEnds)return;

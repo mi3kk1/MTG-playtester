@@ -13,7 +13,7 @@ function resolvingCondition(f){
 }
 function queue(p,src,fs,it={}){
   if(fs.some(f=>f.cnd))fs=fs.map(f=>{
-    if(it.activated&&f.cnd&&isAb(f))return {...f,cnd:f.cnd.split('&').filter(x=>x!=='srs').join('&')};
+    if(it.activated&&f.cnd&&isAb(f))return {...f,cnd:f.cnd.split('&').filter(x=>x!=='srs'&&x!=='beforeAttack').join('&')};
     return resolvingCondition(f);
   });
   if(it.sac?.qc===0)fs=fs.filter(f=>!(f.op==='K'&&f.a[2]==='qc'));
@@ -30,6 +30,14 @@ function queue(p,src,fs,it={}){
   // double triggers (Harmonic Prodigy, Wayta)
   if(!it.db&&fs[0].tr!=='S'&&!/^[aLqoy]/.test(fs[0].tr))for(const{s,f}of stat(p,'db'))if((!f.a[0]||fit(src,f.a[0],p)&&s.id!==src.id)&&(!f.a[1]||f.a[1]===fs[0].tr)&&(!f.a[2]||f.a[2].split('/').some(x=>(it.subj?.t||'').includes(x))))queue(p,src,fs,{...it,db:1,g:null});
   it={...it,g:it.g??G.nid++,sourceName:card(src).n};
+  if(fs[0].tr!=='S'&&fs[0].op==='C'&&!fs[0].m&&it.ctr==null){
+    const targets=G.stack.filter(s=>ctrOk(fs[0],s)).reverse();
+    if(!targets.length)return;
+    const k=rulePick(p,['counterTrigger',src.id,targets.map(s=>s.id)],'Choose a spell for '+card(src).n,
+      targets.map(s=>card(s.c).n+' #'+s.id),Math.max(0,targets.findIndex(s=>s.p!==p.i)),null,
+      targets.map(s=>({...cardChoice(s.c),stackId:s.id})));
+    it.ctr=targets[k].id;
+  }
   if(fs[0].op==='divide'&&fs[0].tr!=='S'){
     const shares=divideDamage(p,src,fs[0],it.x,it);
     if(!shares.length)return;
@@ -59,6 +67,11 @@ function queue(p,src,fs,it={}){
 }
 const needT2=f=>f.a.includes('T')||f.op==='cp';
 const trigs=fl;
+function recordEntry(p,i){
+  if(!p.etl||p.etl.t!==G.turns)p.etl={t:G.turns,L:[]};
+  const {id,k,t,tk,t2,cu,f,c,o}=i;
+  p.etl.L.push({id,k,t,tk,t2,cu,f,c,o});
+}
 function arrive(i){ // other cards react to something entering
   if(i.pe){const n=i.pe;delete i.pe;ctEv(i,n)}
   const p=G.players[i.c],u=info(i);if(card(i).land)p.le=(p.le||0)+1;
@@ -89,11 +102,11 @@ function etb(i,it={}){
   }
   if(c.mode==='Pre'&&c.fx.some(f=>f.tr==='N'&&f.op==='prepared'))preparePermanent(i);
   it={...it,g:null};
-  if(p.etl?.t!==G.turns)p.etl={t:G.turns,L:[]};p.etl.L.push({id:i.id,k:i.k,...(i.t!=null?{t:i.t}:{}),c:i.c,o:i.o}); // what entered under this player's control this turn
+  recordEntry(p,i);
   if(!p.ai&&c.fx.some(f=>f.tr==='N'&&f.op==='cct'))G.prompts.unshift({t:'cty',h:p.i,s:c.n}); // "as it enters, choose a creature type": the player's chosen type (@)
   {const f=c.fx.find(f=>f.tr==='N'&&f.op==='dvr');if(f&&!i.dvd){i.dvd=1;devour(p,i,+f.a[0]||1,f.a[1])}}
   if(c.aura&&c.fx.some(f=>f.op==='J'&&(f.a[3]||'').includes('a')));else if(c.aura&&!p.ai)p.tr.push({id:G.nid++,s:i.id,n:c.n,src:{...i},f:{tr:'e',op:'at',a:[(k=>k==='L'?'l':k==='P'||k==='l'?k:'')(c.fx.find(f=>f.op==='K'&&f.tr==='N')?.a[0])]},it:{}});
-  queue(p,i,fl(i,'e').filter(f=>f.op!=='C'&&(it.kick||f.op!=='cp'||f.a[0]!=='S'||f.a[1]!=='kk')),{...it,subj:info(i)});
+  queue(p,i,fl(i,'e').filter(f=>it.kick||f.op!=='cp'||f.a[0]!=='S'||f.a[1]!=='kk'),{...it,subj:info(i)});
   if(it.em)queue(p,i,p.bf.flatMap(s=>fl(s,'ne')),it);if(c.t.includes('Room'))queue(p,i,fl(i,'ul'),it);
   if(c.aura&&p.ai&&!c.fx.some(f=>f.op==='J'&&(f.a[3]||'').includes('a')))attach(i,auraHost(p,i));
   if(c.fx.some(f=>/^C1$/.test(f.tr))){i.lo=1;chapter(i)}
