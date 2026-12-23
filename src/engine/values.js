@@ -1,5 +1,14 @@
 const tl=c=>(c.cr?'c':'')+(c.t.includes('Artifact')?'a':'')+(c.t.includes('Enchantment')?'e':'')+(c.loy!=null?'p':'')+(c.land?'l':'');
 const matches=(i,ts)=>[...tl(card(i))].some(x=>ts.includes(x))&&!(card(i).land&&!ts.includes('l'));
+// Party: up to one each of Cleric, Rogue, Warrior and Wizard; a creature with several of these types fills the role that makes the party largest.
+function partySize(p){
+  const roles=['Cleric','Rogue','Warrior','Wizard'];let sets=new Set([0]);
+  for(const i of p.bf)if(card(i).cr){
+    const can=roles.map((t,n)=>fit(i,t,p)?1<<n:0).filter(Boolean);
+    if(can.length)sets=new Set([...sets].flatMap(s=>[s,...can.map(b=>s|b)]));
+  }
+  return Math.max(...[...sets].map(s=>[1,2,4,8].filter(b=>s&b).length));
+}
 function num(s,p,it){if(it?.ty!=null&&p&&p.typ!==it.ty){const o=p.typ;p.typ=it.ty;try{return num(s,p,it)}finally{p.typ=o}} // a spell's chosen type (cty)
   if(s==='aAura.Attached'||s==='aEquipment.Attached'){
     const owner=byId(it?.id);
@@ -38,7 +47,7 @@ function num(s,p,it){if(it?.ty!=null&&p&&p.typ!==it.ty){const o=p.typ;p.typ=it.t
     return a==null||b==null?null:Math.max(0,a-b);
   }
   if(typeof s==='string'&&s.startsWith('tn.'))return G.players[it?.tf??p.i].bf.filter(i=>fit(i,s.slice(3),p)).length;
-  if(s==null||s==='')return 1;if(/^\d+$/.test(s))return +s;if(s==='pty'){const C=p.bf.filter(i=>card(i).cr),u=new Set();for(const t of['Cleric','Rogue','Warrior','Wizard']){const i=C.find(i=>!u.has(i.id)&&fit(i,t,p));if(i)u.add(i.id)}return u.size}
+  if(s==null||s==='')return 1;if(/^\d+$/.test(s))return +s;if(s==='pty')return partySize(p);
   const m=s.match(/^(.*?)([*+])(-?[\d.]+)$/);if(m){const b=num(m[1],p,it);return b==null?null:m[2]==='*'?Math.floor(b*m[3]):Math.max(0,b+ +m[3])}
   if(s[0]==='k'&&/^k\d+\/\d+$/.test(s)){const[a,b]=s.slice(1).split('/');return it?.kick?+a:+b}
   const u=it?.subj;

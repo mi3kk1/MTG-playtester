@@ -575,6 +575,15 @@ function has(i,k,partial){
 }
 const tl=c=>(c.cr?'c':'')+(c.t.includes('Artifact')?'a':'')+(c.t.includes('Enchantment')?'e':'')+(c.loy!=null?'p':'')+(c.land?'l':'');
 const matches=(i,ts)=>[...tl(card(i))].some(x=>ts.includes(x))&&!(card(i).land&&!ts.includes('l'));
+// Party: up to one each of Cleric, Rogue, Warrior and Wizard; a creature with several of these types fills the role that makes the party largest.
+function partySize(p){
+  const roles=['Cleric','Rogue','Warrior','Wizard'];let sets=new Set([0]);
+  for(const i of p.bf)if(card(i).cr){
+    const can=roles.map((t,n)=>fit(i,t,p)?1<<n:0).filter(Boolean);
+    if(can.length)sets=new Set([...sets].flatMap(s=>[s,...can.map(b=>s|b)]));
+  }
+  return Math.max(...[...sets].map(s=>[1,2,4,8].filter(b=>s&b).length));
+}
 function num(s,p,it){if(it?.ty!=null&&p&&p.typ!==it.ty){const o=p.typ;p.typ=it.ty;try{return num(s,p,it)}finally{p.typ=o}} // a spell's chosen type (cty)
   if(s==='aAura.Attached'||s==='aEquipment.Attached'){
     const owner=byId(it?.id);
@@ -613,7 +622,7 @@ function num(s,p,it){if(it?.ty!=null&&p&&p.typ!==it.ty){const o=p.typ;p.typ=it.t
     return a==null||b==null?null:Math.max(0,a-b);
   }
   if(typeof s==='string'&&s.startsWith('tn.'))return G.players[it?.tf??p.i].bf.filter(i=>fit(i,s.slice(3),p)).length;
-  if(s==null||s==='')return 1;if(/^\d+$/.test(s))return +s;if(s==='pty'){const C=p.bf.filter(i=>card(i).cr),u=new Set();for(const t of['Cleric','Rogue','Warrior','Wizard']){const i=C.find(i=>!u.has(i.id)&&fit(i,t,p));if(i)u.add(i.id)}return u.size}
+  if(s==null||s==='')return 1;if(/^\d+$/.test(s))return +s;if(s==='pty')return partySize(p);
   const m=s.match(/^(.*?)([*+])(-?[\d.]+)$/);if(m){const b=num(m[1],p,it);return b==null?null:m[2]==='*'?Math.floor(b*m[3]):Math.max(0,b+ +m[3])}
   if(s[0]==='k'&&/^k\d+\/\d+$/.test(s)){const[a,b]=s.slice(1).split('/');return it?.kick?+a:+b}
   const u=it?.subj;
@@ -925,7 +934,7 @@ const sharesType=(c,L)=>{const T=ctyp(c);return T.length>0&&L.some(x=>{const U=c
 const costHit=(c,flt,p,i,partial)=>!flt||flt.split('/').some(a=>!a||a.split('.').every(m=>{
   if(m.startsWith('name:'))return encodeURIComponent(c.n).replaceAll('.','%2E')===m.slice(5);
   if(m==='@')return !!p&&isT(c,p.typ);if(m==='token')return!!i&&isTok(i);if(m==='fly'||m==='nofly')return(i&&G?has(i,'F',partial):c.kw.includes('F'))===(m==='fly');if(m==='nontoken')return!i||!isTok(i);
-  if(m==='cmdr')return !!i?.cmd;if(/^hitBy\d/.test(m))return !!i&&wasHitBy(+m.slice(5),i.c);if(m==='cmdType')return !!p&&sharesType(c,commandersOf(p));
+  if(m==='cmdr')return !!i?.cmd;if(/^ctl\d/.test(m))return !!i&&i.c===+m.slice(3);if(/^hitBy\d/.test(m))return !!i&&wasHitBy(+m.slice(5),i.c);if(m==='cmdType')return !!p&&sharesType(c,commandersOf(p));
   if(m==='perm')return c.perm;if(m==='hist')return/Artifact|Legendary|Saga/.test(c.t);if(m==='mono')return(c.col||'').length===1;if(m==='multi')return(c.col||'').length>1;if(m==='onc'){const h=i?.at!=null&&byId(i.at);return!!h&&card(h).cr}if(/^no\d/.test(m))return i?.id!==+m.slice(2);if(/^pl\d/.test(m))return c.cr&&(i?pow(i):+c.p||0)<+m.slice(2);if(m==='atkr')return!!i?.wa||!!G.cb?.atks.some(a=>a.id===i?.id);if(m==='blkr')return!!G.cb&&(Object.values(G.cb.bl).some(b=>b.includes(i?.id)));if(m==='p1c')return i?.p1>0;if(m==='m1c')return i?.p1<0;if(m==='ctr')return!!i&&allC(i)>0;if(m==='mod')return!!i&&modif(i);if(m==='pgb')return!!i&&c.cr&&pow(i)>(i.bp??star(c.p,i));if(m==='dtt')return!!i&&(G.dt||[]).includes(i.id);if(m.startsWith('cn:'))return cnt(i,m.slice(3))>0;if(m==='even')return c.cmc%2===0;if(m==='atkd')return!!i&&i.atk===G.turns;if(m==='dmgd')return!!i&&(i.dmg>0||i.dmt===G.turns);if(m==='hme')return!!i&&i.hy===(p?.i??0)+'-'+G.turns;if(m==='dfd')return i&&G?has(i,'d',partial):c.kw.includes('d');if(m==='nown')return!!i&&i.o!==(p?.i??i.c);if(m==='pir3'){const d=i&&G.players[i.c]?.pdn;return d?.t===G.turns&&d.L.length>=3}if(m==='chc')return!!p&&c.col.includes(p.mcol);if(m==='maxs')return!!i&&G.players[i.c].spd>=4;if(m==='opp')return!!i&&!!p&&i.c!==p.i;if(m==='mine')return!!i&&!!p&&i.c===p.i;if(m.startsWith('id:'))return i?.id===+m.slice(3);if(m==='nocmd')return !i?.cmd;if(m==='cmd')return !!i?.cmd;if(m==='tapped')return !!i?.tap;if(/^n?kw.$/.test(m)){const k=m.at(-1);return(i&&G?has(i,k,partial):c.kw.includes(k))===(m[0]==='k')}if(m==='untapped')return!!i&&!i.tap;if(/^eq\d/.test(m))return c.cmc===+m.slice(2);if(/^mv\d/.test(m))return c.cmc>=+m.slice(2);if(/^lt\d/.test(m))return c.cmc<+m.slice(2);if(/^pw\d/.test(m))return i?pow(i)>=+m.slice(2):(+c.p||0)>=+m.slice(2);if(/^tg\d/.test(m))return i?tou(i)>=+m.slice(2):(+c.q||0)>=+m.slice(2);if(/^tq\d/.test(m))return i?tou(i)<+m.slice(2):(+c.q||0)<+m.slice(2);
   return m.startsWith('non')?!hatT(c,m.slice(3),i):m==='Colorless'?!c.col:hatT(c,m,i)}));
 const isTok=i=>i.t!=null||!!i.cu&&!i.k||!!i.tk;
@@ -2236,6 +2245,7 @@ function resolvingCondition(f){
 }
 // effects that always wait on the stack, for a person too (compare trOnStk in ui-flow.js)
 const lateOk=f=>onStk(f)&&!f.m&&f.pay?.[0]!=='^'&&!['?','at','dg','pk','eva','brw','kpa','dar','v','w','nec','wld','wmf','mo'].includes(f.op);
+const DEFP=/(^|[./])defp(?=$|[./])/g;
 function queue(p,src,fs,it={}){
   if(fs.some(f=>f.cnd))fs=fs.map(f=>{
     if(it.activated&&f.cnd&&isAb(f))return {...f,cnd:f.cnd.split('&').filter(x=>x!=='srs'&&x!=='beforeAttack').join('&')};
@@ -2248,6 +2258,11 @@ function queue(p,src,fs,it={}){
     fs=[fs[0],{...fs[1],a:['T'+fs[1].a[0].slice(1),...fs[1].a.slice(1)],needsTarget:true}];
   if(fs.some(f=>f.a?.some(x=>typeof x==='string'&&/(^|[./])oth($|[./])/.test(x))))
     fs=fs.map(f=>({...f,a:f.a?.map(x=>typeof x==='string'?sourceFilter(x,src.id):x)}));
+  // defp in a filter: only what the attacked, damaged or active player of this trigger controls
+  if(fs.some(f=>f.a?.some(x=>typeof x==='string'&&x.search(DEFP)>=0))){
+    const seat=it.def??it.xc??G.active;
+    fs=fs.map(f=>({...f,a:f.a?.map(x=>typeof x==='string'?x.replace(DEFP,(_,sep)=>sep+'ctl'+seat):x)}));
+  }
   if(fs.some(f=>f.op==='U'&&f.a[2]==='namedSelf'))
     fs=fs.map(f=>f.op==='U'&&f.a[2]==='namedSelf'?{...f,a:f.a.map((x,j)=>j===2?'name:'+encodeURIComponent(card(src).n).replaceAll('.','%2E'):x)}:f);
   if(fs.some(f=>f.cnd)){const C={};fs=fs.filter(f=>!f.cnd||f.cnd[0]==='>'||(C[f.cnd]??=cond(f.cnd,p,src,it)))}
@@ -2451,7 +2466,7 @@ function exOk(p,x,self){if(x.ssf&&where(self)?.z!=='bf')return false;
   if(x.zx&&p.bf.filter(i=>i.id!==self&&fit(i,x.zx.flt,p)).length<x.zx.n)return false;
   if(x.hx&&p.hand.filter(h=>h.id!==self&&fit(h,x.hx.flt,p)).length<x.hx.n)return false;/* reveal from the hand; b (behold): or choose one you control */if(x.rv&&p.hand.filter(h=>h.id!==self&&fit(h,x.rv.flt,p)).length+(x.rv.b?p.bf.filter(i=>fit(i,x.rv.flt,p)).length:0)<x.rv.n)return false;
   if(x.ctr&&cnt(byId(self),x.ctr.k)<x.ctr.n||x.en&&(p.pm?.energy||0)<x.en||x.each&&eachPick(p).length<x.each||x.any&&anyPick(p,x.anyo,self).reduce((a,i)=>a+allC(i)-(i.loy||0)-(i.lo||0),0)<x.any)return false;
-  if(x.disc>p.hand.filter(h=>h.id!==self&&(!x.dfl||fit(h,x.dfl,p))).length)return false;if(x.life&&x.life>=p.life)return false;if(x.fl.includes('X')&&where(self)?.z!=='gy')return false;return true}
+  if(x.disc>p.hand.filter(h=>h.id!==self&&(!x.dfl||fit(h,x.dfl,p))).length)return false;if(x.life&&(p.ai?x.life>=p.life:x.life>p.life))return false;if(x.fl.includes('X')&&where(self)?.z!=='gy')return false;return true}
 function exPay(p,x,self,ch={}){
   const r={};if(x.rv){const L=[...(x.rv.b?p.bf.filter(i=>fit(i,x.rv.flt,p)):[]),...p.hand.filter(h=>h.id!==self&&fit(h,x.rv.flt,p))].slice(0,x.rv.n);if(L.length)log(p.i,`${vai(p)?p.name+' reveals':'You reveal'} ${L.map(h=>card(h).n).join(', ')}.`,'q')}if(x.ssf){const i=byId(self);if(i&&where(i.id)?.z==='bf'){r.sac=info(i);log(p.i,`${card(i).n} is sacrificed.`,'q');sacr(i)}}if(x.life)hurt(p,x.life,'life payment');if(x.ctr)take(byId(self),x.ctr.k,x.ctr.n);if(x.en)p.pm.energy-=x.en;for(let k=0;k<(x.any||0);k++){const i=byId(ch.M?.[k])||anyPick(p,x.anyo,self)[0],z=i&&anyKind(i);if(z){take(i,z,1);log(p.i,`Removed a counter from ${card(i).n}.`,'q')}}
   if(x.each)for(const id of ch.K||eachPick(p).slice(0,x.each).map(i=>i.id)){const i=byId(id);if(i){take(i,'p1',1);log(p.i,`Removed a +1/+1 counter from ${card(i).n}.`,'q')}}

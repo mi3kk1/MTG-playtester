@@ -473,6 +473,13 @@ function learn(d){
   o=o.replace(/(When ~ enters, )sacrifice it unless ((?:\{[WUBRG]\})+) was spent to cast it\./g,'$1if no $2 was spent to cast it, sacrifice it.');
   o=o.replace(/(^|\n|\. )([A-Z~][^.\n{]*) if (\{[WUBRG]\}) was spent to cast ~\.(?= |\n|$)/g,(m,a,b,c)=>/ unless | instead\b/.test(b)?m:`${a}If ${c} was spent to cast ~, ${b[0].toLowerCase()+b.slice(1)}.`);
   const lines=o.split('\n').map(x=>x.trim()).filter(Boolean),fx=[],ab=[];
+  /* "target creature that player controls": read like "an opponent controls" when scopeTargets then narrows every target to that player */
+  if(!d.scoped)lines.forEach((l,i)=>{
+    if(!/\btarget [^.;]*?\b(?:that|defending) player controls\b/.test(l)||/\beach opponent\b/.test(l))return;
+    const own=l.match(/\btarget [^.;]*?\b(?:that|defending) player controls\b/g).length,y=l.replace(/(\btarget [^.;]*?\b)(?:that|defending) player controls\b/g,'$1an opponent controls');
+    const r=learn({...d,o:y,scoped:1});
+    if(!r.un.length&&(scopeTargets(l,r.fx).join(';').match(/defp(?![./])/g)||[]).length===own)lines[i]=y;
+  });
   /* once per game (exhaust, power-up) and twice each turn: N:limit,ACTIVATION,KIND, added when the ability itself is read (requests 32, 41) */
   const LIM=[];lines.forEach((l,i)=>{const m=l.match(/^(?:(Exhaust|Power-up) — )?(.+?)(?: Activate no more than (twice) each turn\.)?$/i);if(m&&(m[1]||m[3])){lines[i]=m[2];LIM.push([m[2],m[3]?'twice':m[1][0].toUpperCase()==='E'?'exhaust':'power'])}});let kw='',un=[],mana='';const spell=SPL.test(d.t);
   // backup N: an enters trigger with N +1/+1 counters on a target creature; another creature also gains the abilities below it until end of turn (bku)
@@ -731,6 +738,32 @@ if((m=s.match(/^As long as ([^,]+), (~|it) ((?:gets|has) .+)$/))&&(m[2]==='~'||!
   if(m=s.match(/^~ costs \{([1-9])\} less to cast for each (.+)$/i)){k=lcount(m[2]);return k?{fx:['N:r,'+k+(m[1]==='1'?'':'*'+m[1])]}:null}if(m=s.match(/^~ costs \{X\} less to cast, where X is (.+)$/i)){k=lcount(m[1]);return k?{fx:['N:r,'+k]}:null}
   if(m=s.match(/^(?:Enchanted|Equipped) creature can't (attack or block|attack|block)(?:, and its activated abilities can't be activated)?$/))return{fx:[`N:A,0,0,,${/attack/.test(m[1])?'a':''}${/block/.test(m[1])?'b':''}`]};
   return null}
+// "target creature that player controls" and "… defending player controls": the effects of that trigger get the filter defp,
+// so in a game with several opponents only that player's permanents are legal. A trigger that also targets anything else stays as it is.
+const SCOPES=[[/attacks and isn't blocked/,/^ubk$/],[/becomes? blocked/,/^bl$/],[/\battacks?\b/,/^(?:xk|k2?|kA)$/],[/\bdeals? (?:combat |noncombat )?damage to\b/,/^(?:xh|Hc|H|h|dpS)$/]];
+const SCOPED={K:4,S:2,t:1,gd:1,p:4,cp:1};
+function scopeTargets(text,fx){
+  const groups=new Map();
+  for(const line of text.split(/\\n|\n/)){
+    const m=line.replace(/^[^"]{0,40} — /,'').match(/^When(?:ever)? ([^,]+), (.*)$/);
+    const scope=m&&SCOPES.find(s=>s[0].test(m[1]));
+    if(scope)groups.set(scope,(groups.get(scope)||'')+' '+m[2].replace(/\([^)]*\)|"[^"]*"/g,''));
+  }
+  for(const[scope,body]of groups){
+    const all=(body.match(/\btarget\b/g)||[]).length,own=(body.match(/\btarget [^.;]*?\b(?:that|defending) player controls\b/g)||[]).length;
+    if(!own||own!==all)continue;
+    fx=fx.map(f=>{
+      const j=f.indexOf(':'),bang=f.slice(j+1).match(/^!*/)[0],a=f.slice(j+1+bang.length).split(','),at=SCOPED[a[0]];
+      if(at==null||!scope[1].test(f.slice(0,j).split(/[=?~]/)[0]))return f;
+      if(a[0]==='p'&&a[3]==='S'||a[0]==='cp'&&a[1]==='S')return f;
+      while(a.length<=at+1)a.push('');
+      if(/defp/.test(a[at+1]))return f;
+      a[at+1]=a[at+1].split('/').map(x=>!x||x==='opp'?'defp':x.replace(/\.opp\b/,'')+'.defp').join('/');
+      return f.slice(0,j+1)+bang+a.join(',');
+    });
+  }
+  return fx;
+}
 // translate a card from Scryfall into a database line
 function learnLine(j,f){const t=f.type_line||j.type_line||'',T=t.replace(/—/g,'').replace(/\s+/g,' ').trim(),cost=lcost(f.mana_cost||''),pt=f.loyalty||(f.power!=null?f.power+'/'+f.toughness:''),r=learn({n:f.name,cost,t:T,pt,o:f.oracle_text||''});
-  return{l:[f.name,cost,T,pt,(j.color_identity||[]).join(''),r.kw,r.mana,r.fx.join(';'),'',r.un.length||''].join('\t'),un:r.un}}
+  return{l:[f.name,cost,T,pt,(j.color_identity||[]).join(''),r.kw,r.mana,scopeTargets(f.oracle_text||'',r.fx).join(';'),'',r.un.length||''].join('\t'),un:r.un}}
