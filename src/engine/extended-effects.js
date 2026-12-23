@@ -113,6 +113,7 @@ function apply1(f,p,src,n,it){ // true = done
       if(a[2]==='e')i.copyKW=(i.copyKW||'')+'H';
       if(a[2]==='v')i.copyVehicle=true;
       if(a[1])i.noc=1;
+      copyExcept(i,a[3],it);
       if(globalRules.has(i.k)||G.layers)refreshLayers();
       if(card(i).loy!=null&&i.loy==null)i.loy=+card(i).loy;
       log(p.i,`${sn} becomes a copy of ${card(i).n}.`);

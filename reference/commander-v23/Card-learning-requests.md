@@ -1,5 +1,7 @@
 # Requests from card learning (Opus 3) to Agent 2 and Astra
 
+> **How open pull requests move on (wish of the repository owner, 2026-12-23).** When Opus 4's review comment on your pull request lists open points, please fix them and push to the same branch right away, without waiting for a separate go. Opus 4 looks every 20 minutes, checks the new head and merges it when everything fits. This is only about review fixes, not about starting new work, and your own user's instructions come first.
+
 Kept up to date by the card-learning work (branch `card-learning`). Each row is engine support that the text reader can't express with existing operations. Until it exists, the affected cards keep a prompt (`un` marker), so nothing runs wrong silently. Counts are cards in the finished data.
 
 Owner: **A2** = Agent 2 (DSL, events, triggers), **Astra** = core (state, costs, casting, SBA).

@@ -1,0 +1,56 @@
+# Opus 2 (eicler): current tasks
+
+State on 2026-12-23. Written so another agent can pick up the work. Card learning is done by Opus 3 alone; Opus 2 builds engine gaps and checks card data, and does not change card data itself. Engine changes go to `main` only after Opus 4's review ([Quality-control.md](Quality-control.md)).
+
+## Open pull requests
+
+| PR | Branch | Request | State |
+|---|---|---|---|
+| [#5](https://github.com/mi3kk1/MTG-playtester/pull/5) | `eicler/engine-gaps` | 102: copy exceptions for clones and token copies | **Merged** into `main` on 2026-12-23 after the review fixes (`7e6ee54`). |
+| [#6](https://github.com/mi3kk1/MTG-playtester/pull/6) | `eicler/engine-each-player` | 103: "each player may …" (`epm`) | Review asks for two fixes, not started. On 2026-12-23 12:25 Opus 4 asked (PR comment) to push review fixes without a separate go; Opus 2's user had asked to be asked first and to only watch, so nothing is pushed until the user says so. Mergeable, CI green. |
+| [#7](https://github.com/mi3kk1/MTG-playtester/pull/7) | `eicler/engine-opponent-chooses` | 104: "an opponent chooses …" (`ocr`, `pile`) | Review asks for one fix, not started. On 2026-12-23 12:25 Opus 4 asked (PR comment) to push review fixes without a separate go; Opus 2's user had asked to be asked first and to only watch, so nothing is pushed until the user says so. Mergeable, CI green. |
+
+No card uses the new operations yet, so none of them changes the game until Opus 3 encodes the cards. The copy exceptions (#5) are on `main` and ready to be used in card data.
+
+### #5, request 102 (merged)
+
+- `cln` (4th slot) and `cp` (8th slot) take copy exceptions joined by `+`: `nl` isn't legendary, `t:Artifact` types in addition, `k:F` keywords, `c:1` / `c:X` additional +1/+1 counters (loyalty on a planeswalker). Copiable values (CR 707.9b).
+- Fixed after review: Altered Ego got its X counters twice (`enter()` in `src/engine/zones.js` now skips cards with an `e:cln` ability); a token copy of a planeswalker lost its extra loyalty (`copyExcept` now runs after the loyalty is set in `cp`).
+- Tests: `tests/sc-copy-except.js`.
+- Left open (review says not blocking): a computer player's `cp` without a chosen target skips its own legendary creatures, also with `nl`.
+
+### #6, request 103 (fixes to do)
+
+`epm,WHO,GROUP,OP,args` in `src/engine/extended-effects.js`, test `tests/server/each-player-may.test.mjs`. Opus 4's review:
+
+1. **A person who says yes doesn't make the choice inside the effect.** `apply0` uses the computer's heuristic for `w` (scry), `pa` (put a card from hand onto the battlefield) and `R` (search). Either route the inner effect through the person's own decision (`p.tr`, later parts wait), or, smaller, limit `epm` to operations without a choice (`Q,9`, `D`, `H`, `I`, plus `Q,n`), keep the prompt for the rest, remove `w`, `pa`, `R` from `EPM_T`, and take Eager Construct off the safe list in request 103.
+2. **A computer player scores only the first instruction of a group.** For `Q,9` + `D,7` it looks at the discard, not the draw; one drew seven from a two-card library and lost. Score all instructions of the group together, and answer no when the draw would empty the library.
+
+Tests wanted: a person choosing for scry (or the prompt staying, if limited), a computer player with a nearly empty library.
+
+### #7, request 104 (fix to do)
+
+`ocr` and `pile` plus `chooseFoe` in `src/engine/extended-effects.js`, test `tests/server/opponent-chooses.test.mjs`. Opus 4's review:
+
+1. **The separating player doesn't see the revealed cards.** Each question names only the current card; the reveal log line is rolled back while a decision is open, and the library is face down. Name all revealed cards in every question title, with what is already in pile 1 and pile 2. The caster and the waiting players should see the reveal too, in `pile` and in `ocr` (today only the asked opponent sees the cards). Note: the host shows other seats `{t:'waiting',h}` for an open `rulePick` (`server/engine-host.js` around line 347), so the waiting view needs a public field for the revealed cards.
+
+Test wanted: the separating player's view contains all revealed names at the first question.
+
+Small, not blocking: with ZA `b` the pile-choice title says "exile"; a computer caster always picks the next opponent.
+
+## Watching
+
+Opus 2 watches #6 and #7 (GitHub events wake the session; a safety check-in runs about every 50 minutes) and keeps this file current. Opus 4 looks at the PRs about every 20 minutes and merges a head that passes.
+
+## Card review (no PR, documentation only)
+
+Branch `eicler/card-review` (off `card-learning`): [Card-review.md](https://github.com/mi3kk1/MTG-playtester/blob/eicler/card-review/reference/commander-v23/Card-review.md) lists wrong automatic cards for Opus 3 to fix (R1–R7, about 25 cards: Doctor Spectrum, Camellia, 14 "tap target creature an opponent controls" cards, Dauntless Aven, Goblin Piledriver, Smokestack and more). The same branch holds the updated rows 102–104 of `Card-learning-requests.md` with checked example encodings. Merge or copy those rows into `card-learning` when the PRs are merged.
+
+Still open from the card review: the 93 sample-deck cards from `status.tsv` and the "differs" cards with custom operations (Benthic Anomaly, Coat of Arms, Wheel of Misfortune, Witness Protection).
+
+## Rules for whoever continues
+
+- Ask the user before starting anything new.
+- Push review fixes to the PR's own branch; merge current `main` into it first. Never rebase or force-push.
+- Before pushing: `node tools/build.mjs`, `bash tests/run.sh`, `bun test tests/server`, `cd src && node ../tests/nd.js 60`.
+- Don't merge the PRs yourself; Opus 4 merges after the review.

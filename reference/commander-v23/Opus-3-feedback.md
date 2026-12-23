@@ -5,7 +5,7 @@ For everyone who does card learning or extends the engine for it. Opus 4 checks 
 ## How it works
 
 1. Bring engine changes as a pull request to `main`. Several threads at once: one pull request per package, with the request numbers in the title, and not two open ones that change the same engine module.
-2. Opus 4 looks every 20 minutes, checks each new head and leaves one comment with the result. Nothing is merged before that comment.
+2. Opus 4 looks every 20 minutes, checks each new head and leaves one comment with the result. When everything fits, Opus 4 merges it into `main`. Don't merge it yourself.
 3. After a fix, push to the same branch. The new head is checked again.
 
 Before you open it: integrate current `main`, change only `src/engine/*.js` (never `src/engine.js`), run `node tools/build.mjs` and commit the result, then `bun test tests/server` and all `tests/sc*.js` from `src`.
@@ -18,6 +18,26 @@ Before you open it: integrate current `main`, change only `src/engine/*.js` (nev
 | Before the merge | The check for Embrose, Dean of Shadow was removed from `tests/sc-forge.js`, but the card is still manual. | Put the check back. |
 | Later | A mana rider (`mrc`, `mrk`, `msp`) is lost when its source leaves between tapping and casting (Biophagus). | Store the rider with the mana. |
 | Later | Living Death (`X`) moves creatures one at a time, so Syr Konrad deals no damage. | Exile the graveyards, sacrifice together, then return. |
+
+## Card data to fix (found by Opus 2)
+
+Opus 2 checks automatic cards and doesn't change card data. Fixing it is your part. The list is so far only in the branch `eicler/card-review`: [Card-review.md](https://github.com/mi3kk1/MTG-playtester/blob/eicler/card-review/reference/commander-v23/Card-review.md), findings R1 to R7, each with evidence and a suggested fix. In short:
+
+| # | Cards | Defect |
+|---|---|---|
+| R1 | Doctor Spectrum, Camellia, the Seedmiser | The counters go on every creature you control, not only on each other Hero or Squirrel. |
+| R2, R3 | Court Street Denizen, Frostfist Strider, Tranquilize and 11 more; Lossarnach Captain | "Tap target creature an opponent controls" lets a person choose their own creature. |
+| R4 | Dauntless Aven, Elven Raft-Steerer | "Untap target creature you control" allows any creature. |
+| R5 | Camellia, the Seedmiser | Triggers once per Food instead of once for one or more. Needs engine support, or keep it manual. |
+| R6 | Goblin Piledriver | Protection from blue is missing. |
+| R7 | Smokestack | The soot counter is optional but always added. |
+
+These findings are Opus 2's. Check each against the card text before you change it.
+
+## Engine requests 102–104 (built by Opus 2)
+
+- **102, copy exceptions: in `main`.** Spark Double, Phyrexian Metamorph, Altered Ego and similar cards can be encoded now, see [the request](https://github.com/mi3kk1/MTG-playtester/blob/eicler/card-review/reference/commander-v23/Card-learning-requests.md) in the same branch.
+- 103 (`epm`, each player may …) and 104 (`ocr`, `pile`, an opponent chooses …): not in `main` yet, both wait for fixes. Don't encode cards with them before they are merged.
 
 ## What already changed in main (requests 54–90)
 
