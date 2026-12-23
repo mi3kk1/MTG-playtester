@@ -18,6 +18,12 @@ function apply1(f,p,src,n,it){ // true = done
       for(const i of [...q.gy])move(i,'lib',{force:1});
       if(self){move(self,'lib',{force:1});if(self.o!==q.i)shuffle(G.players[self.o].lib)}
       shuffle(q.lib);break}
+    case'lookHand':{ // CR 701 (reveal, look at): only this player sees the cards, the log just says that it happened
+      const q=G.players[f.tf];
+      if(!lookHandOk(p,f,q))break;
+      log(p.i,`${sn}: ${me} ${vai(p)?'looks':'look'} at ${q===p?(vai(p)?'their own':'your own'):nm(q)==='you'?'your':q.name+'’s'} hand.`,'q');
+      if(q!==p)rulePick(p,['lookHand',src.id,q.i],sn,['Continue'],0,{seat:q.i,names:q.hand.map(i=>card(i).n).sort()});
+      break}
     case'gsh':for(const i of [...L()]){move(i,'lib',{force:1})}shuffle(p.lib);break;
     case'hw':{for(const i of p.ex.filter(i=>i.av===src.id)){if(card(i).land){const r=move(i,'bf',{c:p.i});if(r)etb(r)}else freeCast(p,i)}break}
     case'lx':for(const i of p.ex.filter(i=>i.av===src.id)){log(p.i,`${sn} reveals ${card(i).n}.`);if(card(i).cr)hurt(p,card(i).cmc,sn)}break;

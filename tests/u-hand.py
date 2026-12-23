@@ -39,7 +39,18 @@ with sync_playwright() as p:
       A(T+f'seat {hu}: nothing of it in the log',not pg.evaluate("TT.G.log.some(l=>/Zzqx|Counterspell/.test(l.s))"))
     A(T+'no lookup for the names',not any('Zzqx' in u or 'Counterspell' in u for u in req))
     pg.evaluate(GAME,0);pg.evaluate(LOOK,[1,[],20]);A(T+'empty hand',pg.inner_text('.pvh p')=='No cards in hand.' and pg.locator('.pvh li').count()==0)
+    # the whole way through the engine: cast, choose an opponent, look, continue
+    for who,n in(('O',3),('T',4)):
+      pg.evaluate(GAME,0);pg.evaluate("w=>TT.E(`(()=>{const p=G.players[0],id=TT.put('Ponder','hand',0),d=card(where(id).c);d.un=0;d.fx=[parseFx('S:lookHand,${w}')];p.pool={U:1};G.players[2].hand=[];TT.put('Counterspell','hand',2);TT.put('Opt','hand',2);act('cast',{id,o:{}})})()`)",who)
+      for _ in range(12):
+        if pg.evaluate("TT.U.mode?.k==='tgt'"):break
+        if pg.locator('.act [data-a=ok]').count():pg.locator('.act [data-a=ok]').click()
+        pg.wait_for_timeout(60)
+      A(T+f'{who}: the possible players',pg.locator('.det [data-a=tp]').count()==n,pg.locator('.det [data-a=tp]').all_inner_texts())
+      pg.locator('.det [data-a=tp][data-p="2"]').click();A(T+f'{who}: the hand from the engine',pg.locator('.pvh li').all_inner_texts()==['Counterspell','Opt'],pg.locator('.pvh li').all_inner_texts())
+      pg.locator('.act [data-a=rulePick]').click();A(T+f'{who}: finished',hands(pg)==0 and pg.evaluate("!TT.G.prompts.length&&!TT.G.stack.length&&!TT.G.players[0].tr.length&&!TT.G.fault&&!JSON.stringify(TT.G).includes('privateHand')"))
     # a stale answer changes nothing, the keyboard answers
+    pg.evaluate(GAME,0);pg.evaluate(LOOK,[1,['Island'],20])
     pg.evaluate("()=>TT.E(`act('rulePick',{seq:19,pick:0})`)");A(T+'stale click rejected',hands(pg)==1)
     pg.evaluate("document.activeElement?.blur()");pg.keyboard.press('Enter');A(T+'Enter continues',hands(pg)==0)
     pg.evaluate(LOOK,[1,['Island'],21]);pg.focus('.mb');pg.keyboard.press('Space');A(T+'Space on the focused button continues',hands(pg)==0)

@@ -53,7 +53,7 @@ Regression fixtures live in `tests/server/learning-core.test.mjs`. They isolate 
 
 ## Requests 54, 56–65, 68–74 and 76–83
 
-Opus 4 owns #75. Keep card-specific manual flags until the merged encoding passes comparison. Run tests/sc-learning-54.js from src and bun test tests/server/learning-54.test.mjs from root. Some tests inject the encoding to isolate a mechanic.
+Request 75 is in the table below. Keep card-specific manual flags until the merged encoding passes comparison. Run tests/sc-learning-54.js from src and bun test tests/server/learning-54.test.mjs from root. Some tests inject the encoding to isolate a mechanic.
 
 | Request | Interface and checks |
 |---|---|
@@ -67,6 +67,7 @@ Opus 4 owns #75. Keep card-specific manual flags until the merged encoding passe
 | 65, 68 | h,all,Instant/Sorcery returns every match. Use u:bre,h for a graveyard upkeep return, not u:i. |
 | 69, 71, 72 | cp,T,Creature.token requires an eligible token. Infect uses keyword n. gsh iterates a snapshot. |
 | 73, 74 | Self-sacrifice retains sp and qc including zero. aAura.Attached and aEquipment.Attached count on the affected creature for anthems. |
+| 75 | lookHand,T looks at target player's hand, lookHand,O at target opponent's. Use S:lookHand,T for spells, e:lookHand,O for enters and aT:lookHand,T for activated abilities. It only shows the hand: "choose a card from it" is not covered, keep those cards manual. Tests: tests/server/look-hand.test.mjs, tests/u-hand.py. |
 | 76 | shuffleGY,T or shuffleGY,Y. Add ,self for Elixir. For Feldon's Cane exile the source as a cost. |
 | 77 | N:chooseColor plus N:chosenMana,1, N:pr2,chosen or N:c,chosen,-1,Y. Choice belongs to each object. |
 | 78, 79 | srs is validated before payment. R,nLand,b takes a single count. |

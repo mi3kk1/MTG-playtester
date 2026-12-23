@@ -1,0 +1,20 @@
+// Request 75, the computer: it looks without a prompt, picks a legal target, and the log names no card. Run from src after the build.
+const E=require('../src/engine.js'),assert=require('node:assert/strict');
+const {preList}=require('./test-decks.js');
+E.loadDB(require('node:fs').readFileSync('cards.txt','utf8'));
+E.newGame(['A','B','C','D'].map(name=>({name,ai:true,deck:E.parseDeck(preList('rith'))})),{lvl:0,stop:'smart',start:'rnd'});
+const g=E.G;g.active=0;g.turns=3;g.prompts=[];g.tasks=[];
+for(const p of g.players)Object.assign(p,{bf:[],hand:[],gy:[],tr:[],pool:{}});
+const put=(k,p,z='bf')=>{const i={id:g.nid++,objectId:g.nid++,k,o:p.i,c:p.i};p[z].push(i);return i};
+const [p,q,r,s]=g.players,src=put('Talas Explorer',p);
+for(const o of [q,r,s])put('Counterspell',o,'hand');
+E.card(put('Leyline of Sanctity',q)).fx=[E.parseFx('N:phx')];r.dead=true;
+const n=g.log.length;
+E.queue(p,src,[E.parseFx('e:lookHand,O')]);
+assert.equal(g.stack.at(-1).fx[0].tf,s.i);
+for(let k=0;g.stack.length&&k<9;k++)E.resolve();
+const L=g.log.slice(n).map(l=>l.s);
+assert.equal(L.filter(x=>/looks at D’s hand/.test(x)).length,1,L.join('\n'));
+assert(!L.some(x=>/Counterspell/.test(x)));
+assert.equal(g.prompts.length,0);assert.equal(s.hand.length,1);
+console.log('ok look at a hand');
