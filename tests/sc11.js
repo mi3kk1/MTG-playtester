@@ -696,7 +696,7 @@ T('equipment that attaches itself when it enters: Coral Sword',()=>{
 T('effects the database left out: Aftershock hurts you, Mogg Bombers sacrifices itself',()=>{
   A('Aftershock: 3 damage to you',E.find('Aftershock').fx.some(f=>f.op==='L'&&f.a.join()==='3,Y,d'));
   A('Mogg Bombers: sacrifice',E.find('Mogg Bombers').fx.some(f=>f.op==='ss'));A('Acrobatic Maneuver: flicker',E.find('Acrobatic Maneuver').fx.some(f=>f.op==='e'));
-  A('Stun: can\'t block, no placeholder pump',E.find('Stun').fx.map(f=>f.op).join()==='D,nbl');
+  A('Stun: can\'t block, no placeholder pump',E.find('Stun').fx.map(f=>f.op).join()==='nbl,D');
 },2);
 T('-N/-0 on a target creature an opponent controls',()=>{
   const f=fx('Brinebarrow Intruder','p')[0];A('Brinebarrow Intruder: -2/-0, opponents\' creatures only',f?.a.join()==='-2,0,,,Creature.opp',f?.a.join());
@@ -1471,7 +1471,7 @@ T('a spell whose database kept only part of it takes the rest from the text (Ins
 T('hand-checked: parts the database lost on permanents (Ajani −3, Arbalest Elite, Stitcher\'s Apprentice)',()=>{
   A('Ajani −3: its controller gains 2 life (Z on abilities)',!E.find('Ajani, Inspiring Leader').un&&E.find('Ajani, Inspiring Leader').fx.some(f=>f.op==='H'&&f.a[1]==='Z'));
   A('Arbalest Elite stays tapped',E.find('Arbalest Elite').fx.some(f=>f.op==='fz'&&f.a[0]==='m'));
-  A('Eldrazi Displacer and Uneasy Alliance ask',!!E.find('Eldrazi Displacer').un&&!!E.find('Uneasy Alliance').un);A('Sigarda\'s Imprisonment exiles the creature',E.find("Sigarda's Imprisonment").fx.some(f=>f.op==='enx'));A('Benthicore untaps itself',E.find('Benthicore').fx.some(f=>f.op==='us'));
+  A('Uneasy Alliance asks, Eldrazi Displacer returns the creature',!!E.find('Uneasy Alliance').un&&!E.find('Eldrazi Displacer').un&&E.find('Eldrazi Displacer').fx.some(f=>f.op==='rbi'));A('Sigarda\'s Imprisonment exiles the creature',E.find("Sigarda's Imprisonment").fx.some(f=>f.op==='enx'));A('Benthicore untaps itself',E.find('Benthicore').fx.some(f=>f.op==='us'));
   A('Crippling Chill freezes',E.find('Crippling Chill').fx[0].op==='fz');for(const n of ['Tweeze','Pursue the Past','Mirkwood Nurturer','Rust Elemental','Urza\'s Command'])A(n+' asks: the data lacks a discard, bounce, sacrifice or mode',!!E.find(n).un);
   for(const n of ['Ao, the Dawn Sky','Glissa, Herald of Predation','Vannifar, Evolved Enigma','Foreshadow'])A(n+' asks: a mode or delayed draw is missing in the data',!!E.find(n).un);
   for(const n of ['Flickerwisp','Turn to Mist','Searing Blood'])A(n+' asks: its delayed part is missing in the data',!!E.find(n).un);
