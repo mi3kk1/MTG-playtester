@@ -61,3 +61,29 @@ const leg=put(p,'Isamaru, Hound of Konda'),src=put(p,'Mirror Image');
 E.apply({op:'cp',a:['T','Creature','','','','','','nl'],tg:leg.id},p,src,undefined,{nd:1});
 const tok=p.bf.find(i=>i.tk);
 A('a token copy with "isn\'t legendary"',tok&&!E.card(tok).leg,tok&&typ(tok));
+
+// cast for real: a clone with X in its cost gets X counters once, from its exception (Altered Ego, X=3)
+reset();
+put(p,'Grizzly Bears');
+const ego={k:'Altered Ego',id:g.nid++,c:q.i,o:q.i};
+const egoFx=E.card(ego).fx;
+E.card(ego).fx=[{tr:'e',op:'cln',a:['Creature','','','c:X']}];
+g.active=q.i;g.stack.push({p:q.i,c:ego,id:ego.id,x:3,fx:[]});
+E.resolve();while(g.stack.length)E.resolve();E.sba();
+const egoNow=q.bf.find(i=>i.id===ego.id);
+A('a cast Altered Ego with X=3 is a 5/5 with three counters, not six',!!egoNow&&E.card(egoNow).n==='Grizzly Bears'&&egoNow.p1===3&&E.pow(egoNow)===5,egoNow&&(egoNow.p1+' '+E.pow(egoNow)));
+// near miss: a 0/0 with X in its cost and no copy ability still gets X counters
+reset();
+const hydra={k:'Endless One',id:g.nid++,c:q.i,o:q.i};
+g.active=q.i;g.stack.push({p:q.i,c:hydra,id:hydra.id,x:3,fx:[]});
+E.resolve();E.sba();
+const hy=q.bf.find(i=>i.id===hydra.id);
+A('a 0/0 with X and no copy ability still enters with X counters',!!hy&&hy.p1===3,hy&&hy.p1);
+E.card(ego).fx=egoFx;
+
+// a token copy of a planeswalker with an additional loyalty counter
+reset();
+const aj=put(p,'Ajani Goldmane'),src2=put(p,'Mirror Image');
+E.apply({op:'cp',a:['T','Planeswalker','','','','','','c:1'],tg:aj.id},p,src2,undefined,{nd:1});
+const pwTok=p.bf.find(i=>i.tk);
+A('a token copy of a planeswalker with c:1 has one more loyalty',!!pwTok&&pwTok.loy===+E.card(aj).loy+1,pwTok&&pwTok.loy);
