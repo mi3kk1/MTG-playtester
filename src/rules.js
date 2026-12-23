@@ -2475,4 +2475,6 @@ module.exports={
 "Archpriest of Iona":`N:p,pty;bc?party:p,1,1,F`,
 "Squad Commander":`e:O,pty,496,Y;bc?party:B,1,0,I,`,
 "Colossal Rattlewurm":`N?ctl!Desert!1:B,0,0,f;g1G|E:R,1,b,Desert`,
+"Street Wraith":`y|p2:D,1,Y`,
+"Sentinel of the Eternal Watch":`bcO:t,c,defp`,
 };

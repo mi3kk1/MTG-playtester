@@ -244,7 +244,7 @@ function whoBar(){
   return`<div class="who">${a?`<span class="tturn" style="--sc:${TABLE.colOf(a)[1]}">${S2(a)}${a.i===HU?'Your turn':esc(a.name)+'’s turn'}</span>`:''}<span class="tpri${x?.p===HU?' me':''}${x?'':' off'}" role="status"${x?` style="--sc:${TABLE.colOf(G.players[x.p])[1]}"`:''}>${x?S2(G.players[x.p])+actorT(x):G.over?'Game over':'No one has to act'}</span></div>`}
 // Combat can be entered without anyone who could attack (CR 506.1): once per combat phase, for "At the beginning of combat".
 const canCombat=()=>myMain()&&!G.bc&&!G.cb&&!G.stack.length&&(G.xc>0||G.atkd!==G.turns&&G.m2!==G.turns);
-const bcWaits=()=>G.bk2?.length>0||ME().bf.some(i=>fl(i,'bc').length)||ME().gy.some(i=>fl(i,'bc').some(fromGY));
+const bcWaits=()=>G.bk2?.length>0||ME().bf.some(i=>fl(i,'bc').length)||ME().gy.some(i=>fl(i,'bc').some(fromGY))||foes(ME()).some(q=>q.bf.some(i=>fl(i,'bcO').length));
 // the second button of your main phase: attack, or only on to combat when nobody can attack but something happens there
 const atkBtn=()=>ME().bf.some(canAtk)&&(G.atkd!==G.turns||G.xc>0)?['atk','Attack']:canCombat()&&bcWaits()?['combat','To combat']:['atk','Attack','disabled'];
 function phases(){

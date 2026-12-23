@@ -104,3 +104,13 @@ check('128 a token for the controller of the subject goes to that player',()=>{
   put('Seed the Land');E.etb(put('Forest',q));flush();assert.deepEqual(T(),[0,1]);
   E.etb(put('Forest'));flush();assert.deepEqual(T(),[1,1]);
 });
+check('129 "at the beginning of each combat" also triggers on another player\'s turn',()=>{
+  put('Sentinel of the Eternal Watch',q);const a=put('Serra Angel'),b=put('Serra Angel',r);
+  g.tasks=[{t:'attack',p:0}];E.advance(1);
+  assert.equal(g.stack.length,1);flush();
+  assert.deepEqual([!!a.tap,!!b.tap],[true,false]);
+});
+check('129 it stays quiet on its controller\'s own turn',()=>{
+  put('Sentinel of the Eternal Watch');put('Serra Angel',q);
+  g.tasks=[{t:'attack',p:0}];E.advance(1);assert.equal(g.stack.length,0);
+});

@@ -148,3 +148,46 @@ test('127 the printed color is not offered; the land then makes either color', (
     H.G.players[0].tr = [];
   }
 });
+
+test('130 cycling with an extra cost: the life is paid, too little life refuses', () => {
+  const H = table(), p = H.G.players[0];
+  p.life = 20;
+  let w = put(H, 0, 'Street Wraith', 'hand');
+  const n = p.lib.length;
+  act(H, 0, 'cycle', { id: w.id, tr: 'y|p2' });
+  settle(H);
+  expect([p.life, n - p.lib.length, names(H, 0, 'gy')]).toEqual([18, 1, ['Street Wraith']]);
+  p.life = 1;
+  w = put(H, 0, 'Street Wraith', 'hand');
+  act(H, 0, 'cycle', { id: w.id, tr: 'y|p2' });
+  expect([p.life, p.hand.some(i => i.id === w.id)]).toEqual([1, true]);
+});
+
+test('130 Edge of Autumn is cycled only with a land of your own', () => {
+  const H = table(), p = H.G.players[0], tr = 'y|&S!Land!1';
+  const e = put(H, 0, 'Edge of Autumn', 'hand'), own = put(H, 0, 'Forest'), theirs = put(H, 1, 'Forest'), bear = put(H, 0, 'Grizzly Bears');
+  for (const S of [undefined, [], [theirs.id], [bear.id], [own.id, own.id]]) {
+    act(H, 0, 'cycle', { id: e.id, tr, g: { S } });
+    expect(names(H, 0, 'hand')).toEqual(['Edge of Autumn']);
+  }
+  act(H, 0, 'cycle', { id: e.id, tr, g: { S: [own.id] } });
+  settle(H);
+  expect([names(H, 0), names(H, 0, 'gy'), names(H, 1)]).toEqual([['Grizzly Bears'], ['Edge of Autumn', 'Forest'], ['Forest']]);
+});
+
+test('129 a person\'s trigger on another player\'s combat asks for a creature of that player only', () => {
+  const H = table();
+  put(H, 0, 'Sentinel of the Eternal Watch');
+  const a = put(H, 1, 'Serra Angel');
+  put(H, 2, 'Serra Angel');
+  Object.assign(H.G, { active: 1, mine: 2 });
+  expect(act(H, 1, 'bc', {})).toBe('');
+  settle(H);
+  const t = first(H);
+  expect(t.f.op).toBe('t');
+  act(H, 0, 'tg', { t: t.id, id: H.G.players[2].bf[0].id });
+  expect(first(H)?.id).toBe(t.id);
+  expect(act(H, 0, 'tg', { t: t.id, id: a.id })).toBe('');
+  settle(H);
+  expect(!!H.G.players[1].bf[0].tap).toBe(true);
+});

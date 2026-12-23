@@ -550,7 +550,7 @@ const CM = {
     G.step = 'beginCombat';
     G.bc = 1;
     log(HU, vai(ME()) ? `${ME().name} goes to combat.` : 'You go to combat.');
-    evp('bc', ME());
+    combatBegins(ME());
   },
   atk(a) {
     G.mine = 0;
@@ -760,8 +760,15 @@ const CM = {
       C = parseCost(m),
       x = C.x ? (a.x ?? Math.max(0, avail(p) - C.cmc)) : 0,
       pl = planPay(p, C, 0, x);
-    if (!pl) return;
+    const ex = extras(f.tr.slice(1).split('|')[1]),
+      S = a.g?.S || [];
+    if (!pl || !exOk(p, ex, a.id)) return;
+    if (ex.sac) {
+      const L = sacPool(p, ex.sac, null).map(i => i.id);
+      if (S.length !== ex.sac.n || new Set(S).size !== S.length || !S.every(id => L.includes(id))) return;
+    }
     doPay(p, pl);
+    exPay(p, ex, a.id, { S });
     if (x) w.c.cx = x;
     cyc(p, w.c, f);
   },
@@ -1639,11 +1646,11 @@ const H = {
     const i = where(+d.id).c,
       f = card(i).fx.find(f => f.tr === d.tr),
       [m, e] = f.tr.slice(1).split('|');
-    askCost(extras(e), i.id, 'Cycling', () => {
+    askCost(extras(e), i.id, 'Cycling', g => {
       U.sel = null;
       const x = U.x ?? undefined;
       U.x = null;
-      act('cycle', { id: i.id, tr: d.tr, x });
+      act('cycle', { id: i.id, tr: d.tr, x, g });
     });
   },
   emerge(d) {
