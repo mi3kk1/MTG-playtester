@@ -240,7 +240,21 @@ function apply0(f,p,src,n,it){
     case'Z':G.tasks.unshift({t:'turn',p:p.i,x:1});log(p.i,`${me} ${vai(p)?'gets':'get'} an extra turn.`,p.i!==HU?'bad':'');break;
     case'V':G.fog=1;break;
     case'pva':G.pva=(G.pva||[]).filter(x=>x.t===G.turns);G.pva.push({t:G.turns,w:a[0],...(a[0]==='c'?{}:{p:p.i})});log(p.i,`${sn}: damage is prevented this turn.`,'q');break;
-    case'X':{const back=alive().map(q=>[q,q.gy.filter(i=>card(i).cr)]);for(const i of all())if(card(i).cr&&where(i.id))move(i,'gy');for(const [q,L] of back)for(const i of L)if(where(i.id)?.z==='gy'){const r=move(i,'bf',{c:q.i});etb(r)}log(p.i,`${sn}: all creatures swap places with the graveyards.`,'bad');break}
+    case'X':{
+      // Living Death: exile every creature card from the graveyards, sacrifice all creatures together, then return the exiled cards together.
+      const back=alive().map(q=>[q,q.gy.filter(i=>card(i).cr)]);
+      for(const [,L] of back)for(const i of L)move(i,'ex',{force:1});
+      together(()=>{for(const i of all())if(card(i).cr&&byId(i.id)===i)sacr(i)});
+      const entered=[];
+      for(const [q,L] of back)for(const i of L){
+        const w=where(i.id);
+        if(w?.z!=='ex')continue;
+        const r=move(w.c,'bf',{c:q.i});
+        if(r)entered.push(r);
+      }
+      for(const r of entered)if(byId(r.id)===r)etb(r);
+      log(p.i,`${sn}: all creatures swap places with the graveyards.`,'bad');break;
+    }
   }
   sba();
 }

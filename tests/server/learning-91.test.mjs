@@ -84,3 +84,42 @@ test('91 a person pays a filter by hand and the commander gets its counter', () 
   H.drive();
   expect(H.G.players[2].bf.find(i => i.id === c.id)?.p1).toBe(1);
 });
+
+// Genesis in the graveyard of a person: the target is chosen first, the cost is offered on resolution (CR 603.4)
+function genesis() {
+  const H = table(), g = H.G;
+  const x = put(H, 2, 'gy', 'Genesis'), d = put(H, 2, 'gy', 'Shivan Dragon');
+  for (let k = 0; k < 3; k++) put(H, 2, 'bf', 'Forest');
+  Object.assign(g, { mine: 0, tasks: [{ t: 'turn', p: 2 }] });
+  H.drive();
+  expect(H.G.players[2].tr.length).toBe(1);
+  send(H, 2, 'tc', { t: H.G.players[2].tr[0].id, id: d.id });
+  expect(H.G.stack.length).toBe(1);
+  expect(H.G.players[2].bf.some(l => l.tap)).toBe(false);
+  return { H, x };
+}
+test('97 a person pays for Genesis on resolution, once', () => {
+  const { H } = genesis();
+  choose(H, 2, 'Pay');
+  H.drive();
+  expect(H.G.players[2].hand.map(i => i.k)).toContain('Shivan Dragon');
+  expect(H.G.players[2].bf.filter(l => l.tap).length).toBe(3);
+  expect(H.G.fault).toBeFalsy();
+});
+test('97 a person declines Genesis and pays nothing', () => {
+  const { H } = genesis();
+  choose(H, 2, 'Decline');
+  H.drive();
+  expect(H.G.players[2].gy.some(i => i.k === 'Shivan Dragon')).toBe(true);
+  expect(H.G.players[2].bf.some(l => l.tap)).toBe(false);
+});
+test('97 Genesis exiled in response: a person is not asked and pays nothing', () => {
+  const { H, x } = genesis();
+  const p = H.G.players[2];
+  p.ex.push(p.gy.splice(p.gy.findIndex(i => i.id === x.id), 1)[0]);
+  H.drive();
+  expect(H.G.prompts.some(P => P.t === 'rulePick')).toBe(false);
+  expect(H.G.stack.length).toBe(0);
+  expect(H.G.players[2].gy.some(i => i.k === 'Shivan Dragon')).toBe(true);
+  expect(H.G.players[2].bf.some(l => l.tap)).toBe(false);
+});

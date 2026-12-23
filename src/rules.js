@@ -5,6 +5,9 @@ module.exports={
 // the data copied these on every entry, without the condition: an endless loop
 "Jace, Mirror Mage":{fx:`L+1:w,2;L+0:D,1,Y;e?kik:?,create a token that's a copy of ~‚ except it's not legendary and its starting loyalty is 1.;N:kk,2,`,un:2},
 "Ran and Shaw":{fx:`a3R|:B,2,0,,Dragon;e?cst:?,if there are three or more Dragon and/or Lesson cards in your graveyard‚ create a token that's a copy of ~‚ except it's not legendary.;k:M,R,2`,un:1},
+"Doctor Spectrum":`e:!O,1,254,Y;e:!P,1,O,Hero;e:!K,e,d,1,,Enchantment`,
+"Camellia, the Seedmiser":{fx:`a2(Forage)|:P,1,O,Squirrel;N:N,Squirrel,0,0,M,o;X=Food:O,1,21,Y`,un:1},
+"Smokestack":{fx:`uA:E,caepl,qc,P,;u:?,you may put a soot counter on ~.;N:qn,soot`,un:1},
 "Path of Ancestry":{mana:'WUBRG:1:i',fx:`msp=Creature.cmdType:w,1`},
 "Opal Palace":{mana:'WUBRG:1-1:i',fx:`N:mrc,cmdr,cmdCasts`},
 "Study Hall":{mana:'WUBRG:1-1:',fx:`msp=cmdr:w,cmdCasts`},
@@ -592,7 +595,7 @@ module.exports={
 "Council's Judgment":`S:vtp,x,nonLand`,
 "Trap the Trespassers":`S:vtp,stun,Creature`,
 "Hobgoblin Bandit Lord":`aR|T:K,cpf,#etn.Goblin,1,;N:N,Goblin,1,1,,o`,
-"Goblin Piledriver":`k:b,oat.Goblin*2,0,`,
+"Goblin Piledriver":`N:pr2,Blue;k:b,oat.Goblin*2,0,`,
 "Mana Echoes":`nA=Creature:M,C,sct`,
 "Overwhelming Stampede":`S:B,gp,gp,T`,
 "Noxious Gearhulk":`e:K,c,d,1,,Creature.oth;e:H,tt`,

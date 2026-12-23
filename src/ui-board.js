@@ -207,7 +207,7 @@ function stRow(it,n){const c=card(it.c),p=G.players[it.p],mine=it.p===HU,t=it.ct
 function list(){ // your effects, then the stack
   const p=ME(),T=p.tr,S0=[...G.stack].reverse(),h=[];
   T.slice(0,4).forEach((t,k)=>{const on=k===0,v=tnum(t),run=on&&U.run?.ms,c={...t.src,id:-9-t.id};
-    h.push(row(`data-tr="${t.id}"`,on?'on':'',cardEl(c,{a:'noop'}),`${esc(t.n)}${t.k>1?' ×'+t.k:''}`,(t.f.pay?'Pay '+esc(costT(...t.f.pay.split('|')))+': ':'')+esc(cap(fxTn(t.f,tnum(t))||'Effect')),
+    h.push(row(`data-tr="${t.id}"`,on?'on':'',cardEl(c,{a:'noop'}),`${esc(t.n)}${t.k>1?' ×'+t.k:''}`,(t.f.pay||t.f.price?(t.f.pay?'Pay ':'You may pay ')+esc(costT(...(t.f.pay||t.f.price).split('|')))+': ':'')+esc(cap(fxTn(t.f,tnum(t))||'Effect')),
       (on&&v!==false&&(U.hold||v==null||t.f.op==='nec')?`<label class="nr">Number <input type="number" id="t${t.id}" value="${v??1}" min="0"></label>`:'')+(run?`<i class="pb"><i style="animation-duration:${run}ms;animation-delay:-${Math.round(performance.now()-U.run.t0)}ms${U.hold?';animation-play-state:paused':''}"></i></i>`:'')+
       (on?'':`<span class="row">${B('trf','First',`data-id="${t.id}"`)}${B('trx','Skip',`data-id="${t.id}"`)}</span>`)))});
   if(T.length>4)h.push(`<p class="dim">and ${T.length-4} more effects</p>`);

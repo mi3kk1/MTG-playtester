@@ -782,7 +782,13 @@ function smartManaPlan(p,pips,g,S,base){
 // Mana provenance stays with the pool when the source has left play.
 // Plans contain debits only. Evaluating a preview must not consume mana.
 function manaOrigin(i,n){
-  return {id:i?.id,type:i?card(i).t:'',n};
+  const o={id:i?.id,type:i?card(i).t:'',n},rules=i?card(i).fx.filter(isRider):[];
+  if(rules.length){
+    o.rules=rules.map(riderText);
+    // a trigger still needs its source when that has left the battlefield
+    if(rules.some(f=>f.tr==='msp'))o.when={id:i.id,objectId:i.objectId,k:i.k,o:i.o,c:i.c,...(i.t!=null&&{t:i.t})};
+  }
+  return o;
 }
 function floatMana(p,key,n,i){
   if(!(n>0))return;
@@ -853,19 +859,19 @@ function tapForMana(p,i){
   tmA(p,i);
   for(const s of atts(i))queue(G.players[s.c],s,fl(s,'xt'),{xc:p.i});
 }
-const spentIds=spent=>[...new Set((spent?.sources||[]).map(x=>x.id))];
+// Rules on the source of mana that look at what the mana is spent on. They are noted with the mana when it is
+// made (manaOrigin), because the source may be gone when it is spent.
+const isRider=f=>f.tr==='msp'||f.tr==='N'&&(f.op==='mrc'||f.op==='mrk');
+const riderText=f=>f.tr+(f.flt!=null?'='+f.flt:'')+(f.cnd?'?'+f.cnd:'')+':'+[f.op,...f.a].join(',');
+const riderSources=spent=>[...new Map((spent?.sources||[]).filter(x=>x.rules).map(x=>[x.id,x])).values()];
 // "If that mana is spent on …": N:mrc,FILTER,N (it enters with N more +1/+1 counters) and N:mrk,FILTER,KEYWORDS
-// (it has them until end of turn). Read when the mana is spent, since the source may be gone later.
+// (it has them until end of turn).
 function manaRiders(p,i,c,it){
-  for(const id of spentIds(it.spent)){
-    const m=byId(id);
-    if(!m)continue;
-    for(const f of card(m).fx){
-      if(f.tr!=='N'||f.op!=='mrc'&&f.op!=='mrk'||!costHit(c,f.a[0],p,i))continue;
-      const r=it.rider??={n:0,k:''};
-      if(f.op==='mrk')r.k+=f.a[1];
-      else r.n+=num(f.a[1]||'1',p,{id:m.id,subj:{id:i.id}})||0;
-    }
+  for(const m of riderSources(it.spent))for(const f of m.rules.map(parseFx)){
+    if(f.tr!=='N'||!costHit(c,f.a[0],p,i))continue;
+    const r=it.rider??={n:0,k:''};
+    if(f.op==='mrk')r.k+=f.a[1];
+    else r.n+=num(f.a[1]||'1',p,{id:m.id,subj:{id:i.id}})||0;
   }
 }
 function doPay(p,pl,spell){
@@ -2052,7 +2058,21 @@ function apply0(f,p,src,n,it){
     case'Z':G.tasks.unshift({t:'turn',p:p.i,x:1});log(p.i,`${me} ${vai(p)?'gets':'get'} an extra turn.`,p.i!==HU?'bad':'');break;
     case'V':G.fog=1;break;
     case'pva':G.pva=(G.pva||[]).filter(x=>x.t===G.turns);G.pva.push({t:G.turns,w:a[0],...(a[0]==='c'?{}:{p:p.i})});log(p.i,`${sn}: damage is prevented this turn.`,'q');break;
-    case'X':{const back=alive().map(q=>[q,q.gy.filter(i=>card(i).cr)]);for(const i of all())if(card(i).cr&&where(i.id))move(i,'gy');for(const [q,L] of back)for(const i of L)if(where(i.id)?.z==='gy'){const r=move(i,'bf',{c:q.i});etb(r)}log(p.i,`${sn}: all creatures swap places with the graveyards.`,'bad');break}
+    case'X':{
+      // Living Death: exile every creature card from the graveyards, sacrifice all creatures together, then return the exiled cards together.
+      const back=alive().map(q=>[q,q.gy.filter(i=>card(i).cr)]);
+      for(const [,L] of back)for(const i of L)move(i,'ex',{force:1});
+      together(()=>{for(const i of all())if(card(i).cr&&byId(i.id)===i)sacr(i)});
+      const entered=[];
+      for(const [q,L] of back)for(const i of L){
+        const w=where(i.id);
+        if(w?.z!=='ex')continue;
+        const r=move(w.c,'bf',{c:q.i});
+        if(r)entered.push(r);
+      }
+      for(const r of entered)if(byId(r.id)===r)etb(r);
+      log(p.i,`${sn}: all creatures swap places with the graveyards.`,'bad');break;
+    }
   }
   sba();
 }
@@ -2142,6 +2162,8 @@ const isAb=f=>/^[aqgGL]/.test(f.tr),onStk=f=>!/^[SNo]/.test(f.tr)&&!['M','cln','
 function resolvingCondition(f){
   return f.tr==='S'&&f.cnd&&f.cnd[0]!=='>'?{...f,cnd:'>'+f.cnd}:f;
 }
+// effects that always wait on the stack, for a person too (compare trOnStk in ui-flow.js)
+const lateOk=f=>onStk(f)&&!f.m&&f.pay?.[0]!=='^'&&!['?','at','dg','pk','eva','brw','kpa','dar','v','w','nec','wld','wmf','mo'].includes(f.op);
 function queue(p,src,fs,it={}){
   if(fs.some(f=>f.cnd))fs=fs.map(f=>{
     if(it.activated&&f.cnd&&isAb(f))return {...f,cnd:f.cnd.split('&').filter(x=>x!=='srs'&&x!=='beforeAttack').join('&')};
@@ -2158,6 +2180,10 @@ function queue(p,src,fs,it={}){
     fs=fs.map(f=>f.op==='U'&&f.a[2]==='namedSelf'?{...f,a:f.a.map((x,j)=>j===2?'name:'+encodeURIComponent(card(src).n).replaceAll('.','%2E'):x)}:f);
   if(fs.some(f=>f.cnd)){const C={};fs=fs.filter(f=>!f.cnd||f.cnd[0]==='>'||(C[f.cnd]??=cond(f.cnd,p,src,it)))}
   if(!fs.length||p.dead)return;
+  // A rule that works from the graveyard ("if ~ is in your graveyard, you may pay …") is checked again on
+  // resolution, and only then is its cost offered (CR 603.4). See lateGate.
+  if(fs.some(fromGY)&&fs.every(lateOk))
+    fs=fs.map(f=>fromGY(f)?{...f,cnd:null,again:f.cnd.replace(/^>/,''),pay:null,...(f.pay&&{price:f.pay})}:f);
   // double triggers (Harmonic Prodigy, Wayta)
   if(!it.db&&fs[0].tr!=='S'&&!/^[aLqoy]/.test(fs[0].tr))for(const{s,f}of stat(p,'db'))if((!f.a[0]||fit(src,f.a[0],p)&&s.id!==src.id)&&(!f.a[1]||f.a[1]===fs[0].tr)&&(!f.a[2]||f.a[2].split('/').some(x=>(it.subj?.t||'').includes(x))))queue(p,src,fs,{...it,db:1,g:null});
   it={...it,g:it.g??G.nid++,sourceName:card(src).n};
@@ -2373,6 +2399,29 @@ function runFx(p,src,fs,h,D={}){
       return;
     }
   }
+}
+// The condition and the cost of a trigger that waited on the stack (f.again, f.price, set in queue).
+// Returns whether the effect happens. Nothing is offered or paid once the condition is false or the target is gone.
+function lateGate(p,it,src,h){
+  const f=it.fx.find(f=>f.again||f.price);
+  if(!f)return true;
+  if(f.again&&!cond(f.again,p,src,h))return false;
+  if(f.tg===-1||'Jh'.includes(f.op)&&f.tg!=null&&where(f.tg)?.z!=='gy')return false;
+  if(!f.price)return true;
+  const F=it.fx.filter(g=>g.price===f.price);
+  let paid;
+  if(p.ai)paid=payAI(p,src,F.map(g=>({...g,pay:g.price})),h);
+  else{
+    const x=extras(f.price.split('|')[1]),plan=planPay(p,parseCost(payStr(p,{...f,pay:f.price})));
+    if(!plan||!exOk(p,x,src.id))return false;
+    if(rulePick(p,['latePay',src.id,it.id],card(src).n+' — pay '+symbols(f.price.split('|')[0]).map(x=>'{'+x+'}').join('')+'?',['Pay','Decline'])===1)return false;
+    doPay(p,plan);paid=exPay(p,x,src.id);
+  }
+  if(!paid)return false;
+  if(paid.sac)h.sac=paid.sac;
+  Object.assign(cxo(h),{did:1,dc:paid.dc});
+  for(const t of it.rest||[])if(t.f.price===f.price)t.f={...t.f,price:null,again:null};
+  return true;
 }
 function resumeChoices(){
   while(G.afterChoices?.length){
@@ -2860,7 +2909,7 @@ function cast(p,i,o={}){
   log(p.i,`${vai(p)?p.name+' casts':'You cast'} ${c.n}${it.x?` (X=${it.x})`:''}.`);
   const u={id:i.id,c:p.i,n:c.n,p:+c.p||0,q:+c.q||0,mv:c.cmc+it.x*(c.c.x||0),t:c.t},X={subj:u,xc:p.i,fz:w.z,tgs:(it.fx||[]).flatMap(f=>f.tgs||(f.tg!=null?[f.tg]:[]))},S0=G.stack.length;
   queue(p,{...it.c,bf:0},c.fx.filter(f=>f.tr==='cs'),X);
-  for(const id of spentIds(it.spent)){const m=byId(id);if(m)queue(p,m,fl(m,'msp').filter(f=>costHit(c,f.flt,p,i)),X)}
+  for(const m of riderSources(it.spent))if(m.when)queue(p,byId(m.id)?.objectId===m.when.objectId?byId(m.id):m.when,m.rules.map(parseFx).filter(f=>f.tr==='msp'&&costHit(c,f.flt,p,i)),X);
   if(!p.ai)for(const t of[...p.tr])if(t.f.op==='cq'&&t.s===i.id&&!t.f.pay){p.tr=p.tr.filter(y=>y!==t);apply(t.f,p,{...it.c},undefined,{...t.it})}
   for(const q of alive())for(const s of[...q.bf]){if(s.sl>0&&q===p){s.sl--;if(!s.sl)log(p.i,`${card(s).n} awakens.`)}
     for(const f of card(s).fx){const e=f.tr;if(!/^[cC](A|2|A2)?$/.test(e))continue;if(e.endsWith('2')&&p.sp!==2)continue;
@@ -2970,6 +3019,7 @@ function resolve1(){
       if(!ctrOk(counter,G.stack.find(s=>s.id===h.ctr))&&![...it.fx,...(it.rest||[]).map(t=>t.f)].some(f=>f.tg!=null||otherCounterTarget({...f,tr:'S'})))return;
       if(it.counterPaid)it.fx=it.fx.filter(f=>f!==counter);
     }
+    if(!lateGate(p,it,src,h))return;
     if(it.hum){for(let k=it.k||1;k-->0;)for(const f of it.fx)apply(f,p,src,it.v,h);if(it.fx[0]?.op==='L')G.drain=h.drain??it.v;
       if(it.rest){for(const t of it.rest)t.it={...t.it,g:h.g,targetController:h.targetController};if(p.ai){for(const t of it.rest)for(let k=t.k||1;k-->0;)apply({...t.f,pay:null},p,byId(t.s)||t.src,undefined,{...t.it,id:t.s})}else p.tr.unshift(...it.rest)}}else runFx(p,src,it.fx,h);return}
   if(it.divided){
