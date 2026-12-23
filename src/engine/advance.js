@@ -50,10 +50,12 @@ function advance(max=1e5){
       }
       // "Unless its controller pays" is a choice during resolution,
       // not a response that can consume the counterspell early.
-      const target = it.un && G.stack.find(x => x.id === it.ctr);
+      const own = it.trig && it.fx?.[0]?.op === 'C' && !it.fx[0].m && it.it?.ctr != null ? it.fx[0] : null;
+      const price = own ? own.a[1] && num(own.a[1], G.players[it.p], {...it.it, id:it.c.id}) : it.un;
+      const target = price && G.stack.find(x => x.id === (own ? it.it.ctr : it.ctr));
       if (target && !it.paymentAsked && !G.players[target.p].ai && !G.players[target.p].dead) {
         it.paymentAsked = true;
-        G.prompts.unshift({t:'counterPay', h:target.p, cost:it.un, entry:it.id});
+        G.prompts.unshift({t:'counterPay', h:target.p, cost:price, entry:it.id});
         return 'prompt';
       }
       G.priority = null;

@@ -12,7 +12,7 @@ All seven engine requests in this batch have implementations. Card-specific enco
 | 87 | `N:targetLess,atkr/blkr,3` or `N:targetLess,Black,2` alongside a single-target S:K. Existing tapped and damaged flags remain valid. Multiple targets and other spell structures still require separate support. |
 | 88 | Put `?beforeAttack` on the activation. Includes your upkeep, draw, precombat main and beginning of combat before the first declaration. |
 | 89 | `u:prepare` or another trigger on a Pre permanent restores access to its linked spell. Repeating while already prepared creates no extra copy. |
-| 90 | Use `discarded` after Q, `sacrificed` after E and `wk` after W destruction. Counts include tokens and wait for player choices. Example: `S:Q,1,O;S:D,discarded,Y`. |
+| 90 | Use `discarded` after Q, `sacrificed` after E and `wk` after W destruction. Counts include tokens and wait for player choices. Use `wkNontoken` where the text says "nontoken". Example: `S:Q,1,O;S:D,discarded,Y`. |
 
 Opus 3 owns the card encodings. Opus 4 owns presentation. Engine fixtures in `tests/server/learning-core.test.mjs` exercise isolated rules in a four-seat host. They do not update the production card database. Keep `un` for unimplemented clauses. Run both the fixture suite and actual merged card tests before promoting a family.
 

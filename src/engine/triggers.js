@@ -30,7 +30,8 @@ function queue(p,src,fs,it={}){
   // double triggers (Harmonic Prodigy, Wayta)
   if(!it.db&&fs[0].tr!=='S'&&!/^[aLqoy]/.test(fs[0].tr))for(const{s,f}of stat(p,'db'))if((!f.a[0]||fit(src,f.a[0],p)&&s.id!==src.id)&&(!f.a[1]||f.a[1]===fs[0].tr)&&(!f.a[2]||f.a[2].split('/').some(x=>(it.subj?.t||'').includes(x))))queue(p,src,fs,{...it,db:1,g:null});
   it={...it,g:it.g??G.nid++,sourceName:card(src).n};
-  if(fs[0].tr!=='S'&&fs[0].op==='C'&&!fs[0].m&&it.ctr==null){
+  // "Counter that spell" on a cast trigger names no target, and its open clauses are handled by hand.
+  if(fs[0].tr!=='S'&&fs[0].op==='C'&&!fs[0].m&&it.ctr==null&&!(/^[cC]/.test(fs[0].tr)&&card(src).un)){
     const targets=G.stack.filter(s=>ctrOk(fs[0],s)).reverse();
     if(!targets.length)return;
     const k=rulePick(p,['counterTrigger',src.id,targets.map(s=>s.id)],'Choose a spell for '+card(src).n,
@@ -69,8 +70,8 @@ const needT2=f=>f.a.includes('T')||f.op==='cp';
 const trigs=fl;
 function recordEntry(p,i){
   if(!p.etl||p.etl.t!==G.turns)p.etl={t:G.turns,L:[]};
-  const {id,k,t,tk,t2,cu,f,c,o}=i;
-  p.etl.L.push({id,k,t,tk,t2,cu,f,c,o});
+  const {id,k,t,tk,t2,cu,f,c,o,vr}=i;
+  p.etl.L.push({id,k,t,tk,t2,cu,f,c,o,vr});
 }
 function arrive(i){ // other cards react to something entering
   if(i.pe){const n=i.pe;delete i.pe;ctEv(i,n)}

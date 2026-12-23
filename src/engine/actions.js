@@ -46,6 +46,7 @@ function abil1(p,i,f,o={}){
   if(limit&&used&&(limit!=='twice'||used.turn===G.turns&&used.n>=2))return null;
   if(f.op==='divide'&&f.a[2]==='c'&&!all().some(t=>divideLegal(p,i,t,'c',sourceFilter(f.a[3],i.id))))return null;
   if(f.tr[0]==='g'&&!p.gy.includes(i))return null;
+  if(f.op==='C'&&!f.m&&!G.stack.some(s=>ctrOk(f,s)))return null; // no target: nothing may be paid
   if(f.tr[0]==='L'){if(i.used)return null;const k=f.tr.slice(1).replace(/[a-z]$/,''),d=k[1]==='X'?0:+k;if(i.loy+d<0)return null;return{loy:d}}
   if(!/^[aqg]/.test(f.tr))return null;if(locked(i,'x'))return null;
   if(f.cnd&&f.cnd[0]!=='>'&&!f.cnd.split('&').every(x=>x==='o1'?i.oc!==G.turns:cond(x,p,i)))return null; // o1 is only looked at here; it is used up when the ability is put on the stack

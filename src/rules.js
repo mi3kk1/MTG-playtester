@@ -612,7 +612,7 @@ module.exports={
 "Azure Fleet Admiral":{fx:`e:m`,kw:'g'},
 "Bident of Thassa":`Hc=Creature~|:D,1,Y;a1U|T:frc`,
 "Black Market Connections":`N:mx,9;f1:!O,1,${T},Y;f1:!!L,1,Y;f1:!D,1,Y;f1:!!L,2,Y;f1:!O,1,{Shapeshifter~3/2~~,Y;f1:!!L,3,Y`,
-"Blood Money":`S:W,c,d,A,Creature;S:O,wk,${T},Y,t`,
+"Blood Money":`S:W,c,d,A,Creature;S:O,wkNontoken,${T},Y,t`,
 "Breeches, Brazen Plunderer":`dp1=Pirate:xp,1,X,0,any`,
 "Broadside Bombardiers":`a|b&S!Creature/Artifact!1!o:K,cpf,#sm+2,1,`,
 "Captivating Crew":`a3R|?srs:S,c,e`,
