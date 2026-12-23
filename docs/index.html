@@ -8790,7 +8790,7 @@ function setup() {
   const ok = S.seats[0] && getDeck(S.seats[0]).n >= 40 && S.seats.slice(1).some(k => k && getDeck(k).n >= 40);
   app.innerHTML = `<div class="setup lob">${MENU.top()}
   ${ON.tab === 'online' ? onPage() : soloPage(ok)}
-  <footer class="foot">Decks can be imported from files of Cockatrice, Moxfield, Archidekt, Arena, MTGO, Forge and XMage, pasted as text, or dropped anywhere on this page. More in <button class="lk" data-a="mSet">Settings</button>.<br><b class="ver">Version 24.3, 2026-12-23</b></footer></div>${impDlg()}${chkDlg()}${PLUS.dlg()}`;
+  <footer class="foot">Decks can be imported from files of Cockatrice, Moxfield, Archidekt, Arena, MTGO, Forge and XMage, pasted as text, or dropped anywhere on this page. More in <button class="lk" data-a="mSet">Settings</button>.<br><b class="ver">Version 24.4, 2026-12-23</b></footer></div>${impDlg()}${chkDlg()}${PLUS.dlg()}`;
   PLUS.edWire();
   if (ON.avail && ON.tab === 'online') onDeckSync();
 }
@@ -9311,7 +9311,7 @@ function pop() {
       ).entries()
     ]);
     return `<h3>Menu</h3><div class="row">${B('showlog', 'Log')}${G.net ? B('setup', 'Leave the table') : B('mHome', 'Main menu')}${B('pHelp', 'Shortcuts <kbd>?</kbd>')}${B('fbOpen', 'Report a bug')}${document.fullscreenEnabled ? B('pFull', document.fullscreenElement ? 'Leave full screen' : 'Full screen') : ''}${matchMedia('(hover:hover)').matches ? B('thov', `Hand card details on hover: <b>${S.hhov ? 'On' : 'Off'}</b> <kbd>H</kbd>`, `aria-pressed="${!!S.hhov}"`) : ''}${G.over || ME().dead || netWatch() ? '' : B('pConc', U.cc ? 'Really concede?' : 'Concede')}</div><label>Advance effects<select id="tempo" data-c="opt">${TEMPO.map(([v, t]) => `<option value="${v}"${S.tempo === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label>Appearance<select id="theme" data-c="opt">${THEMES.map(([v, t]) => `<option value="${v}"${S.theme === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label>Hand order<select id="hsort" data-c="opt">${PLUS.HSORT.map(([v, t]) => `<option value="${v}"${(S.hsort || '') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-    ${netWatch() ? '' : `<details${U.mo ? ' open' : ''}><summary>Intervene by hand</summary><div class="row">${B('draw1', 'Draw a card')}${libFree(ME()) ? B('scry', 'Look at top cards') : ''}${B('mymill', 'Mill 1')}${libFree(ME()) ? B('shuf', 'Shuffle') : ''}${B('die', 'Roll a d20')}${B('untapall', 'Untap all')}</div><label>Create token<input id="tokn" list="tokl" placeholder="e.g. Zombie 2/2"></label><datalist id="tokl">${T.map(x => `<option value="${esc(x[0])}">`).join('')}</datalist><div class="row"><input type="number" id="tokq" value="1" min="1" max="40" aria-label="Number">${B('tok', 'Create')}</div></details>`}<p class="ver">Version 24.3, 2026-12-23</p>`;
+    ${netWatch() ? '' : `<details${U.mo ? ' open' : ''}><summary>Intervene by hand</summary><div class="row">${B('draw1', 'Draw a card')}${libFree(ME()) ? B('scry', 'Look at top cards') : ''}${B('mymill', 'Mill 1')}${libFree(ME()) ? B('shuf', 'Shuffle') : ''}${B('die', 'Roll a d20')}${B('untapall', 'Untap all')}</div><label>Create token<input id="tokn" list="tokl" placeholder="e.g. Zombie 2/2"></label><datalist id="tokl">${T.map(x => `<option value="${esc(x[0])}">`).join('')}</datalist><div class="row"><input type="number" id="tokq" value="1" min="1" max="40" aria-label="Number">${B('tok', 'Create')}</div></details>`}<p class="ver">Version 24.4, 2026-12-23</p>`;
   }
   const w = U.sel != null && !U.mode && where(U.sel);
   if (!w || G.over || G.prompts[0]?.t === 'mull') return '';
@@ -10554,6 +10554,11 @@ function fxToast(it) {
 // Solo play runs them here; in an online game the server runs them on its own copy of the game (server/game.mjs),
 // with HU set to the seat of the player who sent them, and sends everyone back only what they may see.
 const trOf = id => ME().tr.find(x => x.id === id),
+  // online: a browser may only name a permanent that the page would offer (redirecting and moving counters pick in two steps)
+  legalPick = (t, id) => {
+    const i = byId(id);
+    return !i || !needT(t.f) || ['rt', 'mc'].includes(t.f.op) || okT(i, t.f, t);
+  },
   dropTr = (t, g) => {
     // a skipped vote still counts as cast, so the vote can end
     if (t?.f.op === 'vtc') apply(t.f, ME(), t.src, undefined, {});
@@ -10689,6 +10694,15 @@ const CM = {
       )
         return;
     }
+    if (!Array.isArray(a.ids)) return;
+    if (needT(t.f)) {
+      const spec = multi(t);
+      if (
+        spec?.z === 'bf' &&
+        (a.ids.length > spec.max || !a.ids.every(id => typeof id === 'string' || spec.L.some(i => i.id === id)))
+      )
+        return;
+    }
     const n = a.ids.length;
     if (!n && !['dg', 'pk', 'eva', 'brw', 'kpa', 'dar'].includes(t.f.op)) return dropTr(t);
     if (a.one && typeof a.ids[0] === 'number') doTr(t, { tg: a.ids[0], ctl: byId(a.ids[0])?.c });
@@ -10700,6 +10714,7 @@ const CM = {
     if ((t.f.op === 'ut' && +t.f.a[1] > 1) || (t.f.op === 't' && +t.f.a[2] > 0)) return;
     if (t.f.op === 'h' && t.f.a[2] === 'bottom' && !cand(t.f, t).some(i => i.id === a.id)) return;
     if (a.me != null) t.f.me = a.me;
+    if (!legalPick(t, a.id)) return;
     doTr(t, { tg: a.id, ...(a.me != null ? { me: a.me } : {}), ...(a.ctl ? { ctl: byId(a.id)?.c } : {}) });
   },
   mo(a) {
@@ -10726,7 +10741,7 @@ const CM = {
   tc(a) {
     const t = trOf(a.t),
       i = where(a.id);
-    if (!t || !i) return;
+    if (!t || !i || (isGy(t.f) && !cand(t.f, t).some(c => c.id === a.id))) return;
     if (t.f.op === 'G') {
       if (t.ann) return doTr(t, { tg: a.id });
       dropTr(t);
@@ -15867,7 +15882,7 @@ const MENU = (() => {
       ${tile('mSet', 'Settings', 'Look and playmat, how the table plays, names, backups and shortcuts.', 'set')}
     </nav>
     <p class="dim s mhint">Press <kbd>?</kbd> at the table for all shortcuts.</p>
-    <footer class="foot">${CREDIT}<br><b class="ver">Version 24.3, 2026-12-23</b></footer></div>`;
+    <footer class="foot">${CREDIT}<br><b class="ver">Version 24.4, 2026-12-23</b></footer></div>`;
     $('.mt')?.focus({ preventScroll: true });
   }
 
@@ -15891,7 +15906,7 @@ const MENU = (() => {
         : 'Your decks, settings and learned cards are kept in this browser only.'
     } Save a backup file to move them to another browser or computer.</p><div class="row">${B('pBak', 'Back up everything')}${B('pRes', 'Restore a backup')}${B('mDecks', 'Open the deck library')}</div></section>
     <section class="msec"><h2>Help</h2><div class="row">${B('mTut', 'Start the tutorial')}${B('mKeys', 'Keyboard and mouse shortcuts')}${B('fbOpen', 'Report a bug or an idea')}</div></section>
-    <footer class="foot">${CREDIT}<br><b class="ver">Version 24.3, 2026-12-23</b></footer></div>`;
+    <footer class="foot">${CREDIT}<br><b class="ver">Version 24.4, 2026-12-23</b></footer></div>`;
   }
 
   // heading of the solo and online page
@@ -15968,7 +15983,7 @@ const MENU = (() => {
       if (text.length < 3) return void (m.textContent = 'Please write a few words.');
       const kind = d.querySelector('input[name=fbk]:checked')?.value || 'bug',
         ctx = d.querySelector('#fbl')?.checked ? fbLog() : '',
-        version = 'Version 24.3, 2026-12-23'.replace(/<[^>]*>/g, '').slice(0, 40);
+        version = 'Version 24.4, 2026-12-23'.replace(/<[^>]*>/g, '').slice(0, 40);
       if (!srv) {
         const all = `[${kind === 'idea' ? 'Idea' : 'Bug'}] ${version}\n${text}${ctx ? '\n\n' + ctx : ''}`;
         try {

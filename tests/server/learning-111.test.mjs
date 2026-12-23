@@ -64,3 +64,18 @@ test('113 a person may pay life down to exactly 0, but not more than they have',
   expect(H.G.players[0].life).toBe(0);
   expect(H.G.fault).toBeFalsy();
 });
+
+test('111 the server refuses a target of another player', () => {
+  const H = table(), t = put(H, 0, 'Trygon Predator'), theirs = put(H, 1, 'Sol Ring'), other = put(H, 2, 'Sol Ring');
+  act(H, 0, 'atk', { A: [{ id: t.id, def: 1 }] });
+  for (let n = 0; n < 8 && !H.G.players[0].tr.length; n++) {
+    H.drive();
+    if (H.G.prompts[0]?.t === 'block') act(H, 1, 'blk', {});
+  }
+  const id = H.G.players[0].tr[0].id;
+  act(H, 0, 'tg', { t: id, id: other.id });
+  expect(H.G.players[0].tr.length).toBe(1);
+  act(H, 0, 'tg', { t: id, id: theirs.id });
+  H.drive();
+  expect(H.G.players.map(p => p.gy.length)).toEqual([0, 1, 0, 0]);
+});
