@@ -1319,7 +1319,7 @@ function lgMod(p,n){
   mods.sort((a,b)=>Number(a.op[0]==='x')-Number(b.op[0]==='x'));
   return replaceAmount(p,'Life gain',n,mods);
 }
-function gain(p,n){if(n<=0||p.dead||p.lk)return;if(G.players.some(q=>stat(q,'ngl').some(({f})=>f.a[0]==='A'||q!==p)))return;n=lgMod(p,n);p.life+=n;p.gained=(p.gained||0)+n;evp('lg',p,{amt:n});if(p.vz)for(const q of foes(p))hurt(q,n*p.vz,'Vizkopa Guildmage')}
+function gain(p,n){if(n<=0||p.dead||p.lk)return;if(G.players.some(q=>stat(q,'ngl').some(({f})=>f.a[0]==='A'||q!==p)))return;n=lgMod(p,n);p.life+=n;p.gained=(p.gained||0)+n;evp('lg',p,{amt:n});if(p.vz)for(const q of foes(p))hurt(q,n*p.vz,'Vizkopa Guildmage',0,false,p.i)}
 // Offer eligible dredge cards before inspecting the library.
 function replaceDraw(p){
   if(p.ai||G.sim||!decisionFrame||G.active<0||p.dead||!p.gy.length)return false;
@@ -1389,10 +1389,16 @@ function preventPlayerHit(p,n,src){
   if(p.bf.some(i=>card(i).fx.some(f=>f.op==='S'&&f.tr==='N'))){log(p.i,`Damage prevented, ${n*2} cards milled.`);for(let k=n*2;k-->0&&p.lib.length;)move(p.lib[0],'gy',{force:1});return true}
   return false;
 }
-function hurt(p,n,src,dmg,checked=false){
+// what cost a player life last, for the table: who (p) lost how much (n) to what (src) and whose it was (by; the player's own cost otherwise)
+function lifeNote(p,n,src,by){
+  if(G.sim)return;
+  G.lhn=(G.lhn||0)+1;
+  G.lh=[...(G.lh||[]).slice(-11),{id:G.lhn,p:p.i,n,src,by:by??p.i}];
+}
+function hurt(p,n,src,dmg,checked=false,by){
   if(n<=0||p.dead||p.lk)return;{const A=G.players[G.active];if(A&&A!==p&&A.spd&&A.spd<4&&A.spt!==G.turns){A.spd++;A.spt=G.turns}}
   if(dmg && !checked && preventPlayerHit(p,n,src))return;
-  if(dmg)p.dmgd=(p.dmgd||0)+n;p.life-=n;p.lost=(p.lost||0)+n;if(!p.ai)stOf(p.i).dmg+=n;evp('ll',p,{amt:n});/* "Whenever an opponent loses life" (olz) */for(const q of G.players)if(q!==p&&!q.dead&&q.bf.some(s=>fl(s,'olz').length))evp('olz',q,{amt:n,xc:p.i});if(dmg)evp('pdd',p,{amt:n});
+  if(dmg)p.dmgd=(p.dmgd||0)+n;p.life-=n;lifeNote(p,n,src,by);p.lost=(p.lost||0)+n;if(!p.ai)stOf(p.i).dmg+=n;evp('ll',p,{amt:n});/* "Whenever an opponent loses life" (olz) */for(const q of G.players)if(q!==p&&!q.dead&&q.bf.some(s=>fl(s,'olz').length))evp('olz',q,{amt:n,xc:p.i});if(dmg)evp('pdd',p,{amt:n});
 }
 // cards exiled "until ~ leaves the battlefield" (xu) or returned by a leave trigger (rx) come back
 function xBack(id,m,sn){for(const q of G.players)for(const x of[...q.ex]){if(m==='u'?!(x.xu&&x.xw===id):x.xw!==id&&x.av!==id)continue;delete x.xw;delete x.xu;const n=card(x).n;if(m==='h'){move(x,'hand');log(x.o,`${n} returns to its owner's hand.`,'q')}else{const r=move(x,'bf',{c:x.o});if(r){log(x.o,`${n} returns to the battlefield.`,'q');etb(r)}}}}
@@ -1895,7 +1901,7 @@ function apply0(f,p,src,n,it){
         if(live&&live.objectId===src.objectId&&!live.f)apply0({tr:f.tr,op:'tf',a:[]},p,live,undefined,it);
       }
       break}
-    case'L':{const k0=N(a[0]),DM=a[2]==='d';let k=k0;if(it)it.drain=0;const Q=whoP(a[1],p,f,it),z=Q.length===1&&Q[0].i===HU&&!G.net;for(const q of Q){if(DM)k=dmgP(q,k0,p,src,sn);else hurt(q,k,sn);if(it)it.drain+=k}if(DM){if(k0>0&&Q.length)log(p.i,`${sn}: ${k} damage to ${Q.length>1?a[1]==='O'?'each opponent':'everyone':nm(Q[0])}.`,Q.some(q=>q.i===HU)&&p.i!==HU?'bad':'')}else if(a[1]!=='Y'&&k>0&&Q.length)log(p.i,`${sn}: ${z?'you lose':Q.length===1?Q[0].name+' loses':a[1]==='O'?'each opponent loses':'everyone loses'} ${k} life.`,Q.some(q=>q.i===HU)&&p.i!==HU?'bad':'');break}
+    case'L':{const k0=N(a[0]),DM=a[2]==='d';let k=k0;if(it)it.drain=0;const Q=whoP(a[1],p,f,it),z=Q.length===1&&Q[0].i===HU&&!G.net;for(const q of Q){if(DM)k=dmgP(q,k0,p,src,sn);else hurt(q,k,sn,0,false,p.i);if(it)it.drain+=k}if(DM){if(k0>0&&Q.length)log(p.i,`${sn}: ${k} damage to ${Q.length>1?a[1]==='O'?'each opponent':'everyone':nm(Q[0])}.`,Q.some(q=>q.i===HU)&&p.i!==HU?'bad':'')}else if(a[1]!=='Y'&&k>0&&Q.length)log(p.i,`${sn}: ${z?'you lose':Q.length===1?Q[0].name+' loses':a[1]==='O'?'each opponent loses':'everyone loses'} ${k} life.`,Q.some(q=>q.i===HU)&&p.i!==HU?'bad':'');break}
     case'H':{if(f.needsTarget&&!X.tg)break;const k=a[0]==='a'?(n??it?.drain??0):N(a[0]);if(a[1]&&a[1]!=='Y'){for(const q of whoP(a[1],p,f,it)){gain(q,k);log(q.i,`${vai(q)?q.name+' gains':'You gain'} ${k} life.`,'q')}break}gain(p,k);if(k>2)log(p.i,`${me} ${vai(p)?'gains':'gain'} ${k} life.`,'q');break}
     case'E':for(const q of whoP(a[2],p,f,it))edict(q,a[0],N(a[1]),sn,a[3],a[4],src.id,it.g);break;
     case'Q':if(a[2]==='c'){for(const q of whoP(a[1],p,f,it)){const L=q.hand.filter(h=>!a[3]||fit(h,a[3],q)).sort((x,y)=>card(y).cmc+val(y)*.3-card(x).cmc-val(x)*.3);log(p.i,`${sn}: ${q.i===HU&&!G.net?'you reveal':q.name+' reveals'} ${q.hand.length?group(q.hand.map(h=>card(h).n)):'an empty hand'}.`,'q');for(let k=Math.min(L.length,N(a[0]));k-->0;){const h=L.shift();if(a[4]==='x'){X.exiledMV=card(h).cmc;log(p.i,`${card(h).n} is exiled.`,q.i===HU?'bad':'');move(h,'ex',{force:1});const w=where(h.id);if(w&&src)w.c.xw=src.id;continue}recordDiscard(X,h);log(p.i,`${card(h).n} is discarded.`,q.i===HU?'bad':'');move(h,'gy')}}break}if(a[2]==='r'){for(const q of whoP(a[1]||'Y',p,f,it))for(let k=Math.min(q.hand.length,N(a[0]));k-->0&&q.hand.length;){const h=pick(q.hand);recordDiscard(X,h);log(p.i,`${sn}: ${card(h).n} is discarded at random.`,'q');move(h,'gy')}break}if(a[0]==='9')G.mxd=0;for(const q of whoP(a[1],p,f,it)){const k=Math.min(q.hand.length,N(a[0]));if(a[0]==='9')G.mxd=Math.max(G.mxd,q.hand.length);if(!k)continue;if(q.ai||a[0]==='9')for(let j=0;j<k;j++){const h=a[0]==='9'?q.hand[0]:worst(q);recordDiscard(X,h);move(h,'gy')}else G.prompts.push({t:'disc',h:q.i,n:k,s:sn,discardGroup:it.g});log(p.i,`${sn}: ${q.i===HU&&!G.net?'you discard':q.name+' discards'} ${k}.`,q.i===HU?'bad':'')}break;
@@ -2122,7 +2128,7 @@ function dmgEv(P,s,q,n,cb){ // triggers "deals damage to a player"
   for(const z of[...P.bf]){queue(P,z,fl(z,'dp').filter(f=>fit(s,f.flt,P)),X);const L=fl(z,'dp1').filter(f=>fit(s,f.flt,P));if(L.length){const k='d'+z.id+':'+q.i+':'+(cb?'c'+cb:G.an);if(!(G.once??={})[k]){G.once[k]=1;queue(P,z,L,X)}}}}
 function dmgP(q,n,P,s,sn){
   n=pvUse(q,schad(P,s,q,null,n,0));if(n<=0||q.dead)return 0;if(q.palm&&P!==q){q.palm=0;log(q.i,`Deflecting Palm prevents ${n} damage and throws it back.`,'good');dmgP(P,n,q,{k:'Deflecting Palm',id:-1,c:q.i,o:q.i},'Deflecting Palm');return 0}
-  const i=s&&byId(s.id);if(isSource(i||s)&&has(i||s,'n'))putP(q,'poison',n);else hurt(q,n,sn,1);if(i&&has(i,'L'))gain(P,n);if(n>=5)evp('d5',P);dmgEv(P,s,q,n,0);return n}
+  const i=s&&byId(s.id);if(isSource(i||s)&&has(i||s,'n'))putP(q,'poison',n);else hurt(q,n,sn,1,false,P.i);if(i&&has(i,'L'))gain(P,n);if(n>=5)evp('d5',P);dmgEv(P,s,q,n,0);return n}
 const shield=(t,n)=>n>1&&G.players[t.c].bf.some(s=>s.id!==t.id&&card(s).fx.some(f=>f.op==='pv'&&fit(t,f.a[0],G.players[t.c])))?1:n;
 // "prevent the next N damage" shields on a player or a permanent, valid this turn
 function pvUse(o,n){if(n>0&&o?.pvn&&o.pvn.t===G.turns&&o.pvn.n>0){const k=Math.min(n,o.pvn.n);o.pvn.n-=k;n-=k;log(o.lib?o.i:o.c,`${k} damage prevented.`,'q')}return n}
@@ -2655,7 +2661,7 @@ function apply1(f,p,src,n,it){ // true = done
     case'tx':{const q=G.players[it.subj?.c??it.xc??-1],k=N(a[0]),e={tr:f.tr,op:a[1],a:a.slice(2)};if(!q||q.dead)break;if(q.ai){const pl=planPay(q,{g:k,pips:[],x:0});if(pl&&rnd()<(G.round<5?.3:.55)){doPay(q,pl);log(q.i,`${q.name} pays ${k} for ${sn}.`,'q')}else apply(e,p,src,undefined,it)}else G.prompts.push({t:'tax',h:q.i,n:k,s:sn,p:p.i,src:{...src},f:e,it:{...it}});break}
     case'dm':{const q=foes(p).sort((x,y)=>gv(x)-gv(y))[0];if(q){log(p.i,`${sn}: ${q.name} gets a copy as well.`);for(const g of card(src).fx.filter(g=>g.tr==='S'&&g.op!=='dm'))apply({...g,pay:null},q,src,undefined,{g:G.nid++})}const F=card(src).fx.filter(g=>g.tr==='S'&&g.op!=='dm');queue(p,src,F,{g:G.nid++});break}
     case'brd':{const C=(f.tgs?f.tgs.map(id=>where(id)?.c).filter(Boolean):p.ai?[...p.lib]:[]).sort((x,y)=>hv(p,y)+card(y).cmc-hv(p,x)-card(x).cmc).slice(0,2);if(C.length===2)log(p.i,`${sn}: the opponent puts ${card(C[1]).n} into your hand, ${card(C[0]).n} goes to the graveyard.`);for(const[j,i]of C.entries())move(i,j?'hand':'gy',{force:1});shuffle(p.lib);break}
-    case'bra':for(const q of foes(p)){const ty=tl({...it.sac,t:it.sac?.t||'',cr:/Creature/.test(it.sac?.t||''),land:/Land/.test(it.sac?.t||''),loy:/Planeswalker/.test(it.sac?.t||'')?1:null}),C=q.bf.filter(i=>[...tl(card(i))].some(x=>ty.includes(x))).sort((x,y)=>val(x)-val(y))[0];if(q.ai){if(C&&val(C)<1.3){log(q.i,`${q.name} sacrifices ${card(C).n}.`,'q');sacr(C)}else{hurt(q,2,sn);draw(p,1)}}else if(C)G.prompts.push({t:'bra',h:q.i,s:sn,p:p.i,ty});else{hurt(q,2,sn);draw(p,1)}}log(p.i,`${sn}: whoever sacrifices nothing loses 2 life.`);break;
+    case'bra':for(const q of foes(p)){const ty=tl({...it.sac,t:it.sac?.t||'',cr:/Creature/.test(it.sac?.t||''),land:/Land/.test(it.sac?.t||''),loy:/Planeswalker/.test(it.sac?.t||'')?1:null}),C=q.bf.filter(i=>[...tl(card(i))].some(x=>ty.includes(x))).sort((x,y)=>val(x)-val(y))[0];if(q.ai){if(C&&val(C)<1.3){log(q.i,`${q.name} sacrifices ${card(C).n}.`,'q');sacr(C)}else{hurt(q,2,sn,0,false,p.i);draw(p,1)}}else if(C)G.prompts.push({t:'bra',h:q.i,s:sn,p:p.i,ty});else{hurt(q,2,sn,0,false,p.i);draw(p,1)}}log(p.i,`${sn}: whoever sacrifices nothing loses 2 life.`);break;
     case'ox':for(let k=N(a[0]);k-->0;){const P=numAI(a[2],p,it),Q=numAI(a[3],p,it),ix=+a[1];const i=tokEx(p,ix,P,Q,a[4],a[5],a[6]==='a');if(i){X.tok=i.id;log(p.i,`${me} ${vai(p)?'creates':'create'} ${card(i).n} ${P}/${Q}.`)}}break;
     case'bru':{const i=t||p.bf.filter(isTok).sort((x,y)=>val(y)-val(x))[0];if(!i)break;for(const o of p.bf.filter(isTok))if(o!==i){for(const k of['t','cu','k','f','bp','bq','ac','acp','tk'])delete o[k];for(const k of['t','cu','k','f','bp','bq','ac','acp','tk'])if(i[k]!=null)o[k]=i[k]}log(p.i,`${sn}: all your tokens become ${card(i).n}.`.replace('your',vai(p)?'':'your'));break}
     case'crf':{const c=(f.tg!=null?where(f.tg)?.c:null)||p.gy.filter(i=>fit(i,a[0],p)).sort((x,y)=>val(x)-val(y))[0]||p.bf.filter(i=>fit(i,a[0],p)&&i.id!==src.id).sort((x,y)=>val(x)-val(y))[0],i=byId(src.id);if(!c||!i)break;log(p.i,`${sn}: ${card(c).n} is used as crafting material.`);move(c,'ex',{force:1});const r=(move(i,'ex',{force:1}),where(i.id));if(r){const x=move(r.c,'bf',{c:p.i,f:1});if(x)etb(x)}break}
@@ -2684,7 +2690,7 @@ function apply1(f,p,src,n,it){ // true = done
     case'nu':(G.nu??=[]).push({p:a[3]==='C'?it.ctl??p.i:p.i,f:{op:a[0],a:a.slice(1,3),tr:'S'},src:{...src}});break;
     case'vz':p.vz=(p.vz||0)+1;log(p.i,`${sn}: when you gain life this turn, opponents lose that much.`);break;
     case'lvu':{const i=byId(src.id);if(i){i.lv=(i.lv||1)+1;log(p.i,`${sn} is now level ${i.lv}.`)}break}
-    case'wl3':for(const q of foes(p))if(q.lost)hurt(q,q.lost,sn);break;
+    case'wl3':for(const q of foes(p))if(q.lost)hurt(q,q.lost,sn,0,false,p.i);break;
     case'wld':{const k=Math.min(n??99,it.amt||0,avail(p)),pl=k>0&&planPay(p,{g:k,pips:[],x:0});if(pl){doPay(p,pl);draw(p,k);log(p.i,`${sn}: ${k} paid, ${k} drawn.`)}break}
     case'dbl':{const i=byId(byId(src.id)?.at),q=i?G.players[i.c]:p;log(p.i,`${sn} doubles the life of ${vnm(q)}.`);gain(q,q.life);break}
     case'rwt':{const w=where(src.id);if(w?.z!=='gy')break;const q=f.tf!=null?G.players[f.tf]:top(p),r=move(w.c,'bf',{c:p.i,f:1});if(r){attach(r,{pl:q.i});arrive(r)}break}
@@ -2737,7 +2743,7 @@ function apply1(f,p,src,n,it){ // true = done
     case'nbA':{let k=0;for(const i of all())if(card(i).cr&&(a[0]!=='O'||i.c!==p.i)&&(!a[1]||fit(i,a[1],p))){i.kw=(i.kw||'')+'j';k++}if(k)log(p.i,`${sn}: ${a[0]==='O'?'creatures your opponents control':'those creatures'} can’t block this turn.`,'q');break}
     case'nbl':for(const i of(f.tgs?f.tgs.map(byId):[t]).filter(Boolean)){i.kw=(i.kw||'')+(f.a[1]==='a'?'7j':f.a[1]==='t'?'7':'j');log(p.i,`${card(i).n} can’t ${f.a[1]==='a'?'attack or block':f.a[1]==='t'?'attack':'block'} this turn.`,'q')}break;
     case'rkc':for(const q of alive()){const k=q.bf.filter(i=>card(i).cr).length;if(k)for(const i of q.bf.filter(i=>card(i).cr))if(!q.dead)dmgP(q,1,q,i,sn);if(k)log(p.i,`${sn}: ${k} damage to ${nm(q)}.`,q.i?'':'bad')}break;
-    case'thl':for(const q of alive())hurt(q,Math.ceil(q.life/3),sn);log(p.i,`${sn}: each player loses a third of their life.`,p.i!==HU?'bad':'');break;
+    case'thl':for(const q of alive())hurt(q,Math.ceil(q.life/3),sn,0,false,p.i);log(p.i,`${sn}: each player loses a third of their life.`,p.i!==HU?'bad':'');break;
     case'ash':{const i=byId(src.id);if(!i)break;if(i.mgt!==G.turns){i.mgt=G.turns;i.mgn=0}i.mgn++;if(i.mgn===2){for(const q of foes(p)){dmgP(q,2,p,src,sn)}for(const i of foes(p).flatMap(q=>q.bf).filter(i=>card(i).cr))if(byId(i.id))strike(i,'#2',p,it,null);log(p.i,`${sn}: 2 damage to each opponent and their creatures.`,p.i!==HU?'bad':'')}if(i.mgn===3){p.pool.R=(p.pool.R||0)+4;log(p.i,`${sn}: 4 red mana.`)}break}
     case'gwk':{const q=f.tf!=null?G.players[f.tf]:top(p);dmgP(q,3,p,src,sn);for(const i of q.bf.filter(i=>card(i).cr))if(byId(i.id))strike(i,'#3',p,it,null);log(p.i,`${sn}: 3 damage to ${nm(q)} and their creatures.`,q.i?'':'bad');break}
     case'wkt':{const i=t||(p.ai?G.players[it.def??-1]?.bf.filter(i=>card(i).cr).sort((x,y)=>val(y)-val(x))[0]:null);if(i){setBasePT(i,0,1);i.nul=G.turns;i.nulStamp=i.bt.stamp;log(p.i,`${card(i).n} is 0/1 without abilities until end of turn.`,i.c?'':'bad')}break}
@@ -3643,7 +3649,7 @@ function combatDmg(ps=[1,2],deferEnd=false){ // ps: the damage steps to run now 
       rec(s,t,n,iP,tr);if(!iP&&byId(s.id)&&fl(s,'hcr').length)queue(G.players[s.c],s,fl(s,'hcr'),{subj:info(t),xc:t.c,amt:n});
       if(has(s,'L'))gain(G.players[s.c],n);
       if(t.life!==undefined&&t.lib){sum[t.i]=(sum[t.i]||0)+n;if(s.cmd){t.cd[s.id]=(t.cd[s.id]||0)+n}
-        {const tx=card(s).fx.filter(f=>f.op==='tox').reduce((a,f)=>a+ +f.a[0],0);if(has(s,'n'))putP(t,'poison',n+tx);else{hurt(t,n,'combat damage',1,true);if(tx&&!t.dead)putP(t,'poison',tx)}}const P=G.players[s.c];if(card(s).t.includes('Pirate')){if(t.pdn?.t!==G.turns)t.pdn={t:G.turns,L:[]};if(!t.pdn.L.includes(s.id))t.pdn.L.push(s.id)}if(!G.sim){const k=t.i+'-'+P.i;(G.grud??={})[k]=Math.min(6,(G.grud[k]||0)+n*.15)}if(n>=5)evp('d5',P);if(card(s).t.includes('Human')&&stat(t,'mik').length&&byId(s.id))strike(s,'d',t,s,'Mikaeus, the Unhallowed');if(G.mon===t.i){G.mon=P.i;log(P.i,vai(P)?`${P.name} becomes the monarch.`:'You become the monarch.')}if(card(s).t.includes('Zombie'))P.zh=1;
+        {const tx=card(s).fx.filter(f=>f.op==='tox').reduce((a,f)=>a+ +f.a[0],0);if(has(s,'n'))putP(t,'poison',n+tx);else{hurt(t,n,'combat damage',1,true,s.c);if(tx&&!t.dead)putP(t,'poison',tx)}}const P=G.players[s.c];if(card(s).t.includes('Pirate')){if(t.pdn?.t!==G.turns)t.pdn={t:G.turns,L:[]};if(!t.pdn.L.includes(s.id))t.pdn.L.push(s.id)}if(!G.sim){const k=t.i+'-'+P.i;(G.grud??={})[k]=Math.min(6,(G.grud[k]||0)+n*.15)}if(n>=5)evp('d5',P);if(card(s).t.includes('Human')&&stat(t,'mik').length&&byId(s.id))strike(s,'d',t,s,'Mikaeus, the Unhallowed');if(G.mon===t.i){G.mon=P.i;log(P.i,vai(P)?`${P.name} becomes the monarch.`:'You become the monarch.')}if(card(s).t.includes('Zombie'))P.zh=1;
         if(G.over)break;const X={subj:info(s),xc:t.i,def:t.i,amt:n};queue(P,s,trigs(s,'h'),X);for(const z of atts(s))queue(G.players[z.c],z,fl(z,'xh'),X);dmgEv(P,s,t,n,pass);const HB=P.bf.filter(z=>z.gx||z.ring||card(z).aH);for(const z of HB)queue(P,z,fl(z,'Hc').filter(f=>fit(s,f.flt,P)),X);for(const z of HB)for(const f of fl(z,'H')){const key=z.id+':'+t.i;if((G.once??={})[key])continue;if(fit(s,f.flt,P)){G.once[key]=1;queue(P,z,fl(z,'H').filter(g=>fit(s,g.flt,P)),X)}}}
       else if((has(s,'n')||has(s,'o'))&&!card(t).fx.some(f=>f.op==='npd'&&f.tr==='N'&&npdS(f,t,s))){if(!pdTo(t,1)&&!phdU(t,n)){put(t,'m1',n);late.push([t,n])}}else{hurtCr(t,n,late,s);if(has(s,'D')&&!has(t,'I'))t.dmg=999}}
     if(G.over)break;for(const t of new Set(late.map(x=>x[0])))enrage(t,late.filter(x=>x[0]===t).reduce((a,x)=>a+x[1],0));zeile(pass);if(G.over)break;sba();

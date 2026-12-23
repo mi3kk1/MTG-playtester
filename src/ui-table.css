@@ -257,6 +257,7 @@
 .game.tw .st{border-radius:12px}
 .game.tw .st #life>span{font-size:14px;color:var(--dim)}
 .game.tw .st #life>b{font-size:30px}
+.game #life>i{padding:0 8px;border-radius:9px;background:#5fd3bd;color:#10201c;font:700 18px/1.35 system-ui,sans-serif}.game #life>i.bad{background:#ff8a66}
 .game.tw .r2 :is(.slot,.c,.ah){--w:calc(92px*var(--s)*var(--z,1))}
 .game.tw .fld .tcr+.r1{margin-top:0}
 .game.tw .fld>.tcr{margin-bottom:calc(-10px*var(--s))}

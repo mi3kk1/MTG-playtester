@@ -128,8 +128,36 @@ function aimMarks(drawn){
   for(const{r,c,l}of AR.T?.values()||[]){
     const e=elOf(r);if(!e)continue;
     e.classList.add('tgd');e.style.setProperty('--tg',drawC(c));
-    if(l&&!drawn.has(JSON.stringify(r)))(e.closest('.slot')||e).insertAdjacentHTML('beforeend',`<span class="tgm" style="--tg:${drawC(c)}">${esc(l)}</span>`);
+    if(l&&!drawn.has(JSON.stringify(r)))(e.closest('.slot')||e).insertAdjacentHTML('beforeend',`<span class="tgm" style="--tg:${c}">${esc(l)}</span>`);
   }
+}
+// Life that changed stays visible for a few seconds: the amount next to an opponent's life; what others cost you as a
+// banner over your table with its source, while the edge of the screen flashes once. Costs you pay yourself stay small.
+const LM={on:{}};
+const lifeWhy=L=>[...new Set(L.map(e=>{const s=e.src==='combat damage'?'Combat':cap(String(e.src||''));return e.by===e.p?s:`${s} · ${G.players[e.by]?.name}`}))].slice(0,3).join(', ');
+function lifeMarks(){
+  const now=performance.now(),seq=G.lhn||0,life=G.players.map(p=>p.life),old=LM.life;
+  if(!old||old.length!==life.length||seq<LM.seq||G.turns<LM.turn)LM.on={}; // another game, or a step back
+  else life.forEach((n,i)=>{const d=n-old[i];if(!d)return;
+    const o=LM.on[i],L=(G.lh||[]).filter(e=>e.id>LM.seq&&e.p===i),more=o&&now<o.end&&o.d<0===d<0;
+    LM.on[i]={d:more?o.d+d:d,L:more?[...o.L,...L]:L,at:now,end:now+5000}});
+  Object.assign(LM,{life,seq,turn:G.turns});
+  for(const e of document.querySelectorAll('.lfm'))e.remove();
+  clearTimeout(LM.t);
+  let next=0,mine='';
+  for(const i in LM.on){
+    const o=LM.on[i],k=+i;
+    if(now>=o.end){delete LM.on[i];continue}
+    next=Math.min(next||1/0,o.end-now);
+    const by=o.L.findLast(e=>e.by!==k)?.by,num=`${o.d<0?'−':'+'}${Math.abs(o.d)}`,col=by!=null?seatC(by):o.d<0?'#ff8a66':'#5fd3bd';
+    if(k!==HU){for(const e of document.querySelectorAll(`.foe[data-pl="${k}"]>.hd>strong,.tbigh[data-pl="${k}"]>.hd>strong,.tabs [data-pl="${k}"]>b`))
+      e.insertAdjacentHTML('afterbegin',`<span class="lfm${o.d<0?' bad':''}" style="--tg:${col};animation-delay:${Math.round(o.at-now)}ms" title="${esc(lifeWhy(o.L))}">${num}</span>`)}
+    else if(o.d<0&&(by!=null||!o.L.length))mine=`<div class="lhb" style="--tg:${col}"><b>${num}</b><span>life${o.L.length?`<small>${esc(lifeWhy(o.L.filter(e=>e.by!==k)))}</small>`:''}</span></div>`;
+  }
+  let h=$('#lhit');
+  if(!h&&mine){h=document.createElement('div');h.id='lhit';h.setAttribute('role','status');document.body.append(h)}
+  if(h&&LM.html!==mine){h.innerHTML=mine?'<i></i>'+mine:'';LM.html=mine}
+  if(next)LM.t=setTimeout(()=>{if(U.view==='game'&&G)lifeMarks()},next+20);
 }
 function arrows(){
   const g=$('#arr');if(!g)return;const drawn=new Set(),W=innerWidth,Hh=innerHeight,cs=new Set(),P=[],L=[],seen=new Set();
@@ -154,7 +182,7 @@ function arrows(){
     const k=r.l+r.c+(['triggers','attacks','blocks'].includes(r.l)?'':JSON.stringify(r.a));if(r.l&&!seen.has(k)){seen.add(k);const q=(m,p0,p1,p2,p3)=>(1-m)**3*p0+3*(1-m)**2*m*p1+3*(1-m)*m*m*p2+m**3*p3;L.push({x:q(.5,x1,c1[0],c2[0],x2),y:q(.5,y1,c1[1],c2[1],y2),l:r.l,c:r.c})}}
   for(let i=0;i<L.length;i++)for(let j=0;j<i;j++)if(Math.abs(L[i].x-L[j].x)<120&&Math.abs(L[i].y-L[j].y)<28)L[i].y=L[j].y+28;
   g.innerHTML=P.length?`<svg width="${W}" height="${Hh}"><defs>${[...cs].map(c=>`<marker id="p${c.slice(1)}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:${drawC(c)};stroke:none"/></marker>`).join('')}</defs>${P.join('')}</svg>${L.map(l=>`<span style="left:${Math.max(60,Math.min(W-60,l.x))}px;top:${l.y}px;background:${drawC(l.c)}">${esc(l.l)}</span>`).join('')}`:'';
-  aimMarks(drawn);
+  aimMarks(drawn);lifeMarks();
 }
 
 // ---------- Building blocks ----------

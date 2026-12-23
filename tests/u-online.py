@@ -59,6 +59,17 @@ with sync_playwright() as p:
     view(SP%'tf:2');A(v+': so is a player',[x[0] for x in pg.evaluate(TG)]==[2],pg.evaluate(TG))
     view();A(v+': the marks go with the spell',pg.evaluate(TG)==[] and pg.locator('.tgm').count()==0)
   pg.evaluate("TT.E('S.tview=`panels`')")
+  # lost life: a banner for mine, the amount next to an opponent's life
+  LH="G.lhn=%d;G.lh=[{id:%d,p:%d,n:4,src:'%s',by:%d}];G.players[%d].life-=4;"
+  bn=lambda:pg.locator('.lhb').all_inner_texts();fm=lambda k:pg.locator(f'.foe[data-pl="{k}"] .lfm').all_inner_texts()
+  view();A('nothing lost, no banner',bn()==[] and pg.locator('.lfm').count()==0)
+  view(LH%(1,1,0,'combat damage',1,0));t=' '.join(bn());A('my loss has a banner with amount and source','−4' in t and 'Combat · Ben' in t,t);A('the screen flashes',pg.locator('#lhit>i').count()==1)
+  view(LH%(1,1,0,'combat damage',1,0));A('it stays while others act',len(bn())==1);A('and lets clicks through',pg.evaluate("getComputedStyle(document.querySelector('#lhit')).pointerEvents")=='none')
+  pg.wait_for_timeout(5200);A('and goes away by itself',bn()==[],bn())
+  view();A('going back a step shows nothing',bn()==[] and pg.locator('.lfm').count()==0)
+  view(LH%(1,1,0,'life payment',0,0));A('a cost I pay has no banner',bn()==[],bn())
+  view();view(LH%(1,1,2,'Lightning Bolt',1,2));A('an opponent\'s loss stands next to their life',fm(2)==['−4'] and fm(1)==[] and bn()==[],(fm(2),fm(1)))
+  view('G.lhn=1;G.players[2].life=36;G.players[0].life=38');A('life changed by hand is shown too','−2' in ' '.join(bn()),bn())
   view();pg.mouse.move(5,5)
   for k,f in(('m',"/Menu/.test(document.querySelector('#pop h3')?.innerText||'')"),('g',"TT.U.dlg?.z==='gy'"),('x',"TT.U.dlg?.z==='ex'"),('l',"TT.U.dlg?.z==='log'"),('?',"!!document.querySelector('#khelp')")):
     pg.keyboard.press(k);A('shortcut '+k+' while others decide',pg.evaluate(f));pg.evaluate("()=>{document.querySelector('#khelp')?.remove();TT.U.dlg=null;TT.U.more=0;TT.E('render()')}")

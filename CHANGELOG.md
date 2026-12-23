@@ -12,6 +12,10 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.1 (2026-12-23)
+
+- Lost life is hard to miss: the edge of your screen flashes once and a banner shows the amount, the source and whose it was. An opponent's change stands next to their life for five seconds.
+
 ## 24.0 (2026-12-23)
 
 - Targets and modes of a spell are chosen while it is cast. Everyone sees them before they can respond, also for Auras and copies.
