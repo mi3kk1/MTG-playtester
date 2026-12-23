@@ -51,7 +51,7 @@ const flush = () => {
 };
 // activate the ability of i whose operation is op; tg is the chosen target
 const abilityOf = (i, op) => E.abils(i).find(f => f.op === op);
-const use = (i, op, tg) => {
+const use = (i, op, tg, tf) => {
   const f = abilityOf(i, op);
   if (!f) return null;
   const a = E.abil(p, i, f);
@@ -59,7 +59,7 @@ const use = (i, op, tg) => {
   const c = { ...i };
   const sac = E.payAbil(p, i, a);
   const all = E.abils(i).filter(x => x.tr === f.tr);
-  E.queue(p, c, (all.length ? all : [f]).map(x => ({ ...x, ...(tg != null ? { tg } : {}) })), { id: i.id, activated: 1, sac });
+  E.queue(p, c, (all.length ? all : [f]).map(x => ({ ...x, ...(tg != null ? { tg } : {}), ...(tf != null ? { tf } : {}) })), { id: i.id, activated: 1, sac });
   flush();
   return a;
 };
@@ -406,5 +406,170 @@ T('Paradox Zone', w => {
   fire(z, 'z');
   const t = p.bf.find(x => x.t != null);
   A('counters doubled, then a Fractal of that size' + w, z.qc === 6 && !!t && E.pow(t) === 6, z.qc + '/' + (t && E.pow(t)));
+});
+T('Auras and Equipment: who can block', w => {
+  const a = put('Grizzly Bears'), b = put('Hill Giant', q), f = put('Wind Drake', q);
+  A('without an Aura it can be blocked' + w, E.canBlock(b, a));
+  on('Cloak of Mists', a);
+  A("Cloak of Mists: can't be blocked" + w, !E.canBlock(b, a));
+  const g2 = put('Grizzly Bears', q);
+  A('Air Bladder: the creature flies' + w, (on('Air Bladder', g2, q), E.has(g2, 'F')));
+  const walker = put('Hill Giant');
+  A('Air Bladder: it blocks no ground creature' + w, !E.canBlock(g2, walker));
+  A('Air Bladder: it blocks a flyer' + w, E.canBlock(g2, put('Wind Drake')));
+  A('a flyer without it blocks the ground creature' + w, E.canBlock(f, walker));
+  const v = put('Hill Giant');
+  on('Vorrac Battlehorns', v);
+  A('Vorrac Battlehorns: trample, at most one blocker' + w, E.has(v, 'T') && E.has(v, 'O') && !E.has(walker, 'O'));
+});
+T('everybody: Bedlam, Dense Canopy, Familiar Ground', w => {
+  const a = put('Hill Giant'), b = put('Hill Giant', q), f = put('Wind Drake', q);
+  put('Dense Canopy');
+  A('Dense Canopy: a flyer blocks no ground creature' + w, !E.canBlock(f, a) && E.canBlock(b, a));
+  put('Familiar Ground');
+  A('Familiar Ground: only your creatures' + w, E.has(a, 'O') && !E.has(b, 'O'));
+  put('Bedlam', q);
+  A('Bedlam: nobody blocks' + w, !E.canBlock(b, a) && !E.canBlock(a, b));
+});
+T('everybody: creatures of a color, tokens', w => {
+  const a = put('Scathe Zombies'), b = put('Scathe Zombies', q), c = put('Grizzly Bears');
+  put('Bad Moon');
+  A('Bad Moon: all black creatures' + w, E.pow(a) === 3 && E.pow(b) === 3 && E.pow(c) === 2);
+  E.apply({ op: 'O', a: ['1', '14', 'Y'] }, q, b);
+  const t = q.bf.find(x => x.t != null);
+  put('Leyline of the Meek');
+  A('Leyline of the Meek: tokens of others too, cards not' + w, !!t && E.pow(t) === 2 && E.pow(c) === 2);
+});
+T("only in one player's turns", w => {
+  const c = put('Grizzly Bears');
+  on('Quick-Draw Katana', c);
+  A('Quick-Draw Katana in your turn' + w, E.pow(c) === 4 && E.has(c, '1'));
+  g.active = 1;
+  A('not in the turn of another player' + w, E.pow(c) === 2 && !E.has(c, '1'));
+  const d = put('Grizzly Bears');
+  put('Glory of Warfare');
+  A('Glory of Warfare: +0/+2 there' + w, E.pow(d) === 2 && E.tou(d) === 4);
+  g.active = 0;
+  A('and +2/+0 in yours' + w, E.pow(d) === 4 && E.tou(d) === 2);
+});
+T('protection from two colors', w => {
+  const c = put('Grizzly Bears'), z = put('Hill Giant', q), k = put('Scathe Zombies', q);
+  A('red can block before' + w, E.canBlock(z, c));
+  on('Sword of Fire and Ice', c);
+  A('+2/+2 and protection from red, not from black' + w, E.pow(c) === 4 && !E.canBlock(z, c) && E.canBlock(k, c));
+  on('Sword of Light and Shadow', c);
+  A('the second Sword adds black' + w, !E.canBlock(k, c));
+});
+T('spells of everybody cost more or less', w => {
+  const cost = (n, s) => E.total(E.costOf(s, put(n, s, 'hand')));
+  const h = cost('Hill Giant', q), b = cost('Grizzly Bears', q), s1 = cost('Divination', p);
+  put('Chill');
+  A('Chill: red spells {2} more, others not' + w, cost('Hill Giant', q) === h + 2 && cost('Grizzly Bears', q) === b);
+  put('Arcane Melee', q);
+  A('Arcane Melee: sorceries {2} less for everybody' + w, cost('Divination', p) === s1 - 2 && cost('Grizzly Bears', q) === b);
+  put('Helm of Awakening', q);
+  A('Helm of Awakening: {1} less' + w, cost('Grizzly Bears', p) === b - 1);
+});
+T('tapped unless you control a basic land', w => {
+  const enter = () => {
+    const l = put("Agna Qel'a", p, 'hand');
+    E.playLand(p, l);
+    return p.bf.find(x => x.id === l.id) || p.bf.find(x => x.k === "Agna Qel'a");
+  };
+  A('no basic land: tapped' + w, enter()?.tap);
+  p.bf = [put('Swamp')];
+  p.ld = 0;
+  g.stack = [];
+  A('with a basic land: untapped' + w, !enter()?.tap);
+});
+T('hand rules with a condition', w => {
+  const c = put('Grizzly Bears');
+  put('Deadly Wanderings');
+  A('Deadly Wanderings: the only creature' + w, E.pow(c) === 4 && E.has(c, 'D') && E.has(c, 'L'));
+  put('Hill Giant');
+  A('a second creature ends it' + w, E.pow(c) === 2 && !E.has(c, 'D'));
+  const n = put('Hill Giant');
+  on('Gift of Fangs', n);
+  A('Gift of Fangs: -2/-2 for others' + w, E.pow(n) === 1 && E.tou(n) === 1);
+  const v = put('Vampire Nighthawk');
+  on('Gift of Fangs', v);
+  A('Gift of Fangs: +2/+2 for a Vampire' + w, E.pow(v) === 4 && E.tou(v) === 5);
+  const h = put('Elite Vanguard'), o = put('Grizzly Bears');
+  on('Heavy Mattock', h);
+  on('Heavy Mattock', o);
+  A('Heavy Mattock: +2/+2 for a Human, +1/+1 for others' + w, E.pow(h) === 4 && E.pow(o) === 3);
+  const x = put('Hill Giant', q);
+  on('Hobble', x);
+  A('Hobble: no attack, a red creature blocks' + w, !E.canAtk(x) && E.canBlock(x, o));
+});
+T("Conqueror's Flail", w => {
+  const c = put('Grizzly Bears');
+  put('Hill Giant');
+  const f = put("Conqueror's Flail"), s = E.find('Shock');
+  A('not attached: opponents cast' + w, !E.forbid(q, s));
+  E.attach(f, c);
+  A('two colors: +2/+2' + w, E.pow(c) === 4 && E.tou(c) === 4);
+  A("attached: opponents can't cast in your turn, you can" + w, !!E.forbid(q, s) && !E.forbid(p, s));
+  g.active = 1;
+  A('they can in their own turn' + w, !E.forbid(q, s));
+});
+T('counters removed as a cost', w => {
+  const e = put('Khalni Heart Expedition', p, 'bf', { qc: 2 });
+  A('two quest counters are not enough' + w, !E.abil(p, e, abilityOf(e, 'R')));
+  fire(e, 'n');
+  A('a land adds the third' + w, e.qc === 3 && !!E.abil(p, e, abilityOf(e, 'R')));
+  const i = put('Ior Ruin Expedition', p, 'bf', { qc: 3 });
+  const n = p.hand.length;
+  use(i, 'D');
+  A('Ior Ruin Expedition: two cards, sacrificed' + w, p.hand.length === n + 2 && !p.bf.includes(i), p.hand.length - n);
+  const l = put('Luxa River Shrine', p, 'bf', { qc: 2 });
+  const f = E.abils(l).filter(x => x.op === 'H').pop();
+  A('Luxa River Shrine: not with two brick counters' + w, !E.abil(p, l, f));
+  l.qc = 3;
+  A('with three' + w, !!E.abil(p, l, f));
+});
+T('anthems that count counters', w => {
+  const c = put('Grizzly Bears'), u = put('Call for Unity', p, 'bf', { qc: 2 }), k = put('Comforting Counsel', p, 'bf', { qc: 4 });
+  A('Call for Unity: +2/+2, Comforting Counsel waits' + w, E.pow(c) === 4);
+  fire(u, 'z');
+  A('no revolt, no counter' + w, u.qc === 2, u.qc);
+  fire(k, 'lg');
+  A('the fifth growth counter: +3/+3' + w, k.qc === 5 && E.pow(c) === 7, k.qc);
+});
+T('hand rules: triggers', w => {
+  for (const s of [q, r]) for (let n = 0; n < 2; n++) put('Forest', s, 'hand');
+  const b = put('Bottomless Pit');
+  E.queue(p, b, E.find(b.k).fx.filter(f => f.tr === 'uA'), { id: b.id, p: q.i, pl: q.i, tp: q.i });
+  const a = put("Mayael's Aria"), c = put('Grizzly Bears');
+  p.tr = [];
+  g.stack = [];
+  fire(a, 'u');
+  A("Mayael's Aria: nothing with power 2" + w, !c.p1 && E.pow(c) === 2);
+  const big = put('Craw Wurm');
+  fire(a, 'u');
+  A("Mayael's Aria: counters with power 6, no life" + w, E.pow(c) === 3 && E.pow(big) === 7);
+  const m = put("Marit Lage's Slumber");
+  fire(m, 'u');
+  A("Marit Lage's Slumber stays without ten snow permanents" + w, p.bf.includes(m));
+  for (let n = 0; n < 9; n++) put('Snow-Covered Island');
+  fire(m, 'u');
+  A('with ten: sacrificed, Marit Lage arrives' + w, !p.bf.includes(m) && p.bf.some(x => E.pow(x) === 20));
+});
+T('Decimator Web, Armistice, Cindervines', w => {
+  lands('Plains', 5);
+  const d = put('Decimator Web'), life = q.life, lib = q.lib.length;
+  use(d, 'L', null, q.i);
+  A('Decimator Web: 2 life, a poison counter, six cards' + w, q.life === life - 2 && q.pm?.poison === 1 && q.lib.length === lib - 6, [q.life, q.pm?.poison, q.lib.length - lib].join());
+});
+T('counter every spell of a kind', w => {
+  put('Presence of the Master', q);
+  lands('Plains', 6);
+  const e = put('Glorious Anthem', p, 'hand'), c = put('Savannah Lions', p, 'hand');
+  E.cast(p, c);
+  flush();
+  A('a creature spell resolves' + w, p.bf.some(x => x.k === 'Savannah Lions'));
+  E.cast(p, e);
+  flush();
+  A('an enchantment spell is countered' + w, p.gy.some(x => x.k === 'Glorious Anthem') && !p.bf.some(x => x.k === 'Glorious Anthem'));
 });
 console.log(`${ok} ok, ${bad} failed`);
