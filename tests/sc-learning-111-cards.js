@@ -35,7 +35,8 @@ check('Grimgrin still gets the counter when the attacked player has no creature'
 });
 check('cards whose data lacks a working part ask',()=>{
   // no event for "at the beginning of combat on each opponent's turn"; extra costs of cycling are not paid
-  for(const k of ['Sentinel of the Eternal Watch','Jyoti, Moag Ancient','Timin, Youthful Geist','Edge of Autumn','Street Wraith'])assert(E.find(k).un,k);
+  // a token for the controller of the entering land would go to the owner of the enchantment
+  for(const k of ['Seed the Land','Sentinel of the Eternal Watch','Jyoti, Moag Ancient','Timin, Youthful Geist','Edge of Autumn','Street Wraith'])assert(E.find(k).un,k);
 });
 check('Queen Mother Ramonda: small creatures only, and only for the monarch',()=>{
   put('Queen Mother Ramonda');const s=put('Grizzly Bears',q),b=put('Colossal Dreadmaw',q);

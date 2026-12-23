@@ -1010,7 +1010,7 @@ T('Ominous Cemetery', w => {
   A('the creature goes to its owner\'s library, the land to exile' + w, !E.byId(c.id) && q.lib.length === n + 1 && E.where(a.id)?.z === 'ex', E.where(a.id)?.z);
 });
 T("Latulla's Orders", w => {
-  const c = put('Grizzly Bears'), mine = put('Sol Ring'), his = put('Sol Ring', q), third = put('Sol Ring', r);
+  const c = put('Grizzly Bears'), mine = put('Gilded Lotus'), his = put('Gilded Lotus', q), third = put('Gilded Lotus', r);
   on("Latulla's Orders", c);
   const s = p.bf.find(i => i.k === "Latulla's Orders");
   g.cb = { p: 0, atks: [{ id: c.id, def: q.i }], bl: {} };
