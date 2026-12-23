@@ -411,6 +411,17 @@ em.tax{font-style:normal;font-weight:700;color:#ffe08a}
 :root[data-view=open] .game.tw .hand{grid-column:2}:root[data-view=open] .game.tw .band>.act{grid-column:4;padding-top:8px}:root[data-view=open] .game.tw .piles{grid-column:3}:root[data-view=open] .game.tw .cz{grid-column:1}
 :root[data-view=open] .game.tw .st{background:none;border:0}:root[data-view=open] .game.tw .st #life>b{font-size:38px}
 
+/* Painted playmats (ui-mats.css): the cards lie on the picture; only text keeps a dark ground. In all three table designs */
+:root[data-scene] .game.tw{--glass:#0b1511c9;--gl:#ffffff26;--dim:#ccd9d2;text-shadow:0 1px 3px #000c}
+:root[data-scene] .game.tw :is(.c,.slot,.pri,.tpri,.cts,.tzm,#hov,#pop){text-shadow:none}
+/* menus and the phone write straight on the picture: much darker there */
+:root[data-scene]:not(:has(.game.tw)) body::before{background:linear-gradient(#08100dc7,#08100dc7),var(--matimg,none) center/cover no-repeat}
+:root[data-scene] .game.tw .foe{backdrop-filter:none;background:linear-gradient(180deg,#08100dd9 0,#08100da6 calc(74px*var(--tz,1)),#08100d5c 100%)}
+:root[data-scene] .game.tw .foe.act{background:linear-gradient(180deg,color-mix(in srgb,var(--sc) 30%,#08100de6) 0,#08100da6 calc(80px*var(--tz,1)),color-mix(in srgb,var(--sc) 22%,#08100d66) 100%)}
+:root[data-scene] .game.tw .fld{background:#08100d4d;border-color:#ffffff2e}
+:root[data-scene] .game.tw .fld.turn{background:radial-gradient(ellipse at 50% 100%,color-mix(in srgb,var(--msc) 20%,transparent),transparent 70%),#08100d4d}
+:root[data-scene][data-view=open] .game.tw::after{background:linear-gradient(180deg,#08100da6,#08100d73);border-color:#ffffff2e}
+
 /* ==== nothing on the table scrolls (fitStack, fitAct, fitLands, foeSize, fieldSize in ui-table.js) ==== */
 .game.tw :is(.fc,.tlnd,.foe,.fld),.game.tw .tside .tstk{overflow:hidden}
 .game.tw .tside .det:not(:has(.sone)){zoom:var(--dz,1)}.game.tw .tside .det:not(:has(.g,.opt,input)){overflow:hidden}

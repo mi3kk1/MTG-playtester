@@ -6,7 +6,8 @@
 // online play, undo and drag and drop work unchanged. Narrow screens keep the normal table.
 const TABLE=(()=>{
   const WQ=matchMedia('(min-width:1100px) and (min-height:640px)'),HQ=matchMedia('(hover:hover)');
-  const MATS=[['teal','Teal glass'],['night','Night sky'],['ember','Ember'],['forest','Forest'],['slate','Slate'],['own','Own picture']];
+  const MATS=[['teal','Teal glass'],['night','Night sky'],['ember','Ember'],['forest','Forest'],['slate','Slate'],['grove','Grove (painted)'],['suncourt','Sun court (painted)'],['own','Own picture']];
+  const SCENES=['grove','suncourt'];   // painted: the panels let the picture through (data-scene in ui-table.css)
   const on=()=>WQ.matches&&U.view==='game'&&!!G&&!!$('.game');
   const TB=(a,t,x='')=>`<button type="button" class="tb" data-a="${a}" ${x}>${t}</button>`;
   const ch=(t,x='',tt='')=>`<span class="tch${x?' '+x:''}"${tt?` title="${esc(tt)}"`:''}>${t}</span>`;
@@ -277,7 +278,7 @@ const TABLE=(()=>{
   function look(){const r=document.documentElement;
     if(glass())r.dataset.look='glass';else delete r.dataset.look;
     r.dataset.view=WQ.matches?view():'panels';
-    const m=matOk(S.mat)?S.mat:'teal';r.dataset.mat=m==='own'&&!matUrl?'teal':m;
+    const m=matOk(S.mat)?S.mat:'teal';r.dataset.mat=m==='own'&&!matUrl?'teal':m;r.toggleAttribute('data-scene',glass()&&SCENES.includes(m));
     if(m==='own'&&matUrl)r.style.setProperty('--matimg',`url("${matUrl}")`);else r.style.removeProperty('--matimg');
     r.style.setProperty('--tz',WQ.matches?tz():'1')}
   const pick=(id,c,label,L,v,dis=()=>false)=>`<label>${label}<select id="${id}" data-c="${c}">${L.map(([k,t])=>`<option value="${k}"${v===k?' selected':''}${dis(k)?' disabled':''}>${t}</option>`).join('')}</select></label>`;
