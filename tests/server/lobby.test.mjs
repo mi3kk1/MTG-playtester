@@ -1,12 +1,14 @@
 // Tests for the online lobby: the pure logic, and real WebSocket connections through Bun.serve.
 import { test, expect, beforeAll, afterAll } from 'bun:test';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createLobby, cleanName, roomCode, PROTOCOL } from '../../server/lobby.mjs';
 import { createApp } from '../../server/app.mjs';
 import { loadConfig } from '../../server/config.mjs';
-import { makeHost } from '../../server/game.mjs';
+import { makeHost, deckCommanders } from '../../server/game.mjs';
+import { createRequire } from 'node:module';
+import { gunzipSync } from 'node:zlib';
 
 // the game of a table without a worker: the same engine host, run in this thread
 function inThread(h) {
@@ -123,7 +125,7 @@ test('a game: decks, ready, a computer opponent, start, the game on the server, 
   b.say({ t: 'addai', name: 'Bot', ...deck });
   expect(b.last()).toMatchObject({ t: 'error', code: 'host' });
   a.say({ t: 'addai', name: 'Talrand', label: 'Talrand, Control', text: '1 Talrand, Sky Summoner\n99 Island' });
-  expect(a.last().ai).toEqual([{ name: 'Talrand', deck: 'Talrand, Control' }]);
+  expect(a.last().ai).toEqual([{ name: 'Talrand', deck: 'Talrand, Control', cmd: ['Talrand, Sky Summoner'] }]);
   a.say({ t: 'addai', name: 'Bot2', ...deck }); a.say({ t: 'delai', i: 1 });
   expect(a.last().ai.length).toBe(1);
   a.say({ t: 'start' });
@@ -381,4 +383,35 @@ test('with accounts, the host picks a computer opponent\'s deck from the server'
   expect(x.last()).toMatchObject({ t: 'error', code: 'deck' });
   b.close();
   expect(asked.length).toBe(3);
+});
+
+test('the table shows everyone\'s commander, but not the one of a random deck', () => {
+  const picks = { 7: { name: 'Anna', label: 'Pair', text: 'Commander\n1 Tymna the Weaver\n1 Thrasios, Triton Hero\n\nDeck\n98 Forest', c: null } };
+  const lobby = createLobby({ botDeck: m => picks[m.deck] ?? { name: 'Computer', label: 'Random deck', text: '1 Krenko, Mob Boss\n99 Mountain', c: 'Krenko, Mob Boss' } });
+  const a = fake(lobby), b = fake(lobby);
+  a.say({ t: 'hello', name: 'Ann' }); a.say({ t: 'create' });
+  b.say({ t: 'hello', name: 'Ben' }); b.say({ t: 'join', code: a.last().code });
+  expect(a.last().seats[1].cmd).toBeUndefined();
+  const list = '1 Krenko, Mob Boss\n1 Talrand, Sky Summoner\n98 Island';
+  b.say({ t: 'deck', label: 'Ben\'s deck', text: list, c: 'Talrand, Sky Summoner' });
+  expect(a.last().seats[1].cmd).toEqual(['Talrand, Sky Summoner']);
+  b.say({ t: 'deck', label: 'Ben\'s deck', text: list, c: 'Krenko, Mob Boss' }); // another commander for the same list
+  expect(a.last().seats[1].cmd).toEqual(['Krenko, Mob Boss']);
+  a.say({ t: 'addai', pick: { deck: 7 } }); a.say({ t: 'addai', pick: { random: 'std' } });
+  expect(b.last().ai).toEqual([{ name: 'Anna', deck: 'Pair', cmd: ['Tymna the Weaver', 'Thrasios, Triton Hero'] }, { name: 'Computer', deck: 'Random deck' }]);
+  expect(JSON.stringify(b.last())).not.toContain('Island'); // names of commanders only, never the list
+  lobby.close();
+});
+
+test('the commander at the table is the one the game deals, for every finished deck', () => {
+  const req = createRequire(import.meta.url), D = req('../../src/decks.js');
+  const L = Object.keys(D.PRE).map(k => D.preList(k)), shown = L.map(t => deckCommanders(t)); // from the server's index of names
+  expect(L.length).toBeGreaterThan(4);
+  const E = req('../../src/engine.js'); // the same lists with the full card data
+  E.DB.clear(); E.loadDB(gunzipSync(readFileSync(new URL('../../src/cards.gz', import.meta.url))).toString('utf8').replace(/\r\n?/g, '\n'));
+  L.forEach((t, i) => { const cmd = E.parseDeck(t).cmd; expect(cmd.length).toBeGreaterThan(0); expect(shown[i]).toEqual(cmd); });
+  // not in the card data yet, a back face, no commander, no list at all
+  expect(deckCommanders('Commander\n1 Brand New Hero\n\nDeck\n1 Krenko, Mob Boss\n98 Mountain')).toEqual(['Brand New Hero']);
+  expect(deckCommanders('99 Forest')).toEqual([]);
+  expect(deckCommanders(null)).toEqual([]);
 });

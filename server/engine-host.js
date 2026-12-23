@@ -106,7 +106,8 @@ const HOST = (() => {
     if (k) for (let j = G.stack.length - 2; j >= 0; j--) { const s = G.stack[j]; if (s.shw || trKey(s) !== k) break; s.shw = 1; }
     // Display only. The player's actual decision timer starts separately.
     const manual = G.opts.stop === 'all' || G.players.some(q => !q.ai && !q.dead && G.fullPriority?.[q.i]);
-    it.mwt = manual ? SHOW : SMART_SHOW;
+    const aimed = (it.fx || []).some(f => f.tg != null || f.tgs || f.tf != null); // arrows need a moment to be read
+    it.mwt = manual || aimed ? SHOW : SMART_SHOW;
     it.mwe = Date.now() + it.mwt;
     return true;
   }
@@ -239,7 +240,8 @@ const HOST = (() => {
     if (pending === 'trOrder' && !['trOrder','skip','stops','unpeek'].includes(n)) return 'Choose trigger order first.';
     if (owner() !== seat && !FREE.has(n)) return 'It is not your decision right now.';
     a = clean(a && typeof a === 'object' && !Array.isArray(a) ? a : {});
-    if (!idsOk(seat, a)) return 'That card is not visible to you.';
+    // the ids of a mode choice are option numbers, not cards (CM.mo checks them)
+    if (!idsOk(seat, n === 'mo' ? { ...a, ids: null } : a)) return 'That card is not visible to you.';
     HU = seat;
     const note = handNote(seat, n, a);
     return tableStep(() => {
@@ -284,8 +286,10 @@ const HOST = (() => {
 
   // the computer takes over a seat: effects that waited for the player's choices are put on the stack the computer's way
   function handOver(p) {
-    const T = p.tr;
+    // spells still being cast, or cast without anything chosen: the computer finishes the choice; targets already named stay
+    const open = new Set(p.tr.filter(t => t.ann != null).map(t => t.ann)), T = p.tr.filter(t => t.ann == null);
     p.tr = []; p.ai = true;
+    for (const s of G.stack) if (s.p === p.i && !s.trig && (open.has(s.id) || !s.fx)) finishCast(p, s);
     if (G.pk) delete G.pk[p.i];
     if (G.mine === p.i + 1) G.mine = 0;
     const L = []; // consecutive effects of the same source and group trigger together
@@ -353,7 +357,7 @@ const HOST = (() => {
     for (const q of g.players) {
       if (q.i !== seat) {
         q.hand = q.hand.map(hid);
-        q.tr = q.tr.map(t => ({ id: t.id, n: t.n, s: t.s, f: { tr: t.f.tr, op: t.f.op, a: [] }, it: {} }));
+        q.tr = q.tr.map(t => ({ id: t.id, n: t.n, s: t.s, f: { tr: t.f.tr, op: t.f.op, a: [] }, it: byId(t.it?.subj?.id) ? { subj: { id: t.it.subj.id } } : {} })); // what triggered it, if it is on the battlefield
       }
       const open = q.lib.filter(i => offered.has(i.id));
       if (q.i === seat && pk === 'all') q.lib = byName(q.lib); // searching: every card, but not their order

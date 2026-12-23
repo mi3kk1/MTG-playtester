@@ -25,6 +25,11 @@ function onWhy(){const R=ON.room;if(!R)return'';const P=R.seats,n=P.length+R.ai.
   const w=P.filter(s=>s.id!==ON.me&&!s.ready);return w.length?`Waiting until ${w.map(s=>esc(s.name)).join(', ')} ${w.length>1?'are':'is'} ready.`:''}
 function onTabs(){const t=(k,l)=>`<button class="ontab${ON.tab===k?' on':''}" data-a="ontab" data-k="${k}" role="tab" aria-selected="${ON.tab===k}">${l}</button>`;
   return`<div class="ontabs" role="tablist">${t('solo','Solo against the computer')}${t('online','Online with friends')}</div>`}
+// the commander of another seat, once its card is known here
+const onCmd=s=>(Array.isArray(s.cmd)?s.cmd:[]).map(n=>typeof n==='string'?find(n)?.n:null).find(Boolean);
+// cards and pictures of the other seats' commanders: look up what this browser doesn't have yet
+function onPics(){const R=ON.room;if(!R)return;const L=[...R.seats.filter(s=>s.id!==ON.me),...R.ai].flatMap(s=>Array.isArray(s.cmd)?s.cmd:[]).filter(n=>typeof n==='string');
+  learnNew(L.filter(n=>!find(n)));want(L.map(n=>find(n)?.n).filter(Boolean))}
 function onPage(){
   if(!ON.avail)return onNoServer();
   const R=ON.room,N=esc(onName()),st=ON.st==='conn'?'Connecting …':ON.st==='lost'?'Connection lost, reconnecting …':'';
@@ -38,7 +43,7 @@ function onPage(){
   // the others in table order, counted from my seat, so the colours are the ones of the game
   const T=[...R.seats,...R.ai.map((a,i)=>({...a,bot:1,i}))],at=Math.max(0,R.seats.findIndex(s=>s.id===ON.me)),O=[...T.slice(at+1),...T.slice(0,at)];
   const state=s=>!s.online?'<span class="bad">offline</span>':s.id===R.host?'<span class="tag">host</span>':s.ready?'<span class="gd">✓ Ready</span>':s.deck?'<span class="dim">choosing …</span>':'';
-  const other=(s,j)=>`<li class="lobp${s.bot?' ai':''}" style="--sc:${TABLE.colAt(j)[1]}"><div class="lobc"><span class="lobb">${TABLE.symAt(j)}</span></div><div class="lobd"><div class="lobh">${TABLE.symAt(j)}<h2>${esc(s.name)}</h2>${s.bot?'<span class="tag">computer</span>':state(s)}</div><p class="lobk">${s.deck?esc(s.deck):'<span class="dim">No deck yet</span>'}</p>${s.bot&&host?`<div class="sbt"><button class="b" data-a="ondelai" data-i="${s.i}">Remove</button></div>`:''}</div></li>`;
+  const other=(s,j)=>`<li class="lobp${s.bot?' ai':''}" style="--sc:${TABLE.colAt(j)[1]}">${lobCard(j,onCmd(s),`<span class="lobb">${TABLE.symAt(j)}</span>`)}<div class="lobd"><div class="lobh">${TABLE.symAt(j)}<h2>${esc(s.name)}</h2>${s.bot?'<span class="tag">computer</span>':state(s)}</div><p class="lobk">${s.deck?esc(s.deck):'<span class="dim">No deck yet</span>'}</p>${s.bot&&host?`<div class="sbt"><button class="b" data-a="ondelai" data-i="${s.i}">Remove</button></div>`:''}</div></li>`;
   const lan=/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname);
   const invite=()=>`<div class="lobd"><h2>Invite friends</h2><p class="lobcode">${esc(R.code)}</p><div class="onrow"><input id="onlink" class="grow" readonly aria-label="Invite link" value="${esc(onLink(R.code))}"><button class="b p" data-a="oncopy">Copy link</button></div>${lan?'<p class="dim s">Works in the same network. For friends elsewhere see “Self-hosting” in the README.</p>':''}</div>`;
   const aiSel=()=>`<select id="onaik" data-c="onai" aria-label="Deck of the computer opponent">${deckGroups().map(([g,L])=>`<optgroup label="${esc(g)}">${L.map(x=>`<option value="${esc(x)}"${x===(ON.ai||S.seats[0])?' selected':''}>${esc(dname(x))}</option>`).join('')}</optgroup>`).join('')}</select>`;
@@ -82,7 +87,8 @@ function chatPanel(){let p=$('#chatp');if(!ON.chOpen||!G?.net||U.view!=='game'){
 // redraws only the online part, so typing elsewhere on the page is not interrupted
 function onDraw(){if(U.view!=='setup'){netBar();return}const e=$('#onl');if(!e){if(ON.avail&&$('.setup'))render();return}
   if(e.contains(document.activeElement)&&document.activeElement.matches('select'))return; // an open menu would close
-  const a=document.activeElement,id=a?.id,s=a?.selectionStart,t=a?.selectionEnd;e.outerHTML=onPage();const h=$('.setup.lob>.mtop');if(h)h.outerHTML=MENU.top();onDeckSync();
+  const a=document.activeElement,id=a?.id,s=a?.selectionStart,t=a?.selectionEnd,line=$('#chin')?.value;e.outerHTML=onPage();if(line&&$('#chin'))$('#chin').value=line; // a half-written chat line stays
+  const h=$('.setup.lob>.mtop');if(h)h.outerHTML=MENU.top();onDeckSync();
   const n=id&&$('#'+id);if(n&&n.closest('#onl')){n.focus();try{n.setSelectionRange(s,t)}catch{}}}
 // tells the table which deck this player brings, whenever it changes
 function onDeckSync(){const R=ON.room;if(!R||R.playing)return;const k=S.seats[0];if(!onDeckOk(k))return;
@@ -112,7 +118,7 @@ function onMsg(m){
     ON.me=m.id;ON.tok=m.token;onSS.set(m.token);ON.st='ok';ON.try=0;
     clearInterval(ON.ping);ON.ping=setInterval(()=>onSend({t:'ping'}),45000);
     onPend();return onDraw()}
-  if(m.t==='room'){const was=ON.room;ON.room=m;ON.err='';ON.code='';if(ON.tok)LS.set('onlast',{tok:ON.tok,code:m.code,at:Date.now()});if(!was)LS.set('ontab',ON.tab='online');
+  if(m.t==='room'){const was=ON.room;ON.room=m;ON.err='';ON.code='';if(ON.tok)LS.set('onlast',{tok:ON.tok,code:m.code,at:Date.now()});if(!was)LS.set('ontab',ON.tab='online');if(!m.playing)onPics();
     if(!was||was.code!==m.code){ON.dk='';ON.chat=[];ON.unread=0;onCat()}
     if(!m.playing&&G?.net&&U.view==='game'){netOff();U.view='setup';ON.tab='online';U.dlg=null;U.mode=null;scrollTo(0,0);ON.busy=false;if(ON.rematch){ON.rematch=false;const me=m.seats.find(s=>s.id===ON.me);if(me?.deck&&!me.ready&&m.host!==ON.me)onSend({t:'ready',on:true})}return render()} // the host went back to the table
     if(!m.playing)ON.busy=false;
@@ -189,12 +195,13 @@ async function netGot(m){
   if(miss.length){for(let n=0;lst.busy&&n<50;n++)await pause(200);await learnNew(miss)}
   if(m.seq<=NET.seq&&NET.srv)return; // an older view that arrived late
   const changed=G?.decisionId!==g.decisionId;
-  if(changed&&U.view==='game'){U.picks=[];U.blk=null;U.mode=null;U.sel=null}
+  if(changed&&U.view==='game'){if(U.sel!=null&&U.tpin==null&&!NET.wait&&!U.mode&&where(U.sel)?.z==='bf')U.tpin=U.sel; // open card details stay open
+    U.picks=[];U.blk=null;U.mode=null;U.sel=null}
   const mine=NET.wait;NET.seq=m.seq;NET.wait=false;NET.srv=true;ON.busy=false;clearTimeout(timer);
   G=g;NET.spec=m.seat<0;HU=NET.spec?0:m.seat;undo=[]; // a spectator sees the table from the first seat, without its hand
 NET.clk=g.clock?{s:g.clock.s,end:Date.now()+g.clock.left}:null;
-  const mw=g.stack.at(-1);U.mwEnd=mw?.mwl!=null?Date.now()+mw.mwl:null;U.mwTot=mw?.mwt||Math.max(1000*(+g.mom?.[m.seat]||0),mw?.mwl||0);
   if(U.view!=='game'){U=U0();scrollTo(0,0)}
+  const mw=g.stack.at(-1);U.mwEnd=mw?.mwl!=null?Date.now()+mw.mwl:null;U.mwTot=mw?.mwt||Math.max(1000*(+g.mom?.[m.seat]||0),mw?.mwl||0);
   {const it=g.stack.at(-1);if(U.view==='game'&&it?.shw&&it.p!==HU&&it.c?.id!==NET.fxId&&!needMe(it)){NET.fxId=it.c?.id;try{fxToast(it)}catch{}}} // someone else's spell or ability: a short animation
   loadImg(); // cards other players reveal later (cast, played, discarded) need their images too
   if(U.view==='game'){const D=U.dlg,M=U.mode;
@@ -236,7 +243,7 @@ function netBar(){
   b.className=o===HU?'me':'';
   b.innerHTML=`<span>Online · table ${esc(G.net.code||ON.room?.code||'')}</span><span class="nt">${t}${ck!=null?` <span class="${ck<=20?'bad':'dim'}" title="Time for this decision; after that the computer plays for ${o===HU?'you':nm(o)}">${Math.floor(ck/60)}:${String(ck%60).padStart(2,'0')}</span>`:''}</span>${onHost()?(G.over?'<button class="b s p" data-a="onend">Back to the table</button>':'<button class="b s" data-a="onstop">End game</button>'):''}<button class="b s${ON.chOpen?' p':''}" data-a="chtoggle" aria-expanded="${!!ON.chOpen}">Chat${ON.unread?` <span class="tag">${ON.unread}</span>`:''}</button><button class="b s" data-a="onquit">Leave</button>`;de.setProperty('--nbh',b.offsetHeight+'px');if(scrollY)scrollTo(0,0);chatPanel()}
 // what someone who is only watching may click: look at cards, zones, the log and the menu
-const NETVIEW=new Set(['onstop','ft','sel','zone','dclose','pl','more','close','showlog','noop','onend','onquit','lands','setup','again','onagain','netback','chtoggle']);
+const NETVIEW=new Set(['onstop','ft','sel','zone','dclose','pl','more','close','showlog','noop','onend','onquit','lands','setup','again','onagain','netback','chtoggle','pHelp','pFull','fbOpen']);
 // only the player whose decision it is can act; everyone else (and that player while a command is on its way) watches
 const netWatch=()=>!!(G?.net&&U.view==='game'&&(NET.spec||!NET.srv||NET.wait||G.over||owner()!==HU&&!momentMine()));
 
@@ -272,7 +279,7 @@ app.addEventListener('change',e=>{const t=e.target;if(t.dataset.c==='seg'){S[t.n
 // the small "More" menus close as soon as something else is clicked
 document.addEventListener('click',e=>{for(const d of document.querySelectorAll('.lobm[open]'))if(!d.contains(e.target))d.open=false});
 app.addEventListener('focusin',e=>{if(e.target.id==='onaiq')onCat()});
-app.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.classList?.contains('chin')){e.preventDefault();chatSend(e.target)}else if(e.target.id==='onsrv'){e.preventDefault();H.onsrvgo()}else if(e.target.id==='onc'){e.preventDefault();H.onjoin()}else if(e.target.id==='onn'&&!ON.room){e.preventDefault();ON.code?H.onjoin():H.onnew()}});
+app.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(/^pt[pq]$/.test(e.target.id)){e.preventDefault();$('.pts [data-a=pt]')?.click();return}if(e.target.classList?.contains('chin')){e.preventDefault();chatSend(e.target)}else if(e.target.id==='onsrv'){e.preventDefault();H.onsrvgo()}else if(e.target.id==='onc'){e.preventDefault();H.onjoin()}else if(e.target.id==='onn'&&!ON.room){e.preventDefault();ON.code?H.onjoin():H.onnew()}});
 // the online tab is offered only if this page's server answers /healthz (GitHub Pages and a file opened from disk do not)
 (async()=>{if(!/^https?:$/.test(location.protocol))return;
   let j;try{const r=await fetch(new URL('healthz',location.href),{cache:'no-store'});j=r.ok&&await r.json();if(j?.status!=='ok')return}catch{return}

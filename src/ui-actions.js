@@ -37,8 +37,8 @@ function pop() {
         ])
       ).entries()
     ]);
-    return `<h3>Menu</h3><div class="row">${B('showlog', 'Log')}${G.net ? B('setup', 'Leave the table') : B('mHome', 'Main menu')}${B('pHelp', 'Shortcuts <kbd>?</kbd>')}${B('fbOpen', 'Report a bug')}${document.fullscreenEnabled ? B('pFull', document.fullscreenElement ? 'Leave full screen' : 'Full screen') : ''}${G.over || ME().dead ? '' : B('pConc', U.cc ? 'Really concede?' : 'Concede')}</div><label>Advance effects<select id="tempo" data-c="opt">${TEMPO.map(([v, t]) => `<option value="${v}"${S.tempo === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label>Appearance<select id="theme" data-c="opt">${THEMES.map(([v, t]) => `<option value="${v}"${S.theme === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label>Hand order<select id="hsort" data-c="opt">${PLUS.HSORT.map(([v, t]) => `<option value="${v}"${(S.hsort || '') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-    <details${U.mo ? ' open' : ''}><summary>Intervene by hand</summary><div class="row">${B('draw1', 'Draw a card')}${libFree(ME()) ? B('scry', 'Look at top cards') : ''}${B('mymill', 'Mill 1')}${libFree(ME()) ? B('shuf', 'Shuffle') : ''}${B('die', 'Roll a d20')}${B('untapall', 'Untap all')}</div><label>Create token<input id="tokn" list="tokl" placeholder="e.g. Zombie 2/2"></label><datalist id="tokl">${T.map(x => `<option value="${esc(x[0])}">`).join('')}</datalist><div class="row"><input type="number" id="tokq" value="1" min="1" max="40" aria-label="Number">${B('tok', 'Create')}</div></details><p class="ver">/*VERSION*/</p>`;
+    return `<h3>Menu</h3><div class="row">${B('showlog', 'Log')}${G.net ? B('setup', 'Leave the table') : B('mHome', 'Main menu')}${B('pHelp', 'Shortcuts <kbd>?</kbd>')}${B('fbOpen', 'Report a bug')}${document.fullscreenEnabled ? B('pFull', document.fullscreenElement ? 'Leave full screen' : 'Full screen') : ''}${matchMedia('(hover:hover)').matches ? B('thov', `Hand card details on hover: <b>${S.hhov ? 'On' : 'Off'}</b> <kbd>H</kbd>`, `aria-pressed="${!!S.hhov}"`) : ''}${G.over || ME().dead || netWatch() ? '' : B('pConc', U.cc ? 'Really concede?' : 'Concede')}</div><label>Advance effects<select id="tempo" data-c="opt">${TEMPO.map(([v, t]) => `<option value="${v}"${S.tempo === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label>Appearance<select id="theme" data-c="opt">${THEMES.map(([v, t]) => `<option value="${v}"${S.theme === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label>Hand order<select id="hsort" data-c="opt">${PLUS.HSORT.map(([v, t]) => `<option value="${v}"${(S.hsort || '') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+    ${netWatch() ? '' : `<details${U.mo ? ' open' : ''}><summary>Intervene by hand</summary><div class="row">${B('draw1', 'Draw a card')}${libFree(ME()) ? B('scry', 'Look at top cards') : ''}${B('mymill', 'Mill 1')}${libFree(ME()) ? B('shuf', 'Shuffle') : ''}${B('die', 'Roll a d20')}${B('untapall', 'Untap all')}</div><label>Create token<input id="tokn" list="tokl" placeholder="e.g. Zombie 2/2"></label><datalist id="tokl">${T.map(x => `<option value="${esc(x[0])}">`).join('')}</datalist><div class="row"><input type="number" id="tokq" value="1" min="1" max="40" aria-label="Number">${B('tok', 'Create')}</div></details>`}<p class="ver">/*VERSION*/</p>`;
   }
   const w = U.sel != null && !U.mode && where(U.sel);
   if (!w || G.over || G.prompts[0]?.t === 'mull') return '';
@@ -65,15 +65,16 @@ function pop() {
   const castB = () => {
     if (G.prompts[0]?.t === 'block' && !G.stack.length) return;
     if (c.land) {
-      if (!G.mine) x.push(B('put', 'Put onto the battlefield', id));
+      if (!myMain()) x.push(B('put', 'Put onto the battlefield', id));
       else {
         const sh = c.fx.find(f => f.op === 't' && f.a[0][0] === '$');
-        if (sh)
+        if (p.land >= landMax(p)) m.push(B('land', 'Land limit reached this turn', id + ' disabled', 1));
+        else if (sh)
           m.push(
             B('land', `Untapped (${sh.a[0].slice(1) || 2} life)`, id + ' data-pay="1"', 1),
             B('land', 'Tapped', id)
           );
-        else m.push(B('land', p.land >= landMax(p) ? 'Play another land' : 'Play land', id, 1));
+        else m.push(B('land', 'Play land', id, 1));
       }
       return cyc();
     }
@@ -88,7 +89,8 @@ function pop() {
       m.push(
         B(
           'cast',
-          (ctr ? counterTargets(c).length>1 ? "Choose spell to counter" : `Counter ${esc(SHORT(ctr.c))}` : 'Cast') + (q.free ? ' (free)' : ` for ${q.n}${q.ab ? '+' : ''} mana`),
+          (ctr ? (counterTargets(c).length > 1 ? 'Choose spell to counter' : `Counter ${esc(SHORT(ctr.c))}`) : 'Cast') +
+            (q.free ? ' (free)' : ` for ${q.n}${q.ab ? '+' : ''} mana`),
           id + (q.ok ? '' : ' disabled'),
           1
         )
@@ -96,7 +98,8 @@ function pop() {
       if (!q.ok) note = payText(q);
     }
     {
-      const kk = kickOf(c), squad = squadOf(c);
+      const kk = kickOf(c),
+        squad = squadOf(c);
       if (kk && !ct)
         for (let n = 1; n <= (squad ? Math.max(1, avail(p)) : 'ms'.includes(kk.a[1] || '-') ? 5 : 1); n++) {
           const z = payFor(i, null, 0, { kick: n });
@@ -138,21 +141,23 @@ function pop() {
           m.push(
             B(
               'cast',
-              (f.a[1] === 'surge' ? 'Surge: ' : f.a[1] === 'bw'
-                ? 'Bestow (as an Aura): '
-                : f.a[1] === 'fd'
-                  ? 'Face down (2/2): '
-                  : f.a[1] === 'dash'
-                    ? 'Dash (haste, back to hand at end of turn): '
-                    : f.a[1] === 'ev'
-                      ? 'Evoke: '
-                      : f.a[1] === 'warp'
-                        ? 'Warp (until end of turn): '
-                        : f.a[1] === 'off'
-                          ? 'Offering: '
-                          : f.a[1]
-                            ? `As ${f.a[1]}: `
-                            : 'Instead: ') + costT(...f.a[0].split('|')),
+              (f.a[1] === 'surge'
+                ? 'Surge: '
+                : f.a[1] === 'bw'
+                  ? 'Bestow (as an Aura): '
+                  : f.a[1] === 'fd'
+                    ? 'Face down (2/2): '
+                    : f.a[1] === 'dash'
+                      ? 'Dash (haste, back to hand at end of turn): '
+                      : f.a[1] === 'ev'
+                        ? 'Evoke: '
+                        : f.a[1] === 'warp'
+                          ? 'Warp (until end of turn): '
+                          : f.a[1] === 'off'
+                            ? 'Offering: '
+                            : f.a[1]
+                              ? `As ${f.a[1]}: `
+                              : 'Instead: ') + costT(...f.a[0].split('|')),
               `${id} data-aw="${n}"${z.ok ? '' : ' disabled'}`
             )
           );
@@ -184,6 +189,15 @@ function pop() {
       `<span class="row mk"><label>Counter <select id="mk" data-c="mk">${[...new Set([...(c.loy != null ? ['loy'] : []), ...MKL, ...h])].map(k => `<option value="${esc(k)}"${k === k0 ? ' selected' : ''}>${esc(k === 'qc' ? qnm(c) : CL[k] && k !== 'stun' ? CL[k] : ctN(k))}</option>`).join('')}</select></label>${B('ctr', '+1', id + ' data-n="1" aria-label="Add counter"')}${B('ctr', '−1', id + ' data-n="-1" aria-label="Remove counter"')}</span>`
     );
   };
+  // power and toughness by hand, for whatever the rules engine does not do by itself
+  const ptS = () => {
+    if (!c.cr) return;
+    const f = (k, v, t) =>
+      `<input type="number" id="${k}" value="${Math.max(0, v)}" min="0" max="999" inputmode="numeric" aria-label="${t}">`;
+    x.push(
+      `<span class="row mk pts">Stats ${f('ptp', pow(i), 'Power')}/${f('ptq', tou(i), 'Toughness')}${B('pt', 'Set', id + ' title="Set power and toughness"')}${i.setPT ? B('pt', 'Reset', id + ' data-off="1" title="Back to the card’s own power and toughness"') : ''}</span>`
+    );
+  };
   const mv = L => {
     for (const [z, t] of L) x.push(B('mv', t, `${id} data-z="${z}"`));
   };
@@ -191,12 +205,12 @@ function pop() {
     return `<div class="row">${U.dlg.sv === 'o' ? '' : U.dlg.sv === 'v' ? B('mv', 'To graveyard', id + ' data-z="gy"', 1) : B('mv', 'To bottom of library', id + ' data-z="lib"', 1)}${B('mv', 'To top', id + ' data-z="top"')}</div>`;
   const XP = w.z !== 'bf' && w.z !== 'hand' && xpL(p).some(x => x.id === i.id);
   if (XP && !U.dlg) {
-    if (i.preparedBy==null && stat(p, 'wsp').some(({ s }) => s.wst !== G.turns) && w.z === 'ex' && !c.land)
+    if (i.preparedBy == null && stat(p, 'wsp').some(({ s }) => s.wst !== G.turns) && w.z === 'ex' && !c.land)
       m.push(B('wsp', 'Free (Warped Space)', id, 1));
     castB();
-    if (c.back?.land) m.push(B('landb', 'As land ' + esc(c.back.n), id));
+    if (c.back?.land) m.push(B('landb', 'As land ' + esc(c.back.n), id + (myMain() && p.land < landMax(p) ? '' : ' disabled')));
     mv(
-      w.p.i === HU && i.preparedBy==null
+      w.p.i === HU && i.preparedBy == null
         ? [
             ['gy', 'To graveyard'],
             ['hand', 'To hand']
@@ -249,13 +263,14 @@ function pop() {
       ['top', 'To top of library']
     ]);
     mkS();
+    ptS();
     x.push(B('tmp', '+1/+1 until end of turn', id), B('cpy', 'Copy as token', id));
-    if (c.mode!=='Pre' && (c.back || c.front)) x.push(B('flip', 'Transform', id));
+    if (c.mode !== 'Pre' && (c.back || c.front)) x.push(B('flip', 'Transform', id));
     if (c.mana?.n && !/^\d+$/.test(c.mana.n)) x.push(B('pl', 'Mana by hand', `data-p="${HU}"`));
   } else if (own && (w.z === 'hand' || w.z === 'cmd')) {
     castB();
     if (c.back && (c.mode === 'Mod' || c.mode === 'Adv' || c.mode === 'Spl' || c.back.land)) {
-      if (c.back.land) m.push(B('landb', 'As land ' + esc(c.back.n), id));
+      if (c.back.land) m.push(B('landb', 'As land ' + esc(c.back.n), id + (myMain() && p.land < landMax(p) ? '' : ' disabled')));
       else {
         const q = payFor(i, null, 1);
         m.push(B('castb', `${esc(c.back.n)} for ${q.n} mana`, id + (q.ok ? '' : ' disabled')));
@@ -282,7 +297,7 @@ function pop() {
   } else if (own) {
     const g = w.z === 'gy' && gyInfo(p, i);
     if (w.z === 'gy') {
-      if (gyLand(p, i) && G.mine)
+      if (gyLand(p, i) && myMain())
         m.push(B('land', 'Play from graveyard', id + (p.land < landMax(p) ? '' : ' disabled'), 1));
       if (i.gc && !c.land) castB();
       const AB = gyAb(i);
@@ -340,6 +355,7 @@ function pop() {
       ['lib', 'Into library']
     ]);
     mkS();
+    ptS();
     x.push(
       B('dmg', '1 damage', id + ' data-n="1"'),
       B('dmg', '3 damage', id + ' data-n="3"'),
@@ -419,7 +435,8 @@ function fitAll() {
   const fitE = (e, v, a, b, s) => shrinkFit(e, v, a, b, s, v === '--w0' ? 'px' : '');
   const sm = innerWidth < 900 || innerHeight < 760;
   for (const e of document.querySelectorAll('.foe .fc')) {
-    if (innerWidth < 900) e.style.setProperty('--w0', '42px'); // one row to swipe through
+    if (innerWidth < 900)
+      e.style.setProperty('--w0', '42px'); // one row to swipe through
     else if (e.offsetParent) fitE(e, '--w0', sm ? 58 : 64, 36, 4);
   }
   const f = $('.fld');
@@ -489,7 +506,7 @@ function dlg() {
   return `<div class="dlg"><div class="in"><div class="row"><h2 style="flex:1">${d.fx ? `${esc(d.n)}: search for ${d.fx.op === 'R' ? flT(d.fx.a[2]) || 'basic land' : flT(d.fx.a[2]) || 'card'}${d.q > 1 ? ` (${d.q} left)` : ''}` : (d.p != null && d.p !== HU ? esc(p.name) + ': ' : '') + (d.sv ? (d.sv === 'o' ? 'Put them back in any order: the card you move to the top last ends up on top' : d.sv === 'v' ? 'What goes to the graveyard?' : 'What goes to the bottom of the library?') : d.top ? `Top ${d.top}` : `${N} (${L.length})`)}</h2>${d.top && !d.sv && libFree(ME()) ? B('scry', 'One more') : ''}${B('dclose', d.sv === 'o' ? 'Keep this order' : d.sv ? 'Keep the rest' : d.fx ? 'Done' : d.z === 'lib' && !d.top ? 'Shuffle and close' : 'Close', '', !d.fx)}</div>${d.z === 'lib' && !d.top ? `<input id="flt" data-c="flt" placeholder="Filter by name or type" aria-label="Filter" value="${esc(d.f || '')}">` : ''}<div class="g">${L.map(i => cardEl(i, {})).join('') || '<p class="dim">Empty.</p>'}</div></div></div>`;
 }
 function render() {
-  if(U.view==='game'&&G&&!NET.srv)Object.assign(G,decisionFields());
+  if (U.view === 'game' && G && !NET.srv) Object.assign(G, decisionFields());
   netBar();
   if (U.view === 'setup') return setup();
   if (U.view === 'home') return MENU.home();
@@ -534,8 +551,8 @@ function render() {
     RP
       ? F.filter(q => RP.p.has(q.i) || q.bf.some(i => RP.c.has(i.id))).map(q => q.i)
       : U.mode?.k === 'tgt' || PBF()
-      ? F.filter(q => q.bf.some(i => (U.mode?.k === 'tgt' ? okT(i) : PBF().sp.L.includes(i)))).map(q => q.i)
-      : []
+        ? F.filter(q => q.bf.some(i => (U.mode?.k === 'tgt' ? okT(i) : PBF().sp.L.includes(i)))).map(q => q.i)
+        : []
   );
   if (ZL.size && U.mode && !U.mode.ftd) {
     U.mode.ftd = 1;
@@ -545,11 +562,11 @@ function render() {
   <nav class="tabs" aria-label="Opponents">${F.map(q => `<button class="${U.ft === q.i ? 'on' : ''}${ZL.has(q.i) ? ' ziel' : ''}${G.active === q.i ? ' ton' : ''}${act0?.p === q.i ? ' prio' : ''}${G.stack.at(-1)?.p === q.i ? ' cast' : ''}" data-a="ft" data-p="${q.i}" data-pl="${q.i}" style="--sc:${TABLE.colOf(q)[1]}">${TABLE.sym(q)}<b>${q.dead ? '†' : q.life}</b> ${esc(q.name)}</button>`).join('')}</nav>
   <div class="foes">${F.map(q => foe(TABLE.shown() === q.i ? ME() : q)).join('')}</div>
   <div class="mid"><div class="fld">${mine(G.players[TABLE.shown()])}</div><aside class="det${hits1(top || {}) ? ' bd' : ''}" aria-live="polite">${nt ? `<p class="bad">${esc(nt)}</p>` : ''}${hx ? harmBox(hx) : ''}${s.h}<div id="hov"></div></aside><div class="piles">${pile('lib', 'Library')}${pile('gy', 'Graveyard')}${pile('ex', 'Exile')}</div></div>
-  <footer class="band">${stats()}<div class="cz">${[...(stat(ME(), 'tp').length && ME().lib[0] && topOk(ME(), ME().lib[0]) ? [ME().lib[0]] : [])].map(i => cardEl(i, { ok: G.mine && !U.mode && !ME().tr.length && !G.prompts.length && (card(i).land ? ME().land < landMax(ME()) : !!canCast(ME(), i)) }) + '<span>on top of the library</span>').join('')}${stat(ME(), 'ltop').length && ME().lib[0] && !(stat(ME(), 'tp').length && topOk(ME(), ME().lib[0])) ? cardEl(ME().lib[0], { ok: false }) + '<span>top of your library</span>' : ''}${
+  <footer class="band">${stats()}<div class="cz">${[...(stat(ME(), 'tp').length && ME().lib[0] && topOk(ME(), ME().lib[0]) ? [ME().lib[0]] : [])].map(i => cardEl(i, { ok: myMain() && !U.mode && !ME().tr.length && !G.prompts.length && (card(i).land ? ME().land < landMax(ME()) : !!canCast(ME(), i)) }) + '<span>on top of the library</span>').join('')}${stat(ME(), 'ltop').length && ME().lib[0] && !(stat(ME(), 'tp').length && topOk(ME(), ME().lib[0])) ? cardEl(ME().lib[0], { ok: false }) + '<span>top of your library</span>' : ''}${
     ME()
       .cmd.map(
         i =>
-          cardEl(i, { ok: G.mine && !U.mode && !ME().tr.length && !G.prompts.length && !!canCast(ME(), i) }) +
+          cardEl(i, { ok: myMain() && !U.mode && !ME().tr.length && !G.prompts.length && !!canCast(ME(), i) }) +
           (ME().tax[i.id] ? `<span>+${ME().tax[i.id]} mana</span>` : '')
       )
       .join('') || '<span class="dim">Commander on the battlefield</span>'

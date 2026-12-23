@@ -55,6 +55,7 @@ for (let seat = 0; seat < 4; seat++) test(`seat ${seat} looks, nobody else sees 
   turnOf(H, seat);
   const t = look(H, seat, target);
   send(H, seat, 'tp', { t: t.id, p: target });
+  H.drive(); // the target is named while casting, the look comes on resolution
   const P = prompt(H, seat);
   expect(P).toMatchObject({ t: 'rulePick', h: seat, options: ['Continue'], privateHand: { seat: target, names: SHOWN } });
   private_(H, seat, target);
@@ -83,6 +84,7 @@ test('an empty hand is shown as empty', () => {
   turnOf(H, 2);
   const t = look(H, 2, 0, []);
   send(H, 2, 'tp', { t: t.id, p: 0 });
+  H.drive();
   expect(prompt(H, 2).privateHand).toEqual({ seat: 0, names: [] });
 });
 
@@ -99,6 +101,7 @@ test('targets: opponent only, hexproof, dead or invalid seats', () => {
     expect(H.G.prompts).toEqual([]);
   }
   send(H, 2, 'tp', { t: t.id, p: 0 });
+  H.drive();
   expect(prompt(H, 2).privateHand.names).toEqual(SHOWN);
 });
 
@@ -141,6 +144,7 @@ test('a seat that leaves while looking is continued without the prompt', () => {
   turnOf(H, 2);
   const t = look(H, 2, 0);
   send(H, 2, 'tp', { t: t.id, p: 0 });
+  H.drive();
   H.away(2, 'conn');
   H.drive();
   expect(H.G.prompts.some(P => P.privateHand)).toBe(false);

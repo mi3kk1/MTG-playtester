@@ -142,12 +142,17 @@ function manaActivation(f) {
 function canCast(p,i,alt,o={}){if(splitSecondActive())return null;return withPay(i,()=>canCast1(p,i,alt,o))}
 // "Cast this spell only during combat …" (N:cco,kind): atk = declare attackers step after you were attacked, cmb = during combat, pre = combat before blockers, post = after blockers
 function ccoOk(p,k){const b=G.cb;if(!b)return false;if(k==='atk')return!b.blk&&b.atks.some(a=>a.def===p.i);if(k==='pre')return!b.blk;if(k==='post')return!!b.blk;return true}
+// N:allTargets: each target of the spell is required, so without one of them it can't be cast.
+function targetMissing(p,i){
+  const c=card(i);
+  return c.fx.some(f=>f.tr==='N'&&f.op==='allTargets')&&
+    c.fx.some(f=>f.tr==='S'&&f.op==='K'&&!(p.ai?bestTarget(p,f,i):all().some(t=>costTargetLegal(p,i,f,t))));
+}
 function canCast1(p,i,alt,o={}){
   const c=card(i);if(forbid(p,c))return null;
   if(i.preparedBy!=null&&(preparedSource(i)?.c!==p.i||!p.ex.includes(i)||!c.inst&&!c.kw.includes('f')&&!normalTiming(p)))return null;
   if(c.fx.some(f=>f.op==='txt')&&!all().some(t=>textTarget(p,i,t)))return null;{const w=c.fx.find(f=>f.op==='cco'&&f.tr==='N');if(w&&!ccoOk(p,w.a[0]))return null}if(p.ai&&csNur(c)&&!c.perm&&!csZiel(p,'a'))return null;const rq=c.fx.find(f=>f.op==='rq');if(rq&&(num(rq.a[0],p,i)||0)<+rq.a[1])return null;
-  // N:allTargets: each target of the spell is required, so without one of them it can't be cast.
-  if(c.fx.some(f=>f.tr==='N'&&f.op==='allTargets')&&c.fx.some(f=>f.tr==='S'&&f.op==='K'&&!(p.ai?bestTarget(p,f,i):all().some(t=>costTargetLegal(p,i,f,t)))))return null;
+  if(targetMissing(p,i))return null;
   const L=addL(c);let r=null,ex=null;if(L){for(const x of(o.ac!=null?[L[o.ac]]:L))if(x&&exOk(p,x,i.id)){ex=x;if(!x.m)break;r=canCast0(p,i,alt,{...o,exm:x.m});if(r)break}if(!ex)return null}
   if(!ex?.m)r=canCast0(p,i,alt,o);
   if(!r&&!alt&&(p.ai||o.checkAlternatives))for(const f of altOf(c,p,i)){const[m,e]=f.a[0].split('|'),x=extras(e);if(f.cnd&&!cond(f.cnd,p,i))continue;if(!exOk(p,x,i.id))continue;const pl=planPay(p,parseCost(m));if(pl){r={pl,x:0,ex:x,...altX(f)};break}}

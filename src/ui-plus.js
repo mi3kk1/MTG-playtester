@@ -19,8 +19,7 @@ const PLUS = (() => {
     const k = front(c).n,
       i = imgOf(k);
     if (i) return i.u;
-    const id = UID.get(k);
-    return id ? `https://cards.scryfall.io/normal/front/${id[0]}/${id[1]}/${id}.jpg` : '';
+    return idUrl(SFI, k) || '';
   };
   // ---- toast messages, outside #app so a render does not remove them
   let tt = null;
@@ -962,7 +961,7 @@ const PLUS = (() => {
       descr(c)
         .map(x => `<span>${esc(x)}</span>`)
         .join('') || '<span class="dim">No automatic effect.</span>'
-    }</div>${manual(c) ? '<p class="s bad">Not fully automatic.</p>' : ''}`;
+    }</div>${manual(c) ? `<p class="s bad">${cap(manL(c))}.</p>` : ''}`;
   }
   function edDlg() {
     const E = U.ed;
@@ -2114,6 +2113,7 @@ const PLUS = (() => {
     ['L', 'Log'],
     ['G / X / B', 'Graveyard / exile / library'],
     ['M', 'Menu'],
+    ['H', 'Details of hand cards on hover: on / off'],
     ['F', 'Full screen'],
     ['Esc', 'Close, cancel'],
     ['?', 'This help']
@@ -2214,7 +2214,7 @@ const PLUS = (() => {
       }
       return;
     }
-    if (U.view !== 'game' || !G || (netWatch() && !['l', 'L', '?'].includes(e.key))) return;
+    if (U.view !== 'game' || !G || (netWatch() && !/^[lmfghx?]$/i.test(e.key))) return;
     const k = e.key.toLowerCase();
     if ((k === 'z' && e.ctrlKey) || (k === 'u' && !e.ctrlKey)) {
       if (undo.length && !G.net) {
@@ -2234,7 +2234,7 @@ const PLUS = (() => {
     }
     if (k === 'a') {
       if (U.mode?.k === 'atk') H.atkall();
-      else press('atk');
+      else press('atk') || press('combat');
       return;
     }
     if (k === 'l') {
@@ -2244,6 +2244,10 @@ const PLUS = (() => {
     }
     if (k === 'm') {
       H.more();
+      return;
+    }
+    if (k === 'h') {
+      H.thov();
       return;
     }
     if (k === 'f') {

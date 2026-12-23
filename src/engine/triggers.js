@@ -114,27 +114,47 @@ function etb(i,it={}){
   recordEntry(p,i);
   if(!p.ai&&c.fx.some(f=>f.tr==='N'&&f.op==='cct'))G.prompts.unshift({t:'cty',h:p.i,s:c.n}); // "as it enters, choose a creature type": the player's chosen type (@)
   {const f=c.fx.find(f=>f.tr==='N'&&f.op==='dvr');if(f&&!i.dvd){i.dvd=1;devour(p,i,+f.a[0]||1,f.a[1])}}
-  if(c.aura&&c.fx.some(f=>f.op==='J'&&(f.a[3]||'').includes('a')));else if(c.aura&&!p.ai)p.tr.push({id:G.nid++,s:i.id,n:c.n,src:{...i},f:{tr:'e',op:'at',a:[(k=>k==='L'?'l':k==='P'||k==='l'?k:'')(c.fx.find(f=>f.op==='K'&&f.tr==='N')?.a[0])]},it:{}});
+  if(c.aura&&c.fx.some(f=>f.op==='J'&&(f.a[3]||'').includes('a')));else if(c.aura&&!p.ai)p.tr.push({id:G.nid++,s:i.id,n:c.n,src:{...i},f:auraTarget(c),it:{}});
   queue(p,i,fl(i,'e').filter(f=>it.kick||f.op!=='cp'||f.a[0]!=='S'||f.a[1]!=='kk'),{...it,subj:info(i)});
   if(it.em)queue(p,i,p.bf.flatMap(s=>fl(s,'ne')),it);if(c.t.includes('Room'))queue(p,i,fl(i,'ul'),it);
-  if(c.aura&&p.ai&&!c.fx.some(f=>f.op==='J'&&(f.a[3]||'').includes('a')))attach(i,auraHost(p,i));
-  if(c.fx.some(f=>/^C1$/.test(f.tr))){i.lo=1;chapter(i)}
+  if(c.aura&&p.ai&&!c.fx.some(f=>f.op==='J'&&(f.a[3]||'').includes('a')))attach(i,it.host||auraHost(p,i));
+  if(lastChapter(c))put(i,'lo',1);
   hint(p,i,c);arrive(i);sba();
 }
-function chapter(i){const p=G.players[i.c],c=card(i),mx=Math.max(...c.fx.map(f=>+(f.tr.match(/^C(\d)$/)||[])[1]||0));log(p.i,`${c.n}: chapter ${i.lo}.`,'q');queue(p,i,fl(i,'C'+i.lo));if(i.lo>=mx&&byId(i.id))i.end=1}
+// CR 714.2: every chapter whose number the lore counters reach or pass triggers, whatever put them there
+function chapters(i,was){
+  const p=G.players[i.c],c=card(i);
+  for(let k=was+1;k<=i.lo&&k<=lastChapter(c);k++){log(p.i,`${c.n}: chapter ${k}.`,'q');queue(p,i,fl(i,'C'+k))}
+}
+// CR 714.4: a Saga is sacrificed once it has its final number of lore counters, but not while one of its
+// chapter abilities waits, is on the stack or still asks for choices
+function finishedSagas(){
+  const ofChapter=t=>/^C\d/.test(t?.f?.tr||'');
+  return all().filter(i=>{
+    if(!i.lo)return false;
+    const end=lastChapter(card(i));
+    if(!end||i.lo<end)return false;
+    return !G.prompts.some(t=>t.t!=='block')&&
+      !G.players.some(q=>q.tr.some(t=>t.s===i.id&&ofChapter(t)))&&
+      !G.stack.some(s=>s.trig&&s.c.id===i.id&&((s.fx||[]).some(f=>ofChapter({f}))||(s.rest||[]).some(ofChapter)));
+  });
+}
+// what an Aura can be put on, as the effect a person chooses for
+const auraTarget=c=>({tr:'e',op:'at',a:[(k=>k==='L'?'l':k==='P'||k==='l'?k:'')(c.fx.find(f=>f.op==='K'&&f.tr==='N')?.a[0])]});
 function hostile(c){const k=c.fx.find(f=>f.op==='K'&&f.tr==='N');return k?.a[0]==='-'||c.fx.some(f=>f.op==='cta'||f.op==='lza')||c.fx.some(f=>f.op==='A'&&(/^-/.test(f.a[0])||/[ab]/.test(f.a[3]||'')))||c.fx.some(f=>/^x[ukz]/.test(f.tr)&&f.op==='L')}
 function auraHost(p,i){const c=card(i),k=c.fx.find(f=>f.op==='K'&&f.tr==='N')?.a[0];if(k==='P')return{pl:top(p).i};if(k==='l'&&c.fx.some(f=>f.op==='isw'))return foes(p).flatMap(q=>q.bf).filter(x=>card(x).land).sort((a,b)=>(card(b).t.includes('Basic')?0:1)-(card(a).t.includes('Basic')?0:1)||val(b)-val(a))[0];if(k==='l'&&c.fx.some(f=>f.op==='cta'))return foes(p).flatMap(q=>q.bf).filter(x=>card(x).land).sort((a,b)=>val(b)-val(a))[0];if(k==='l')return p.bf.filter(x=>card(x).land&&(!/Forest/.test('')||1)).sort((a,b)=>atts(a).length-atts(b).length||(card(b).t.includes('Forest')?1:0)-(card(a).t.includes('Forest')?1:0))[0];if(k==='L')return foes(p).flatMap(q=>q.bf).filter(x=>card(x).land)[0];
   const D=c.fx.find(f=>f.op==='A'),dq=D&&/^-\d/.test(D.a[1])?-D.a[1]:0;
   if(hostile(c)){const L=foes(p).flatMap(q=>q.bf).filter(x=>card(x).cr&&!has(x,'X')&&!locked(x,'a'));return L.sort((a,b)=>val(b)+(dq&&tou(b)<=dq?2:0)-val(a)-(dq&&tou(a)<=dq?2:0))[0]}
   return p.bf.filter(x=>card(x).cr).sort((a,b)=>val(b)-val(a))[0]}
-function attach(i,h){G.at=1;if(!h){if(card(i).aura)move(i,'gy');return}if(h.pl!=null){i.atp=h.pl;log(i.c,`${card(i).n} curses ${nm(G.players[h.pl])}.`,h.pl===HU?'bad':'');return}const oldHost=i.at!=null&&byId(i.at);
+function attach(i,h){G.at=1;const aimed=i.aimed;delete i.aimed; // its host became a target while it was cast
+  if(!h){if(card(i).aura)move(i,'gy');return}if(h.pl!=null){i.atp=h.pl;log(i.c,`${card(i).n} curses ${nm(G.players[h.pl])}.`,h.pl===HU?'bad':'');return}const oldHost=i.at!=null&&byId(i.at);
   if(i.at!==h.id)i.layerStamp=nextLayerStamp();
   i.at=h.id;i.ra=0;
   if(card(i).fx.some(f=>f.op==='moon'||f.op==='lza')){
     if(oldHost&&oldHost!==h)syncAuras(oldHost);
     syncAuras(h);
   }
-  if(card(i).aura&&h.c===i.c)queue(G.players[h.c],h,fl(h,'hr'));log(i.c,`${card(i).n} → ${card(h).n}.`,h.c===HU&&i.c!==HU?'bad':'');sba()}
+  if(card(i).aura&&h.c===i.c&&!aimed)queue(G.players[h.c],h,fl(h,'hr'));log(i.c,`${card(i).n} → ${card(h).n}.`,h.c===HU&&i.c!==HU?'bad':'');sba()}
 // deaths of one event (a board wipe, one round of state-based actions): {s:snapshot,c:controller}. Not part of G.
 let LBK=null;const together=fn=>{
   const o=LBK;LBK=o||[];

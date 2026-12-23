@@ -153,6 +153,28 @@ check('92 snow lands share the type, Wastes have none',()=>{
 const floating=(k,color)=>{ // tapped for mana, then its source leaves
   const m=put(k);E.tapMana(p,m);p.pool={[color]:1};p.manaOrigins={[color]:Object.values(p.manaOrigins)[0]};E.move(m,'gy');return m;
 };
+check('Second Chance: only at 5 or less life, and it is sacrificed for the extra turn',()=>{
+  const upkeep=()=>{g.tasks=[];g.active=0;for(const f of E.card(c).fx)if(E.cond(f.cnd,p,c))E.apply(f,p,c);return g.tasks.filter(x=>x.t==='turn'&&x.x).length};
+  let c=put('Second Chance');p.life=6;assert.equal(upkeep(),0);assert(p.bf.includes(c));
+  p.life=5;assert.equal(upkeep(),1);assert(!p.bf.includes(c));
+});
+const stun=i=>+(i.k0?.stun||i.stun||i.ct?.stun||0);
+check('a computer\'s spell taps and stuns the creature it picked, never a protected one',()=>{
+  const foe=put('Grizzly Bears',q),safe=put('Great Sable Stag',q),mine=put('Grizzly Bears');
+  const s=put('Tranquilize',p,'hand');for(let n=0;n<6;n++)put('Island');
+  pay(s);flush();assert(foe.tap&&stun(foe)===3,JSON.stringify(foe));assert(!stun(safe)&&!stun(mine)&&!mine.tap);
+});
+check('Galvanic Giant taps and stuns the same creature, once per big spell',()=>{
+  put('Galvanic Giant');const foe=put('Grizzly Bears',q),mine=put('Grizzly Bears');
+  for(let n=0;n<8;n++)put('Island');
+  const small=put('Opt',p,'hand');pay(small);assert.equal(onStack('Galvanic Giant'),0,'a cheap spell');flush();assert(!foe.tap);
+  const big=put('Air Elemental',p,'hand');pay(big);assert.equal(onStack('Galvanic Giant'),1,'one ability');flush();
+  assert(foe.tap&&stun(foe)===1,JSON.stringify(foe));assert(!mine.tap&&!stun(mine));
+});
+check('Galvanic Giant without a target creature does nothing',()=>{
+  put('Galvanic Giant');const mine=put('Grizzly Bears');for(let n=0;n<8;n++)put('Island');
+  pay(put('Air Elemental',p,'hand'));flush();assert(!mine.tap&&!stun(mine));
+});
 check('91 the rider stays with the mana when Biophagus leaves before the spell is cast',()=>{
   floating('Biophagus','G');const bear=put('Llanowar Elves',p,'hand');pay(bear);flush();
   assert.equal(p.bf.find(i=>i.k==='Llanowar Elves').p1,1);

@@ -3,16 +3,22 @@ const $=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const LS={get(k,d){try{const v=localStorage.getItem('ctt.'+k);return v?JSON.parse(v):d}catch{return d}},set(k,v){try{localStorage.setItem('ctt.'+k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem('ctt.'+k)}catch{}}};
 const IMG=LS.get('img3',{});let imgState='';
+for(const k in IMG)if(/^https:\/\/api\./.test(IMG[k]?.u))delete IMG[k]; // old links that asked the API for every picture
 // Image sources in a fixed order. If one fails, the next takes over. Every start begins with Scryfall again.
 const UID=new Map(),QN={sf:'Scryfall',ar:'Archidekt',ed:'EDHREC',ga:'Gatherer'},QS=['sf','ar','ed','ga'],qst={},badI=new Set();
-const front=c=>c.front||c;
-function imgUrl(q,k){if(q==='sf')return IMG[k]?.u;const c=/^T\d+$/.test(k)?null:find(k);if(!c)return;if(q==='ga')return'https://gatherer.wizards.com/Handlers/Image.ashx?type=card&name='+encodeURIComponent(k);
-  const f=front(c),id=UID.get(f.n);if(!id)return;const bk=norm(k)!==norm(f.n)&&/^(Dou|Mod|Mel)/.test(f.mode||f.back?.mode||'');return`https://card-images.${q==='ar'?'archidekt':'edhrec'}.com/grid/${bk?'back':'front'}/${id[0]}/${id[1]}/${id}.webp`}
+const front=c=>c.front||c,SFI='cards.scryfall.io';
+// Scryfall's picture links of a card: `grid` is WebP, `jpeg` the same size as JPEG. `normal` is its name until 2027-01-01.
+const sfPic=o=>{const u=o?.grid||o?.jpeg||o?.normal;return/^https:\/\//.test(u||'')?u:''};
+function imgUrl(q,k){if(q==='sf')return IMG[k]?.u;if(q==='ga')return/^T\d+$/.test(k)||!find(k)?undefined:'https://gatherer.wizards.com/Handlers/Image.ashx?type=card&name='+encodeURIComponent(k);return idUrl(`card-images.${q==='ar'?'archidekt':'edhrec'}.com`,k)}
+// direct link by card id (src/ids.bin), without asking the API; all three hosts use the same path
+function idUrl(host,k){const c=/^T\d+$/.test(k)?null:find(k);if(!c)return;
+  const f=front(c),id=UID.get(f.n);if(!id)return;const bk=norm(k)!==norm(f.n)&&/^(Dou|Mod|Mel)/.test(f.mode||f.back?.mode||'');return`https://${host}/grid/${bk?'back':'front'}/${id[0]}/${id[1]}/${id}.webp`}
 // best source for a card; fallbacks only once Scryfall has really failed
 const imgOf=k=>{for(const q of QS){if(qst[q]==='aus'||badI.has(q+k)||(q!=='sf'&&qst.sf!=='aus'))continue;const u=imgUrl(q,k);if(u)return{u,q}}return null};
 const nCnt={};
 function imgOk(e){const q=e.dataset.q;nCnt[q]=(nCnt[q]||0)+1;if(q!=='sf'&&qst[q]!=='ok'){qst[q]='ok';upQ()}}
-function imgErr(e){const{q,k}=e.dataset;badI.add(q+k);nCnt['-'+q]=(nCnt['-'+q]||0)+1;if(!nCnt[q]&&nCnt['-'+q]>=3&&qst[q]!=='aus'){qst[q]='aus';upQ();redraw()}
+function imgErr(e){const{q,k}=e.dataset,d=q==='sf'&&idUrl(SFI,k);if(d&&e.src!==d){IMG[k]={u:d};e.src=d;return} // a saved link no longer works
+  badI.add(q+k);nCnt['-'+q]=(nCnt['-'+q]||0)+1;if(!nCnt[q]&&nCnt['-'+q]>=3&&qst[q]!=='aus'){qst[q]='aus';upQ();redraw()}
   const n=imgOf(k);if(n){e.dataset.q=n.q;e.src=n.u}else{e.parentNode.classList.remove('im');e.remove()}}
 function upQ(){const a=QS.find(q=>q!=='sf'&&qst[q]==='ok');imgState=qst.sf==='aus'?(a?'alt':QS.every(q=>qst[q]==='aus')?'off':imgState||'alt'):imgState;const e=$('#qs');if(e)e.textContent=qText()}
 const qText=()=>qst.sf!=='aus'?'':imgState==='off'?'No image source can be reached.':`Scryfall can’t be reached here. Card images come from ${QN[QS.find(q=>q!=='sf'&&qst[q]!=='aus')]||'nowhere'} instead.`;

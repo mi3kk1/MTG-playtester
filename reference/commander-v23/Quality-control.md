@@ -23,16 +23,14 @@ All existing tests passed before the review. These defects were not covered by a
 - `rbi` prefers the earlier target over the trigger's subject (63). A death trigger that first targets something and then returns the dead card would return the wrong one. No current card has this shape. Encode such cards by hand or keep them manual.
 - An additional target of a counter spell is recognized by its operation (`otherCounterTarget` in stack.js). `I`, `Q`, `L`, `D` and `O` with `T` count as "its controller", because the card data uses them that way. A counter spell with a real target player would be dropped too early.
 - `etc`/`etn` count what entered. They don't separate "created" from "entered".
-- A person's targets for the later parts of a spell are still chosen on resolution, not when it is cast, unless the spell uses `targetLess` or `divide`.
 - The Forge comparison of 18 affected cards showed no difference (3 passed, including Blood Money; 9 partly; 6 unverified). It can't target spells on the stack, so counter spells and abilities are covered only by our own tests and the card texts.
 
-## Review of requests 91–100 (pull request 4 at d015bce)
+## Review of requests 91–100 (pull request 4)
 
-The full result is the comment on the pull request. Open when this was written:
+In `main` since the head 0f542c1. The points of the first review (Genesis, mana riders, Living Death) are fixed and tested. Checked in addition: two copies of Genesis, Living Death with Rest in Peace, commanders and a stolen creature.
 
-- Genesis: "if Genesis is in your graveyard" is only checked when the ability triggers, not on resolution (CR 603.4). To be fixed before the merge.
-- A mana rider (`mrc`, `mrk`, `msp`) is lost when its source leaves the battlefield between tapping and casting, because `manaRiders` looks the source up at payment.
-- Living Death (`X`) moves creatures one at a time and doesn't exile the graveyards first. Syr Konrad dies before he sees anything, so he deals no damage.
+- `lateGate` (condition and cost on resolution) applies only to triggers with `inGY`. Other "you may pay" triggers still take the payment as before.
+- Only when every effect of the trigger waits on the stack (`lateOk`), so a graveyard trigger with a manual part keeps the old order.
 
 ## Review of requests 103 and 104 (pull requests 6 and 7)
 
@@ -41,3 +39,49 @@ Both were fixed after the first review and are in `main`. The two branches were 
 - `epm` does only draw, discard, gain life and mill for a person. Every other operation is a manual prompt that shows the shorthand (for example "w 1") instead of a sentence.
 - A computer player answers `epm` with an estimate (value of its hand against the average of its library). It says no if the draw would empty its library.
 - Not compared with Forge, because no card uses these operations yet.
+
+## Review of pull request 8 (follow-up to 91–100)
+
+In `main` since the head beed9eb. A computer remembers the creature it taps, so stun counters land on it, and it respects protection. "Tap and stun" on a cast trigger is one ability (Galvanic Giant, checked for a person and a computer). Second Chance has its life condition and its sacrifice.
+
+- Open, not new: for a triggered ability the server accepts any card as the target (`tc` in `ui-commands.js`). The page only offers legal ones, but a changed client could tap its own creature for "an opponent controls".
+
+## Fixes from an online round (2026-12-23, main at 6b63b13)
+
+Tests: `tests/server/round-feedback.test.mjs`, `tests/u-online.py`.
+
+| Area | Defect | Now |
+|---|---|---|
+| Modal abilities online | The server read the option numbers of `mo` as card ids and refused every choice, for all 301 cards with a modal triggered or activated ability. | Option numbers are checked as such: valid, each once, no more than offered, or within the pawprints. |
+| Land limit | `land` never checked `landMax`; only the button's label changed. | CR 305.2: the command is refused past the limit, for people as for computers. "Straight onto the battlefield" stays for effects done by hand. |
+| Log | A resolved ability that only draws, searches or gains 1 or 2 life left no line. | `abilityLog` in stack.js writes the public changes (life, hand size), never card names. |
+| Triggers of others | The source and what set it off were not sent while the player chooses. | Sent if they are on the battlefield; aimed abilities stay visible for two seconds. |
+
+Open: conceding is only possible when the seat has a decision; leaving the table always works.
+
+The table page before an online game showed only card backs for the other seats: the `room` message now carries `cmd`, the commanders' names (public in the game), worked out on the server exactly as the game deals them. A random deck of a computer opponent stays secret. Pictures that arrive while someone types are drawn at once, and a half-written chat line survives changes at the table.
+
+Second check of these changes (936bb80 and f36dc7b): build identical, 40 rule test files, 272 server tests, u1–u8, `u-target`, `u-online` and `nd.js` pass. No defect found. The new log line names a face-down permanent only as "Face-down creature". Open, not new: "you may choose the same mode more than once" (Confluences) allows each mode only once (`mo` in `ui-commands.js`). Mystic Confluence counts as automatic although this is missing.
+
+The "Moment!" bar and the bar of an effect that runs by itself stood still for players whose system asks for reduced motion, because the rule against animations also hit countdowns. Both are exempt now. After a reconnect in the middle of a window the bar shows the time that is left.
+
+Arrows and the rings around affected cards now have the seat colour of the player they come from (they were grey for everyone else, red when they hit you, gold while waiting). Every arrow has a label.
+
+Combat without attackers: a player can now go to combat in their main phase even if no creature can attack (small button "To combat", or a click on "Combat" in the phase line), so abilities at the beginning of combat trigger. After the second main phase there is no way back.
+
+Power and toughness can be set by hand in the "More …" menu of a creature (`CM.pt`, `setStats` in characteristics.js). The value is a base (layer 7b): counters and bonuses added later still count. Everyone sees it in the log.
+
+The card label "by hand" now reads "partly automatic" when at least part of the card runs by itself. Only a card on which nothing runs keeps "by hand". The strict check behind it (`manual` in ui-cardtext.js) is unchanged.
+
+Sagas (CR 714): a finished Saga stayed until its controller's next first main phase and then went to the graveyard without counting as sacrificed. It is now a state-based action (`finishedSagas` in triggers.js): sacrificed at the final lore counter, but not while one of its chapter abilities waits, is on the stack or asks for a choice. Lore counters from any source (Satsuki, Keldon Warcaller, proliferate, by hand) are chapter counters now, each number reached triggers, and Doubling Season applies. Counters "on each" or "on target" can go on the noncreature types the card names (`ctOn` in targeting.js). Tests: `tests/sc-sagas.js` (final chapter of every Saga in the card data), `tests/server/sagas.test.mjs`. Open: "read ahead" (choosing the first chapter) is not supported.
+
+Check of the Saga change (df0b1e9): one regression, fixed. Since `ctOn`, a counter with the filter `Artifact` may go on a noncreature artifact. The 23 modular cards used that filter for "target artifact creature", so a computer put the counters on The Great Henge, for example (a person could choose it before, too). `merge.js` now writes `Artifact.Creature`. Test: `tests/sc-modular.js`. For new card data: write `.Creature` when the text says "artifact creature", "land creature" or "enchantment creature".
+
+Targets while casting (CR 601.2b–c, 608.2b, 707.10c; version 24.0): a person chooses modes and targets of an instant, sorcery or Aura right after casting it, before anyone can respond (`announce`, `announceAnswer` and `announcedChoices` in stack.js). `it.fx` carries the targets, so every seat sees them; `it.ann` holds the other answers. A spell without a legal target left does nothing. Copies keep modes and targets, and their controller may choose new targets at once (`announceCopy`). Choices that the card text does not call a target (`untargetedChoices`, built from the texts in build.cjs) stay on resolution. A computer opponent names the host of an Aura when it casts it. If a seat changes hands while casting, `finishCast` completes the choice. Tests: `tests/server/announce.test.mjs`, `tests/sc-aura-target.js`. Open: divided damage and `targetLess` keep their own dialogs; numbers for an effect (not X) are still asked on resolution.
+
+Life changes on the table (version 24.1): `hurt` notes the last twelve losses in `G.lh` (`lifeNote` in zones.js: player, amount, source, whose it was). New callers of `hurt` pass the controller of the source as the last argument `by`; without it the loss counts as the player's own cost and gets no banner. `lifeMarks` in ui-board.js shows the difference to the last view, so life changed by hand appears too. Test: `tests/server/life.test.mjs`, `tests/u-online.py`.
+
+Check of versions 24.0 and 24.1 (c1c3b89 and e1da7ec): build identical, 44 rule test files, 290 server tests, u1–u8, `u-target`, `nd.js` and the soak test pass. In a trial a person cast each of the 3,857 automatic instants, sorceries and Auras once and answered every choice at random: no exception, no choice asked twice, every card ended in exactly one zone. Two defects found and fixed in version 24.2:
+
+- `k` and `rsk` were missing in `announceOps`, so seven spells (Rescue, Narrow Escape, Risk Factor …) asked for their target on resolution. "Return a creature you control" without "target" (Time Wipe) still waits for the resolution (`untargetedChoices`, letter `k`).
+- `k` without a filter means a land. The text reader wrote it for "a permanent you control" too, so Kor Skyfisher and about 20 other cards could only return lands. It writes `Permanent` now, and `,,o` for "another", which the choice of a person did not respect before. For new card data: always give `k` a filter. Test: `tests/sc-return-own.js`.

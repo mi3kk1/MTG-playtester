@@ -8,6 +8,14 @@ function animatePermanent(i,spec){
   i.an=spec;
   i.anStamp=nextLayerStamp();
 }
+// Set by hand ("Set" in a card's menu): the creature has this power and toughness now. Kept as a base value in layer 7b, so
+// counters and bonuses that come or go later still count, and a later effect that sets the base replaces it.
+function setStats(i,p,q){
+  if(i.swp===G.turns)[p,q]=[q,p];
+  i.setPT={stamp:nextLayerStamp(),p:0,q:0};
+  const dp=powR(i),dq=touR(i);
+  i.setPT.p=p-dp;i.setPT.q=q-dq;
+}
 function setBasePT(i,p,q){i.bt={t:G.turns,stamp:nextLayerStamp(),p,q}}
 function layer7(i,toughness){
   const c=card(i);
@@ -22,6 +30,7 @@ function layer7(i,toughness){
     if(hum>=0&&hum>stamp&&(!setter||hum>=setter.stamp))setter={stamp:hum,p:1,q:1};
   }
   if(i.auraPT&&(!setter||i.auraPT.stamp>=setter.stamp))setter=i.auraPT;
+  if(i.setPT&&(!setter||i.setPT.stamp>=setter.stamp))setter=i.setPT;
   if(i.an&&i.anStamp&&(!setter||i.anStamp>setter.stamp)){
     const [p,q]=i.an.split('~');
     setter={p:star(p,i),q:star(q,i)};
