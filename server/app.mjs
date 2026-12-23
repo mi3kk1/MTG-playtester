@@ -174,7 +174,7 @@ export function createApp(cfg, { assets = loadAssets(cfg), log = console.log, lo
     ...(authLimits ? { limits: authLimits } : {}),
   });
   // every minute: connections whose login has expired or was ended elsewhere are closed
-  if (accounts) setInterval(() => { accounts.cleanup(); const live = new Map(); kick(d => { if (!d.user) return false; if (!live.has(d.user.sid)) live.set(d.user.sid, accounts.alive(d.user.sid)); return !live.get(d.user.sid); }); }, 60_000).unref?.();
+  if (accounts) setInterval(() => { if (accounts.closed) return; accounts.cleanup(); const live = new Map(); kick(d => { if (!d.user) return false; if (!live.has(d.user.sid)) live.set(d.user.sid, accounts.alive(d.user.sid)); return !live.get(d.user.sid); }); }, 60_000).unref?.();
 
   async function route(req, server) {
     // exact match against a fixed list: only the listed paths can ever match

@@ -8,8 +8,10 @@ const HOST = (() => {
   const VIS = new Map();            // seat → ids of the cards that seat's last view showed (commands may only name those)
   const FREE = new Set(['unpeek', 'stops', 'moment', 'mpass']); // commands allowed when it is not your decision (each checks itself when it applies)
   const ID_KEYS = ['id', 'ids', 'S', 'D', 'tgs', 'tg', 'me', 'pw']; // command arguments that name cards
-  let CLK = null;                   // the clock of the deciding seat: {s: seat, end: time in ms}
+  const CLK = new Map();            // the clocks of the deciding seats: seat → end, time in ms
   const LRN = new Map();            // card name → the looked-up card data the host sent (other browsers get it when the card shows)
+
+  const OP = Operator((seat, id) => !!VIS.get(seat)?.has(id)); // the host's operator mode (operator.js)
 
   // ---- starting and running the game
 
@@ -41,6 +43,7 @@ const HOST = (() => {
       net: { v: 2, code: m.code || '', ids: m.players.map(p => p.id ?? null) },
     });
     G.ich = null;
+    OP.forget();
     return drive();
   }
 
@@ -66,7 +69,7 @@ const HOST = (() => {
   function drive(ms = 1e9, show = false) {
     const t0 = performance.now();
     for (let n = 0; n < 20000; n++) {
-      if (G.fault) return 'paused';
+      if (G.fault || G.opPause) return 'paused';
       if (G.over) return 'over';
       if (performance.now() - t0 > ms) return 'more';
       dropDecisionsOfAbsentSeats();
@@ -198,26 +201,37 @@ const HOST = (() => {
   // a command from a player; returns an error text or ''
   // Worker requests must carry the decision that was displayed at input time.
   function onlineAct(seat,n,a){
-    if(!['back','stops','unpeek'].includes(n)&&!Number.isSafeInteger(a?.decisionId))
+    if(!['op','back','stops','unpeek'].includes(n)&&!Number.isSafeInteger(a?.decisionId))
       return 'Missing decision number. Reload the game.';
     return act(seat,n,a);
   }
   function act(seat,n,a){
+    if(n==='op'){
+      if(!G||!G.players[seat]||G.players[seat].ai&&!G.players[seat].away)return 'There is no game.';
+      a=clean(a&&typeof a==='object'&&!Array.isArray(a)?a:{});
+      const error=OP.operate(seat,a,{away,back});
+      invalidateDecision();
+      return error;
+    }
     const gameAction=!['back','stops','unpeek'].includes(n);
+    const undo=G&&G.players[seat]&&gameAction?faceTo(seat):()=>{};
     if(G&&gameAction&&a?.decisionId!=null){
       const current=decisionFields();
-      if(a.decisionId!==current.decisionId||seat!==current.decisionSeat)return 'This decision has closed.';
+      if(a.decisionId!==current.decisionId||seat!==current.decisionSeat){undo();return 'This decision has closed.'}
     }
     const error=applyAction(seat,n,a);
-    if(!error&&gameAction)invalidateDecision();
+    if(error)undo();
+    else if(gameAction)invalidateDecision(seat);
     return error;
   }
   function applyAction(seat, n, a) {
     if (!G || !G.players[seat]) return 'There is no game.';
+    if (n === 'op') return 'Unknown action.'; // only through act
     if (G.fault) return 'Game paused (' + G.fault + ').';
     if (n === 'back') return back(seat);
     if (typeof n !== 'string' || !Object.hasOwn(CM, n)) return 'Unknown action.';
     if (G.over && !FREE.has(n)) return 'The game is over.';
+    if (G.opPause && !['stops', 'unpeek'].includes(n)) return 'The operator has paused the game.';
     if (G.players[seat].ai || G.players[seat].dead) return 'You are no longer in this game.';
     if (a?.windowSeq != null && a.windowSeq !== G.priority?.seq) return 'This priority window has closed.';
     if (['cast','cycle','gyc','emerge','altl','abil'].includes(n) && splitSecondActive()) {
@@ -243,6 +257,8 @@ const HOST = (() => {
     // the ids of a mode choice are option numbers, not cards (CM.mo checks them)
     if (!idsOk(seat, n === 'mo' ? { ...a, ids: null } : a)) return 'That card is not visible to you.';
     HU = seat;
+    if (!handOk() && byHand(n, a, seat)) return HANDNO;
+    if (!['stops', 'unpeek'].includes(n)) OP.remember();
     const note = handNote(seat, n, a);
     return tableStep(() => {
       CM[n](a);
@@ -303,32 +319,33 @@ const HOST = (() => {
 
   // time per decision (server/game-worker.mjs keeps the clock); when it runs out, or the connection is lost for
   // longer than the grace time (why 'conn'), the computer plays for the seat until the player sends 'back'
-  function clock(seat, end) { CLK = seat == null ? null : { s: seat, end }; }
+  function clock(seat, end) { if (seat == null) CLK.clear(); else if (end == null) CLK.delete(seat); else CLK.set(seat, end); }
   // time ran out at a stop of this seat: it passes (the computer does not take the seat for a stop)
   function passStop(seat) {
     const t = stopNow();
-    if (!t || t.w[0] !== seat) return false;
+    if (!t || !openSeats().includes(seat) || !t.w.includes(seat)) return false;
     t.w = t.w.filter(i => i !== seat);
+    (t.pd ??= []).push(seat);
     return true;
   }
   // the "Moment!" window of the top of the stack: ms left (it starts now if new), or -1 if no window is open
   function momentArm() {
     const it = G?.stack.at(-1);
-    if (G?.fault || !it || it.ok || !momentOpen(it)) return -1;
+    if (G?.fault || G?.opPause || !it || it.ok || !momentOpen(it)) return -1;
     if (!it.mwe) it.mwe = Date.now() + 1000 * Math.max(0, ...it.mw.map(s => +G.mom?.[s] || 0));
     return Math.max(0, it.mwe - Date.now());
   }
   function momentEnd() {
     const it = G?.stack.at(-1);
-    if (it?.mwe && momentOpen(it) && Date.now() >= it.mwe - 30) return passStack(G.priority.seat);
+    if (it?.mwe && !G.opPause && momentOpen(it) && Date.now() >= it.mwe - 30) return passStack(G.priority.seat);
     return false;
   }
   function away(seat, why) {
     const p = G?.players[seat];
     if (!p || p.ai || p.dead || G.over) return false;
-    p.away = why === 'conn' ? 2 : 1;
+    p.away = why === 'conn' ? 2 : why === 'op' ? 3 : 1;
     handOver(p);
-    log(-1, `${p.name} ${why === 'conn' ? 'lost the connection' : 'ran out of time'}. The computer plays for them until they take their seat back.`, 'q');
+    log(-1, `${p.name} ${why === 'conn' ? 'lost the connection' : why === 'op' ? 'hands over to the computer' : 'ran out of time'}. The computer plays for them until they take their seat back.`, 'q');
     return true;
   }
   function back(seat) {
@@ -343,11 +360,16 @@ const HOST = (() => {
   // ---- what one seat may see
 
   function view(seat) {
+    const undo = faceTo(seat); // in a shared window everyone sees their own decision first
+    try { return seen(seat); } finally { undo(); }
+  }
+  function seen(seat) {
     const g = JSON.parse(JSON.stringify(G)), shown = new Set(), me = G.players[seat], pk = G.pk?.[seat];
     // The card is private until its owner chooses to reveal it.
     delete g.ruleReplay;
+    if (g.cstop) g.cstop = { [seat]: g.cstop[seat] || 0 }; // where someone means to act in combat is their secret
     delete g.afterChoices;
-    Object.assign(g,decisionFields());
+    Object.assign(g,decisionFields(),{open:openSeats(),opBack:OP.steps()});
     // pub: public text of a rule question (revealed cards), shown to the waiting seats too
     g.prompts = g.prompts.map(p => (p.mir || p.t === 'rulePick') && p.h !== seat ? { t: 'waiting', h: p.h, ...(p.t === 'rulePick' && p.pub && { pub: p.pub }) } : p);
     let k = 0;
@@ -382,7 +404,7 @@ const HOST = (() => {
     // log lines that name a card only their player may know: the others read the short version
     for (const e of g.log) if (e.x != null) { if (e.p !== seat) e.s = e.x; delete e.x; }
     for (const s of g.stack) if (s.mwe) { s.mwl = Math.max(0, s.mwe - Date.now()); delete s.mwe; } // the Moment! window: time left
-    if (CLK && CLK.s === owner()) g.clock = { s: CLK.s, left: Math.max(0, CLK.end - Date.now()) };
+    { const s = owner(); if (CLK.has(s)) g.clock = { s, left: Math.max(0, CLK.get(s) - Date.now()) }; }
     // looked-up cards this view shows (never a hidden one): the browser needs no lookup of its own before it can draw them
     if (LRN.size) {
       const L = [], seen = new Set(), add = i => { const n = i?.k && norm(i.k); if (n && !seen.has(n) && LRN.has(n)) { seen.add(n); L.push(...LRN.get(n)); } };
@@ -421,7 +443,7 @@ const HOST = (() => {
 
   return {
     start, drive, act, onlineAct, leave, away, clock, view, passStop, momentArm, momentEnd,
-    owner: () => owner(), card: i => card(i),
+    owner: () => owner(), open: () => openSeats(), card: i => card(i),
     get over() { return G?.over || null; }, get G() { return G; },
   };
 })();

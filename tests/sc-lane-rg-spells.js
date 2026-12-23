@@ -194,7 +194,7 @@ A('cards that lack an engine function keep asking', ['Pyroblast', 'Venture Forth
     try {
       H.start({ code: 'LANERG', opts: {}, players: ['A', 'B', 'C'].map((n, i) => ({ id: i ? null : n, name: n, ai: !!i, deck: { text: preList('zul') } })) });
       const G = H.G;
-      Object.assign(G, { active: 0, turns: 4, prompts: [], tasks: [], stack: [], mine: 1, step: 'precombatMain' });
+      Object.assign(G, { op: 0 /* casting free needs operator mode */, active: 0, turns: 4, prompts: [], tasks: [], stack: [], mine: 1, step: 'precombatMain' });
       const add = (s, z, k) => {
         const i = { k, id: G.nid++, objectId: G.nid++, o: s, c: s };
         G.players[s][z].push(i);

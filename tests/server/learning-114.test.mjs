@@ -66,6 +66,7 @@ test('115 a discarded Kozilek shuffles the graveyard of its owner and nobody see
   const H = table(), p = H.G.players[0];
   put(H, 0, 'Grizzly Bears', 'gy');
   const k = put(H, 0, 'Kozilek, Butcher of Truth', 'hand'), n = p.lib.length;
+  H.G.op = 0; // tools by hand need operator mode
   expect(act(H, 0, 'mv', { id: k.id, z: 'gy' })).toBe('');
   settle(H);
   settle(H);

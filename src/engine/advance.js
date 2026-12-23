@@ -83,8 +83,7 @@ function advance(max=1e5){
     delete G.priorityStart;
     if (G.tasks[0]?.afterStack) {
       const t = G.tasks[0];
-      t.w = t.w.filter(k => !G.players[k].ai && !G.players[k].dead);
-      if (t.w.length) return 'stop';
+      if (settleWindow(t).length) return 'stop';
       G.tasks.shift();
     }
     if(G.mine)return'main';
@@ -94,7 +93,7 @@ function advance(max=1e5){
     if(p.dead&&t.t!=='next'){if(t.t==='turn')G.tasks.unshift({t:'turn',p:nextP(t.p)});continue}
     switch(t.t){
       case'turn':startTurn(p,t.x);if(p.dead)break;G.tasks.unshift({t:'stp',k:1,p:p.i},{t:'t2',p:p.i});break;
-      case'stp':if(!t.bw&&!t.afterStack&&!G.inCleanup&&[3,5].includes(t.k))G.step=t.k===3?'precombatMain':'postcombatMain';t.w=(t.w??windowSeats(t)).filter(i=>!G.players[i].ai&&!G.players[i].dead);if(t.w.length){G.tasks.unshift(t);return'stop'}break;
+      case'stp':if(!t.bw&&!t.afterStack&&!G.inCleanup&&[3,5].includes(t.k))G.step=t.k===3?'precombatMain':'postcombatMain';if(settleWindow(t).length){G.tasks.unshift(t);return'stop'}break;
       case'mine':G.mine=p.i+1;break;
       case'decl':if(G.active===p.i&&!G.cb){const A=(t.A||[]).filter(a=>{const i=byId(a.id);return i&&i.c===p.i&&!i.tap&&G.players[a.def]&&!G.players[a.def].dead});if(A.length)declare(p,A);else G.mine=p.i+1}break;
       case't2':{
@@ -114,19 +113,19 @@ function advance(max=1e5){
         if(!G.cb)break;
         aiInstants('atk');
         if(!G.cb)break;
-        const w=combatResponders(G.cb.p);
-        if(w.length)G.tasks.unshift({t:'stp',k:4,p:G.cb.p,w,bw:t.fs?2:1});
+        G.tasks.unshift({t:'stp',k:4,p:G.cb.p,bw:t.fs?2:1,cs:2});
         break;
       }
       case'block':if(!G.cb)break;G.step='declareBlockers';emptyMana();for(const d of new Set(G.cb.atks.map(a=>a.def))){const q=G.players[d];if(q.ai)aiBlock(q);else if(!q.dead&&(G.fullPriority?.[d]||hasBlockChoice(q)))G.prompts.push({t:'block',h:d})}break;
       case'nj':blReq();if(G.cb)G.cb.blk=1;if(G.cb){const q=G.players[G.cb.p];if(q.ai)aiNinja(q);else if(njOpts(q).length)G.prompts.push({t:'nj',h:q.i})}break;
-      case'dmg':if(G.cb&&!t.b&&!t.u&&unbl()){G.tasks.unshift({t:'dmg',u:1});break}if(G.cb&&!t.b&&Object.values(G.cb.bl).some(b=>b.length)){blocked();G.tasks.unshift({t:'dmg',b:1});break}if(G.cb&&!t.w&&!t.f){G.tasks.unshift({t:'bwin'},{t:'dmg',b:1,u:1,w:1});break} // blocking triggers first, then the window
+      case'dmg':if(G.cb&&!t.b&&!t.u){const n=unbl();fixBlocks(G.cb);if(n){G.tasks.unshift({t:'dmg',u:1});break}}if(G.cb&&!t.b&&Object.values(G.cb.bl).some(b=>b.length)){blocked();G.tasks.unshift({t:'dmg',b:1});break}if(G.cb&&!t.w&&!t.f){G.tasks.unshift({t:'bwin'},{t:'dmg',b:1,u:1,w:1});break} // blocking triggers first, then the window
         if(!t.f&&G.cb&&[...G.cb.atks.map(a=>a.id),...Object.values(G.cb.bl).flat()].some(id=>{const i=byId(id);return i&&(has(i,'1')||has(i,'2'))})){emptyMana();combatDmg([1]);if(G.cb&&!G.over){G.tasks.unshift({t:'bwin',fs:1},{t:'dmg',b:1,u:1,w:1,f:1});break}}
         emptyMana();combatDmg([2],true);
         G.tasks.unshift({t:'combatEnd',p:p.i},{t:'combatDone',p:p.i});
-        manualCombatStop(p);break;
+        manualCombatStop(p,4);break;
       case'combatEnd':finishCombatStep();manualCombatStop(p);break;
       case'combatDone':
+        delete G.cpass;delete G.cstop;
         if(!G.xc)main2(p);
         if(!p.ai&&!p.dead)G.mine=p.i+1;
         break;

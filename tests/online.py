@@ -6,6 +6,7 @@
 # SPECTATE=1 lets a third browser join the running game as a spectator.
 # PHONE=1 gives Ben a phone-sized window.
 # STOPS=1 sets stops and Moment! for every player and counts the halts.
+# OPERATOR=1 lets the host set the table by hand (operator mode) before the game goes on.
 # CLOCK=8 sets 8 seconds per decision and checks that the computer steps in and the seat can be taken back.
 import sys,json,os,subprocess,time,socket,re
 from playwright.sync_api import sync_playwright
@@ -65,6 +66,33 @@ try:
       print('A: time ran out:',A.inner_text('#netbar').replace('\n',' '))
       A.click('#netbar [data-a=netback]');A.wait_for_selector('#netbar [data-a=netback]',state='detached',timeout=20000)
       print('A: seat taken back:',A.inner_text('#netbar').replace('\n',' '))
+    if os.environ.get('OPERATOR'):  # the host sets the table by hand; SHOT=prefix saves pictures
+      ck=lambda n,c:None if c else bad.append('operator: '+n)
+      def has(pg,sel,n):
+        try:pg.wait_for_selector(sel,timeout=8000)
+        except Exception:bad.append('operator: '+n)
+      op=lambda t:A.click(f'#oper button:has-text("{t}")')
+      ck('only the host has the button',A.locator('[data-a=operator]').count()==1 and B.locator('[data-a=operator]').count()==0)
+      A.click('[data-a=operator]');op('Switch on operator mode');has(B,'#netbar .optag:has-text("Ann")','everyone sees the mode')
+      for t in('Back to the main phase','Pause the game'):op(t);A.wait_for_timeout(400)
+      has(B,'#netbar:has-text("Paused by the operator")','everyone sees the pause')
+      A.click('#oper [data-opt=player]');A.locator('#oper [data-opp]').nth(1).click();op('−5');has(A,'#oper [data-opp].on:has-text("35")','life')
+      A.fill('#optk','Soldier 2/2');A.fill('#optq','2');op('Create token')
+      A.locator('#oper [data-opp]').nth(0).click();A.fill('#optk','Knight 3/3');A.fill('#optq','1');op('Create token')
+      has(B,'.c[aria-label^="Soldier"]','token')
+      A.click('#oper [data-opa=side]');A.locator('.c[aria-label^="Knight"]').first.click();has(A,'#oper p b:has-text("Knight")','a click chooses the card')
+      A.fill('#opx','7');A.fill('#opy','6');op('Set');op('+1/+1')
+      has(A,'.c[aria-label^="Knight"]:has-text("8/7")','power and toughness')
+      for w,h in((1920,1080),(1300,850),(390,844)):
+        A.set_viewport_size({'width':w,'height':h});A.wait_for_timeout(400);r=A.evaluate("(()=>{const e=document.querySelector('#oper'),r=e.getBoundingClientRect();return[r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight+1,e.scrollWidth<=e.clientWidth+1]})()")
+        ck(f'the panel fits {w}x{h} {r}',all(r))
+        for k in('flow','player','card'):
+          A.click(f'#oper [data-opt={k}]')
+          if os.environ.get('SHOT'):A.screenshot(path=os.environ['SHOT']+f'.op{w}{k}.png')
+      A.set_viewport_size({'width':1300,'height':850});op('Step back');A.wait_for_timeout(400)
+      op('Go on');has(B,'#netbar:not(:has-text("Paused"))','the game goes on')
+      op('Switch off');has(A,'#oper button:has-text("Switch on operator mode")','off');A.click('[data-a=operator]');ck('closed',A.locator('#oper').count()==0)
+      print('operator mode checked')
     done=0;idle=0;clicks=[]
     while done<N and idle<200:
       acted=False

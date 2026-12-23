@@ -19,7 +19,27 @@ const trOf = id => ME().tr.find(x => x.id === id),
 // Your own library stays closed: looking through it, looking at its top cards and shuffling it by hand are only
 // allowed in a turn in which you handle a card effect by hand (a "?" part the game can't run). Searches and
 // looks that a card asks for open it themselves.
-const libFree = p => p?.manT === G.turns;
+const libFree = p => p?.manT === G.turns && handOk();
+// Tools by hand (moving cards, life, mana, tokens, casting for free …) go past the rules. Alone everyone may use them;
+// online only while the host has operator mode on (G.op, server/operator.js). The server refuses them otherwise.
+const HANDS = new Set([
+  'put', 'pt', 'tmp', 'dmg', 'steal', 'cpy', 'flip', 'ctr', 'pm', 'life', 'pool', 'mill', 'odisc', 'odraw',
+  'draw1', 'mymill', 'shuf', 'untapall', 'tok', 'fog'
+]);
+const handOk = () => !G?.net || G.op != null;
+// is this command such a tool? The same name can also be a normal move: tapping a land, scry, a permission to cast for free
+function byHand(n, a = {}, seat = HU) {
+  if (HANDS.has(n)) return true;
+  const p = G.players[seat],
+    w = a.id != null && where(a.id);
+  if (n === 'peek') return !a.fx;
+  if (n === 'mv') return !(w && w.z === 'lib' && w.p === p && G.pk?.[seat] != null && ['gy', 'top', 'lib'].includes(a.z));
+  if (n === 'tap')
+    return !(w && w.z === 'bf' && w.c.c === seat && (w.c.tap ? w.c.pm : sources(p).some(s => s.i === w.c)));
+  if (n === 'cast') return !!a.adj || (!!a.o?.free && !(a.wsp && stat(p, 'wsp').some(({ s }) => s.wst !== G.turns)));
+  return false;
+}
+const HANDNO = 'Tools by hand work online only while the host has operator mode on.';
 // the target of the attack: any living opponent (a human one too, online), or 'w'+id for a planeswalker or battle.
 // The first target is picked automatically; when the player then picks one, the creatures already marked
 // for that automatic target go along. After that each creature keeps the target it was marked for (a click
@@ -471,9 +491,22 @@ const CM = {
   // stops: pass at a phase where you set a stop; set your stops (bits per seat whose turn it is) and your "Moment!" seconds
   pass() {
     const t = stopNow();
-    if (t?.w[0] === HU) t.w.shift();
+    if (t?.w[0] === HU) (t.pd ??= []).push(t.w.shift()); // pd: passed in this window
+  },
+  // pass here and at the later stops of this combat, until someone puts something new on the stack (priorityWindow)
+  passc() {
+    if (!combatStop() || stopNow().w[0] !== HU) return;
+    (G.cpass ??= {})[HU] = 1;
+    CM.pass();
   },
   stops(a) {
+    if (a.c != null) {
+      // stops for this combat or, before it, the next one (see held in priority.js)
+      (G.cstop ??= {})[HU] = a.c & 7;
+      const t = stopNow();
+      if (t && held(HU, t) && !t.w.includes(HU) && !t.pd?.includes(HU)) t.w.push(HU); // the window is open: still in time
+      return;
+    }
     const b = {},
       B = a.b && typeof a.b === 'object' ? a.b : {};
     for (const k in B) {
@@ -1174,6 +1207,9 @@ const H = {
   // your stop at this phase: go on; "Moment!": halt someone else's triggered ability to respond, or let it go
   pass() {
     act('pass');
+  },
+  passc() {
+    act('passc');
   },
   moment() {
     act('moment');

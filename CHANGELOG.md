@@ -12,11 +12,21 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
-## 24.5 (2026-12-23)
+## 24.6 (2026-12-23)
 
 - About 2,000 more cards run by themselves; 55.6 % of all cards do now.
 - About 260 cards that already ran follow their text more closely, for example who may be chosen, counters on a new token and "you may draw a card. If you do, discard a card".
 - Mystic Confluence and Moment of Reckoning ask for now, because the same mode can't be chosen more than once yet.
+
+## 24.5 (2026-12-23)
+
+- Combat online is faster: everyone who may respond is asked at the same time, and all attacked players block at the same time. The game goes on when all are done.
+- "Pass for this combat" skips your remaining stops of this combat. A new spell, activated ability or ability with a target asks you again. Blocks are always asked.
+- Stops for a single combat: before blocks, before damage, after damage. They are gone when the combat ends and can be set before it. The game halts there for you even if it sees no answer in your cards, and priority goes round in turn order. "Pass for this combat" passes only until your next stop.
+- An attacker that was blocked stays blocked when its blocker is sacrificed, killed or removed before damage. It deals no damage to the player unless it has trample. The same goes for double strike after the first strike killed the blocker.
+- Online, tools by hand (life, mana, moving cards, tokens, "Prevented", casting without mana …) work only while the host has operator mode on.
+- The time per decision runs for each of these players separately. Priority on "every step" still stops at every step.
+- Operator mode for the host of an online table: pause, step back (up to 15 moves), decide for a player who hangs, resolve or remove what is on the stack, jump to another step or turn, and set every visible card and every player by hand. Everyone sees that it is on and reads each change in the log; hands and libraries of the others stay hidden.
 
 ## 24.4 (2026-12-23)
 

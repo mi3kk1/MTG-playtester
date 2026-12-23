@@ -116,6 +116,7 @@ export function openAccounts(file, { now = Date.now, hash = pw => Bun.password.h
   };
   const log = (kind, user = '', ip = '') => q.log.run(now(), kind, String(user).slice(0, 40), String(ip).slice(0, 64));
 
+  let closed = false;
   function cleanup() {
     const t = now();
     db.query('DELETE FROM sessions WHERE expires < ? OR seen < ?').run(t, t - SESSION_IDLE_DAYS * DAY);
@@ -294,6 +295,7 @@ export function openAccounts(file, { now = Date.now, hash = pw => Bun.password.h
       return true;
     },
     events: (n = 100) => q.events.all(Math.min(Math.max(1, n), 500)),
-    close: () => db.close(),
+    close: () => { closed = true; db.close(); },
+    get closed() { return closed; },
   };
 }

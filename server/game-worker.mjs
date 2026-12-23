@@ -4,7 +4,8 @@
 // Messages out: views {seq, views:[JSON per seat], over}, error {seat, msg}.
 import { makeHost } from './game.mjs';
 
-let H = null, pace = 500, seq = 0, timer = null, busy = false, limit = 0, clk = null, fresh = false, mwt = null;
+let H = null, pace = 500, seq = 0, timer = null, busy = false, limit = 0, mwt = null;
+const clks = new Map(), fresh = new Set(); // seat → {end, t}; seats that just acted
 const queue = [];
 
 function post() {
@@ -30,28 +31,32 @@ function moment() {
   const ms = H.momentArm();
   if (ms >= 0) mwt = setTimeout(() => { if (busy) return moment(); if (H.momentEnd()) run(); else moment(); }, ms + 40);
 }
-// starts the clock of the deciding player when the decision passes to someone else or they just acted
+// Everyone who may decide now has a clock (in combat several players at once); it starts again when they acted.
 function arm() {
-  const s = limit && !H.over ? H.owner() : null;
-  if (s == null) { stopClock(); return; }
-  if (clk && clk.seat === s && !fresh) return;
-  stopClock(); fresh = false;
-  clk = { seat: s, end: Date.now() + limit };
-  clk.t = setTimeout(expire, limit);
-  H.clock(s, clk.end);
+  const open = limit && !H.over ? H.open() : [];
+  for (const s of [...clks.keys()]) if (!open.includes(s) || fresh.has(s)) stopClock(s);
+  fresh.clear();
+  for (const s of open) if (!clks.has(s)) {
+    const end = Date.now() + limit;
+    clks.set(s, { end, t: setTimeout(expire, limit, s) });
+    H.clock(s, end);
+  }
 }
-function stopClock() { if (clk) clearTimeout(clk.t); clk = null; H.clock(null); }
-function expire() {
-  if (busy) { clk.t = setTimeout(expire, 200); return; }
-  const s = clk?.seat; clk = null; H.clock(null);
-  if (s != null && H.owner() === s && (H.passStop(s) || H.away(s))) run(); else { arm(); post(); }
+function stopClock(s) { clearTimeout(clks.get(s)?.t); clks.delete(s); H.clock(s, null); }
+function expire(s) {
+  const c = clks.get(s);
+  if (!c) return;
+  if (busy) { c.t = setTimeout(expire, 200, s); return; }
+  stopClock(s);
+  if (H.open().includes(s) && (H.passStop(s) || H.away(s))) run(); else { arm(); post(); }
 }
 function handle(m) {
-  if (busy) return queue.push(m);
+  // the operator can step in between two steps, also when the game does not come to rest
+  if (busy && !(m.t === 'act' && m.n === 'op')) return queue.push(m);
   if (m.t === 'act') {
     const err = H.onlineAct(m.seat, m.n, m.a);
     if (err) { postMessage({ t: 'error', seat: m.seat, msg: err }); post(); return; }
-    if (clk && clk.seat === m.seat) fresh = true;
+    if (clks.has(m.seat)) fresh.add(m.seat);
     run();
   } else if (m.t === 'leave') { H.leave(m.seat); run(); }
   else if (m.t === 'away') { if (H.away(m.seat, 'conn')) run(); }

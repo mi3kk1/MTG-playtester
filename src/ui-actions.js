@@ -4,6 +4,11 @@ function pop() {
   if (U.pl != null) {
     const q = G.players[U.pl],
       me = q.i === HU;
+    if (!handOk()) {
+      const L = Object.entries({ Poison: 'poison', Energy: 'energy', Experience: 'experience' }).map(([t, k]) => `${t} ${q.pm?.[k] || 0}`),
+        M = Object.keys(q.pool).filter(k => q.pool[k] > 0);
+      return `<h3>${me ? 'Your stats' : esc(q.name)}</h3><p>${q.life} life · ${L.join(' · ')}</p>${me ? `<p>Mana pool: ${M.map(k => `${q.pool[k]}× ${pips(k)}`).join(' ') || 'empty'}</p>` : `<div class="row">${B('zone', 'Graveyard ' + q.gy.length, `data-p="${q.i}" data-z="gy"`) + B('zone', 'Exile ' + q.ex.length, `data-p="${q.i}" data-z="ex"`)}</div>`}`;
+    }
     return `<h3>${me ? 'Your stats' : esc(q.name)}</h3><div class="row">${[-5, -1, 1, 5].map(n => B('life', (n > 0 ? '+' : '−') + Math.abs(n), `data-n="${n}" aria-label="${n} life"`)).join('')}<span class="dim">life</span></div><div class="row">${['poison', 'energy', 'experience'].map(k => `<span class="row">${{ poison: 'Poison', energy: 'Energy', experience: 'Experience' }[k]} ${q.pm?.[k] || 0} ${B('pm', '+1', `data-k="${k}" data-n="1"`)}${q.pm?.[k] ? B('pm', '−1', `data-k="${k}" data-n="-1"`) : ''}</span>`).join('')}</div>${
       me
         ? `<div class="row"><b>Mana pool</b></div><div class="mp">${[
@@ -38,7 +43,7 @@ function pop() {
       ).entries()
     ]);
     return `<h3>Menu</h3><div class="row">${B('showlog', 'Log')}${G.net ? B('setup', 'Leave the table') : B('mHome', 'Main menu')}${B('pHelp', 'Shortcuts <kbd>?</kbd>')}${B('fbOpen', 'Report a bug')}${document.fullscreenEnabled ? B('pFull', document.fullscreenElement ? 'Leave full screen' : 'Full screen') : ''}${matchMedia('(hover:hover)').matches ? B('thov', `Hand card details on hover: <b>${S.hhov ? 'On' : 'Off'}</b> <kbd>H</kbd>`, `aria-pressed="${!!S.hhov}"`) : ''}${G.over || ME().dead || netWatch() ? '' : B('pConc', U.cc ? 'Really concede?' : 'Concede')}</div><label>Advance effects<select id="tempo" data-c="opt">${TEMPO.map(([v, t]) => `<option value="${v}"${S.tempo === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label>Appearance<select id="theme" data-c="opt">${THEMES.map(([v, t]) => `<option value="${v}"${S.theme === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label>Hand order<select id="hsort" data-c="opt">${PLUS.HSORT.map(([v, t]) => `<option value="${v}"${(S.hsort || '') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-    ${netWatch() ? '' : `<details${U.mo ? ' open' : ''}><summary>Intervene by hand</summary><div class="row">${B('draw1', 'Draw a card')}${libFree(ME()) ? B('scry', 'Look at top cards') : ''}${B('mymill', 'Mill 1')}${libFree(ME()) ? B('shuf', 'Shuffle') : ''}${B('die', 'Roll a d20')}${B('untapall', 'Untap all')}</div><label>Create token<input id="tokn" list="tokl" placeholder="e.g. Zombie 2/2"></label><datalist id="tokl">${T.map(x => `<option value="${esc(x[0])}">`).join('')}</datalist><div class="row"><input type="number" id="tokq" value="1" min="1" max="40" aria-label="Number">${B('tok', 'Create')}</div></details>`}<p class="ver">/*VERSION*/</p>`;
+    ${netWatch() ? '' : !handOk() ? `<div class="row">${B('die', 'Roll a d20')}</div>` : `<details${U.mo ? ' open' : ''}><summary>Intervene by hand</summary><div class="row">${B('draw1', 'Draw a card')}${libFree(ME()) ? B('scry', 'Look at top cards') : ''}${B('mymill', 'Mill 1')}${libFree(ME()) ? B('shuf', 'Shuffle') : ''}${B('die', 'Roll a d20')}${B('untapall', 'Untap all')}</div><label>Create token<input id="tokn" list="tokl" placeholder="e.g. Zombie 2/2"></label><datalist id="tokl">${T.map(x => `<option value="${esc(x[0])}">`).join('')}</datalist><div class="row"><input type="number" id="tokq" value="1" min="1" max="40" aria-label="Number">${B('tok', 'Create')}</div></details>`}<p class="ver">/*VERSION*/</p>`;
   }
   const w = U.sel != null && !U.mode && where(U.sel);
   if (!w || G.over || G.prompts[0]?.t === 'mull') return '';
@@ -174,13 +179,14 @@ function pop() {
       const z = payFor(i, a);
       m.push(B('cast', `Overload, ${z.n} mana`, `${id} data-alt="${esc(a)}"${z.ok ? '' : ' disabled'}`));
     }
-    x.push(
+    if (handOk()) x.push(
       B('free', 'Cast without mana', id),
       `<span class="row">Cost ${B('adj', '−1', 'data-n="-1" aria-label="1 less"')}${B('adj', '+1', 'data-n="1" aria-label="1 more"')}</span>`
     );
     cyc();
   };
   const mkS = () => {
+    if (!handOk()) return;
     const h = ctrs(i)
         .map(x => x[0])
         .filter(k => k !== 'lo' && !/[A-Z][a-z]/.test(k)),
@@ -191,7 +197,7 @@ function pop() {
   };
   // power and toughness by hand, for whatever the rules engine does not do by itself
   const ptS = () => {
-    if (!c.cr) return;
+    if (!c.cr || !handOk()) return;
     const f = (k, v, t) =>
       `<input type="number" id="${k}" value="${Math.max(0, v)}" min="0" max="999" inputmode="numeric" aria-label="${t}">`;
     x.push(
@@ -266,7 +272,7 @@ function pop() {
     ptS();
     x.push(B('tmp', '+1/+1 until end of turn', id), B('cpy', 'Copy as token', id));
     if (c.mode !== 'Pre' && (c.back || c.front)) x.push(B('flip', 'Transform', id));
-    if (c.mana?.n && !/^\d+$/.test(c.mana.n)) x.push(B('pl', 'Mana by hand', `data-p="${HU}"`));
+    if (handOk() && c.mana?.n && !/^\d+$/.test(c.mana.n)) x.push(B('pl', 'Mana by hand', `data-p="${HU}"`));
   } else if (own && (w.z === 'hand' || w.z === 'cmd')) {
     castB();
     if (c.back && (c.mode === 'Mod' || c.mode === 'Adv' || c.mode === 'Spl' || c.back.land)) {

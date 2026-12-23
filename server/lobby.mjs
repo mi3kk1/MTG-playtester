@@ -256,6 +256,7 @@ export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, per
       const r = roomOf(c), k = r ? seatOf(r, c) : -1;
       if (!r?.game || k < 0) return fail(c, 'room', 'No game is running at your table.');
       if (typeof m.n !== 'string' || m.n.length > 20 || (m.a != null && (typeof m.a !== 'object' || Array.isArray(m.a)))) return fail(c, 'act', 'Not a game action.');
+      if (m.n === 'op' && !isHost(c, r)) return fail(c, 'act', 'Only the host can operate the table.');
       r.game.act(k, m.n, m.a || {});
     },
     // returns the id the connection belongs to from now on

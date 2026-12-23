@@ -59,6 +59,42 @@ with sync_playwright() as p:
     view(SP%'tf:2');A(v+': so is a player',[x[0] for x in pg.evaluate(TG)]==[2],pg.evaluate(TG))
     view();A(v+': the marks go with the spell',pg.evaluate(TG)==[] and pg.locator('.tgm').count()==0)
   pg.evaluate("TT.E('S.tview=`panels`')")
+  # combat asks everyone at once: my decision, my blocks survive what others do, and one button passes for the combat
+  CB="G.open=[0,2];G.decisionSeat=0;G.active=1;G.mine=0;G.step='declareBlockers';G.cb={p:1,atks:[{id:G.players[1].bf[1].id,def:0},{id:G.players[1].bf[2].id,def:2}],bl:%s,s:0};"
+  view(CB%'{}'+"G.prompts=[{t:'block',h:0},{t:'block',h:2}]");same=n[0]
+  pg.evaluate("()=>{const g=TT.G,b=g.players[0].bf[1].id,a=g.players[1].bf[1].id;TT.E(`H.sel({id:${b}});H.blk({id:${a}})`)}")
+  BL="JSON.stringify(Object.values(TT.G.cb.bl).map(l=>l.map(x=>TT.E(`byId(${x}).c`))))"
+  A('my block is chosen',pg.evaluate(BL)=='[[0]]',pg.evaluate(BL));n[0]=same-1
+  pg.evaluate("([js,n,s])=>{const G=JSON.parse(BASE);G.decisionId=n;new Function('G',js)(G);rx({t:'view',seq:s,seat:0,g:G})}",[CB%'{[G.players[1].bf[2].id]:[G.players[2].bf[1].id]}'+"G.prompts=[{t:'block',h:0}]",same,same+1]);n[0]=same+1;pg.wait_for_timeout(120)
+  A('it stays when another player confirms theirs',sorted(json.loads(pg.evaluate(BL)))==[[0],[2]],pg.evaluate(BL))
+  ST="G.tasks=[{t:'stp',k:4,p:1,w:[0,2],bw:1}];"
+  view(CB%'{}'+ST);A('one button passes for the whole combat',pg.locator('[data-a=passc]').count()==1)
+  if os.environ.get('SHOT'):pg.screenshot(path=os.environ['SHOT']+'.combat.png')
+  view(CB.replace('G.open=[0,2];G.decisionSeat=0','G.open=[1,2];G.decisionSeat=1')%'{}'+ST.replace('[0,2]','[1,2]'));A('the bar names everyone the table waits for','Ben, Cal' in pg.locator('#netbar').inner_text(),pg.locator('#netbar').inner_text())
+  view("G.tasks=[{t:'stp',k:1,p:1,w:[0]}];G.active=1;G.mine=0");A('not at stops outside combat',pg.locator('[data-a=pass]').count()==1 and pg.locator('[data-a=passc]').count()==0)
+  # stops for this combat: a button per step, the pass button says where it ends, on the phone they show up with the combat
+  FB="()=>[...document.querySelectorAll('.tsfb')].map(e=>[e.getAttribute('aria-label'),e.classList.contains('on'),e.classList.contains('now')])"
+  for w,h in((1920,1080),(1300,850),(390,844)):
+    pg.set_viewport_size({'width':w,'height':h});n1=f' ({w}x{h})'
+    view(CB%'{}'+"G.cstop={0:6};G.tasks=[{t:'stp',k:4,p:1,w:[0,2],beforeBlocks:true,cs:1}];");r=pg.evaluate(FB)
+    A('the stops of this combat'+n1,r==[['Before blocks',False,True],['Before damage',True,False],['After damage',True,False]],r)
+    A('the pass button names the stop'+n1,pg.locator('[data-a=passc]').first.inner_text().strip()=='Pass until before damage',pg.locator('[data-a=passc]').all_inner_texts())
+    A('the stops are not cut off'+n1,pg.evaluate("()=>[...document.querySelectorAll('.tsfb')].every(e=>{const r=e.getBoundingClientRect(),m=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return r.right<=innerWidth&&r.bottom<=innerHeight&&e.scrollWidth<=e.clientWidth+1&&e.contains(m)})"))
+    if os.environ.get('SHOT'):pg.screenshot(path=os.environ['SHOT']+f'.stops{w}.png')
+    pg.evaluate("()=>{window.OUT=[];SK.at(-1).send=x=>OUT.push(JSON.parse(x))}");pg.locator('.tsfb').first.click();r=pg.evaluate("OUT.filter(m=>m.n==='stops').map(m=>m.a.c)")
+    A('a click sends the stop'+n1,r==[7],r)
+  pg.set_viewport_size({'width':1920,'height':1080})
+  # tools by hand: not on the table online, unless the host has operator mode on
+  HB="[data-a=life],[data-a=pool],[data-a=tok],[data-a=draw1],[data-a=untapall],[data-a=put],[data-a=mv],[data-a=ctr],[data-a=pt],[data-a=cpy],[data-a=tmp],[data-a=free],[data-a=adj],[data-a=fog],[data-a=steal],[data-a=dmg]"
+  def tools(js):
+    n2=0
+    for do in("H.pl({p:0})","H.pl({p:1})","U.more=1;render()","U.sel=G.players[0].bf[1].id;U.mo=1;render()","U.sel=G.players[0].hand[0].id;U.mo=1;render()","U.sel=G.players[1].bf[1].id;U.mo=1;render()"):
+      view(js);pg.evaluate("d=>TT.E('U.pl=null;U.sel=null;U.more=0;U.mo=0;render();'+d)",do);n2+=pg.locator(HB).count()
+    pg.evaluate("TT.E('U.pl=null;U.sel=null;U.more=0;U.mo=0;render()')");return n2
+  MY="G.active=0;G.mine=1;"
+  n0=tools(MY);A('no tools by hand online',n0==0,n0);n0=tools(MY+"G.op=0;");A('operator mode brings them back',n0>20,n0)
+  view(MY);pg.evaluate("TT.E('U.sel=G.players[0].bf[0].id;render()')");A('a land still taps for mana',pg.locator('[data-a=tap]').count()==1)
+  view(CB%'{}'+"G.prompts=[{t:'block',h:0}]");A('nobody can prevent the damage by hand',pg.locator('[data-a=fog]').count()==0 and pg.locator('[data-a=blkgo]').count()==1)
   # lost life: a banner for mine, the amount next to an opponent's life
   LH="G.lhn=%d;G.lh=[{id:%d,p:%d,n:4,src:'%s',by:%d}];G.players[%d].life-=4;"
   bn=lambda:pg.locator('.lhb').all_inner_texts();fm=lambda k:pg.locator(f'.foe[data-pl="{k}"] .lfm').all_inner_texts()

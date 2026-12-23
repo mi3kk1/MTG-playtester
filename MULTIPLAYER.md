@@ -92,6 +92,7 @@ Browser C ─┘   (Caddy, frp)       └─ table 2: …
 
 - No browser receives another player's hand, any library order, or library cards it may not look at. The server
   tests (`tests/server/game.test.mjs`) and `tests/online.py` (two real browsers) check every message for this.
+- Since version 24.5 the tools below work online only while the host has operator mode on (`G.op`).
 - The manual tools of the playtester (move a card, change life, mill, take control …) stay available to the player
   whose decision it is, as in solo play. They can only name cards that player can see.
 - The log is per player: a line that names a card only one player may know (a card found and put into a hand, a card put on top of a library, a card moved by hand out of a hand or library) reads "a card" for everybody else (`log(p, s, k, x)`, `x` is the short version). Cards exiled face down (`fdx`) and face-down creatures (`vr: 'fd'`) show as face-down cards to the other players.

@@ -147,7 +147,7 @@ const manual=c=>c.un>0||c.fx.some(f=>f.op==='?');
 // the label on the card: only a card on which nothing at all runs by itself says "by hand"
 const manL=c=>c.cr||c.kw||c.mana||c.fx.some(f=>f.op!=='?')?'partly automatic':'by hand';
 const manN=c=>Math.max(c.un||0,c.fx.filter(f=>f.op==='?').length);
-const manBox=(c,kurz)=>{const H=c.fx.filter(f=>f.op==='?'&&f.a[0]);return`<div class="man"><b>${manN(c)===1?'One part':manN(c)+' parts'} of this card ${manN(c)===1?'doesn’t':'don’t'} run automatically</b>${kurz?'':`<span>${H.length?H.map(f=>esc(trT(f))+'“'+esc(qt(f.a))+'”').join('<br>'):'Read the card text. Do the rest on the card via “More …”.'}</span>`}</div>`};
+const manBox=(c,kurz)=>{const H=c.fx.filter(f=>f.op==='?'&&f.a[0]);return`<div class="man"><b>${manN(c)===1?'One part':manN(c)+' parts'} of this card ${manN(c)===1?'doesn’t':'don’t'} run automatically</b>${kurz?'':`<span>${H.length?H.map(f=>esc(trT(f))+'“'+esc(qt(f.a))+'”').join('<br>'):'Read the card text. '+(handOk()?'Do the rest on the card via “More …”.':'The rest needs operator mode, which the host can switch on.')}</span>`}</div>`};
 const ik=i=>i.t!=null?'T'+i.t:card(i).n;
 function cardEl(i,o={}){
   const c=card(i),im=imgOf(ik(i)),cr=c.cr&&!o.raw,ch=im&&o.bf&&(pow(i)+'/'+tou(i)!==c.p+'/'+c.q);

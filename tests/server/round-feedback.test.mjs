@@ -138,6 +138,7 @@ test('power and toughness set by hand', () => {
   const pt = (seat, i) => { const v = H.view(seat), x = (v.g ?? v).players.flatMap(q => q.bf).find(y => y.id === i.id); return x && [x.setPT?.p, x.setPT?.q]; };
   const bear = put(H, 0, 'Grizzly Bears', 'bf'), foe = put(H, 1, 'Serra Angel', 'bf'), land = put(H, 0, 'Forest', 'bf');
   bear.p1 = 2; // two +1/+1 counters: the base makes up the difference
+  H.G.op = 0; // tools by hand need operator mode
   expect(act(H, 0, 'pt', { id: bear.id, p: 7, q: 5 })).toBe('');
   expect(pt(1, bear)).toEqual([5, 3]);
   expect(g.log.at(-1).s).toBe('A sets Grizzly Bears to 7/5 by hand.');
