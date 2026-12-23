@@ -1940,7 +1940,9 @@ function apply0(f,p,src,n,it){
         if(a[3]==='freeze')t.frz=1;
       }
       break}
-      const i=t||foes(p).flatMap(q=>q.bf).filter(i=>matches(i,a[0])&&(!a[1]||fit(i,a[1],p))&&!i.tap&&!has(i,'X')).sort((x,y)=>val(y)-val(x))[0];if(i){i.tap=1;log(p.i,`${sn} taps ${card(i).n}.`,i.c===HU&&p.i!==HU?'bad':'q')}break}
+      const i=t||foes(p).flatMap(q=>q.bf).filter(i=>matches(i,a[0])&&(!a[1]||fit(i,a[1],p))&&!has(i,'X')&&!prot(i,src)).sort((x,y)=>(x.tap?1:0)-(y.tap?1:0)||val(y)-val(x))[0];
+      if(i&&!t)X.tg=info(i); // later parts may put counters on it
+      if(i&&!i.tap){i.tap=1;btEv(G.players[i.c],i);log(p.i,`${sn} taps ${card(i).n}.`,i.c===HU&&p.i!==HU?'bad':'q')}break}
     case'n':for(const i of p.bf)if(fit(i,a[0],p)&&!(a[1]==='o'&&i.id===src.id))unt(i);break;
     case'b':{const i=a[3]==='J'?byId(it?.subj?.id):a[3]==='Z'?byId(X.tg?.id):a[3]==='X'?byId(byId(src.id)?.at):byId(src.id);if(i){const ng=x=>/^-/.test(x||'');const dp=ng(a[0])?-N(a[0].slice(1)):N(a[0]);
       const dq=a[1]===a[0]?dp:n??(ng(a[1])?-(numAI(a[1].slice(1),p,it)||0):numAI(a[1],p,it));
@@ -2914,8 +2916,11 @@ function cast(p,i,o={}){
   for(const q of alive())for(const s of[...q.bf]){if(s.sl>0&&q===p){s.sl--;if(!s.sl)log(p.i,`${card(s).n} awakens.`)}
     for(const f of card(s).fx){const e=f.tr;if(!/^[cC](A|2|A2)?$/.test(e))continue;if(e.endsWith('2')&&p.sp!==2)continue;
       if(!e.includes('A')&&(e[0]==='c')!==(q===p))continue;if(!costHit(c,f.flt,q,i))continue;const once=f.cnd?.split('&').includes('o1');
-      const group=f.m||once||f.pay?card(s).fx.filter(g=>g.tr===f.tr&&g.flt===f.flt&&
-        (f.m?g.m:once?g.cnd===f.cnd:g.pay===f.pay)):[f];
+      const own=card(s).fx.filter(g=>g.tr===f.tr&&g.flt===f.flt);
+      // "tap target creature and put a stun counter on it": a part that uses the target (Z) belongs to the same ability
+      const linked=!f.pay&&!f.m&&!once&&own.slice(1).some(g=>!g.m&&g.cnd===f.cnd&&g.pay===f.pay&&g.a?.includes('Z'));
+      const group=f.m||once||f.pay||linked?own.filter(g=>
+        f.m?g.m:once?g.cnd===f.cnd:linked?!g.m&&g.cnd===f.cnd&&g.pay===f.pay:g.pay===f.pay):[f];
       if(group[0]===f)queue(q,s,group,X)}}
   for(const s of[...p.gy])if(card(s).gR&&s.id!==i.id)for(const f of card(s).fx)if(f.op==='bre'&&f.tr==='c'&&costHit(c,f.flt,p,i))queue(p,s,[f],X); // "whenever you cast …, return ~ from your graveyard"
   if(paidCasualty){
