@@ -397,7 +397,10 @@ const TABLE=(()=>{
     // first the picture of the same card, then any other with the same art
     for(const key of[of,src])for(const e of app.querySelectorAll('img[data-k]')){if(used.has(e))continue;const o=P.get(key(e))?.find(x=>!used.has(x));if(o){used.add(o);e.replaceWith(o)}}}
   const render1=render;
-  render=function(){try{look()}catch(e){console.error(e)}try{syncStops()}catch(e){console.error(e)}try{casts()}catch(e){console.error(e)}keepPics(()=>{render1();try{if(on())deco();else{zp=null;if(U.view==='game'&&$('.game'))ruleTable()}}catch(e){console.error(e)}});};
+  // a redraw while the pointer rests on a card: its details come straight back (no mouse event would bring them)
+  let mx=-1,my=-1;app.addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY},true);
+  const rehover=()=>{if(U.view!=='game'||mx<0||$('#hov')?.className==='on')return;const e=document.elementFromPoint(mx,my);if(e?.closest('.c[data-id],.tcn[data-id],.tlr[data-id]'))e.dispatchEvent(new MouseEvent('mouseover',{bubbles:true}))};
+  render=function(){const open=$('#hov')?.className==='on';try{look()}catch(e){console.error(e)}try{syncStops()}catch(e){console.error(e)}try{casts()}catch(e){console.error(e)}keepPics(()=>{render1();try{if(on())deco();else{zp=null;if(U.view==='game'&&$('.game'))ruleTable()}}catch(e){console.error(e)}});if(open)rehover()};
   WQ.addEventListener('change',()=>render());
   let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{look();if(on())ovPos()},100)});look();
   // a double click on a pass button passes once: the second click was meant for the window that is already gone

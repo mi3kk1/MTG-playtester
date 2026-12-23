@@ -37,8 +37,8 @@ function pop() {
         ])
       ).entries()
     ]);
-    return `<h3>Menu</h3><div class="row">${B('showlog', 'Log')}${G.net ? B('setup', 'Leave the table') : B('mHome', 'Main menu')}${B('pHelp', 'Shortcuts <kbd>?</kbd>')}${B('fbOpen', 'Report a bug')}${document.fullscreenEnabled ? B('pFull', document.fullscreenElement ? 'Leave full screen' : 'Full screen') : ''}${G.over || ME().dead ? '' : B('pConc', U.cc ? 'Really concede?' : 'Concede')}</div><label>Advance effects<select id="tempo" data-c="opt">${TEMPO.map(([v, t]) => `<option value="${v}"${S.tempo === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label>Appearance<select id="theme" data-c="opt">${THEMES.map(([v, t]) => `<option value="${v}"${S.theme === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label>Hand order<select id="hsort" data-c="opt">${PLUS.HSORT.map(([v, t]) => `<option value="${v}"${(S.hsort || '') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-    <details${U.mo ? ' open' : ''}><summary>Intervene by hand</summary><div class="row">${B('draw1', 'Draw a card')}${libFree(ME()) ? B('scry', 'Look at top cards') : ''}${B('mymill', 'Mill 1')}${libFree(ME()) ? B('shuf', 'Shuffle') : ''}${B('die', 'Roll a d20')}${B('untapall', 'Untap all')}</div><label>Create token<input id="tokn" list="tokl" placeholder="e.g. Zombie 2/2"></label><datalist id="tokl">${T.map(x => `<option value="${esc(x[0])}">`).join('')}</datalist><div class="row"><input type="number" id="tokq" value="1" min="1" max="40" aria-label="Number">${B('tok', 'Create')}</div></details><p class="ver">/*VERSION*/</p>`;
+    return `<h3>Menu</h3><div class="row">${B('showlog', 'Log')}${G.net ? B('setup', 'Leave the table') : B('mHome', 'Main menu')}${B('pHelp', 'Shortcuts <kbd>?</kbd>')}${B('fbOpen', 'Report a bug')}${document.fullscreenEnabled ? B('pFull', document.fullscreenElement ? 'Leave full screen' : 'Full screen') : ''}${G.over || ME().dead || netWatch() ? '' : B('pConc', U.cc ? 'Really concede?' : 'Concede')}</div><label>Advance effects<select id="tempo" data-c="opt">${TEMPO.map(([v, t]) => `<option value="${v}"${S.tempo === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label>Appearance<select id="theme" data-c="opt">${THEMES.map(([v, t]) => `<option value="${v}"${S.theme === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label>Hand order<select id="hsort" data-c="opt">${PLUS.HSORT.map(([v, t]) => `<option value="${v}"${(S.hsort || '') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+    ${netWatch() ? '' : `<details${U.mo ? ' open' : ''}><summary>Intervene by hand</summary><div class="row">${B('draw1', 'Draw a card')}${libFree(ME()) ? B('scry', 'Look at top cards') : ''}${B('mymill', 'Mill 1')}${libFree(ME()) ? B('shuf', 'Shuffle') : ''}${B('die', 'Roll a d20')}${B('untapall', 'Untap all')}</div><label>Create token<input id="tokn" list="tokl" placeholder="e.g. Zombie 2/2"></label><datalist id="tokl">${T.map(x => `<option value="${esc(x[0])}">`).join('')}</datalist><div class="row"><input type="number" id="tokq" value="1" min="1" max="40" aria-label="Number">${B('tok', 'Create')}</div></details>`}<p class="ver">/*VERSION*/</p>`;
   }
   const w = U.sel != null && !U.mode && where(U.sel);
   if (!w || G.over || G.prompts[0]?.t === 'mull') return '';
@@ -65,15 +65,16 @@ function pop() {
   const castB = () => {
     if (G.prompts[0]?.t === 'block' && !G.stack.length) return;
     if (c.land) {
-      if (!G.mine) x.push(B('put', 'Put onto the battlefield', id));
+      if (!myMain()) x.push(B('put', 'Put onto the battlefield', id));
       else {
         const sh = c.fx.find(f => f.op === 't' && f.a[0][0] === '$');
-        if (sh)
+        if (p.land >= landMax(p)) m.push(B('land', 'Land limit reached this turn', id + ' disabled', 1));
+        else if (sh)
           m.push(
             B('land', `Untapped (${sh.a[0].slice(1) || 2} life)`, id + ' data-pay="1"', 1),
             B('land', 'Tapped', id)
           );
-        else m.push(B('land', p.land >= landMax(p) ? 'Play another land' : 'Play land', id, 1));
+        else m.push(B('land', 'Play land', id, 1));
       }
       return cyc();
     }
@@ -198,7 +199,7 @@ function pop() {
     if (i.preparedBy == null && stat(p, 'wsp').some(({ s }) => s.wst !== G.turns) && w.z === 'ex' && !c.land)
       m.push(B('wsp', 'Free (Warped Space)', id, 1));
     castB();
-    if (c.back?.land) m.push(B('landb', 'As land ' + esc(c.back.n), id));
+    if (c.back?.land) m.push(B('landb', 'As land ' + esc(c.back.n), id + (myMain() && p.land < landMax(p) ? '' : ' disabled')));
     mv(
       w.p.i === HU && i.preparedBy == null
         ? [
@@ -259,7 +260,7 @@ function pop() {
   } else if (own && (w.z === 'hand' || w.z === 'cmd')) {
     castB();
     if (c.back && (c.mode === 'Mod' || c.mode === 'Adv' || c.mode === 'Spl' || c.back.land)) {
-      if (c.back.land) m.push(B('landb', 'As land ' + esc(c.back.n), id));
+      if (c.back.land) m.push(B('landb', 'As land ' + esc(c.back.n), id + (myMain() && p.land < landMax(p) ? '' : ' disabled')));
       else {
         const q = payFor(i, null, 1);
         m.push(B('castb', `${esc(c.back.n)} for ${q.n} mana`, id + (q.ok ? '' : ' disabled')));
@@ -286,7 +287,7 @@ function pop() {
   } else if (own) {
     const g = w.z === 'gy' && gyInfo(p, i);
     if (w.z === 'gy') {
-      if (gyLand(p, i) && G.mine)
+      if (gyLand(p, i) && myMain())
         m.push(B('land', 'Play from graveyard', id + (p.land < landMax(p) ? '' : ' disabled'), 1));
       if (i.gc && !c.land) castB();
       const AB = gyAb(i);
@@ -550,11 +551,11 @@ function render() {
   <nav class="tabs" aria-label="Opponents">${F.map(q => `<button class="${U.ft === q.i ? 'on' : ''}${ZL.has(q.i) ? ' ziel' : ''}${G.active === q.i ? ' ton' : ''}${act0?.p === q.i ? ' prio' : ''}${G.stack.at(-1)?.p === q.i ? ' cast' : ''}" data-a="ft" data-p="${q.i}" data-pl="${q.i}" style="--sc:${TABLE.colOf(q)[1]}">${TABLE.sym(q)}<b>${q.dead ? '†' : q.life}</b> ${esc(q.name)}</button>`).join('')}</nav>
   <div class="foes">${F.map(q => foe(TABLE.shown() === q.i ? ME() : q)).join('')}</div>
   <div class="mid"><div class="fld">${mine(G.players[TABLE.shown()])}</div><aside class="det${hits1(top || {}) ? ' bd' : ''}" aria-live="polite">${nt ? `<p class="bad">${esc(nt)}</p>` : ''}${hx ? harmBox(hx) : ''}${s.h}<div id="hov"></div></aside><div class="piles">${pile('lib', 'Library')}${pile('gy', 'Graveyard')}${pile('ex', 'Exile')}</div></div>
-  <footer class="band">${stats()}<div class="cz">${[...(stat(ME(), 'tp').length && ME().lib[0] && topOk(ME(), ME().lib[0]) ? [ME().lib[0]] : [])].map(i => cardEl(i, { ok: G.mine && !U.mode && !ME().tr.length && !G.prompts.length && (card(i).land ? ME().land < landMax(ME()) : !!canCast(ME(), i)) }) + '<span>on top of the library</span>').join('')}${stat(ME(), 'ltop').length && ME().lib[0] && !(stat(ME(), 'tp').length && topOk(ME(), ME().lib[0])) ? cardEl(ME().lib[0], { ok: false }) + '<span>top of your library</span>' : ''}${
+  <footer class="band">${stats()}<div class="cz">${[...(stat(ME(), 'tp').length && ME().lib[0] && topOk(ME(), ME().lib[0]) ? [ME().lib[0]] : [])].map(i => cardEl(i, { ok: myMain() && !U.mode && !ME().tr.length && !G.prompts.length && (card(i).land ? ME().land < landMax(ME()) : !!canCast(ME(), i)) }) + '<span>on top of the library</span>').join('')}${stat(ME(), 'ltop').length && ME().lib[0] && !(stat(ME(), 'tp').length && topOk(ME(), ME().lib[0])) ? cardEl(ME().lib[0], { ok: false }) + '<span>top of your library</span>' : ''}${
     ME()
       .cmd.map(
         i =>
-          cardEl(i, { ok: G.mine && !U.mode && !ME().tr.length && !G.prompts.length && !!canCast(ME(), i) }) +
+          cardEl(i, { ok: myMain() && !U.mode && !ME().tr.length && !G.prompts.length && !!canCast(ME(), i) }) +
           (ME().tax[i.id] ? `<span>+${ME().tax[i.id]} mana</span>` : '')
       )
       .join('') || '<span class="dim">Commander on the battlefield</span>'

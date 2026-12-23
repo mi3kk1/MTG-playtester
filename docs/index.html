@@ -1598,7 +1598,7 @@ body.dpeek .dlg {
 .ttl>span{overflow:hidden;text-overflow:ellipsis}.ttl.o1{opacity:.82}.ttl.o2{opacity:.64}.ttl.bad{border-color:#f8717166}
 .tcn{font:inherit;font-weight:700;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-decoration:underline dotted #a9bcb6;text-underline-offset:3px}
 .tcn:hover,.tcn:focus-visible{color:#99f6e4;text-decoration-color:#5fd3bd}
-.game.tw>.tdrw{position:fixed;top:0;right:0;bottom:var(--dwb,0px);border-bottom-left-radius:16px;width:min(480px,40vw);z-index:9;display:flex;flex-direction:column;gap:10px;padding:16px;box-sizing:border-box;background:#0b1714fa;border-left:1px solid #ffffff38;box-shadow:-18px 0 50px #0009;color:var(--ink);font-size:calc(15px*var(--tz,1))}
+.game.tw>.tdrw{position:fixed;top:var(--nbh,0px);right:0;bottom:var(--dwb,0px);border-bottom-left-radius:16px;width:min(480px,40vw);z-index:9;display:flex;flex-direction:column;gap:10px;padding:16px;box-sizing:border-box;background:#0b1714fa;border-left:1px solid #ffffff38;box-shadow:-18px 0 50px #0009;color:var(--ink);font-size:calc(15px*var(--tz,1))}
 .tdrw .tlh{font-size:1.4em}.tdrw .tlb{flex:1;min-height:0}.tdrw .tl{font-size:1em}.tdrw .tlp{font-size:.85em}
 /* large card details over the right part of your battlefield: while pointing (#hov), or pinned */
 .game.tw>#hov.on,.game.tw>.tov{position:fixed;inset:auto;left:var(--ovx);top:var(--ovy);width:var(--ovw);max-height:var(--ovh);box-sizing:border-box;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:18px;border-radius:16px;background:#0b1714;border:1px solid #ffffff38;box-shadow:0 18px 50px #000a;color:var(--ink);font-size:calc(16px*var(--tz,1));scrollbar-width:thin}
@@ -5801,6 +5801,21 @@ function resolve(){
   sba();
 }
 function resolveEntry(){const t=G.stack.at(-1);if(t?.ty==null)return resolve1();const p=G.players[t.p],o=p.typ;p.typ=t.ty;try{return resolve1()}finally{p.typ=o}} // a spell's chosen type stands in for the player's (@) while it resolves
+// Effects such as drawing or small life gain write no line of their own. An ability that left none gets one with what
+// everyone at the table can see: life totals and hand sizes, never which cards.
+function abilityLog(p,it){
+  if(G.sim)return()=>{};
+  const lines=G.lc,before=G.players.map(q=>[q.life,q.hand.length]),name=card(it.c).n;
+  return()=>{
+    if(G.lc!==lines||G.prompts.length)return;
+    const L=G.players.flatMap((q,k)=>{
+      const life=q.life-before[k][0],cards=q.hand.length-before[k][1],who=G.net||q.ai?q.name:'you',R=[];
+      if(life)R.push(`${who} ${life>0?'+':'−'}${Math.abs(life)} life`);
+      if(cards)R.push(`${who} ${cards>0?'+':'−'}${Math.abs(cards)} card${Math.abs(cards)>1?'s':''} in hand`);
+      return R});
+    log(p.i,`${name}: ${L.join(', ')||'ability resolves'}.`,'q');
+  };
+}
 function resolve1(){
   G.ev=(G.ev||0)+1; // event number: what happens while one spell or ability resolves counts as one event ("whenever one or more …")
   for(const s of G.stack)if(s.hb)delete s.hb;
@@ -5814,8 +5829,9 @@ function resolve1(){
       if(it.counterPaid)it.fx=it.fx.filter(f=>f!==counter);
     }
     if(!lateGate(p,it,src,h))return;
+    const quiet=abilityLog(p,it);
     if(it.hum){for(let k=it.k||1;k-->0;)for(const f of it.fx)apply(f,p,src,it.v,h);if(it.fx[0]?.op==='L')G.drain=h.drain??it.v;
-      if(it.rest){for(const t of it.rest)t.it={...t.it,g:h.g,targetController:h.targetController};if(p.ai){for(const t of it.rest)for(let k=t.k||1;k-->0;)apply({...t.f,pay:null},p,byId(t.s)||t.src,undefined,{...t.it,id:t.s})}else p.tr.unshift(...it.rest)}}else runFx(p,src,it.fx,h);return}
+      if(it.rest){for(const t of it.rest)t.it={...t.it,g:h.g,targetController:h.targetController};if(p.ai){for(const t of it.rest)for(let k=t.k||1;k-->0;)apply({...t.f,pay:null},p,byId(t.s)||t.src,undefined,{...t.it,id:t.s})}else p.tr.unshift(...it.rest)}}else runFx(p,src,it.fx,h);quiet();return}
   if(it.divided){
     const shares=it.fx.filter(f=>{
       if(f.tf!=null)return !G.players[f.tf].dead&&(p.i===f.tf||!pHx(G.players[f.tf]));
@@ -8435,6 +8451,8 @@ function rel(){
   if(mo?.k==='tgt'){const s=byId(mo.t.s)?{id:mo.t.s}:{tr:mo.t.id};if(U.hv!=null)add(s,{id:U.hv},GRN,verb(mo.f,tnum(mo.t)))}
   else if(mo?.k==='atk'){for(const id in mo.atk)add({id:+id},{pl:mo.atk[id]},RED)}
   else if(t){const s=byId(t.s)?{id:t.s}:{tr:t.id},u=t.it.subj;if(u&&u.id!==t.s&&byId(u.id)&&t.f.tr!=='e')add({id:u.id},s,GLD,'triggers');hits(t.f,s,GLD,me,{...t.it,id:t.s},tnum(t))}
+  // online: another player is choosing for their trigger: where it comes from and what set it off
+  else if(G.net&&owner()!==HU&&byId(G.players[owner()]?.tr[0]?.s)){const x=G.players[owner()].tr[0],u=x.it?.subj;M.set(x.s,GLD);if(u&&u.id!==x.s&&byId(u.id)&&x.f.tr!=='e')add({id:u.id},{id:x.s},GLD,'triggers')}
   else if(G.stack.length&&!G.mine||G.stack.length&&G.stack.at(-1)){
     const gone=goneBy(G.stack.at(-1));
     const one=typeof TABLE!=='undefined'&&TABLE.on(); // wide table: only the arrows of the top entry, or of the one under the pointer
@@ -8539,7 +8557,7 @@ function whoBar(){
   return`<div class="who">${a?`<span class="tturn" style="--sc:${TABLE.colOf(a)[1]}">${S2(a)}${a.i===HU?'Your turn':esc(a.name)+'’s turn'}</span>`:''}<span class="tpri${x?.p===HU?' me':''}${x?'':' off'}" role="status"${x?` style="--sc:${TABLE.colOf(G.players[x.p])[1]}"`:''}>${x?S2(G.players[x.p])+actorT(x):G.over?'Game over':'No one has to act'}</span></div>`}
 function phases(){
   const a=G.players[G.active],{k,t}=stepNow();
-  const me=a&&a.i===HU&&G.mine&&!U.mode&&!G.stack.length&&!G.prompts.length&&!G.over,go={4:me&&k<4&&ME().bf.some(canAtk)&&(G.atkd!==G.turns||G.xc>0)&&['atk','Attack now'],6:me&&['end','End your turn']};
+  const me=a&&a.i===HU&&myMain()&&!U.mode&&!G.stack.length&&!G.prompts.length&&!G.over,go={4:me&&k<4&&ME().bf.some(canAtk)&&(G.atkd!==G.turns||G.xc>0)&&['atk','Attack now'],6:me&&['end','End your turn']};
   return`<ol class="ph" aria-label="Phase">${['Upkeep','Draw','Main 1','Combat','Main 2','End'].map((n,x)=>{const j=x+1,on=j===Math.max(1,k)&&k>=0;return`<li${on?' class="on" aria-current="step"':''}>${go[j]&&!on?`<button data-a="${go[j][0]}" title="${go[j][1]}">${n}</button>`:n+(on&&t?`<small>${t}</small>`:'')}</li>`}).join('')}</ol>`}
 // the top card of your library is shown when you may play it or look at it any time (Mystic Forge, Vizier of the Menagerie)
 const topSeen=p=>(stat(p,'tp').length||stat(p,'ltop').length)&&p.lib[0]&&p.lib[0].k!==HIDK?p.lib[0]:null;
@@ -8764,9 +8782,11 @@ function nextHint(p){
   const land=p.hand.some(i=>card(i).land)&&p.land<landMax(p),play=p.hand.some(i=>!card(i).land&&!K(card(i),'C','S').length&&kann(i)),atk=p.bf.some(canAtk)&&(G.atkd!==G.turns||G.xc>0);
   const L=[land&&'play a land',play&&'cast a card with a green border',atk&&'attack'].filter(Boolean);
   return`<p class="dim nxh">${L.length?'You can still '+L.join(L.length>2?', ':' or ').replace(/, (?=[^,]*$)/,' or ')+'.':'Nothing left to do: end your turn.'}</p>`}
+// my own main phase (G.mine names whoever is in theirs, online also another player)
+const myMain=()=>G.mine===HU+1;
 function hand(){
-  const p=ME(),P=G.prompts[0],ph=P&&['disc','bottom','top'].includes(P.t),t=U.mode?.k==='tgt',cst=U.mode?.k==='cost'&&U.mode.z==='hand';
-  return PLUS.sortH(p.hand).map(i=>cardEl(i,{pk:U.picks.includes(i.id)?(['top','bottom'].includes(P?.t)&&P.n>1?U.picks.indexOf(i.id)+1:true):!!(cst&&U.mode.ids.includes(i.id)),ok:t?hOk(i):cst?i.id!==U.mode.self&&(!U.mode.flt||fit(i,U.mode.flt,p)):ph?1:P||U.mode?0:U.wait==='stack'||U.wait==='step'||U.wait==='stop'?respond(i):G.mine&&!p.tr.length&&(card(i).land?p.land<landMax(p):!K(card(i),'C','S').length&&kann(i))})).join('')+xpL(p).filter(i=>!(i.xp?.ex&&where(i.id)?.z==='gy'&&0)).map(i=>`<span class="xpk">${cardEl(i,{ok:t||cst||ph||P||U.mode?0:U.wait==='stack'||U.wait==='step'||U.wait==='stop'?respond(i):G.mine&&!p.tr.length&&(card(i).land?p.land<landMax(p):!K(card(i),'C','S').length&&kann(i))})}<small>${where(i.id)?.z==='gy'?'Graveyard':'Exile'}</small></span>`).join('')||'<p class="dim">No cards in hand.</p>'}
+  const p=ME(),P=G.prompts[0],ph=P&&(P.h??HU)===HU&&['disc','bottom','top'].includes(P.t),t=U.mode?.k==='tgt',cst=U.mode?.k==='cost'&&U.mode.z==='hand';
+  return PLUS.sortH(p.hand).map(i=>cardEl(i,{pk:U.picks.includes(i.id)?(['top','bottom'].includes(P?.t)&&P.n>1?U.picks.indexOf(i.id)+1:true):!!(cst&&U.mode.ids.includes(i.id)),ok:t?hOk(i):cst?i.id!==U.mode.self&&(!U.mode.flt||fit(i,U.mode.flt,p)):ph?1:P||U.mode?0:U.wait==='stack'||U.wait==='step'||U.wait==='stop'?respond(i):myMain()&&!p.tr.length&&(card(i).land?p.land<landMax(p):!K(card(i),'C','S').length&&kann(i))})).join('')+xpL(p).filter(i=>!(i.xp?.ex&&where(i.id)?.z==='gy'&&0)).map(i=>`<span class="xpk">${cardEl(i,{ok:t||cst||ph||P||U.mode?0:U.wait==='stack'||U.wait==='step'||U.wait==='stop'?respond(i):myMain()&&!p.tr.length&&(card(i).land?p.land<landMax(p):!K(card(i),'C','S').length&&kann(i))})}<small>${where(i.id)?.z==='gy'?'Graveyard':'Exile'}</small></span>`).join('')||'<p class="dim">No cards in hand.</p>'}
 
 // ---------- Actions on the card ----------
 function pop() {
@@ -8806,8 +8826,8 @@ function pop() {
         ])
       ).entries()
     ]);
-    return `<h3>Menu</h3><div class="row">${B('showlog', 'Log')}${G.net ? B('setup', 'Leave the table') : B('mHome', 'Main menu')}${B('pHelp', 'Shortcuts <kbd>?</kbd>')}${B('fbOpen', 'Report a bug')}${document.fullscreenEnabled ? B('pFull', document.fullscreenElement ? 'Leave full screen' : 'Full screen') : ''}${G.over || ME().dead ? '' : B('pConc', U.cc ? 'Really concede?' : 'Concede')}</div><label>Advance effects<select id="tempo" data-c="opt">${TEMPO.map(([v, t]) => `<option value="${v}"${S.tempo === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label>Appearance<select id="theme" data-c="opt">${THEMES.map(([v, t]) => `<option value="${v}"${S.theme === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label>Hand order<select id="hsort" data-c="opt">${PLUS.HSORT.map(([v, t]) => `<option value="${v}"${(S.hsort || '') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-    <details${U.mo ? ' open' : ''}><summary>Intervene by hand</summary><div class="row">${B('draw1', 'Draw a card')}${libFree(ME()) ? B('scry', 'Look at top cards') : ''}${B('mymill', 'Mill 1')}${libFree(ME()) ? B('shuf', 'Shuffle') : ''}${B('die', 'Roll a d20')}${B('untapall', 'Untap all')}</div><label>Create token<input id="tokn" list="tokl" placeholder="e.g. Zombie 2/2"></label><datalist id="tokl">${T.map(x => `<option value="${esc(x[0])}">`).join('')}</datalist><div class="row"><input type="number" id="tokq" value="1" min="1" max="40" aria-label="Number">${B('tok', 'Create')}</div></details><p class="ver">Version 23, 2026-12-19</p>`;
+    return `<h3>Menu</h3><div class="row">${B('showlog', 'Log')}${G.net ? B('setup', 'Leave the table') : B('mHome', 'Main menu')}${B('pHelp', 'Shortcuts <kbd>?</kbd>')}${B('fbOpen', 'Report a bug')}${document.fullscreenEnabled ? B('pFull', document.fullscreenElement ? 'Leave full screen' : 'Full screen') : ''}${G.over || ME().dead || netWatch() ? '' : B('pConc', U.cc ? 'Really concede?' : 'Concede')}</div><label>Advance effects<select id="tempo" data-c="opt">${TEMPO.map(([v, t]) => `<option value="${v}"${S.tempo === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label>Appearance<select id="theme" data-c="opt">${THEMES.map(([v, t]) => `<option value="${v}"${S.theme === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label>Hand order<select id="hsort" data-c="opt">${PLUS.HSORT.map(([v, t]) => `<option value="${v}"${(S.hsort || '') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+    ${netWatch() ? '' : `<details${U.mo ? ' open' : ''}><summary>Intervene by hand</summary><div class="row">${B('draw1', 'Draw a card')}${libFree(ME()) ? B('scry', 'Look at top cards') : ''}${B('mymill', 'Mill 1')}${libFree(ME()) ? B('shuf', 'Shuffle') : ''}${B('die', 'Roll a d20')}${B('untapall', 'Untap all')}</div><label>Create token<input id="tokn" list="tokl" placeholder="e.g. Zombie 2/2"></label><datalist id="tokl">${T.map(x => `<option value="${esc(x[0])}">`).join('')}</datalist><div class="row"><input type="number" id="tokq" value="1" min="1" max="40" aria-label="Number">${B('tok', 'Create')}</div></details>`}<p class="ver">Version 23, 2026-12-19</p>`;
   }
   const w = U.sel != null && !U.mode && where(U.sel);
   if (!w || G.over || G.prompts[0]?.t === 'mull') return '';
@@ -8834,15 +8854,16 @@ function pop() {
   const castB = () => {
     if (G.prompts[0]?.t === 'block' && !G.stack.length) return;
     if (c.land) {
-      if (!G.mine) x.push(B('put', 'Put onto the battlefield', id));
+      if (!myMain()) x.push(B('put', 'Put onto the battlefield', id));
       else {
         const sh = c.fx.find(f => f.op === 't' && f.a[0][0] === '$');
-        if (sh)
+        if (p.land >= landMax(p)) m.push(B('land', 'Land limit reached this turn', id + ' disabled', 1));
+        else if (sh)
           m.push(
             B('land', `Untapped (${sh.a[0].slice(1) || 2} life)`, id + ' data-pay="1"', 1),
             B('land', 'Tapped', id)
           );
-        else m.push(B('land', p.land >= landMax(p) ? 'Play another land' : 'Play land', id, 1));
+        else m.push(B('land', 'Play land', id, 1));
       }
       return cyc();
     }
@@ -8967,7 +8988,7 @@ function pop() {
     if (i.preparedBy == null && stat(p, 'wsp').some(({ s }) => s.wst !== G.turns) && w.z === 'ex' && !c.land)
       m.push(B('wsp', 'Free (Warped Space)', id, 1));
     castB();
-    if (c.back?.land) m.push(B('landb', 'As land ' + esc(c.back.n), id));
+    if (c.back?.land) m.push(B('landb', 'As land ' + esc(c.back.n), id + (myMain() && p.land < landMax(p) ? '' : ' disabled')));
     mv(
       w.p.i === HU && i.preparedBy == null
         ? [
@@ -9028,7 +9049,7 @@ function pop() {
   } else if (own && (w.z === 'hand' || w.z === 'cmd')) {
     castB();
     if (c.back && (c.mode === 'Mod' || c.mode === 'Adv' || c.mode === 'Spl' || c.back.land)) {
-      if (c.back.land) m.push(B('landb', 'As land ' + esc(c.back.n), id));
+      if (c.back.land) m.push(B('landb', 'As land ' + esc(c.back.n), id + (myMain() && p.land < landMax(p) ? '' : ' disabled')));
       else {
         const q = payFor(i, null, 1);
         m.push(B('castb', `${esc(c.back.n)} for ${q.n} mana`, id + (q.ok ? '' : ' disabled')));
@@ -9055,7 +9076,7 @@ function pop() {
   } else if (own) {
     const g = w.z === 'gy' && gyInfo(p, i);
     if (w.z === 'gy') {
-      if (gyLand(p, i) && G.mine)
+      if (gyLand(p, i) && myMain())
         m.push(B('land', 'Play from graveyard', id + (p.land < landMax(p) ? '' : ' disabled'), 1));
       if (i.gc && !c.land) castB();
       const AB = gyAb(i);
@@ -9319,11 +9340,11 @@ function render() {
   <nav class="tabs" aria-label="Opponents">${F.map(q => `<button class="${U.ft === q.i ? 'on' : ''}${ZL.has(q.i) ? ' ziel' : ''}${G.active === q.i ? ' ton' : ''}${act0?.p === q.i ? ' prio' : ''}${G.stack.at(-1)?.p === q.i ? ' cast' : ''}" data-a="ft" data-p="${q.i}" data-pl="${q.i}" style="--sc:${TABLE.colOf(q)[1]}">${TABLE.sym(q)}<b>${q.dead ? '†' : q.life}</b> ${esc(q.name)}</button>`).join('')}</nav>
   <div class="foes">${F.map(q => foe(TABLE.shown() === q.i ? ME() : q)).join('')}</div>
   <div class="mid"><div class="fld">${mine(G.players[TABLE.shown()])}</div><aside class="det${hits1(top || {}) ? ' bd' : ''}" aria-live="polite">${nt ? `<p class="bad">${esc(nt)}</p>` : ''}${hx ? harmBox(hx) : ''}${s.h}<div id="hov"></div></aside><div class="piles">${pile('lib', 'Library')}${pile('gy', 'Graveyard')}${pile('ex', 'Exile')}</div></div>
-  <footer class="band">${stats()}<div class="cz">${[...(stat(ME(), 'tp').length && ME().lib[0] && topOk(ME(), ME().lib[0]) ? [ME().lib[0]] : [])].map(i => cardEl(i, { ok: G.mine && !U.mode && !ME().tr.length && !G.prompts.length && (card(i).land ? ME().land < landMax(ME()) : !!canCast(ME(), i)) }) + '<span>on top of the library</span>').join('')}${stat(ME(), 'ltop').length && ME().lib[0] && !(stat(ME(), 'tp').length && topOk(ME(), ME().lib[0])) ? cardEl(ME().lib[0], { ok: false }) + '<span>top of your library</span>' : ''}${
+  <footer class="band">${stats()}<div class="cz">${[...(stat(ME(), 'tp').length && ME().lib[0] && topOk(ME(), ME().lib[0]) ? [ME().lib[0]] : [])].map(i => cardEl(i, { ok: myMain() && !U.mode && !ME().tr.length && !G.prompts.length && (card(i).land ? ME().land < landMax(ME()) : !!canCast(ME(), i)) }) + '<span>on top of the library</span>').join('')}${stat(ME(), 'ltop').length && ME().lib[0] && !(stat(ME(), 'tp').length && topOk(ME(), ME().lib[0])) ? cardEl(ME().lib[0], { ok: false }) + '<span>top of your library</span>' : ''}${
     ME()
       .cmd.map(
         i =>
-          cardEl(i, { ok: G.mine && !U.mode && !ME().tr.length && !G.prompts.length && !!canCast(ME(), i) }) +
+          cardEl(i, { ok: myMain() && !U.mode && !ME().tr.length && !G.prompts.length && !!canCast(ME(), i) }) +
           (ME().tax[i.id] ? `<span>+${ME().tax[i.id]} mana</span>` : '')
       )
       .join('') || '<span class="dim">Commander on the battlefield</span>'
@@ -10030,6 +10051,12 @@ const atkFoe = p => p && p.i !== HU && !p.dead,
     if (M?.k === 'atk') M.auto = false;
     U.def = v;
   };
+// the chosen modes (option numbers) are allowed: each once and at most as many as the ability offers, or within its pawprints
+const modesOk = (t, L) => {
+  if (!Array.isArray(L) || !L.length || !L.every(n => Number.isInteger(n) && t.opts[n])) return false;
+  if (t.pw) return L.reduce((s, n) => s + t.pw[n + 1], 0) <= t.pw[0];
+  return new Set(L).size === L.length && L.length <= Math.max(1, +t.f.a[0] || 1);
+};
 const CM = {
   rulePick(a) {
     return answerRule(HU, a);
@@ -10127,7 +10154,7 @@ const CM = {
   },
   mo(a) {
     const t = trOf(a.t);
-    if (!t) return;
+    if (!t?.opts || !modesOk(t, a.ids)) return;
     const s = byId(t.s);
     if (s && card(s).fx.some(f => f.op === 'mxu')) {
       const O = a.ids.map(n => t.opts[n][0].op);
@@ -10524,7 +10551,7 @@ const CM = {
   },
   land(a) {
     const w = where(a.id);
-    if (w) playLand(ME(), w.c, a.b ? 1 : 0, !!a.pay);
+    if (w && G.mine === HU + 1 && ME().land < landMax(ME())) playLand(ME(), w.c, a.b ? 1 : 0, !!a.pay);
   },
   put(a) {
     const w = where(a.id);
@@ -12182,7 +12209,8 @@ async function netGot(m){
   if(miss.length){for(let n=0;lst.busy&&n<50;n++)await pause(200);await learnNew(miss)}
   if(m.seq<=NET.seq&&NET.srv)return; // an older view that arrived late
   const changed=G?.decisionId!==g.decisionId;
-  if(changed&&U.view==='game'){U.picks=[];U.blk=null;U.mode=null;U.sel=null}
+  if(changed&&U.view==='game'){if(U.sel!=null&&U.tpin==null&&!NET.wait&&!U.mode&&where(U.sel)?.z==='bf')U.tpin=U.sel; // open card details stay open
+    U.picks=[];U.blk=null;U.mode=null;U.sel=null}
   const mine=NET.wait;NET.seq=m.seq;NET.wait=false;NET.srv=true;ON.busy=false;clearTimeout(timer);
   G=g;NET.spec=m.seat<0;HU=NET.spec?0:m.seat;undo=[]; // a spectator sees the table from the first seat, without its hand
 NET.clk=g.clock?{s:g.clock.s,end:Date.now()+g.clock.left}:null;
@@ -12229,7 +12257,7 @@ function netBar(){
   b.className=o===HU?'me':'';
   b.innerHTML=`<span>Online · table ${esc(G.net.code||ON.room?.code||'')}</span><span class="nt">${t}${ck!=null?` <span class="${ck<=20?'bad':'dim'}" title="Time for this decision; after that the computer plays for ${o===HU?'you':nm(o)}">${Math.floor(ck/60)}:${String(ck%60).padStart(2,'0')}</span>`:''}</span>${onHost()?(G.over?'<button class="b s p" data-a="onend">Back to the table</button>':'<button class="b s" data-a="onstop">End game</button>'):''}<button class="b s${ON.chOpen?' p':''}" data-a="chtoggle" aria-expanded="${!!ON.chOpen}">Chat${ON.unread?` <span class="tag">${ON.unread}</span>`:''}</button><button class="b s" data-a="onquit">Leave</button>`;de.setProperty('--nbh',b.offsetHeight+'px');if(scrollY)scrollTo(0,0);chatPanel()}
 // what someone who is only watching may click: look at cards, zones, the log and the menu
-const NETVIEW=new Set(['onstop','ft','sel','zone','dclose','pl','more','close','showlog','noop','onend','onquit','lands','setup','again','onagain','netback','chtoggle']);
+const NETVIEW=new Set(['onstop','ft','sel','zone','dclose','pl','more','close','showlog','noop','onend','onquit','lands','setup','again','onagain','netback','chtoggle','pHelp','pFull','fbOpen']);
 // only the player whose decision it is can act; everyone else (and that player while a command is on its way) watches
 const netWatch=()=>!!(G?.net&&U.view==='game'&&(NET.spec||!NET.srv||NET.wait||G.over||owner()!==HU&&!momentMine()));
 
@@ -12912,7 +12940,10 @@ const TABLE=(()=>{
     // first the picture of the same card, then any other with the same art
     for(const key of[of,src])for(const e of app.querySelectorAll('img[data-k]')){if(used.has(e))continue;const o=P.get(key(e))?.find(x=>!used.has(x));if(o){used.add(o);e.replaceWith(o)}}}
   const render1=render;
-  render=function(){try{look()}catch(e){console.error(e)}try{syncStops()}catch(e){console.error(e)}try{casts()}catch(e){console.error(e)}keepPics(()=>{render1();try{if(on())deco();else{zp=null;if(U.view==='game'&&$('.game'))ruleTable()}}catch(e){console.error(e)}});};
+  // a redraw while the pointer rests on a card: its details come straight back (no mouse event would bring them)
+  let mx=-1,my=-1;app.addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY},true);
+  const rehover=()=>{if(U.view!=='game'||mx<0||$('#hov')?.className==='on')return;const e=document.elementFromPoint(mx,my);if(e?.closest('.c[data-id],.tcn[data-id],.tlr[data-id]'))e.dispatchEvent(new MouseEvent('mouseover',{bubbles:true}))};
+  render=function(){const open=$('#hov')?.className==='on';try{look()}catch(e){console.error(e)}try{syncStops()}catch(e){console.error(e)}try{casts()}catch(e){console.error(e)}keepPics(()=>{render1();try{if(on())deco();else{zp=null;if(U.view==='game'&&$('.game'))ruleTable()}}catch(e){console.error(e)}});if(open)rehover()};
   WQ.addEventListener('change',()=>render());
   let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{look();if(on())ovPos()},100)});look();
   // a double click on a pass button passes once: the second click was meant for the window that is already gone
@@ -15135,7 +15166,7 @@ const PLUS = (() => {
       }
       return;
     }
-    if (U.view !== 'game' || !G || (netWatch() && !['l', 'L', '?'].includes(e.key))) return;
+    if (U.view !== 'game' || !G || (netWatch() && !/^[lmfgx?]$/i.test(e.key))) return;
     const k = e.key.toLowerCase();
     if ((k === 'z' && e.ctrlKey) || (k === 'u' && !e.ctrlKey)) {
       if (undo.length && !G.net) {

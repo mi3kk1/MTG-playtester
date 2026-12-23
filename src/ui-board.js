@@ -82,6 +82,8 @@ function rel(){
   if(mo?.k==='tgt'){const s=byId(mo.t.s)?{id:mo.t.s}:{tr:mo.t.id};if(U.hv!=null)add(s,{id:U.hv},GRN,verb(mo.f,tnum(mo.t)))}
   else if(mo?.k==='atk'){for(const id in mo.atk)add({id:+id},{pl:mo.atk[id]},RED)}
   else if(t){const s=byId(t.s)?{id:t.s}:{tr:t.id},u=t.it.subj;if(u&&u.id!==t.s&&byId(u.id)&&t.f.tr!=='e')add({id:u.id},s,GLD,'triggers');hits(t.f,s,GLD,me,{...t.it,id:t.s},tnum(t))}
+  // online: another player is choosing for their trigger: where it comes from and what set it off
+  else if(G.net&&owner()!==HU&&byId(G.players[owner()]?.tr[0]?.s)){const x=G.players[owner()].tr[0],u=x.it?.subj;M.set(x.s,GLD);if(u&&u.id!==x.s&&byId(u.id)&&x.f.tr!=='e')add({id:u.id},{id:x.s},GLD,'triggers')}
   else if(G.stack.length&&!G.mine||G.stack.length&&G.stack.at(-1)){
     const gone=goneBy(G.stack.at(-1));
     const one=typeof TABLE!=='undefined'&&TABLE.on(); // wide table: only the arrows of the top entry, or of the one under the pointer
@@ -186,7 +188,7 @@ function whoBar(){
   return`<div class="who">${a?`<span class="tturn" style="--sc:${TABLE.colOf(a)[1]}">${S2(a)}${a.i===HU?'Your turn':esc(a.name)+'’s turn'}</span>`:''}<span class="tpri${x?.p===HU?' me':''}${x?'':' off'}" role="status"${x?` style="--sc:${TABLE.colOf(G.players[x.p])[1]}"`:''}>${x?S2(G.players[x.p])+actorT(x):G.over?'Game over':'No one has to act'}</span></div>`}
 function phases(){
   const a=G.players[G.active],{k,t}=stepNow();
-  const me=a&&a.i===HU&&G.mine&&!U.mode&&!G.stack.length&&!G.prompts.length&&!G.over,go={4:me&&k<4&&ME().bf.some(canAtk)&&(G.atkd!==G.turns||G.xc>0)&&['atk','Attack now'],6:me&&['end','End your turn']};
+  const me=a&&a.i===HU&&myMain()&&!U.mode&&!G.stack.length&&!G.prompts.length&&!G.over,go={4:me&&k<4&&ME().bf.some(canAtk)&&(G.atkd!==G.turns||G.xc>0)&&['atk','Attack now'],6:me&&['end','End your turn']};
   return`<ol class="ph" aria-label="Phase">${['Upkeep','Draw','Main 1','Combat','Main 2','End'].map((n,x)=>{const j=x+1,on=j===Math.max(1,k)&&k>=0;return`<li${on?' class="on" aria-current="step"':''}>${go[j]&&!on?`<button data-a="${go[j][0]}" title="${go[j][1]}">${n}</button>`:n+(on&&t?`<small>${t}</small>`:'')}</li>`}).join('')}</ol>`}
 // the top card of your library is shown when you may play it or look at it any time (Mystic Forge, Vizier of the Menagerie)
 const topSeen=p=>(stat(p,'tp').length||stat(p,'ltop').length)&&p.lib[0]&&p.lib[0].k!==HIDK?p.lib[0]:null;
@@ -411,7 +413,9 @@ function nextHint(p){
   const land=p.hand.some(i=>card(i).land)&&p.land<landMax(p),play=p.hand.some(i=>!card(i).land&&!K(card(i),'C','S').length&&kann(i)),atk=p.bf.some(canAtk)&&(G.atkd!==G.turns||G.xc>0);
   const L=[land&&'play a land',play&&'cast a card with a green border',atk&&'attack'].filter(Boolean);
   return`<p class="dim nxh">${L.length?'You can still '+L.join(L.length>2?', ':' or ').replace(/, (?=[^,]*$)/,' or ')+'.':'Nothing left to do: end your turn.'}</p>`}
+// my own main phase (G.mine names whoever is in theirs, online also another player)
+const myMain=()=>G.mine===HU+1;
 function hand(){
-  const p=ME(),P=G.prompts[0],ph=P&&['disc','bottom','top'].includes(P.t),t=U.mode?.k==='tgt',cst=U.mode?.k==='cost'&&U.mode.z==='hand';
-  return PLUS.sortH(p.hand).map(i=>cardEl(i,{pk:U.picks.includes(i.id)?(['top','bottom'].includes(P?.t)&&P.n>1?U.picks.indexOf(i.id)+1:true):!!(cst&&U.mode.ids.includes(i.id)),ok:t?hOk(i):cst?i.id!==U.mode.self&&(!U.mode.flt||fit(i,U.mode.flt,p)):ph?1:P||U.mode?0:U.wait==='stack'||U.wait==='step'||U.wait==='stop'?respond(i):G.mine&&!p.tr.length&&(card(i).land?p.land<landMax(p):!K(card(i),'C','S').length&&kann(i))})).join('')+xpL(p).filter(i=>!(i.xp?.ex&&where(i.id)?.z==='gy'&&0)).map(i=>`<span class="xpk">${cardEl(i,{ok:t||cst||ph||P||U.mode?0:U.wait==='stack'||U.wait==='step'||U.wait==='stop'?respond(i):G.mine&&!p.tr.length&&(card(i).land?p.land<landMax(p):!K(card(i),'C','S').length&&kann(i))})}<small>${where(i.id)?.z==='gy'?'Graveyard':'Exile'}</small></span>`).join('')||'<p class="dim">No cards in hand.</p>'}
+  const p=ME(),P=G.prompts[0],ph=P&&(P.h??HU)===HU&&['disc','bottom','top'].includes(P.t),t=U.mode?.k==='tgt',cst=U.mode?.k==='cost'&&U.mode.z==='hand';
+  return PLUS.sortH(p.hand).map(i=>cardEl(i,{pk:U.picks.includes(i.id)?(['top','bottom'].includes(P?.t)&&P.n>1?U.picks.indexOf(i.id)+1:true):!!(cst&&U.mode.ids.includes(i.id)),ok:t?hOk(i):cst?i.id!==U.mode.self&&(!U.mode.flt||fit(i,U.mode.flt,p)):ph?1:P||U.mode?0:U.wait==='stack'||U.wait==='step'||U.wait==='stop'?respond(i):myMain()&&!p.tr.length&&(card(i).land?p.land<landMax(p):!K(card(i),'C','S').length&&kann(i))})).join('')+xpL(p).filter(i=>!(i.xp?.ex&&where(i.id)?.z==='gy'&&0)).map(i=>`<span class="xpk">${cardEl(i,{ok:t||cst||ph||P||U.mode?0:U.wait==='stack'||U.wait==='step'||U.wait==='stop'?respond(i):myMain()&&!p.tr.length&&(card(i).land?p.land<landMax(p):!K(card(i),'C','S').length&&kann(i))})}<small>${where(i.id)?.z==='gy'?'Graveyard':'Exile'}</small></span>`).join('')||'<p class="dim">No cards in hand.</p>'}
 

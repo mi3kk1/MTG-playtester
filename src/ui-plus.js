@@ -2213,7 +2213,7 @@ const PLUS = (() => {
       }
       return;
     }
-    if (U.view !== 'game' || !G || (netWatch() && !['l', 'L', '?'].includes(e.key))) return;
+    if (U.view !== 'game' || !G || (netWatch() && !/^[lmfgx?]$/i.test(e.key))) return;
     const k = e.key.toLowerCase();
     if ((k === 'z' && e.ctrlKey) || (k === 'u' && !e.ctrlKey)) {
       if (undo.length && !G.net) {

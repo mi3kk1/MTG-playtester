@@ -189,7 +189,8 @@ async function netGot(m){
   if(miss.length){for(let n=0;lst.busy&&n<50;n++)await pause(200);await learnNew(miss)}
   if(m.seq<=NET.seq&&NET.srv)return; // an older view that arrived late
   const changed=G?.decisionId!==g.decisionId;
-  if(changed&&U.view==='game'){U.picks=[];U.blk=null;U.mode=null;U.sel=null}
+  if(changed&&U.view==='game'){if(U.sel!=null&&U.tpin==null&&!NET.wait&&!U.mode&&where(U.sel)?.z==='bf')U.tpin=U.sel; // open card details stay open
+    U.picks=[];U.blk=null;U.mode=null;U.sel=null}
   const mine=NET.wait;NET.seq=m.seq;NET.wait=false;NET.srv=true;ON.busy=false;clearTimeout(timer);
   G=g;NET.spec=m.seat<0;HU=NET.spec?0:m.seat;undo=[]; // a spectator sees the table from the first seat, without its hand
 NET.clk=g.clock?{s:g.clock.s,end:Date.now()+g.clock.left}:null;
@@ -236,7 +237,7 @@ function netBar(){
   b.className=o===HU?'me':'';
   b.innerHTML=`<span>Online · table ${esc(G.net.code||ON.room?.code||'')}</span><span class="nt">${t}${ck!=null?` <span class="${ck<=20?'bad':'dim'}" title="Time for this decision; after that the computer plays for ${o===HU?'you':nm(o)}">${Math.floor(ck/60)}:${String(ck%60).padStart(2,'0')}</span>`:''}</span>${onHost()?(G.over?'<button class="b s p" data-a="onend">Back to the table</button>':'<button class="b s" data-a="onstop">End game</button>'):''}<button class="b s${ON.chOpen?' p':''}" data-a="chtoggle" aria-expanded="${!!ON.chOpen}">Chat${ON.unread?` <span class="tag">${ON.unread}</span>`:''}</button><button class="b s" data-a="onquit">Leave</button>`;de.setProperty('--nbh',b.offsetHeight+'px');if(scrollY)scrollTo(0,0);chatPanel()}
 // what someone who is only watching may click: look at cards, zones, the log and the menu
-const NETVIEW=new Set(['onstop','ft','sel','zone','dclose','pl','more','close','showlog','noop','onend','onquit','lands','setup','again','onagain','netback','chtoggle']);
+const NETVIEW=new Set(['onstop','ft','sel','zone','dclose','pl','more','close','showlog','noop','onend','onquit','lands','setup','again','onagain','netback','chtoggle','pHelp','pFull','fbOpen']);
 // only the player whose decision it is can act; everyone else (and that player while a command is on its way) watches
 const netWatch=()=>!!(G?.net&&U.view==='game'&&(NET.spec||!NET.srv||NET.wait||G.over||owner()!==HU&&!momentMine()));
 

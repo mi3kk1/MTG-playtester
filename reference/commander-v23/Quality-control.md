@@ -46,3 +46,16 @@ Both were fixed after the first review and are in `main`. The two branches were 
 In `main` since the head beed9eb. A computer remembers the creature it taps, so stun counters land on it, and it respects protection. "Tap and stun" on a cast trigger is one ability (Galvanic Giant, checked for a person and a computer). Second Chance has its life condition and its sacrifice.
 
 - Open, not new: for a triggered ability the server accepts any card as the target (`tc` in `ui-commands.js`). The page only offers legal ones, but a changed client could tap its own creature for "an opponent controls".
+
+## Fixes from an online round (2026-12-23, main at 6b63b13)
+
+Tests: `tests/server/round-feedback.test.mjs`, `tests/u-online.py`.
+
+| Area | Defect | Now |
+|---|---|---|
+| Modal abilities online | The server read the option numbers of `mo` as card ids and refused every choice, for all 301 cards with a modal triggered or activated ability. | Option numbers are checked as such: valid, each once, no more than offered, or within the pawprints. |
+| Land limit | `land` never checked `landMax`; only the button's label changed. | CR 305.2: the command is refused past the limit, for people as for computers. "Straight onto the battlefield" stays for effects done by hand. |
+| Log | A resolved ability that only draws, searches or gains 1 or 2 life left no line. | `abilityLog` in stack.js writes the public changes (life, hand size), never card names. |
+| Triggers of others | The source and what set it off were not sent while the player chooses. | Sent if they are on the battlefield; aimed abilities stay visible for two seconds. |
+
+Open: conceding is only possible when the seat has a decision; leaving the table always works.

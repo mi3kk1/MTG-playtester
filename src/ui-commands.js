@@ -24,6 +24,12 @@ const atkFoe = p => p && p.i !== HU && !p.dead,
     if (M?.k === 'atk') M.auto = false;
     U.def = v;
   };
+// the chosen modes (option numbers) are allowed: each once and at most as many as the ability offers, or within its pawprints
+const modesOk = (t, L) => {
+  if (!Array.isArray(L) || !L.length || !L.every(n => Number.isInteger(n) && t.opts[n])) return false;
+  if (t.pw) return L.reduce((s, n) => s + t.pw[n + 1], 0) <= t.pw[0];
+  return new Set(L).size === L.length && L.length <= Math.max(1, +t.f.a[0] || 1);
+};
 const CM = {
   rulePick(a) {
     return answerRule(HU, a);
@@ -121,7 +127,7 @@ const CM = {
   },
   mo(a) {
     const t = trOf(a.t);
-    if (!t) return;
+    if (!t?.opts || !modesOk(t, a.ids)) return;
     const s = byId(t.s);
     if (s && card(s).fx.some(f => f.op === 'mxu')) {
       const O = a.ids.map(n => t.opts[n][0].op);
@@ -518,7 +524,7 @@ const CM = {
   },
   land(a) {
     const w = where(a.id);
-    if (w) playLand(ME(), w.c, a.b ? 1 : 0, !!a.pay);
+    if (w && G.mine === HU + 1 && ME().land < landMax(ME())) playLand(ME(), w.c, a.b ? 1 : 0, !!a.pay);
   },
   put(a) {
     const w = where(a.id);

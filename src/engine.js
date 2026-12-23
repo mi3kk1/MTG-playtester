@@ -3012,6 +3012,21 @@ function resolve(){
   sba();
 }
 function resolveEntry(){const t=G.stack.at(-1);if(t?.ty==null)return resolve1();const p=G.players[t.p],o=p.typ;p.typ=t.ty;try{return resolve1()}finally{p.typ=o}} // a spell's chosen type stands in for the player's (@) while it resolves
+// Effects such as drawing or small life gain write no line of their own. An ability that left none gets one with what
+// everyone at the table can see: life totals and hand sizes, never which cards.
+function abilityLog(p,it){
+  if(G.sim)return()=>{};
+  const lines=G.lc,before=G.players.map(q=>[q.life,q.hand.length]),name=card(it.c).n;
+  return()=>{
+    if(G.lc!==lines||G.prompts.length)return;
+    const L=G.players.flatMap((q,k)=>{
+      const life=q.life-before[k][0],cards=q.hand.length-before[k][1],who=G.net||q.ai?q.name:'you',R=[];
+      if(life)R.push(`${who} ${life>0?'+':'−'}${Math.abs(life)} life`);
+      if(cards)R.push(`${who} ${cards>0?'+':'−'}${Math.abs(cards)} card${Math.abs(cards)>1?'s':''} in hand`);
+      return R});
+    log(p.i,`${name}: ${L.join(', ')||'ability resolves'}.`,'q');
+  };
+}
 function resolve1(){
   G.ev=(G.ev||0)+1; // event number: what happens while one spell or ability resolves counts as one event ("whenever one or more …")
   for(const s of G.stack)if(s.hb)delete s.hb;
@@ -3025,8 +3040,9 @@ function resolve1(){
       if(it.counterPaid)it.fx=it.fx.filter(f=>f!==counter);
     }
     if(!lateGate(p,it,src,h))return;
+    const quiet=abilityLog(p,it);
     if(it.hum){for(let k=it.k||1;k-->0;)for(const f of it.fx)apply(f,p,src,it.v,h);if(it.fx[0]?.op==='L')G.drain=h.drain??it.v;
-      if(it.rest){for(const t of it.rest)t.it={...t.it,g:h.g,targetController:h.targetController};if(p.ai){for(const t of it.rest)for(let k=t.k||1;k-->0;)apply({...t.f,pay:null},p,byId(t.s)||t.src,undefined,{...t.it,id:t.s})}else p.tr.unshift(...it.rest)}}else runFx(p,src,it.fx,h);return}
+      if(it.rest){for(const t of it.rest)t.it={...t.it,g:h.g,targetController:h.targetController};if(p.ai){for(const t of it.rest)for(let k=t.k||1;k-->0;)apply({...t.f,pay:null},p,byId(t.s)||t.src,undefined,{...t.it,id:t.s})}else p.tr.unshift(...it.rest)}}else runFx(p,src,it.fx,h);quiet();return}
   if(it.divided){
     const shares=it.fx.filter(f=>{
       if(f.tf!=null)return !G.players[f.tf].dead&&(p.i===f.tf||!pHx(G.players[f.tf]));

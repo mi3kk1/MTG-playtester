@@ -1,0 +1,45 @@
+# What the table shows in an online game while others decide: details, arrows, menu, shortcuts, hand highlights.
+# Usage: cd src && python3 ../tests/u-online.py   (after a build)
+import os
+from playwright.sync_api import sync_playwright
+ok=bad=0
+def A(n,c,x=''):
+  global ok,bad
+  if c:ok+=1
+  else:bad+=1;print('FAIL',n,x)
+GAME="""()=>TT.E(`(()=>{const mk=['Ann','Ben','Cal'].map((n,j)=>({name:n,ai:false,deck:parseDeck(preList(['shil','rith','hamza'][j]))}));
+ newGame(mk,{lvl:0,stop:'smart',start:'me'});G.prompts=[];G.stack=[];G.tasks=[];G.active=1;G.mine=2;G.turns=G.round=1;G.net={ids:['a','b','c']};
+ for(const p of G.players){p.tr=[];p.bf=[];p.hand=[];p.land=0;for(const k of ['Forest','Grizzly Bears','Serra Angel'])TT.put(k,'bf',p.i);for(const k of ['Forest','Forest'])TT.put(k,'hand',p.i)}window.BASE=JSON.stringify(G)})()`)"""
+SOCK="""()=>{window.SK=[];window.WebSocket=class{constructor(){this.readyState=1;SK.push(this)}send(){}close(){}};window.rx=m=>SK.at(-1).onmessage({data:JSON.stringify(m)});
+ TT.E('ON.avail=true;ON.me="a";onConnect()');rx({t:'room',code:'ABCDEF',host:'a',playing:true,seats:['a','b','c'].map(id=>({id,name:id,online:true,ready:true})),ai:[],watch:[]})}"""
+with sync_playwright() as p:
+  b=p.chromium.launch();pg=b.new_page(viewport={'width':1920,'height':1080});er=[];pg.set_default_timeout(5000)
+  pg.route('**/*',lambda r:r.continue_() if r.request.url.startswith('file:') else r.abort());pg.on('pageerror',lambda e:er.append(str(e)[:300]))
+  pg.goto('file://'+os.path.abspath('out/test.html'));pg.wait_for_selector('.seat',timeout=30000);pg.add_style_tag(content='#toast{display:none!important}')
+  pg.evaluate(SOCK);pg.evaluate(GAME);n=[0]
+  def view(js='',seat=0):  # a new decision with every view, as when others act
+    n[0]+=1;pg.evaluate("([js,n,seat])=>{const G=JSON.parse(BASE);G.decisionId=n;new Function('G',js)(G);rx({t:'view',seq:n,seat,g:G})}",[js,n[0],seat]);pg.wait_for_timeout(120)
+  lit=lambda:pg.locator('.hand .c.ok').count()
+  view();A('another player\'s main phase lights no hand card',lit()==0,lit())
+  view('G.active=0;G.mine=1');A('my own main phase does',lit()==2,lit())
+  for t in('disc','bottom','top'):
+    view(f"G.prompts=[{{t:'{t}',h:1,n:1,s:'x'}}]");A(t+': someone else chooses, my hand stays dark',lit()==0,lit())
+    view(f"G.prompts=[{{t:'{t}',h:0,n:1,s:'x'}}]");A(t+': my own choice lights my hand',lit()==2,lit())
+  view();c=pg.locator('.fld .c[data-id]:has-text("Serra Angel")').first;c.click();A('a click opens the details',pg.locator('#tpin').count()==1)
+  view();A('the details stay open when others act',pg.locator('#tpin').count()==1);pg.click('#tpin [data-a=tunpin]');view();A('closed stays closed',pg.locator('#tpin').count()==0)
+  pg.mouse.move(5,5);c.hover();A('pointing shows the details',pg.evaluate("document.querySelector('#hov').className")=='on')
+  r=pg.evaluate("()=>{const G=JSON.parse(BASE);G.decisionId=999;TT.E('render()');return document.querySelector('#hov').className}");A('they are back within the same redraw',r=='on',r)
+  view("const s=G.players[1].bf[1],u=G.players[1].bf[2];G.players[1].tr=[{id:9e6,n:'Grizzly Bears',s:s.id,f:{tr:'n',op:'K',a:[]},it:{subj:{id:u.id}}}]")
+  A('another player\'s waiting trigger is drawn','triggers' in pg.locator('#arr span').all_inner_texts(),pg.locator('#arr').inner_text())
+  view();pg.mouse.move(5,5)
+  for k,f in(('m',"/Menu/.test(document.querySelector('#pop h3')?.innerText||'')"),('g',"TT.U.dlg?.z==='gy'"),('x',"TT.U.dlg?.z==='ex'"),('l',"TT.U.dlg?.z==='log'"),('?',"!!document.querySelector('#khelp')")):
+    pg.keyboard.press(k);A('shortcut '+k+' while others decide',pg.evaluate(f));pg.evaluate("()=>{document.querySelector('#khelp')?.remove();TT.U.dlg=null;TT.U.more=0;TT.E('render()')}")
+  pg.click('#menu');A('no moves in the menu while others decide',pg.locator('#pop [data-a=draw1],#pop [data-a=pConc]').count()==0)
+  pg.click('#pop [data-a=pHelp]');A('the shortcuts button works',pg.locator('#khelp').count()==1)
+  pg.evaluate("()=>document.querySelector('#khelp')?.remove()")
+  for v in('panels','rail','open'):
+    pg.evaluate("v=>{TT.E('S.tview=`'+v+'`');TT.U.tlog=true;TT.E('render()')}",v)
+    A(v+': the log starts below the online bar',pg.evaluate("()=>document.querySelector('.tdrw').getBoundingClientRect().top>=document.querySelector('#netbar').getBoundingClientRect().bottom-1"))
+    pg.click('.tdrw [data-a=tlog]')
+  A('no script errors',not er,er[:3]);b.close()
+print('ok',ok,'failed',bad);raise SystemExit(bad>0)
