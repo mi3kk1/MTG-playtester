@@ -19,8 +19,7 @@ const PLUS = (() => {
     const k = front(c).n,
       i = imgOf(k);
     if (i) return i.u;
-    const id = UID.get(k);
-    return id ? `https://cards.scryfall.io/normal/front/${id[0]}/${id[1]}/${id}.jpg` : '';
+    return idUrl(SFI, k) || '';
   };
   // ---- toast messages, outside #app so a render does not remove them
   let tt = null;
