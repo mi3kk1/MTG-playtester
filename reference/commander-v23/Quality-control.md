@@ -61,3 +61,5 @@ Tests: `tests/server/round-feedback.test.mjs`, `tests/u-online.py`.
 Open: conceding is only possible when the seat has a decision; leaving the table always works.
 
 The table page before an online game showed only card backs for the other seats: the `room` message now carries `cmd`, the commanders' names (public in the game), worked out on the server exactly as the game deals them. A random deck of a computer opponent stays secret. Pictures that arrive while someone types are drawn at once, and a half-written chat line survives changes at the table.
+
+Second check of these changes (936bb80 and f36dc7b): build identical, 40 rule test files, 272 server tests, u1–u8, `u-target`, `u-online` and `nd.js` pass. No defect found. The new log line names a face-down permanent only as "Face-down creature". Open, not new: "you may choose the same mode more than once" (Confluences) allows each mode only once (`mo` in `ui-commands.js`). Mystic Confluence counts as automatic although this is missing.
