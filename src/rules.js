@@ -138,7 +138,7 @@ module.exports={
 "Diregraf Colossus":`N:e,gZombie;c=Zombie:O,1,${Z},Y,t`,
 "Headless Rider":`dS:O,1,${Z},Y;dY=Zombie.nontoken:O,1,${Z},Y`,
 "Gravecrawler":`N:f,gc,,Zombie`,
-"Thornbite Staff":`q4|:at;N:A,0,0,,w;Ga2|T:K,cpf,#1,1,;n=Shaman.Creature~|:atl,J`,
+"Thornbite Staff":`q4|:at;N:A,0,0,,w;Ga2|T:K,cpf,#1,1,;nA=Shaman.Creature:?,attach ~ to it.`,
 // ---------- Mishra ----------
 "Kappa Cannoneer":{fx:`n=Artifact:P,1,S;n=Artifact:b,0,0,0;e:P,1,S;e:b,0,0,0;N:wd,4`},
 "Fell Gravship":`e:I,3,Y;e:h,1,Creature/Spacecraft,h;a|&T!Creature!1:stn,8,FL`,
@@ -302,7 +302,7 @@ module.exports={
 "Contaminated Ground":`N:K,L;N:isw;xt:L,2,X`,
 "Funeral March":`N:K,-;xlv:E,c,1,X,Creature`,
 "Celestial Mantle":`N:K,+;N:A,3,3,,;xh:dbl`,
-"Curse of Vitality":`N:K,P;ka:H,2;ka?^my:H,2,P`,
+"Curse of Vitality":`N:K,P;ka:H,2;ka?^my:?,The attacking player gains 2 life.`,
 "Light of Promise":`N:K,+;lg:P,@,X`,
 "Luminous Wake":`N:K,+;xk:H,4;xb:H,4`,
 "Soul Link":`N:K,+;N:A,0,0,L,;xdd:H,@`,
