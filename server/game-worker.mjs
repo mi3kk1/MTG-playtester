@@ -51,7 +51,8 @@ function expire(s) {
   if (H.open().includes(s) && (H.passStop(s) || H.away(s))) run(); else { arm(); post(); }
 }
 function handle(m) {
-  if (busy) return queue.push(m);
+  // the operator can step in between two steps, also when the game does not come to rest
+  if (busy && !(m.t === 'act' && m.n === 'op')) return queue.push(m);
   if (m.t === 'act') {
     const err = H.onlineAct(m.seat, m.n, m.a);
     if (err) { postMessage({ t: 'error', seat: m.seat, msg: err }); post(); return; }

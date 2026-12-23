@@ -21,7 +21,7 @@ function sources() {
   const dk = text('decks.js').split('if(typeof module')[0] + text('deckio.js').split('if(typeof module')[0];
   // the same insertions as tools/build.mjs
   const ui = require(join(SRC, 'ui-parts.js')).assemble(text).split('/*VERSION*/').join('');
-  code = eng + dk + ui + '\nloadDB(CARDS_TXT);\n' + readFileSync(join(ROOT, 'server', 'engine-host.js'), 'utf8');
+  code = eng + dk + ui + '\nloadDB(CARDS_TXT);\n' + ['operator.js', 'engine-host.js'].map(f => readFileSync(join(ROOT, 'server', f), 'utf8')).join('\n');
   cards = gunzipSync(readFileSync(join(SRC, 'cards.gz'))).toString('utf8').replace(/\r\n?/g, '\n');
 }
 

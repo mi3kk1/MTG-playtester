@@ -1,0 +1,180 @@
+// Operator mode: the host of an online table sets everything right by hand (server/operator.js).
+import { test, expect } from 'bun:test';
+import { makeHost } from '../../server/game.mjs';
+import decks from '../test-decks.js';
+
+function table() {
+  const H = makeHost();
+  H.start({ code: 'OPERATE', opts: {}, players: ['A', 'B', 'C', 'D'].map(name => ({ id: name, name, deck: { text: decks.preList('zul') } })) });
+  Object.assign(H.G, { turns: 3, prompts: [], tasks: [{ t: 'end', p: 3 }], stack: [], active: 3, mine: 4, step: 'precombatMain' });
+  for (const p of H.G.players) Object.assign(p, { hand: [], bf: [], tr: [], gy: [], ex: [], pool: {}, land: 0, life: 40 });
+  return H;
+}
+const put = (H, seat, k, z = 'bf') => {
+  const i = { k, id: H.G.nid++, objectId: H.G.nid++, o: seat, c: seat };
+  H.G.players[seat][z].push(i);
+  return i;
+};
+const op = (H, k, a = {}) => { H.view(0); return H.onlineAct(0, 'op', { k, ...a }); }; // needs no decision number
+const ok = (H, k, a) => expect(op(H, k, a)).toBe('');
+const act = (H, s, n, a = {}) => H.onlineAct(s, n, { decisionId: H.view(s).decisionId, ...a });
+const P = (H, s) => H.G.players[s];
+const on = (H, z, s, id) => P(H, s)[z].some(i => i.id === id);
+const started = () => { const H = table(); ok(H, 'on'); return H; };
+
+test('nothing works before the mode is on, and everyone reads what is done', () => {
+  const H = table();
+  expect(op(H, 'life', { p: 1, n: -3 })).not.toBe('');
+  expect(P(H, 1).life).toBe(40);
+  ok(H, 'on'); ok(H, 'life', { p: 1, n: -3 });
+  expect(P(H, 1).life).toBe(37);
+  for (const s of [0, 2]) { expect(H.view(s).op).toBe(0); expect(JSON.stringify(H.view(s).log)).toContain('Operator A'); }
+  expect(H.act(1, 'op', { k: 'life', p: 0, n: -40 })).not.toBe('');
+  ok(H, 'off');
+  expect(H.view(1).op).toBeUndefined();
+});
+
+test('cards: every zone, tapped, counters, stats, damage, control', () => {
+  const H = started(), c = put(H, 1, 'Grizzly Bears'), id = c.id, at = (z, s = 1) => expect(on(H, z, s, id)).toBe(true), o = () => P(H, 1).bf.find(i => i.id === id);
+  ok(H, 'tap', { id }); expect(o().tap).toBe(1); ok(H, 'tap', { id }); expect(o().tap).toBe(0);
+  ok(H, 'ctr', { id, c: 'p1', n: 2 }); expect(o().p1).toBe(2);
+  ok(H, 'ctr', { id, c: 'charge', n: 1 }); ok(H, 'ctr', { id, c: 'charge', n: -5 }); expect(o().ct?.charge || 0).toBe(0);
+  ok(H, 'pt', { id, x: 7, y: 7 }); expect(o().setPT).toBeTruthy(); ok(H, 'pt', { id, off: 1 }); expect(o().setPT).toBeUndefined();
+  expect(op(H, 'pt', { id, x: null, y: 2 })).not.toBe('');
+  ok(H, 'dmg', { id, n: 1 }); expect(o().dmg).toBe(1);
+  ok(H, 'give', { id, p: 2 }); at('bf', 2); ok(H, 'give', { id, p: 1 }); at('bf');
+  ok(H, 'move', { id, z: 'gy' }); at('gy'); ok(H, 'move', { id, z: 'ex' }); at('ex');
+  ok(H, 'move', { id, z: 'bf', p: 2, e: 1 }); at('bf', 2);
+  ok(H, 'dmg', { id, n: 9 }); at('gy');
+  ok(H, 'move', { id, z: 'top' }); expect(P(H, 1).lib[0].id).toBe(id);
+});
+
+test('hidden cards cannot be reached or named', () => {
+  const H = started(), c = put(H, 1, 'Lightning Bolt', 'hand');
+  for (const k of ['move', 'tap', 'give']) expect(op(H, k, { id: c.id, z: 'bf', p: 0 })).toBe('That card is not visible to you.');
+  expect(on(H, 'hand', 1, c.id)).toBe(true);
+  expect(JSON.stringify(H.view(0).log)).not.toContain('Lightning Bolt');
+  ok(H, 'draw', { p: 1 });
+  expect(P(H, 1).hand).toHaveLength(2);
+  expect(JSON.stringify(H.view(0).players[1].hand)).not.toContain('Lightning Bolt');
+});
+
+test('players: life, cards, mana, counters, tokens, out of the game', () => {
+  const H = started(), p = P(H, 1);
+  put(H, 1, 'Forest').tap = 1; put(H, 1, 'Grizzly Bears', 'hand');
+  ok(H, 'untap', { p: 1 }); ok(H, 'mana', { p: 1, c: 'G' }); ok(H, 'land', { p: 1 }); ok(H, 'disc', { p: 1 }); ok(H, 'mill', { p: 1 }); ok(H, 'shuf', { p: 1 });
+  ok(H, 'pm', { p: 1, c: 'energy', n: 1 }); ok(H, 'tok', { p: 1, v: 'Soldier 1/1', q: 3 });
+  const q = P(H, 1);
+  expect([q.bf[0].tap, q.pool.G, q.land, q.hand.length, q.gy.length, q.pm.energy, q.bf.length]).toEqual([0, 1, -1, 0, 2, 1, 4]);
+  for (const a of [{ k: 'mana', c: 'X' }, { k: 'pm', c: '__proto__', n: 1 }, { k: 'tok', v: 'x' }, { k: 'life', n: 1e9 }, { k: 'constructor' }]) expect(op(H, a.k, { p: 1, ...a })).not.toBe('');
+  ok(H, 'kick', { p: 1 });
+  expect(P(H, 1).dead).toBeTruthy();
+});
+
+test('the stack: resolve or remove by hand', () => {
+  for (const how of ['remove', 'resolve']) {
+    const H = started(), c = put(H, 3, 'Divination', 'hand');
+    put(H, 1, 'Island'); put(H, 1, 'Counterspell', 'hand'); // someone who could answer
+    H.act(1, 'stops', { full: true });
+    P(H, 3).pool = { U: 3 };
+    expect(act(H, 3, 'cast', { id: c.id })).toBe('');
+    const it = H.G.stack.at(-1);
+    expect(it?.c.id).toBe(c.id);
+    expect(op(H, 'resolve', { id: 12345 })).not.toBe('');
+    ok(H, how, { id: it.id });
+    expect(H.drive()).toBe('main');
+    expect(H.G.stack).toHaveLength(0);
+    expect(on(H, 'gy', 3, c.id)).toBe(true);
+    expect(P(H, 3).hand).toHaveLength(how === 'resolve' ? 2 : 0);
+  }
+});
+
+test('steps: end combat, main phase, end step, turn of a player', () => {
+  const H = started(), x = put(H, 3, 'Grizzly Bears');
+  put(H, 0, 'Grizzly Bears');
+  expect(act(H, 3, 'atk', { A: [{ id: x.id, def: 0 }] })).toBe('');
+  for (let k = 0; k < 9 && !H.G.cb; k++) { if (H.drive() === 'stop') for (const s of [...H.open()]) act(H, s, 'pass'); }
+  expect(H.G.cb).toBeTruthy();
+  ok(H, 'jump', { to: 'combatEnd' });
+  expect(H.G.cb).toBeFalsy();
+  expect(P(H, 0).life).toBe(40);
+  ok(H, 'jump', { to: 'main' });
+  expect([H.drive(), H.G.mine]).toEqual(['main', 4]);
+  ok(H, 'jump', { to: 'turn', p: 1 });
+  for (let k = 0; k < 9 && H.drive() !== 'main'; k++) for (const s of [...H.open()]) act(H, s, 'pass');
+  expect(H.G.active).toBe(1);
+  ok(H, 'jump', { to: 'end' });
+  for (let k = 0; k < 30 && !(H.drive() === 'main' && H.G.active === 2); k++) for (const s of [...H.open()]) ok(H, 'force', { p: s });
+  expect(H.G.active).toBe(2);
+});
+
+test('decide for a player who does not answer', () => {
+  const H = started(), x = put(H, 3, 'Grizzly Bears');
+  put(H, 1, 'Grizzly Bears');
+  expect(act(H, 3, 'atk', { A: [{ id: x.id, def: 1 }] })).toBe('');
+  expect(op(H, 'force', { p: 2 })).not.toBe('');
+  let blocked = 0;
+  for (let k = 0; k < 40 && P(H, 1).life === 40; k++) { H.drive(); for (const s of [...H.open()]) { if (H.view(s).prompts[0]?.t === 'block') blocked++; ok(H, 'force', { p: s }); if (H.drive() !== 'stop') break; } }
+  expect([blocked, P(H, 1).life]).toEqual([1, 38]);
+});
+
+test('pause holds everyone, the operator can still work', () => {
+  const H = started(), f = put(H, 3, 'Forest', 'hand');
+  ok(H, 'pause', { on: 1 });
+  expect([H.drive(), H.open()]).toEqual(['paused', []]);
+  expect(act(H, 3, 'end')).not.toBe('');
+  expect(H.view(3).decisionSeat).toBeNull();
+  ok(H, 'life', { p: 3, n: 2 });
+  ok(H, 'pause', { on: 0 });
+  expect(H.drive()).toBe('main');
+  expect(act(H, 3, 'land', { id: f.id })).toBe('');
+});
+
+test('step back restores the state before the last move, also after the end of the game', () => {
+  const H = started(), f = put(H, 3, 'Forest', 'hand');
+  expect(act(H, 3, 'land', { id: f.id })).toBe('');
+  ok(H, 'life', { p: 2, n: -5 });
+  expect(H.view(0).opBack).toBe(2);
+  ok(H, 'back'); expect([P(H, 2).life, on(H, 'bf', 3, f.id), H.G.opPause]).toEqual([40, true, true]);
+  ok(H, 'back'); expect(on(H, 'hand', 3, f.id)).toBe(true);
+  expect(op(H, 'back')).not.toBe('');
+  ok(H, 'pause', { on: 0 });
+  for (const p of [1, 2, 3]) ok(H, 'life', { p, n: -40 });
+  H.drive();
+  expect(H.G.over).toBeTruthy();
+  expect(op(H, 'life', { p: 0, n: 1 })).not.toBe('');
+  ok(H, 'back');
+  expect([!!H.G.over, !!P(H, 3).dead]).toEqual([false, false]);
+});
+
+test('a refused change leaves the table as it was', () => {
+  const H = started(), before = H.view(0).opBack;
+  expect(op(H, 'jump', { to: 'combatEnd' })).not.toBe('');
+  expect(H.view(0).opBack).toBe(before);
+});
+
+test('an operation goes on after a fault', () => {
+  const H = started();
+  H.G.fault = 'test';
+  expect(H.drive()).toBe('paused');
+  ok(H, 'jump', { to: 'main' });
+  expect(H.drive()).toBe('main');
+});
+
+test('the computer takes a seat and gives it back', () => {
+  const H = started();
+  ok(H, 'seat', { p: 1, on: 1 });
+  expect([!!P(H, 1).ai, P(H, 1).away]).toEqual([true, 3]);
+  ok(H, 'seat', { p: 1, on: 0 });
+  expect([!!P(H, 1).ai, !!P(H, 1).away]).toEqual([false, false]);
+});
+
+test("a commander's owner is still asked when the operator moves it", () => {
+  const H = started(), c = put(H, 1, 'Zurzoth, Chaos Rider');
+  c.cmd = 1;
+  ok(H, 'dmg', { id: c.id, n: 50 });
+  H.drive();
+  expect(P(H, 1).bf).toHaveLength(0);
+  if (H.G.prompts[0]) ok(H, 'force', { p: 1 });
+  expect(on(H, 'cmd', 1, c.id) || on(H, 'gy', 1, c.id)).toBe(true);
+});

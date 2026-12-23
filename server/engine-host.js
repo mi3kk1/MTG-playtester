@@ -11,6 +11,8 @@ const HOST = (() => {
   const CLK = new Map();            // the clocks of the deciding seats: seat → end, time in ms
   const LRN = new Map();            // card name → the looked-up card data the host sent (other browsers get it when the card shows)
 
+  const OP = Operator((seat, id) => !!VIS.get(seat)?.has(id)); // the host's operator mode (operator.js)
+
   // ---- starting and running the game
 
   function start(m) {
@@ -41,6 +43,7 @@ const HOST = (() => {
       net: { v: 2, code: m.code || '', ids: m.players.map(p => p.id ?? null) },
     });
     G.ich = null;
+    OP.forget();
     return drive();
   }
 
@@ -66,7 +69,7 @@ const HOST = (() => {
   function drive(ms = 1e9, show = false) {
     const t0 = performance.now();
     for (let n = 0; n < 20000; n++) {
-      if (G.fault) return 'paused';
+      if (G.fault || G.opPause) return 'paused';
       if (G.over) return 'over';
       if (performance.now() - t0 > ms) return 'more';
       dropDecisionsOfAbsentSeats();
@@ -198,11 +201,18 @@ const HOST = (() => {
   // a command from a player; returns an error text or ''
   // Worker requests must carry the decision that was displayed at input time.
   function onlineAct(seat,n,a){
-    if(!['back','stops','unpeek'].includes(n)&&!Number.isSafeInteger(a?.decisionId))
+    if(!['op','back','stops','unpeek'].includes(n)&&!Number.isSafeInteger(a?.decisionId))
       return 'Missing decision number. Reload the game.';
     return act(seat,n,a);
   }
   function act(seat,n,a){
+    if(n==='op'){
+      if(!G||!G.players[seat]||G.players[seat].ai&&!G.players[seat].away)return 'There is no game.';
+      a=clean(a&&typeof a==='object'&&!Array.isArray(a)?a:{});
+      const error=OP.operate(seat,a,{away,back});
+      invalidateDecision();
+      return error;
+    }
     const gameAction=!['back','stops','unpeek'].includes(n);
     const undo=G&&G.players[seat]&&gameAction?faceTo(seat):()=>{};
     if(G&&gameAction&&a?.decisionId!=null){
@@ -216,10 +226,12 @@ const HOST = (() => {
   }
   function applyAction(seat, n, a) {
     if (!G || !G.players[seat]) return 'There is no game.';
+    if (n === 'op') return 'Unknown action.'; // only through act
     if (G.fault) return 'Game paused (' + G.fault + ').';
     if (n === 'back') return back(seat);
     if (typeof n !== 'string' || !Object.hasOwn(CM, n)) return 'Unknown action.';
     if (G.over && !FREE.has(n)) return 'The game is over.';
+    if (G.opPause && !['stops', 'unpeek'].includes(n)) return 'The operator has paused the game.';
     if (G.players[seat].ai || G.players[seat].dead) return 'You are no longer in this game.';
     if (a?.windowSeq != null && a.windowSeq !== G.priority?.seq) return 'This priority window has closed.';
     if (['cast','cycle','gyc','emerge','altl','abil'].includes(n) && splitSecondActive()) {
@@ -245,6 +257,7 @@ const HOST = (() => {
     // the ids of a mode choice are option numbers, not cards (CM.mo checks them)
     if (!idsOk(seat, n === 'mo' ? { ...a, ids: null } : a)) return 'That card is not visible to you.';
     HU = seat;
+    if (!['stops', 'unpeek'].includes(n)) OP.remember();
     const note = handNote(seat, n, a);
     return tableStep(() => {
       CM[n](a);
@@ -316,21 +329,21 @@ const HOST = (() => {
   // the "Moment!" window of the top of the stack: ms left (it starts now if new), or -1 if no window is open
   function momentArm() {
     const it = G?.stack.at(-1);
-    if (G?.fault || !it || it.ok || !momentOpen(it)) return -1;
+    if (G?.fault || G?.opPause || !it || it.ok || !momentOpen(it)) return -1;
     if (!it.mwe) it.mwe = Date.now() + 1000 * Math.max(0, ...it.mw.map(s => +G.mom?.[s] || 0));
     return Math.max(0, it.mwe - Date.now());
   }
   function momentEnd() {
     const it = G?.stack.at(-1);
-    if (it?.mwe && momentOpen(it) && Date.now() >= it.mwe - 30) return passStack(G.priority.seat);
+    if (it?.mwe && !G.opPause && momentOpen(it) && Date.now() >= it.mwe - 30) return passStack(G.priority.seat);
     return false;
   }
   function away(seat, why) {
     const p = G?.players[seat];
     if (!p || p.ai || p.dead || G.over) return false;
-    p.away = why === 'conn' ? 2 : 1;
+    p.away = why === 'conn' ? 2 : why === 'op' ? 3 : 1;
     handOver(p);
-    log(-1, `${p.name} ${why === 'conn' ? 'lost the connection' : 'ran out of time'}. The computer plays for them until they take their seat back.`, 'q');
+    log(-1, `${p.name} ${why === 'conn' ? 'lost the connection' : why === 'op' ? 'hands over to the computer' : 'ran out of time'}. The computer plays for them until they take their seat back.`, 'q');
     return true;
   }
   function back(seat) {
@@ -353,7 +366,7 @@ const HOST = (() => {
     // The card is private until its owner chooses to reveal it.
     delete g.ruleReplay;
     delete g.afterChoices;
-    Object.assign(g,decisionFields(),{open:openSeats()});
+    Object.assign(g,decisionFields(),{open:openSeats(),opBack:OP.steps()});
     // pub: public text of a rule question (revealed cards), shown to the waiting seats too
     g.prompts = g.prompts.map(p => (p.mir || p.t === 'rulePick') && p.h !== seat ? { t: 'waiting', h: p.h, ...(p.t === 'rulePick' && p.pub && { pub: p.pub }) } : p);
     let k = 0;

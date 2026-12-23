@@ -164,6 +164,8 @@ test('a game: decks, ready, a computer opponent, start, the game on the server, 
   // commands: only the player who decides; the others are told why not
   b.say({ t: 'act', n: 'keep', a: {} });
   expect(b.last()).toMatchObject({ t: 'error', code: 'act' });
+  b.say({ t: 'act', n: 'op', a: { k: 'on' } }); // operator mode belongs to the host
+  expect(b.last()).toMatchObject({ t: 'error', code: 'act' });
   for (const bad of [{ n: 5 }, { n: 'keep', a: [] }]) { a.say({ t: 'act', ...bad }); expect(a.last()).toMatchObject({ t: 'error', code: 'act' }); }
   a.say({ t: 'act', n: 'keep', a: {} });
   expect(a.last()).toMatchObject({ t: 'view', seq: 2 });

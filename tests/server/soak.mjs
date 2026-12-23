@@ -7,7 +7,7 @@ import decks from '../test-decks.js';
 const SECS = +process.argv[2] || 60, HID = 'Face-down card';
 const keys = Object.keys(decks.PRE);
 const pick = L => L[Math.floor(Math.random() * L.length)];
-const stats = { games: 0, over: 0, stalled: 0, errors: [], refused: {}, leaks: 0, rounds: 0, cmds: 0 };
+const stats = { games: 0, over: 0, stalled: 0, errors: [], refused: {}, leaks: 0, rounds: 0, cmds: 0, ops: 0 };
 
 function leak(H, s) {
   const v = H.view(s);
@@ -53,6 +53,19 @@ function decide(H, s, tried) {
   return ['skip', {}];
 }
 
+// what an operator may do at any moment; a refusal ("not in combat") is fine, a crash or a stuck table is not
+function operate(H, s) {
+  const G = H.G, q = () => pick(G.players).i, c = pick(G.players.flatMap(p => [...p.bf, ...p.gy]).concat({ id: -1 })), n = pick([-3, -1, 1, 3]);
+  H.view(s);
+  const a = pick([{ k: 'life', p: q(), n }, { k: 'draw', p: q() }, { k: 'mill', p: q() }, { k: 'disc', p: q() }, { k: 'tok', p: q(), v: 'Soldier 1/1', q: 2 },
+    { k: 'move', id: c.id, z: pick(['hand', 'gy', 'ex', 'top', 'lib', 'cmd', 'bf']), p: q(), e: pick([0, 1]) }, { k: 'give', id: c.id, p: q() }, { k: 'out', id: c.id }, { k: 'tap', id: c.id },
+    { k: 'ctr', id: c.id, c: 'p1', n }, { k: 'dmg', id: c.id, n: 3 }, { k: 'remove', id: G.stack.at(-1)?.id }, { k: 'resolve', id: G.stack.at(-1)?.id }, { k: 'force', p: q() },
+    { k: 'jump', to: pick(['combatEnd', 'main', 'end', 'turn']), p: q() }, { k: 'back' }]);
+  H.act(s, 'op', a);
+  if (a.k === 'back') H.act(s, 'op', { k: 'pause', on: 0 });
+  stats.ops++;
+}
+
 const t0 = Date.now();
 while (Date.now() - t0 < SECS * 1000) {
   const n = 2 + Math.floor(Math.random() * 3), humans = 1 + Math.floor(Math.random() * (n - 1)) + (Math.random() < .3 ? 1 : 0);
@@ -65,7 +78,9 @@ while (Date.now() - t0 < SECS * 1000) {
   try {
     H.start({ code: 'SOAK00', opts: { lvl: String(Math.floor(Math.random() * 2)) }, players });
     for (let k = 0; k < n; k++) if (!players[k].ai && Math.random() < .3) H.act(k, 'stops', { full: true });
+    const oper = Math.random() < .5 && !H.act(0, 'op', { k: 'on' }); // in every second game the host interferes
     for (; steps < 6000 && !H.over && H.G.round <= 25; steps++) {
+      if (oper && Math.random() < .05) operate(H, 0);
       if (H.drive() === 'paused') throw new Error('Paused ' + H.G.fault);
       const open = H.open(), s = open.length ? pick(open) : null; // in combat several players at once
       if (s == null) continue;
