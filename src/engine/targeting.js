@@ -19,6 +19,8 @@ function ctAim(p,f,it){const ft=dynF(f.op==='dbc'?f.a[1]:f.op==='ct'?f.a[3]:f.a[
   const e=i=>(f.op==='dbc'?cnt(i,'p1')*3:0)+val(i)*.3+(has(i,'F')||has(i,'0')||has(i,'T')?2:0)+(has(i,'2')?2:0)+(has(i,'d')||locked(i,'a')?-4:0)-(i.sick?.3:0)-(i.eot?6:0);return p.bf.filter(i=>ctOn(i,ft)&&fit(i,ft,p)).sort((x,y)=>e(y)-e(x))}
 const muAdd=(i,op)=>{if(i.mu?.t!==G.turns)i.mu={t:G.turns,L:[]};i.mu.L.push(op)};
 // lookHand,T: any player; lookHand,O: an opponent
+// D,n,T,both and H,n,T,O: only an opponent can be the target
+const foeOnly=f=>f.op==='D'&&f.a[2]==='both'||f.op==='H'&&f.a[2]==='O';
 const lookHandOk=(p,f,q)=>!!q&&!q.dead&&(q===p?f.a[0]!=='O':!pHx(q));
 // "Choose three. You may choose the same mode more than once" (N:mx,3,r; N:mx,4,ru for "up to four"): the best mode
 // again and again, each time with the targets that are still free.
@@ -101,7 +103,7 @@ function aim(p,fs,it){ // the AI picks targets
         .sort((a,b)=>fl(b,'e').length-fl(a,'e').length||val(b)-val(a))[0]?.id;
     }
     else if(f.op==='fz'){const t=bestTarget(p,{a:['c','x']},it);if(t)f.tg=t.i.id}
-    else if(f.op==='H'&&f.a[1]==='T')f.tf=p.i;
+    else if(f.op==='H'&&f.a[1]==='T')f.tf=f.a[2]==='O'?foes(p).filter(q=>!pHx(q)).sort((a,b)=>threat(a)-threat(b))[0]?.i:p.i;
     else if(f.op==='O'&&f.a[2]==='T')f.tf=foes(p).sort((a,b)=>threat(a)-threat(b))[0]?.i;
     else if((f.op==='L'||f.op==='E'||f.op==='Q'||f.op==='I')&&f.a[WI[f.op]]==='T')f.tf=f.op==='L'?(foes(p).find(q=>q.life<=numAI(f.a[0],p,it)&&!pHx(q))||topT(p)).i:topT(p).i;
   }

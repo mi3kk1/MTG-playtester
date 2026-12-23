@@ -152,6 +152,19 @@ function auraHost(p,i){const c=card(i),k=c.fx.find(f=>f.op==='K'&&f.tr==='N')?.a
   const D=c.fx.find(f=>f.op==='A'),dq=D&&/^-\d/.test(D.a[1])?-D.a[1]:0;
   if(hostile(c)){const L=foes(p).flatMap(q=>q.bf).filter(x=>card(x).cr&&!has(x,'X')&&!locked(x,'a'));return L.sort((a,b)=>val(b)+(dq&&tou(b)<=dq?2:0)-val(a)-(dq&&tou(a)<=dq?2:0))[0]}
   return p.bf.filter(x=>card(x).cr).sort((a,b)=>val(b)-val(a))[0]}
+// atl,S: the creature that entered, if this Aura or Equipment can be attached to it now (CR 701.3)
+function enteredHost(s,subj){
+  const o=s&&byId(subj?.id);
+  if(!o||o===s||s.at===o.id||(o.objectId??0)!==(subj.objectId??0)||!card(o).cr||prot(o,s))return null;
+  return card(s).aura||!card(s).cr?o:null;
+}
+// What the move is worth to a computer player: a better creature of its own, or a dangerous one for a harmful Aura.
+function hostGain(p,it){
+  const s=byId(it?.id),o=enteredHost(s,it?.subj);
+  if(!o)return 0;
+  const harmful=card(s).aura&&hostile(card(s)),worth=i=>i&&card(i).cr?(val(i)+(has(i,'F')?1:0))*((i.c===p.i)===!harmful?1:-1):0;
+  return worth(o)-worth(s.at!=null&&byId(s.at))-.5;
+}
 function attach(i,h){G.at=1;const aimed=i.aimed;delete i.aimed; // its host became a target while it was cast
   if(!h){if(card(i).aura)move(i,'gy');return}if(h.pl!=null){i.atp=h.pl;log(i.c,`${card(i).n} curses ${nm(G.players[h.pl])}.`,h.pl===HU?'bad':'');return}const oldHost=i.at!=null&&byId(i.at);
   if(i.at!==h.id)i.layerStamp=nextLayerStamp();

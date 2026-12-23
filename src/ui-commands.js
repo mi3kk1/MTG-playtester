@@ -166,7 +166,7 @@ const CM = {
     if (!t) return;
     if (t.f.op === 'lookHand' && (!Number.isInteger(a.p) || !lookHandOk(ME(), t.f, G.players[a.p]))) return;
     if (t.f.op === 'shuffleGY' && !alive().some(q => q.i === a.p && (q === ME() || !pHx(q)))) return;
-    if (t.f.op === 'D' && t.f.a[2] === 'both' && !foes(ME()).some(q => q.i === a.p && !pHx(q))) return;
+    if (foeOnly(t.f) && !foes(ME()).some(q => q.i === a.p && !pHx(q))) return;
     if (t.f.op === 'at' && !t.ann) {
       dropTr(t);
       const i = byId(t.s);

@@ -152,3 +152,67 @@ test('118 exile ~ as a cost', () => {
   settle(H);
   expect([names(H, 0, 'ex'), p.gy.length, p.lib.length]).toEqual([["Feldon's Cane"], 0, n + 1]);
 });
+
+function enter(H, seat, k) {
+  const i = put(H, seat, k, 'hand');
+  expect(act(H, seat, 'put', { id: i.id })).toBe('');
+  return H.G.players[seat].bf.find(x => x.id === i.id);
+}
+
+test('119 a person may move the Equipment to the creature that entered, or decline', () => {
+  for (const yes of [true, false]) {
+    const H = table(), e = put(H, 0, "Hero's Blade"), old = put(H, 0, 'Grizzly Bears');
+    e.at = old.id;
+    enter(H, 0, 'Hill Giant');
+    expect(first(H)).toBeUndefined();
+    const c = enter(H, 0, 'Isamaru, Hound of Konda'), t = first(H);
+    expect(t.f.op).toBe('atl');
+    expect(act(H, 0, yes ? 'trpay' : 'trdrop', { t: t.id })).toBe('');
+    if (first(H)) act(H, 0, 'tr', { t: first(H).id });
+    settle(H);
+    expect(e.at).toBe(yes ? c.id : old.id);
+    expect(H.G.fault).toBeFalsy();
+  }
+});
+
+test('119 nothing happens if the creature or the Equipment left in response', () => {
+  for (const gone of ['creature', 'equipment']) {
+    const H = table(), e = put(H, 0, 'Ronin Warclub'), old = put(H, 0, 'Grizzly Bears');
+    e.at = old.id;
+    const c = enter(H, 0, 'Hill Giant');
+    expect(act(H, 0, 'tr', { t: first(H).id })).toBe('');
+    expect(H.G.stack.length).toBe(1);
+    const x = gone === 'creature' ? c : e, bf = H.G.players[0].bf;
+    bf.splice(bf.indexOf(x), 1);
+    settle(H);
+    expect(e.at).toBe(old.id);
+    expect(H.G.fault).toBeFalsy();
+  }
+});
+
+// Answers the questions about the division: targets by name, amounts by number.
+function divide(H, L) {
+  for (const want of L) {
+    const P = H.G.prompts[0];
+    expect(P?.t).toBe('rulePick');
+    const pick = P.options.findIndex(o => String(o.label ?? o).startsWith(want));
+    expect(pick).toBeGreaterThanOrEqual(0);
+    expect(act(H, 0, 'rulePick', { seq: P.seq, pick })).toBe('');
+    H.drive();
+  }
+}
+
+test('123 Sundering Stroke of a person: the shares, or seven to each with seven red mana', () => {
+  for (const [pool, want] of [[{ R: 1, C: 6 }, [36, 37]], [{ R: 7 }, [33, 33]]]) {
+    const H = table(), i = put(H, 0, 'Sundering Stroke', 'hand');
+    for (const p of H.G.players) p.life = 40;
+    H.G.players[0].pool = { ...pool };
+    expect(act(H, 0, 'cast', { id: i.id, o: {} })).toBe('');
+    H.drive();
+    divide(H, ['B', '4', 'C', '3']);
+    settle(H);
+    settle(H);
+    expect([H.G.players[1].life, H.G.players[2].life]).toEqual(want);
+    expect(H.G.fault).toBeFalsy();
+  }
+});

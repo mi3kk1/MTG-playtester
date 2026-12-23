@@ -84,7 +84,8 @@ function cast(p,i,o={}){
   if(requiredCounter&&!o.alt&&!o.copy&&!ctrOk(requiredCounter,G.stack.find(s=>s.id===o.ctr)))return null;
   // o: {pay, x, alt, f(face), gk(from the graveyard), em(emerge)}
   if(o.pay?.fd&&morphOf(card(i)))i.vr='fd';G.an=(G.an||0)+1;const w=where(i.id),c=o.f?card(i).back:card(i);let sc=o.sacs||[];
-  const split=c.fx.find(f=>f.tr==='S'&&f.op==='divide');
+  // S?kik:divide,… counts only with the kicker; what was spent is known later (divide,…,COND in the last place)
+  const split=c.fx.find(f=>f.tr==='S'&&f.op==='divide'&&(!f.cnd||cond(f.cnd,p,i,{kick:o.kick||o.pay?.kick,x:o.x})));
   const shares=split&&divideDamage(p,i,split,o.x??o.pay?.x??0);
   if(split&&!shares.length&&num(split.a[0],p,{x:o.x??0})!==0)return null;
   const casualty=!o.copy&&(c.inst||c.sorc)&&c.fx.find(f=>f.tr==='N'&&f.op==='casualty');
@@ -108,6 +109,7 @@ function cast(p,i,o={}){
   if(o.f)it.c.f=1;if(it.x)it.c.x=it.x;
   if(split){
     it.divided=true;it.shareCount=shares.length;it.fx=shares;
+    if(split.a[4])it.fullIf=[split.a[4],split.a[0]];
     for(const f of shares)if(f.tg!=null){
       const t=byId(f.tg);zielt(p,t);
       if(t.c===p.i)queue(p,t,fl(t,'hr'));
@@ -411,7 +413,9 @@ function resolve1(){
       if(it.price&&!payDivided(p,it,ctx))return;
       const rest=it.trig?it.after||[]:c.fx.filter(f=>f.tr==='S'&&f.op!=='divide'),quiet=rest.every(quietAfter);
       together(()=>{
-        runFx(p,it.c,shares,ctx);
+        // "If …, instead it deals 7 damage to each of those permanents and/or players"
+        const full=it.fullIf&&cond(it.fullIf[0],p,it.c,ctx)?'#'+num(it.fullIf[1],p,ctx):null;
+        runFx(p,it.c,full?shares.map(f=>({...f,a:[f.a[0],full,...f.a.slice(2)]})):shares,ctx);
         if(quiet)runFx(p,it.c,rest,ctx);
       });
       if(rest.length&&!quiet)queue(p,it.c,rest,ctx);
