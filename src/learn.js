@@ -173,6 +173,7 @@ function lcl0(s,X){
   // lane: white, blue and black spells
   // lane: red, green and multicolor spells
   // lane: other permanents
+  /* "create a 1/1 white Soldier creature token, then attach ~ to it" */{const m=s.match(/^(create an? [^.]+? token(?: with [a-z ]+)?)(?:, then| and) attach ~ to it$/i);if(m){const r=lcl(m[1],X);return r?.length===1&&/^O,1,/.test(r[0])?[...r,'atl']:null}}
   {let q,r;
     /* "target creature gains haste until end of turn and can't be blocked this turn": the pump with keyword 0 (unblockable) */if(q=s.match(/^(target .+? (?:gains|gets) .+? until end of turn) and can't be blocked this turn$/i)){r=lcl(q[1],X);if(r?.length===1&&/^p,/.test(r[0])){const a=r[0].split(',');a[3]=(a[3]||'')+'0';return[a.join(',')]}return null}
     /* "reveal cards until you reveal a creature card, put it into your hand, the rest on the bottom" */if(q=s.match(/^reveal cards from the top of your library until you reveal (?:a|an) (.+?) card\. put that card into your hand and (?:the rest|all other cards revealed this way) on the bottom of your library in (?:a random|any) order$/i)){r=lnp(q[1]+' card');return r&&r.flt&&!/[!:;,#@]|caepl/.test(r.flt)?[`du,${r.flt}`]:null}
