@@ -1,6 +1,6 @@
 // Layer 1 (CR 707.2). Copy only the current face and explicit copy
 // exceptions. Never snapshot counters, text changes or derived views.
-const copyFields=['k','k0','f','t2','copyCustom','copyDown','copyKW','noc','copyVehicle','bp','bq','prt'];
+const copyFields=['k','k0','f','t2','copyCustom','copyDown','copyKW','noc','copyVehicle','bp','bq','prt','copyNL','copyAddT'];
 const faceDownCopy=mkCard('\t\tCreature\t2/2');
 function copyInto(i,o,temporary=false){
   if(i===o)return;
@@ -22,6 +22,22 @@ function copyInto(i,o,temporary=false){
     if(o.noc)i.noc=1;
     if(o.copyVehicle)i.copyVehicle=true;
     if(o.copyKW)i.copyKW=o.copyKW;
+    // exceptions of an earlier copy are part of the copiable values (CR 707.9b)
+    if(o.copyNL)i.copyNL=1;
+    if(o.copyAddT)i.copyAddT=o.copyAddT;
+  }
+}
+// Copy exceptions written after a copy operation, joined by '+' (CR 707.9):
+// nl = it isn't legendary, t:Type Type = those types in addition, k:LETTERS = those keywords,
+// c:N = N additional +1/+1 counters (a loyalty counter instead if it's a planeswalker), c:X = X of the spell.
+// The counters are placed as it enters; the rest stays part of the copy.
+function copyExcept(i,ex,it){
+  if(!i||!ex)return;
+  for(const e of ex.split('+')){
+    if(e==='nl')i.copyNL=1;
+    else if(e.startsWith('t:'))i.copyAddT=[...new Set([...(i.copyAddT||'').split(' '),...e.slice(2).split(' ')].filter(Boolean))].join(' ');
+    else if(e.startsWith('k:'))i.copyKW=(i.copyKW||'')+e.slice(2);
+    else if(e.startsWith('c:')){const n=e[2]==='X'?+(it?.x||0):+e.slice(2);if(n>0){if(card(i).loy!=null&&!card(i).cr)i.loy=(i.loy??+card(i).loy)+n;else put(i,'p1',n)}}
   }
 }
 function restoreCopy(i){
@@ -31,14 +47,16 @@ function restoreCopy(i){
 }
 const copiedViews=new WeakMap();
 function copyView(i,c){
-  if(i.copyColor==null&&!i.copyType&&!i.copyKW&&!i.copyVehicle&&!i.prt)return c;
-  const key=[i.copyKW,i.copyVehicle,i.bp,i.bq,i.copyColor??'-',i.copyType].join('|');
+  if(i.copyColor==null&&!i.copyType&&!i.copyKW&&!i.copyVehicle&&!i.prt&&!i.copyNL&&!i.copyAddT)return c;
+  const key=[i.copyKW,i.copyVehicle,i.bp,i.bq,i.copyColor??'-',i.copyType,i.copyNL?1:0,i.copyAddT||''].join('|');
   let views=copiedViews.get(c);
   if(!views)copiedViews.set(c,views=new Map());
   if(!views.has(key)){
     const v={...c,kw:c.kw+(i.copyKW||'')};
     if(i.copyColor!=null)v.col=i.copyColor==='C'?'':i.copyColor;
     if(i.copyType&&!v.t.split(' ').includes(i.copyType))v.t+=' '+i.copyType;
+    if(i.copyNL&&v.leg){v.t=v.t.split(' ').filter(w=>w!=='Legendary').join(' ');v.leg=false}
+    if(i.copyAddT)for(const w of i.copyAddT.split(' '))if(!v.t.split(' ').includes(w)){v.t+=' '+w;if(w==='Creature')v.cr=true}
     if(i.prt){v.p=String(i.bp);v.q=String(i.bq)}
     if(i.copyVehicle)Object.assign(v,{cr:false,t:(c.leg?'Legendary ':'')+'Artifact Vehicle',fx:[...c.fx,parseFx('a|:cw,3')]});
     views.set(key,v);

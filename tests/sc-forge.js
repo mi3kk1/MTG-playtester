@@ -105,13 +105,24 @@ T('two events in one trigger', () => {
 A('Fires of Victory: the damage does not depend on the kicker', auto('Fires of Victory') && E.find('Fires of Victory').fx.some(f => f.op === 'K' && !f.cnd));
 A('Addendum: only in the main phase', E.find("Sentinel's Mark").fx.some(f => f.op === 'b' && f.cnd === 'mp'));
 // sentences of which the engine or the translator covers only a part
-for (const n of ['Tymna the Weaver', 'Charismatic Conqueror', 'Catacomb Dragon', 'Spire Serpent', 'Thryx, the Sudden Storm', 'Sneaky Homunculus', 'Lo and Li, Twin Tutors', 'Sea Gate Restoration', 'Pyrophobia', 'Giggling Skitterspike', 'Simic Manipulator', 'Whiplash, Vengeful Engineer', 'Metallurgic Summonings']) A(n + ' still asks', !auto(n));
+for (const n of ['Tymna the Weaver', 'Charismatic Conqueror', 'Catacomb Dragon', 'Spire Serpent', 'Thryx, the Sudden Storm', 'Sneaky Homunculus', 'Lo and Li, Twin Tutors', 'Sea Gate Restoration', 'Pyrophobia', 'Giggling Skitterspike', 'Simic Manipulator', 'Whiplash, Vengeful Engineer']) A(n + ' still asks', !auto(n));
+// "Exile ~" as an activation cost is read since the white-blue creature lane
+T('Metallurgic Summonings: Construct as big as the spell, return from the graveyard for six artifacts', () => {
+  const src = put('Metallurgic Summonings', 0);
+  const fx = E.find('Metallurgic Summonings').fx;
+  const back = fx.find(f => f.op === 'h');
+  A('automatic', auto('Metallurgic Summonings'));
+  for (let n = 0; n < 5; n++) put('Sol Ring', 0);
+  A('five artifacts are not enough', !E.cond(back.cnd, P, src, {}));
+  put('Sol Ring', 0);
+  A('six artifacts are', E.cond(back.cnd, P, src, {}));
+});
 // amass puts counters on the Army you have since request 38; the text reader reads it
 A('Dreadhorde Invasion amasses (amass,1,Zombie)', auto('Dreadhorde Invasion') && E.find('Dreadhorde Invasion').fx.some(f => f.op === 'amass'));
 // found by playing the same cards in Forge: computed token sizes, "one or more colors"
 for (const n of ['Reach of Shadows', 'Ugin\'s Construct']) A(n + ' asks', !auto(n));
 A('Barad-dûr: amass Orcs X puts X counters (amass,x,Orc), no computed token size', auto('Barad-dûr') && E.find('Barad-dûr').fx.some(f => f.op === 'amass' && f.a[0] === 'x'));
-A('no automatic card makes a token with a computed size', !E.NAMES.some(n => auto(n) && E.find(n).fx.some(f => f.op === 'O' && /[a-z*]/i.test(E.TOK[+f.a[1]]?.p || ''))));
+A('no automatic card makes a token whose computed size it does not name', !E.NAMES.some(n => auto(n) && E.find(n).fx.some(f => f.op === 'O' && f.a[4] !== 'size' && /[a-z*]/i.test(E.TOK[+f.a[1]]?.p || ''))));
 T('tapped artifacts and creatures only', () => {
   const src = put('Aang and Katara', 0);
   put('Grizzly Bears', 0);
@@ -140,7 +151,9 @@ A('Micromancer keeps the mana value', E.find('Micromancer').fx[0].a[2] === 'eq1.
   vm.runInContext(fs.readFileSync('engine.js', 'utf8').split('if(typeof module')[0] + fs.readFileSync('learn.js', 'utf8') + ';globalThis.X={learn,loadDB,find};', ctx);
   ctx.X.loadDB(fs.readFileSync('cards.txt', 'utf8'));
   const readsAlone = n => { const c = ctx.X.find(n), o = ORA[n]; if (!c || !o) return false; return !ctx.X.learn({ n, cost: c.cost || '', t: c.t || '', pt: c.p != null ? c.p + '/' + c.q : '', o: o[0] }).un.length; };
-  const early = names.filter(n => passed[n] == null && !open.has(n) && !onlyAmass(n) && !readsAlone(n));
+  // hand-checked rules win over the translation, so merge.js doesn't use it for those cards either
+  const hand = new Set([...fs.readFileSync('rules.js', 'utf8').matchAll(/^\s*("(?:[^"\\]|\\.)+"):/gm)].map(m => JSON.parse(m[1])));
+  const early = names.filter(n => passed[n] == null && !open.has(n) && !hand.has(n) && !onlyAmass(n) && !readsAlone(n));
   A('no translated card without a passed comparison', !early.length, early.slice(0, 5).join());
 }
 // often played cards read by the text reader
@@ -249,6 +262,8 @@ T('"can\'t be blocked" keeps the filter of its target', () => {
 });
 A('activation limits', ['Fire-Belly Changeling', 'Hazard of the Dunes', 'Aerial Doombot'].every(n => auto(n) && E.find(n).fx.some(f => f.op === 'limit')));
 A('Relic Crush destroys up to two', auto('Relic Crush'));
+// Embrose's own side is complete, but the card asks because of its front face Shaile
+A('Embrose, Dean of Shadow asks', !auto('Embrose, Dean of Shadow'));
 for (const n of ['Burning Cloak']) A(n + ' asks: "that creature" without a trigger', !auto(n));
 // a translation answers only for exactly the text it was made from
 {
