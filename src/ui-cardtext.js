@@ -143,16 +143,18 @@ function payText(q){
 }
 // cards whose text the game doesn't fully carry out by itself
 const manual=c=>c.un>0||c.fx.some(f=>f.op==='?');
+// the label on the card: only a card on which nothing at all runs by itself says "by hand"
+const manL=c=>c.cr||c.kw||c.mana||c.fx.some(f=>f.op!=='?')?'partly automatic':'by hand';
 const manN=c=>Math.max(c.un||0,c.fx.filter(f=>f.op==='?').length);
 const manBox=(c,kurz)=>{const H=c.fx.filter(f=>f.op==='?'&&f.a[0]);return`<div class="man"><b>${manN(c)===1?'One part':manN(c)+' parts'} of this card ${manN(c)===1?'doesn’t':'don’t'} run automatically</b>${kurz?'':`<span>${H.length?H.map(f=>esc(trT(f))+'“'+esc(qt(f.a))+'”').join('<br>'):'Read the card text. Do the rest on the card via “More …”.'}</span>`}</div>`};
 const ik=i=>i.t!=null?'T'+i.t:card(i).n;
 function cardEl(i,o={}){
   const c=card(i),im=imgOf(ik(i)),cr=c.cr&&!o.raw,ch=im&&o.bf&&(pow(i)+'/'+tou(i)!==c.p+'/'+c.q);
   const cls=['c',im?'im':'','k'+kcol(c),U.sel===i.id?'sel':'',o.bf&&U.plan?.includes(i.id)?'pay':'',o.atk?'atk':'',o.ok?'ok':'',o.pk?'pkd':'',i.sick&&c.cr&&o.bf&&!has(i,'H')?'sick':'',manual(c)?'mn':''].join(' ');
-  return`<button class="${cls}" data-a="${o.a||'sel'}" data-id="${i.id}" aria-label="${esc(c.n)}${o.pk?', selected':''}${i.tap?', tapped':''}${cr&&o.bf?', '+pow(i)+'/'+tou(i):''}${o.bf?ctrs(i).map(([k,n])=>', '+esc(ctLang(k,n,c))).join(''):''}${manual(c)?', not fully automatic':''}" title="${esc(c.n)}${i.vr==='fd'&&i.o===HU?' ('+esc(card({...i,vr:null}).n)+')':''}">`+
+  return`<button class="${cls}" data-a="${o.a||'sel'}" data-id="${i.id}" aria-label="${esc(c.n)}${o.pk?', selected':''}${i.tap?', tapped':''}${cr&&o.bf?', '+pow(i)+'/'+tou(i):''}${o.bf?ctrs(i).map(([k,n])=>', '+esc(ctLang(k,n,c))).join(''):''}${manual(c)?', '+manL(c):''}" title="${esc(c.n)}${i.vr==='fd'&&i.o===HU?' ('+esc(card({...i,vr:null}).n)+')':''}">`+
    (im?plain()+`<img src="${esc(im.u)}" alt="" loading="lazy" data-q="${im.q}" data-k="${esc(ik(i))}">`:plain())+
    (cr&&(!im||ch)?`<span class="pt${o.bf&&/^\d+$/.test(c.p)&&/^\d+$/.test(c.q)?(pow(i)+tou(i)>+c.p+ +c.q?' up':pow(i)+tou(i)<+c.p+ +c.q?' dn':''):''}">${o.bf?pow(i)+'/'+tou(i):c.p+'/'+c.q}</span>`:'')+(c.loy!=null&&(!im||o.bf)?`<span class="pt">${i.loy??c.loy}</span>`:'')+(c.bat&&(!im||o.bf)?`<span class="pt" title="Defense">${o.bf?i.ct?.defense||0:c.dfn}</span>`:'')+
-   (o.q>1?`<span class="q">×${o.q}</span>`:'')+(o.bf?badges(i):'')+(manual(c)?'<span class="hd1" aria-hidden="true">by hand</span>':'')+(o.pk?`<span class="pkm" aria-hidden="true"><b>${o.pk===true?'✓':o.pk}</b></span>`:'')+`</button>`;
+   (o.q>1?`<span class="q">×${o.q}</span>`:'')+(o.bf?badges(i):'')+(manual(c)?'<span class="hd1" aria-hidden="true">'+manL(c)+'</span>':'')+(o.pk?`<span class="pkm" aria-hidden="true"><b>${o.pk===true?'✓':o.pk}</b></span>`:'')+`</button>`;
   function plain(){return`<span class="f"><span class="n" lang="en">${esc(c.n)}</span>${c.cost?`<span>${pips(c.cost)}</span>`:''}<span class="a"></span><span class="t${c.p!=null||c.loy!=null?" w":""}">${esc(typ(c.t))}</span>${o.big?`<span class="x">${descr(c).map(x=>esc(x)).join('<br>')||'No effect recognized. Please do it by hand.'}</span>`:''}</span>`}
 }
 // counters as small badges: kind and number
@@ -163,6 +165,6 @@ const ctLang=(k,n,c)=>k==='p1'||k==='m1'?`${n}× ${CL[k]} counter`:k==='lo'?`Cha
 const badges=i=>{const L=ctrs(i).filter(x=>x[0]!=='defense'),pr=card(i).bat&&G?.players?.[i.pr]; // defense is shown in the corner, the protector as a badge
   if(pr)L.push(['pr',0]);const gd=G?.players&&card(i).cr&&goaders(i).length;return(L.length||i.dmg||i.ring||i.rg||gd||i.sad!=null&&i.sad===G?.turns)?`<span class="cts">${L.map(([k,n])=>k==='pr'?`<span class="ctb" title="Defends it when it is attacked">protected by ${pr.i===HU?'you':esc(pr.name)}</span>`:`<span class="${CK[k]||'ctb'}" title="${esc(ctLang(k,n,card(i)))}">${esc(ctL(k,n,card(i)))}</span>`).join('')}${i.sad===G?.turns&&G.turns!=null?'<span class="ctb">saddled</span>':''}${i.ring?'<span class="ctb">Ring-bearer</span>':''}${i.rg?'<span class="ctb" title="The next time it would be destroyed this turn, it is tapped instead">regenerates</span>':''}${gd?`<span class="ctb" title="Attacks each combat, and not ${esc(goaders(i).map(k=>G.players[k]?.name).join(' or '))} if it can">goaded</span>`:''}${i.dmg?`<span class="ctr" title="${i.dmg} damage">${i.dmg} damage</span>`:''}</span>`:''};
 const qnm=c=>{const k=c?.fx?.find(f=>f.op==='qn')?.a[0];return k?ctN(k):'counter'};
-const stackKey=i=>[JSON.stringify(i.ct||0),i.qc||0,i.lo||0,i.sad===G.turns?1:0,i.rg||0,(i.gd||[]).join('+'),card(i).n,i.tap?1:0,i.sick?1:0,i.p1||0,i.dmg||0,i.mp||0,i.loy||0,i.c].join('|');
+const stackKey=i=>[JSON.stringify(i.ct||0),i.qc||0,i.lo||0,i.sad===G.turns?1:0,i.rg||0,(i.gd||[]).join('+'),card(i).n,i.tap?1:0,i.sick?1:0,i.p1||0,i.dmg||0,i.mp||0,i.setPT?i.setPT.p+'/'+i.setPT.q:'',i.loy||0,i.c].join('|');
 function groups(L){const m=new Map();for(const i of L){const k=stackKey(i)+(G.cb?.atks.some(a=>a.id===i.id)||U.mode?.atk?.[i.id]!=null||U.mode?.b===i.id||U.sel===i.id||U.picks.includes(i.id)||U.mode?.ids?.includes?.(i.id)||U.ref?.has(i.id)||U.mode?.ids?.includes(i.id)||U.mode?.k==='pk'||U.mode?.k==='cost'&&U.mode.n<4||atts(i).length?i.id:U.plan?.includes(i.id)?'pay':'');m.has(k)?m.get(k).push(i):m.set(k,[i])}return[...m.values()]}
 

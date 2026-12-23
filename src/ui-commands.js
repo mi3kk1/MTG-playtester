@@ -488,12 +488,15 @@ const CM = {
     log(HU, `You pay ${P.cost} for ${card(it.c).n}.`);
   },
   bc() {
+    if (!canCombat()) return;
     G.step = 'beginCombat';
     G.bc = 1;
+    log(HU, vai(ME()) ? `${ME().name} goes to combat.` : 'You go to combat.');
     evp('bc', ME());
   },
   atk(a) {
     G.mine = 0;
+    G.bc = 0; // an additional combat phase has its own beginning
     if (G.atkd === G.turns && G.xc) G.xc--;
     const first = G.atkd !== G.turns;
     G.atkd = G.turns;
@@ -577,6 +580,21 @@ const CM = {
     } else if (cnt(i, k) > 0) {
       take(i, k, 1);
       log(HU, `${card(i).n}: removed 1× ${ctN(k)} by hand.`, 'q');
+    }
+  },
+  // power and toughness set by hand (p, q), or back to the card's own values (off)
+  pt(a) {
+    const i = byId(a.id),
+      ok = n => Number.isInteger(n) && n >= 0 && n <= 999,
+      who = vai(ME()) ? `${ME().name} sets` : 'You set';
+    if (!i || !card(i).cr) return;
+    if (a.off) {
+      if (!i.setPT) return;
+      delete i.setPT;
+      log(HU, `${who} ${card(i).n} back to its own power and toughness: ${pow(i)}/${tou(i)}.`, 'q');
+    } else if (ok(a.p) && ok(a.q)) {
+      setStats(i, a.p, a.q);
+      log(HU, `${who} ${card(i).n} to ${a.p}/${a.q} by hand.`, 'q');
     }
   },
   tmp(a) {
@@ -1353,15 +1371,17 @@ const H = {
   },
   atk() {
     U.seen = G.lc;
-    if (!G.bc && ME().bf.some(i => card(i).fx.some(f => f.tr === 'bc'))) {
-      U.sel = null;
-      return act('bc');
-    }
+    if (canCombat() && bcWaits()) return H.combat();
     U.mode = { k: 'atk', atk: {}, W: atkW(ME()).map(w => w.id), auto: true };
     U.sel = null;
     if (typeof U.def === 'string' ? !U.mode.W.includes(+U.def.slice(1)) : !atkFoe(G.players[U.def]))
       U.def = foes(ME())[0].i;
     render();
+  },
+  combat() {
+    U.seen = G.lc;
+    U.sel = null;
+    act('bc');
   },
   atkall() {
     for (const i of ME().bf) {
@@ -1492,6 +1512,20 @@ const H = {
     const k = $('#mk')?.value || 'p1';
     act('ctr', { id: +d.id, k, n: +d.n });
     U.mk = k;
+    U.sel = +d.id;
+    U.mo = 1;
+    render();
+  },
+  pt(d) {
+    const v = k => {
+        const t = $('#' + k)?.value.trim();
+        return /^\d{1,3}$/.test(t) ? +t : -1;
+      },
+      p = v('ptp'),
+      q = v('ptq');
+    if (!d.off && (p < 0 || q < 0)) return $(p < 0 ? '#ptp' : '#ptq')?.focus();
+    act('pt', d.off ? { id: +d.id, off: 1 } : { id: +d.id, p, q });
+    if (!byId(+d.id)) return;
     U.sel = +d.id;
     U.mo = 1;
     render();

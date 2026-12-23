@@ -189,6 +189,15 @@ function pop() {
       `<span class="row mk"><label>Counter <select id="mk" data-c="mk">${[...new Set([...(c.loy != null ? ['loy'] : []), ...MKL, ...h])].map(k => `<option value="${esc(k)}"${k === k0 ? ' selected' : ''}>${esc(k === 'qc' ? qnm(c) : CL[k] && k !== 'stun' ? CL[k] : ctN(k))}</option>`).join('')}</select></label>${B('ctr', '+1', id + ' data-n="1" aria-label="Add counter"')}${B('ctr', '−1', id + ' data-n="-1" aria-label="Remove counter"')}</span>`
     );
   };
+  // power and toughness by hand, for whatever the rules engine does not do by itself
+  const ptS = () => {
+    if (!c.cr) return;
+    const f = (k, v, t) =>
+      `<input type="number" id="${k}" value="${Math.max(0, v)}" min="0" max="999" inputmode="numeric" aria-label="${t}">`;
+    x.push(
+      `<span class="row mk pts">Stats ${f('ptp', pow(i), 'Power')}/${f('ptq', tou(i), 'Toughness')}${B('pt', 'Set', id + ' title="Set power and toughness"')}${i.setPT ? B('pt', 'Reset', id + ' data-off="1" title="Back to the card’s own power and toughness"') : ''}</span>`
+    );
+  };
   const mv = L => {
     for (const [z, t] of L) x.push(B('mv', t, `${id} data-z="${z}"`));
   };
@@ -254,6 +263,7 @@ function pop() {
       ['top', 'To top of library']
     ]);
     mkS();
+    ptS();
     x.push(B('tmp', '+1/+1 until end of turn', id), B('cpy', 'Copy as token', id));
     if (c.mode !== 'Pre' && (c.back || c.front)) x.push(B('flip', 'Transform', id));
     if (c.mana?.n && !/^\d+$/.test(c.mana.n)) x.push(B('pl', 'Mana by hand', `data-p="${HU}"`));
@@ -345,6 +355,7 @@ function pop() {
       ['lib', 'Into library']
     ]);
     mkS();
+    ptS();
     x.push(
       B('dmg', '1 damage', id + ' data-n="1"'),
       B('dmg', '3 damage', id + ' data-n="3"'),

@@ -191,9 +191,14 @@ const actorT=x=>x.k==='pri'?(x.p===HU?'You have priority':esc(G.players[x.p].nam
 function whoBar(){
   const a=G.players[G.active],x=actor(),S2=p=>TABLE.sym(p);
   return`<div class="who">${a?`<span class="tturn" style="--sc:${TABLE.colOf(a)[1]}">${S2(a)}${a.i===HU?'Your turn':esc(a.name)+'’s turn'}</span>`:''}<span class="tpri${x?.p===HU?' me':''}${x?'':' off'}" role="status"${x?` style="--sc:${TABLE.colOf(G.players[x.p])[1]}"`:''}>${x?S2(G.players[x.p])+actorT(x):G.over?'Game over':'No one has to act'}</span></div>`}
+// Combat can be entered without anyone who could attack (CR 506.1): once per combat phase, for "At the beginning of combat".
+const canCombat=()=>myMain()&&!G.bc&&!G.cb&&!G.stack.length&&(G.xc>0||G.atkd!==G.turns&&G.m2!==G.turns);
+const bcWaits=()=>G.bk2?.length>0||ME().bf.some(i=>fl(i,'bc').length)||ME().gy.some(i=>fl(i,'bc').some(fromGY));
+// the second button of your main phase: attack, or only on to combat when nobody can attack but something happens there
+const atkBtn=()=>ME().bf.some(canAtk)&&(G.atkd!==G.turns||G.xc>0)?['atk','Attack']:canCombat()&&bcWaits()?['combat','To combat']:['atk','Attack','disabled'];
 function phases(){
   const a=G.players[G.active],{k,t}=stepNow();
-  const me=a&&a.i===HU&&myMain()&&!U.mode&&!G.stack.length&&!G.prompts.length&&!G.over,go={4:me&&k<4&&ME().bf.some(canAtk)&&(G.atkd!==G.turns||G.xc>0)&&['atk','Attack now'],6:me&&['end','End your turn']};
+  const me=a&&a.i===HU&&myMain()&&!U.mode&&!G.stack.length&&!G.prompts.length&&!G.over,go={4:me&&k<4&&ME().bf.some(canAtk)&&(G.atkd!==G.turns||G.xc>0)?['atk','Attack now']:me&&k<4&&canCombat()&&['combat','Go to combat without attacking'],6:me&&['end','End your turn']};
   return`<ol class="ph" aria-label="Phase">${['Upkeep','Draw','Main 1','Combat','Main 2','End'].map((n,x)=>{const j=x+1,on=j===Math.max(1,k)&&k>=0;return`<li${on?' class="on" aria-current="step"':''}>${go[j]&&!on?`<button data-a="${go[j][0]}" title="${go[j][1]}">${n}</button>`:n+(on&&t?`<small>${t}</small>`:'')}</li>`}).join('')}</ol>`}
 // the top card of your library is shown when you may play it or look at it any time (Mystic Forge, Vizier of the Menagerie)
 const topSeen=p=>(stat(p,'tp').length||stat(p,'ltop').length)&&p.lib[0]&&p.lib[0].k!==HIDK?p.lib[0]:null;
@@ -386,9 +391,9 @@ function step(){
     return{big,h,main:['ok','Pass priority'],alt:[]}}
   const sel=U.sel!=null&&where(U.sel);
   if(U.wait==='step')return{big,h:(sel?cinfo(sel.c,{pay:1}):(ksNeu()?'':`<h2>${G.cb?esc(G.cb.p!==HU?G.players[G.cb.p].name:'You')+(G.cb.p!==HU?' attacks':' attack'):G.active!==HU?G.tasks[0]?.t==='ei'&&!G.stack.length?'End of '+esc(G.players[G.active].name)+'’s turn':esc(G.players[G.active].name)+'’s turn':'Your turn'}</h2>`)+(G.active!==HU&&me.hand.some(respond)?'<p class="dim">You can respond now with the cards that have a green border.</p>':'')+neu()),main:['go','Continue'],alt:[['fast','Skip ahead']]};
-  if(!sel&&ksNeu()&&(G.mine||G.lc-G.ks.n<5)){const can=me.bf.some(canAtk)&&(G.atkd!==G.turns||G.xc>0),hh=ksBox()+(innerWidth>=900?logs(14):'');return G.mine?{big,h:hh,main:['end','End turn'],alt:[['atk','Attack',can?'':'disabled']]}:{big,h:hh,main:U.hold?['go','Continue']:['fast','Skip','','n'],alt:U.hold?[]:[['hold','Stop']]}}
+  if(!sel&&ksNeu()&&(G.mine||G.lc-G.ks.n<5)){const hh=ksBox()+(innerWidth>=900?logs(14):'');return G.mine?{big,h:hh,main:['end','End turn'],alt:[atkBtn()]}:{big,h:hh,main:U.hold?['go','Continue']:['fast','Skip','','n'],alt:U.hold?[]:[['hold','Stop']]}}
   const idle=sel?cinfo(sel.c,{pay:1}):`<h2>${G.mine?'Your turn':esc(G.players[G.active]?.name||'')+'’s turn'}</h2>`+(G.mine?nextHint(me):'')+logs(14);
-  if(G.mine){const can=me.bf.some(canAtk)&&(G.atkd!==G.turns||G.xc>0);return{h:idle,main:['end','End turn'],alt:[['atk','Attack',can?'':'disabled']]}}
+  if(G.mine){return{h:idle,main:['end','End turn'],alt:[atkBtn()]}}
   return{h:idle,main:U.hold?['go','Continue']:['fast','Skip','','n'],alt:U.hold?[]:[['hold','Stop']]};
 }
 // can the card be cast as a response now?
@@ -416,7 +421,7 @@ const hOk=i=>{const f=U.mode.f,p=ME();return f.op==='pa'?fit(i,f.a[1],p)&&card(i
 function nextHint(p){
   if(p.tr.length)return'';
   const land=p.hand.some(i=>card(i).land)&&p.land<landMax(p),play=p.hand.some(i=>!card(i).land&&!K(card(i),'C','S').length&&kann(i)),atk=p.bf.some(canAtk)&&(G.atkd!==G.turns||G.xc>0);
-  const L=[land&&'play a land',play&&'cast a card with a green border',atk&&'attack'].filter(Boolean);
+  const L=[land&&'play a land',play&&'cast a card with a green border',atk?'attack':canCombat()&&bcWaits()&&'go to combat'].filter(Boolean);
   return`<p class="dim nxh">${L.length?'You can still '+L.join(L.length>2?', ':' or ').replace(/, (?=[^,]*$)/,' or ')+'.':'Nothing left to do: end your turn.'}</p>`}
 // my own main phase (G.mine names whoever is in theirs, online also another player)
 const myMain=()=>G.mine===HU+1;

@@ -961,7 +961,7 @@ const PLUS = (() => {
       descr(c)
         .map(x => `<span>${esc(x)}</span>`)
         .join('') || '<span class="dim">No automatic effect.</span>'
-    }</div>${manual(c) ? '<p class="s bad">Not fully automatic.</p>' : ''}`;
+    }</div>${manual(c) ? `<p class="s bad">${cap(manL(c))}.</p>` : ''}`;
   }
   function edDlg() {
     const E = U.ed;
@@ -2234,7 +2234,7 @@ const PLUS = (() => {
     }
     if (k === 'a') {
       if (U.mode?.k === 'atk') H.atkall();
-      else press('atk');
+      else press('atk') || press('combat');
       return;
     }
     if (k === 'l') {

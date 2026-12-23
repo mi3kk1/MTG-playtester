@@ -39,7 +39,7 @@ small,.s{font-size:14px}
 .c.sel{box-shadow:0 0 0 3px var(--go)}.c.atk{box-shadow:0 0 0 3px var(--red)}.c.ok{box-shadow:0 0 0 3px var(--ok)}.c.pay{box-shadow:0 0 0 3px #2f7fd0}.c.pkd{box-shadow:0 0 0 4px #f2a900,0 0 14px 3px #f2a90099}.pkm{position:absolute;inset:0;z-index:3;background:#f2a90036;display:grid;place-items:center;pointer-events:none}.pkm b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#f2a900;color:#1b1712;font:700 21px/1 system-ui,sans-serif;box-shadow:0 1px 5px #0008}
 /* not fully automatic: yellow border and badge */
 .c.mn::before{content:'';position:absolute;inset:0;border:max(3px,calc(var(--w)*.035)) solid #f2a900;border-radius:inherit;z-index:1;pointer-events:none}
-.hd1{position:absolute;z-index:1;left:0;right:0;top:44%;background:#f2a900;color:#231700;font-weight:700;font-size:max(13px,calc(var(--w)*.13));line-height:1.35;text-align:center;white-space:nowrap}
+.hd1{position:absolute;z-index:1;left:0;right:0;top:44%;background:#f2a900;color:#231700;font-weight:700;font-size:max(11px,calc(var(--w)*.105));line-height:1.2;text-align:center}
 .ci .c.mn::before,.ci .hd1{display:none}.man{background:var(--wn);color:var(--wi);border-left:6px solid #f2a900;border-radius:8px;padding:9px 12px;display:flex;flex-direction:column;gap:3px;line-height:1.3}.lk.mn2{background:var(--wn);color:var(--wi);border-radius:6px;padding:2px 9px;font-weight:700}
 .c.sick .f{filter:saturate(.55)}
 .slot{flex:none;display:grid;place-items:center;width:var(--w);height:calc(var(--w)*1.3934)}
@@ -3286,6 +3286,14 @@ function animatePermanent(i,spec){
   i.an=spec;
   i.anStamp=nextLayerStamp();
 }
+// Set by hand ("Set" in a card's menu): the creature has this power and toughness now. Kept as a base value in layer 7b, so
+// counters and bonuses that come or go later still count, and a later effect that sets the base replaces it.
+function setStats(i,p,q){
+  if(i.swp===G.turns)[p,q]=[q,p];
+  i.setPT={stamp:nextLayerStamp(),p:0,q:0};
+  const dp=powR(i),dq=touR(i);
+  i.setPT.p=p-dp;i.setPT.q=q-dq;
+}
 function setBasePT(i,p,q){i.bt={t:G.turns,stamp:nextLayerStamp(),p,q}}
 function layer7(i,toughness){
   const c=card(i);
@@ -3300,6 +3308,7 @@ function layer7(i,toughness){
     if(hum>=0&&hum>stamp&&(!setter||hum>=setter.stamp))setter={stamp:hum,p:1,q:1};
   }
   if(i.auraPT&&(!setter||i.auraPT.stamp>=setter.stamp))setter=i.auraPT;
+  if(i.setPT&&(!setter||i.setPT.stamp>=setter.stamp))setter=i.setPT;
   if(i.an&&i.anStamp&&(!setter||i.anStamp>setter.stamp)){
     const [p,q]=i.an.split('~');
     setter={p:star(p,i),q:star(q,i)};
@@ -8155,16 +8164,18 @@ function payText(q){
 }
 // cards whose text the game doesn't fully carry out by itself
 const manual=c=>c.un>0||c.fx.some(f=>f.op==='?');
+// the label on the card: only a card on which nothing at all runs by itself says "by hand"
+const manL=c=>c.cr||c.kw||c.mana||c.fx.some(f=>f.op!=='?')?'partly automatic':'by hand';
 const manN=c=>Math.max(c.un||0,c.fx.filter(f=>f.op==='?').length);
 const manBox=(c,kurz)=>{const H=c.fx.filter(f=>f.op==='?'&&f.a[0]);return`<div class="man"><b>${manN(c)===1?'One part':manN(c)+' parts'} of this card ${manN(c)===1?'doesn’t':'don’t'} run automatically</b>${kurz?'':`<span>${H.length?H.map(f=>esc(trT(f))+'“'+esc(qt(f.a))+'”').join('<br>'):'Read the card text. Do the rest on the card via “More …”.'}</span>`}</div>`};
 const ik=i=>i.t!=null?'T'+i.t:card(i).n;
 function cardEl(i,o={}){
   const c=card(i),im=imgOf(ik(i)),cr=c.cr&&!o.raw,ch=im&&o.bf&&(pow(i)+'/'+tou(i)!==c.p+'/'+c.q);
   const cls=['c',im?'im':'','k'+kcol(c),U.sel===i.id?'sel':'',o.bf&&U.plan?.includes(i.id)?'pay':'',o.atk?'atk':'',o.ok?'ok':'',o.pk?'pkd':'',i.sick&&c.cr&&o.bf&&!has(i,'H')?'sick':'',manual(c)?'mn':''].join(' ');
-  return`<button class="${cls}" data-a="${o.a||'sel'}" data-id="${i.id}" aria-label="${esc(c.n)}${o.pk?', selected':''}${i.tap?', tapped':''}${cr&&o.bf?', '+pow(i)+'/'+tou(i):''}${o.bf?ctrs(i).map(([k,n])=>', '+esc(ctLang(k,n,c))).join(''):''}${manual(c)?', not fully automatic':''}" title="${esc(c.n)}${i.vr==='fd'&&i.o===HU?' ('+esc(card({...i,vr:null}).n)+')':''}">`+
+  return`<button class="${cls}" data-a="${o.a||'sel'}" data-id="${i.id}" aria-label="${esc(c.n)}${o.pk?', selected':''}${i.tap?', tapped':''}${cr&&o.bf?', '+pow(i)+'/'+tou(i):''}${o.bf?ctrs(i).map(([k,n])=>', '+esc(ctLang(k,n,c))).join(''):''}${manual(c)?', '+manL(c):''}" title="${esc(c.n)}${i.vr==='fd'&&i.o===HU?' ('+esc(card({...i,vr:null}).n)+')':''}">`+
    (im?plain()+`<img src="${esc(im.u)}" alt="" loading="lazy" data-q="${im.q}" data-k="${esc(ik(i))}">`:plain())+
    (cr&&(!im||ch)?`<span class="pt${o.bf&&/^\d+$/.test(c.p)&&/^\d+$/.test(c.q)?(pow(i)+tou(i)>+c.p+ +c.q?' up':pow(i)+tou(i)<+c.p+ +c.q?' dn':''):''}">${o.bf?pow(i)+'/'+tou(i):c.p+'/'+c.q}</span>`:'')+(c.loy!=null&&(!im||o.bf)?`<span class="pt">${i.loy??c.loy}</span>`:'')+(c.bat&&(!im||o.bf)?`<span class="pt" title="Defense">${o.bf?i.ct?.defense||0:c.dfn}</span>`:'')+
-   (o.q>1?`<span class="q">×${o.q}</span>`:'')+(o.bf?badges(i):'')+(manual(c)?'<span class="hd1" aria-hidden="true">by hand</span>':'')+(o.pk?`<span class="pkm" aria-hidden="true"><b>${o.pk===true?'✓':o.pk}</b></span>`:'')+`</button>`;
+   (o.q>1?`<span class="q">×${o.q}</span>`:'')+(o.bf?badges(i):'')+(manual(c)?'<span class="hd1" aria-hidden="true">'+manL(c)+'</span>':'')+(o.pk?`<span class="pkm" aria-hidden="true"><b>${o.pk===true?'✓':o.pk}</b></span>`:'')+`</button>`;
   function plain(){return`<span class="f"><span class="n" lang="en">${esc(c.n)}</span>${c.cost?`<span>${pips(c.cost)}</span>`:''}<span class="a"></span><span class="t${c.p!=null||c.loy!=null?" w":""}">${esc(typ(c.t))}</span>${o.big?`<span class="x">${descr(c).map(x=>esc(x)).join('<br>')||'No effect recognized. Please do it by hand.'}</span>`:''}</span>`}
 }
 // counters as small badges: kind and number
@@ -8175,7 +8186,7 @@ const ctLang=(k,n,c)=>k==='p1'||k==='m1'?`${n}× ${CL[k]} counter`:k==='lo'?`Cha
 const badges=i=>{const L=ctrs(i).filter(x=>x[0]!=='defense'),pr=card(i).bat&&G?.players?.[i.pr]; // defense is shown in the corner, the protector as a badge
   if(pr)L.push(['pr',0]);const gd=G?.players&&card(i).cr&&goaders(i).length;return(L.length||i.dmg||i.ring||i.rg||gd||i.sad!=null&&i.sad===G?.turns)?`<span class="cts">${L.map(([k,n])=>k==='pr'?`<span class="ctb" title="Defends it when it is attacked">protected by ${pr.i===HU?'you':esc(pr.name)}</span>`:`<span class="${CK[k]||'ctb'}" title="${esc(ctLang(k,n,card(i)))}">${esc(ctL(k,n,card(i)))}</span>`).join('')}${i.sad===G?.turns&&G.turns!=null?'<span class="ctb">saddled</span>':''}${i.ring?'<span class="ctb">Ring-bearer</span>':''}${i.rg?'<span class="ctb" title="The next time it would be destroyed this turn, it is tapped instead">regenerates</span>':''}${gd?`<span class="ctb" title="Attacks each combat, and not ${esc(goaders(i).map(k=>G.players[k]?.name).join(' or '))} if it can">goaded</span>`:''}${i.dmg?`<span class="ctr" title="${i.dmg} damage">${i.dmg} damage</span>`:''}</span>`:''};
 const qnm=c=>{const k=c?.fx?.find(f=>f.op==='qn')?.a[0];return k?ctN(k):'counter'};
-const stackKey=i=>[JSON.stringify(i.ct||0),i.qc||0,i.lo||0,i.sad===G.turns?1:0,i.rg||0,(i.gd||[]).join('+'),card(i).n,i.tap?1:0,i.sick?1:0,i.p1||0,i.dmg||0,i.mp||0,i.loy||0,i.c].join('|');
+const stackKey=i=>[JSON.stringify(i.ct||0),i.qc||0,i.lo||0,i.sad===G.turns?1:0,i.rg||0,(i.gd||[]).join('+'),card(i).n,i.tap?1:0,i.sick?1:0,i.p1||0,i.dmg||0,i.mp||0,i.setPT?i.setPT.p+'/'+i.setPT.q:'',i.loy||0,i.c].join('|');
 function groups(L){const m=new Map();for(const i of L){const k=stackKey(i)+(G.cb?.atks.some(a=>a.id===i.id)||U.mode?.atk?.[i.id]!=null||U.mode?.b===i.id||U.sel===i.id||U.picks.includes(i.id)||U.mode?.ids?.includes?.(i.id)||U.ref?.has(i.id)||U.mode?.ids?.includes(i.id)||U.mode?.k==='pk'||U.mode?.k==='cost'&&U.mode.n<4||atts(i).length?i.id:U.plan?.includes(i.id)?'pay':'');m.has(k)?m.get(k).push(i):m.set(k,[i])}return[...m.values()]}
 
 // ---------- Setup ----------
@@ -8563,9 +8574,14 @@ const actorT=x=>x.k==='pri'?(x.p===HU?'You have priority':esc(G.players[x.p].nam
 function whoBar(){
   const a=G.players[G.active],x=actor(),S2=p=>TABLE.sym(p);
   return`<div class="who">${a?`<span class="tturn" style="--sc:${TABLE.colOf(a)[1]}">${S2(a)}${a.i===HU?'Your turn':esc(a.name)+'’s turn'}</span>`:''}<span class="tpri${x?.p===HU?' me':''}${x?'':' off'}" role="status"${x?` style="--sc:${TABLE.colOf(G.players[x.p])[1]}"`:''}>${x?S2(G.players[x.p])+actorT(x):G.over?'Game over':'No one has to act'}</span></div>`}
+// Combat can be entered without anyone who could attack (CR 506.1): once per combat phase, for "At the beginning of combat".
+const canCombat=()=>myMain()&&!G.bc&&!G.cb&&!G.stack.length&&(G.xc>0||G.atkd!==G.turns&&G.m2!==G.turns);
+const bcWaits=()=>G.bk2?.length>0||ME().bf.some(i=>fl(i,'bc').length)||ME().gy.some(i=>fl(i,'bc').some(fromGY));
+// the second button of your main phase: attack, or only on to combat when nobody can attack but something happens there
+const atkBtn=()=>ME().bf.some(canAtk)&&(G.atkd!==G.turns||G.xc>0)?['atk','Attack']:canCombat()&&bcWaits()?['combat','To combat']:['atk','Attack','disabled'];
 function phases(){
   const a=G.players[G.active],{k,t}=stepNow();
-  const me=a&&a.i===HU&&myMain()&&!U.mode&&!G.stack.length&&!G.prompts.length&&!G.over,go={4:me&&k<4&&ME().bf.some(canAtk)&&(G.atkd!==G.turns||G.xc>0)&&['atk','Attack now'],6:me&&['end','End your turn']};
+  const me=a&&a.i===HU&&myMain()&&!U.mode&&!G.stack.length&&!G.prompts.length&&!G.over,go={4:me&&k<4&&ME().bf.some(canAtk)&&(G.atkd!==G.turns||G.xc>0)?['atk','Attack now']:me&&k<4&&canCombat()&&['combat','Go to combat without attacking'],6:me&&['end','End your turn']};
   return`<ol class="ph" aria-label="Phase">${['Upkeep','Draw','Main 1','Combat','Main 2','End'].map((n,x)=>{const j=x+1,on=j===Math.max(1,k)&&k>=0;return`<li${on?' class="on" aria-current="step"':''}>${go[j]&&!on?`<button data-a="${go[j][0]}" title="${go[j][1]}">${n}</button>`:n+(on&&t?`<small>${t}</small>`:'')}</li>`}).join('')}</ol>`}
 // the top card of your library is shown when you may play it or look at it any time (Mystic Forge, Vizier of the Menagerie)
 const topSeen=p=>(stat(p,'tp').length||stat(p,'ltop').length)&&p.lib[0]&&p.lib[0].k!==HIDK?p.lib[0]:null;
@@ -8758,9 +8774,9 @@ function step(){
     return{big,h,main:['ok','Pass priority'],alt:[]}}
   const sel=U.sel!=null&&where(U.sel);
   if(U.wait==='step')return{big,h:(sel?cinfo(sel.c,{pay:1}):(ksNeu()?'':`<h2>${G.cb?esc(G.cb.p!==HU?G.players[G.cb.p].name:'You')+(G.cb.p!==HU?' attacks':' attack'):G.active!==HU?G.tasks[0]?.t==='ei'&&!G.stack.length?'End of '+esc(G.players[G.active].name)+'’s turn':esc(G.players[G.active].name)+'’s turn':'Your turn'}</h2>`)+(G.active!==HU&&me.hand.some(respond)?'<p class="dim">You can respond now with the cards that have a green border.</p>':'')+neu()),main:['go','Continue'],alt:[['fast','Skip ahead']]};
-  if(!sel&&ksNeu()&&(G.mine||G.lc-G.ks.n<5)){const can=me.bf.some(canAtk)&&(G.atkd!==G.turns||G.xc>0),hh=ksBox()+(innerWidth>=900?logs(14):'');return G.mine?{big,h:hh,main:['end','End turn'],alt:[['atk','Attack',can?'':'disabled']]}:{big,h:hh,main:U.hold?['go','Continue']:['fast','Skip','','n'],alt:U.hold?[]:[['hold','Stop']]}}
+  if(!sel&&ksNeu()&&(G.mine||G.lc-G.ks.n<5)){const hh=ksBox()+(innerWidth>=900?logs(14):'');return G.mine?{big,h:hh,main:['end','End turn'],alt:[atkBtn()]}:{big,h:hh,main:U.hold?['go','Continue']:['fast','Skip','','n'],alt:U.hold?[]:[['hold','Stop']]}}
   const idle=sel?cinfo(sel.c,{pay:1}):`<h2>${G.mine?'Your turn':esc(G.players[G.active]?.name||'')+'’s turn'}</h2>`+(G.mine?nextHint(me):'')+logs(14);
-  if(G.mine){const can=me.bf.some(canAtk)&&(G.atkd!==G.turns||G.xc>0);return{h:idle,main:['end','End turn'],alt:[['atk','Attack',can?'':'disabled']]}}
+  if(G.mine){return{h:idle,main:['end','End turn'],alt:[atkBtn()]}}
   return{h:idle,main:U.hold?['go','Continue']:['fast','Skip','','n'],alt:U.hold?[]:[['hold','Stop']]};
 }
 // can the card be cast as a response now?
@@ -8788,7 +8804,7 @@ const hOk=i=>{const f=U.mode.f,p=ME();return f.op==='pa'?fit(i,f.a[1],p)&&card(i
 function nextHint(p){
   if(p.tr.length)return'';
   const land=p.hand.some(i=>card(i).land)&&p.land<landMax(p),play=p.hand.some(i=>!card(i).land&&!K(card(i),'C','S').length&&kann(i)),atk=p.bf.some(canAtk)&&(G.atkd!==G.turns||G.xc>0);
-  const L=[land&&'play a land',play&&'cast a card with a green border',atk&&'attack'].filter(Boolean);
+  const L=[land&&'play a land',play&&'cast a card with a green border',atk?'attack':canCombat()&&bcWaits()&&'go to combat'].filter(Boolean);
   return`<p class="dim nxh">${L.length?'You can still '+L.join(L.length>2?', ':' or ').replace(/, (?=[^,]*$)/,' or ')+'.':'Nothing left to do: end your turn.'}</p>`}
 // my own main phase (G.mine names whoever is in theirs, online also another player)
 const myMain=()=>G.mine===HU+1;
@@ -8986,6 +9002,15 @@ function pop() {
       `<span class="row mk"><label>Counter <select id="mk" data-c="mk">${[...new Set([...(c.loy != null ? ['loy'] : []), ...MKL, ...h])].map(k => `<option value="${esc(k)}"${k === k0 ? ' selected' : ''}>${esc(k === 'qc' ? qnm(c) : CL[k] && k !== 'stun' ? CL[k] : ctN(k))}</option>`).join('')}</select></label>${B('ctr', '+1', id + ' data-n="1" aria-label="Add counter"')}${B('ctr', '−1', id + ' data-n="-1" aria-label="Remove counter"')}</span>`
     );
   };
+  // power and toughness by hand, for whatever the rules engine does not do by itself
+  const ptS = () => {
+    if (!c.cr) return;
+    const f = (k, v, t) =>
+      `<input type="number" id="${k}" value="${Math.max(0, v)}" min="0" max="999" inputmode="numeric" aria-label="${t}">`;
+    x.push(
+      `<span class="row mk pts">Stats ${f('ptp', pow(i), 'Power')}/${f('ptq', tou(i), 'Toughness')}${B('pt', 'Set', id + ' title="Set power and toughness"')}${i.setPT ? B('pt', 'Reset', id + ' data-off="1" title="Back to the card’s own power and toughness"') : ''}</span>`
+    );
+  };
   const mv = L => {
     for (const [z, t] of L) x.push(B('mv', t, `${id} data-z="${z}"`));
   };
@@ -9051,6 +9076,7 @@ function pop() {
       ['top', 'To top of library']
     ]);
     mkS();
+    ptS();
     x.push(B('tmp', '+1/+1 until end of turn', id), B('cpy', 'Copy as token', id));
     if (c.mode !== 'Pre' && (c.back || c.front)) x.push(B('flip', 'Transform', id));
     if (c.mana?.n && !/^\d+$/.test(c.mana.n)) x.push(B('pl', 'Mana by hand', `data-p="${HU}"`));
@@ -9142,6 +9168,7 @@ function pop() {
       ['lib', 'Into library']
     ]);
     mkS();
+    ptS();
     x.push(
       B('dmg', '1 damage', id + ' data-n="1"'),
       B('dmg', '3 damage', id + ' data-n="3"'),
@@ -10524,12 +10551,15 @@ const CM = {
     log(HU, `You pay ${P.cost} for ${card(it.c).n}.`);
   },
   bc() {
+    if (!canCombat()) return;
     G.step = 'beginCombat';
     G.bc = 1;
+    log(HU, vai(ME()) ? `${ME().name} goes to combat.` : 'You go to combat.');
     evp('bc', ME());
   },
   atk(a) {
     G.mine = 0;
+    G.bc = 0; // an additional combat phase has its own beginning
     if (G.atkd === G.turns && G.xc) G.xc--;
     const first = G.atkd !== G.turns;
     G.atkd = G.turns;
@@ -10613,6 +10643,21 @@ const CM = {
     } else if (cnt(i, k) > 0) {
       take(i, k, 1);
       log(HU, `${card(i).n}: removed 1× ${ctN(k)} by hand.`, 'q');
+    }
+  },
+  // power and toughness set by hand (p, q), or back to the card's own values (off)
+  pt(a) {
+    const i = byId(a.id),
+      ok = n => Number.isInteger(n) && n >= 0 && n <= 999,
+      who = vai(ME()) ? `${ME().name} sets` : 'You set';
+    if (!i || !card(i).cr) return;
+    if (a.off) {
+      if (!i.setPT) return;
+      delete i.setPT;
+      log(HU, `${who} ${card(i).n} back to its own power and toughness: ${pow(i)}/${tou(i)}.`, 'q');
+    } else if (ok(a.p) && ok(a.q)) {
+      setStats(i, a.p, a.q);
+      log(HU, `${who} ${card(i).n} to ${a.p}/${a.q} by hand.`, 'q');
     }
   },
   tmp(a) {
@@ -11389,15 +11434,17 @@ const H = {
   },
   atk() {
     U.seen = G.lc;
-    if (!G.bc && ME().bf.some(i => card(i).fx.some(f => f.tr === 'bc'))) {
-      U.sel = null;
-      return act('bc');
-    }
+    if (canCombat() && bcWaits()) return H.combat();
     U.mode = { k: 'atk', atk: {}, W: atkW(ME()).map(w => w.id), auto: true };
     U.sel = null;
     if (typeof U.def === 'string' ? !U.mode.W.includes(+U.def.slice(1)) : !atkFoe(G.players[U.def]))
       U.def = foes(ME())[0].i;
     render();
+  },
+  combat() {
+    U.seen = G.lc;
+    U.sel = null;
+    act('bc');
   },
   atkall() {
     for (const i of ME().bf) {
@@ -11528,6 +11575,20 @@ const H = {
     const k = $('#mk')?.value || 'p1';
     act('ctr', { id: +d.id, k, n: +d.n });
     U.mk = k;
+    U.sel = +d.id;
+    U.mo = 1;
+    render();
+  },
+  pt(d) {
+    const v = k => {
+        const t = $('#' + k)?.value.trim();
+        return /^\d{1,3}$/.test(t) ? +t : -1;
+      },
+      p = v('ptp'),
+      q = v('ptq');
+    if (!d.off && (p < 0 || q < 0)) return $(p < 0 ? '#ptp' : '#ptq')?.focus();
+    act('pt', d.off ? { id: +d.id, off: 1 } : { id: +d.id, p, q });
+    if (!byId(+d.id)) return;
     U.sel = +d.id;
     U.mo = 1;
     render();
@@ -12308,7 +12369,7 @@ app.addEventListener('change',e=>{const t=e.target;if(t.dataset.c==='seg'){S[t.n
 // the small "More" menus close as soon as something else is clicked
 document.addEventListener('click',e=>{for(const d of document.querySelectorAll('.lobm[open]'))if(!d.contains(e.target))d.open=false});
 app.addEventListener('focusin',e=>{if(e.target.id==='onaiq')onCat()});
-app.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.classList?.contains('chin')){e.preventDefault();chatSend(e.target)}else if(e.target.id==='onsrv'){e.preventDefault();H.onsrvgo()}else if(e.target.id==='onc'){e.preventDefault();H.onjoin()}else if(e.target.id==='onn'&&!ON.room){e.preventDefault();ON.code?H.onjoin():H.onnew()}});
+app.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(/^pt[pq]$/.test(e.target.id)){e.preventDefault();$('.pts [data-a=pt]')?.click();return}if(e.target.classList?.contains('chin')){e.preventDefault();chatSend(e.target)}else if(e.target.id==='onsrv'){e.preventDefault();H.onsrvgo()}else if(e.target.id==='onc'){e.preventDefault();H.onjoin()}else if(e.target.id==='onn'&&!ON.room){e.preventDefault();ON.code?H.onjoin():H.onnew()}});
 // the online tab is offered only if this page's server answers /healthz (GitHub Pages and a file opened from disk do not)
 (async()=>{if(!/^https?:$/.test(location.protocol))return;
   let j;try{const r=await fetch(new URL('healthz',location.href),{cache:'no-store'});j=r.ok&&await r.json();if(j?.status!=='ok')return}catch{return}
@@ -13930,7 +13991,7 @@ const PLUS = (() => {
       descr(c)
         .map(x => `<span>${esc(x)}</span>`)
         .join('') || '<span class="dim">No automatic effect.</span>'
-    }</div>${manual(c) ? '<p class="s bad">Not fully automatic.</p>' : ''}`;
+    }</div>${manual(c) ? `<p class="s bad">${cap(manL(c))}.</p>` : ''}`;
   }
   function edDlg() {
     const E = U.ed;
@@ -15203,7 +15264,7 @@ const PLUS = (() => {
     }
     if (k === 'a') {
       if (U.mode?.k === 'atk') H.atkall();
-      else press('atk');
+      else press('atk') || press('combat');
       return;
     }
     if (k === 'l') {

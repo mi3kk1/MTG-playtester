@@ -105,3 +105,48 @@ test('an ability that only draws a card or gains life leaves a line in the log, 
   expect(L).toContain('Elvish Visionary: B +1 card in hand.');
   expect(L.join()).not.toContain('Counterspell');
 });
+
+test('combat can be entered without anyone who could attack', () => {
+  const H = table(), g = H.G, p = g.players[0];
+  const brass = put(H, 0, 'Admiral Brass, Unsinkable', 'bf'); brass.sick = 1;
+  const spy = put(H, 0, 'Storm Fleet Spy', 'gy');
+  expect(act(H, 1, 'bc', {})).not.toBe(''); // not another player's turn
+  expect(act(H, 0, 'bc', {})).toBe('');
+  expect(g.step).toBe('beginCombat');
+  H.drive();
+  expect(p.tr.length + g.stack.length).toBe(1);
+  expect((p.tr[0]?.f ?? g.stack[0].fx[0]).tr).toBe('bc');
+  Object.assign(p, { tr: [] }); g.stack = [];
+  act(H, 0, 'bc', {}); // once per combat phase
+  expect(p.tr.length + g.stack.length).toBe(0);
+  // an additional combat phase has its own beginning
+  g.xc = 1; g.atkd = g.turns; brass.sick = 0;
+  expect(act(H, 0, 'atk', { A: [{ id: brass.id, def: 1 }] })).toBe('');
+  expect(g.bc).toBe(0);
+  expect(spy.k).toBe('Storm Fleet Spy');
+});
+test('no way back into combat after the second main phase began', () => {
+  const H = table(), g = H.G, p = g.players[0];
+  put(H, 0, 'Admiral Brass, Unsinkable', 'bf').sick = 1; put(H, 0, 'Storm Fleet Spy', 'gy');
+  g.m2 = g.turns;
+  act(H, 0, 'bc', {});
+  expect(p.tr.length + g.stack.length).toBe(0);
+});
+
+test('power and toughness set by hand', () => {
+  const H = table(), g = H.G, find = i => H.view(1) && g.players.flatMap(q => q.bf).find(x => x.id === i.id);
+  const pt = (seat, i) => { const v = H.view(seat), x = (v.g ?? v).players.flatMap(q => q.bf).find(y => y.id === i.id); return x && [x.setPT?.p, x.setPT?.q]; };
+  const bear = put(H, 0, 'Grizzly Bears', 'bf'), foe = put(H, 1, 'Serra Angel', 'bf'), land = put(H, 0, 'Forest', 'bf');
+  bear.p1 = 2; // two +1/+1 counters: the base makes up the difference
+  expect(act(H, 0, 'pt', { id: bear.id, p: 7, q: 5 })).toBe('');
+  expect(pt(1, bear)).toEqual([5, 3]);
+  expect(g.log.at(-1).s).toBe('A sets Grizzly Bears to 7/5 by hand.');
+  act(H, 0, 'pt', { id: foe.id, p: 1, q: 1 }); expect(foe.setPT).toMatchObject({ p: 1, q: 1 }); // everyone reads it in the log
+  for (const a of [{ p: -1, q: 2 }, { p: 1.5, q: 2 }, { p: '3', q: 3 }, { p: 1000, q: 1 }, {}]) act(H, 0, 'pt', { id: bear.id, ...a });
+  expect(pt(0, bear)).toEqual([5, 3]);
+  act(H, 0, 'pt', { id: land.id, p: 3, q: 3 }); expect(land.setPT).toBeUndefined();
+  act(H, 0, 'pt', { id: bear.id, off: 1 }); expect(find(bear).setPT).toBeUndefined();
+  act(H, 0, 'pt', { id: bear.id, p: 0, q: 0 }); // toughness 0: a creature dies as usual
+  expect(g.players[0].gy.some(x => x.k === 'Grizzly Bears')).toBe(true);
+  expect(g.players[0].gy.at(-1).setPT).toBeUndefined();
+});

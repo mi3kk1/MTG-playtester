@@ -67,3 +67,9 @@ Second check of these changes (936bb80 and f36dc7b): build identical, 40 rule te
 The "Moment!" bar and the bar of an effect that runs by itself stood still for players whose system asks for reduced motion, because the rule against animations also hit countdowns. Both are exempt now. After a reconnect in the middle of a window the bar shows the time that is left.
 
 Arrows and the rings around affected cards now have the seat colour of the player they come from (they were grey for everyone else, red when they hit you, gold while waiting). Every arrow has a label.
+
+Combat without attackers: a player can now go to combat in their main phase even if no creature can attack (small button "To combat", or a click on "Combat" in the phase line), so abilities at the beginning of combat trigger. After the second main phase there is no way back.
+
+Power and toughness can be set by hand in the "More …" menu of a creature (`CM.pt`, `setStats` in characteristics.js). The value is a base (layer 7b): counters and bonuses added later still count. Everyone sees it in the log.
+
+The card label "by hand" now reads "partly automatic" when at least part of the card runs by itself. Only a card on which nothing runs keeps "by hand". The strict check behind it (`manual` in ui-cardtext.js) is unchanged.
