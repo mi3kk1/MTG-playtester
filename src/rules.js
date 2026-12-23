@@ -2,6 +2,9 @@
 const T='{Treasure~',C='{Clue~',Z='{Zombie~2/2~B~',AN='{Angel~4/4~W~F',SP='{Spirit~1/1~W~F',BL='{Blood~',DR='{Dragon~5/5~R~F',SEA='Kraken/Leviathan/Octopus/Serpent',S7=SEA.split('/').map(x=>'Creature.'+x).join('/');
 module.exports={
 // ---------- Requests 91-100: mana with a rider, rules that work in or watch graveyards, attack limits ----------
+// the data copied these on every entry, without the condition: an endless loop
+"Jace, Mirror Mage":{fx:`L+1:w,2;L+0:D,1,Y;e?kik:?,create a token that's a copy of ~‚ except it's not legendary and its starting loyalty is 1.;N:kk,2,`,un:2},
+"Ran and Shaw":{fx:`a3R|:B,2,0,,Dragon;e?cst:?,if there are three or more Dragon and/or Lesson cards in your graveyard‚ create a token that's a copy of ~‚ except it's not legendary.;k:M,R,2`,un:1},
 "Path of Ancestry":{mana:'WUBRG:1:i',fx:`msp=Creature.cmdType:w,1`},
 "Opal Palace":{mana:'WUBRG:1-1:i',fx:`N:mrc,cmdr,cmdCasts`},
 "Study Hall":{mana:'WUBRG:1-1:',fx:`msp=cmdr:w,cmdCasts`},

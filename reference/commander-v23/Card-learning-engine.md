@@ -26,6 +26,24 @@ Opus 3 owns the card encodings. Opus 4 owns presentation. Engine fixtures in `te
 | 15 | Share a trigger key across effects of one activation, e.g. `L-3:K,c,x,1,,Creature;L-3:H,2,Z`. | Z refers to the target's controller before exile. Include both clauses and test a creature controlled by a non-owner. |
 | 19 | Counter fields are filter, unless payment, additional filter, destination. `S:C,A,,,top` for Memory Lapse, `S:C,A,,,hand;S:D,1,Y` for Remand, `S:C,A,,,ex` for Dissipate. Default is graveyard. | Preserve filters on Force of Negation. Exile alone does not implement Delay's time counters or suspend. Keep Delay partial. |
 
+## Requests 91–93, 95, 97 and 100 (built by Opus 3)
+
+Tests: `tests/sc-learning-91-engine.js` (bots, with the merged data) and `tests/server/learning-91.test.mjs` (a person at a table of four).
+
+| Request | Encoding | Boundaries |
+|---|---|---|
+| 91 color limit | Mana flag `i`: `WUBRG:1:i` makes only colors in the identity of your commanders. Without a commander there is no limit. A colorless commander gives nothing. | Command Tower and Arcane Signet keep their old data. |
+| 91 filter | `WUBRG:1-1:` is "{1}, {T}: Add one mana of any color", with `C` as flag also "{T}: Add {C}". The payment plan turns one colored pip into {1} per filter. The mana paid into the filter isn't recorded as spent on the spell. | |
+| 91 rider, trigger | `msp=FILTER:…` on the source: "when that mana is spent to cast …". Filters `cmdr` (your commander) and `cmdType` (shares a creature type with it). Amount `cmdCasts`: how often it was cast from the command zone, this time included. | One trigger per source and spell. |
+| 91 rider, entering | `N:mrc,FILTER,N` (N more +1/+1 counters), `N:mrk,FILTER,KEYWORDS` (until end of turn). Fixed when the mana is spent, so the source may be gone later. | Not for "can't be countered" or keywords that stay. Automatic payment doesn't prefer sources with a rider. A person can tap them first. |
+| 92 | `landPair`: up to two basic lands that share a land type, tapped. Snow lands share it, Wastes have none. | |
+| 93 | Condition `attackedWith!N`. Counts different creatures declared as attackers this turn, over all combats. With `>` it is read on resolution. | Creatures put onto the battlefield attacking don't count. |
+| 95 | Static `N:nay` on an Aura. `S:vow`: each player keeps one creature with a vow counter, which can't attack you while it has the counter. | A battle you protect may be attacked. Not built: "until your next turn", Orzhov Advokist. |
+| 97 | Condition `inGY` on a static (`N?inGY&ctl!Mountain!1:N,,0,0,H,`) or on an event trigger (`u?inGY~2G|:h,1,Creature`). | Statics of the kind `N` only. |
+| 100 | `pgA`, `pgO`, `pgY`: a card is put into any, an opponent's or your graveyard from anywhere. `lgE`: a card leaves your graveyard, once per card. Condition `zone!bf` (or lib, hand, stack, ex) for the zone it came from. | Tokens don't count. Cards that arrive together are seen by the permanents still there afterwards. Casting from the graveyard now also starts `gl`. |
+
+A bot now values returning a strong creature card (`h`) higher, up to 3 points. Before, it never paid {2}{G} for Genesis.
+
 ## Integration notes
 
 - Opus 3, reconcile the parallel card-learning changes to mana.js, stack.js, casting-costs.js, checkpoints.js and zones.js at source level. Preserve your activation restrictions, cost filters, ctrOk filter behavior and unrelated work. Regenerate engine.js and the HTML after integration.

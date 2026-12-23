@@ -197,3 +197,9 @@ check('95 Promise of Loyalty: one creature each, bound while it has the counter'
   const d=q.bf[0];assert.equal(E.cnt(d,'vow'),1);assert(!E.darf(d,0));assert(E.darf(d,2));
   E.take(d,'vow',1);assert(E.darf(d,0),'without the counter');
 });
+
+check('a card never copies itself on every entry (Jace, Mirror Mage looped)',()=>{
+  const bad=E.NAMES.filter(n=>E.find(n).fx.some(f=>f.tr==='e'&&f.op==='cp'&&f.a[0]==='S'&&f.a[1]!=='kk'&&!f.cnd&&!f.pay));
+  assert.deepEqual(bad,[]);
+  const i=put('Jace, Mirror Mage',p,'bf',{loy:4});E.etb(i);flush();assert.equal(p.bf.length,1);
+});
