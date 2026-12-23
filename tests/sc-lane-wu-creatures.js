@@ -8,6 +8,7 @@ const run=(tg,x={})=>{for(let n=0;n<40&&(P.tr.length||g.stack.length);n++){if(P.
 const enter=(k,o=0,tg)=>{const i=put(k,'bf',o);E.etb(i);run(tg);return i};
 const auto=(...L)=>A(L.join(', ')+': automatic',L.every(n=>!E.find(n).un),L.filter(n=>E.find(n).un).join());
 const trigs=(i,tr)=>E.card(i).fx.filter(f=>f.tr===tr);
+const where0=i=>E.where(i.id)?.z;
 const pt=i=>E.pow(i)+'/'+E.tou(i),has=(i,k)=>E.has(i,k);
 
 // "tap N untapped X you control", "exile ~" and "pay eight {E}" are costs the engine pays itself
@@ -62,3 +63,55 @@ for(const o of[0,1]){neu();const p=g.players[o],s=put('Slithermuse','bf',o);for(
 // granted "whenever this creature deals combat damage": each artifact creature, no other creature
 neu();{const n=put('Supplementation Node'),t=E.find('Supplementation Node').fx.find(f=>f.tr==='Hc');A('Supplementation Node: only artifact creatures',!!t&&E.fit(put('Ornithopter'),t.flt,P)&&!E.fit(put('Grizzly Bears'),t.flt,P))}
 A("Zada's Commando: opponent or planeswalker",E.find("Zada's Commando").fx[0].op==='K'&&E.find("Zada's Commando").fx[0].a[0]==='fp');
+
+// ---- optional and alternative costs read from the text ----
+const at=(...L)=>{g.active=L[0].c;g.cb={atks:L.map(i=>({id:i.id,def:L[0].c?0:1})),bl:{}};for(const i of L){i.tap=1;i.atk=g.turns}g.players[L[0].c].rd=g.turns};
+const exq=(n,tr)=>{const f=E.find(n).fx.find(f=>f.tr.startsWith(tr)&&(f.pay||f.tr.includes('|')));return E.extras((f.pay||f.tr).split('|')[1])};
+auto('Aphemia, the Cacophony','Aegis Sculptor','Redcap Raiders','Priest of the Wakening Sun','Bolrac-Clan Crusher','Force of Vigor','Fieldmist Borderpost','Stalwart Valkyrie','Hired Claw','Dismantling Wave');
+for(const o of[0,1]){const w=o?' (computer)':' (person)';
+  neu();{const p=g.players[o],a=put('Aphemia, the Cacophony','bf',o),e=exq('Aphemia, the Cacophony','z');put('Grizzly Bears','gy',o);const n=E.exOk(p,e,a.id);put('Glorious Anthem','gy',o);A('Aphemia: a creature card does not pay, an enchantment card does'+w,!n&&E.exOk(p,e,a.id))}
+  neu();{const p=g.players[o],a=put('Dokuchi Silencer','bf',o),e=exq('Dokuchi Silencer','h');put('Opt','hand',o);const n=E.exOk(p,e,a.id);put('Grizzly Bears','hand',o);A('Dokuchi Silencer: only a creature card can be discarded'+w,!n&&E.exOk(p,e,a.id))}
+  neu();{const p=g.players[o],a=put('Redcap Raiders','bf',o),e=exq('Redcap Raiders','k');const h=put('Elite Vanguard','bf',o);a.tap=1;const n=E.exOk(p,e,a.id);h.tap=1;const b=put('Grizzly Bears','bf',o);const y=E.exOk(p,e,a.id);b.tap=1;A('Redcap Raiders: a Human or a tapped creature does not pay'+w,!n&&y&&!E.exOk(p,e,a.id))}
+  neu();{const p=g.players[o],a=put('Bolrac-Clan Crusher','bf',o),e=exq('Bolrac-Clan Crusher','a'),b=put('Grizzly Bears','bf',o);put('Grizzly Bears','bf',1-o).p1=2;const n=E.exOk(p,e,a.id);b.p1=1;A('Bolrac-Clan Crusher: needs a counter on a creature of its controller'+w,!n&&E.exOk(p,e,a.id))}
+  neu();{const p=g.players[o],q=g.players[1-o];put('Force of Vigor','hand',o);const f=p.hand[0];g.active=o;const c=()=>E.altOf(E.card(f),p,f).some(a=>E.exOk(p,E.extras(a.a[0].split('|')[1]),f.id));put('Grizzly Bears','hand',o);const n=c();g.active=1-o;const y=c();p.hand.pop();const z=c();A('Force of Vigor: free only in another turn and with a green card to exile'+w,!n&&!!y&&!z,JSON.stringify([n,y,z]))}
+  neu();{const c=put('Hired Claw','bf',o);g.active=o;A('Hired Claw: Lizards attacking, not Bears'+w,E.fit(c,E.find('Hired Claw').fx.find(f=>f.tr==='k2'||/^k2/.test(f.tr)).flt,g.players[o])&&!E.fit(put('Grizzly Bears','bf',o),'Lizard',g.players[o]))}
+  // one target per opponent
+  neu();{const y=[1-o,2,3].filter(k=>k!==o).map(k=>put('Grizzly Bears','bf',k)),m=put('Grizzly Bears','bf',o);if(o){enter('Tri-Sentinel, Act of Vengeance',o);A('Tri-Sentinel: 3 damage to one creature of each opponent (computer)',y.every(i=>!E.byId(i.id))&&!!E.byId(m.id),y.map(i=>!!E.byId(i.id)).join())}else A('Tri-Sentinel: one target per opponent',E.find('Tri-Sentinel, Act of Vengeance').fx.find(f=>f.op==='K').a[2]==='eo')}
+}
+// ---- creatures of every colour, checked by hand ----
+auto('Sigil Captain','Slurrk, All-Ingesting','Terra, Herald of Hope','The Goose Mother','The Swarmlord','The Third Doctor','Trygon Prime','Tyranid Harridan','Venerable Warsinger','Ziatora, the Incinerator','Agrus Kos, Wojek Veteran','Sylvan Advocate','Skirsdag High Priest','Titan Hunter');
+const fire=(i,tr,it={},tg,x)=>{const p=g.players[i.c];E.queue(p,i,trigs(i,tr).filter(f=>!f.cnd||f.cnd[0]==='>'||E.cond(f.cnd,p,i,it)),it);run(tg,x)};
+const toks=(o,n)=>g.players[o].bf.filter(i=>E.card(i).n===n).reduce((a,i)=>a+(i.n||1),0);
+for(const o of[0,1]){const w=o?' (computer)':' (person)',M=(k,z='bf')=>put(k,z,o),Y=k=>put(k,'bf',1-o);
+  neu();{M('Sigil Captain');const a=enter('Elite Vanguard',o),b=enter('Memnite',o),c=enter('Memnite',1-o);A('Sigil Captain: counters on a 1/1, not on a 2/1 or an opposing 1/1'+w,!a.p1&&b.p1===2&&!c.p1,[a.p1,b.p1,c.p1].join())}
+  neu();{const s=M('Slurrk, All-Ingesting'),a=M('Grizzly Bears'),b=M('Grizzly Bears'),c=M('Grizzly Bears');s.p1=5;b.p1=1;E.move(a,'gy');run();const n=s.p1===5&&b.p1===1;E.move(b,'gy');run();A('Slurrk: only a dead creature with a +1/+1 counter counts, and only creatures with one grow'+w,n&&s.p1===6&&!c.p1,[s.p1,c.p1].join())}
+  neu();{const s=M('Slurrk, All-Ingesting'),b=M('Grizzly Bears');s.p1=5;b.p1=1;E.move(s,'gy');run();A('Slurrk itself dies: one counter, not two'+w,b.p1===2,b.p1)}
+  neu();{const s=M('The Swarmlord'),a=M('Grizzly Bears'),b=M('Grizzly Bears'),h=g.players[o].hand.length;E.move(a,'gy');run();const n=g.players[o].hand.length;b.p1=1;E.move(b,'gy');run();A('The Swarmlord: draws only for a creature with a counter'+w,n===h&&g.players[o].hand.length===h+1)}
+  neu();{const d=M('Agrus Kos, Wojek Veteran'),r=M('Goblin Piker'),u=M('Elite Vanguard'),x=M('Goblin Piker');at(d,r,u);fire(d,'k');A('Agrus Kos: red and white attackers grow, a creature at home does not'+w,pt(d)==='5/5'&&pt(r)==='4/1'&&pt(u)==='2/3'&&pt(x)==='2/1',[d,r,u,x].map(pt).join())}
+  neu();{const d=M("Victory's Herald"),r=M('Grizzly Bears'),x=M('Grizzly Bears');at(d,r);fire(d,'k');A("Victory's Herald: attackers fly with lifelink, the creature at home does not"+w,has(r,'F')&&has(r,'L')&&!has(x,'F'))}
+  neu();{const d=M('Trygon Prime'),r=M('Grizzly Bears'),y=Y('Hill Giant');at(d,r);fire(d,'k',{},r.id);A('Trygon Prime: a counter on itself and the other attacker, which cannot be blocked'+w,d.p1===1&&r.p1===1&&!E.canBlock(y,r)&&E.canBlock(y,d),[d.p1,r.p1,E.canBlock(y,r)].join())}
+  neu();{const d=M('Trygon Prime');at(d);fire(d,'k');A('…alone: only its own counter'+w,d.p1===1&&E.canBlock(Y('Hill Giant'),d),d.p1)}
+  neu();{const s=M('Sylvan Advocate'),t=M('Dryad Arbor'),b=M('Grizzly Bears');for(let k=0;k<4;k++)M('Forest');const n=pt(s);M('Forest');A('Sylvan Advocate: six lands, itself and land creatures +2/+2, others not'+w,n==='2/3'&&pt(s)==='4/5'&&pt(t)==='3/3'&&pt(b)==='2/2',[n,s,t,b].map(x=>x.id?pt(x):x).join())}
+  neu();{const t=M('Akawalli, the Seething Tower');const G=n=>{while(g.players[o].gy.length<n)M('Forest','gy');return pt(t)};A('Akawalli: 3, 4 and 8 permanent cards'+w,G(3)==='3/3'&&G(4)==='5/5'&&has(t,'T')&&G(8)==='7/7',pt(t))}
+  neu();{const a=M('Alesha, Who Laughs at Fate'),hi=M('Craw Wurm','gy'),lo=M('Hill Giant','gy');a.p1=2;g.active=o;fire(a,'z',{},lo.id);const n=where0(lo)==='gy';g.players[o].rd=g.turns;fire(a,'z',{},lo.id);A('Alesha: nothing without an attack, then mana value 4 but not 6'+w,n&&where0(lo)==='bf'&&where0(hi)==='gy',[n,where0(lo),where0(hi)].join())}
+  neu();{const v=M('Venerable Warsinger'),hi=M('Hill Giant','gy');fire(v,'h',{amt:3,xc:1-o,def:1-o},hi.id);const f=trigs(v,'h')[0].a[2];A('Venerable Warsinger: 3 damage reaches mana value 3, not 4'+w,where0(hi)==='gy'||o===0,f);neu();const u=M('Venerable Warsinger'),lo=M('Trained Armodon','gy');fire(u,'h',{amt:3,xc:1-o,def:1-o},lo.id);A('…returns the card with mana value 3'+w,where0(lo)==='bf',where0(lo))}
+  neu();{const m=M('Memnite'),b=M('Grizzly Bears'),y=Y('Hill Giant');M('Tetsuko Umezawa, Fugitive');const e=Y('Memnite');A('Tetsuko: power or toughness 1 or less, only yours'+w,!E.canBlock(y,m)&&E.canBlock(y,b)&&E.canBlock(b,e))}
+  neu();{const t=M('Fear of the Dark');at(t);fire(t,'k');A('Fear of the Dark: no Glimmer, menace and deathtouch'+w,has(t,'M')&&has(t,'D'))}
+  neu();{const u=M('Gutwrencher Oni');M('Opt','hand');g.active=o;fire(u,'u');const n=g.players[o].hand.length-g.prompts.length;g.prompts=[];M('Opt','hand');M('Gray Ogre');const h=g.players[o].hand.length;fire(u,'u');A('Gutwrencher Oni: discards without an Ogre, not with one'+w,n===0&&g.players[o].hand.length===h&&!g.prompts.length,n+' '+h)}
+  neu();{const u=M('Hand That Feeds');at(u);fire(u,'k');const n=pt(u);for(const k of['Forest','Opt','Sol Ring','Grizzly Bears'])M(k,'gy');fire(u,'k');A('Hand That Feeds: delirium only'+w,n===pt({...u,...{}})?false:pt(u).split('/')[0]-n.split('/')[0]===2&&has(u,'M'),n+' '+pt(u))}
+  neu();{const u=M('Gleeful Arsonist'),l=g.players.map(p=>p.life);u.p1=2;fire(u,'C',{xc:2});A('Gleeful Arsonist: its power to the caster only'+w,g.players[2].life===l[2]-3&&g.players.every((p,i)=>i===2||p.life===l[i]),g.players.map((p,i)=>l[i]-p.life).join())}
+  neu();{const u=M('Tuktuk the Explorer');E.move(u,'gy');run();A('Tuktuk returns as a 5/5'+w,toks(o,'Tuktuk the Returned')===1)}
+  neu();{const u=M('Titan Hunter'),l=g.players.map(p=>p.life);g.active=2;g.died=0;fire(u,'zA',{xc:2});const n=g.players.map((p,i)=>l[i]-p.life).join();g.died=1;fire(u,'zA',{xc:2});A('Titan Hunter: 4 damage to the player whose turn ends, none after a death'+w,n==='0,0,4,0'&&g.players.map((p,i)=>l[i]-p.life).join()===n,n)}
+  neu();{const u=M('Skirsdag High Priest'),e=exq('Skirsdag High Priest','a');u.tap=1;M('Grizzly Bears');const n=E.exOk(g.players[o],e,u.id);M('Grizzly Bears');A('Skirsdag High Priest: two other creatures'+w,!n&&E.exOk(g.players[o],e,u.id))}
+  neu();{const u=M('The Goose Mother');for(const f of trigs(u,'e'))E.apply({...f,pay:null},g.players[o],u,undefined,{x:3,g:5});A('The Goose Mother with X=3: two Foods'+w,toks(o,'Food')===2,toks(o,'Food'))}
+  neu();{const u=M('Tyranid Harridan'),x=M('Grizzly Bears');const H=trigs(u,'Hc')[0];A('Tyranid Harridan: other Tyranids, herself only once'+w,!!H&&!E.fit(x,H.flt,g.players[o])&&!!trigs(u,'h').length,H?.flt)}
+  neu();{const c=M('Grizzly Bears');c.cmd=1;M('Anara, Wolvid Familiar');g.active=o;const n=has(c,'I');g.active=1-o;A('Anara: your commander is indestructible in your turn only'+w,n&&!has(c,'I'))}
+  neu();{const v=M('Vrestin, Menoptra Leader'),b=M('Grizzly Bears');at(v,b);fire(v,'k2');A('Vrestin: attacking Insects only'+w,!b.p1&&v.p1!==undefined,[v.p1,b.p1].join())}
+}
+// "{2}{B}: Return ~ from your graveyard to your hand" works in the graveyard, not on the battlefield
+for(const o of[0,1])for(const n of['Merchant of Many Hats','Kraul Swarm','Salvage Titan']){neu();const p=g.players[o],b=put(n,'bf',o),i=put(n,'gy',o),L=E.gyAb(i);A(n+': no return ability on the battlefield, one in the graveyard',!E.abils(b).some(f=>f.op==='i'||f.op==='bre')&&L.length===1);
+  E.apply({...L[0],pay:null},p,i,undefined,{g:4});A('…it returns to its owner\'s hand, the one on the battlefield stays',where0(i)==='hand'&&where0(b)==='bf',where0(i)+' '+where0(b))}
+auto('Salvage Titan','Gutterbones','World Breaker');
+A('Two counters from among creatures can come from one creature: Novijen Sages still ask',!!E.find('Novijen Sages').un&&!!E.find('Hopeful Initiate').un);
+A('A target that the graveyard cost could exile: still asks',['Kroxa and Kunoros','Young Necromancer','Master Skald'].every(n=>E.find(n).un));
+A('Gate to the Afterlife asks: the optional draw is missing in the data',!!E.find('Gate to the Afterlife').un);

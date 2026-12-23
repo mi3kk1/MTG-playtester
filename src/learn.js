@@ -168,6 +168,9 @@ function lcl0(s,X){
   s=s.trim().replace(/\s*[.]$/,'').replace(/^(then|and|also) /i,'').replace(/^you may /i,'');let m,q,n;const L=s.toLowerCase();
   {const r=lplay(s,X);if(r!==undefined)return r}
   // lane: white-blue creatures
+  // "for each opponent, destroy up to one target X that player controls": one target per opponent (K count eo)
+  if(m=s.match(/^for each opponent, (.+ up to one target .+?) that (?:player|opponent) controls( until ~ leaves the battlefield)?$/i)){const r=lcl0(m[1]+' an opponent controls'+(m[2]||''),X);if(!r||r.length!==1||!/^K,[^,]*,[^,]*,1,/.test(r[0]))return null;const z=r[0].split(',');z[3]='eo';z[6]='';return[z.join(',').replace(/,+$/,z[7]?'$&':'')]}
+  if(m=s.match(/^(~ (?:gains|gets) .+? until end of turn)\. tap (?:it|~)$/i)){const r=lcl0(m[1],X);return r&&r.length===1&&/^b,/.test(r[0])?[r[0],'tps']:null}
   // lane: black-red creatures
   // lane: green, multicolor and colorless creatures
   // lane: white, blue and black spells
@@ -403,6 +406,7 @@ function leff(t){
   if(m=t.match(/^you may pay ((?:\{[^}]+\})+|\d+ life)\. (?:If|When) you do, (.+)$/is)){pay='~'+(/^(\{E\})+$/.test(m[1])?'|&E!'+m[1].length/3:/life/.test(m[1])?'|p'+parseInt(m[1]):lcost(m[1])+'|');t=m[2]}
   else if(m=t.match(/^you may (sacrifice (?:a|an|another) [^.]+|discard a card)\. (?:If|When) you do, (.+)$/is)){const c=lac(m[1]);if(!c)return{fx:[QT(t)],ok:0,cnd};pay='~'+c.slice(1);t=m[2]}
   if(!cnd&&!pay&&(m=t.match(/^if (?:it|~) was kicked, (.+)$/is))){cnd='?kik';t=m[1]}
+  else if((m=t.match(/^you may ([^.]+)\. (?:If|When) you do, (.+)$/is))&&(q=lpay(m[1]))){pay='~'+q;t=m[2]}
   if(!cnd&&!pay&&(m=t.match(/^if ([^,]+), ([^.]+\.?(?: If you do, [^.]+\.)?)$/is))&&(!/^(?:it|~|that|they|you do|you don't(?! control))\b/i.test(m[1])||/^it's (?:not )?your turn$/i.test(m[1]))){const c=lasl(m[1]);if(c){cnd='?'+c;t=m[2]}}
   const may0=/^you may /i.test(t);t=t.replace(/^you may /i,'').replace(/^draw (a|two) cards?\. If you do, discard (a|one) card\.?$/i,'draw $1 card, then discard a card.');t=t.replace(/^cast target (instant|sorcery|instant or sorcery) card(?: with mana value (\d+) or less)? from your graveyard without paying its mana cost\. If that spell would be put into (?:a|your) graveyard(?: this turn)?, exile it instead\.?$/i,(_,k,n)=>`castgy ${k.toLowerCase()}${n?' '+n:''}.`);let imf=null;{const q=t.match(/\s*If it's an? ([^,.]+?) card, you may (?:play|cast) (?:it|that card)(?: this turn| until (?:the )?end of (?:turn|your next turn))?\./i);if(q&&/exile the top card of your library/i.test(t)){const z=lnp(q[1]+' card');if(z&&z.who!=='O'&&!/[!:;#]/.test(z.flt)){imf=z.flt;t=t.replace(q[0],' You may cast that card'+(/next turn/i.test(q[0])?' until the end of your next turn':' this turn')+'.')}}}
   const X={imf,imn:/(?:play|cast) (?:it|that card|those cards|them) until (?:the )?end of your next turn|until (?:the )?end of your next turn,? you may (?:play|cast)/i.test(t),imp:/you may (?:play|cast) (?:it|that card|those cards|them)(?: this turn| until| for)/i.test(t)||/until (?:the )?end of (?:turn|your next turn),? you may (?:play|cast)/i.test(t)};
@@ -424,15 +428,22 @@ const lcost=s=>[...s.matchAll(/\{([^}]+)\}/g)].map(x=>x[1].replace(/\//g,'').toU
 // "protection from black and from red", "… from creatures", "… from Vampires" → filters for N:pr2; null when the quality is something else (everything, the chosen color …)
 function prF(t){const CL={white:'White',blue:'Blue',black:'Black',red:'Red',green:'Green',multicolored:'multi',monocolored:'mono',creatures:'Creature',artifacts:'Artifact',enchantments:'Enchantment',instants:'Instant',sorceries:'Sorcery',planeswalkers:'Planeswalker',elves:'Elf',wolves:'Wolf',dwarves:'Dwarf',arcane:'Arcane'},r=[];
   for(const x of t.split(/,? and from |, from |, /)){const w=x.trim().toLowerCase();if(CL[w]){r.push(CL[w]);continue}if(/^[a-z]+s$/.test(w)&&!/^(everything|colors?)$/.test(w)&&typeof CTY!=='undefined'&&CTY.has(w[0].toUpperCase()+w.slice(1,-1))){r.push(w[0].toUpperCase()+w.slice(1,-1));continue}if(/^kavu$/.test(w)){r.push('Kavu');continue}return null}return r.length?r:null}
+// a cost paid while a spell is cast or a trigger resolves ("exile two cards from your graveyard", "pay {1} and sacrifice a token"): MANA|EXTRAS, or null when lac can't express all of it
+function lpay(c){c=c.trim().replace(/\bfrom it$/i,'from ~').replace(/ and (?=(?:pay|exile|sacrifice|return|tap|discard|remove) |\d+ life$)/gi,', ').replace(/, (?=\d+ life$)/,', pay ').replace(/\bpay ((?:\{[0-9WUBRGC]\})+)/gi,'$1');
+  if(/\bor (?:pay|discard|sacrifice|exile)\b|\{X\}|\bX\b/i.test(c))return null;const r=lac(c),m=r&&r.match(/^a([^|]*)\|([^&]*)(.*)$/);if(!m)return null;
+  const q=m[2].match(/^(?:p(\d+))?(?:Q(\d+))?$/);if(!q)return null;return m[1]+'|'+(q[1]?'p'+q[1]:'')+m[3]+(q[2]?'&C!'+q[2]:'')}
 function lac(c){let m='',fl='',ex=[],gyc=0;for(const p0 of c.split(/, (?:and )?/)){const p=p0.trim();let q,r;
     if(/^(\{[^}]+\})+$/.test(p)){for(const x of p.match(/\{[^}]+\}/g)){if(x==='{T}')fl+='T';else if(/^\{(Q|E)\}$/.test(x))return null;else m+=lcost(x)}}
     else if(/^sacrifice (~|this \w+)$/i.test(p))fl+='s';else if(r=p.match(/^pay (\d+) life$/i))fl+='p'+r[1];
     else if(r=p.match(/^sacrifice (a|an|another|two|three|four|five) (.+)$/i)){q=lnp(r[2]);if(!q)return null;ex.push(`&S!${q.flt||'Permanent'}!${ln(r[1])||1}${/another/i.test(r[1])||q.other||/^other /i.test(r[2])?'!o':''}`)}
     else if(r=p.match(/^behold (a|an) ([A-Z][a-z]+)$/)){q=lnp(r[2]);if(!q||!q.flt||/[!:;&,.]/.test(q.flt))return null;ex.push(`&V!${q.flt}!1!b`)}else if(r=p.match(/^reveal (a|an) (.+?) card from your hand$/i)){q=lnp(r[2]+' card');if(!q||/[!:;&,]/.test(q.flt))return null;const F=q.flt.replace(/\.?Card$/,'').replace(/^Card\.?/,'');if(!F)return null;ex.push(`&V!${F}!1`)}else if(r=p.match(/^discard (a|an|two) cards? at random$/i))ex.push('&D!'+ln(r[1])+'!!r');else if(r=p.match(/^discard (a|an|two) (?:(\w+) )?cards?$/i)){let F='';if(r[2]){q=lnp(r[2]+' card');if(!q||/[!:;&]/.test(q.flt))return null;F=q.flt.replace(/\.?Card$/,'').replace(/^Card\.?/,'')}ex.push('&D!'+ln(r[1])+(F?'!'+F:''))}
     else if(r=p.match(/^exile (a|an|one|two|three|four|five|six|seven) (?:(.+?) )?cards? from your graveyard$/i)){let F='';if(r[2]){q=lnp(r[2]+' card');if(!q||/[!:;&]/.test(q.flt))return null;F=q.flt.replace(/\.?Card$/,'').replace(/^Card\.?/,'')}ex.push(`&G!${F}!${ln(r[1])}`)}
-    else if(r=p.match(/^return (a|an|two) (.+?) you control to (?:its|their) owner's hand$/i)){q=lnp(r[2]);if(!q||/[!:;&]/.test(q.flt))return null;ex.push(`&R!${q.flt||'Permanent'}!${ln(r[1])}`)}
+    else if(r=p.match(/^return (a|an|two|three|four|five) (.+?) you control to (?:its|their) owner(?:'s|s') hand$/i)){q=lnp(r[2]);if(!q||/[!:;&]/.test(q.flt))return null;ex.push(`&R!${q.flt||'Permanent'}!${ln(r[1])}`)}
     else if(r=p.match(/^tap (a|an|two|three|four|five) untapped (.+?) you control$/i)){q=lnp(r[2]);if(!q||/[!:;&]/.test(q.flt))return null;ex.push(`&T!${q.flt||'Permanent'}!${ln(r[1])}`)}
     else if((r=p.match(new RegExp('^remove '+LNR+' '+LKI+' counters? from (~|this \\w+)$','i')))&&ln(r[1])&&/^\d+$/.test(ln(r[1]))&&lck(r[2])){const k=lck(r[2]);if(CTG.test(k))ex.push(`&C!${ln(r[1])}!${k}`);else fl+='Q'+ln(r[1])}
+    else if((r=p.match(/^exile (a|an|one|two|three) (?:(.+?) )?cards? from your hand$/i))){let F='';if(r[2]){q=lnp(r[2]+' card');if(!q||/[!:;&]/.test(q.flt))return null;F=q.flt.replace(/\.?Card$/,'').replace(/^Card\.?/,'');if(!F)return null}ex.push(`&H!${F}!${ln(r[1])}`)}
+    /* +1/+1 counters from any of your creatures; "tap another untapped …" only together with {T}, which taps ~ first */else if(r=p.match(/^remove a \+1\/\+1 counter from (?:a creature|among creatures) you control$/i))ex.push('&K!1'); // two or more "from among" may come from one creature: &K takes one from each
+    else if((r=p.match(/^tap another untapped (.+?) you control$/i))&&fl.includes('T')){q=lnp(r[1]);if(!q||/[!:;&]/.test(q.flt))return null;ex.push(`&T!${q.flt||'Permanent'}!1`)}
     else if(/^remove a counter from a permanent you control$/i.test(p))ex.push('&c!1');else if(/^pay (\{E\})+$/i.test(p))ex.push('&E!'+p.match(/\{E\}/gi).length);else if(r=p.match(/^pay (\w+) \{E\}$/i)){const n=ln(r[1]);if(!/^\d+$/.test(n||''))return null;ex.push('&E!'+n)}else if(/^exile (?:~|this (?:creature|artifact|enchantment|land|permanent))$/i.test(p))fl+='E';
     else if(/^exile (?:~|this card) from your graveyard$/i.test(p)){fl+='E';gyc=1} // g offers it from the graveyard, E pays self-exile
     else if(/^(exile|remove|tap|put|return|reveal|discard|sacrifice|pay|exert|mill|collect|waterbend|forage|behold)/i.test(p))fl+='x';else return null}
@@ -446,6 +457,7 @@ function ltrig(s){/* "TRIGGER or whenever/when/at TRIGGER": both triggers with t
   if(!r||!/ during your turn$/.test(s.trim()))return r;return r.map(t=>t+(t.includes('?')?'&':'?')+'my')}
 function ltrig0(s){
   // lane: white-blue creatures
+  {const w=s.trim().match(/^you attack with one or more (.+)$/i),q=w&&lnp(w[1]);if(q&&q.flt&&!q.who?.match(/O/)&&!/[!:;&,?]/.test(q.flt))return['k2='+q.flt]}
   // lane: black-red creatures
   // lane: green, multicolor and colorless creatures
   // lane: white, blue and black spells
@@ -699,6 +711,8 @@ function lstat(l,d){const r=lstat0(l,d)||lgrant(l.trim(),d);if(r)return r;let s=
     if(/^~ /.test(x)){const t=lstat0(x,d);if(t&&t.kw&&!t.fx?.length){fx.push(`N?${c}:B,0,0,${t.kw}`);continue}}const t=lstat0(x.replace(/^creatures you control/i,'Creatures you control'),d);if(!t||t.kw||!t.fx?.length||!t.fx.every(f=>/^N:(N|B|A),/.test(f)))return null;fx.push(...t.fx.map(f=>'N?'+c+':'+f.slice(2)))}return{fx}}
 function lstat0(l,d){let m,q,k;let s=l.replace(/\.$/,'');/* "~ enters prepared" (request 36): N:prepared; the engine then offers a copy of the spell half once */if(/^~ enters prepared$/i.test(s))return{fx:['N:prepared']};/* requests 24, 26, 37: "You may have ~ assign its combat damage as though it weren't blocked" N:asUnblocked; "~ can't block creatures with power N or greater" N:blockBelow,N; "You may cast ~ as though it had flash if you pay {N} more to cast it" N:flashCost,N */if(/^You may have ~ assign its combat damage as though it weren't blocked$/i.test(s))return{fx:['N:asUnblocked']};if(q=s.match(/^~ can't block creatures with power (\d+) or greater$/i))return{fx:['N:blockBelow,'+q[1]]};if(q=s.match(/^You may cast ~ as though it had flash if you pay \{(\d+)\} more to cast it$/i))return{fx:['N:flashCost,'+q[1]]};
   // lane: white-blue creatures
+  // "You may exile a blue card from your hand rather than pay ~'s mana cost", also with "If CONDITION, "
+  if(m=s.match(/^(?:If ([^,]+), )?you may (.+) rather than pay ~'s mana cost$/i)){const c=m[1]?lasl(m[1]):'',k=lpay(m[2]);if(k&&c!=null&&!/\|.*&[^&]*x/.test(k))return{fx:[`N${c?'?'+c:''}:aw,${k}`]}}
   // lane: black-red creatures
   // lane: green, multicolor and colorless creatures
   // lane: white, blue and black spells
