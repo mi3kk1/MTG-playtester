@@ -529,8 +529,11 @@ function render() {
     U.ft = U.ftm ?? o(top?.p) ?? o(G.cb?.p) ?? o(G.active) ?? o(U.ft) ?? F[0]?.i;
   }
   if (G.players[U.ft]?.dead || U.ft == null || U.ft === HU) U.ft = foes(ME())[0]?.i ?? F[0]?.i;
+  const RP = ruleT();
   const ZL = new Set(
-    U.mode?.k === 'tgt' || PBF()
+    RP
+      ? F.filter(q => RP.p.has(q.i) || q.bf.some(i => RP.c.has(i.id))).map(q => q.i)
+      : U.mode?.k === 'tgt' || PBF()
       ? F.filter(q => q.bf.some(i => (U.mode?.k === 'tgt' ? okT(i) : PBF().sp.L.includes(i)))).map(q => q.i)
       : []
   );

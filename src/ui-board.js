@@ -135,14 +135,27 @@ function arrows(){
 // ---------- Building blocks ----------
 const mk2=i=>{const c=AR.M.get(i.id);return c===RED?' rR':c===GLD?' rY':c===GRN?' rG':c?' rN':''};
 // Auras and Equipment lie behind the card they are attached to. If that isn't visible (collapsed lands), they lie in their own zone.
+// a choice of the engine (rulePick) whose options are cards or players: c card id -> option, p seat -> option, s stack entry -> option.
+// The engine names the target of option j in P.optionTargets[j]. Only a permanent on the table that is still the same object counts;
+// everything else, and a target that several options share, stays a button only. Read anew for every prompt.
+let RT0=null;
+function ruleT(){const P=G?.prompts?.[0];if(P?.t!=='rulePick'||(P.h??HU)!==HU||NET.spec||!Array.isArray(P.optionTargets)||P.optionTargets.length!==P.options.length)return null;
+  if(RT0?.P===P)return RT0;
+  const R={P,c:new Map(),p:new Map(),s:new Map()},put=(m,k,j)=>m.set(k,m.has(k)?-1:j);
+  P.optionTargets.forEach((t,j)=>{if(!t)return;
+    if(t.stackId!=null){if(G.stack.some(x=>x.id===t.stackId))put(R.s,t.stackId,j)}
+    else if(t.seat!=null){if(G.players[t.seat]&&!G.players[t.seat].dead)put(R.p,t.seat,j)}
+    else if(t.cardId!=null){const i=byId(t.cardId);if(i&&(t.objectId==null||i.objectId===t.objectId))put(R.c,i.id,j)}});
+  for(const m of[R.c,R.p,R.s])for(const[k,j]of m)if(j<0)m.delete(k);
+  return RT0=R.c.size||R.p.size||R.s.size?R:{P,c:R.c,p:R.p,s:R.s,none:1}}
 const PBF=()=>U.mode?.k==='pk'&&U.mode.sp.z==='bf'?U.mode:null;
-const landOpen=p=>{const L=p.bf.filter(i=>card(i).land);return U.lands===p.i||U.mode?.k==='tgt'&&L.some(i=>okT(i))||!!PBF()?.sp.L.some(i=>L.includes(i))};
+const landOpen=p=>{const L=p.bf.filter(i=>card(i).land),R=ruleT();return !!R&&L.some(i=>R.c.has(i.id))||U.lands===p.i||U.mode?.k==='tgt'&&L.some(i=>okT(i))||!!PBF()?.sp.L.some(i=>L.includes(i))};
 const seen=h=>!h.c||!card(h).land||card(h).cr||landOpen(G.players[h.c]);
 const tucked=i=>{const h=i.at!=null&&!card(i).cr&&byId(i.at);return!!h&&seen(h)};
 // attack mode: planeswalkers and battles that can be attacked (U.mode.W), the chosen one is picked
 const atkTg=i=>U.mode?.k==='atk'&&!!U.mode.W?.includes(i.id);
 function deco(i){ // outline: selectable or selected
-  const PB=PBF(),t=U.mode?.k==='tgt';if(i.c!==HU)return{atk:isAtk(i),pk:!!PB?.ids.includes(i.id)||atkTg(i)&&U.def==='w'+i.id,ok:t&&okT(i)||!!PB?.sp.L.includes(i)||atkTg(i)};
+  const PB=PBF(),t=U.mode?.k==='tgt',R=ruleT();if(R?.c.has(i.id))return{atk:isAtk(i),ok:true};if(i.c!==HU)return{atk:isAtk(i),pk:!!PB?.ids.includes(i.id)||atkTg(i)&&U.def==='w'+i.id,ok:t&&okT(i)||!!PB?.sp.L.includes(i)||atkTg(i)};
   const P=G.prompts[0],A=U.mode?.k==='atk'?U.mode.atk:null;return{atk:isAtk(i),pk:A?.[i.id]!=null||atkTg(i)&&U.def==='w'+i.id||U.blk===i.id||U.picks.includes(i.id)||(U.mode?.k==='cost'&&U.mode.ids.includes(i.id))||!!PB?.ids.includes(i.id),ok:!!PB?.sp.L.includes(i)||(t&&okT(i))||okC(i)||(A&&(canAtk(i)||atkTg(i)))||(P?.t==='block'&&!U.blk&&G.cb.atks.some(a=>a.def===HU&&byId(a.id)&&canBlock(i,byId(a.id))))||(['sac','keep','bra'].includes(P?.t)&&!U.mode&&pickOk(i,P))}}
 // opponents' permanents are picture tiles: name, art and power stay readable where a whole card would be tiny. Yours are whole cards.
 // Only the look differs: a tile is the same button as the card, so clicks, targets and arrows stay the same.
@@ -158,7 +171,7 @@ const isAtk=i=>G.cb?.atks.some(a=>a.id===i.id);
 function foe(p){
   const L=p.bf.filter(i=>card(i).land&&!card(i).cr),C=p.bf.filter(i=>card(i).cr).sort((a,b)=>val(b)-val(a)),cd=cdOf(p),tcd=cdBy(p);
   const x=actor(),top=G.stack.at(-1),act=top&&top.p===p.i,at=U.mode?.k==='atk'&&(U.def===p.i||typeof U.def==='string'&&byId(+U.def.slice(1))?.c===p.i);
-  return`<section class="foe${G.active===p.i?' act':''}${act?' cast':''}${at?' def':''}${p.dead?' dead':''}${U.ft===p.i?' on':''}${x?.p===p.i?' prio':''}" data-pl="${p.i}"><button class="hd" data-a="pl" data-p="${p.i}"><b>${p.i===HU?'You':esc(p.name)}</b>${x?.p===p.i?`<span class="ppill">${x.k==='pri'?'Priority':'Deciding'}</span>`:''}<span class="inf">${p.dead?'out':`${p.hand.length} cards in hand, ${avail(p)} mana open${G.mon===p.i?', Monarch':''}${G.ini===p.i?', initiative':''}${p.dg?`, ${esc(DGN[p.dg.d].R[p.dg.r][0])}`:''}${p.pm?.poison?`, ${p.pm.poison}/10 poison`:''}${p.pm?.energy?`, ${p.pm.energy} energy`:''}${p.pm?.experience?`, ${p.pm.experience} experience`:''}${cd?`, ${cd} commander damage`:''}${tcd?`, <span class="bad">${tcd}/21 to you</span>`:''}`}</span><strong>${p.dead?'†':p.life}</strong></button>
+  return`<section class="foe${G.active===p.i?' act':''}${act?' cast':''}${at?' def':''}${p.dead?' dead':''}${U.ft===p.i?' on':''}${x?.p===p.i?' prio':''}" data-pl="${p.i}"><button class="hd${ruleT()?.p.has(p.i)?' rtg':''}" data-a="pl" data-p="${p.i}"><b>${p.i===HU?'You':esc(p.name)}</b>${x?.p===p.i?`<span class="ppill">${x.k==='pri'?'Priority':'Deciding'}</span>`:''}<span class="inf">${p.dead?'out':`${p.hand.length} cards in hand, ${avail(p)} mana open${G.mon===p.i?', Monarch':''}${G.ini===p.i?', initiative':''}${p.dg?`, ${esc(DGN[p.dg.d].R[p.dg.r][0])}`:''}${p.pm?.poison?`, ${p.pm.poison}/10 poison`:''}${p.pm?.energy?`, ${p.pm.energy} energy`:''}${p.pm?.experience?`, ${p.pm.experience} experience`:''}${cd?`, ${cd} commander damage`:''}${tcd?`, <span class="bad">${tcd}/21 to you</span>`:''}`}</span><strong>${p.dead?'†':p.life}</strong></button>
   ${p.dead?'':`<div class="fc">${p.cmd.map(i=>`<button class="ti" data-a="sel" data-id="${i.id}" title="Command zone">★ ${esc(SHORT(i))}${taxT(p,i)}</button>`).join('')}${groups(C).map(bfCard).join('')}${zones(p).map(z=>`<div class="zf" role="group" aria-label="${z.n}"><small title="${z.n}">${z.s}</small>${groups(z.L).map(bfCard).join('')}</div>`).join('')}<button class="ti" data-a="lands" data-p="${p.i}">${L.length} lands</button>${landOpen(p)?groups(L).map(bfCard).join(''):''}</div>`}</section>`}
 // Where the turn is, from the public field step (reference/commander-v23/Decision-fields.md).
 // k: 0 untap, 1 upkeep, 2 draw, 3 main 1, 4 combat, 5 main 2, 6 end, -1 before the first turn; t: the step where a phase has several.
@@ -183,7 +196,7 @@ function stats(){
   if(U.lf!=null&&U.lf!==p.life){U.ld={n:p.life-U.lf+(U.ld&&performance.now()-U.ld.t<2500?U.ld.n:0),t:performance.now()}}U.lf=p.life;
   const ich=G.ich?`<div class="ich">${esc(G.ich)}</div>`:'';
   const d=U.ld&&performance.now()-U.ld.t<4000&&U.ld.n?`<i class="${U.ld.n<0?'bad':'gd'}">${U.ld.n>0?'+':'−'}${Math.abs(U.ld.n)}</i>`:'';
-  return`<button class="st" data-a="pl" data-p="${HU}" aria-label="Your stats">${ich}${r('Life',p.life,d,'life')}${r('Mana',avail(p))}${pool.length?r('Pool',pool.reduce((a,x)=>a+x[1],0)):''}${r('Hand',p.hand.length)}${cd?r('Cmdr.<em> damage</em>',cd+'/21'):''}${[['poison','Poison'],['energy','Energy'],['experience','Experience']].map(([k,t])=>p.pm?.[k]?r(t,p.pm[k]+(k==='poison'?'/10':'')):'').join('')}${p.ring?r('Ring',p.ring+'/4'):''}${(p.em||[]).map(i=>`<div title="${esc(descr(card(i)).join(' · '))}"><b>${esc(card(i).n)}</b></div>`).join('')}${G.mon===HU?'<div><b>Monarch</b></div>':''}</button>`}
+  return`<button class="st${ruleT()?.p.has(HU)?' rtg':''}" data-a="pl" data-p="${HU}" aria-label="Your stats">${ich}${r('Life',p.life,d,'life')}${r('Mana',avail(p))}${pool.length?r('Pool',pool.reduce((a,x)=>a+x[1],0)):''}${r('Hand',p.hand.length)}${cd?r('Cmdr.<em> damage</em>',cd+'/21'):''}${[['poison','Poison'],['energy','Energy'],['experience','Experience']].map(([k,t])=>p.pm?.[k]?r(t,p.pm[k]+(k==='poison'?'/10':'')):'').join('')}${p.ring?r('Ring',p.ring+'/4'):''}${(p.em||[]).map(i=>`<div title="${esc(descr(card(i)).join(' · '))}"><b>${esc(card(i).n)}</b></div>`).join('')}${G.mon===HU?'<div><b>Monarch</b></div>':''}</button>`}
 
 // ---------- Detail area and main button ----------
 const row=(id,k,c,h,t,x='')=>`<div class="sr ${k}" ${id}>${c}<div><b>${h}</b><span>${t}</span>${x}</div></div>`;
@@ -292,7 +305,7 @@ const lookHand=P=>{const v=P?.h===HU&&P.privateHand,L=v&&G.players[v.seat]&&Arra
     L.length?`<ul>${L.map(n=>`<li lang="en">${esc(n)}</li>`).join('')}</ul>`:'<p class="dim">No cards in hand.</p>'}</section>`};
 // the engine's options as buttons, in its order: numbers and colours side by side, everything else in one or more columns
 function ruleOpts(P){const O=P.options.map(String),kc=t=>Object.keys(PCN).find(k=>PCN[k]===t),col=O.every(kc),num=O.every(t=>/^\d+(–\d+)?$/.test(t));
-  return`<div class="rps${col?' col':num?' num':O.length>12?' many dense':O.length>4?' many':''}">${O.map((t,j)=>`<button class="b" data-a="rulePick" data-seq="${P.seq}" data-pick="${j}">${col?pips(kc(t)):''}<span>${esc(t)}</span></button>`).join('')}</div>`}
+  return`<div class="rps${P.optionTargets?' tg':''}${col?' col':num?' num':O.length>12?' many dense':O.length>4?' many':''}">${O.map((t,j)=>`<button class="b" data-a="rulePick" data-seq="${P.seq}" data-pick="${j}">${col?pips(kc(t)):''}<span>${esc(t)}</span></button>`).join('')}</div>`}
 // current step: content of the detail area, main button, side buttons
 const PHN=['Untap','Upkeep','Draw','Main 1','Combat','Main 2','End'];
 function step(){

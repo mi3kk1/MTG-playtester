@@ -265,13 +265,31 @@ const TABLE=(()=>{
     const fit=()=>{const H=e.clientHeight;return shrinkFit(e,'--w0',Math.max(FMIN,Math.min(140*tz(),Math.floor((H-10)/.8))),FMIN,4,'px')};
     const n0=fit(),ok0=fits();if(ok0&&(!w||n0>=1.6*FMIN))continue;
     if(w){w.classList.add('tight');const n1=fit();if(ok0&&n1<=n0+4){w.classList.remove('tight');fit();continue}if(fits())continue}
-    const p=G.players[+e.closest('.foe').dataset.pl],L=[...e.querySelectorAll('.slot:not(.as .slot)')].map(s=>s.closest('.ah')||s).filter(s=>!s.querySelector('.c.ok,.c.atk,.c.pkd,.c.sel')&&!/ r[RGYN]\b/.test(' '+(s.className+' '+(s.querySelector('.slot')?.className||'')))),cnt=s=>[...s.querySelectorAll('.c')].reduce((t,c)=>t+(+(c.querySelector('.q')?.textContent.slice(1))||1),0);
+    const p=G.players[+e.closest('.foe').dataset.pl],L=[...e.querySelectorAll('.slot:not(.as .slot)')].map(s=>s.closest('.ah')||s).filter(s=>!s.querySelector(ruleT()?'.c.atk,.c.pkd,.c.sel':'.c.ok,.c.atk,.c.pkd,.c.sel')&&!/ r[RGYN]\b/.test(' '+(s.className+' '+(s.querySelector('.slot')?.className||'')))),cnt=s=>[...s.querySelectorAll('.c')].reduce((t,c)=>t+(+(c.querySelector('.q')?.textContent.slice(1))||1),0);
+    if(ruleT())L.sort((a,b)=>!!b.querySelector('.c.ok')-!!a.querySelector('.c.ok')); // what a choice offers goes behind +N last
     const b=document.createElement('button');b.type='button';b.className='ti tmore';b.dataset.a='tbig';b.dataset.p=p.i;b.title='Show the whole board';b.textContent='+99';e.append(b);
     // binary search for how many have to go: every try costs a layout
     const vis=n=>{L.forEach((s,k)=>s.style.display=k>=L.length-n?'none':'');for(const z of e.querySelectorAll('.zf'))z.style.display=[...z.querySelectorAll('.slot')].some(s=>(s.closest('.ah')||s).style.display!=='none')?'':'none'};
     let lo=0,hi=L.length;while(lo<hi){const m=(lo+hi)>>1;vis(m);if(fits())hi=m;else lo=m+1}vis(lo);
     let n=0;for(const s of L.slice(L.length-lo)){n+=cnt(s);s.remove()}for(const z of e.querySelectorAll('.zf'))if(!z.querySelector('.slot'))z.remove();
     if(n)b.textContent='+'+n;else b.remove()}}
+  // a choice whose options lie on the table: players and stack entries are marked like the cards, and in a long list only those
+  // options stay buttons that are not in sight on the table. "Show all" brings the whole list back.
+  function ruleTable(){const R=ruleT(),d=$('.game .det .rps.tg');if(!R||R.none||!d||NET.spec)return;
+    const B=[...d.querySelectorAll('[data-pick]')],inn=(e,q)=>{const a=e.getBoundingClientRect(),b=q.getBoundingClientRect();return a.width>0&&a.left>=b.left-2&&a.top>=b.top-2&&a.right<=b.right+2&&a.bottom<=b.bottom+2};
+    const see=new Set();
+    for(const[k,j]of R.p){const e=k===HU?$('.game .st'):$(`.game .foe[data-pl="${k}"] .hd`);if(e&&(e.offsetWidth||!WQ.matches))see.add(j)}
+    for(const[k,j]of R.s){const e=$(`.game .tsr[data-sid="${k}"]`);if(e){e.classList.add('rtg');e.dataset.a='rulePick';e.dataset.seq=R.P.seq;e.dataset.pick=j}}
+    for(const p of G.players)for(const g of groups(p.bf)){const L=g.filter(i=>R.c.has(i.id)),e=L.length&&$(`.game :is(.foe .fc,.fld) .c.ok[data-id="${g[0].id}"]`),q=e&&e.closest('.fc,.fld');if(q&&(!WQ.matches||inn(e,q)))for(const i of L)see.add(R.c.get(i.id))}
+    if(!see.size)return;const all=U.rall===R.P.seq,cut=B.length>6&&!all;
+    if(cut)for(const b of B)b.hidden=see.has(+b.dataset.pick);
+    d.insertAdjacentHTML('beforebegin',`<p class="rpt">${cut?'':'Or '}${cut?'C':'c'}lick a marked card or player on the table.${cut?` <button type="button" class="tb" data-a="rall">Show all ${B.length}</button>`:''}</p>`)}
+  // a click on a card or player that the choice offers answers with that option; equal cards stay one pile only while all of them are offered
+  const pickT=(k,id)=>{const R=ruleT(),j=netWatch()?null:R?.[k].get(id);if(j==null)return false;U.sel=U.pl=null;H.rulePick({seq:R.P.seq,pick:j});return true};
+  const sel0=H.sel,pl0=H.pl,groups0=groups;
+  H.sel=d=>{if(!pickT('c',+d.id))sel0(d)};H.pl=d=>{if(!pickT('p',+d.p))pl0(d)};
+  groups=L=>{const R=ruleT(),A=groups0(L);return R?.c.size?A.flatMap(g=>[g.filter(i=>R.c.has(i.id)),g.filter(i=>!R.c.has(i.id))].filter(x=>x.length)):A};
+  H.rall=()=>{U.rall=ruleT()?.P.seq;render()};
   // ---- look of every screen: teal glass on the playmat (default), or the classic light/dark look of the Appearance option
   const LOOKS=[['glass','Teal glass on the playmat'],['classic','Classic']];
   const glass=()=>S.look!=='classic';
@@ -337,7 +355,7 @@ const TABLE=(()=>{
     // top card of the library: only to look at -> it lies face up on the library pile; playable from there -> it shares the commander column
     {const cz=$('.game .cz'),t=me.lib[0],c=t&&cz?.querySelector(`.c[data-id="${t.id}"]`);if(c){c.nextElementSibling?.tagName==='SPAN'&&c.nextElementSibling.remove();if(stat(me,'tp').length&&topOk(me,t)){const pl=$('.game .piles .pile.zlib');if(pl){const w=document.createElement('div');w.className='ptopw';const lb=pl.querySelector('span')?.offsetHeight||19,hh=pl.offsetHeight-lb-2;w.style.cssText=`left:${pl.offsetLeft}px;top:${pl.offsetTop}px;width:${pl.offsetWidth}px;height:${hh}px`;c.style.setProperty('--w',Math.min(pl.offsetWidth,hh/1.3934)+'px');w.insertAdjacentHTML('beforeend',`<b class="ptc">${me.lib.length}</b>`);c.title+=' (top of your library, you may play it)';w.append(c);pl.after(w)}else c.remove()}else c.remove()}}
     {const L=[...document.querySelectorAll('.game .det .sr[data-st]')];if(L.length>1){for(const e of L.slice(1))e.remove();const h=$('.game .det h2');if(h&&h.textContent==='Order')h.textContent='Top of the stack'}}
-    fitAll();fieldSize();fan();foeSize();fitLands();arrows();place();matMenu();ovPos();fitInfo($('#tpin'));fitStack();fitAct();
+    fitAll();fieldSize();fan();foeSize();fitLands();ruleTable();arrows();place();matMenu();ovPos();fitInfo($('#tpin'));fitStack();fitAct();
     if(zp!=null)zoom()}
   // arrows on the wide table: none into the detail area or the stack panel (they would cross the side panels);
   // an effect on you marks your life instead of drawing an arrow down to it
@@ -380,7 +398,7 @@ const TABLE=(()=>{
     // first the picture of the same card, then any other with the same art
     for(const key of[of,src])for(const e of app.querySelectorAll('img[data-k]')){if(used.has(e))continue;const o=P.get(key(e))?.find(x=>!used.has(x));if(o){used.add(o);e.replaceWith(o)}}}
   const render1=render;
-  render=function(){try{look()}catch(e){console.error(e)}try{syncStops()}catch(e){console.error(e)}try{casts()}catch(e){console.error(e)}keepPics(()=>{render1();try{if(on())deco();else{zp=null}}catch(e){console.error(e)}});};
+  render=function(){try{look()}catch(e){console.error(e)}try{syncStops()}catch(e){console.error(e)}try{casts()}catch(e){console.error(e)}keepPics(()=>{render1();try{if(on())deco();else{zp=null;if(U.view==='game'&&$('.game'))ruleTable()}}catch(e){console.error(e)}});};
   WQ.addEventListener('change',()=>render());
   let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{look();if(on())ovPos()},100)});look();
   // a double click on a pass button passes once: the second click was meant for the window that is already gone

@@ -1566,7 +1566,10 @@ body.dpeek .dlg {
 .rps{display:grid;gap:6px}.rps .b{display:flex;gap:6px;align-items:center;justify-content:center;min-width:0;line-height:1.2;overflow-wrap:anywhere}.rps .b>span{min-width:0}
 .rps.col{grid-template-columns:repeat(auto-fit,minmax(80px,1fr))}.rps.num{grid-template-columns:repeat(auto-fill,minmax(52px,1fr))}.rps:is(.col,.num) .b{padding:4px}.rps.many{grid-template-columns:repeat(2,minmax(0,1fr))}.rps.many .b{padding:4px 8px;font-size:.94em}
 .rps.dense{gap:4px}@media(min-width:900px){.rps.dense{grid-template-columns:repeat(3,minmax(0,1fr))}.rps.dense .b{min-height:32px;padding:2px 5px;font-size:13px;line-height:1.1}}
-@media(max-width:899px){.det:has(.rps,.pvh){max-height:58dvh;flex:none}.det .rps.many .b{min-height:40px}}
+@media(max-width:899px){.det:has(.rps,.pvh){max-height:none;flex:0 1 auto;min-height:0}.mid:has(.rps,.pvh)>.fld{flex:1 1 90px;min-height:90px}.det .rps.many .b{min-height:40px}.det .rps.num{grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:5px}.det .rps.num .b{min-height:38px;padding:2px}}
+/* what a rule choice offers on the table: players and stack entries like the marked cards */
+.rps .b[hidden]{display:none}.rtg{outline:2px solid var(--ok);outline-offset:1px;border-radius:9px;cursor:pointer}.game .rtg:hover{background:color-mix(in srgb,var(--ok) 18%,transparent)}
+.rpt{font-size:14px}.rpt .tb{margin-left:4px;color:inherit;padding:2px 9px}
 /* another player's hand, for one look */
 .pvh{border:1px solid var(--line);border-radius:10px;padding:8px 12px}.pvh h3{font-size:1em;margin:0 0 .4em;overflow-wrap:anywhere}.pvh h3 .dim{font-weight:400}.pvh p{margin:0}
 .pvh ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,9em),1fr));gap:0 14px}.pvh li{padding:4px 0;border-top:1px solid var(--line);line-height:1.25;overflow-wrap:anywhere}
@@ -1760,6 +1763,8 @@ em.tax{font-style:normal;font-weight:700;color:#ffe08a}
 .slot:has(>.c.kt),.c.kt{--kw:var(--w);--kh:calc(var(--w)*.8)}
 .slot.tap>.c.kt{transform:none;opacity:1}
 .game .c.kt,.game.tw .c.kt:not(.im){border:0;border-radius:calc(var(--w)*.07);background:#14211e;color:#f2f6f4;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--k) 75%,#0000),0 2px 6px #0006}
+/* a tile you can choose: the border alone would be lost between the colours */
+.game .c.kt.ok:not(.pkd,.atk),.game.tw .c.kt.ok:not(.pkd,.atk){box-shadow:0 0 0 2.5px var(--ok),0 0 9px 2px color-mix(in srgb,var(--ok) 45%,transparent)}
 .game.tw .kt.c .f,.kt .f,.game .kt.c>.pt{display:none}
 .ktx{position:absolute;z-index:1;display:flex;flex-direction:column;min-width:0;overflow:hidden;pointer-events:none}
 .ktx b{font:700 clamp(9px,calc(var(--w)*.125),20px)/1.1 "Alegreya Sans",sans-serif;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
@@ -8038,14 +8043,27 @@ function arrows(){
 // ---------- Building blocks ----------
 const mk2=i=>{const c=AR.M.get(i.id);return c===RED?' rR':c===GLD?' rY':c===GRN?' rG':c?' rN':''};
 // Auras and Equipment lie behind the card they are attached to. If that isn't visible (collapsed lands), they lie in their own zone.
+// a choice of the engine (rulePick) whose options are cards or players: c card id -> option, p seat -> option, s stack entry -> option.
+// The engine names the target of option j in P.optionTargets[j]. Only a permanent on the table that is still the same object counts;
+// everything else, and a target that several options share, stays a button only. Read anew for every prompt.
+let RT0=null;
+function ruleT(){const P=G?.prompts?.[0];if(P?.t!=='rulePick'||(P.h??HU)!==HU||NET.spec||!Array.isArray(P.optionTargets)||P.optionTargets.length!==P.options.length)return null;
+  if(RT0?.P===P)return RT0;
+  const R={P,c:new Map(),p:new Map(),s:new Map()},put=(m,k,j)=>m.set(k,m.has(k)?-1:j);
+  P.optionTargets.forEach((t,j)=>{if(!t)return;
+    if(t.stackId!=null){if(G.stack.some(x=>x.id===t.stackId))put(R.s,t.stackId,j)}
+    else if(t.seat!=null){if(G.players[t.seat]&&!G.players[t.seat].dead)put(R.p,t.seat,j)}
+    else if(t.cardId!=null){const i=byId(t.cardId);if(i&&(t.objectId==null||i.objectId===t.objectId))put(R.c,i.id,j)}});
+  for(const m of[R.c,R.p,R.s])for(const[k,j]of m)if(j<0)m.delete(k);
+  return RT0=R.c.size||R.p.size||R.s.size?R:{P,c:R.c,p:R.p,s:R.s,none:1}}
 const PBF=()=>U.mode?.k==='pk'&&U.mode.sp.z==='bf'?U.mode:null;
-const landOpen=p=>{const L=p.bf.filter(i=>card(i).land);return U.lands===p.i||U.mode?.k==='tgt'&&L.some(i=>okT(i))||!!PBF()?.sp.L.some(i=>L.includes(i))};
+const landOpen=p=>{const L=p.bf.filter(i=>card(i).land),R=ruleT();return !!R&&L.some(i=>R.c.has(i.id))||U.lands===p.i||U.mode?.k==='tgt'&&L.some(i=>okT(i))||!!PBF()?.sp.L.some(i=>L.includes(i))};
 const seen=h=>!h.c||!card(h).land||card(h).cr||landOpen(G.players[h.c]);
 const tucked=i=>{const h=i.at!=null&&!card(i).cr&&byId(i.at);return!!h&&seen(h)};
 // attack mode: planeswalkers and battles that can be attacked (U.mode.W), the chosen one is picked
 const atkTg=i=>U.mode?.k==='atk'&&!!U.mode.W?.includes(i.id);
 function deco(i){ // outline: selectable or selected
-  const PB=PBF(),t=U.mode?.k==='tgt';if(i.c!==HU)return{atk:isAtk(i),pk:!!PB?.ids.includes(i.id)||atkTg(i)&&U.def==='w'+i.id,ok:t&&okT(i)||!!PB?.sp.L.includes(i)||atkTg(i)};
+  const PB=PBF(),t=U.mode?.k==='tgt',R=ruleT();if(R?.c.has(i.id))return{atk:isAtk(i),ok:true};if(i.c!==HU)return{atk:isAtk(i),pk:!!PB?.ids.includes(i.id)||atkTg(i)&&U.def==='w'+i.id,ok:t&&okT(i)||!!PB?.sp.L.includes(i)||atkTg(i)};
   const P=G.prompts[0],A=U.mode?.k==='atk'?U.mode.atk:null;return{atk:isAtk(i),pk:A?.[i.id]!=null||atkTg(i)&&U.def==='w'+i.id||U.blk===i.id||U.picks.includes(i.id)||(U.mode?.k==='cost'&&U.mode.ids.includes(i.id))||!!PB?.ids.includes(i.id),ok:!!PB?.sp.L.includes(i)||(t&&okT(i))||okC(i)||(A&&(canAtk(i)||atkTg(i)))||(P?.t==='block'&&!U.blk&&G.cb.atks.some(a=>a.def===HU&&byId(a.id)&&canBlock(i,byId(a.id))))||(['sac','keep','bra'].includes(P?.t)&&!U.mode&&pickOk(i,P))}}
 // opponents' permanents are picture tiles: name, art and power stay readable where a whole card would be tiny. Yours are whole cards.
 // Only the look differs: a tile is the same button as the card, so clicks, targets and arrows stay the same.
@@ -8061,7 +8079,7 @@ const isAtk=i=>G.cb?.atks.some(a=>a.id===i.id);
 function foe(p){
   const L=p.bf.filter(i=>card(i).land&&!card(i).cr),C=p.bf.filter(i=>card(i).cr).sort((a,b)=>val(b)-val(a)),cd=cdOf(p),tcd=cdBy(p);
   const x=actor(),top=G.stack.at(-1),act=top&&top.p===p.i,at=U.mode?.k==='atk'&&(U.def===p.i||typeof U.def==='string'&&byId(+U.def.slice(1))?.c===p.i);
-  return`<section class="foe${G.active===p.i?' act':''}${act?' cast':''}${at?' def':''}${p.dead?' dead':''}${U.ft===p.i?' on':''}${x?.p===p.i?' prio':''}" data-pl="${p.i}"><button class="hd" data-a="pl" data-p="${p.i}"><b>${p.i===HU?'You':esc(p.name)}</b>${x?.p===p.i?`<span class="ppill">${x.k==='pri'?'Priority':'Deciding'}</span>`:''}<span class="inf">${p.dead?'out':`${p.hand.length} cards in hand, ${avail(p)} mana open${G.mon===p.i?', Monarch':''}${G.ini===p.i?', initiative':''}${p.dg?`, ${esc(DGN[p.dg.d].R[p.dg.r][0])}`:''}${p.pm?.poison?`, ${p.pm.poison}/10 poison`:''}${p.pm?.energy?`, ${p.pm.energy} energy`:''}${p.pm?.experience?`, ${p.pm.experience} experience`:''}${cd?`, ${cd} commander damage`:''}${tcd?`, <span class="bad">${tcd}/21 to you</span>`:''}`}</span><strong>${p.dead?'†':p.life}</strong></button>
+  return`<section class="foe${G.active===p.i?' act':''}${act?' cast':''}${at?' def':''}${p.dead?' dead':''}${U.ft===p.i?' on':''}${x?.p===p.i?' prio':''}" data-pl="${p.i}"><button class="hd${ruleT()?.p.has(p.i)?' rtg':''}" data-a="pl" data-p="${p.i}"><b>${p.i===HU?'You':esc(p.name)}</b>${x?.p===p.i?`<span class="ppill">${x.k==='pri'?'Priority':'Deciding'}</span>`:''}<span class="inf">${p.dead?'out':`${p.hand.length} cards in hand, ${avail(p)} mana open${G.mon===p.i?', Monarch':''}${G.ini===p.i?', initiative':''}${p.dg?`, ${esc(DGN[p.dg.d].R[p.dg.r][0])}`:''}${p.pm?.poison?`, ${p.pm.poison}/10 poison`:''}${p.pm?.energy?`, ${p.pm.energy} energy`:''}${p.pm?.experience?`, ${p.pm.experience} experience`:''}${cd?`, ${cd} commander damage`:''}${tcd?`, <span class="bad">${tcd}/21 to you</span>`:''}`}</span><strong>${p.dead?'†':p.life}</strong></button>
   ${p.dead?'':`<div class="fc">${p.cmd.map(i=>`<button class="ti" data-a="sel" data-id="${i.id}" title="Command zone">★ ${esc(SHORT(i))}${taxT(p,i)}</button>`).join('')}${groups(C).map(bfCard).join('')}${zones(p).map(z=>`<div class="zf" role="group" aria-label="${z.n}"><small title="${z.n}">${z.s}</small>${groups(z.L).map(bfCard).join('')}</div>`).join('')}<button class="ti" data-a="lands" data-p="${p.i}">${L.length} lands</button>${landOpen(p)?groups(L).map(bfCard).join(''):''}</div>`}</section>`}
 // Where the turn is, from the public field step (reference/commander-v23/Decision-fields.md).
 // k: 0 untap, 1 upkeep, 2 draw, 3 main 1, 4 combat, 5 main 2, 6 end, -1 before the first turn; t: the step where a phase has several.
@@ -8086,7 +8104,7 @@ function stats(){
   if(U.lf!=null&&U.lf!==p.life){U.ld={n:p.life-U.lf+(U.ld&&performance.now()-U.ld.t<2500?U.ld.n:0),t:performance.now()}}U.lf=p.life;
   const ich=G.ich?`<div class="ich">${esc(G.ich)}</div>`:'';
   const d=U.ld&&performance.now()-U.ld.t<4000&&U.ld.n?`<i class="${U.ld.n<0?'bad':'gd'}">${U.ld.n>0?'+':'−'}${Math.abs(U.ld.n)}</i>`:'';
-  return`<button class="st" data-a="pl" data-p="${HU}" aria-label="Your stats">${ich}${r('Life',p.life,d,'life')}${r('Mana',avail(p))}${pool.length?r('Pool',pool.reduce((a,x)=>a+x[1],0)):''}${r('Hand',p.hand.length)}${cd?r('Cmdr.<em> damage</em>',cd+'/21'):''}${[['poison','Poison'],['energy','Energy'],['experience','Experience']].map(([k,t])=>p.pm?.[k]?r(t,p.pm[k]+(k==='poison'?'/10':'')):'').join('')}${p.ring?r('Ring',p.ring+'/4'):''}${(p.em||[]).map(i=>`<div title="${esc(descr(card(i)).join(' · '))}"><b>${esc(card(i).n)}</b></div>`).join('')}${G.mon===HU?'<div><b>Monarch</b></div>':''}</button>`}
+  return`<button class="st${ruleT()?.p.has(HU)?' rtg':''}" data-a="pl" data-p="${HU}" aria-label="Your stats">${ich}${r('Life',p.life,d,'life')}${r('Mana',avail(p))}${pool.length?r('Pool',pool.reduce((a,x)=>a+x[1],0)):''}${r('Hand',p.hand.length)}${cd?r('Cmdr.<em> damage</em>',cd+'/21'):''}${[['poison','Poison'],['energy','Energy'],['experience','Experience']].map(([k,t])=>p.pm?.[k]?r(t,p.pm[k]+(k==='poison'?'/10':'')):'').join('')}${p.ring?r('Ring',p.ring+'/4'):''}${(p.em||[]).map(i=>`<div title="${esc(descr(card(i)).join(' · '))}"><b>${esc(card(i).n)}</b></div>`).join('')}${G.mon===HU?'<div><b>Monarch</b></div>':''}</button>`}
 
 // ---------- Detail area and main button ----------
 const row=(id,k,c,h,t,x='')=>`<div class="sr ${k}" ${id}>${c}<div><b>${h}</b><span>${t}</span>${x}</div></div>`;
@@ -8195,7 +8213,7 @@ const lookHand=P=>{const v=P?.h===HU&&P.privateHand,L=v&&G.players[v.seat]&&Arra
     L.length?`<ul>${L.map(n=>`<li lang="en">${esc(n)}</li>`).join('')}</ul>`:'<p class="dim">No cards in hand.</p>'}</section>`};
 // the engine's options as buttons, in its order: numbers and colours side by side, everything else in one or more columns
 function ruleOpts(P){const O=P.options.map(String),kc=t=>Object.keys(PCN).find(k=>PCN[k]===t),col=O.every(kc),num=O.every(t=>/^\d+(–\d+)?$/.test(t));
-  return`<div class="rps${col?' col':num?' num':O.length>12?' many dense':O.length>4?' many':''}">${O.map((t,j)=>`<button class="b" data-a="rulePick" data-seq="${P.seq}" data-pick="${j}">${col?pips(kc(t)):''}<span>${esc(t)}</span></button>`).join('')}</div>`}
+  return`<div class="rps${P.optionTargets?' tg':''}${col?' col':num?' num':O.length>12?' many dense':O.length>4?' many':''}">${O.map((t,j)=>`<button class="b" data-a="rulePick" data-seq="${P.seq}" data-pick="${j}">${col?pips(kc(t)):''}<span>${esc(t)}</span></button>`).join('')}</div>`}
 // current step: content of the detail area, main button, side buttons
 const PHN=['Untap','Upkeep','Draw','Main 1','Combat','Main 2','End'];
 function step(){
@@ -8835,8 +8853,11 @@ function render() {
     U.ft = U.ftm ?? o(top?.p) ?? o(G.cb?.p) ?? o(G.active) ?? o(U.ft) ?? F[0]?.i;
   }
   if (G.players[U.ft]?.dead || U.ft == null || U.ft === HU) U.ft = foes(ME())[0]?.i ?? F[0]?.i;
+  const RP = ruleT();
   const ZL = new Set(
-    U.mode?.k === 'tgt' || PBF()
+    RP
+      ? F.filter(q => RP.p.has(q.i) || q.bf.some(i => RP.c.has(i.id))).map(q => q.i)
+      : U.mode?.k === 'tgt' || PBF()
       ? F.filter(q => q.bf.some(i => (U.mode?.k === 'tgt' ? okT(i) : PBF().sp.L.includes(i)))).map(q => q.i)
       : []
   );
@@ -12187,13 +12208,31 @@ const TABLE=(()=>{
     const fit=()=>{const H=e.clientHeight;return shrinkFit(e,'--w0',Math.max(FMIN,Math.min(140*tz(),Math.floor((H-10)/.8))),FMIN,4,'px')};
     const n0=fit(),ok0=fits();if(ok0&&(!w||n0>=1.6*FMIN))continue;
     if(w){w.classList.add('tight');const n1=fit();if(ok0&&n1<=n0+4){w.classList.remove('tight');fit();continue}if(fits())continue}
-    const p=G.players[+e.closest('.foe').dataset.pl],L=[...e.querySelectorAll('.slot:not(.as .slot)')].map(s=>s.closest('.ah')||s).filter(s=>!s.querySelector('.c.ok,.c.atk,.c.pkd,.c.sel')&&!/ r[RGYN]\b/.test(' '+(s.className+' '+(s.querySelector('.slot')?.className||'')))),cnt=s=>[...s.querySelectorAll('.c')].reduce((t,c)=>t+(+(c.querySelector('.q')?.textContent.slice(1))||1),0);
+    const p=G.players[+e.closest('.foe').dataset.pl],L=[...e.querySelectorAll('.slot:not(.as .slot)')].map(s=>s.closest('.ah')||s).filter(s=>!s.querySelector(ruleT()?'.c.atk,.c.pkd,.c.sel':'.c.ok,.c.atk,.c.pkd,.c.sel')&&!/ r[RGYN]\b/.test(' '+(s.className+' '+(s.querySelector('.slot')?.className||'')))),cnt=s=>[...s.querySelectorAll('.c')].reduce((t,c)=>t+(+(c.querySelector('.q')?.textContent.slice(1))||1),0);
+    if(ruleT())L.sort((a,b)=>!!b.querySelector('.c.ok')-!!a.querySelector('.c.ok')); // what a choice offers goes behind +N last
     const b=document.createElement('button');b.type='button';b.className='ti tmore';b.dataset.a='tbig';b.dataset.p=p.i;b.title='Show the whole board';b.textContent='+99';e.append(b);
     // binary search for how many have to go: every try costs a layout
     const vis=n=>{L.forEach((s,k)=>s.style.display=k>=L.length-n?'none':'');for(const z of e.querySelectorAll('.zf'))z.style.display=[...z.querySelectorAll('.slot')].some(s=>(s.closest('.ah')||s).style.display!=='none')?'':'none'};
     let lo=0,hi=L.length;while(lo<hi){const m=(lo+hi)>>1;vis(m);if(fits())hi=m;else lo=m+1}vis(lo);
     let n=0;for(const s of L.slice(L.length-lo)){n+=cnt(s);s.remove()}for(const z of e.querySelectorAll('.zf'))if(!z.querySelector('.slot'))z.remove();
     if(n)b.textContent='+'+n;else b.remove()}}
+  // a choice whose options lie on the table: players and stack entries are marked like the cards, and in a long list only those
+  // options stay buttons that are not in sight on the table. "Show all" brings the whole list back.
+  function ruleTable(){const R=ruleT(),d=$('.game .det .rps.tg');if(!R||R.none||!d||NET.spec)return;
+    const B=[...d.querySelectorAll('[data-pick]')],inn=(e,q)=>{const a=e.getBoundingClientRect(),b=q.getBoundingClientRect();return a.width>0&&a.left>=b.left-2&&a.top>=b.top-2&&a.right<=b.right+2&&a.bottom<=b.bottom+2};
+    const see=new Set();
+    for(const[k,j]of R.p){const e=k===HU?$('.game .st'):$(`.game .foe[data-pl="${k}"] .hd`);if(e&&(e.offsetWidth||!WQ.matches))see.add(j)}
+    for(const[k,j]of R.s){const e=$(`.game .tsr[data-sid="${k}"]`);if(e){e.classList.add('rtg');e.dataset.a='rulePick';e.dataset.seq=R.P.seq;e.dataset.pick=j}}
+    for(const p of G.players)for(const g of groups(p.bf)){const L=g.filter(i=>R.c.has(i.id)),e=L.length&&$(`.game :is(.foe .fc,.fld) .c.ok[data-id="${g[0].id}"]`),q=e&&e.closest('.fc,.fld');if(q&&(!WQ.matches||inn(e,q)))for(const i of L)see.add(R.c.get(i.id))}
+    if(!see.size)return;const all=U.rall===R.P.seq,cut=B.length>6&&!all;
+    if(cut)for(const b of B)b.hidden=see.has(+b.dataset.pick);
+    d.insertAdjacentHTML('beforebegin',`<p class="rpt">${cut?'':'Or '}${cut?'C':'c'}lick a marked card or player on the table.${cut?` <button type="button" class="tb" data-a="rall">Show all ${B.length}</button>`:''}</p>`)}
+  // a click on a card or player that the choice offers answers with that option; equal cards stay one pile only while all of them are offered
+  const pickT=(k,id)=>{const R=ruleT(),j=netWatch()?null:R?.[k].get(id);if(j==null)return false;U.sel=U.pl=null;H.rulePick({seq:R.P.seq,pick:j});return true};
+  const sel0=H.sel,pl0=H.pl,groups0=groups;
+  H.sel=d=>{if(!pickT('c',+d.id))sel0(d)};H.pl=d=>{if(!pickT('p',+d.p))pl0(d)};
+  groups=L=>{const R=ruleT(),A=groups0(L);return R?.c.size?A.flatMap(g=>[g.filter(i=>R.c.has(i.id)),g.filter(i=>!R.c.has(i.id))].filter(x=>x.length)):A};
+  H.rall=()=>{U.rall=ruleT()?.P.seq;render()};
   // ---- look of every screen: teal glass on the playmat (default), or the classic light/dark look of the Appearance option
   const LOOKS=[['glass','Teal glass on the playmat'],['classic','Classic']];
   const glass=()=>S.look!=='classic';
@@ -12259,7 +12298,7 @@ const TABLE=(()=>{
     // top card of the library: only to look at -> it lies face up on the library pile; playable from there -> it shares the commander column
     {const cz=$('.game .cz'),t=me.lib[0],c=t&&cz?.querySelector(`.c[data-id="${t.id}"]`);if(c){c.nextElementSibling?.tagName==='SPAN'&&c.nextElementSibling.remove();if(stat(me,'tp').length&&topOk(me,t)){const pl=$('.game .piles .pile.zlib');if(pl){const w=document.createElement('div');w.className='ptopw';const lb=pl.querySelector('span')?.offsetHeight||19,hh=pl.offsetHeight-lb-2;w.style.cssText=`left:${pl.offsetLeft}px;top:${pl.offsetTop}px;width:${pl.offsetWidth}px;height:${hh}px`;c.style.setProperty('--w',Math.min(pl.offsetWidth,hh/1.3934)+'px');w.insertAdjacentHTML('beforeend',`<b class="ptc">${me.lib.length}</b>`);c.title+=' (top of your library, you may play it)';w.append(c);pl.after(w)}else c.remove()}else c.remove()}}
     {const L=[...document.querySelectorAll('.game .det .sr[data-st]')];if(L.length>1){for(const e of L.slice(1))e.remove();const h=$('.game .det h2');if(h&&h.textContent==='Order')h.textContent='Top of the stack'}}
-    fitAll();fieldSize();fan();foeSize();fitLands();arrows();place();matMenu();ovPos();fitInfo($('#tpin'));fitStack();fitAct();
+    fitAll();fieldSize();fan();foeSize();fitLands();ruleTable();arrows();place();matMenu();ovPos();fitInfo($('#tpin'));fitStack();fitAct();
     if(zp!=null)zoom()}
   // arrows on the wide table: none into the detail area or the stack panel (they would cross the side panels);
   // an effect on you marks your life instead of drawing an arrow down to it
@@ -12302,7 +12341,7 @@ const TABLE=(()=>{
     // first the picture of the same card, then any other with the same art
     for(const key of[of,src])for(const e of app.querySelectorAll('img[data-k]')){if(used.has(e))continue;const o=P.get(key(e))?.find(x=>!used.has(x));if(o){used.add(o);e.replaceWith(o)}}}
   const render1=render;
-  render=function(){try{look()}catch(e){console.error(e)}try{syncStops()}catch(e){console.error(e)}try{casts()}catch(e){console.error(e)}keepPics(()=>{render1();try{if(on())deco();else{zp=null}}catch(e){console.error(e)}});};
+  render=function(){try{look()}catch(e){console.error(e)}try{syncStops()}catch(e){console.error(e)}try{casts()}catch(e){console.error(e)}keepPics(()=>{render1();try{if(on())deco();else{zp=null;if(U.view==='game'&&$('.game'))ruleTable()}}catch(e){console.error(e)}});};
   WQ.addEventListener('change',()=>render());
   let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{look();if(on())ovPos()},100)});look();
   // a double click on a pass button passes once: the second click was meant for the window that is already gone
