@@ -33,3 +33,11 @@ The full result is the comment on the pull request. Open when this was written:
 - Genesis: "if Genesis is in your graveyard" is only checked when the ability triggers, not on resolution (CR 603.4). To be fixed before the merge.
 - A mana rider (`mrc`, `mrk`, `msp`) is lost when its source leaves the battlefield between tapping and casting, because `manaRiders` looks the source up at payment.
 - Living Death (`X`) moves creatures one at a time and doesn't exile the graveyards first. Syr Konrad dies before he sees anything, so he deals no damage.
+
+## Review of requests 103 and 104 (pull requests 6 and 7)
+
+Both were fixed after the first review and are in `main`. The two branches were merged together, because they add code at the same places.
+
+- `epm` does only draw, discard, gain life and mill for a person. Every other operation is a manual prompt that shows the shorthand (for example "w 1") instead of a sentence.
+- A computer player answers `epm` with an estimate (value of its hand against the average of its library). It says no if the draw would empty its library.
+- Not compared with Forge, because no card uses these operations yet.

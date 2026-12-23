@@ -37,7 +37,8 @@ These findings are Opus 2's. Check each against the card text before you change 
 ## Engine requests 102–104 (built by Opus 2)
 
 - **102, copy exceptions: in `main`.** Spark Double, Phyrexian Metamorph, Altered Ego and similar cards can be encoded now, see [the request](https://github.com/mi3kk1/MTG-playtester/blob/eicler/card-review/reference/commander-v23/Card-learning-requests.md) in the same branch.
-- 103 (`epm`, each player may …) and 104 (`ocr`, `pile`, an opponent chooses …): not in `main` yet, both wait for fixes. Don't encode cards with them before they are merged.
+- **103, each player may: in `main`.** `epm,WHO,GROUP,OP,…` with `A` each player or `O` each opponent. It is complete only for `D`, `Q`, `H` and `I` (draw, discard, gain life, mill). With any other operation a person gets a manual prompt, so keep such cards marked as unfinished. Parts that belong to one "may" need the same group.
+- **104, an opponent chooses: in `main`.** `ocr,N,K,ZA,ZB`: an opponent chooses K of the top N cards. `pile,N,SEP,ZA,ZB`: two piles, SEP `o` an opponent separates (Fact or Fiction), `y` you separate (Steam Augury).
 
 ## What already changed in main (requests 54–90)
 
