@@ -1061,4 +1061,252 @@ both('Lava Storm: attackers or blockers', n => {
   cast('Lava Storm', {}, () => ({}));
   if (p.ai) A(n, !on(a) && on(b), on(a) + ' ' + on(b));
 });
+// ==== package 4: all colors ====
+const reset = () => {
+  for (const s of g.players) Object.assign(s, { bf: [], hand: [], gy: [], ex: [], tr: [], life: 40 });
+};
+free('Downhill Charge', true, () => (lands('Mountain', 1), put('Hill Giant')));
+free('Downhill Charge', false, () => (lands('Forest', 1), put('Hill Giant')));
+free('Flameshot', true, () => (put('Mountain', p, 'hand'), put('Hill Giant', q)));
+free('Flameshot', false, () => (put('Forest', p, 'hand'), put('Hill Giant', q)));
+free('Flare of Cultivation', true, () => put('Llanowar Elves'));
+free('Flare of Cultivation', false, () => put('Hill Giant'));
+free('Unmask', true, () => put('Duress', p, 'hand'));
+free('Unmask', false, () => put('Opt', p, 'hand'));
+free('Force of Vigor', true, () => (put('Llanowar Elves', p, 'hand'), put('Sol Ring', q), (g.active = 1)));
+free('Force of Vigor', false, () => (put('Llanowar Elves', p, 'hand'), put('Sol Ring', q)));
+free('Force of Vigor', false, () => (put('Opt', p, 'hand'), put('Sol Ring', q), (g.active = 1)));
+T('Flare of Duplication copies a spell', () => {
+  lands('Mountain', 3);
+  E.cast(p, put('Divination', p, 'hand'), { pay: { free: 1 }, x: 0 });
+  const c = put('Flare of Duplication', p, 'hand');
+  E.cast(p, c, { pay: E.canCast(p, c), x: 0 });
+  flush();
+  A('Flare of Duplication copies a spell', p.hand.length === 4, p.hand.length);
+});
+cost('Wilt in the Heat', null, 4);
+cost('Wilt in the Heat', () => (p.lgy = g.turns), 2);
+// kicker
+for (const [k, land, n0, check] of [
+  ["Aang's Journey", 'Forest', 2, kick => p.life === 42 && (p.ai ? p.hand.length === 1 : true)],
+  ['Reclaim the Wastes', 'Forest', 1, kick => !p.ai || p.hand.length === (kick ? 2 : 1)],
+  ['Wild Onslaught', 'Forest', 4, kick => p.bf.filter(i => i.p1 === (kick ? 2 : 1)).length === 1],
+  ['Savage Offensive', 'Mountain', 2, kick => p.bf.some(i => E.has(i, '1') && E.pow(i) === (kick ? 4 : 3))],
+  ['Strength of Night', 'Forest', 3, kick => p.bf.some(i => E.card(i).n === 'Hill Giant' && E.pow(i) === 4) && p.bf.some(i => E.card(i).n === 'Walking Corpse' && E.pow(i) === (kick ? 5 : 3))],
+])
+  both(k, n => {
+    for (const kick of [0, 1]) {
+      reset();
+      if (kick) lands(land, 6), lands('Forest', 1), lands('Swamp', 1);
+      else lands(land, n0);
+      put('Hill Giant');
+      if (k === 'Strength of Night') put('Walking Corpse');
+      A(n + ' kicked ' + kick, cast(k, { kick }) && check(kick), p.life + ' ' + p.hand.length + ' ' + p.bf.filter(i => E.card(i).cr).map(E.pow));
+    }
+  });
+both("Vampire's Bite", n => {
+  for (const kick of [0, 1]) {
+    reset();
+    lands('Swamp', kick ? 4 : 1);
+    const t = put('Hill Giant');
+    A(n + ' ' + kick, cast("Vampire's Bite", { kick }, f => (f.op === 'p' ? { tg: t.id } : {})) && E.pow(t) === 6 && E.has(t, 'L') === !!kick, E.pow(t));
+  }
+});
+both("Zuko's Conviction", n => {
+  for (const kick of [0, 1]) {
+    reset();
+    lands('Swamp', kick ? 5 : 1);
+    const t = put('Hill Giant', p, 'gy');
+    cast("Zuko's Conviction", { kick }, at(t));
+    A(n + ' ' + kick, inZone(t, p, kick ? 'bf' : 'hand') && (!kick || E.byId(t.id).tap), kick);
+  }
+});
+both('Overload: mana value 2, or 5 with the kicker', n => {
+  for (const [kick, yes, no] of [[0, 'Mind Stone', 'Gilded Lotus'], [1, 'Gilded Lotus', 'Meteor Golem']]) {
+    reset();
+    lands('Mountain', kick ? 3 : 1);
+    const t = put(yes, q), u = put(no, q);
+    cast('Overload', { kick }, at(t));
+    A(n + ' ' + kick, !on(t) && on(u), on(t) + ' ' + on(u));
+  }
+});
+T('Overload without the kicker has no target with mana value 5', () => {
+  lands('Mountain', 1);
+  const t = put('Gilded Lotus', q);
+  cast('Overload');
+  A('Overload without the kicker', on(t));
+});
+T('Wildfire Howl with the gift', () => {
+  lands('Mountain', 3);
+  const a = put('Grizzly Bears', q), b = put('Hill Giant', q);
+  cast('Wildfire Howl', { kick: 1 }, f => (f.op === 'K' ? { tg: b.id } : {}));
+  A('Wildfire Howl with the gift', !on(a) && !on(b), on(a) + ' ' + on(b));
+}, true);
+T('Wildfire Howl without the gift', () => {
+  lands('Mountain', 3);
+  const a = put('Grizzly Bears', q), b = put('Hill Giant', q), n = g.players.map(s => s.hand.length).join();
+  cast('Wildfire Howl');
+  A('Wildfire Howl without the gift', !on(a) && on(b) && b.dmg === 2 && g.players.map(s => s.hand.length).join() === n, b.dmg);
+}, true);
+T('Rude Awakening with entwine', () => {
+  const L = lands('Forest', 8);
+  cast('Rude Awakening', { kick: 1 });
+  A('Rude Awakening with entwine', L.every(i => !i.tap && E.card(i).cr && E.pow(i) === 2), L.map(i => i.tap + '/' + !!E.card(i).cr).join());
+});
+// from the graveyard
+back('Hungry for More', () => (lands('Swamp', 2), lands('Mountain', 1), null), (n, i) => A(n, i && tokens('Vampire') === 1 && p.bf.some(c => c.eot === 's') && inZone(i, p, 'ex')));
+back("Ghoulcaller's Harvest", () => (lands('Swamp', 3), lands('Forest', 2), put('Hill Giant', p, 'gy'), put('Hill Giant', p, 'gy'), put('Hill Giant', p, 'gy'), null), (n, i) => A(n, i && tokens('Zombie') === 2 && inZone(i, p, 'ex'), tokens('Zombie')));
+back('Rite of the Moth', () => (lands('Swamp', 3), lands('Plains', 3), (t => ({ t, pick: at(t) }))(put('Hill Giant', p, 'gy'))), (n, i, z) => A(n, i && inZone(z.t, p, 'bf') && inZone(i, p, 'ex')));
+back("Tracker's Instincts", () => (lands('Island', 3), null), (n, i) => A(n, i && inZone(i, p, 'ex') && (!p.ai || p.gy.length >= 3), p.gy.length));
+back("Tracker's Instincts", () => (lands('Forest', 3), null), (n, i) => A(n, !i), 'without blue mana');
+back('Winterthorn Blessing', () => (lands('Island', 1), lands('Forest', 2), (z => ({ ...z, pick: f => ({ tg: (f.op === 'P' ? z.a : z.b).id }) }))({ a: put('Hill Giant'), b: put('Serra Angel', q) })), (n, i, z) => A(n, i && z.a.p1 === 1 && z.b.tap && !z.a.tap && inZone(i, p, 'ex'), z.a.p1 + ' ' + z.b.tap));
+back('Twinned Vision', () => (lands('Island', 3), put('Forest', p, 'hand'), null), (n, i) => A(n, i && p.hand.length === 2 && inZone(i, p, 'ex'), p.hand.length));
+both('Twinned Vision from the hand', n => {
+  lands('Island', 2);
+  cast('Twinned Vision');
+  A(n, p.hand.length === 1, p.hand.length);
+});
+// conditions
+both('Cankerous Thirst', n => {
+  for (const [land, up, down] of [['Swamp', 0, 1], ['Forest', 1, 0]]) {
+    reset();
+    lands(land, 4);
+    const a = put('Hill Giant'), b = put('Hill Giant', q);
+    cast('Cankerous Thirst', {}, f => ({ tg: (f.op === 'K' ? b : a).id }));
+    A(n + ' ' + land, on(b) === !down && E.pow(a) === 3 + 3 * up, on(b) + ' ' + E.pow(a));
+  }
+});
+both("River's Grasp", n => {
+  for (const [land, u, b] of [['Swamp', 0, 1], ['Island', 1, 0]]) {
+    reset();
+    lands(land, 4);
+    const t = put('Hill Giant', q);
+    for (const s of g.players.slice(1)) put('Opt', s, 'hand');
+    cast("River's Grasp", {}, f => (f.op === 'K' ? { tg: t.id } : { tf: 1 }));
+    A(n + ' ' + land, on(t) === !u && g.players.slice(1).reduce((c, s) => c + s.gy.length, 0) === b, on(t) + ' ' + g.players.map(s => s.gy.length));
+  }
+});
+T('Mythos of Brokkos', () => {
+  for (const w of [0, 1]) {
+    reset();
+    lands('Forest', 2 + !w * 2), w && (lands('Island', 1), lands('Swamp', 1));
+    const n = p.lib.length;
+    cast('Mythos of Brokkos');
+    A('Mythos of Brokkos ' + w, n - p.lib.length === w, n - p.lib.length);
+  }
+});
+both('Price of Loyalty: mana of a Treasure', n => {
+  for (const w of [0, 1]) {
+    reset();
+    lands('Mountain', w ? 2 : 3);
+    if (w) E.token(p, 45, 1);
+    const t = put('Hill Giant', q);
+    cast('Price of Loyalty', {}, at(t));
+    A(n + ' ' + w, t.c === 0 && E.pow(t) === 3 + 2 * w && E.has(t, 'H'), E.pow(t));
+  }
+});
+both("Roku's Mastery", n => {
+  lands('Mountain', 6);
+  const t = put('Serra Angel', q);
+  A(n, cast("Roku's Mastery", { x: 4 }, at(t)) && !on(t));
+});
+both('Shower of Coals', n => {
+  for (const [c, dead] of [[6, 0], [7, 1]]) {
+    reset();
+    lands('Mountain', 5), cards(c);
+    const L = lands('Hill Giant', 3, q).map((i, j) => (j ? i : i));
+    cast('Shower of Coals', {}, () => ({ tg: L[0].id, tgs: L.map(i => i.id) }));
+    A(n + ' ' + c, p.ai && !dead ? true : L.every(i => on(i) === !dead), L.map(on).join());
+  }
+});
+T('Sundering Stroke', () => {
+  for (const [land, dead] of [['Mountain', 3], ['Forest', 1]]) {
+    reset();
+    lands('Mountain', land === 'Mountain' ? 7 : 1), lands('Forest', 6);
+    if (land === 'Mountain') p.bf = p.bf.filter(i => E.card(i).n === 'Mountain');
+    const L = [put('Colossal Dreadmaw', q), put('Colossal Dreadmaw', r), put('Colossal Dreadmaw', q)];
+    cast('Sundering Stroke');
+    A('Sundering Stroke ' + land, L.filter(i => !on(i)).length <= dead && (dead === 1 || L.filter(i => !on(i)).length > 1), L.map(on).join());
+  }
+});
+both('Withering Curse', n => {
+  for (const w of [0, 1]) {
+    reset();
+    p.gained = w;
+    lands('Swamp', 3);
+    const L = [put('Grizzly Bears', q), put('Colossal Dreadmaw', q), put('Serra Angel', r)];
+    cast('Withering Curse');
+    A(n + ' ' + w, !on(L[0]) && on(L[1]) === !w && on(L[2]) === !w, L.map(on).join());
+  }
+});
+both('Zealous Display', n => {
+  for (const w of [0, 1]) {
+    reset();
+    g.active = w;
+    lands('Plains', 3);
+    const t = put('Hill Giant', p, 'bf', { tap: 1 });
+    cast('Zealous Display');
+    A(n + ' ' + w, E.pow(t) === 5 && !!t.tap === !w, E.pow(t) + ' ' + t.tap);
+  }
+});
+both('Yip Yip!', n => {
+  for (const [k, w] of [['Kazandu Blademaster', true], ['Hill Giant', false]]) {
+    reset();
+    lands('Plains', 1);
+    const t = put(k), base = E.pow(t);
+    cast('Yip Yip!', {}, at(t));
+    A(n + ' ' + k, E.pow(t) === base + 2 && E.has(t, 'F') === w, E.pow(t));
+  }
+});
+both('Edge of Autumn', n => {
+  for (const [c, w] of [[4, 1], [5, 0]]) {
+    reset();
+    lands('Forest', c);
+    const l = p.lib.length;
+    cast('Edge of Autumn');
+    A(n + ' ' + c, l - p.lib.length === w && p.bf.length === c + w, l - p.lib.length + ' ' + p.bf.length);
+  }
+});
+T('Giant Opportunity', () => {
+  for (const [f, giant, food] of [[2, 1, 0], [1, 0, 4]]) {
+    reset();
+    lands('Forest', 3);
+    E.token(p, 44, f);
+    cast('Giant Opportunity');
+    A('Giant Opportunity ' + f, (tokens('Giant') === giant && tokens('Food') === food) || (f === 2 && tokens('Food') === 5), tokens('Giant') + ' ' + tokens('Food'));
+  }
+});
+both('Tend the Pests', n => {
+  lands('Swamp', 1), lands('Forest', 1);
+  put('Hill Giant');
+  A(n, cast('Tend the Pests') && tokens('Pest') === 3 && tokens('Hill Giant') === 0, tokens('Pest'));
+});
+T("Lumaret's Favor copies itself after life gain", () => {
+  for (const w of [0, 1]) {
+    reset();
+    p.gained = w;
+    lands('Forest', 2);
+    const t = put('Hill Giant');
+    cast("Lumaret's Favor", {}, at(t));
+    A("Lumaret's Favor " + w, E.pow(t) === 5 + 2 * w, E.pow(t));
+  }
+});
+both('Unified Strike: Soldiers on the battlefield', n => {
+  lands('Plains', 1);
+  E.token(q, 14, 2);
+  const a = put('Grizzly Bears', q), b = put('Hill Giant', q);
+  attack(a, b);
+  cast('Unified Strike', {}, at(a));
+  A(n, inZone(a, q, 'ex') && on(b), on(a) + ' ' + on(b));
+});
+T('Wither and Bloom from the graveyard', () => {
+  lands('Swamp', 2);
+  put('Hill Giant');
+  const c = E.find('Wither and Bloom').fx.find(f => f.op === 'P');
+  A('Wither and Bloom: works from the graveyard and exiles itself', c && c.tr === 'g1B|E', JSON.stringify(c));
+});
+T('Lorehold Command: life for the target player, draw two for the sacrifice', () => {
+  const L = E.find('Lorehold Command').fx.filter(f => f.tr === 'S').map(f => f.op + f.m);
+  A('Lorehold Command', L.join() === 'O1,B1,K1,H2,E1,D2', L.join());
+});
 console.log(bad ? bad + ' failed' : 'all ok');
