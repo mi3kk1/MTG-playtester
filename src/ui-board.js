@@ -284,6 +284,11 @@ function stackCard(it,r,who,k){const c=r.c,p=[c.cost?`<span class="cxc">${pips(c
   return`<div class="ci one sone ${k}" data-st="${it.id}">${cardEl(it.c,{a:'noop'})}<div><span class="dim">${who}</span><h2 lang="en">${esc(c.n)}</h2>${p?`<p class="sty">${p}</p>`:''}
     <section class="cxs now"><h3>Happens now</h3>${r.d?.length&&!perm?`<div class="ds">${r.d.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:`<p class="big">${esc(now)}</p>`}</section>${
     D.length?`<div class="stx">${D.map(([t,L])=>`<section class="cxs does"><h3>${t}</h3><ul>${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>`).join('')}</div>`:''}</div></div>`}
+// a look at another player's hand (request 75): the names come with the engine's own prompt, for its player only, and are
+// shown only while that prompt is open. They are text: no card lookup, no image, no log line.
+const lookHand=P=>{const v=P?.h===HU&&P.privateHand,L=v&&G.players[v.seat]&&Array.isArray(v.names)&&v.names;if(!L)return'';
+  return`<section class="pvh"><h3>${v.seat===HU?'Your hand':'Hand of '+esc(G.players[v.seat].name)} <span class="dim">${L.length} card${L.length===1?'':'s'}</span></h3>${
+    L.length?`<ul>${L.map(n=>`<li lang="en">${esc(n)}</li>`).join('')}</ul>`:'<p class="dim">No cards in hand.</p>'}</section>`};
 // current step: content of the detail area, main button, side buttons
 const PHN=['Untap','Upkeep','Draw','Main 1','Combat','Main 2','End'];
 function step(){
@@ -293,7 +298,9 @@ function step(){
     return{h:`<h2>${o===HU||NET.wait?'One moment …':o!=null?'Waiting for '+esc(G.players[o].name):esc(G.players[Math.max(0,G.active)].name)+'’s turn'}</h2><p class="dim">${off?'The connection is lost. The seat is kept for a while, then the computer plays on.':NET.wait?'Your action is on its way to the table.':'You can look around the table meanwhile. When it is your turn to decide, the buttons come back by themselves.'}</p>`+logs(12),main:['noop','Waiting …','disabled','n'],alt:[]}}
   if(P?.t==='counterPay')return{big,h:`<h2>Pay ${P.cost} mana?</h2><p>Pay to keep your spell from being countered.</p>`,
     main:['payun','Pay '+P.cost+' mana',planPay(me,{g:P.cost,pips:[],x:0})?'':'disabled'],alt:[['skip','Decline']]};
-  if(P?.t==='rulePick')return{big,h:'<h2>'+esc(P.title)+'</h2>'+
+  if(P?.t==='rulePick'&&P.privateHand&&P.options.length===1)return{big,h:'<h2>'+esc(P.title)+'</h2>'+lookHand(P),
+    main:['rulePick','Continue',`data-seq="${P.seq}" data-pick="0"`],alt:[]};
+  if(P?.t==='rulePick')return{big,h:'<h2>'+esc(P.title)+'</h2>'+lookHand(P)+
     P.options.map((label,j)=>`<button class="b" data-a="rulePick" data-seq="${P.seq}" data-pick="${j}">${esc(label)}</button>`).join(''),
     main:['noop','Choose','disabled'],alt:[]};
   if(P?.t==='textChoice'){

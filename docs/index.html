@@ -1600,6 +1600,9 @@ body.dpeek .dlg {
 .sone{--sf:1}.tside .det .sone>.c{--w:clamp(76px,var(--pw,34%),260px)}
 .det .sone>div{gap:.5em;font-size:calc(15px*var(--sf));line-height:1.3}
 .det .sone h2{hyphens:none;font-size:1.4em;line-height:1.08}.sone p{margin:0}.det .sone .big{font-size:1.1em}
+/* another player's hand, for one look */
+.pvh{border:1px solid var(--line);border-radius:10px;padding:8px 12px}.pvh h3{font-size:1em;margin:0 0 .4em;overflow-wrap:anywhere}.pvh h3 .dim{font-weight:400}.pvh p{margin:0}
+.pvh ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,9em),1fr));gap:0 14px}.pvh li{padding:4px 0;border-top:1px solid var(--line);line-height:1.25;overflow-wrap:anywhere}
 .sty{display:flex;flex-wrap:wrap;gap:.15em .6em;align-items:center;font-size:.94em;color:var(--dim)}.sty>b{color:var(--ink)}
 .stx{display:flex;flex-direction:column;gap:.55em}.sone .cxs{margin:0}.sone.bd .cxs.now{border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,transparent)}.sone.bd .cxs.now h3{color:var(--red)}
 .sone.short .stx{display:none}
@@ -1865,7 +1868,7 @@ em.tax{font-style:normal;font-weight:700;color:#ffe08a}
 
 /* ==== nothing on the table scrolls (fitStack, fitAct, fitLands, foeSize, fieldSize in ui-table.js) ==== */
 .game.tw :is(.fc,.tlnd,.foe,.fld),.game.tw .tside .tstk{overflow:hidden}
-.game.tw .tside .det:not(:has(.sone)){zoom:var(--dz,1)}.game.tw .tside .det:not(:has(.g,.opt,input)){overflow:hidden}
+.game.tw .tside .det:not(:has(.sone)){zoom:var(--dz,1)}.game.tw .tside .det:not(:has(.g,.opt,.pvh,input)){overflow:hidden}
 .tstk.mini .tsr{padding:1px 4px}.tstk.mini .tsr :is(i,.tth){display:none}.tstk.mini .tsr>span{display:flex;gap:.6em;align-items:baseline;min-width:0;white-space:nowrap;overflow:hidden}.tstk.mini{gap:3px;padding:6px 10px}
 .tstk .tsr[hidden]{display:none}.tmr{margin:0;font-size:12px;color:var(--dim)}
 .tside:has(.det) .tstk.mini{min-height:80px}
@@ -7651,6 +7654,11 @@ function stackCard(it,r,who,k){const c=r.c,p=[c.cost?`<span class="cxc">${pips(c
   return`<div class="ci one sone ${k}" data-st="${it.id}">${cardEl(it.c,{a:'noop'})}<div><span class="dim">${who}</span><h2 lang="en">${esc(c.n)}</h2>${p?`<p class="sty">${p}</p>`:''}
     <section class="cxs now"><h3>Happens now</h3>${r.d?.length&&!perm?`<div class="ds">${r.d.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:`<p class="big">${esc(now)}</p>`}</section>${
     D.length?`<div class="stx">${D.map(([t,L])=>`<section class="cxs does"><h3>${t}</h3><ul>${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>`).join('')}</div>`:''}</div></div>`}
+// a look at another player's hand (request 75): the names come with the engine's own prompt, for its player only, and are
+// shown only while that prompt is open. They are text: no card lookup, no image, no log line.
+const lookHand=P=>{const v=P?.h===HU&&P.privateHand,L=v&&G.players[v.seat]&&Array.isArray(v.names)&&v.names;if(!L)return'';
+  return`<section class="pvh"><h3>${v.seat===HU?'Your hand':'Hand of '+esc(G.players[v.seat].name)} <span class="dim">${L.length} card${L.length===1?'':'s'}</span></h3>${
+    L.length?`<ul>${L.map(n=>`<li lang="en">${esc(n)}</li>`).join('')}</ul>`:'<p class="dim">No cards in hand.</p>'}</section>`};
 // current step: content of the detail area, main button, side buttons
 const PHN=['Untap','Upkeep','Draw','Main 1','Combat','Main 2','End'];
 function step(){
@@ -7660,7 +7668,9 @@ function step(){
     return{h:`<h2>${o===HU||NET.wait?'One moment …':o!=null?'Waiting for '+esc(G.players[o].name):esc(G.players[Math.max(0,G.active)].name)+'’s turn'}</h2><p class="dim">${off?'The connection is lost. The seat is kept for a while, then the computer plays on.':NET.wait?'Your action is on its way to the table.':'You can look around the table meanwhile. When it is your turn to decide, the buttons come back by themselves.'}</p>`+logs(12),main:['noop','Waiting …','disabled','n'],alt:[]}}
   if(P?.t==='counterPay')return{big,h:`<h2>Pay ${P.cost} mana?</h2><p>Pay to keep your spell from being countered.</p>`,
     main:['payun','Pay '+P.cost+' mana',planPay(me,{g:P.cost,pips:[],x:0})?'':'disabled'],alt:[['skip','Decline']]};
-  if(P?.t==='rulePick')return{big,h:'<h2>'+esc(P.title)+'</h2>'+
+  if(P?.t==='rulePick'&&P.privateHand&&P.options.length===1)return{big,h:'<h2>'+esc(P.title)+'</h2>'+lookHand(P),
+    main:['rulePick','Continue',`data-seq="${P.seq}" data-pick="0"`],alt:[]};
+  if(P?.t==='rulePick')return{big,h:'<h2>'+esc(P.title)+'</h2>'+lookHand(P)+
     P.options.map((label,j)=>`<button class="b" data-a="rulePick" data-seq="${P.seq}" data-pick="${j}">${esc(label)}</button>`).join(''),
     main:['noop','Choose','disabled'],alt:[]};
   if(P?.t==='textChoice'){
@@ -8593,7 +8603,7 @@ function act(n, a) {
   else {
     const action = typeof n === 'string' ? {name:n,args:a,actor:HU} : null;
     const error = n === 'rulePick' ? answerRule(HU,a) : tableStep(() => { if (cmd(n, a)) sba(); }, true, action);
-    if (error) { toast(error, 1); return render(); }
+    if (error) { PLUS.toast(error, 1); return render(); }
   }
   go();
 }
@@ -10945,12 +10955,15 @@ function onConnect(){
   let w;try{w=new WebSocket(u)}catch{ON.st='off';ON.err='Online play is not available here.';return onDraw()}
   ON.ws=w;if(ON.st!=='lost')ON.st='conn';onDraw();
   w.onmessage=e=>{if(ON.ws===w){let m;try{m=JSON.parse(e.data)}catch{return}onMsg(m)}};
-  w.onclose=e=>{if(ON.ws!==w)return;ON.ws=null;clearInterval(ON.ping);
+  w.onclose=e=>{if(ON.ws!==w)return;ON.ws=null;clearInterval(ON.ping);dropHand();
     if(e.code===4000){ON.st='off';ON.room=null;ON.err='This seat was taken over in another tab or window.';return onDraw()}
     if(e.code===4001||e.code===1006&&ON.acct&&ON.try>2){fetch(new URL('healthz',location.href),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(!j.user)location.replace('/login')}).catch(()=>{})} // logged out elsewhere
     if(ON.room||ON.pend){ON.st='lost';ON.try++;ON.again=setTimeout(onConnect,Math.min(15000,1000*2**Math.min(ON.try,4)))}
     else ON.st='off';
     onDraw()}}
+// connection lost: another player's hand leaves the screen and this browser. The seat gets the same view again when it is
+// back, so its number must count as new.
+function dropHand(){const P=G?.net&&G.prompts?.[0];if(!P?.privateHand)return;delete P.privateHand;NET.seq=0;if(U.view==='game')render()}
 const onClose=()=>{onSS.set(null);const w=ON.ws;ON.ws=null;clearInterval(ON.ping);w?.close(1000);ON.st='off'};
 function onPend(){if(!ON.pend)return;const p=ON.pend;ON.pend=null;onSend({t:'hello',name:onName()});onSend(p)}
 function onMsg(m){

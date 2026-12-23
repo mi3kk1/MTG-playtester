@@ -260,7 +260,7 @@ function act(n, a) {
   else {
     const action = typeof n === 'string' ? {name:n,args:a,actor:HU} : null;
     const error = n === 'rulePick' ? answerRule(HU,a) : tableStep(() => { if (cmd(n, a)) sba(); }, true, action);
-    if (error) { toast(error, 1); return render(); }
+    if (error) { PLUS.toast(error, 1); return render(); }
   }
   go();
 }
