@@ -15,6 +15,39 @@ function apply1(f,p,src,n,it){ // true = done
       const live=byId(src.id);
       if(live&&live.objectId===src.objectId)preparePermanent(live);
       break}
+    case'landPair':{ // up to two basic land cards that share a land type, onto the battlefield tapped (Myriad Landscape)
+      const types=i=>card(i).t.split(' ').filter(t=>BLT.test(t)),got=[];
+      const basics=()=>p.lib.filter(i=>/\bBasic\b/.test(card(i).t)&&card(i).land&&!got.includes(i));
+      const mates=(i,L)=>L.filter(x=>x!==i&&types(x).some(t=>types(i).includes(t)));
+      while(got.length<2){
+        const all0=basics(),L=got.length?mates(got[0],all0):all0,kinds=[...new Map(L.map(i=>[i.k,i])).values()];
+        if(!kinds.length)break;
+        const paired=L.filter(i=>got.length||mates(i,all0).length),best=bestLand(p,paired.length?paired:L);
+        const k=rulePick(p,['landPair',src.id,got.length,kinds.map(i=>i.k)],sn+(got.length?' — a second basic land':' — a basic land'),
+          ['No more',...kinds.map(i=>card(i).n)],p.ai?kinds.findIndex(i=>i.k===best.k)+1:0);
+        if(!k)break;
+        got.push(kinds[k-1]);
+      }
+      const entered=got.map(i=>move(i,'bf',{c:p.i,tap:1})).filter(Boolean);
+      shuffle(p.lib);
+      log(p.i,`${sn}: ${group(entered.map(i=>card(i).n))||'no land'}${entered.length?' enters tapped':''}.`,'q');
+      for(const i of entered)etb(i);
+      break;
+    }
+    case'vow':{ // each player keeps one creature with a vow counter; it can't attack p while it has one
+      const kept=[];
+      for(const q of apnapSeats().map(k=>G.players[k])){
+        const L=q.bf.filter(i=>card(i).cr);
+        if(!L.length)continue;
+        const best=L.reduce((a,b)=>val(b)>val(a)?b:a);
+        kept.push(L[rulePick(q,['vow',src.id,L.map(i=>i.id)],sn+' — keep one creature',L.map(i=>card(i).n+' ('+pow(i)+'/'+tou(i)+')'),L.indexOf(best),null,L.map(cardChoice))]);
+      }
+      for(const i of kept){put(i,'vow',1);(i.nay??=[]).push({p:p.i,k:'vow'})}
+      const gone=all().filter(i=>card(i).cr&&!kept.includes(i));
+      together(()=>{for(const i of gone)if(byId(i.id))sacr(i)});
+      log(p.i,`${sn}: each player keeps one creature.`,'q');
+      break;
+    }
     case'shuffleGY':{
       const q=a[0]==='T'?G.players[f.tf]:p;
       if(!q||q.dead||q!==p&&pHx(q))break;

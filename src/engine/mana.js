@@ -1,4 +1,14 @@
 // ---------- Mana ----------
+// p's commanders wherever they are, the stack included
+const commandersOf=p=>[...G.players.flatMap(q=>['cmd','bf','gy','ex','hand','lib'].flatMap(z=>q[z].filter(i=>i.cmd&&i.o===p.i))),
+  ...G.stack.filter(s=>!s.trig&&!s.copy&&s.c?.cmd&&s.c.o===p.i).map(s=>s.c)];
+// the colors in the identity of p's commanders ('' = colorless), null without a commander
+function identityOf(p){
+  const C=commandersOf(p);
+  if(!C.length)return null;
+  const ids=C.flatMap(i=>{const c=dbk(i.k0||i.k);return[...(c?.ci||c?.col||'')]});
+  return [...'WUBRG'].filter(k=>ids.includes(k)).join('');
+}
 // the spell being paid for, so sources() can offer restricted mana (Giada, Pillar of the Paruns)
 let PAYC=null;const withPay=(i,fn)=>{const o=PAYC;PAYC=i;try{return fn()}finally{PAYC=o}};
 function sources(p){
@@ -16,9 +26,10 @@ function sources(p){
     {const rs=c.fx.find(f=>f.tr==='N'&&f.op==='mrs');if(rs&&!(PAYC&&(PAYC.ab?rs.a[1]&&(rs.a[1]==='*'||fit(PAYC.ab,rs.a[1],p)):fit(PAYC,rs.a[0],p)))){if(!rs.a[2])continue;m={...m,c:rs.a[2]}}} // mana that may only be spent on some spells (a[2]: what it adds for anything else) // mana that may only be spent on some spells
     const mq=c.fx.find(f=>f.op==='mq');if(mq&&!cond(mq.a[0],p,i)){if(!mq.a[1])continue;m={...m,c:mq.a[1]}}
     let n;const x=m.n.match(/^(.*?)-(\d+)$/);let bon=0,fee=0,full=0,pl='';
+    if(m.f.includes('i')){const C=identityOf(p);if(C!=null)m={...m,c:C||'-'};if(m.c==='-'){if(!m.f.includes('C'))continue;m={...m,c:'C',n:'1',f:''}}}
     if(m.f.includes('h'))m={...m,c:p.mcol};if(c.t.includes('Treasure')&&stat(p,'gsp').length)m={...m,n:'2'};
     for(const f of ex)if(c.land&&(!f.a[0]||c.t.includes(f.a[0])||add.includes(f.a[0])))bon++;
-    let cc=m.c;if(x){const own=(m.f.match(/[WUBRGC]/g)||[]).join('');pl=[...new Set(own+add.map(t=>LC[t]).join(''))].join('');cc=(c.mana?.c||m.c);if(own==='C')cc=cc.replace('C','')||'C';full=num(x[1],p,{id:i.id})||0;fee=+x[2];if(full+bon<=fee&&pl)fee=full=0;else if(full<1)continue;n=fee?full:1;if(!fee)cc=pl}else n=num(m.n,p,{id:i.id})??(p.ai?2:1);
+    let cc=m.c;if(x){const own=(m.f.match(/[WUBRGC]/g)||[]).join('');pl=[...new Set(own+add.map(t=>LC[t]).join(''))].join('');cc=m.f.includes('i')?m.c:c.mana?.c||m.c;if(own==='C')cc=cc.replace('C','')||'C';full=num(x[1],p,{id:i.id})||0;fee=+x[2];if(full+bon<=fee&&pl&&!(full+bon===fee&&[...cc].some(k=>!pl.includes(k))))fee=full=0;else if(full<1)continue;n=fee?full:1;if(!fee)cc=pl}else n=num(m.n,p,{id:i.id})??(p.ai?2:1);
     n+=bon;if(c.land)for(const a of atts(i))for(const f of card(a).fx)if(f.op==='xm'){n++;cc=[...new Set(cc+f.a[0])].join('')}
     if(n<1)continue;
     if(p.ht&&c.land&&c.t.includes('Island')){n+=p.ht;cc=[...new Set(cc+'U')].join('')}if(m.f.includes('o')){const O=[...new Set(foes(p).flatMap(q=>q.bf.filter(x=>card(x).land)).flatMap(x=>[...(card(x).mana?.c||'')]))].join('');if(!O)continue;cc=O}r.push({i,c:cc,n,s:m.f.includes('s'),z:m.f.includes('z'),d:m.f.includes('d'),...(fee?{fee,pl,pn:1+bon}:{})})}
@@ -30,7 +41,29 @@ const fits=(pip,c)=>[...pip].some(x=>x==='P'||x==='2'||c.includes(x));
 function planPay(p,cost,extra=0,x=0){
   const S=sources(p),F=S.filter(s=>s.fee).sort((a,b)=>b.n-a.n),g=Math.max(0,cost.g+extra+cost.x*x);if(!F.length)return smartManaPlan(p,cost.pips,g,S,planP(p,cost.pips,g,S));
   const N=S.filter(s=>!s.fee),pl=L=>L.filter(s=>s.pl).map(s=>({...s,n:s.pn,c:s.pl})),ok=planP(p,cost.pips,g,N)||planP(p,cost.pips,g,[...N,...pl(F)]);if(ok)return ok;
-  for(let k=1;k<=F.length;k++){const r=planP(p,cost.pips,g,[...N,...pl(F.slice(k))],F.slice(0,k));if(r)return r}return null}
+  const filters=F.filter(s=>s.n===1&&s.fee===1),big=F.filter(s=>!filters.includes(s));
+  const filtered=filterPlan(p,cost.pips,g,[...N,...pl(big)],filters);if(filtered)return filtered;
+  for(let k=1;k<=big.length;k++){const r=filterPlan(p,cost.pips,g,[...N,...pl(big.slice(k))],filters,big.slice(0,k));if(r)return r}return null}
+// "{1}, {T}: Add one mana of …" (Prophetic Prism): such a source turns one colored pip into {1}.
+// The plan taps it last, after the mana for its own cost.
+function filterPlan(p,pips,g,src,filters,act=[]){
+  const plain=L=>L.filter(s=>s.pl).map(s=>({...s,n:s.pn,c:s.pl}));
+  const whole=planP(p,pips,g,[...src,...plain(filters)],act);
+  if(whole||!filters.length)return whole;
+  const [f,...rest]=filters,tried=new Set();
+  for(let j=0;j<pips.length;j++){
+    const pip=pips[j];
+    if(tried.has(pip)||![...pip].some(k=>f.c.includes(k)))continue;
+    tried.add(pip);
+    const r=filterPlan(p,pips.filter((_,k)=>k!==j),g+1,src,rest,act);
+    if(!r)continue;
+    // One generic mana paid the filter, not the spell.
+    for(let k=r.debits.length;k--;){const d=r.debits[k];if(!d.add&&!d.pip&&!d.fee){r.debits[k]={...d,fee:true};break}}
+    r.debits.push({key:f.c,pip,id:f.i.id,fee:false});
+    return {...r,tap:[...r.tap,f.i.id]};
+  }
+  return filterPlan(p,pips,g,[...src,...plain([f])],rest,act);
+}
 // Compare legal payments using only this seat's hand. Keep the original plan
 // on ties. Preview mana affordability, never cast a spell or mutate a source.
 function smartManaPlan(p,pips,g,S,base){
@@ -155,6 +188,21 @@ function tapForMana(p,i){
   btEv(p,i);
   tmA(p,i);
   for(const s of atts(i))queue(G.players[s.c],s,fl(s,'xt'),{xc:p.i});
+}
+const spentIds=spent=>[...new Set((spent?.sources||[]).map(x=>x.id))];
+// "If that mana is spent on …": N:mrc,FILTER,N (it enters with N more +1/+1 counters) and N:mrk,FILTER,KEYWORDS
+// (it has them until end of turn). Read when the mana is spent, since the source may be gone later.
+function manaRiders(p,i,c,it){
+  for(const id of spentIds(it.spent)){
+    const m=byId(id);
+    if(!m)continue;
+    for(const f of card(m).fx){
+      if(f.tr!=='N'||f.op!=='mrc'&&f.op!=='mrk'||!costHit(c,f.a[0],p,i))continue;
+      const r=it.rider??={n:0,k:''};
+      if(f.op==='mrk')r.k+=f.a[1];
+      else r.n+=num(f.a[1]||'1',p,{id:m.id,subj:{id:i.id}})||0;
+    }
+  }
 }
 function doPay(p,pl,spell){
   const spent=spendReceipt(p,pl,spell);

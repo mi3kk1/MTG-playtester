@@ -94,7 +94,7 @@ function kiAttack(p){
   const key=s=>A.map(a=>s[a.id]??'-').join(),seen=new Map();let n=0;
   // a target is a player's seat or 'w'+id for a planeswalker or battle (WD: its defending player)
   const W=atkW(p).slice(0,4),WD=Object.fromEntries(W.map(w=>['w'+w.id,w.d])),tA=(id,d)=>typeof d==='string'?{id,def:WD[d],pw:+d.slice(1)}:{id,def:d};
-  const er=d=>stat(G.players[d],'er').length,legal=(a,d)=>typeof d==='string'?!(er(WD[d])&&atts(a).some(s=>card(s).aura&&s.c===WD[d]))&&!mustAtk(a):!(er(d)&&atts(a).some(s=>card(s).aura&&s.c===d))&&(!mustAtk(a)||goadDefs(a,F).some(q=>q.i===d));
+  const er=d=>stat(G.players[d],'er').length,legal=(a,d)=>typeof d==='string'?!(er(WD[d])&&atts(a).some(s=>card(s).aura&&s.c===WD[d]))&&!mustAtk(a):!nay(a,d)&&!(er(d)&&atts(a).some(s=>card(s).aura&&s.c===d))&&(!mustAtk(a)||goadDefs(a,F).some(q=>q.i===d));
   const ev=s=>{const k=key(s);if(seen.has(k))return seen.get(k);n++;const L=Object.entries(s).map(([id,d])=>tA(+id,d));const v=sim(p,q=>{if(L.length){declare(q,L);runCb()}return evalS(q)})??-999;seen.set(k,v);return v};
   const v0=ev({});let C=[{}];const h=sim(p,q=>{aiAttack(q);return G.cb?G.cb.atks.filter(a=>A.some(x=>x.id===a.id)).map(a=>[a.id,a.pw!=null?'w'+a.pw:a.def]):null});if(h)C.push(Object.fromEntries(h));
   for(const d of F)C.push(Object.fromEntries(A.filter(a=>legal(a,d.i)).map(a=>[a.id,d.i])));for(const d of F)C.push(Object.fromEntries(A.filter(a=>legal(a,d.i)&&evas(a,d)).map(a=>[a.id,d.i])));for(const w of W)C.push(Object.fromEntries(A.filter(a=>legal(a,'w'+w.id)&&evas(a,G.players[w.d])).map(a=>[a.id,'w'+w.id])));
