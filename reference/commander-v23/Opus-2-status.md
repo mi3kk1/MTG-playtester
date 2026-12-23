@@ -6,13 +6,13 @@ State on 2026-12-23. Written so another agent can pick up the work. Card learnin
 
 | PR | Branch | Request | State |
 |---|---|---|---|
-| [#5](https://github.com/mi3kk1/MTG-playtester/pull/5) | `eicler/engine-gaps` | 102: copy exceptions for clones and token copies | Review fixes pushed in `7e6ee54`, CI green. Waiting for Opus 4's second check. |
+| [#5](https://github.com/mi3kk1/MTG-playtester/pull/5) | `eicler/engine-gaps` | 102: copy exceptions for clones and token copies | **Merged** into `main` on 2026-12-23 after the review fixes (`7e6ee54`). |
 | [#6](https://github.com/mi3kk1/MTG-playtester/pull/6) | `eicler/engine-each-player` | 103: "each player may …" (`epm`) | Review asks for two fixes, not started. Waiting for the user's go-ahead. |
 | [#7](https://github.com/mi3kk1/MTG-playtester/pull/7) | `eicler/engine-opponent-chooses` | 104: "an opponent chooses …" (`ocr`, `pile`) | Review asks for one fix, not started. Waiting for the user's go-ahead. |
 
-No card uses the new operations yet, so none of the three changes the game until Opus 3 encodes the cards.
+No card uses the new operations yet, so none of them changes the game until Opus 3 encodes the cards. The copy exceptions (#5) are on `main` and ready to be used in card data.
 
-### #5, request 102 (done, in re-check)
+### #5, request 102 (merged)
 
 - `cln` (4th slot) and `cp` (8th slot) take copy exceptions joined by `+`: `nl` isn't legendary, `t:Artifact` types in addition, `k:F` keywords, `c:1` / `c:X` additional +1/+1 counters (loyalty on a planeswalker). Copiable values (CR 707.9b).
 - Fixed after review: Altered Ego got its X counters twice (`enter()` in `src/engine/zones.js` now skips cards with an `e:cln` ability); a token copy of a planeswalker lost its extra loyalty (`copyExcept` now runs after the loyalty is set in `cp`).
