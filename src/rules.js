@@ -2464,4 +2464,15 @@ module.exports={
 "Sandstone Needle":`N:e,2,qc;a|TQ1:M,R,2;a|TQ1?>^qc!1:ss;N:qn,depletion`,"Saprazzan Skerry":`N:e,2,qc;a|TQ1:M,U,2;a|TQ1?>^qc!1:ss;N:qn,depletion`,
 "Monologue Tax":`cA2=opp:O,1,45,Y`,
 "Liliana, the Necromancer":`L+1:L,2,T;L-1:h,1,Creature,h;L-7:K,c,d,2,,Creature;L-7:J,2,A,Creature`,
+// triggers from the graveyard, a full party, flash under a condition (requests 120, 125, 126)
+"Nether Traitor":{fx:`dY=Creature?inGY&oth~B|:bre,0,`,kw:"H5"},
+"Furious Forebear":`dY=Creature?inGY~1W|:bre,h`,
+"Boneyard Scourge":`dY=Creature.Dragon?inGY~1B|:bre,0,`,
+"Warcry Phoenix":`k2?inGY&na!3~2R|:bre,0,ta`,
+"Phoenix Chick":`k2?inGY&na!3~RR|:bre,0,tac`,
+"Interceptor, Shadow's Hound":`N:N,Assassin,0,0,M,;k2=Legendary.Creature?inGY~2B|:bre,0,ta`,
+"Pyrewild Shaman":`y1R|:p,3,1,,,atkr.Creature;H=Creature?inGY~3|:bre,h`,
+"Archpriest of Iona":`N:p,pty;bc?party:p,1,1,F`,
+"Squad Commander":`e:O,pty,496,Y;bc?party:B,1,0,I,`,
+"Colossal Rattlewurm":`N?ctl!Desert!1:B,0,0,f;g1G|E:R,1,b,Desert`,
 };

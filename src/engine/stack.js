@@ -345,10 +345,9 @@ function smartStackTarget(c){
 }
 function canAnswer(p){
   if(splitSecondActive())return false;
-  let flash;
   return [...p.hand,...p.ex.filter(i=>i.preparedBy!=null)].some(h=>{
     const c=card(h);
-    if(!c.inst&&!c.kw.includes('f')&&!c.fx.some(f=>f.op==='flashCost')&&!(flash??=stat(p,'fls')).some(({f})=>fit(h,f.a[0],p)))return false;
+    if(!c.inst&&!c.fx.some(f=>f.op==='flashCost')&&!hasFlash(p,h))return false;
     return smartStackTarget(c)&&!!canCast(p,h,null,{checkAlternatives:true});
   })||p.bf.some(i=>abils(i).some(f=>f.tr[0]==='a'&&!manaActivation(f)&&!card(i).fx.some(g=>g.op==='sor')&&!!abil(p,i,f)));
 }

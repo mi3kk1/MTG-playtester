@@ -461,7 +461,7 @@ function harmOf(){
   return p==null||p===HU||!G.players[p]?null:{p:G.players[p],c:O.find(x=>x[0]===p)?.[1]||(find(P.s)?{id:-8,k:P.s,o:p,c:p}:null),n:P.s,w:HARM[P.t]}}
 const harmBox=x=>`<div class="hrmb" role="note" style="--sc:${TABLE.colOf(x.p)[1]}">${x.c?cardEl({...x.c,id:-8},{a:'noop'}):''}<div><small>Hostile effect</small><b>${TABLE.sym(x.p)}${esc(x.p.name)}</b><span class="hrmn" lang="en">${esc(x.n)}</span><span>${x.w}</span></div></div>`;
 const mwBar=()=>{const tot=Math.max(1,U.mwTot||0),ms=Math.max(0,Math.min(tot,(U.mwEnd||0)-Date.now()));return`<div class="mwbar" role="timer" aria-label="Time to respond"><i style="animation-duration:${tot}ms;animation-delay:-${tot-ms}ms"></i></div>`};
-const respond=i=>{const c=card(i),t=G.stack.at(-1);if(!(c.inst||c.kw.includes('f')||c.fx.some(f=>f.op==='flashCost')||stat(ME(),'fls').some(({f})=>fit(i,f.a[0],ME()))))return false;if(K(c,'C','S').length&&!modalCtr(c)&&!counterTargets(c).length)return false;return kann(i)};
+const respond=i=>{const c=card(i),t=G.stack.at(-1);if(!(c.inst||c.fx.some(f=>f.op==='flashCost')||hasFlash(ME(),i)))return false;if(K(c,'C','S').length&&!modalCtr(c)&&!counterTargets(c).length)return false;return kann(i)};
 const pickOk=(i,P)=>i.id!==P.no&&matches(i,P.t==='bra'?P.ty:P.ts)&&(!P.flt||fit(i,P.flt,ME()));
 function mine(p=ME()){ // the board in the large area: yours, or the one you switched to (TABLE.shown)
   if(!p.bf.length&&p.i!==HU)return`<p class="dim">${esc(p.name)}’s battlefield is still empty.</p>`;

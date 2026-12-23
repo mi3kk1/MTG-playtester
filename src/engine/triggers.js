@@ -241,16 +241,21 @@ function gyDeparture(own,i){
 }
 function fireDeath(i,p,u,A=[]){
   if((G.dep||0)>6)return;G.dep=(G.dep||0)+1;const it={subj:u,au:A.filter(s=>card(s).aura).map(s=>s.c)};
+  // "return ~ from your graveyard" works only while the card is there, not from the battlefield (CR 113.6k)
+  const sees=(f,q)=>f.op!=='bre'&&fit(i,f.flt,q);
   for(const s of A)if(where(s.id))queue(G.players[s.c],s,fl(s,'xd'),{...it,xc:p.i});
   if(i.dbt===G.turns&&card(i).cr)for(const id of i.dby||[]){const s=byId(id);if(s&&s.id!==i.id)queue(G.players[s.c],s,fl(s,'dbd'),it)}
-  {const D=fl(i,'dS'),same=f=>D.some(g=>g.op===f.op&&g.a.join()===f.a.join());queue(p,i,[...D,...[...fl(i,'dY'),...fl(i,'dA')].filter(f=>fit(i,f.flt,p)&&!same(f))],it)}
+  {const D=fl(i,'dS'),same=f=>D.some(g=>g.op===f.op&&g.a.join()===f.a.join());queue(p,i,[...D,...[...fl(i,'dY'),...fl(i,'dA')].filter(f=>sees(f,p)&&!same(f))],it)}
   for(const q of alive())for(const s of[...q.bf]){if(!where(s.id))continue;
     if(q===p&&card(i).cr)for(const a of atts(s))if(card(a).fx.some(f=>f.op==='A'&&(f.a[3]||'').includes('w')))s.tap=0;
     if(q!==p&&card(i).cr)for(const a of atts(s))if(card(a).fx.some(f=>f.op==='A'&&(f.a[3]||'').includes('w')))s.tap=0;
-    queue(q,s,fl(s,'dA').filter(f=>fit(i,f.flt,q)),it);if(q===p)queue(q,s,fl(s,'dY').filter(f=>fit(i,f.flt,q)),it);else queue(q,s,fl(s,'dO').filter(f=>fit(i,f.flt,q)),it)}
+    queue(q,s,fl(s,'dA').filter(f=>sees(f,q)),it);if(q===p)queue(q,s,fl(s,'dY').filter(f=>sees(f,q)),it);else queue(q,s,fl(s,'dO').filter(f=>sees(f,q)),it)}
+  // cards that wait in a graveyard; one that died in the same event was still on the battlefield
+  for(const q of alive())for(const s of[...q.gy])if(card(s).gR&&s.id!==i.id&&!(LBK||[]).some(e=>e.s.id===s.id))
+    queue(q,s,[...fl(s,'dA'),...fl(s,q===p?'dY':'dO')].filter(f=>(f.op==='bre'||fromGY(f))&&fit(i,f.flt,q)),it);
   /* 603.10a: permanents that died in the same event still see this death ("look back in time") */
   for(const e of LBK||[]){const s=e.s,q=G.players[e.c];if(s.id===i.id||where(s.id)?.z==='bf'||q.dead)continue;
-    queue(q,s,fl(s,'dA').filter(f=>fit(i,f.flt,q)),it);queue(q,s,fl(s,q===p?'dY':'dO').filter(f=>fit(i,f.flt,q)),it)}
+    queue(q,s,fl(s,'dA').filter(f=>sees(f,q)),it);queue(q,s,fl(s,q===p?'dY':'dO').filter(f=>sees(f,q)),it)}
   G.dep--;
 }
 
