@@ -202,6 +202,9 @@ module.exports={
 "Bitter Triumph":`S:K,cp,d,1,,Creature/Planeswalker;N:ac,|&D!1/|p3`,
 "Brinelin, the Moon Kraken":`e~|:K,caep,h,1,,nonLand;c=mv6~|:K,caep,h,1,,nonLand`,
 // until request 57: the engine runs both modes of a cast trigger, so the second mode asks
+"A-Hullbreaker Horror":`c=:!rs;c=:!?,Return target nonland permanent to its owner's hand (choose one mode only).`,
+"Hanabi Blast":`S:K,cpf,#2,1,,;S:?,Return Hanabi Blast to its owner's hand‚ then discard a card at random.`,
+"Aerie Ouphes":`a|s:K,c,#sp,1,,Creature.fly`,
 "Hullbreaker Horror":`c=:!rs;c=:!?,Return target nonland permanent to its owner's hand (choose one mode only).`,
 "Masked Vandal":`e~|&G!Creature!1:K,ae,x,1,,Artifact/Enchantment,O`,
 "Whelming Wave":`S:W,c,h,A,${SEA.split('/').map(x=>'non'+x).join('.')}`,

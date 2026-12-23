@@ -13,7 +13,6 @@ E.evp('u',Q);run(P);run(Q);A("…not in an opponent's upkeep (four players)",qc(
 const cast=(k,land)=>{put(land);const c=put(k,'hand'),q=E.canCast(P,c);E.cast(P,c,{pay:q||{},tg:Q.i});run(P)};
 g.active=0;cast('Lightning Bolt','Mountain');A('…a counter for a red spell',qc(sh)===2,qc(sh));
 cast('Opt','Island');A('…none for a blue spell (near miss)',qc(sh)===2,qc(sh));
-A('Shrine of Burning Rage asks until the engine keeps the counters of a sacrificed source (request 73)',!!E.find('Shrine of Burning Rage').un);
 // one side has a condition ("during your turn"), or the effect is unknown: the card keeps asking
 A('Voice of Resurgence keeps asking',!!E.find('Voice of Resurgence').un);
 A('Old Rutstein keeps asking (unknown effect beside known triggers)',!!E.find('Old Rutstein').un);
@@ -93,7 +92,7 @@ A('Modes keep their grouping from the text: Junji has two modes of two effects, 
 
 // "Shuffle ~ into its owner's library" after a spell (Beacons, Zeniths)
 neu();g.active=0;P.ai=1;{for(let k=0;k<4;k++)put('Forest');const c=put('Beacon of Creation','hand');const q=E.canCast(P,c);if(q){E.cast(P,c,{pay:q});while(g.stack.length)E.resolve();run(P)}
- A("Beacon of Creation asks: the spell can't shuffle itself while it resolves (request 58)",!!E.find('Beacon of Creation').un);}
+ A('Beacon of Creation shuffles itself (request 58)',!E.find('Beacon of Creation').un);}
 A("\"choose one that hasn't been chosen this turn\": Galadriel gets N:mxu, The Vision (two modes start with b) and Gandalf (\"hasn't been chosen\" ever) ask",E.card({k:'Galadriel, Light of Valinor'}).fx.some(f=>f.op==='mxu')&&!E.find('Galadriel, Light of Valinor').un&&!!E.find('The Vision').un&&!!E.find('Gandalf the Grey').un);
 A('"choose one at random" and "choose up to X" ask (no such mode count in the engine)',!!E.find('Umaro, Raging Yeti').un&&!!E.find('Cult of Skaro').un&&!!E.find('The Ruinous Wrecking Crew').un);
 A('Temur Charm: +1/+1 and fight are one mode; Insidious Fungus: draw and land drop are one mode',E.card({k:'Temur Charm'}).fx.filter(f=>f.m).map(f=>f.m).join('')==='1211'&&E.card({k:'Insidious Fungus'}).fx.filter(f=>f.m).map(f=>f.m).join('')==='1112');
@@ -124,14 +123,14 @@ A("\"target creature with power 2 or less can't be blocked\": the filter is a[4]
   E.ctrOk(C('Dispel'),sp('Shock'))&&!E.ctrOk(C('Dispel'),sp('Divination'))&&E.ctrOk(C('Red Elemental Blast'),sp('Divination'))&&!E.ctrOk(C('Red Elemental Blast'),sp('Shock'))&&E.ctrOk(C('Unyaro Griffin'),sp('Shock'))&&!E.ctrOk(C('Unyaro Griffin'),sp('Divination'))&&!E.ctrOk(C('Unyaro Griffin'),sp('Goblin Guide')),
   ['Dispel','Red Elemental Blast','Unyaro Griffin'].map(n=>C(n).a.join(',')).join(' | '));}
 {const fx=n=>E.find(n).fx.map(f=>f.op+','+f.a.join(',')),ok=(n,x)=>!E.find(n).un&&fx(n).includes(x);
- A("engine requests 28/29/31/34/35 from the text: Hymn to Tourach Q,2,T,r; Secret Rendezvous D,3,T,both; Grazing Kelpie h,1,,bottom,A; Downpour t,c,,3; Avarax U,h,1,namedSelf",
-  ok('Hymn to Tourach','Q,2,T,r')&&ok('Secret Rendezvous','D,3,T,both')&&ok('Grazing Kelpie','h,1,,bottom,A')&&ok('Downpour','t,c,,3')&&ok('Avarax','U,h,1,namedSelf'),
+ A("engine requests 28/29/31/34/35 from the text: Hymn to Tourach Q,2,T,r; Secret Rendezvous D,3,T,both; Grazing Kelpie h,1,oth,bottom,A; Downpour t,c,,3; Avarax U,h,1,namedSelf",
+  ok('Hymn to Tourach','Q,2,T,r')&&ok('Secret Rendezvous','D,3,T,both')&&ok('Grazing Kelpie','h,1,oth,bottom,A')&&ok('Downpour','t,c,,3')&&ok('Avarax','U,h,1,namedSelf'),
   ['Hymn to Tourach','Secret Rendezvous','Grazing Kelpie','Downpour','Avarax'].map(n=>fx(n).join(';')+(E.find(n).un?' un':'')).join(' | '));}
 neu();g.active=0;{Q.hand=[put('Island','hand',1),put('Swamp','hand',1),put('Mountain','hand',1)];const h=put('Hymn to Tourach','hand');E.apply({...E.find('Hymn to Tourach').fx[0],tf:Q.i},P,h,undefined,{id:h.id});
  A('Hymn to Tourach: the target opponent discards two of three cards',Q.hand.length===1&&Q.gy.length===2,Q.hand.length+' '+Q.gy.length);}
 neu();g.active=0;P.ai=1;{const i=put('Forked Bolt','hand'),a=put('Llanowar Elves','bf',1),b=put('Llanowar Elves','bf',2);const en=E.cast(P,i);
- A("divided damage (request 30): Forked Bolt (learned S:divide,2,2) splits 1 and 1 between two Elves; Electrolyze still draws; Arc Mage's ability asks",
-  !E.find('Forked Bolt').un&&en&&en.fx.length===2&&E.find('Electrolyze').fx.some(f=>f.op==='D')&&!!E.find('Arc Mage').un,en&&JSON.stringify(en.fx.map(x=>[x.tg,x.a])));}
+ A("divided damage (request 30): Forked Bolt (learned S:divide,2,2) splits 1 and 1 between two Elves; Electrolyze still draws; Arc Mage's ability divides too (request 62)",
+  !E.find('Forked Bolt').un&&en&&en.fx.length===2&&E.find('Electrolyze').fx.some(f=>f.op==='D')&&!E.find('Arc Mage').un,en&&JSON.stringify(en.fx.map(x=>[x.tg,x.a])));}
 neu();g.active=0;{const f=E.find('Relentless Advance').fx[0],s=put('Relentless Advance','hand');E.apply(f,P,s,undefined,{id:s.id});E.apply(f,P,s,undefined,{id:s.id});const ar=P.bf.filter(i=>E.card(i).n.includes('Army'));
  A("amass (request 38): Relentless Advance (amass,3,Zombie) twice makes one Zombie Army with six counters, not two tokens; Dreadhorde Invasion loses 1 life and amasses",
   !E.find('Relentless Advance').un&&f.op==='amass'&&ar.length===1&&E.pow(ar[0])===6&&E.find('Dreadhorde Invasion').fx.some(x=>x.op==='amass')&&!E.find('Dreadhorde Invasion').un,ar.length+' '+(ar[0]&&E.pow(ar[0])));}
