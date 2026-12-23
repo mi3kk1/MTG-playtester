@@ -69,4 +69,17 @@ T('single cards', () => {
   A('Smokestack asks for its optional counter', !auto('Smokestack'));
   A('Camellia asks: one Squirrel for several Foods', !auto('Camellia, the Seedmiser'));
 });
+T('the draw of "you may draw a card. If you do, discard a card" is a choice', () => {
+  for (const n of ["Smuggler's Copter", 'Stadium Tidalmage', 'Jeskai Ascendancy']) {
+    const L = fxOf(n).filter(f => f.op === 'D' || f.op === 'Q');
+    A(n, L.length >= 2 && L.every(f => f.pay === '|'), JSON.stringify(L));
+  }
+  p.ai = false;
+  const c = put('Stadium Tidalmage');
+  E.queue(p, c, fxOf('Stadium Tidalmage').filter(f => f.tr === 'k'), { subj: { id: c.id } });
+  A('one question for both parts', p.tr.length === 2 && p.tr[0].g && p.tr[0].g === p.tr[1].g);
+});
+T('a target "that player controls" asks: with several opponents it must be the damaged one', () => {
+  for (const n of ['Trygon Predator', 'Blind Zealot', 'Dokuchi Silencer', 'Hammer of Ruin']) A(n, !auto(n));
+});
 console.log(`card review: ${ok} ok, ${bad} failed`);
