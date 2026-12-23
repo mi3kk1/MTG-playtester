@@ -244,7 +244,7 @@ function whoBar(){
   return`<div class="who">${a?`<span class="tturn" style="--sc:${TABLE.colOf(a)[1]}">${S2(a)}${a.i===HU?'Your turn':esc(a.name)+'’s turn'}</span>`:''}<span class="tpri${x?.p===HU?' me':''}${x?'':' off'}" role="status"${x?` style="--sc:${TABLE.colOf(G.players[x.p])[1]}"`:''}>${x?S2(G.players[x.p])+actorT(x):G.over?'Game over':'No one has to act'}</span></div>`}
 // Combat can be entered without anyone who could attack (CR 506.1): once per combat phase, for "At the beginning of combat".
 const canCombat=()=>myMain()&&!G.bc&&!G.cb&&!G.stack.length&&(G.xc>0||G.atkd!==G.turns&&G.m2!==G.turns);
-const bcWaits=()=>G.bk2?.length>0||ME().bf.some(i=>fl(i,'bc').length)||ME().gy.some(i=>fl(i,'bc').some(fromGY));
+const bcWaits=()=>G.bk2?.length>0||ME().bf.some(i=>fl(i,'bc').length)||ME().gy.some(i=>fl(i,'bc').some(fromGY))||foes(ME()).some(q=>q.bf.some(i=>fl(i,'bcO').length));
 // the second button of your main phase: attack, or only on to combat when nobody can attack but something happens there
 const atkBtn=()=>ME().bf.some(canAtk)&&(G.atkd!==G.turns||G.xc>0)?['atk','Attack']:canCombat()&&bcWaits()?['combat','To combat']:['atk','Attack','disabled'];
 function phases(){
@@ -461,7 +461,7 @@ function harmOf(){
   return p==null||p===HU||!G.players[p]?null:{p:G.players[p],c:O.find(x=>x[0]===p)?.[1]||(find(P.s)?{id:-8,k:P.s,o:p,c:p}:null),n:P.s,w:HARM[P.t]}}
 const harmBox=x=>`<div class="hrmb" role="note" style="--sc:${TABLE.colOf(x.p)[1]}">${x.c?cardEl({...x.c,id:-8},{a:'noop'}):''}<div><small>Hostile effect</small><b>${TABLE.sym(x.p)}${esc(x.p.name)}</b><span class="hrmn" lang="en">${esc(x.n)}</span><span>${x.w}</span></div></div>`;
 const mwBar=()=>{const tot=Math.max(1,U.mwTot||0),ms=Math.max(0,Math.min(tot,(U.mwEnd||0)-Date.now()));return`<div class="mwbar" role="timer" aria-label="Time to respond"><i style="animation-duration:${tot}ms;animation-delay:-${tot-ms}ms"></i></div>`};
-const respond=i=>{const c=card(i),t=G.stack.at(-1);if(!(c.inst||c.kw.includes('f')||c.fx.some(f=>f.op==='flashCost')||stat(ME(),'fls').some(({f})=>fit(i,f.a[0],ME()))))return false;if(K(c,'C','S').length&&!modalCtr(c)&&!counterTargets(c).length)return false;return kann(i)};
+const respond=i=>{const c=card(i),t=G.stack.at(-1);if(!(c.inst||c.fx.some(f=>f.op==='flashCost')||hasFlash(ME(),i)))return false;if(K(c,'C','S').length&&!modalCtr(c)&&!counterTargets(c).length)return false;return kann(i)};
 const pickOk=(i,P)=>i.id!==P.no&&matches(i,P.t==='bra'?P.ty:P.ts)&&(!P.flt||fit(i,P.flt,ME()));
 function mine(p=ME()){ // the board in the large area: yours, or the one you switched to (TABLE.shown)
   if(!p.bf.length&&p.i!==HU)return`<p class="dim">${esc(p.name)}’s battlefield is still empty.</p>`;

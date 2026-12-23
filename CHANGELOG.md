@@ -12,6 +12,13 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.8 (2026-12-23)
+
+- About 60 more cards run by themselves. "At the beginning of the next end step" now also works for a single creature or card that is sacrificed, destroyed, exiled or returned (Sneak Attack, Otherworldly Journey, The Locust God, Avacyn). A commander that went to the command zone stays there.
+- Cards that come back from the graveyard when something dies or attacks (Nether Traitor, Warcry Phoenix, Phoenix Chick), full party (Archpriest of Iona) and flash under a condition (Colossal Rattlewurm).
+- The Thriving lands, the Gates that choose a color and Quirion Elves make the printed or the chosen color.
+- Fixed: Seed the Land gave its token to the wrong player; "at the beginning of each combat" (Timin, Jyoti) was missing in the turns of others; the extra cost of cycling Street Wraith and Edge of Autumn was not paid.
+
 ## 24.7 (2026-12-23)
 
 - About 2,000 more cards run by themselves; 55.7 % of all cards do now.

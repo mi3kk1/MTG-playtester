@@ -23,8 +23,26 @@ const libFree = p => p?.manT === G.turns && handOk();
 // Tools by hand (moving cards, life, mana, tokens, casting for free …) go past the rules. Alone everyone may use them;
 // online only while the host has operator mode on (G.op, server/operator.js). The server refuses them otherwise.
 const HANDS = new Set([
-  'put', 'pt', 'tmp', 'dmg', 'steal', 'cpy', 'flip', 'ctr', 'pm', 'life', 'pool', 'mill', 'odisc', 'odraw',
-  'draw1', 'mymill', 'shuf', 'untapall', 'tok', 'fog'
+  'put',
+  'pt',
+  'tmp',
+  'dmg',
+  'steal',
+  'cpy',
+  'flip',
+  'ctr',
+  'pm',
+  'life',
+  'pool',
+  'mill',
+  'odisc',
+  'odraw',
+  'draw1',
+  'mymill',
+  'shuf',
+  'untapall',
+  'tok',
+  'fog'
 ]);
 const handOk = () => !G?.net || G.op != null;
 // is this command such a tool? The same name can also be a normal move: tapping a land, scry, a permission to cast for free
@@ -33,7 +51,8 @@ function byHand(n, a = {}, seat = HU) {
   const p = G.players[seat],
     w = a.id != null && where(a.id);
   if (n === 'peek') return !a.fx;
-  if (n === 'mv') return !(w && w.z === 'lib' && w.p === p && G.pk?.[seat] != null && ['gy', 'top', 'lib'].includes(a.z));
+  if (n === 'mv')
+    return !(w && w.z === 'lib' && w.p === p && G.pk?.[seat] != null && ['gy', 'top', 'lib'].includes(a.z));
   if (n === 'tap')
     return !(w && w.z === 'bf' && w.c.c === seat && (w.c.tap ? w.c.pm : sources(p).some(s => s.i === w.c)));
   if (n === 'cast') return !!a.adj || (!!a.o?.free && !(a.wsp && stat(p, 'wsp').some(({ s }) => s.wst !== G.turns)));
@@ -550,7 +569,7 @@ const CM = {
     G.step = 'beginCombat';
     G.bc = 1;
     log(HU, vai(ME()) ? `${ME().name} goes to combat.` : 'You go to combat.');
-    evp('bc', ME());
+    combatBegins(ME());
   },
   atk(a) {
     G.mine = 0;
@@ -760,8 +779,15 @@ const CM = {
       C = parseCost(m),
       x = C.x ? (a.x ?? Math.max(0, avail(p) - C.cmc)) : 0,
       pl = planPay(p, C, 0, x);
-    if (!pl) return;
+    const ex = extras(f.tr.slice(1).split('|')[1]),
+      S = a.g?.S || [];
+    if (!pl || !exOk(p, ex, a.id)) return;
+    if (ex.sac) {
+      const L = sacPool(p, ex.sac, null).map(i => i.id);
+      if (S.length !== ex.sac.n || new Set(S).size !== S.length || !S.every(id => L.includes(id))) return;
+    }
     doPay(p, pl);
+    exPay(p, ex, a.id, { S });
     if (x) w.c.cx = x;
     cyc(p, w.c, f);
   },
@@ -1639,11 +1665,11 @@ const H = {
     const i = where(+d.id).c,
       f = card(i).fx.find(f => f.tr === d.tr),
       [m, e] = f.tr.slice(1).split('|');
-    askCost(extras(e), i.id, 'Cycling', () => {
+    askCost(extras(e), i.id, 'Cycling', g => {
       U.sel = null;
       const x = U.x ?? undefined;
       U.x = null;
-      act('cycle', { id: i.id, tr: d.tr, x });
+      act('cycle', { id: i.id, tr: d.tr, x, g });
     });
   },
   emerge(d) {

@@ -104,7 +104,7 @@ function advance(max=1e5){
       }
       case'firstMain':firstMain(p);if(p.dead)break;if(p.ai)G.tasks.unshift({t:'main',p:p.i,n:0},{t:'stp',k:3,p:p.i},{t:'attack',p:p.i},{t:'main',p:p.i,n:0,m2:1},{t:'stp',k:5,p:p.i},{t:'end',p:p.i});else G.tasks.unshift({t:'mine',p:p.i},{t:'end',p:p.i});break;
       case'main':if(t.m2)main2(p);if(t.n<14&&aiAct(p))G.tasks.unshift({t:'main',p:p.i,n:t.n+1});break;
-      case'attack':G.step='beginCombat';emptyMana();aiSaddle(p);evp('bc',p);G.tasks.unshift({t:'attack2',p:p.i});break;
+      case'attack':G.step='beginCombat';emptyMana();aiSaddle(p);combatBegins(p);G.tasks.unshift({t:'attack2',p:p.i});break;
       case'attack2':G.step='declareAttackers';aiAttack(p);break;
       case'atkwin':if(G.cb)aiInstants('atk');break;
       // 508-510: after blockers are declared (and after first-strike damage) every player gets priority before damage.
@@ -132,6 +132,7 @@ function advance(max=1e5){
       case'end':G.step='end';emptyMana();G.bc=0;if(p.ai&&p.bf.some(i=>i.eot&&val(i)>1.5))for(const i of[...p.bf]){const f=abils(i).find(f=>f.op==='et'),a=f&&abil(p,i,f);if(a){payAbil(p,i,a);apply(f,p,i);break}}
         if(G.ett){G.ett=0;G.tasks.unshift({t:'end2',p:p.i});break}
         for(const i of all())if(i.eot){if(i.eot==='s')sacr(i);else{const z=i.eot,id=i.id;i.eot=null;move(i,z==='h'?'hand':'ex',{force:1});if(z==='w'){const w=where(id);if(w?.z==='ex'){w.c.xp={p:w.c.o,t:null};log(w.c.o,`${card(w.c).n} goes to exile and can be cast from there (warp).`,'q')}}}}
+        runEndStep();
         for(const z of(G.ez||[]).splice(0)){const q=G.players[z.p];if(!q.dead)apply(z.f,q,z.src,undefined,{g:G.nid++})}
         for(const b of(G.blk||[]).splice(0)){const w=where(b.id);if(w?.z==='ex'||w?.z==='gy'){const x=move(w.c,'bf',{c:b.c});if(x)etb(x)}}
         phase('z',p);if(G.mon===p.i)draw(p,1);if(p.nec){draw(p,p.nec);p.nec=0}G.tasks.unshift({t:'stp',k:6,p:p.i},{t:'ei',n:0},{t:'end2',p:p.i});break;

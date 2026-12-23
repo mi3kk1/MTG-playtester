@@ -426,8 +426,8 @@ function leff(t){
   const may0=/^you may /i.test(t);t=t.replace(/^you may /i,'').replace(/^draw (a|two) cards?\. If you do, discard (a|one) card\.?$/i,'draw $1 card, then discard a card.');t=t.replace(/^cast target (instant|sorcery|instant or sorcery) card(?: with mana value (\d+) or less)? from your graveyard without paying its mana cost\. If that spell would be put into (?:a|your) graveyard(?: this turn)?, exile it instead\.?$/i,(_,k,n)=>`castgy ${k.toLowerCase()}${n?' '+n:''}.`);let imf=null;{const q=t.match(/\s*If it's an? ([^,.]+?) card, you may (?:play|cast) (?:it|that card)(?: this turn| until (?:the )?end of (?:turn|your next turn))?\./i);if(q&&/exile the top card of your library/i.test(t)){const z=lnp(q[1]+' card');if(z&&z.who!=='O'&&!/[!:;#]/.test(z.flt)){imf=z.flt;t=t.replace(q[0],' You may cast that card'+(/next turn/i.test(q[0])?' until the end of your next turn':' this turn')+'.')}}}
   const X={imf,imn:/(?:play|cast) (?:it|that card|those cards|them) until (?:the )?end of your next turn|until (?:the )?end of your next turn,? you may (?:play|cast)/i.test(t),imp:/you may (?:play|cast) (?:it|that card|those cards|them)(?: this turn| until| for)/i.test(t)||/until (?:the )?end of (?:turn|your next turn),? you may (?:play|cast)/i.test(t)};
   const t0=t;  if(X.imp)t=t.replace(/\s*(?:You may (?:play|cast) (?:it|that card|those cards|them)[^.]*\.|Until (?:the )?end of (?:turn|your next turn),? you may (?:play|cast)[^.]*\.)/gi,'');if(X.imp&&!t.trim())return{fx:[QT(t0)],ok:0,pay,cnd};
-  const out=[];let whole=lcl(t,X);/* a pattern that read only the first sentence and ignored the rest */if(whole){const S=t.split(/(?<=\.)\s+/).filter(x=>x.trim());if(S.length>1&&(S.slice(1).some(x=>{const q=x.match(/^If ([^,]+), /);return q&&!/\bwould\b|\binstead\b|^If you do|^If you don't/i.test(x)&&(/was kicked$/i.test(q[1])||!/^(?:it|that|they|its)\b/i.test(q[1])&&lasl(q[1]))})&&whole.length<S.length))whole=null;/* "If this spell was kicked, … instead", "Then if …", "Create …" or a cast permission that the match ignored */if(whole&&S.length>1&&S.slice(1).some(x=>/^If (?:~|this spell|it) was kicked, .*\binstead\b/i.test(x)||!/^(?:It's still a land|(?:It|They|That token|Those tokens) (?:has|have) ")/i.test(x))){const f1=lcl(S[0],X);if(f1&&JSON.stringify(f1)===JSON.stringify(whole)){const r2=leff(S.slice(1).join(' '));whole=r2.ok&&!r2.pay&&!r2.cnd&&!r2.fx.some(y=>/^\?/.test(y))?[...f1,...r2.fx]:null}}}if(whole)return{fx:whole,ok:1,pay,cnd};
-  for(const s of t.split(/(?<=\.)\s+/)){if(!s.trim())continue;if(/^(if|unless|otherwise|for each|choose|each time|until|whenever|when|at the)\b/i.test(s))return may0?{fx:[QT(t)],ok:0,pay,cnd}:{fx:[...out,QT(t)],ok:0,part:out.length,pay,cnd};
+  const out=[];let whole=lcl(t,X);/* a delayed second sentence belongs to the first one's object: read below, sentence by sentence */if(whole&&/\. (?!then )[^.]*\bat the beginning of the next end step|\. At the beginning of the next end step,/i.test(t)){const f1=lcl(t.split(/(?<=\.)\s+/)[0],X);if(f1&&JSON.stringify(f1)===JSON.stringify(whole))whole=null}/* a pattern that read only the first sentence and ignored the rest */if(whole){const S=t.split(/(?<=\.)\s+/).filter(x=>x.trim());if(S.length>1&&(S.slice(1).some(x=>{const q=x.match(/^If ([^,]+), /);return q&&!/\bwould\b|\binstead\b|^If you do|^If you don't/i.test(x)&&(/was kicked$/i.test(q[1])||!/^(?:it|that|they|its)\b/i.test(q[1])&&lasl(q[1]))})&&whole.length<S.length))whole=null;/* "If this spell was kicked, … instead", "Then if …", "Create …" or a cast permission that the match ignored */if(whole&&S.length>1&&S.slice(1).some(x=>/^If (?:~|this spell|it) was kicked, .*\binstead\b/i.test(x)||!/^(?:It's still a land|(?:It|They|That token|Those tokens) (?:has|have) ")/i.test(x))){const f1=lcl(S[0],X);if(f1&&JSON.stringify(f1)===JSON.stringify(whole)){const r2=leff(S.slice(1).join(' '));whole=r2.ok&&!r2.pay&&!r2.cnd&&!r2.fx.some(y=>/^\?/.test(y))?[...f1,...r2.fx]:null}}}if(whole)return{fx:whole,ok:1,pay,cnd};
+  for(const s of t.split(/(?<=\.)\s+/)){if(!s.trim())continue;{const d=ldelay(s,out);if(d!=null){if(d)out.push(d);continue}}if(/^(if|unless|otherwise|for each|choose|each time|until|whenever|when|at the)\b/i.test(s))return may0?{fx:[QT(t)],ok:0,pay,cnd}:{fx:[...out,QT(t)],ok:0,part:out.length,pay,cnd};
     let r=lcl(s,X);if(!r){const ps=s.split(/, then |,? and then | and (?=(?:you |each |target |draw|gain|lose|create|put|mill|discard|scry|surveil|untap|tap|goad|amass|~|it ))|, (?=(?:draw|create|then|scry|surveil))/i);if(ps.length>1){/* "gain X life and put X counters …, where X is …": every part with X gets the count */const tl=s.match(/,? where X is [^.]+\.?$/i);if(tl)for(let i=0;i<ps.length-1;i++)if(/\bX\b/.test(ps[i]))ps[i]=ps[i].replace(/\.?$/,'')+tl[0];const a=ps.map(x=>lcl(x,X));if(a.every(Boolean))r=a.flat()}}
     if(!r)return{fx:[QT(t)],ok:0,pay,cnd};
     // "destroy target creature. Its controller loses 2 life": the controller of that target (Z), not of the source (X)
@@ -438,6 +438,32 @@ function leff(t){
     if(/\b(?:its|that creature's) (?:power|toughness)\b/i.test(s)&&/\bsacrificed creature\b/i.test(t.slice(0,t.indexOf(s))+s.replace(/\b(?:its|that creature's) (?:power|toughness)[\s\S]*$/i,'')))r=r.map(x=>x.replace(/(^|,)tp(?=,|$)/g,'$1sp').replace(/(^|,)tt(?=,|$)/g,'$1st'));
     out.push(...r)}
   return{fx:out,ok:1,pay,cnd}}
+/* "sacrifice it at the beginning of the next end step", "return that card to the battlefield under your control at the beginning of the next end step": nes (request 124). Whom "it" means follows from the effect before it */
+function ldelay(s,out){
+  const y=s.trim().replace(/\.$/,''),k=out.length-1,last=k>=0?out[k].replace(/^!+/,'').split(','):null;let m;
+  // "That creature gains haste." after a card that was put onto the battlefield
+  if(/^(?:it|that (?:creature|permanent|card|token)|the (?:creature|artifact|permanent)) gains haste(?: until end of turn)?$/i.test(y)){
+    if(last?.[0]==='pa'&&last[1]==='1')return'b,0,0,H,N';
+    if(last?.[0]==='J'&&last[1]==='1'&&last[2]==='Y'&&last.length<=4&&!last[4]){out[k]=`J,1,Y,${last[3]||''},h`;return''}
+    return null}
+  const c=y.match(/^(.+?) at the beginning of the next end step$/i)?.[1]??y.match(/^At the beginning of the next end step, (.+)$/i)?.[1];
+  if(!c)return null;
+  // one earlier object: a target (Z), this card (S), a card put onto the battlefield (N); nothing before it: the trigger's subject (J)
+  const who=/^\w+ ~/.test(c)?'S':!last?'J':last[0]==='p'&&!/^[A-Z]*all/.test(last[3]||'')||last[0]==='S'||/^(?:nbl|J)$/.test(last[0])&&last[1]==='1'||/^(?:b|us)$/.test(last[0])&&last[last.length-1]==='Z'?'Z':
+    last[0]==='b'&&last[last.length-1]==='N'||last[0]==='pa'&&last[1]==='1'?'N':last[0]==='b'&&out.every(x=>/^b,/.test(x))?'S':last[0]==='O'&&/^1,[^,]+,Y$/.test(last.slice(1).join())?'O':last[0]==='K'&&last[2]==='x'&&last[3]==='1'?'X':null;
+  if(!who)return null;
+  const it='(?:it|~|that (?:creature|token|permanent|artifact|card)|the (?:creature|token|artifact))';
+  if(m=c.match(new RegExp(`^(sacrifice|destroy|exile) ${it}$`,'i'))){
+    const act={s:'s',d:'d',e:'x'}[m[1][0].toLowerCase()];
+    if(who==='O'){/* a token has this built in */if(act==='d')return null;out[k]+=','+act;return''}
+    return who==='X'?null:`nes,${who},${act}`}
+  if(new RegExp(`^(?:its|that creature's) controller sacrifices ${it}$`,'i').test(c))return'ZSN'.includes(who)?`nes,${who},S`:null;
+  if(new RegExp(`^return ${it} to (?:its owner's|your) hand$`,'i').test(c))return'XO'.includes(who)?null:`nes,${who},h`;
+  if(m=c.match(/^return (?:it|~|that card) to the battlefield( tapped)?( transformed)? under (your|its owner's) control( with (?:a|an additional) \+1\/\+1 counter on it)?$/i)){
+    if(who!=='X'&&last)return null;
+    const how=(m[1]?'t':'')+(m[2]?'f':'')+(m[4]?'c':'');
+    return `nes,${who==='X'?'Z':'J'},${/your/i.test(m[3])?'B':'b'}${how?','+how:''}`}
+  return null}
 const lcost=s=>[...s.matchAll(/\{([^}]+)\}/g)].map(x=>x[1].replace(/\//g,'').toUpperCase()).map(x=>x.length===1?x:'('+x+')').join('');
 // activation cost → 'aCOST|FLAGS'
 // "protection from black and from red", "… from creatures", "… from Vampires" → filters for N:pr2; null when the quality is something else (everything, the chosen color …)

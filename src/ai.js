@@ -51,7 +51,7 @@ const moves=(p,inst)=>pure(()=>moves0(p,inst));
 function moves0(p,inst){
   const R=[],own=G.active===p.i&&!inst;
   for(const h of[...p.hand,...p.cmd,...p.gy.filter(h=>gyInfo(p,h)),...(p.lib[0]&&topOk(p,p.lib[0])?[p.lib[0]]:[])]){
-    const ig=p.gy.includes(h),gk=ig&&gyInfo(p,h).k,c=card(castFace(h,gk));if(c.land||K(c,'C','S').length||c.fx.some(f=>f.op==='V'))continue;if(!own&&!c.inst&&!c.kw.includes('f')&&!stat(p,'fls').some(({f})=>fit(h,f.a[0],p)))continue;if(c.leg&&c.perm&&p.bf.some(b=>b.k===h.k))continue;
+    const ig=p.gy.includes(h),gk=ig&&gyInfo(p,h).k,c=card(castFace(h,gk));if(c.land||K(c,'C','S').length||c.fx.some(f=>f.op==='V'))continue;if(!own&&!c.inst&&!hasFlash(p,h))continue;if(c.leg&&c.perm&&p.bf.some(b=>b.k===h.k))continue;
     if(ig&&!['Fl','Ha','gc','Di','Un','sp'].includes(gk))continue;if(gk==='Un'&&!own)continue;
     for(const alt of[null,...(ig?[]:new Set(c.fx.filter(f=>f.tr[0]==='o').map(f=>f.tr.slice(1))))]){
       const pay=ig?gyCast(p,h):canCast(p,h,alt);if(!pay||pay.pitch)continue;const f=alt||c.perm?null:c.fx.find(f=>f.tr==='S'&&'KS'.includes(f.op)&&!f.m&&!f.pay);

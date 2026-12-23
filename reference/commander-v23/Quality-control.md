@@ -129,3 +129,11 @@ Checked at e60a107. The engine is unchanged; new are the card rules, the text re
 Of the 1,999 newly automatic cards, a person cast the instants, sorceries and Auras, and 1,196 permanents were cast, their activated abilities used and their triggers fired: no exception and nothing left waiting. Cards whose text and encoding looked different in a search, and 75 random ones, were read against the text. No wrong rule found.
 
 Open, older than this version: "you may draw a card" and "you may mill …" run without a question on about 65 cards (Mesa Enchantress, Consecrated Sphinx, Mineshaft Spider; new: Crawling Sensation, Kithkin Mourncaller). It matters when the library is almost empty or nobody wants to mill. `~|` in front of the colon would ask; whether every draw should ask is a decision for the repository owner.
+
+## Review of pull request 12 (requests 120, 122 partly, 124–130)
+
+Checked at 59989f3 and merged as version 24.8. The 60 newly automatic cards were read against their text; none that ran before asks now. Tried with a person: Sneak Attack (used and declined), Cauldron Dance with both creatures, The Locust God and Otherworldly Journey with commanders. One defect, fixed with the merge, tests in `tests/server/learning-124.test.mjs`:
+
+- `nes` followed the card into any zone. A commander that died and went to the command zone was offered back at the end step, for Avacyn, Angel of Horror even onto the battlefield without paying. `planEndStep` accepts only the same permanent (`objectId`), the card in the graveyard (`J`) or the card that the effect exiled (`Z`).
+
+Open: `bpt,…,A` still has no value for a computer player (request 122). A `nes` for a card that left the graveyard and came back there before the trigger resolved would still follow it.

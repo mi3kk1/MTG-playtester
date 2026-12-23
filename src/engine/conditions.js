@@ -3,6 +3,7 @@ function cond(c,p,s,it){
   if(c[0]==='>')c=c.slice(1);if(c.includes('&'))return c.split('&').every(x=>cond(x,p,s,it));if(c[0]==='^')return!cond(c.slice(1),p,s,it);const more=(f)=>{const d=G.players[it?.def??it?.xc??-1];return!!d&&alive().every(q=>q===d||f(d)>f(q))};
   const a=c.split('!');switch(a[0]){
     case'surge':return !!(it?.surge??s?.surge);
+    case'party':return partySize(p)>=4; // a full party
     case'untapped':return!!s&&!(byId(s.id)||s).tap;
     case'spent':return ((it?.spent??s?.spent)?.colors[a[1]]||0)>=+(a[2]||1);
     case'inGY':return!!s&&G.players[s.o]?.gy.some(i=>i.id===s.id);

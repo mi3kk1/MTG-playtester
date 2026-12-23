@@ -195,5 +195,13 @@ Test each encoding against the merged card with a positive and a negative case. 
 | 47 | `u:k,,Creature.Red,,self` permits returning the source. Keep land defaults. |
 | 48 | `S:W,c,d,A,Creature.lt#x+1` includes mana value X. |
 | 50 | `N:wither` plus normal spell damage, e.g. `S:K,cpf,#3,1`. |
+| 120 | `dY=Creature?inGY&oth~B\|:bre,0,`, `k2?inGY&na!3~2R\|:bre,0,ta` (t tapped, a attacking, c with a +1/+1 counter), `H=Creature?inGY~3\|:bre,h`. `bre` in a death trigger only works from the graveyard. |
+| 124 | `nes,WHO,ACT[,HOW]`. WHO: S this card, Z the earlier target, N the card an earlier `pa` put onto the battlefield, J the trigger's subject or the sacrificed permanent. ACT: s sacrifice, S its controller sacrifices, d destroy, x exile, h hand, b back to the battlefield, B under your control. HOW: t tapped, f transformed, c with a +1/+1 counter. `b,0,0,H,N` gives haste to the card from `pa`. Tokens keep `O,…,Y,s` or `,x`. |
+| 125 | `bc?party:…` |
+| 126 | `N?ctl!Desert!1:B,0,0,f` |
+| 127 | `N:chooseColor,R;N:chosenMana,1,R` |
+| 128 | `nA=Land:O,1,123,X` |
+| 129 | `bc:…;bcO:…` for each combat, `bcO:t,c,defp` for "that player controls". |
+| 130 | `y\|p2:D,1,Y`, `y\|&S!Land!1:D,1,Y` |
 
 Build with `node tools/build.mjs`. Run `bun test tests/server/learning-27.test.mjs` from the root and `node ../tests/sc-learning-27.js` from src. These tests inject rules in isolated games. For a Forge data refresh run `node tools/face-colors.cjs <forge-checkout>` before rebuilding. Preserve the existing token order.

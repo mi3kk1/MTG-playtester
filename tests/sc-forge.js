@@ -133,7 +133,7 @@ T('tapped artifacts and creatures only', () => {
   run('Aang and Katara', 'e', undefined, src);
   A('two Allies', tokens(P, 'Ally') === 2, tokens(P, 'Ally'));
 });
-A('Nether Traitor: another creature, for one black mana', E.find('Nether Traitor').fx.some(f => f.cnd === 'oth' && f.pay === 'B|'), JSON.stringify(E.find('Nether Traitor').fx));
+A('Nether Traitor: another creature, for one black mana', E.find('Nether Traitor').fx.some(f => f.cnd.split('&').includes('oth') && f.pay === 'B|'), JSON.stringify(E.find('Nether Traitor').fx));
 // "… equal to the number of Mountains you control" says nothing about the target
 for (const n of ['Skred', 'Spitting Earth', 'Mob Justice']) A(n + ' can hit an opponent’s side', E.find(n).fx.filter(f => f.op === 'K').every(f => f.a[5] !== 'Y'), JSON.stringify(E.find(n).fx));
 A('Volley Veteran: a creature an opponent controls', E.find('Volley Veteran').fx[0].a[5] === 'O');

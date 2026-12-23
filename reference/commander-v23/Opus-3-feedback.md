@@ -31,6 +31,10 @@ Merged as version 24.6, including the crash fix. Two things to know:
 - `N:ga,X,…` only grants activated abilities. For a granted trigger put the trigger on the Equipment itself and let it act on the equipped creature (`enx`). Thornbite Staff is corrected that way.
 - Since version 24.5 the tools by hand (`put`, `life`, `draw1` …) are refused online without operator mode. A server test that uses them sets `H.G.op = 0` first. Integrate current `main` before you open the next pull request, then you see such changes yourself.
 
+## Pull request 12 (requests 120, 122 partly, 124–130): in `main`
+
+Merged as version 24.8 with one fix: a delayed effect (`nes`) must not follow a card into the command zone, the hand or a library. Please also test every new "dies" or "exile and return" effect with a commander (`cmd: 1`) whose owner chooses the command zone.
+
 ## Card data to fix (found by Opus 2)
 
 Nothing open. R1 to R7 are corrected in `main` with pull request 4. Camellia, the Seedmiser and Smokestack are manual now, because the engine can't do "one or more Foods" and the optional soot counter. Details: [Card-review.md](https://github.com/mi3kk1/MTG-playtester/blob/eicler/card-review/reference/commander-v23/Card-review.md) in the branch `eicler/card-review`.

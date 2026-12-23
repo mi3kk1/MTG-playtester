@@ -33,9 +33,15 @@ const total=o=>o.cost.pips.length+Math.max(0,o.cost.g+o.extra);
 function normalTiming(p){
   return G.active===p.i&&!G.stack.length&&!G.cb&&(G.mine===p.i+1||p.ai&&['precombatMain','postcombatMain','main1','main2'].includes(G.step));
 }
+// flash as printed, under a condition (N?ctl!Desert!1:B,0,0,f) or granted to the player's spells (N:fls,FILTER)
+function hasFlash(p,i){
+  const c=card(i);
+  return c.kw.includes('f')||c.fx.some(f=>f.tr==='N'&&f.op==='B'&&f.cnd&&(f.a[2]||'').includes('f')&&cond(f.cnd,p,i))||
+    stat(p,'fls').some(({f})=>fit(i,f.a[0],p));
+}
 function flashFee(p,i){
   const c=card(i),f=c.fx.find(x=>x.tr==='N'&&x.op==='flashCost');
-  if(!f||c.inst||c.kw.includes('f')||normalTiming(p)||stat(p,'fls').some(({f})=>fit(i,f.a[0],p)))return 0;
+  if(!f||c.inst||normalTiming(p)||hasFlash(p,i))return 0;
   return +f.a[0];
 }
 function preparedSource(i){
