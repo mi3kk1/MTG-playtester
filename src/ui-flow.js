@@ -313,6 +313,7 @@ const redraw = () => {
   clearTimeout(soon);
   soon = setTimeout(() => {
     if (!U.imp && !document.activeElement?.matches('input,textarea,select')) render();
+    else if (U.view === 'setup') lobPics();
   }, 250);
 };
 const noI = new Set();

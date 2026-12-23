@@ -1,6 +1,6 @@
 # What the table shows in an online game while others decide: details, arrows, menu, shortcuts, hand highlights.
 # Usage: cd src && python3 ../tests/u-online.py   (after a build)
-import os
+import json,os,time
 from playwright.sync_api import sync_playwright
 ok=bad=0
 def A(n,c,x=''):
@@ -41,5 +41,25 @@ with sync_playwright() as p:
     pg.evaluate("v=>{TT.E('S.tview=`'+v+'`');TT.U.tlog=true;TT.E('render()')}",v)
     A(v+': the log starts below the online bar',pg.evaluate("()=>document.querySelector('.tdrw').getBoundingClientRect().top>=document.querySelector('#netbar').getBoundingClientRect().bottom-1"))
     pg.click('.tdrw [data-a=tlog]')
+  # the table page before the game: everyone's commander with its picture
+  pics=[];PNG=bytes.fromhex('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360606060000000050001a5f645400000000049454e44ae426082')
+  def sf(r):
+    q=r.request
+    if 'collection' not in q.url:return r.fulfill(content_type='image/png',body=PNG)
+    N=[x['name'] for x in json.loads(q.post_data)['identifiers']];pics.extend(N);time.sleep(.3)
+    r.fulfill(headers={'access-control-allow-origin':'*','access-control-allow-headers':'*'},json={'data':[{'name':n,'image_uris':{'normal':'https://cards.scryfall.io/normal/front/a/b/x.jpg'}} for n in N]})
+  pg=b.new_page(viewport={'width':1920,'height':1080});pg.on('pageerror',lambda e:er.append(str(e)[:300]));pg.set_default_timeout(5000)
+  pg.route('**/*',lambda r:r.continue_() if r.request.url.startswith('file:') else sf(r) if 'scryfall' in r.request.url else r.abort())
+  pg.goto('file://'+os.path.abspath('out/test.html'));pg.wait_for_selector('.seat',timeout=30000);pg.evaluate(SOCK.replace('playing:true','playing:false'))
+  pg.fill('#chin','typing');pg.focus('#chin')
+  room="cmd=>rx({t:'room',code:'ABCDEF',host:'a',playing:false,seats:[{id:'a',name:'Ann',online:true,deck:'Mine'},{id:'b',name:'Ben',online:true,deck:'Goblins',cmd}],ai:[{name:'Bot',deck:'Birds',cmd:['Talrand, Sky Summoner']},{name:'Computer',deck:'Random deck'}]})"
+  pg.evaluate(room,['Krenko, Mob Boss']);C=pg.locator('.onp li')
+  for i,n in((0,'Krenko, Mob Boss'),(1,'Talrand, Sky Summoner')):A('the table shows '+n,C.nth(i).locator(f'.lobc .c[aria-label^="{n}"]').count()==1,C.nth(i).inner_html()[:300])
+  A('a random deck keeps its card back',C.nth(2).locator('.lobb').count()==1 and C.nth(2).locator('.lobc .c').count()==0)
+  try:pg.wait_for_selector('.onp li:nth-child(1) .lobc img',timeout=4000);pg.wait_for_selector('.onp li:nth-child(2) .lobc img',timeout=4000);got=True
+  except Exception:got=False
+  A('the pictures arrive while I type in the chat',got,pics);A('the chat keeps text and focus',pg.input_value('#chin')=='typing' and pg.evaluate("document.activeElement.id")=='chin')
+  pg.evaluate(room,['Hamza, Guardian of Arashin']);A('another deck, another commander',C.nth(0).locator('.lobc .c[aria-label^="Hamza"]').count()==1)
+  if os.environ.get('SHOT'):pg.wait_for_timeout(1500);pg.screenshot(path=os.environ['SHOT'])
   A('no script errors',not er,er[:3]);b.close()
 print('ok',ok,'failed',bad);raise SystemExit(bad>0)

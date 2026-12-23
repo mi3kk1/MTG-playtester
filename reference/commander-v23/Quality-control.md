@@ -59,3 +59,5 @@ Tests: `tests/server/round-feedback.test.mjs`, `tests/u-online.py`.
 | Triggers of others | The source and what set it off were not sent while the player chooses. | Sent if they are on the battlefield; aimed abilities stay visible for two seconds. |
 
 Open: conceding is only possible when the seat has a decision; leaving the table always works.
+
+The table page before an online game showed only card backs for the other seats: the `room` message now carries `cmd`, the commanders' names (public in the game), worked out on the server exactly as the game deals them. A random deck of a computer opponent stays secret. Pictures that arrive while someone types are drawn at once, and a half-written chat line survives changes at the table.

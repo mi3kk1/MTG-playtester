@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 import { ROOT } from './config.mjs';
+import { checkList } from './decks.mjs';
 
 const SRC = join(ROOT, 'src');
 let code = null, cards = null;
@@ -42,19 +43,34 @@ function browser() {
 // looks them up before the game starts, so it never sees the other players' lists. Uses the engine's own parseDeck with
 // an index of the card names only (no rules), loaded once.
 let deckNames = null;
-export function unknownCards(texts) {
-  if (!deckNames) {
-    const E = require(join(SRC, 'engine.js'));
-    const txt = gunzipSync(readFileSync(join(SRC, 'cards.gz'))).toString('utf8').split('\n===\n')[0];
-    for (const l of txt.split(/\r?\n/)) {
-      const n = l.split('\t')[0].replace(/^>/, ''), k = n && E.norm(n);
-      if (k && !E.DB.has(k)) E.DB.set(k, { n, kw: '', ci: '' });
-    }
-    deckNames = E;
+function deckIndex() {
+  if (deckNames) return deckNames;
+  const E = require(join(SRC, 'engine.js'));
+  const txt = gunzipSync(readFileSync(join(SRC, 'cards.gz'))).toString('utf8').split('\n===\n')[0];
+  let front = null;
+  for (const l of txt.split(/\r?\n/)) {
+    const [name, , t = '', , ci = '', kw = ''] = l.split('\t'), n = name.replace(/^>/, ''), k = n && E.norm(n);
+    if (!k) continue;
+    // the name of a back face stands for the whole card, as in loadDB()
+    if (name === n) front = { n, kw, ci, leg: t.includes('Legendary'), cr: t.includes('Creature') };
+    if (!E.DB.has(k)) E.DB.set(k, front);
   }
-  const out = new Set();
-  for (const t of texts) try { for (const u of deckNames.parseDeck(String(t || '')).unknown) out.add(u.n); } catch {}
+  return deckNames = E;
+}
+export function unknownCards(texts) {
+  const E = deckIndex(), out = new Set();
+  for (const t of texts) try { for (const u of E.parseDeck(String(t || '')).unknown) out.add(u.n); } catch {}
   return [...out].slice(0, 400);
+}
+// The commanders of a decklist, for the pictures at the table: chosen the same way as when the game is dealt
+// (engine-host.js). A commander the card data doesn't know yet keeps the name from the list; browsers look it up.
+export function deckCommanders(text, c = null) {
+  try {
+    const E = deckIndex(), d = E.parseDeck(String(text || ''));
+    if (c && d.can.includes(c)) return d.cmd[0] === c ? d.cmd.slice(0, 2) : [c];
+    const listed = (checkList(text).cmd || []).map(n => E.find(n)?.n ?? n);
+    return (listed.length ? listed : d.cmd).slice(0, 2);
+  } catch { return []; }
 }
 
 export function makeHost() {

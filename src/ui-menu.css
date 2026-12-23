@@ -416,7 +416,7 @@ html[data-look='glass'] {
   border: 2px dashed var(--line);
   border-radius: 6px;
 }
-/* the server only sends the name of the others' decks, so their card stays a card back in the seat's colour */
+/* no commander known (no deck yet, or a random deck nobody sees): a card back in the seat's colour */
 .lobb {
   display: grid;
   place-items: center;
