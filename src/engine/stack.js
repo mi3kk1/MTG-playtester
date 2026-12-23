@@ -113,8 +113,11 @@ function cast(p,i,o={}){
   for(const q of alive())for(const s of[...q.bf]){if(s.sl>0&&q===p){s.sl--;if(!s.sl)log(p.i,`${card(s).n} awakens.`)}
     for(const f of card(s).fx){const e=f.tr;if(!/^[cC](A|2|A2)?$/.test(e))continue;if(e.endsWith('2')&&p.sp!==2)continue;
       if(!e.includes('A')&&(e[0]==='c')!==(q===p))continue;if(!costHit(c,f.flt,q,i))continue;const once=f.cnd?.split('&').includes('o1');
-      const group=f.m||once||f.pay?card(s).fx.filter(g=>g.tr===f.tr&&g.flt===f.flt&&
-        (f.m?g.m:once?g.cnd===f.cnd:g.pay===f.pay)):[f];
+      const own=card(s).fx.filter(g=>g.tr===f.tr&&g.flt===f.flt);
+      // "tap target creature and put a stun counter on it": a part that uses the target (Z) belongs to the same ability
+      const linked=!f.pay&&!f.m&&!once&&own.slice(1).some(g=>!g.m&&g.cnd===f.cnd&&g.pay===f.pay&&g.a?.includes('Z'));
+      const group=f.m||once||f.pay||linked?own.filter(g=>
+        f.m?g.m:once?g.cnd===f.cnd:linked?!g.m&&g.cnd===f.cnd&&g.pay===f.pay:g.pay===f.pay):[f];
       if(group[0]===f)queue(q,s,group,X)}}
   for(const s of[...p.gy])if(card(s).gR&&s.id!==i.id)for(const f of card(s).fx)if(f.op==='bre'&&f.tr==='c'&&costHit(c,f.flt,p,i))queue(p,s,[f],X); // "whenever you cast …, return ~ from your graveyard"
   if(paidCasualty){

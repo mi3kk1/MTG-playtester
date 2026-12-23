@@ -5,6 +5,7 @@ module.exports={
 // the data copied these on every entry, without the condition: an endless loop
 "Jace, Mirror Mage":{fx:`L+1:w,2;L+0:D,1,Y;e?kik:?,create a token that's a copy of ~‚ except it's not legendary and its starting loyalty is 1.;N:kk,2,`,un:2},
 "Ran and Shaw":{fx:`a3R|:B,2,0,,Dragon;e?cst:?,if there are three or more Dragon and/or Lesson cards in your graveyard‚ create a token that's a copy of ~‚ except it's not legendary.;k:M,R,2`,un:1},
+"Second Chance":`u?^lfe!6:ss;u?^lfe!6:Z`,
 "Doctor Spectrum":`e:!O,1,254,Y;e:!P,1,O,Hero;e:!K,e,d,1,,Enchantment`,
 "Camellia, the Seedmiser":{fx:`a2(Forage)|:P,1,O,Squirrel;N:N,Squirrel,0,0,M,o;X=Food:O,1,21,Y`,un:1},
 "Smokestack":{fx:`uA:E,caepl,qc,P,;u:?,you may put a soot counter on ~.;N:qn,soot`,un:1},
