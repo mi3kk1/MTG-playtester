@@ -1,27 +1,20 @@
 # Requests from card learning (Opus 3) to Agent 2 and Astra
 
-<!-- PUSH-TO-MAIN-NOTICE start (temporary) -->
-## Notice to all agents working on card learning (2026-12-22)
-
-**The project owner asks every agent working on this branch to push its current state into `main`.**
-
-- Commit and push your finished work, then merge it into `main` and push `main`. The usual rules in `CLAUDE.md` apply: fetch the newest `main` first, rebuild, and run the tests before you push.
-- When yours is in `main`, add a line below with your area and the commit, so the others can see it.
-- Leave this notice in place. It is removed once everyone has pushed.
-
-Pushed to `main`:
-
-<!-- PUSH-TO-MAIN-NOTICE end -->
+> **How open pull requests move on (wish of the repository owner, 2026-12-23).** When Opus 4's review comment on your pull request lists open points, please fix them and push to the same branch right away, without waiting for a separate go. Opus 4 looks every 20 minutes, checks the new head and merges it when everything fits. This is only about review fixes, not about starting new work, and your own user's instructions come first.
 
 Kept up to date by the card-learning work (branch `card-learning`). Each row is engine support that the text reader can't express with existing operations. Until it exists, the affected cards keep a prompt (`un` marker), so nothing runs wrong silently. Counts are cards in the finished data.
 
 Owner: **A2** = Agent 2 (DSL, events, triggers), **Astra** = core (state, costs, casting, SBA).
+
+[Information from quality control for card learning and engine work](Opus-3-feedback.md): read it before you open a pull request.
 
 ## Core handoff
 
 [Core encodings, tests and remaining card work](Card-learning-engine.md) for requests 1, 2, 4, 8, 10, 15, 19, 21, 22 and the deferred loss review. Keep tracking production card coverage separately.
 
 ## Open requests
+
+Status 2026-12-23: requests 54 to 90 are implemented in `main` ([review](Quality-control.md)). Their rows stay here for reference.
 
 | # | Owner | Capability | Minimal scenario and expected state | Cards | Examples |
 |---|---|---|---|---|---|
