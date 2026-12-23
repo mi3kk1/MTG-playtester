@@ -154,3 +154,40 @@ test('computer opponent separating: the best card alone, and you get to choose',
   const sizes = P.options.map(o => o.split(': ')[1].split(', ').length).sort();
   expect(sizes).toEqual([1, 4]);
 });
+
+test('everyone sees the revealed cards while a pile or card question is open (review of PR 7)', () => {
+  const H = table();
+  five(H);
+  cast(H, 0, [['pile', '5', 'o', 'h', 'g']]);
+  const all = ['Island', 'Lightning Bolt', 'Craw Wurm', 'Counterspell', 'Forest'];
+  // the caster's question about the opponent already names the cards
+  for (const k of all) expect(JSON.stringify(H.view(0).prompts[0])).toContain(k);
+  answer(H, 0, ['B', 'C', 'D'], 0);
+  // the separating player sees all five at the first question, the waiting seats see them too
+  const first = prompt(H, 1);
+  for (const k of all) expect(first.title).toContain(k);
+  for (const seat of [0, 2, 3]) {
+    const w = prompt(H, seat);
+    expect(w.t).toBe('waiting');
+    for (const k of all) expect(w.pub).toContain(k);
+  }
+  answer(H, 1, PILES, 0);
+  expect(prompt(H, 1).title).toContain('pile 1: Island');
+});
+
+test('ocr: the waiting caster sees the revealed cards; the bottom-of-library pile is named right', () => {
+  const H = table();
+  top3(H);
+  cast(H, 0, [['ocr', '3', '1', 'g', 'h']]);
+  answer(H, 0, ['B', 'C', 'D'], 1);
+  const w = prompt(H, 0);
+  expect(w.t).toBe('waiting');
+  for (const k of ['Island', 'Lightning Bolt', 'Craw Wurm']) expect(w.pub).toContain(k);
+  answer(H, 2, ['Island', 'Lightning Bolt', 'Craw Wurm'], 0);
+  const H2 = table();
+  five(H2);
+  cast(H2, 0, [['pile', '2', 'o', 'b', 'g']]);
+  answer(H2, 0, ['B', 'C', 'D'], 0);
+  answer(H2, 1, PILES, 0); answer(H2, 1, PILES, 1);
+  expect(prompt(H2, 0).title).toContain('the bottom of the library');
+});
