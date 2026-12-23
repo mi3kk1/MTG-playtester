@@ -1465,4 +1465,100 @@ T('Learn: discard a card to draw one, or nothing', () => {
     A('Pop Quiz ' + have, [1, 2].includes(l - p.lib.length) && p.hand.length === 1 + have, l - p.lib.length + ' ' + p.hand.length);
   }
 });
+both('Hatred: X life for +X/+0', n => {
+  lands('Swamp', 5);
+  const t = put('Hill Giant');
+  const c = cast('Hatred', p.ai ? {} : { x: 3 }, at(t));
+  A(n, c && p.life < 40 && E.pow(t) === 3 + 40 - p.life, p.life + ' ' + E.pow(t));
+});
+both('Foolish Fate: 3 life only after you gained life', n => {
+  for (const w of [0, 1]) {
+    reset();
+    p.gained = w;
+    lands('Swamp', 3);
+    const t = put('Hill Giant', q);
+    cast('Foolish Fate', {}, at(t));
+    A(n + ' ' + w, !on(t) && q.life === 40 - 3 * w, q.life);
+  }
+  p.gained = 0;
+});
+both('Aggressive Sabotage: 3 damage only when kicked', n => {
+  for (const kick of [0, 1]) {
+    reset();
+    lands('Swamp', 3);
+    if (kick) lands('Mountain', 1);
+    for (const s of g.players) if (s !== p) s.hand = [put('Forest', s, 'hand'), put('Forest', s, 'hand')];
+    cast('Aggressive Sabotage', { kick }, f => (f.op === 'Q' ? { tf: q.i } : {}));
+    const hit = g.players.filter(s => s !== p && !s.hand.length);
+    A(n + ' ' + kick, hit.length === 1 && hit[0].life === 40 - 3 * kick && p.life === 40, hit.map(s => s.life).join());
+  }
+});
+both('To the Slaughter: one permanent, both kinds with delirium', n => {
+  for (const w of [0, 1]) {
+    reset();
+    lands('Swamp', 3);
+    if (w) for (const k of ['Shock', 'Forest', 'Hill Giant', 'Divination']) put(k, p, 'gy');
+    for (const s of g.players) if (s !== p) put('Hill Giant', s), put('Garruk Wildspeaker', s, 'bf', { loy: 3 });
+    cast('To the Slaughter', {}, f => (f.op === 'E' && f.a[2] === 'T' ? { tf: q.i } : {}));
+    const left = g.players.filter(s => s !== p).map(s => s.bf.length).sort().join();
+    A(n + ' ' + w, left === (w ? '0,2,2' : '1,2,2'), left);
+  }
+});
+for (const [k, basic, cost, need] of [
+  ["Satyr's Cunning", 'Mountain', 3, 2],
+  ['Sleep of the Dead', 'Island', 3, 3],
+  ['Sweet Oblivion', 'Island', 4, 4],
+])
+  T(k + ': escape needs the other cards', () => {
+    for (const have of [need - 1, need]) {
+      reset();
+      lands(basic, cost);
+      const t = put('Hill Giant', q);
+      for (let n = 0; n < have; n++) put('Forest', p, 'gy');
+      const c = fromGy(k, f => (f.op === 't' ? { tg: t.id } : f.op === 'I' ? { tf: q.i } : {}));
+      A(k + ' ' + have, !!c === (have === need) && p.ex.length === (c ? need : 0), !!c + ' ' + p.ex.length);
+    }
+  });
+both('Caught in the Crossfire: outlaws and the others are separate modes', n => {
+  lands('Mountain', 4);
+  const a = put('Prosperous Pirates', q, 'bf', { dmg: 1 }), b = put('Grizzly Bears', q);
+  A(n, cast('Caught in the Crossfire', { md: [1] }) && (p.ai || (on(a) && !on(b))), on(a) + ' ' + on(b));
+});
+both('Assault on Osgiliath: an Orc Army with X counters, haste and double strike for Goblins and Orcs', n => {
+  lands('Mountain', 6);
+  const a = put('Hill Giant');
+  cast('Assault on Osgiliath', { x: 3 });
+  const army = p.bf.find(i => E.isT?.(E.card(i), 'Army') || /Army/.test(E.card(i).t));
+  A(n, army && E.pow(army) === 3 && E.has(army, 'H') && E.has(army, '2') && !E.has(a, 'H'), army && E.pow(army));
+});
+both('Formless Genesis: as big as your lands in the graveyard', n => {
+  lands('Forest', 3);
+  for (let k = 0; k < 4; k++) put('Forest', p, 'gy');
+  cast('Formless Genesis');
+  const t = p.bf.find(i => E.card(i).n === 'Shapeshifter');
+  A(n, t && E.pow(t) === 4 && E.tou(t) === 4 && E.has(t, 'D'), t && E.pow(t));
+});
+both('Faebloom Trick without a creature to tap', n => {
+  lands('Island', 3);
+  A(n, cast('Faebloom Trick') && tokens('Faerie') === 2, tokens('Faerie'));
+});
+T('Ooze Spill: counter and a Mutagen', () => {
+  lands('Island', 3);
+  const c = counter('Ooze Spill', 'Hill Giant');
+  A('Ooze Spill', c && tokens('Mutagen') === 1, tokens('Mutagen'));
+});
+T('Return of the Nightstalkers: only your own Swamps', () => {
+  lands('Swamp', 7);
+  lands('Swamp', 2, q);
+  const c = put('Abyssal Nightstalker', p, 'gy'), d = put('Hill Giant', p, 'gy');
+  cast('Return of the Nightstalkers');
+  A('Return of the Nightstalkers', on(c) && !on(d) && p.bf.length === 1 && q.bf.length === 2, p.bf.length + ' ' + q.bf.length);
+});
+both('Ideas Unbound: three cards, gone at the next end step', n => {
+  lands('Island', 2);
+  const l = p.lib.length;
+  cast('Ideas Unbound');
+  A(n, l - p.lib.length === 3 && g.ez?.length === 1 && g.ez[0].f.op === 'Q' && g.ez[0].f.a[0] === '3', JSON.stringify(g.ez));
+  g.ez = [];
+});
 console.log(bad ? bad + ' failed' : 'all ok');
