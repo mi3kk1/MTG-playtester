@@ -462,6 +462,7 @@ const SPL=/\b(Instant|Sorcery)\b/;
 function learn(d){
   /* an Alchemy rebalance (A-Name) calls itself by the plain name */const nm=d.n.replace(/^A-/,'');
   const sh=nm.split(',')[0].replace(/ (?:of|the) .*/,m=>d.t.includes('Legendary')&&d.n.includes(',')?m:m),esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');let o=(d.o||'').replace(/\r/g,'').replace(/\\n/g,'\n');
+  /* inside an ability that an Aura or Equipment grants, its own name means the attachment, "this creature" the one that has the ability */if(/Aura|Equipment/.test(d.t))o=o.replace(/((?:Enchanted|Equipped) (?:creature|land|permanent|artifact)[^"\n]*)((?:"[^"\n]*"[^"\n]*)+)/gi,(m,a,b)=>a+b.replace(/"[^"]*"/g,q=>q.split(nm).join(LGA).replace(/this (?:Equipment|Aura)\b/g,LGA)));
   o=o.split(nm).join('~');if(nm.includes(','))o=o.split(nm.replace(/,/g,'')).join('~');o=o.replace(/\b([Cc]reature) (spells?|cards?)( you cast)? of the chosen type/g,(m,a,b,c)=>`chosentype ${a.toLowerCase()} ${b}${c||''}`);if(nm.includes(',')&&sh.length>3)o=o.replace(new RegExp('\\b'+esc(sh)+'\\b','g'),'~');else if(d.t.includes('Legendary')){const f=nm.split(' ')[0];if(f.length>3&&!/^(The|When|Each|This)$/.test(f))o=o.replace(new RegExp('\\b'+esc(f)+'\\b','g'),'~')}
   /* exploit: "When ~ exploits a creature, X" is "When ~ enters, you may sacrifice a creature. If you do, X" */if(/(^|\n)When ~ exploits a creature, /.test(o)&&/(^|\n)Exploit\b/.test(o))o=o.replace(/(^|\n)Exploit(?: \([^)]*\))?(?=\n|$)/,'').replace(/^\n/,'').replace(/(^|\n)When ~ exploits a creature, /,'$1When ~ enters, you may sacrifice a creature. If you do, ');
   o=o.replace(/Whenever ~ becomes blocked, it gets ([+-]\d+\/[+-]\d+) until end of turn for each creature blocking it\./g,'Whenever ~ becomes blocked by a creature, ~ gets $1 until end of turn.'); // one trigger per blocker
@@ -614,7 +615,29 @@ function lasl(w){w=w.toLowerCase().trim().replace(/^your team controls /,'you co
 // a static ability under a condition: "As long as C, X" or "X as long as C"; X must be a static ability whose effects check a condition (N, B, A)
 // "a Human or an Angel", "legendary", "blue", "an artifact" → filter for the enchanted or equipped creature
 function lhst(w){w=w.toLowerCase().replace(/ creature$/,'');const C={white:'White',blue:'Blue',black:'Black',red:'Red',green:'Green'};if(C[w])return C[w];if(w==='legendary')return'Legendary';const L=w.split(/ or /).map(x=>x.replace(/^an? /,''));if(L.every(x=>/^[a-z]+$/.test(x)&&(CTY.has?CTY.has(x[0].toUpperCase()+x.slice(1)):CTY.includes(x[0].toUpperCase()+x.slice(1)))))return L.map(x=>x[0].toUpperCase()+x.slice(1)).join('/');if(L.every(x=>/^(artifact|enchantment)$/.test(x)))return L.map(x=>x[0].toUpperCase()+x.slice(1)).join('/');return null}
-function lstat(l,d){const r=lstat0(l,d);if(r)return r;let s=l.replace(/\.$/,'');
+// ---------- abilities granted by an Aura or Equipment ----------
+// "Enchanted creature gets +2/+2 and has flying and "{T}: …"": the bonus is read as usual. An activated ability belongs to
+// the creature or land (N:ga,X), a triggered one is read as a trigger of the attachment about its creature (xk, xh, xd …).
+const LGA='the attachment';
+function lgrant(s,d){
+  const m=s.match(/^(Enchanted|Equipped) (creature|land|permanent|artifact) ([^"]*"[^"]+".*)$/);if(!m||m[1]==='Enchanted'&&!/Aura/.test(d?.t||'')||m[1]==='Equipped'&&!/Equipment/.test(d?.t||''))return null;
+  const host=m[1].toLowerCase()+' '+m[2],Q=[];let rest=m[3].replace(/"([^"]+)"/g,(_,x)=>{Q.push(x);return'§'});
+  /* what remains must be a plain bonus and keywords */rest=rest.replace(/,? and §/g,', §').replace(/§\./g,'§');const h=rest.match(/^(?:gets ([+−-]\d+\/[+−-]\d+)(?:,)?(?: and| ,|,)? ?)?(?:has )?((?:[a-z ]+, (?:and )?)*(?:[a-z ]+)?)(?:, )?§(?:, §)*$/);if(!h)return null;
+  const kws=h[2].replace(/ and /g,', ').split(',').map(x=>x.trim()).filter(Boolean);if(kws.some(k=>k==='and'||!LK[k]))return null;
+  const fx=[],base=(h[1]?'gets '+h[1]:'')+(h[1]&&kws.length?' and ':'')+(kws.length?'has '+(kws.length>1?kws.slice(0,-1).join(', ')+' and '+kws.at(-1):kws[0]):'');
+  if(base){const r=lstat0(`${m[1]} ${m[2]} ${base}`,d);if(!r?.fx||r.kw)return null;fx.push(...r.fx)}
+  for(const q0 of Q){const q=q0.replace(/\.$/,'')+'.';if(q.includes(LGA))return null;
+    if(m[2]==='land'){const r=lstat0(`Enchanted land has "${q}"`,d);if(r?.fx){fx.push(...r.fx);continue}}
+    if(!/^(When|Whenever|At) /.test(q)){ // activated: the source is the creature or land
+      const r=learn({n:'Granted Ability',t:m[2]==='land'?'Land':'Creature',cost:'',pt:'1/1',o:q});
+      if([].concat(r.un||[]).length||r.kw||r.mana||!r.fx.length||r.fx.some(f=>!/^a/.test(f)||/[@;^]|\bqc|\|[^:]*x/.test(f)))return null;
+      let K=r.fx.map(f=>'N:ga,X,'+f.replace(/,/g,'@'));const key=f=>f.split(':')[1];/* a second ability with the same cost stays an ability of its own */while(fx.some(f=>/^N:ga,X,/.test(f)&&K.some(k=>key(k)===key(f))))K=K.map(f=>f.replace(/^(N:ga,X,[^|]*\|[^&?:]*)/,'$1#'));fx.push(...K);continue}
+    /* triggered: the engine starts it from the attachment. Nobody should lose out by who controls the creature, so only on attachments for your own creatures */
+    if(m[2]==='land'||/\b(?:each|other|another|unless|target opponent gains)\b/.test(q)&&!/each upkeep/.test(q)||/(?:~|\bit) deals|lose|sacrifice|cumulative|-1\/-1|you may/i.test(q))return null;
+    const o=q.replace(/~/g,host),r=learn({n:'Granted Trigger',t:d.t,cost:'',o});
+    if([].concat(r.un||[]).length||r.kw||r.mana||!r.fx.length||r.fx.some(f=>/:!*\?/.test(f)||/^[SN]/.test(f)&&f!=='N:K,+'))return null;fx.push(...r.fx.filter(f=>f!=='N:K,+'))}
+  return{fx}}
+function lstat(l,d){const r=lstat0(l,d)||lgrant(l.trim(),d);if(r)return r;let s=l.replace(/\.$/,'');
   {const u=s.match(/^~ can't be blocked except by (.+)$/);if(u){const N=[];for(const w0 of u[1].split(/,? and\/or |,? or |, /)){const w=LK[w0]?'creature with '+w0:w0,q=lnp(w.replace(/^(?:creatures|a creature) (with)/,'creature $1'));if(!q||q.who!=='A'||q.flt.includes('/'))return null;const T=q.flt.split('.').filter(x=>x!=='Creature');if(T.length!==1)return null;const t=T[0];N.push(t==='fly'?'nofly':/^kw.$/.test(t)?'n'+t:/^[A-Z][a-z]+$/.test(t)?'non'+t:null)}return N.every(Boolean)?{fx:['N:ub,'+N.join('.')]}:null}}
   {const u=s.match(/^~ can't be blocked unless (.+)$/);if(u){const c=lasl(u[1]);return c&&!c.includes('&')?{fx:[`N?^${c}:B,0,0,0`]}:null}s=s.replace(/^(~ can't be blocked) if (.+)$/,'$1 as long as $2')}
   {const m=s.match(/^Prevent all (combat )?damage that would be dealt (to and dealt )?by (?:enchanted|equipped) creature$/);if(m)return{fx:['N:pdx,'+(m[1]?'c':'')+(m[2]?',b':'')]}}
