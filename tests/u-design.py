@@ -15,6 +15,13 @@ SET="""()=>{TT.neu();return TT.E(`(()=>{S.tview='panels';S.tstop7={};S.tempo='0'
 LONG="""()=>TT.E(`(()=>{const L=[];for(const n of Object.keys(PRE).flatMap(k=>{const d=parseDeck(preList(k));return[...d.cmd,...(d.main||d.cards||d.L||[]).map(x=>x.n||x[0]||x)]}))if(typeof n==='string'&&find(n)&&!L.includes(n))L.push(n);
  for(const n of ['Urza, Lord High Artificer','Atraxa, Grand Unifier','Kenrith, the Returned King','Golos, Tireless Pilgrim','Cryptic Command','Jace, the Mind Sculptor','Skullclamp','Umezawa’s Jitte'])if(find(n)&&!L.includes(n))L.push(n);
  return L.map(n=>[n,descr(find(n)).join('').length]).sort((a,b)=>b[1]-a[1]).slice(0,12).map(x=>x[0])})()`)"""
+# the engine's choices (rulePick): every option is a button, in the engine's order, and all of them are visible
+def picks(pg,T):
+  for name,o in(('colours',['White','Blue','Black','Red','Green']),('eight targets',[f'Archangel of Thune #{i} (Opp)' for i in range(8)]),('31 amounts',[str(i+1) for i in range(31)])):
+    pg.evaluate("o=>{const G=TT.G;G.ruleReplay={answers:[],random:[],sig:'s'};G.ruleSeq=(G.ruleSeq||0)+1;G.prompts=[{t:'rulePick',seq:G.ruleSeq,h:0,title:'Craw Wurm: choose',options:o,fallback:0}];TT.E('render()')}",o);pg.wait_for_timeout(60)
+    r=pg.evaluate("()=>{const d=document.querySelector('.det'),D=d.getBoundingClientRect(),B=[...d.querySelectorAll('[data-a=rulePick]')];return[B.map(e=>e.querySelector('span').textContent),B.every((e,j)=>{const q=e.getBoundingClientRect();return+e.dataset.pick===j&&q.top>=D.top&&q.bottom<=D.bottom+1&&q.right<=D.right+1&&q.bottom<=innerHeight})]}")
+    A(T+'choice: '+name,r==[o,True],r)
+  pg.evaluate("()=>{delete TT.G.ruleReplay;TT.G.prompts=[];TT.E('render()')}")
 with sync_playwright() as p:
   b=p.chromium.launch()
   for w,h in((1440,900),(1920,1080),(2560,1440),(3440,1440),(390,844)):
@@ -60,6 +67,7 @@ with sync_playwright() as p:
     A(T+'yours are whole cards',pg.locator('.fld .slot .c').count()>0 and pg.locator('.fld .c.kt').count()==0)
     A(T+'opponents are picture tiles',pg.locator('.foe .c.kt').count()>=4 and pg.locator('.foe .slot .c:not(.kt)').count()==0)
     r=pg.evaluate("()=>[...document.querySelectorAll('.foe .c.kt')].map(e=>[e.querySelector('.ktx b').textContent,e.querySelector('.ktn')?.textContent])");A(T+'tile shows name and power',['Shivan Dragon','5/5'] in r and ['Mind Stone',None] in r,r)
+    picks(pg,T)
     # stops: every player and phase at once
     if mob:pg.locator('[data-a=tstops]').click()
     st=lambda:pg.evaluate("()=>TT.E('JSON.stringify([S.tstop7,G.stops&&G.stops[HU]])')")
@@ -127,6 +135,7 @@ with sync_playwright() as p:
       q=pg.locator('#tzm .c').nth(2).bounding_box();pg.mouse.move(q['x']+6,q['y']+6);pg.wait_for_timeout(80);z,d=pg.evaluate(BOX,'#tzm'),pg.evaluate(BOX,'#hov');A(f'{w}x{h} {v}: details stand beside the board',z and d and d[0]>=z[2] and d[2]<=w and d[4]<=1,[z,d])
       pg.mouse.move(*hd);pg.wait_for_timeout(450);q=f.locator('.slot .c').first.bounding_box();pg.mouse.move(q['x']+6,q['y']+6);pg.wait_for_timeout(450);z,d=pg.evaluate(BOX,'#tzm'),pg.evaluate(BOX,'#hov');A(f'{w}x{h} {v}: a card on the table shows only its details',not z and d,[z,d])
       pg.evaluate("()=>{TT.U.tpin=+document.querySelector('.foe .slot .c').dataset.id;TT.E('render()')}");pg.mouse.move(*hd);pg.wait_for_timeout(350);A(f'{w}x{h} {v}: pinned details stay alone',pg.evaluate(BOX,'#tpin') and not pg.evaluate(BOX,'#tzm'));pg.evaluate("()=>{TT.U.tpin=null;TT.E('render()')}");pg.mouse.move(w//2,3)
+    for v in('panels','rail','open'):pg.evaluate("v=>TT.E('S.tview=`'+v+'`')",v);picks(pg,f'{w}x{h} {v}: ')
     for v in('panels','rail','open'):
       for n in(10,60,250) if w in(1920,1366) else(10,60):
         pg.evaluate(FILL,n);pg.evaluate("v=>{TT.E('S.tview=`'+v+'`');TT.go();TT.E('render()')}",v);pg.wait_for_timeout(450);r=pg.evaluate(SCR);A(f'{w}x{h} {v}, {n} permanents: nothing scrolls',not r,r)

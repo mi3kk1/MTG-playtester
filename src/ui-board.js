@@ -290,6 +290,9 @@ function stackCard(it,r,who,k){const c=r.c,p=[c.cost?`<span class="cxc">${pips(c
 const lookHand=P=>{const v=P?.h===HU&&P.privateHand,L=v&&G.players[v.seat]&&Array.isArray(v.names)&&v.names;if(!L)return'';
   return`<section class="pvh"><h3>${v.seat===HU?'Your hand':'Hand of '+esc(G.players[v.seat].name)} <span class="dim">${L.length} card${L.length===1?'':'s'}</span></h3>${
     L.length?`<ul>${L.map(n=>`<li lang="en">${esc(n)}</li>`).join('')}</ul>`:'<p class="dim">No cards in hand.</p>'}</section>`};
+// the engine's options as buttons, in its order: numbers and colours side by side, everything else in one or more columns
+function ruleOpts(P){const O=P.options.map(String),kc=t=>Object.keys(PCN).find(k=>PCN[k]===t),col=O.every(kc),num=O.every(t=>/^\d+(–\d+)?$/.test(t));
+  return`<div class="rps${col?' col':num?' num':O.length>12?' many dense':O.length>4?' many':''}">${O.map((t,j)=>`<button class="b" data-a="rulePick" data-seq="${P.seq}" data-pick="${j}">${col?pips(kc(t)):''}<span>${esc(t)}</span></button>`).join('')}</div>`}
 // current step: content of the detail area, main button, side buttons
 const PHN=['Untap','Upkeep','Draw','Main 1','Combat','Main 2','End'];
 function step(){
@@ -302,7 +305,7 @@ function step(){
   if(P?.t==='rulePick'&&P.privateHand&&P.options.length===1)return{big,h:'<h2>'+esc(P.title)+'</h2>'+lookHand(P),
     main:['rulePick','Continue',`data-seq="${P.seq}" data-pick="0"`],alt:[]};
   if(P?.t==='rulePick')return{big,h:'<h2>'+esc(P.title)+'</h2>'+lookHand(P)+
-    P.options.map((label,j)=>`<button class="b" data-a="rulePick" data-seq="${P.seq}" data-pick="${j}">${esc(label)}</button>`).join(''),
+    ruleOpts(P),
     main:['noop','Choose','disabled'],alt:[]};
   if(P?.t==='textChoice'){
     const title=P.ids?'Choose a target permanent':P.from?'Replace '+P.from+' with…':'Choose a color word or basic land type';
