@@ -13,6 +13,17 @@ const trOf = id => ME().tr.find(x => x.id === id),
 // allowed in a turn in which you handle a card effect by hand (a "?" part the game can't run). Searches and
 // looks that a card asks for open it themselves.
 const libFree = p => p?.manT === G.turns;
+// the target of the attack: any living opponent (a human one too, online), or 'w'+id for a planeswalker or battle.
+// The first target is picked automatically; when the player then picks one, the creatures already marked
+// for that automatic target go along. After that each creature keeps the target it was marked for (a click
+// on a creature marked for another target switches it to the current one), so an attack can be split.
+const atkFoe = p => p && p.i !== HU && !p.dead,
+  setDef = v => {
+    const M = U.mode;
+    if (M?.k === 'atk' && M.auto) for (const id in M.atk) if (M.atk[id] === U.def) M.atk[id] = v;
+    if (M?.k === 'atk') M.auto = false;
+    U.def = v;
+  };
 const CM = {
   rulePick(a) { return answerRule(HU,a); },
   textChoice(a) { textDecision(HU, a.seq, a.value); },
@@ -911,7 +922,7 @@ const H = {
   },
   ft(d) {
     U.ftm = +d.p;
-    if (U.mode?.k === 'atk' && !G.players[+d.p].dead) U.def = +d.p;
+    if (U.mode?.k === 'atk' && atkFoe(G.players[+d.p])) setDef(+d.p);
     render();
   },
   fast() {
@@ -1156,16 +1167,17 @@ const H = {
     }
     // a planeswalker or battle: the creatures clicked next attack it
     if (M?.k === 'atk' && w.z === 'bf' && M.W?.includes(id)) {
-      U.def = 'w' + id;
+      setDef('w' + id);
       return render();
     }
     if (M?.k === 'atk' && w.p.i === HU && w.z === 'bf') {
       if (!canAtk(i)) return;
-      M.atk[id] != null ? delete M.atk[id] : (M.atk[id] = U.def);
+      // a creature marked for another target switches to the current one; a second click on it removes it
+      M.atk[id] === U.def ? delete M.atk[id] : (M.atk[id] = U.def);
       return render();
     }
-    if (M?.k === 'atk' && w.p.ai && !w.p.dead) {
-      U.def = w.p.i;
+    if (M?.k === 'atk' && atkFoe(w.p)) {
+      setDef(w.p.i);
       return render();
     }
     if (
@@ -1224,8 +1236,8 @@ const H = {
   },
   pl(d) {
     const p = G.players[+d.p];
-    if (U.mode?.k === 'atk' && p.ai) {
-      if (!p.dead) U.def = p.i;
+    if (U.mode?.k === 'atk' && p.i !== HU) {
+      if (atkFoe(p)) setDef(p.i);
       return render();
     }
     if (U.mode?.k === 'tgt') return H.tp(d);
@@ -1300,9 +1312,9 @@ const H = {
       U.sel = null;
       return act('bc');
     }
-    U.mode = { k: 'atk', atk: {}, W: atkW(ME()).map(w => w.id) };
+    U.mode = { k: 'atk', atk: {}, W: atkW(ME()).map(w => w.id), auto: true };
     U.sel = null;
-    if (G.players[U.def]?.dead || !G.players[U.def]?.ai) U.def = foes(ME())[0].i;
+    if (typeof U.def === 'string' ? !U.mode.W.includes(+U.def.slice(1)) : !atkFoe(G.players[U.def])) U.def = foes(ME())[0].i;
     render();
   },
   atkall() {

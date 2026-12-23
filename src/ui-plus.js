@@ -1734,6 +1734,7 @@ const PLUS = (() => {
       if (U.mode?.k !== 'atk') H.atk();
       if (U.mode?.k !== 'atk') return toast('Beginning of combat first. Drag the creature again afterwards.');
       U.def = 'w' + el.dataset.id;
+      U.mode.auto = false; // a dropped attacker keeps its target
       U.mode.atk[id] = U.def;
       render();
     }
@@ -1811,6 +1812,7 @@ const PLUS = (() => {
           drop: el => {
             const p = +el.dataset.pl;
             M.atk[id] = p;
+            M.auto = false;
             U.def = p;
             render();
           }
@@ -1860,6 +1862,7 @@ const PLUS = (() => {
             if (U.mode?.k !== 'atk') H.atk();
             if (U.mode?.k !== 'atk') return toast('Beginning of combat first. Drag the creature again afterwards.');
             U.mode.atk[id] = p;
+            U.mode.auto = false;
             U.def = p;
             render();
             toast('Drag more creatures or press “Attack”.');
