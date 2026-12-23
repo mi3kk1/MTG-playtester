@@ -473,6 +473,12 @@ const CM = {
     const t = stopNow();
     if (t?.w[0] === HU) t.w.shift();
   },
+  // pass here and at the later stops of this combat, until someone puts something new on the stack (priorityWindow)
+  passc() {
+    if (!combatStop() || stopNow().w[0] !== HU) return;
+    (G.cpass ??= {})[HU] = 1;
+    CM.pass();
+  },
   stops(a) {
     const b = {},
       B = a.b && typeof a.b === 'object' ? a.b : {};
@@ -1174,6 +1180,9 @@ const H = {
   // your stop at this phase: go on; "Moment!": halt someone else's triggered ability to respond, or let it go
   pass() {
     act('pass');
+  },
+  passc() {
+    act('passc');
   },
   moment() {
     act('moment');

@@ -61,6 +61,7 @@ function declare(p,atks){
   {const AE=atxE(),D={},ok=[];let tot=0,nd=0;for(const a of atks){const t=atxOf(byId(a.id),a.def,AE,D);if(t&&!planPay(p,gCost(tot+t))){nd++;continue}tot+=t;ok.push(a)}
    if(nd)log(p.i,`${vai(p)?p.name+' cannot':'You cannot'} pay the attack tax for ${nd} creature${nd>1?'s':''}; ${nd>1?'they stay':'it stays'} home.`,'q');atks=ok;if(!atks.length)return;if(tot){doPay(p,planPay(p,gCost(tot)));log(p.i,`${vai(p)?p.name+' pays':'You pay'} {${tot}} to attack.`,'q')}}
   for(const a of atks){const i=byId(a.id);if(card(i).fx.some(f=>f.op==='noag')){if(i.agz?.[0]!==G.turns)i.agz=[G.turns];i.agz.push('d'+a.def)}const J=G.players[a.def];if(J.jc>=G.turns)i.mp=(i.mp||0)-1}
+  delete G.cpass;
   G.cb={p:p.i,atks,bl:{},s:0};p.rd=G.turns;
   if(p.atkd?.t!==G.turns)p.atkd={t:G.turns,L:[]};
   for(const a of atks){const o=byId(a.id),k=o.id+':'+(o.objectId??0);if(!p.atkd.L.includes(k))p.atkd.L.push(k)} // every creature declared as an attacker this turn

@@ -3627,6 +3627,7 @@ function declare(p,atks){
   {const AE=atxE(),D={},ok=[];let tot=0,nd=0;for(const a of atks){const t=atxOf(byId(a.id),a.def,AE,D);if(t&&!planPay(p,gCost(tot+t))){nd++;continue}tot+=t;ok.push(a)}
    if(nd)log(p.i,`${vai(p)?p.name+' cannot':'You cannot'} pay the attack tax for ${nd} creature${nd>1?'s':''}; ${nd>1?'they stay':'it stays'} home.`,'q');atks=ok;if(!atks.length)return;if(tot){doPay(p,planPay(p,gCost(tot)));log(p.i,`${vai(p)?p.name+' pays':'You pay'} {${tot}} to attack.`,'q')}}
   for(const a of atks){const i=byId(a.id);if(card(i).fx.some(f=>f.op==='noag')){if(i.agz?.[0]!==G.turns)i.agz=[G.turns];i.agz.push('d'+a.def)}const J=G.players[a.def];if(J.jc>=G.turns)i.mp=(i.mp||0)-1}
+  delete G.cpass;
   G.cb={p:p.i,atks,bl:{},s:0};p.rd=G.turns;
   if(p.atkd?.t!==G.turns)p.atkd={t:G.turns,L:[]};
   for(const a of atks){const o=byId(a.id),k=o.id+':'+(o.objectId??0);if(!p.atkd.L.includes(k))p.atkd.L.push(k)} // every creature declared as an attacker this turn
@@ -3974,7 +3975,7 @@ function emptyMana(){
     for(const i of q.bf)if(i.pm)delete i.pm;
   }
 }
-function startTurn(p,x){
+function startTurn(p,x){delete G.cpass;
   G.step='untap';
   emptyMana();
   if(!x&&G.dn&&G.active>=0){const n=G.players[G.active]?.sp||0;if(G.dn==='day'&&!n)dnSet('night');else if(G.dn==='night'&&n>=2)dnSet('day')}
@@ -4114,6 +4115,8 @@ function combatResponders(start){
 }
 function priorityWindow(it) {
   if (G.priority && G.priority.id === it.id) return G.priority;
+  // G.cpass: who passes for the rest of this combat. A spell, an activated ability or one with a target is news for everyone.
+  if (G.cpass && (!it.trig || it.ab || (it.fx || []).some(f => f.tg != null || f.tgs || f.tf != null))) delete G.cpass;
   const start = G.priorityStart ?? (it.trig && !it.ab || it.copy ? G.active : it.p);
   delete G.priorityStart;
   const seat = apnapSeats(start)[0];
@@ -4280,7 +4283,7 @@ function advance(max=1e5){
     delete G.priorityStart;
     if (G.tasks[0]?.afterStack) {
       const t = G.tasks[0];
-      t.w = t.w.filter(k => !G.players[k].ai && !G.players[k].dead);
+      t.w = t.w.filter(k => !G.players[k].ai && !G.players[k].dead && !G.cpass?.[k]);
       if (t.w.length) return 'stop';
       G.tasks.shift();
     }
@@ -4291,7 +4294,7 @@ function advance(max=1e5){
     if(p.dead&&t.t!=='next'){if(t.t==='turn')G.tasks.unshift({t:'turn',p:nextP(t.p)});continue}
     switch(t.t){
       case'turn':startTurn(p,t.x);if(p.dead)break;G.tasks.unshift({t:'stp',k:1,p:p.i},{t:'t2',p:p.i});break;
-      case'stp':if(!t.bw&&!t.afterStack&&!G.inCleanup&&[3,5].includes(t.k))G.step=t.k===3?'precombatMain':'postcombatMain';t.w=(t.w??windowSeats(t)).filter(i=>!G.players[i].ai&&!G.players[i].dead);if(t.w.length){G.tasks.unshift(t);return'stop'}break;
+      case'stp':if(!t.bw&&!t.afterStack&&!G.inCleanup&&[3,5].includes(t.k))G.step=t.k===3?'precombatMain':'postcombatMain';t.w=(t.w??windowSeats(t)).filter(i=>!G.players[i].ai&&!G.players[i].dead&&!G.cpass?.[i]);if(t.w.length){G.tasks.unshift(t);return'stop'}break;
       case'mine':G.mine=p.i+1;break;
       case'decl':if(G.active===p.i&&!G.cb){const A=(t.A||[]).filter(a=>{const i=byId(a.id);return i&&i.c===p.i&&!i.tap&&G.players[a.def]&&!G.players[a.def].dead});if(A.length)declare(p,A);else G.mine=p.i+1}break;
       case't2':{
@@ -4324,6 +4327,7 @@ function advance(max=1e5){
         manualCombatStop(p);break;
       case'combatEnd':finishCombatStep();manualCombatStop(p);break;
       case'combatDone':
+        delete G.cpass;
         if(!G.xc)main2(p);
         if(!p.ai&&!p.dead)G.mine=p.i+1;
         break;

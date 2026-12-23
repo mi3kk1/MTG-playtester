@@ -64,13 +64,16 @@ while (Date.now() - t0 < SECS * 1000) {
   let tried = new Set(), turn = -1, steps = 0;
   try {
     H.start({ code: 'SOAK00', opts: { lvl: String(Math.floor(Math.random() * 2)) }, players });
+    for (let k = 0; k < n; k++) if (!players[k].ai && Math.random() < .3) H.act(k, 'stops', { full: true });
     for (; steps < 6000 && !H.over && H.G.round <= 25; steps++) {
       if (H.drive() === 'paused') throw new Error('Paused ' + H.G.fault);
-      const s = H.owner();
+      const open = H.open(), s = open.length ? pick(open) : null; // in combat several players at once
       if (s == null) continue;
       if (H.G.turns !== turn) { turn = H.G.turns; tried = new Set(); }
       if (steps % 25 === 0) for (let k = 0; k < n; k++) if (!players[k].ai) { const l = leak(H, k); if (l) stats.leaks++; }
-      const [c, a] = decide(H, s, tried), e = H.act(s, c, a);
+      let [c, a] = decide(H, s, tried);
+      if (c === 'pass' && Math.random() < .2) c = 'passc';
+      const e = H.act(s, c, a);
       stats.cmds++;
       if (e) { stats.refused[c + ': ' + e] = (stats.refused[c + ': ' + e] || 0) + 1; if (!/not your decision/.test(e)) H.act(s, 'skip', {}); }
     }

@@ -29,7 +29,7 @@ function emptyMana(){
     for(const i of q.bf)if(i.pm)delete i.pm;
   }
 }
-function startTurn(p,x){
+function startTurn(p,x){delete G.cpass;
   G.step='untap';
   emptyMana();
   if(!x&&G.dn&&G.active>=0){const n=G.players[G.active]?.sp||0;if(G.dn==='day'&&!n)dnSet('night');else if(G.dn==='night'&&n>=2)dnSet('day')}

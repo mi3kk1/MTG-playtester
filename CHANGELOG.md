@@ -12,6 +12,12 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.5 (2026-12-23)
+
+- Combat online is faster: everyone who may respond is asked at the same time, and all attacked players block at the same time. The game goes on when all are done.
+- "Pass for this combat" skips your remaining stops of this combat. A new spell, activated ability or ability with a target asks you again. Blocks are always asked.
+- The time per decision runs for each of these players separately. Priority on "every step" still stops at every step.
+
 ## 24.4 (2026-12-23)
 
 - "Target creature that player controls" and "… defending player controls" offer only the permanents of that player (Trygon Predator, Star-Crowned Stag, Throat Slitter and about 70 more).

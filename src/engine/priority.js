@@ -76,6 +76,8 @@ function combatResponders(start){
 }
 function priorityWindow(it) {
   if (G.priority && G.priority.id === it.id) return G.priority;
+  // G.cpass: who passes for the rest of this combat. A spell, an activated ability or one with a target is news for everyone.
+  if (G.cpass && (!it.trig || it.ab || (it.fx || []).some(f => f.tg != null || f.tgs || f.tf != null))) delete G.cpass;
   const start = G.priorityStart ?? (it.trig && !it.ab || it.copy ? G.active : it.p);
   delete G.priorityStart;
   const seat = apnapSeats(start)[0];

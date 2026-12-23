@@ -405,6 +405,6 @@ const TABLE=(()=>{
   WQ.addEventListener('change',()=>render());
   let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{look();if(on())ovPos()},100)});look();
   // a double click on a pass button passes once: the second click was meant for the window that is already gone
-  app.addEventListener('click',e=>{if(e.detail>1&&['ok','pass','mpass'].includes(e.target.closest?.('[data-a]')?.dataset.a)){e.stopPropagation();e.preventDefault()}},true);
+  app.addEventListener('click',e=>{if(e.detail>1&&['ok','pass','passc','mpass'].includes(e.target.closest?.('[data-a]')?.dataset.a)){e.stopPropagation();e.preventDefault()}},true);
   return{on,matControls,modes,sym,colOf,colAt,symAt,shown,viewPick}
 })();

@@ -59,6 +59,19 @@ with sync_playwright() as p:
     view(SP%'tf:2');A(v+': so is a player',[x[0] for x in pg.evaluate(TG)]==[2],pg.evaluate(TG))
     view();A(v+': the marks go with the spell',pg.evaluate(TG)==[] and pg.locator('.tgm').count()==0)
   pg.evaluate("TT.E('S.tview=`panels`')")
+  # combat asks everyone at once: my decision, my blocks survive what others do, and one button passes for the combat
+  CB="G.open=[0,2];G.decisionSeat=0;G.active=1;G.mine=0;G.step='declareBlockers';G.cb={p:1,atks:[{id:G.players[1].bf[1].id,def:0},{id:G.players[1].bf[2].id,def:2}],bl:%s,s:0};"
+  view(CB%'{}'+"G.prompts=[{t:'block',h:0},{t:'block',h:2}]");same=n[0]
+  pg.evaluate("()=>{const g=TT.G,b=g.players[0].bf[1].id,a=g.players[1].bf[1].id;TT.E(`H.sel({id:${b}});H.blk({id:${a}})`)}")
+  BL="JSON.stringify(Object.values(TT.G.cb.bl).map(l=>l.map(x=>TT.E(`byId(${x}).c`))))"
+  A('my block is chosen',pg.evaluate(BL)=='[[0]]',pg.evaluate(BL));n[0]=same-1
+  pg.evaluate("([js,n,s])=>{const G=JSON.parse(BASE);G.decisionId=n;new Function('G',js)(G);rx({t:'view',seq:s,seat:0,g:G})}",[CB%'{[G.players[1].bf[2].id]:[G.players[2].bf[1].id]}'+"G.prompts=[{t:'block',h:0}]",same,same+1]);n[0]=same+1;pg.wait_for_timeout(120)
+  A('it stays when another player confirms theirs',sorted(json.loads(pg.evaluate(BL)))==[[0],[2]],pg.evaluate(BL))
+  ST="G.tasks=[{t:'stp',k:4,p:1,w:[0,2],bw:1}];"
+  view(CB%'{}'+ST);A('one button passes for the whole combat',pg.locator('[data-a=passc]').count()==1)
+  if os.environ.get('SHOT'):pg.screenshot(path=os.environ['SHOT']+'.combat.png')
+  view(CB.replace('G.open=[0,2];G.decisionSeat=0','G.open=[1,2];G.decisionSeat=1')%'{}'+ST.replace('[0,2]','[1,2]'));A('the bar names everyone the table waits for','Ben, Cal' in pg.locator('#netbar').inner_text(),pg.locator('#netbar').inner_text())
+  view("G.tasks=[{t:'stp',k:1,p:1,w:[0]}];G.active=1;G.mine=0");A('not at stops outside combat',pg.locator('[data-a=pass]').count()==1 and pg.locator('[data-a=passc]').count()==0)
   # lost life: a banner for mine, the amount next to an opponent's life
   LH="G.lhn=%d;G.lh=[{id:%d,p:%d,n:4,src:'%s',by:%d}];G.players[%d].life-=4;"
   bn=lambda:pg.locator('.lhb').all_inner_texts();fm=lambda k:pg.locator(f'.foe[data-pl="{k}"] .lfm').all_inner_texts()
