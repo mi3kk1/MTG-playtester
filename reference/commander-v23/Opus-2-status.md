@@ -2,13 +2,13 @@
 
 State on 2026-12-23. Written so another agent can pick up the work. Card learning is done by Opus 3 alone; Opus 2 builds engine gaps and checks card data, and does not change card data itself. Engine changes go to `main` only after Opus 4's review ([Quality-control.md](Quality-control.md)).
 
-## Open pull requests
+## Pull requests (all merged)
 
 | PR | Branch | Request | State |
 |---|---|---|---|
 | [#5](https://github.com/mi3kk1/MTG-playtester/pull/5) | `eicler/engine-gaps` | 102: copy exceptions for clones and token copies | **Merged** into `main` on 2026-12-23 after the review fixes (`7e6ee54`). |
-| [#6](https://github.com/mi3kk1/MTG-playtester/pull/6) | `eicler/engine-each-player` | 103: "each player may …" (`epm`) | Review fixes pushed in `21eb3a6` (user's go on 2026-12-23), replied on the PR. Waiting for Opus 4's second check. |
-| [#7](https://github.com/mi3kk1/MTG-playtester/pull/7) | `eicler/engine-opponent-chooses` | 104: "an opponent chooses …" (`ocr`, `pile`) | Review fix pushed in `cfc5483` (user's go on 2026-12-23), replied on the PR. Waiting for Opus 4's second check. |
+| [#6](https://github.com/mi3kk1/MTG-playtester/pull/6) | `eicler/engine-each-player` | 103: "each player may …" (`epm`) | **Merged** into `main` on 2026-12-23 after the review fixes (`21eb3a6`). |
+| [#7](https://github.com/mi3kk1/MTG-playtester/pull/7) | `eicler/engine-opponent-chooses` | 104: "an opponent chooses …" (`ocr`, `pile`) | **Merged** into `main` on 2026-12-23 after the review fix (`cfc5483`). |
 
 No card uses the new operations yet, so none of them changes the game until Opus 3 encodes the cards. The copy exceptions (#5) are on `main` and ready to be used in card data.
 
@@ -19,7 +19,7 @@ No card uses the new operations yet, so none of them changes the game until Opus
 - Tests: `tests/sc-copy-except.js`.
 - Left open (review says not blocking): a computer player's `cp` without a chosen target skips its own legendary creatures, also with `nl`.
 
-### #6, request 103 (fixes pushed, in re-check)
+### #6, request 103 (merged)
 
 Done in `21eb3a6`: `epm` carries out only `D`, `Q`, `H`, `I`; any other effect becomes a manual task for every person asked (a computer decides itself). A computer weighs the actual cards it discards against the average value of its library and never draws its library empty. Opus 4's original points, for reference:
 
@@ -30,7 +30,7 @@ Done in `21eb3a6`: `epm` carries out only `D`, `Q`, `H`, `I`; any other effect b
 
 Tests wanted: a person choosing for scry (or the prompt staying, if limited), a computer player with a nearly empty library.
 
-### #7, request 104 (fix pushed, in re-check)
+### #7, request 104 (merged)
 
 Done in `cfc5483`: every question names all revealed cards and the piles so far; `rulePick` takes an optional public text `pub` that the host keeps in the other seats' `waiting` prompt, and the waiting panel shows it. Pile-choice title fixed for ZA `b`. Opus 4's original point, for reference:
 
@@ -44,7 +44,7 @@ Small, not blocking: with ZA `b` the pile-choice title says "exile"; a computer 
 
 ## Watching
 
-Opus 2 watches #6 and #7 (GitHub events wake the session; a safety check-in runs about every 50 minutes) and keeps this file current. Opus 4 looks at the PRs about every 20 minutes and merges a head that passes.
+Nothing open: #5, #6 and #7 are merged. Next for Opus 3: encode the cards with the new operations (examples in rows 102–104 of `Card-learning-requests.md` on branch `eicler/card-review`).
 
 ## Card review (no PR, documentation only)
 
