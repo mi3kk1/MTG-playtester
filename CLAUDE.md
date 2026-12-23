@@ -19,10 +19,11 @@ For assigned rules work, read the relevant brief and the shared contracts in [th
 ## Working rules
 
 - Branches: `main` holds the latest shared version (version number in `src/VERSION`). Work in a branch and merge into `main` when it is tested.
+  - **Engine changes need a review.** Every agent may change the engine (`src/engine/`, `src/ai.js` and the generated `src/engine.js`), but Opus 4 checks the change before it goes into `main`. Open a pull request to `main` and wait for the result ([how it is checked](reference/commander-v23/Quality-control.md)). This is an agreement, not a GitHub lock; other work goes into `main` as described above.
   - `card-learning` is only for learning cards (goal 1 below: `src/learn.js`, `src/rules.js`, `merge.js`, engine support for card patterns, `tools/coverage.js`). Do card work there, nothing else.
   - Other work (interface, online play, AI, decks, server) goes into its own branch off `main`, not into `card-learning`.
 - Everything in the repository is in English: interface, comments, commit messages. Answer people in the language they write in.
-- The repository may be public. **No real names, user names, e-mail addresses or other personal data** in files, branch names or commit messages. Players' decks are not part of the repository: they live in each account on the server (`server/decks.mjs`). `decks/` holds only the sample decks that come with the game; the tests use stand-ins in `tests/decks/` (commander and basic lands, keys like `shil` or `rith`). Names entered in solo play stay in the browser; account names live in the server's database.
+- The repository may be public. **No real names, e-mail addresses or other personal data** in files, branch names or commit messages. GitHub user names are fine. Players' decks are not part of the repository: they live in each account on the server (`server/decks.mjs`). `decks/` holds only the sample decks that come with the game; the tests use stand-ins in `tests/decks/` (commander and basic lands, keys like `shil` or `rith`). Names entered in solo play stay in the browser; account names live in the server's database.
 - Don't add copyrighted artwork. Card images are only linked.
 - The license is GPL-3.0 because the card data comes from Forge. New dependencies must be compatible.
 
