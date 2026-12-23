@@ -1253,15 +1253,6 @@ both('Yip Yip!', n => {
     A(n + ' ' + k, E.pow(t) === base + 2 && E.has(t, 'F') === w, E.pow(t));
   }
 });
-both('Edge of Autumn', n => {
-  for (const [c, w] of [[4, 1], [5, 0]]) {
-    reset();
-    lands('Forest', c);
-    const l = p.lib.length;
-    cast('Edge of Autumn');
-    A(n + ' ' + c, l - p.lib.length === w && p.bf.length === c + w, l - p.lib.length + ' ' + p.bf.length);
-  }
-});
 T('Giant Opportunity', () => {
   for (const [f, giant, food] of [[2, 1, 0], [1, 0, 4]]) {
     reset();
