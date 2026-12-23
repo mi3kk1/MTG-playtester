@@ -3,8 +3,12 @@ const LWK={K:'Forest',Q:'Mountain',P:'Plains'},walkT=(p,t)=>p.bf.some(i=>card(i)
 const swampy=p=>p.bf.some(i=>card(i).t.includes('Swamp'))||all().some(s=>card(s).fx.some(f=>f.tr==='N'&&f.op==='l'&&f.a[0]==='Swamp'&&f.a[1]==='A'));
 const atuOk=(i,d)=>{const f=card(i).fx.find(f=>f.op==='atu'&&f.tr==='N');if(!f)return true;const Q=d!=null?[G.players[d]]:foes(G.players[i.c]);return Q.some(q=>q&&q.bf.some(x=>fit(x,f.a[0],q)))};
 // "can't attack you or planeswalkers you control": Auras with N:nay, and i.nay entries {p,k} while the creature has a k counter
-const nay=(i,d)=>atts(i).some(s=>s.c===d&&card(s).fx.some(f=>f.tr==='N'&&f.op==='nay'))||!!i.nay?.some(x=>x.p===d&&cnt(i,x.k)>0);
-const nayAll=i=>{const F=foes(G.players[i.c]);return F.length>0&&F.every(q=>nay(i,q.i))&&!atkW(G.players[i.c]).some(w=>card(byId(w.id)).bat)};
+const nayBoth=(i,d)=>atts(i).some(s=>s.c===d&&card(s).fx.some(f=>f.tr==='N'&&f.op==='nay'))||!!i.nay?.some(x=>x.p===d&&cnt(i,x.k)>0)||noAttack(i,d,true);
+// "Creatures [that fit FILTER] can't attack you [or planeswalkers you control]": N:ncat,FILTER[,p] on a permanent of seat d
+const noAttack=(i,d,walkers)=>G.players[d].bf.some(s=>(s.t!=null||s.f||s.cu||dbk(s.k)?.nC)&&card(s).nC&&
+  card(s).fx.some(f=>f.tr==='N'&&f.op==='ncat'&&(!walkers||f.a[1]==='p')&&fit(i,f.a[0],G.players[d])&&(!f.cnd||cond(f.cnd,G.players[d],s))));
+const nay=(i,d)=>nayBoth(i,d)||noAttack(i,d);
+const nayAll=i=>{const F=foes(G.players[i.c]);return F.length>0&&F.every(q=>nay(i,q.i))&&!atkW(G.players[i.c]).some(w=>card(byId(w.id)).bat||!nayBoth(i,w.d))};
 const canAtk=i=>card(i).cr&&!nayAll(i)&&!i.tap&&!has(i,'7')&&atuOk(i)&&!(G.players[i.c].sp>0&&all().some(s=>s.c!==i.c&&card(s).fx.some(f=>f.tr==='N'&&f.op==='arb')))&&(!i.sick||has(i,'H'))&&!(has(i,'d')&&i.adf!==G.turns&&!card(i).fx.some(f=>f.tr==='N'&&f.op==='adq'&&(!f.cnd||cond(f.cnd,G.players[i.c],i))))&&!locked(i,'a')&&!(!has(i,'F')&&!has(i,'w')&&all().some(s=>card(s).fx.some(f=>f.op==='St')));
 // N:ub,FILTER — "can't be blocked by FILTER" ('>' = creatures with greater power)
 const ubBy=(a,b)=>card(a).fx.some(f=>f.tr==='N'&&f.op==='ub'&&(!f.cnd||cond(f.cnd,G.players[a.c],a))&&(f.a[0]==='>'?pow(b)>pow(a):f.a[0]==='<'?pow(b)<pow(a):costHit(card(b),f.a[0],null,b)));
@@ -49,7 +53,7 @@ const atkW=p=>{const R=[];for(const q of alive())for(const i of q.bf){const c=ca
 const wOk=(p,a)=>{if(a.pw==null)return true;const w=byId(a.pw);return!!w&&a.def!==p.i&&(card(w).loy!=null?w.c===a.def:!!card(w).bat&&w.pr===a.def)};
 // the player or permanent an attacker attacks, for the log
 const atkT=a=>{const w=a.pw!=null&&byId(a.pw);return w?card(w).n:nm(G.players[a.def])};
-const darf=(i,d,pw)=>!!i&&atuOk(i,d)&&!(nay(i,d)&&!(pw!=null&&card(byId(pw)||i).bat))&&!(i.agz?.[0]===G.turns&&i.agz.includes('d'+d))&&!(G.mwc?.t===G.turns&&G.mwc.p===d);
+const darf=(i,d,pw)=>!!i&&atuOk(i,d)&&!(pw==null?nay(i,d):nayBoth(i,d)&&!card(byId(pw)||i).bat)&&!(i.agz?.[0]===G.turns&&i.agz.includes('d'+d))&&!(G.mwc?.t===G.turns&&G.mwc.p===d);
 function declare(p,atks){
   G.step='declareAttackers';G.declaredTurn=G.turns;
   emptyMana();

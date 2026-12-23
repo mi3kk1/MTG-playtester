@@ -170,13 +170,16 @@ let LBK=null;const together=fn=>{
   for(const[n,from]of mine||[])gyArrival(n,from);
   return r;
 };
-// "Whenever a card is put into a graveyard from anywhere": pgA any, pgO an opponent's, pgY your graveyard.
+// "Whenever a card is put into a graveyard from anywhere": pgA any, pgO an opponent's, pgY your graveyard, pgs ~ itself.
 // it.fz is the zone it came from (condition zone!…), it.xc the graveyard's owner. Tokens aren't cards.
 function gyArrival(n,from){
   if(G.active<0||isTok(n))return;
   if(LBK){(LBK.toGY??=[]).push([n,from]);return}
   const own=G.players[n.o];
   let it;
+  // "When ~ is put into a graveyard from anywhere": the card itself, controlled by its owner
+  const self=own.dead?[]:card(n).fx.filter(f=>f.tr==='pgs');
+  if(self.length)queue(own,n,self,{subj:{...info(n),c:n.o},xc:n.o,fz:from});
   for(const q of alive())for(const s of [...q.bf]){
     if(!card(s).gE)continue;
     const L=card(s).fx.filter(f=>(f.tr==='pgA'||f.tr===(q===own?'pgY':'pgO'))&&fit(n,f.flt,q));
