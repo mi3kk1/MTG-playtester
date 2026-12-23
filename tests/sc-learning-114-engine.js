@@ -108,6 +108,10 @@ check('116 "you" leaves planeswalkers open, "or planeswalkers you control" prote
   q.bf=q.bf.filter(x=>x!==arch);put('Sandwurm Convergence',q);
   assert.deepEqual([E.darf(a,q.i),E.darf(a,q.i,w.id),E.darf(b,q.i),E.darf(b,q.i,w.id)],[false,false,true,true]);
 });
+check('116 Sandwurm Convergence gives its controller the Wurm',()=>{
+  const i=put('Sandwurm Convergence');E.queue(p,i,E.card(i).fx.filter(f=>f.tr==='z'),{});flush();
+  assert.deepEqual([p.bf.length,q.bf.length],[2,0]);
+});
 check('116 the computer attacks somebody else',()=>{
   const a=put('Serra Angel');put('Blazing Archon',q);put('Blazing Archon',r);
   q.life=1;
