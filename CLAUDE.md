@@ -2,6 +2,14 @@
 
 Commander table (Magic: The Gathering) in a single HTML file: one human against one to three computer opponents. Read `HANDOVER.md` for architecture, data format and rules shorthand. `reference/commands.md` lists every trigger and command.
 
+## Opus assignments
+
+| Agent | GitHub account |
+|---|---|
+| Opus 2 | eicler |
+| Opus 3 | Osideluxe |
+| Opus 4 | mi3kk1 |
+
 ## Commander rules work (V23 baseline)
 
 For assigned rules work, read the relevant brief and the shared contracts in [the roadmap](reference/commander-v23/02-Roadmap.md). Use [the audit](reference/commander-v23/01-Audit.md) for evidence. Check current main for changes since the baseline.

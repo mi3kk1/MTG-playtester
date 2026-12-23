@@ -1443,8 +1443,7 @@ T('"… instead" with other numbers under a condition (Fiery Impulse, Firebendin
 T('"S1. If C, S2." keeps C on the second sentence (Hurloon Battle Hymn, View from Above)',()=>{
   const go=(nm,kick,extra)=>{P.bf=[];for(let n=0;n<7;n++)put(nm==='View from Above'?'Plains':'Mountain',0);if(extra)put(extra,0);const t=put('Colossal Dreadmaw',1);const h={id:id++,k:nm,o:0,c:0};P.hand=[h];P.gy=[];P.life=30;E.cast(P,h,{pay:kick?{kick:1}:{},kick:kick?1:0});while(g.stack.length)E.resolve();for(let n=0;n<4&&P.tr.length;n++){const x=P.tr.shift();E.apply({...x.f,tg:nm==='View from Above'?(P.bf.find(i=>i.k==='Grizzly Bears')||t).id:t.id},P,x.src,undefined,x.it)}return h};
   go('Hurloon Battle Hymn',0);A('Hurloon unkicked: no life',P.life===30,P.life);go('Hurloon Battle Hymn',1);A('Hurloon kicked: 4 life',P.life===34,P.life);
-  let h=go('View from Above',0,'Grizzly Bears');A('View from Above without a white permanent goes to the graveyard',P.gy.some(i=>i.id===h.id),JSON.stringify(P.hand)+JSON.stringify(P.gy));
-  A('View from Above asks: a spell returning itself to hand (card-learning request 58)',!!E.find('View from Above').un);
+  A('View from Above returns itself (tested in sc-learning-91)',!E.find('View from Above').un);
 });
 T('a pattern must not drop a following "If C, …" sentence; unread ones ask',()=>{
   const gi=E.find("Giant's Ire").fx;A("Giant's Ire draws only with a Giant",gi.some(f=>f.op==='D'&&f.cnd==='ctl!Giant!1')&&gi.some(f=>f.op==='K'&&f.a[0]==='fp'),JSON.stringify(gi));

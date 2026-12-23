@@ -115,7 +115,7 @@ for(const l of A.split('\n')){
    ||/\bfor each other creature you control/.test(T)&&F.some(q=>/^N:A,/.test(q));
   // an Aura's "-" (meant for an opponent's creature) is only in the database: keep it for the computer player
   const auraSide=(old,F)=>/(?:^|;)N:K,-/.test(old)?F.map(q=>/^N:K,\+/.test(q)?(old.match(/N:K,-[^;]*/)||[q])[0]:q):F;
-  const NEWOP=/\?etc!1!token:|[,./]oth(?=[,./;]|$)|,size,|:!*divide,|,bottom,[AY]|:!*t,[^,;]*,[^,;]*,\d|:!*amass,|,T,both|:!*Q,[^,;]+,[YTOA],r|,namedSelf|:!*C,A,[^,;]*,(?:multi|non|[A-Z])|N:(?:limit|flashCost),|N:(?:prepared|wither)(?:;|$)|N:e,spentColors|:!*e,1,,|:!*k,1,[^,;]*,,self|:!*rng(?:;|$)/;
+  const NEWOP=/[,#-](?:discarded|sacrificed|wk|allGY|lifeTotal|landNames|colorCount)\b|:!*(?:prepare|shuffleGY)\b|:!*h,all,|\?(?:[^:;]*&)?beforeAttack:|N:targetLess,|,a(?:Aura|Equipment)\.Attached|\?etc!1!token:|[,./]oth(?=[,./;]|$)|,size,|:!*divide,|,bottom,[AY]|:!*t,[^,;]*,[^,;]*,\d|:!*amass,|,T,both|:!*Q,[^,;]+,[YTOA],r|,namedSelf|:!*C,A,[^,;]*,(?:multi|non|[A-Z])|N:(?:limit|flashCost),|N:(?:prepared|wither)(?:;|$)|N:e,spentColors|:!*e,1,,|:!*k,1,[^,;]*,,self|:!*rng(?:;|$)/;
   if(!forged&&REG[name]==null&&!HAND_PARTIAL.has(name)&&!r.un.length&&NEWOP.test(r.fx.join(';'))){f[7]=auraSide(f[7],r.fx).join(';');if(r.fx.includes('N:wither'))f[5]=f[5].replace('o','');if(!f[6]&&r.mana)f[6]=r.mana;gs['new engine operation from text']=(gs['new engine operation from text']||0)+1}
   // the database's version has a hole (a grant without its keyword, an amount "?", a prompt) while the text reads completely: the text's version replaces it.
   // Not for amounts that a later or earlier part of the same ability changes, or that belong to another object than the target
@@ -390,7 +390,16 @@ for(const l of A.split('\n')){
     if(ch){f[7]=F.join(';');gs['engine request form from text']=(gs['engine request form from text']||0)+1}}}
   /* divided damage (request 30): the data's single-target K,cpf,#N,1 hits one target; the text's divide,N,L splits it. The engine divides only on cast, so an ability with divide asks */if(r){const dv=(r.fx||[]).find(x=>/^S:divide,/.test(x));if(dv){const F=f[7].split(';'),j=F.findIndex(x=>/^S:K,cpf,#[0-9x]+,1,?$/.test(x)&&x.match(/#([0-9x]+)/)[1]===dv.split(',')[1]);if(j>=0){F[j]=dv;f[7]=F.join(';');gs['divided damage from text']=(gs['divided damage from text']||0)+1}}}
   /* "divided as you choose" without the engine's divide: the data's damage hits every target in full or only one (Tornado Elemental W,c,#6 dealt 6 to each flier) */if(!un&&/divided (?:as you choose|evenly)/i.test(o?.[0]||'')&&!/:!*(?:divide|kd),/.test(f[7])){un=1;gs['divided damage not read']=(gs['divided damage not read']||0)+1}
-  if(!un&&[f[7],...(r?.fx||[])].some(x=>/(^|;)[^S;][^:;]*:divide,|(^|;)S[^:;]+:divide,/.test(x))){un=1;gs['divide outside a spell']=(gs['divide outside a spell']||0)+1}
+  /* "up to X target creatures get/gain": the data's p pumps one target (Prismabasher, Profane Command) */if(!un&&/\bX target creatures (?:you control )?(?:each )?(?:get|gain)\b/.test(o?.[0]||'')&&/:!*p,/.test(f[7])){un=1;gs['pump of X targets']=(gs['pump of X targets']||0)+1}
+  /* the target is chosen before the source is sacrificed as a cost, so it can't be the source itself (Doomed Necromancer returned itself) */f[7]=f[7].replace(/(^|;)(a[^:;|]*\|[^?:;]*s(?:\?[^:;]*)?:)(h,(?!9)\w+,|J,(?!9)\w+,Y,)([^,;]*)/g,(w,b,h,c,q)=>{if(/[!&~]/.test(h.replace(/\?.*/,''))||/oth|^all/.test(q))return w;
+    const TW=f[2].split(' '),TYPES=/^(Creature|Artifact|Enchantment|Land|Instant|Sorcery|Planeswalker|Battle|Vehicle|Aura|Equipment|Arcane|Saga|[A-Z][a-z]+)$/,COL=/^(White|Blue|Black|Red|Green|Colorless|Legendary|Basic|Card)$/;
+    const n=q?q.split('/').map(x=>x.split('.').some(t=>TYPES.test(t)&&!COL.test(t)&&!TW.includes(t))?x:x+'.oth').join('/'):'oth';if(n!==q)gs['not itself, it was the cost']=(gs['not itself, it was the cost']||0)+1;return b+h+c+n});
+  /* an Equipment's own N:A counts what is attached to the Equipment, not to the creature (Golem-Skin Gauntlets gave nothing) */if(!un&&/(^|;)N:A,[^;]*\.Attached/.test(f[7])){un=1;gs['attached to the equipped creature']=(gs['attached to the equipped creature']||0)+1}
+  /* what follows a divided trigger or ability resolves separately, so a creature can die before its counters arrive (Iron Fist) */if(!un&&/(^|;)((?!S)[^:;]+):divide,[^;]*;\2:/.test(f[7])){un=1;gs['divide with a second part']=(gs['divide with a second part']||0)+1}
+  /* rbi in a cast trigger looks at the spell, not at the source it exiled (Ojutai Exemplars stayed in exile) */if(!un&&/(^|;)c[^:;]*:!*rbi,/.test(f[7])){un=1;gs['return in a cast trigger']=(gs['return in a cast trigger']||0)+1}
+  /* a computer player's p without a filter doesn't record its target, so "that creature" finds nothing (Burning Cloak) */if(!un&&/(^|;)([^:;]+):p,[^,;]*,[^,;]*(?:,[^,;]*)?;\2:sj,/.test(f[7])){un=1;gs['that creature after a pump']=(gs['that creature after a pump']||0)+1}
+  /* riot: a counter or haste, the player's choice; the data always took the counter */if(/(^|\n)Riot \(This creature/.test(o?.[0]||'')&&/(^|;)e:P,1,S(;|$)/.test(f[7])&&!/:!/.test(f[7])){f[7]=f[7].replace(/(^|;)e:P,1,S(?=;|$)/,'$1e:!P,1,S;e:!b,0,0,H');gs['riot is a choice']=(gs['riot is a choice']||0)+1}
+  if(!un&&[f[7],...(r?.fx||[])].some(x=>/(^|;)[^:;]*:!+divide,|(^|;)[^:;]*~[^:;]*:divide,/.test(x))){un=1;gs['divide in a mode or after a payment']=(gs['divide in a mode or after a payment']||0)+1}
   /* modes again: later rules can add a mode (Temur Charm) */if(r){const F=f[7].split(';').filter(Boolean);const b0=F.join(';');groupModes(F,r,gs);if(F.join(';')!==b0)f[7]=F.join(';')}
   /* STRICT_UNREAD (switch): the text reader can't read a sentence of an ability that the data covers. A random sample of 100 automatic cards found 11 that play wrong, all of this kind (Cost of Brilliance loses no life, Devour Flesh gains none, Geralf makes a 0/0 token), about half of the group. The card asks until a reader rule, a hand-checked rule or the Forge translator covers it. Hand-checked cards (rules.js) never get here. */
   if(STRICT_UNREAD&&!un&&r){const nk=x=>x.slice(0,x.indexOf(':')).replace(/\?.*$/,'').replace(/[A-Za-z0-9#]+(?:\.[A-Za-z0-9#]+)+/g,w=>w.split('.').sort().join('.'));const dk=new Set(f[7].split(';').filter(Boolean).map(nk));const q=r.fx.find(y=>/:!*\?(,|$)/.test(y)&&dk.has(nk(y)));if(q){un=1;gs['unread sentence on a data ability']=(gs['unread sentence on a data ability']||0)+1;UNREAD.push(name)}}
@@ -462,26 +471,14 @@ for(const l of A.split('\n')){
     L=L.map(q=>/^[^aqgGL!][^:;]*~[^|:;]*\|s(?=[:&?]|$)/.test(q)?(hit('trigger pays by sacrificing ~'),q.replace(/^([^:;]*~[^|:;]*\|)s(?=[:&?]|$)/,'$1&Y')):q);
     /* Fabricate N: N +1/+1 counters or N Servos, the data has only the Servos */
     {const m=T0.match(/Fabricate (\d+)/);if(m&&L.filter(q=>/^e:/.test(q)).length===1&&L.includes('e:O,'+m[1]+',1,Y')){L=L.flatMap(q=>q==='e:O,'+m[1]+',1,Y'?['e:!P,'+m[1]+',S','e:!O,'+m[1]+',1,Y']:[q]);hit('fabricate choice')}}
-    /* a modal "whenever you cast" trigger: the engine queues each mode on its own, so every mode happens (request 57) */
-    if(L.some(q=>/^c[^:;]*:!/.test(q))&&!un){un=1;hit('modal cast trigger')}
     /* "if you've cast another spell this turn" on a spell: the spell counts itself (request 55) */
     if(/Instant|Sorcery/.test(f[2])&&L.some(q=>/^S[^:]*[?&]\^?csp\b/.test(q))&&!un){un=1;hit('spell counts itself as cast')}
-    /* an instant or sorcery that shuffles itself into the library (S:shs) or returns itself to the hand (S:i): the engine keeps the spell off every zone while it resolves, so it lands in the graveyard (request 58) */
-    if(/Instant|Sorcery/.test(f[2])&&L.some(q=>/^S:shs$/.test(q)||/^S[^:;]*:i$/.test(q))&&!un){un=1;hit('spell moves itself (58)')}
-    /* "exile ~" on an instant or sorcery: since the request-55 change the spell is in no zone while it resolves, so it ends in the graveyard (request 58) */
-    if(/Instant|Sorcery/.test(f[2])&&L.some(q=>/^!*S[^:]*:!*(?:xs|sus,\d+)$/.test(q))&&!un){un=1;hit('spell exiles itself (58)')}
-    /* a trigger whose event creature's power/toughness/mana value sizes a targeted effect ("it deals damage equal to its power to any target"): since request 52 the amount reads the target instead (request 59) */
-    if(L.some(q=>{const h=q.slice(0,q.indexOf(':')).replace(/^!+/,''),b=q.slice(q.indexOf(':')+1).replace(/^!+/,'');return !/^[SaqN]/.test(h)&&/^(K|E|L|p|P|B),/.test(b)&&/(^|,)[#-]?t[ptm](,|$)/.test(b)&&/,(T|1|c[a-z]*,[#-]?t[ptm])(,|$)/.test(b)})&&!un){un=1;hit('event amount on a targeted effect (59)')}
     /* "Its controller may search their library for a basic land": the target's controller searches (R with Z), not you */
     if(/(?:[Ii]ts|[Tt]hat (?:creature|permanent)'s) controller (?:may )?search(?:es)? their library/.test(T0))L=L.map(q=>{const m=q.match(/^([^:]*:!*R,[^,;]*,b,[^,;]*)(?:,([^,;]*))?$/);return m?(hit('its controller searches'),m[1]+','+(m[2]||'')+',Z'):q});
-    /* "return ~ from your graveyard to your hand" as a trigger: the engine fires the op i only while ~ is on the battlefield, so it bounced itself instead (request 66) */
-    if(T0.split(f[0]).join('~').split(f[0].split(',')[0]).join('~').match(/[Rr]eturn ~ from your graveyard to your hand/)&&L.some(q=>/^(?![ag])[^:;]*:i$/.test(q))){un=1;hit('graveyard trigger to hand')}
+    /* "return ~ from your graveyard to your hand" as a trigger: bre,h works in the graveyard, the op i on the battlefield (request 68) */
+    if(T0.split(f[0]).join('~').split(f[0].split(',')[0]).join('~').match(/[Rr]eturn ~ from your graveyard to your hand/)&&L.some(q=>/^(?![ag])[^:;]*:i$/.test(q))){L=L.map(q=>/^(?![ag])[^:;]*:i$/.test(q)?q.replace(/:i$/,':bre,h'):q);hit('graveyard trigger to hand')}
     /* populate after another targeted part of the same spell: the copy took the spell's first target (Sundering Growth copied the artifact it destroyed, request 67) */
     if(L.some(q=>/^S:cp,T,/.test(q))&&L.some(q=>/^S:K,/.test(q))){un=1;hit('populate after a target')}
-    /* "only once each turn" (o1) on two parts of the same ability: the first part uses up the turn, the second never happens (Academy Wall draws but doesn't discard, request 70) */
-    {const C={};for(const q of L){const h=q.slice(0,q.indexOf(':'));if(/\?(?:[^:]*&)?o1\b/.test(h))C[h]=(C[h]||0)+1}if(Object.values(C).some(v=>v>1)){un=1;hit('once each turn on two parts')}}
-    /* infect outside combat: the engine gives poison only for combat damage, so damage to a player from an ability is lost life instead (request 71) */
-    if(/(?:^|\n)Infect\b|\bInfect\b/.test(T0)&&/(?:^|,)n(?:,|$)/.test(f[5]||'')&&L.some(q=>/^[^:]*:(?:K,[a-z]*[pf][a-z]*,#|L,[^;]*,d$)/.test(q))){un=1;hit('infect outside combat')}
     /* "Whenever ~ deals damage to a player" (not only combat damage): dpS fires for every damage, h only for combat damage (Niv-Mizzet, Dracogenius) */
     if(!/combat damage/.test(T0)&&T0.split(f[0]).join('~').split(f[0].split(',')[0]).join('~').match(/Whenever ~ deals damage to a player\b/))L=L.map(q=>/^h[?:~]/.test(q)?(hit('damage to a player, not only combat'),'dpS'+q.slice(1)):q);
     /* "Return all … cards from your graveyard to the battlefield": J,9 (all), not one card (Summon: Titan) */
@@ -498,10 +495,6 @@ for(const l of A.split('\n')){
     if(/untap each other /i.test(T0))L=L.map(q=>/^[^:;]*:n,[^,;]+$/.test(q)?(hit('untap each other'),q+',o'):q);
     /* "create … token. It gains haste until end of turn": the token entry has no haste (Artistic Process) */
     if(/token[^.]*\. It gains haste until end of turn/.test(T0)&&L.some(q=>/:!*O,/.test(q))&&!L.some(q=>/:b,0,0,H,/.test(q))){un=1;hit('token gains haste')}
-    /* "Sacrifice ~: … equal to its power / the number of … counters on ~": the engine loses ~ before it reads the amount (request 73) */
-    if(L.some(q=>/^a[^|:]*\|[^:&?]*s[^:]*:/.test(q)&&/[#,-](?:sp|qc)\b|,qc,/.test(q.slice(q.indexOf(':'))))){un=1;hit('amount from the sacrificed source')}
-    /* "that spell's mana value" after a counterspell: a countered spell leaves no snapshot, so tm has no value (Mystic Genesis crashed the computer player) */
-    if(L.some(q=>/^S:!*C,/.test(q))&&L.some(q=>/[,#]tm\b|,size,tm/.test(q))&&!un){un=1;hit('countered spell mana value')}
     /* battle cry: each other attacking creature, not every creature and ~ */
     if(/Battle cry/.test(T1))L=L.map(q=>q==='k:B,1,0,'?(hit('battle cry filter'),'k:B,1,0,,Creature.atkr,o'):q);
     /* afflict: when ~ becomes blocked, not when it attacks */
@@ -532,7 +525,6 @@ for(const l of A.split('\n')){
   {const m=(o?.[0]||'').match(/(?:^|\\n|[^A-Za-z])([A-Z][a-z]+)cycling\b/);if(m&&!/^(Basic|Land)$/.test(m[1])&&!REG[f[0]]&&/(^|;)y[^:;]*:R,1,h(;|$)/.test(f[7])){if(/^(Plains|Island|Swamp|Mountain|Forest|Desert|Gate|Cave|Sphere|Town)$/.test(m[1])){f[7]=f[7].replace(/(^|;)(y[^:;]*:R,1,h)(?=;|$)/,'$1$2,'+m[1]);gs['typecycling filter']=(gs['typecycling filter']||0)+1}else if(!un){un=1;gs['typecycling (not a land type)']=(gs['typecycling (not a land type)']||0)+1}}}
   /* "gain life equal to the damage dealt this way" next to a target: @ counts only up to the creature's toughness */if(!un&&!REG[f[0]]&&/(^|;)S:K,[^;]*#[^;]*;S:H,@/.test(f[7])){un=1;gs['damage dealt this way']=(gs['damage dealt this way']||0)+1}
   /* "target creature with power 2 or less can't be blocked": the filter belongs into the filter slot of p; one slot earlier the engine ignores it and offers every creature */f[7]=f[7].replace(/(:!*p,0,0,0,)(?=[A-Za-z]{2})/g,'$1,');
-  /* "that creature" (sj) is the subject of a trigger; on a spell or an activated ability there is none, so nothing would be hit */if(!un&&/(^|;)[aSLC][^:;]*:!*sj,/.test(f[7])){un=1;gs['that creature without a trigger subject']=(gs['that creature without a trigger subject']||0)+1}
   /* "another target" on a trigger of the enchanted or equipped creature: oth leaves out the Aura or Equipment, not the creature */if(!un&&/(^|;)x[^:;]*:[^;]*[,./]oth(?=[,./;]|$)/.test(f[7])){un=1;gs['another target of the attached creature']=(gs['another target of the attached creature']||0)+1}
   /* flash under a condition as a static bonus works only on the battlefield */if(!un&&/(^|;)N\?[^:;]*:B,0,0,f(?=[,;]|$)/.test(f[7])){un=1;gs['flash under a condition']=(gs['flash under a condition']||0)+1}
   /* a typo in the text (Saiba Trespassers discards "Siba Trespassers"): the ability would be read as one of the battlefield */if(!un&&/, Discard [A-Z]\w+ [A-Z]/.test(o?.[0]||'')&&/(^|;)a[^:;]*\|[^:;]*x/.test(f[7])){un=1;gs['discard itself unread']=(gs['discard itself unread']||0)+1}
