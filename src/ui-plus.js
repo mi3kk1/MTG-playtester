@@ -2113,6 +2113,7 @@ const PLUS = (() => {
     ['L', 'Log'],
     ['G / X / B', 'Graveyard / exile / library'],
     ['M', 'Menu'],
+    ['H', 'Details of hand cards on hover: on / off'],
     ['F', 'Full screen'],
     ['Esc', 'Close, cancel'],
     ['?', 'This help']
@@ -2213,7 +2214,7 @@ const PLUS = (() => {
       }
       return;
     }
-    if (U.view !== 'game' || !G || (netWatch() && !/^[lmfgx?]$/i.test(e.key))) return;
+    if (U.view !== 'game' || !G || (netWatch() && !/^[lmfghx?]$/i.test(e.key))) return;
     const k = e.key.toLowerCase();
     if ((k === 'z' && e.ctrlKey) || (k === 'u' && !e.ctrlKey)) {
       if (undo.length && !G.net) {
@@ -2243,6 +2244,10 @@ const PLUS = (() => {
     }
     if (k === 'm') {
       H.more();
+      return;
+    }
+    if (k === 'h') {
+      H.thov();
       return;
     }
     if (k === 'f') {

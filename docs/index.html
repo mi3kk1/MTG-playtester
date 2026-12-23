@@ -8833,7 +8833,7 @@ function pop() {
         ])
       ).entries()
     ]);
-    return `<h3>Menu</h3><div class="row">${B('showlog', 'Log')}${G.net ? B('setup', 'Leave the table') : B('mHome', 'Main menu')}${B('pHelp', 'Shortcuts <kbd>?</kbd>')}${B('fbOpen', 'Report a bug')}${document.fullscreenEnabled ? B('pFull', document.fullscreenElement ? 'Leave full screen' : 'Full screen') : ''}${G.over || ME().dead || netWatch() ? '' : B('pConc', U.cc ? 'Really concede?' : 'Concede')}</div><label>Advance effects<select id="tempo" data-c="opt">${TEMPO.map(([v, t]) => `<option value="${v}"${S.tempo === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label>Appearance<select id="theme" data-c="opt">${THEMES.map(([v, t]) => `<option value="${v}"${S.theme === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label>Hand order<select id="hsort" data-c="opt">${PLUS.HSORT.map(([v, t]) => `<option value="${v}"${(S.hsort || '') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+    return `<h3>Menu</h3><div class="row">${B('showlog', 'Log')}${G.net ? B('setup', 'Leave the table') : B('mHome', 'Main menu')}${B('pHelp', 'Shortcuts <kbd>?</kbd>')}${B('fbOpen', 'Report a bug')}${document.fullscreenEnabled ? B('pFull', document.fullscreenElement ? 'Leave full screen' : 'Full screen') : ''}${matchMedia('(hover:hover)').matches ? B('thov', `Hand card details on hover: <b>${S.hhov ? 'On' : 'Off'}</b> <kbd>H</kbd>`, `aria-pressed="${!!S.hhov}"`) : ''}${G.over || ME().dead || netWatch() ? '' : B('pConc', U.cc ? 'Really concede?' : 'Concede')}</div><label>Advance effects<select id="tempo" data-c="opt">${TEMPO.map(([v, t]) => `<option value="${v}"${S.tempo === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label>Appearance<select id="theme" data-c="opt">${THEMES.map(([v, t]) => `<option value="${v}"${S.theme === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label>Hand order<select id="hsort" data-c="opt">${PLUS.HSORT.map(([v, t]) => `<option value="${v}"${(S.hsort || '') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
     ${netWatch() ? '' : `<details${U.mo ? ' open' : ''}><summary>Intervene by hand</summary><div class="row">${B('draw1', 'Draw a card')}${libFree(ME()) ? B('scry', 'Look at top cards') : ''}${B('mymill', 'Mill 1')}${libFree(ME()) ? B('shuf', 'Shuffle') : ''}${B('die', 'Roll a d20')}${B('untapall', 'Untap all')}</div><label>Create token<input id="tokn" list="tokl" placeholder="e.g. Zombie 2/2"></label><datalist id="tokl">${T.map(x => `<option value="${esc(x[0])}">`).join('')}</datalist><div class="row"><input type="number" id="tokq" value="1" min="1" max="40" aria-label="Number">${B('tok', 'Create')}</div></details>`}<p class="ver">Version 23, 2026-12-19</p>`;
   }
   const w = U.sel != null && !U.mode && where(U.sel);
@@ -12640,11 +12640,11 @@ const TABLE=(()=>{
     st.setProperty('--ovx',(R-w)+'px');st.setProperty('--ovy',(r.top+12)+'px');st.setProperty('--ovw',w+'px');st.setProperty('--ovh',Math.max(200,r.height-24)+'px');st.setProperty('--dwb',Math.max(0,innerHeight-r.bottom)+'px')}
   Object.assign(H,{tlog(){U.tlog=!U.tlog;render()},tpin(d){const id=+d.id;U.tpin=U.tpin===id?null:id;render()},
     tunpin(){U.tpin=U.tdet=null;U.sel=null;render()},tdet(){U.tdet=U.sel;render()}});
-  for(const a of['tlog','tswap','tpin','tunpin','tdet','tbig','tstops','tstg','tstc','tmom','tpriority'])NETVIEW.add(a);
+  for(const a of['tlog','tswap','tpin','tunpin','tdet','tbig','tstops','tstg','tstc','tmom','tpriority','thov'])NETVIEW.add(a);
   addEventListener('keydown',e=>{if(e.key==='Escape'&&on()&&(U.tpin!=null||U.tlog)){U.tpin=null;U.tlog=false;render()}},true);
-  // hand cards show nothing large on hover (they only come to the front); a card name in the log does
+  // hand cards show their details on hover only when that is switched on (S.hhov: menu or key H); a card name in the log always does
   app.addEventListener('mouseover',e=>{if(!on())return;const h=$('#hov');if(!h)return;
-    if(e.target.closest?.('.hand .c')){h.innerHTML='';h.className='';return}
+    if(!S.hhov&&e.target.closest?.('.hand .c')){h.innerHTML='';h.className='';U.hc=null;return}
     const n=e.target.closest?.('.tcn[data-id],.tlr[data-id]'),i=n&&cOf(+n.dataset.id);if(!i)return;U.hc=-2;h.innerHTML=cinfo(i);h.className='on';fitInfo(h)});
   // after the listener in ui-commands.js that fills it. The details and the large view of an opponent's board never cover each other:
   // pointing at a card on the table hides the board view, pointing at a card inside the board view shows the details beside it
@@ -12684,6 +12684,7 @@ const TABLE=(()=>{
   // arrangement of the table on wide screens, chosen in the game menu (S.tview, see the end of ui-table.css)
   const VIEWS=[['panels','Legacy design'],['rail','Opponents on the left'],['open','Open table']],view=()=>VIEWS.some(v=>v[0]===S.tview)?S.tview:'panels';
   H.tmom=()=>{S.tmom=MOM[(MOM.indexOf(momS())+1)%MOM.length];save();render()};
+  H.thov=()=>{S.hhov=!S.hhov;U.hc=null;save();render();rehover();PLUS.toast('Hand card details on hover: '+(S.hhov?'on':'off'))};
   H.tpriority=()=>{S.fullPriority=!S.fullPriority;save();render()};
   H.tauto=()=>{U.tauto=!U.tauto;render();if(U.tauto&&!U.wait)return;if(U.tauto&&['step','stack','moment'].includes(U.wait))go()};
 
@@ -15080,6 +15081,7 @@ const PLUS = (() => {
     ['L', 'Log'],
     ['G / X / B', 'Graveyard / exile / library'],
     ['M', 'Menu'],
+    ['H', 'Details of hand cards on hover: on / off'],
     ['F', 'Full screen'],
     ['Esc', 'Close, cancel'],
     ['?', 'This help']
@@ -15180,7 +15182,7 @@ const PLUS = (() => {
       }
       return;
     }
-    if (U.view !== 'game' || !G || (netWatch() && !/^[lmfgx?]$/i.test(e.key))) return;
+    if (U.view !== 'game' || !G || (netWatch() && !/^[lmfghx?]$/i.test(e.key))) return;
     const k = e.key.toLowerCase();
     if ((k === 'z' && e.ctrlKey) || (k === 'u' && !e.ctrlKey)) {
       if (undo.length && !G.net) {
@@ -15210,6 +15212,10 @@ const PLUS = (() => {
     }
     if (k === 'm') {
       H.more();
+      return;
+    }
+    if (k === 'h') {
+      H.thov();
       return;
     }
     if (k === 'f') {

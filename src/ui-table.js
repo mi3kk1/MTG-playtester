@@ -83,11 +83,11 @@ const TABLE=(()=>{
     st.setProperty('--ovx',(R-w)+'px');st.setProperty('--ovy',(r.top+12)+'px');st.setProperty('--ovw',w+'px');st.setProperty('--ovh',Math.max(200,r.height-24)+'px');st.setProperty('--dwb',Math.max(0,innerHeight-r.bottom)+'px')}
   Object.assign(H,{tlog(){U.tlog=!U.tlog;render()},tpin(d){const id=+d.id;U.tpin=U.tpin===id?null:id;render()},
     tunpin(){U.tpin=U.tdet=null;U.sel=null;render()},tdet(){U.tdet=U.sel;render()}});
-  for(const a of['tlog','tswap','tpin','tunpin','tdet','tbig','tstops','tstg','tstc','tmom','tpriority'])NETVIEW.add(a);
+  for(const a of['tlog','tswap','tpin','tunpin','tdet','tbig','tstops','tstg','tstc','tmom','tpriority','thov'])NETVIEW.add(a);
   addEventListener('keydown',e=>{if(e.key==='Escape'&&on()&&(U.tpin!=null||U.tlog)){U.tpin=null;U.tlog=false;render()}},true);
-  // hand cards show nothing large on hover (they only come to the front); a card name in the log does
+  // hand cards show their details on hover only when that is switched on (S.hhov: menu or key H); a card name in the log always does
   app.addEventListener('mouseover',e=>{if(!on())return;const h=$('#hov');if(!h)return;
-    if(e.target.closest?.('.hand .c')){h.innerHTML='';h.className='';return}
+    if(!S.hhov&&e.target.closest?.('.hand .c')){h.innerHTML='';h.className='';U.hc=null;return}
     const n=e.target.closest?.('.tcn[data-id],.tlr[data-id]'),i=n&&cOf(+n.dataset.id);if(!i)return;U.hc=-2;h.innerHTML=cinfo(i);h.className='on';fitInfo(h)});
   // after the listener in ui-commands.js that fills it. The details and the large view of an opponent's board never cover each other:
   // pointing at a card on the table hides the board view, pointing at a card inside the board view shows the details beside it
@@ -127,6 +127,7 @@ const TABLE=(()=>{
   // arrangement of the table on wide screens, chosen in the game menu (S.tview, see the end of ui-table.css)
   const VIEWS=[['panels','Legacy design'],['rail','Opponents on the left'],['open','Open table']],view=()=>VIEWS.some(v=>v[0]===S.tview)?S.tview:'panels';
   H.tmom=()=>{S.tmom=MOM[(MOM.indexOf(momS())+1)%MOM.length];save();render()};
+  H.thov=()=>{S.hhov=!S.hhov;U.hc=null;save();render();rehover();PLUS.toast('Hand card details on hover: '+(S.hhov?'on':'off'))};
   H.tpriority=()=>{S.fullPriority=!S.fullPriority;save();render()};
   H.tauto=()=>{U.tauto=!U.tauto;render();if(U.tauto&&!U.wait)return;if(U.tauto&&['step','stack','moment'].includes(U.wait))go()};
 

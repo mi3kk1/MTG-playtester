@@ -34,6 +34,13 @@ with sync_playwright() as p:
   view();pg.mouse.move(5,5)
   for k,f in(('m',"/Menu/.test(document.querySelector('#pop h3')?.innerText||'')"),('g',"TT.U.dlg?.z==='gy'"),('x',"TT.U.dlg?.z==='ex'"),('l',"TT.U.dlg?.z==='log'"),('?',"!!document.querySelector('#khelp')")):
     pg.keyboard.press(k);A('shortcut '+k+' while others decide',pg.evaluate(f));pg.evaluate("()=>{document.querySelector('#khelp')?.remove();TT.U.dlg=null;TT.U.more=0;TT.E('render()')}")
+  h=pg.locator('.hand .c').first;H="document.querySelector('#hov').className";h.hover();A('pointing at a hand card shows nothing at first',pg.evaluate(H)=='')
+  pg.keyboard.press('h');A('H shows its details at once',pg.evaluate(H)=='on');A('the choice is kept',pg.evaluate("JSON.parse(localStorage['ctt.setup']).hhov")==True)
+  view();A('they stay when others act',pg.evaluate(H)=='on')
+  if os.environ.get('SHOT'):pg.screenshot(path=os.environ['SHOT']+'.hand.png')
+  pg.mouse.move(5,5);pg.click('#menu');A('the menu has the switch',pg.locator('#pop [data-a=thov][aria-pressed=true]').count()==1)
+  if os.environ.get('SHOT'):pg.screenshot(path=os.environ['SHOT']+'.menu.png')
+  pg.click('#pop [data-a=thov]');A('and switches it off',pg.locator('#pop [data-a=thov][aria-pressed=false]').count()==1);pg.click('#menu');h.hover();A('off again',pg.evaluate(H)=='');pg.mouse.move(5,5)
   pg.click('#menu');A('no moves in the menu while others decide',pg.locator('#pop [data-a=draw1],#pop [data-a=pConc]').count()==0)
   pg.click('#pop [data-a=pHelp]');A('the shortcuts button works',pg.locator('#khelp').count()==1)
   pg.evaluate("()=>document.querySelector('#khelp')?.remove()")
@@ -60,6 +67,6 @@ with sync_playwright() as p:
   except Exception:got=False
   A('the pictures arrive while I type in the chat',got,pics);A('the chat keeps text and focus',pg.input_value('#chin')=='typing' and pg.evaluate("document.activeElement.id")=='chin')
   pg.evaluate(room,['Hamza, Guardian of Arashin']);A('another deck, another commander',C.nth(0).locator('.lobc .c[aria-label^="Hamza"]').count()==1)
-  if os.environ.get('SHOT'):pg.wait_for_timeout(1500);pg.screenshot(path=os.environ['SHOT'])
+  if os.environ.get('SHOT'):pg.wait_for_timeout(1500);pg.screenshot(path=os.environ['SHOT']+'.lobby.png')
   A('no script errors',not er,er[:3]);b.close()
 print('ok',ok,'failed',bad);raise SystemExit(bad>0)
