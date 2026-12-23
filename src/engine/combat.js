@@ -5,7 +5,7 @@ const atuOk=(i,d)=>{const f=card(i).fx.find(f=>f.op==='atu'&&f.tr==='N');if(!f)r
 // "can't attack you or planeswalkers you control": Auras with N:nay, and i.nay entries {p,k} while the creature has a k counter
 const nayBoth=(i,d)=>atts(i).some(s=>s.c===d&&card(s).fx.some(f=>f.tr==='N'&&f.op==='nay'))||!!i.nay?.some(x=>x.p===d&&cnt(i,x.k)>0)||noAttack(i,d,true);
 // "Creatures [that fit FILTER] can't attack you [or planeswalkers you control]": N:ncat,FILTER[,p] on a permanent of seat d
-const noAttack=(i,d,walkers)=>G.players[d].bf.some(s=>(s.t!=null||s.f||s.cu||dbk(s.k)?.nC)&&card(s).nC&&
+const noAttack=(i,d,walkers)=>G.players[d].bf.some(s=>(s.k==null||s.t!=null||s.f||s.cu||dbk(s.k)?.nC)&&card(s).nC&&
   card(s).fx.some(f=>f.tr==='N'&&f.op==='ncat'&&(!walkers||f.a[1]==='p')&&fit(i,f.a[0],G.players[d])&&(!f.cnd||cond(f.cnd,G.players[d],s))));
 const nay=(i,d)=>nayBoth(i,d)||noAttack(i,d);
 const nayAll=i=>{const F=foes(G.players[i.c]);return F.length>0&&F.every(q=>nay(i,q.i))&&!atkW(G.players[i.c]).some(w=>card(byId(w.id)).bat||!nayBoth(i,w.d))};
