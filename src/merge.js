@@ -116,6 +116,7 @@ for(const l of A.split('\n')){
   // an Aura's "-" (meant for an opponent's creature) is only in the database: keep it for the computer player
   const auraSide=(old,F)=>/(?:^|;)N:K,-/.test(old)?F.map(q=>/^N:K,\+/.test(q)?(old.match(/N:K,-[^;]*/)||[q])[0]:q):F;
   const NEWOP=/[,#-](?:discarded|sacrificed|wk|allGY|lifeTotal|landNames|colorCount)\b|:!*(?:prepare|shuffleGY)\b|:!*h,all,|\?(?:[^:;]*&)?beforeAttack:|N:targetLess,|,a(?:Aura|Equipment)\.Attached|\?etc!1!token:|[,./]oth(?=[,./;]|$)|,size,|:!*divide,|,bottom,[AY]|:!*t,[^,;]*,[^,;]*,\d|:!*amass,|,T,both|:!*Q,[^,;]+,[YTOA],r|,namedSelf|:!*C,A,[^,;]*,(?:multi|non|[A-Z])|N:(?:limit|flashCost),|N:(?:prepared|wither)(?:;|$)|N:e,spentColors|:!*e,1,,|:!*k,1,[^,;]*,,self|:!*rng(?:;|$)/;
+  /* request 91: the filter "{1}, {T}: Add one mana of any color" is missing from the data or was read as free mana */if(REG[name]==null&&/^[WUBRG]+:1-1:/.test(r?.mana||'')&&f[6]!==r.mana&&!(f[6]||'').includes('i')){f[6]=r.mana;gs['mana filter from text']=(gs['mana filter from text']||0)+1}
   if(!forged&&REG[name]==null&&!HAND_PARTIAL.has(name)&&!r.un.length&&NEWOP.test(r.fx.join(';'))){f[7]=auraSide(f[7],r.fx).join(';');if(r.fx.includes('N:wither'))f[5]=f[5].replace('o','');if(!f[6]&&r.mana)f[6]=r.mana;gs['new engine operation from text']=(gs['new engine operation from text']||0)+1}
   // the database's version has a hole (a grant without its keyword, an amount "?", a prompt) while the text reads completely: the text's version replaces it.
   // Not for amounts that a later or earlier part of the same ability changes, or that belong to another object than the target
@@ -396,6 +397,7 @@ for(const l of A.split('\n')){
   // lane: white, blue and black spells
   // lane: red, green and multicolor spells
   // lane: other permanents
+  /* "{2}, {T}: Add {R} or {W}": a mana ability with a cost whose colors the data lacks altogether (Castle Sengir gave only {C}) */if(!un&&f[6]&&REG[name]==null&&!/:M,/.test(f[7])){const g=f[6].split(':'),A=[...(o?.[0]||'').replace(/\\n/g,'\n').matchAll(/(?:^|\n)\{\d\}, \{T\}: Add ([^.\n]+)\./g)].map(x=>/^one mana of any color$/.test(x[1])?'WUBRG':[...x[1].matchAll(/\{([WUBRG])\}/g)].map(x=>x[1]).join('')).join('');if(!/[iho]/.test(g[2]||'')&&[...A].some(x=>!(g[0]+(g[2]||'')).includes(x))){un=1;gs['mana ability the data lacks']=(gs['mana ability the data lacks']||0)+1}}
   /* "up to X target creatures get/gain": the data's p pumps one target (Prismabasher, Profane Command) */if(!un&&/\bX target creatures (?:you control )?(?:each )?(?:get|gain)\b/.test(o?.[0]||'')&&/:!*p,/.test(f[7])){un=1;gs['pump of X targets']=(gs['pump of X targets']||0)+1}
   /* the target is chosen before the source is sacrificed as a cost, so it can't be the source itself (Doomed Necromancer returned itself) */f[7]=f[7].replace(/(^|;)(a[^:;|]*\|[^?:;]*s(?:\?[^:;]*)?:)(h,(?!9)\w+,|J,(?!9)\w+,Y,)([^,;]*)/g,(w,b,h,c,q)=>{if(/[!&~]/.test(h.replace(/\?.*/,''))||/oth|^all/.test(q))return w;
     const TW=f[2].split(' '),TYPES=/^(Creature|Artifact|Enchantment|Land|Instant|Sorcery|Planeswalker|Battle|Vehicle|Aura|Equipment|Arcane|Saga|[A-Z][a-z]+)$/,COL=/^(White|Blue|Black|Red|Green|Colorless|Legendary|Basic|Card)$/;
@@ -482,7 +484,7 @@ for(const l of A.split('\n')){
     /* "Its controller may search their library for a basic land": the target's controller searches (R with Z), not you */
     if(/(?:[Ii]ts|[Tt]hat (?:creature|permanent)'s) controller (?:may )?search(?:es)? their library/.test(T0))L=L.map(q=>{const m=q.match(/^([^:]*:!*R,[^,;]*,b,[^,;]*)(?:,([^,;]*))?$/);return m?(hit('its controller searches'),m[1]+','+(m[2]||'')+',Z'):q});
     /* "return ~ from your graveyard to your hand" as a trigger: bre,h works in the graveyard, the op i on the battlefield (request 68) */
-    if(T0.split(f[0]).join('~').split(f[0].split(',')[0]).join('~').match(/[Rr]eturn ~ from your graveyard to your hand/)&&L.some(q=>/^(?![ag])[^:;]*:i$/.test(q))){L=L.map(q=>/^(?![ag])[^:;]*:i$/.test(q)?q.replace(/:i$/,':bre,h'):q);hit('graveyard trigger to hand')}
+    if(T0.split(f[0]).join('~').split(f[0].split(',')[0]).join('~').match(/[Rr]eturn ~ from your graveyard to your hand|if ~ is in your graveyard, [^.\n]*(?:\. If you do, )?(?:you may )?return (?:~|it) to your hand/)&&L.some(q=>/^(?![agSyLN])[^:;]*:(?:i|bre,h)$/.test(q))){L=L.map(q=>q.replace(/^(?![agSyLN])([^:;?~]*)(\?[^:;~]*)?(~[^:;]*)?:(?:i|bre,h)$/,(w,t,c,pay)=>/inGY/.test(c||'')?w:t+(c?c+'&':'?')+'inGY'+(pay||'')+':bre,h'));hit('graveyard trigger to hand')}
     /* populate after another targeted part of the same spell: the copy took the spell's first target (Sundering Growth copied the artifact it destroyed, request 67) */
     if(L.some(q=>/^S:cp,T,/.test(q))&&L.some(q=>/^S:K,/.test(q))){un=1;hit('populate after a target')}
     /* "Whenever ~ deals damage to a player" (not only combat damage): dpS fires for every damage, h only for combat damage (Niv-Mizzet, Dracogenius) */
