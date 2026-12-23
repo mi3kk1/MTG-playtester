@@ -121,3 +121,11 @@ Pull request 11, checked at 1fa7595 on top of 24.5 and merged as version 24.6. T
 - The tests for request 119 put creatures onto the table by hand, which needs operator mode online since 24.5. They set `G.op` now.
 
 Repeated modes are known only for cards with `N:mx,n,r` or `ru`. A new Confluence needs that third value, otherwise each mode counts once.
+
+## Check of version 24.7 (card-learning in `main`)
+
+Checked at e60a107. The engine is unchanged; new are the card rules, the text reader and tests, plus a guard in `server/app.mjs` for a database that is already closed. Build identical, all rule test files, 365 server tests and u1–u8 pass. The corrections of 24.6 (repeated modes, Thornbite Staff) are still there.
+
+Of the 1,999 newly automatic cards, a person cast the instants, sorceries and Auras, and 1,196 permanents were cast, their activated abilities used and their triggers fired: no exception and nothing left waiting. Cards whose text and encoding looked different in a search, and 75 random ones, were read against the text. No wrong rule found.
+
+Open, older than this version: "you may draw a card" and "you may mill …" run without a question on about 65 cards (Mesa Enchantress, Consecrated Sphinx, Mineshaft Spider; new: Crawling Sensation, Kithkin Mourncaller). It matters when the library is almost empty or nobody wants to mill. `~|` in front of the colon would ask; whether every draw should ask is a decision for the repository owner.
