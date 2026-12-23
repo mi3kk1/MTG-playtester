@@ -17,7 +17,8 @@ input[type=number]{width:72px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .dim{color:var(--dim)}.bad{color:var(--red)}
 small,.s{font-size:14px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* bars that show time running out are information, not decoration: they run even with reduced motion */
+@media (prefers-reduced-motion:reduce){*:not(.mwbar>i,.pb>i),*::before,*::after{animation:none!important;transition:none!important}}
 /* Cards */
 .c{--w:92px;position:relative;width:var(--w);height:calc(var(--w)*1.3934);flex:none;padding:0;border:0;border-radius:calc(var(--w)*.06);background:#0a0c0c;color:#1b1712;text-align:left;overflow:hidden;box-shadow:0 1px 4px #0004;font-size:13px;line-height:1.1}
 .c .f{position:absolute;inset:3px;border-radius:calc(var(--w)*.04);display:flex;flex-direction:column;background:var(--k);padding:3px}

@@ -48,6 +48,18 @@ with sync_playwright() as p:
     pg.evaluate("v=>{TT.E('S.tview=`'+v+'`');TT.U.tlog=true;TT.E('render()')}",v)
     A(v+': the log starts below the online bar',pg.evaluate("()=>document.querySelector('.tdrw').getBoundingClientRect().top>=document.querySelector('#netbar').getBoundingClientRect().bottom-1"))
     pg.click('.tdrw [data-a=tlog]')
+  # countdown bars run out on the screen, also with reduced motion (Windows: animation effects off) and in the first view after a reconnect
+  W="()=>[...document.querySelectorAll('.mwbar')].map(e=>e.firstChild.getBoundingClientRect().width/e.getBoundingClientRect().width)"
+  for rm in('no-preference','reduce'):
+    q=b.new_page(viewport={'width':1920,'height':1080},reduced_motion=rm);q.set_default_timeout(5000);q.on('pageerror',lambda e:er.append(str(e)[:300]))
+    q.route('**/*',lambda r:r.continue_() if r.request.url.startswith('file:') else r.abort())
+    q.goto('file://'+os.path.abspath('out/test.html'));q.wait_for_selector('.seat',timeout=30000);q.evaluate(SOCK);q.evaluate(GAME);q.evaluate("()=>{TT.U.view='setup'}")
+    for k,(v,seat) in enumerate((v,s) for v in('panels','rail','open') for s in(0,2)):
+      q.evaluate("""([n,v,seat])=>{TT.E('S.tview=`'+v+'`');const G=JSON.parse(BASE),id=5000+n;G.decisionId=n;G.stack=[{id,p:1,c:G.players[1].bf[1],trig:1,fx:[{tr:'k',op:'D',a:['1','Y']}],mw:[seat],mwl:4000,mwt:5000}];
+       G.priority={id,seat,wait:'moment',seq:n};G.mom=[5,5,5];rx({t:'view',seq:n,seat:0,g:G})}""",[k+1,v,seat]);q.wait_for_timeout(100)
+      x=q.evaluate(W);q.wait_for_timeout(400);y=q.evaluate(W)
+      A(f'the time bar runs out ({rm}, {v}, '+('my window)' if seat==0 else 'someone else\'s)'),len(x)>0 and len(x)==len(y) and all(.6<i<.85 and j<i-.04 for i,j in zip(x,y)),(x,y))
+    q.close()
   # the table page before the game: everyone's commander with its picture
   pics=[];PNG=bytes.fromhex('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360606060000000050001a5f645400000000049454e44ae426082')
   def sf(r):
