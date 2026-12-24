@@ -47,7 +47,7 @@ The code is written very compactly, with many statements per line and short name
 
 Commas inside names and quoted texts are stored as `‚` (U+201A) and semicolons as `;` (U+037E), because `,` and `;` are separators.
 
-`src/ids.bin` holds 16 bytes per card in the order of the front faces: the Scryfall id used for image links. All zeros means there is none. `tools/ids.py` builds it and avoids printings that show another name or language.
+`src/ids.bin` holds 16 bytes per card in the order of the front faces: the Scryfall id used for image links, then the same for every token in the order of the token list. All zeros means there is none; only those pictures are looked up at Scryfall by name. `tools/ids.py` builds it from normal printings: no other brands (Universes Beyond), Secret Lair, showcase, borderless, full art or promo cards, and none that show another name or language. A card without a normal printing gets the closest one. Run it again when `cards.txt` gets new cards.
 
 ## 4. The rules shorthand
 

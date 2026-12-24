@@ -12,6 +12,11 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.14 (2026-12-24)
+
+- Card pictures now always show a normal printing: no Universes Beyond, Secret Lair, showcase, borderless, full-art or promo version when a normal one exists. Cards that only exist as a special printing keep their picture.
+- Tokens follow the same rule, and card and token pictures appear sooner because almost none have to be looked up first.
+
 ## 24.13 (2026-12-24)
 
 - Fixed: when someone left, or the host reloaded, between "Start game" and the deal, the game waited forever or never began. Now nothing is dealt and everyone is back at the table.

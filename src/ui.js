@@ -10,15 +10,19 @@ const front=c=>c.front||c,SFI='cards.scryfall.io';
 // Scryfall's picture links of a card: `grid` is WebP, `jpeg` the same size as JPEG. `normal` is its name until 2027-01-01.
 const sfPic=o=>{const u=o?.grid||o?.jpeg||o?.normal;return/^https:\/\//.test(u||'')?u:''};
 function imgUrl(q,k){if(q==='sf')return IMG[k]?.u;if(q==='ga')return/^T\d+$/.test(k)||!find(k)?undefined:'https://gatherer.wizards.com/Handlers/Image.ashx?type=card&name='+encodeURIComponent(k);return idUrl(`card-images.${q==='ar'?'archidekt':'edhrec'}.com`,k)}
-// direct link by card id (src/ids.bin), without asking the API; all three hosts use the same path
-function idUrl(host,k){const c=/^T\d+$/.test(k)?null:find(k);if(!c)return;
+// direct link by card id (src/ids.bin: normal printings only), without asking the API; all three hosts use the same path
+const sfUrl=id=>`https://${SFI}/grid/front/${id[0]}/${id[1]}/${id}.webp`;
+function idUrl(host,k){if(/^T\d+$/.test(k)){const id=host===SFI&&UID.get(k);return id?sfUrl(id):undefined}
+  const c=find(k);if(!c)return;
   const f=front(c),id=UID.get(f.n);if(!id)return;const bk=norm(k)!==norm(f.n)&&/^(Dou|Mod|Mel)/.test(f.mode||f.back?.mode||'');return`https://${host}/grid/${bk?'back':'front'}/${id[0]}/${id[1]}/${id}.webp`}
+// cards and tokens whose direct link failed ask the API instead
+const badId=new Set(),direct=k=>badId.has(k)?undefined:idUrl(SFI,k);
 // best source for a card; fallbacks only once Scryfall has really failed
 const imgOf=k=>{for(const q of QS){if(qst[q]==='aus'||badI.has(q+k)||(q!=='sf'&&qst.sf!=='aus'))continue;const u=imgUrl(q,k);if(u)return{u,q}}return null};
 const nCnt={};
 function imgOk(e){const q=e.dataset.q;nCnt[q]=(nCnt[q]||0)+1;if(q!=='sf'&&qst[q]!=='ok'){qst[q]='ok';upQ()}}
-function imgErr(e){const{q,k}=e.dataset,d=q==='sf'&&idUrl(SFI,k);if(d&&e.src!==d){IMG[k]={u:d};e.src=d;return} // a saved link no longer works
-  badI.add(q+k);nCnt['-'+q]=(nCnt['-'+q]||0)+1;if(!nCnt[q]&&nCnt['-'+q]>=3&&qst[q]!=='aus'){qst[q]='aus';upQ();redraw()}
+function imgErr(e){const{q,k}=e.dataset,d=q==='sf'&&direct(k);if(d&&e.src!==d){IMG[k]={u:d};e.src=d;return} // a saved link no longer works
+  if(d){badId.add(k);delete IMG[k];want([k])}else badI.add(q+k);nCnt['-'+q]=(nCnt['-'+q]||0)+1;if(!nCnt[q]&&nCnt['-'+q]>=3&&qst[q]!=='aus'){qst[q]='aus';upQ();redraw()}
   const n=imgOf(k);if(n){e.dataset.q=n.q;e.src=n.u}else{e.parentNode.classList.remove('im');e.remove()}}
 function upQ(){const a=QS.find(q=>q!=='sf'&&qst[q]==='ok');imgState=qst.sf==='aus'?(a?'alt':QS.every(q=>qst[q]==='aus')?'off':imgState||'alt'):imgState;const e=$('#qs');if(e)e.textContent=qText()}
 const qText=()=>qst.sf!=='aus'?'':imgState==='off'?'No image source can be reached.':`Scryfall can’t be reached here. Card images come from ${QN[QS.find(q=>q!=='sf'&&qst[q]!=='aus')]||'nowhere'} instead.`;
@@ -53,7 +57,9 @@ app.addEventListener('input',e=>{const t=e.target;if(t.dataset.c==='flt'){if(U.m
 if(window.CARDS)(async()=>{
   try{
     const b=Uint8Array.from(atob(window.CARDS),c=>c.charCodeAt(0));
-    loadDB(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text());window.CARDS=null;{const B=atob(window.IDS),hx=n=>{let s='';for(let j=0;j<16;j++)s+=B.charCodeAt(n+j).toString(16).padStart(2,'0');return s.replace(/^(.{8})(.{4})(.{4})(.{4})(.+)$/,'$1-$2-$3-$4-$5')};UID.get=n=>{const i=NIX.get(n);if(i==null)return;const s=hx(i*16);return/^0{8}-/.test(s)?undefined:s};const NIX=new Map(NAMES.map((n,i)=>[n,i]))}for(const e of LV)try{teach(e)}catch(x){console.warn('Skipped learned card',x)}
+    loadDB(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text());window.CARDS=null;{const B=atob(window.IDS),hx=n=>{let s='';for(let j=0;j<16;j++)s+=B.charCodeAt(n+j).toString(16).padStart(2,'0');return s.replace(/^(.{8})(.{4})(.{4})(.{4})(.+)$/,'$1-$2-$3-$4-$5')};UID.get=n=>{const i=NIX.get(n);if(i==null||i*16>=B.length)return;const s=hx(i*16);return/^0{8}-/.test(s)?undefined:s};const NIX=new Map(NAMES.map((n,i)=>[n,i]));TOK.forEach((t,i)=>NIX.set('T'+i,NAMES.length+i))}
+    for(const k in IMG)if(idUrl(SFI,k))delete IMG[k]; // links saved earlier may show a special printing
+    for(const e of LV)try{teach(e)}catch(x){console.warn('Skipped learned card',x)}
     for(const k of S.seats)if(k&&!PRE[k]&&!S.lists[k])S.seats[S.seats.indexOf(k)]='';if(!S.seats[0])S.seats[0]='krenko';
     render();
   }catch(e){app.innerHTML='<p style="padding:24px">The card data could not be loaded. Please reload the page or use a current browser.</p>';console.error(e)}

@@ -339,17 +339,25 @@ async function sfApi(path, names) {
   return r;
 }
 function want(L) {
-  for (const n of L) if (n !== HIDK && !IMG[n] && !noI.has(n) && !qImg.includes(n)) qImg.push(n);
+  for (const n of L) {
+    if (n === HIDK || IMG[n] || noI.has(n) || qImg.includes(n)) continue;
+    const u = direct(n);
+    if (u) {
+      IMG[n] = { u };
+      imgState ||= 'ok';
+      redraw();
+    } else qImg.push(n);
+  }
   pump();
 }
 async function pump() {
-  // load original images: in batches first, otherwise one by one
+  // cards and tokens without a direct link: ask the API, cards in batches
   if (busy || qst.sf === 'aus') return;
   busy = true;
   while (qImg.length && qst.sf !== 'aus') {
     // tokens last: each one needs its own lookup
     const tk = qImg.every(n => /^T\d+$/.test(n)) && qImg[0];
-    if (tk && imgState) {
+    if (tk) {
       qImg.splice(qImg.indexOf(tk), 1);
       const c = TOK[+tk.slice(1)];
       try {
@@ -368,74 +376,42 @@ async function pump() {
           LS.set('img3', IMG);
           redraw();
         } else noI.add(tk);
-      } catch {}
+      } catch {
+        noI.add(tk);
+      }
       continue;
     }
     const L = qImg.filter(n => !/^T\d+$/.test(n)).slice(0, 75);
-    if (!L.length) {
-      await pause(50);
-      if (!imgState) break;
-      continue;
-    }
-    if (imgState !== 'single')
-      try {
-        const r = await sfApi('collection', L);
-        if (r.status === 429) continue;
-        if (!r.ok) throw 0;
-        const j = await r.json(),
-          set = (n, u) => {
-            if (!u) return;
-            const x = find(n),
-              t = x && (norm(x.n) === norm(n) ? x : x.back && norm(x.back.n) === norm(n) ? x.back : null);
-            if (t) IMG[t.n] = { u };
-          };
-        for (const c of j.data || []) {
-          const f = c.card_faces,
-            // a crossover printing shows another name: take the one from the card data instead
-            pic = (n, o) => (c.flavor_name && idUrl(SFI, n)) || sfPic(o);
-          if (f?.[0]?.image_uris) for (const y of f) set(y.name, pic(y.name, y.image_uris));
-          else {
-            const u = pic(c.name, c.image_uris);
-            if (f) for (const y of f) set(y.name, u);
-            else set(c.name, u);
-          }
+    try {
+      const r = await sfApi('collection', L);
+      if (r.status === 429) continue;
+      if (!r.ok) throw 0;
+      const j = await r.json(),
+        set = (n, u) => {
+          if (!u) return;
+          const x = find(n),
+            t = x && (norm(x.n) === norm(n) ? x : x.back && norm(x.back.n) === norm(n) ? x.back : null);
+          if (t) IMG[t.n] = { u };
+        };
+      for (const c of j.data || []) {
+        const f = c.card_faces;
+        if (f?.[0]?.image_uris) for (const y of f) set(y.name, sfPic(y.image_uris));
+        else {
+          const u = sfPic(c.image_uris);
+          if (f) for (const y of f) set(y.name, u);
+          else set(c.name, u);
         }
-        for (const n of L) if (!IMG[n]) noI.add(n);
-        imgState = 'ok';
-        qImg = qImg.filter(n => !L.includes(n));
-        LS.set('img3', IMG);
-        redraw();
-        continue;
-      } catch {}
-    // the API can't be reached: direct links by card id
-    const n = L.find(n => idUrl(SFI, n)) || L[0],
-      u = idUrl(SFI, n);
-    qImg = qImg.filter(x => x !== n);
-    if (!u) {
-      noI.add(n);
-      continue;
-    }
-    const ok = await new Promise(r => {
-      const t = new Image();
-      t.onload = () => r(1);
-      t.onerror = () => r(0);
-      setTimeout(() => r(0), 6000);
-      t.src = u;
-    });
-    if (ok) {
-      imgState = 'single';
-      for (const x of [n, ...qImg]) {
-        const u = idUrl(SFI, x);
-        if (u) IMG[x] = { u };
       }
-      qImg = qImg.filter(x => !IMG[x]);
+      for (const n of L) if (!IMG[n]) noI.add(n);
+      imgState = 'ok';
+      qImg = qImg.filter(n => !L.includes(n));
+      LS.set('img3', IMG);
       redraw();
-    } else if (imgState !== 'single') {
-      qst.sf = 'aus';
-      upQ();
-      redraw();
+      continue;
+    } catch {
+      for (const n of L) noI.add(n);
+      qImg = qImg.filter(n => !L.includes(n));
     }
-    await pause(110);
   }
   busy = false;
 }
