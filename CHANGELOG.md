@@ -12,6 +12,15 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.13 (2026-12-24)
+
+- Fixed: when someone left, or the host reloaded, between "Start game" and the deal, the game waited forever or never began. Now nothing is dealt and everyone is back at the table.
+- Fixed: a player who left during a computer's turn could go unnoticed, and the others waited for them.
+- When all players are offline, the game stands still and waits for up to three hours. Before, it was gone after a minute, for example when you played alone and your phone locked.
+- The host stays the host after a reload. After more than a minute away the next player takes over until the host is back, and operator mode goes along.
+- Fixed: the table stopped updating for spectators while the first player had an effect waiting, and it told them "Your decision".
+- The server starts only as many games as fit into its memory and says so when it is full. For whoever runs it: the container may now use 2 GB, enough for 12 games; set `PLAYTESTER_MEM` in `.env` to change it.
+
 ## 24.12 (2026-12-24)
 
 - A commander that enters has a new sound: three knocks of a herald, answered by a choir.
