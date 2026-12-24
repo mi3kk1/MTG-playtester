@@ -149,3 +149,5 @@ Checked at 449960d. Interface only: engine, AI, server and cards are unchanged. 
 ## Check of version 24.11 (phone table)
 
 Checked at dbb9a64. Interface only: engine, AI, server and cards are unchanged; the phone layout rearranges what the page already draws and uses the existing commands. Build identical, all rule test files, 380 server tests, u1–u8, `u-online`, `u-target`, `u-attack`, `u-hand`, `u-design`, `u-priority`, `u-sound` and the new `u-phone` pass. `u-target` makes four checks fewer than before: on a phone, lands that cannot be chosen lie behind the "Lands" button, so there is no unrelated land to click; the check still runs at the wide sizes. No defect found.
+
+Version 24.12 (9ada0e1) changes only the commander sound: build identical, `sc-sounds`, `sc-version` and `u-sound` pass.
