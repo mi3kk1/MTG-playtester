@@ -15,7 +15,9 @@ const PARTS = [
   ['/*LEARN*/', 'learn-ui.js'],
   ['/*PLUS*/', 'ui-plus.js'],
   ['/*MENU*/', 'ui-menu.js'],
-  ['/*TABLE*/', 'ui-table.js']
+  ['/*TABLE*/', 'ui-table.js'],
+  ['/*SYNTH*/', 'sound-synth.js'],
+  ['/*SOUND*/', 'ui-sound.js']
 ];
 function assemble(text) {
   let ui = text('ui.js');

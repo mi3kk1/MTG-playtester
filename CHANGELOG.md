@@ -12,6 +12,12 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.10 (2026-12-24)
+
+- New sound effects: 50 sounds for cards, lands of every color, spells, permanents, combat and notices such as "your turn" and the last ten seconds of your time. They replace the few short tones. Settings and the game menu have "Off", "Notices only" and "All sounds" and a volume; sounds stay off until you switch them on.
+- What others do is quieter and comes from their side, and at most three different things are heard at once.
+- Recorded sounds can replace them one by one (`src/sounds/README.md`).
+
 ## 24.9 (2026-12-23)
 
 - More cards run by themselves, among them Grimgrin, Eladamri, Lord of Atlantis and several serpents that can only attack or stay under a condition.

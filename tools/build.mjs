@@ -92,8 +92,19 @@ const H = `<!DOCTYPE html>
 const ui = text('ui.html') + '<style>\n' + text('ui-plus.css') + text('ui-table.css') + text('ui-mats.css') + text('ui-menu.css') + '</style>\n';
 const END = '}</script></body></html>';
 const { assemble } = createRequire(import.meta.url)('../src/ui-parts.js');
+// recorded sounds (src/sounds/README.md): name.mp3, name-2.mp3 … become {name: [base64, …]}
+const REC = {}, SD = join(SRC, 'sounds');
+if (existsSync(SD)) {
+  const { info } = new Function(text('sound-synth.js') + ';return SYNTH')();
+  for (const f of readdirSync(SD).sort()) {
+    const m = f.match(/^([a-zA-Z]+)(-\d+)?\.(mp3|ogg|wav|m4a|webm|flac)$/i);
+    if (!m) { if (f !== 'README.md') console.warn('Not a sound file, skipped: src/sounds/' + f); continue; }
+    if (!info[m[1]]) throw new Error(`src/sounds/${f}: there is no sound "${m[1]}". Names: ${Object.keys(info).join(' ')}`);
+    (REC[m[1]] ??= []).push(readFileSync(join(SD, f)).toString('base64'));
+  }
+}
 const js = '<script>{\n' + eng + dk + replaceAll(assemble(text), '/*VERSION*/', VT) + END;
-const data = '<script>window.CARDS="' + cards + '";window.IDS="' + ids + '"</script>';
+const data = '<script>window.CARDS="' + cards + '";window.IDS="' + ids + '"' + (Object.keys(REC).length ? ';window.SOUNDS=' + JSON.stringify(REC) : '') + '</script>';
 mkdirSync(OUT, { recursive: true });
 const page = H + ui + data + js;
 writeFileSync(join(OUT, 'Commander-Playtester.html'), page);

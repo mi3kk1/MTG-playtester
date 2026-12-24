@@ -20,6 +20,7 @@ The page opens on a main menu: **Continue** (the last game, saved automatically)
 | `src/ui-plus.js`, `src/ui-plus.css` | deck library, deck editor, file import, drag and drop, keyboard shortcuts |
 | `src/ui-menu.js`, `src/ui-menu.css` | main menu, settings page, tutorial |
 | `src/ui-mats.css` | the painted playmats (pictures as data URIs) |
+| `src/sound-synth.js`, `src/ui-sound.js`, `src/sounds/` | sound effects: calculated sounds, when they play, recordings that replace them |
 | `src/ui.js`, `src/ui.html`, `src/learn-ui.js` | interface |
 | `docs/` | finished website |
 | `tests/` | rule tests (`sc*.js`), server tests (`server/`), interface tests (`u*.py`), computer games (`nd.js`, `rnd.js`) |

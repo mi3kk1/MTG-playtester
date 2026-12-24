@@ -71,7 +71,7 @@ const MENU = (() => {
         ['smart', 'When it affects me'],
         ['all', 'On every spell']
       ]
-    )}${sel('hsort', 'Hand order', PLUS.HSORT)}<label>Sound effects<button class="b" data-a="snd" aria-pressed="${!!S.snd}">${S.snd ? 'On' : 'Off'}</button><small class="dim">Short tones for your turn, cards, damage and the end of a game.</small></label></div></section>
+    )}${sel('hsort', 'Hand order', PLUS.HSORT)}${SOUND.controls()}</div></section>
     ${ON.acct ? `<section class="msec"><h2>Account</h2>${acctBar()}<p class="dim s">Your decks are saved in your account and appear on every device you log in with.</p></section>` : ''}
     <section class="msec"><h2>Your data</h2><p class="dim s">${
       ON.acct
@@ -513,68 +513,5 @@ const MENU = (() => {
     const q = new URLSearchParams(location.search);
     if (U.view === 'setup' && !q.get('table') && !q.has('online') && !onSS.get()) U.view = 'home';
   }
-  // ---------- Sound effects: short tones made by the browser (no sound files), off until switched on in Settings
-  let AC = null;
-  const tone = (f, d = 0.09, t = 0, type = 'sine', v = 0.06) => {
-    try {
-      AC ??= new AudioContext();
-      const o = AC.createOscillator(),
-        g = AC.createGain(),
-        s0 = AC.currentTime + t;
-      o.type = type;
-      o.frequency.value = f;
-      g.gain.setValueAtTime(v, s0);
-      g.gain.exponentialRampToValueAtTime(0.0001, s0 + d);
-      o.connect(g).connect(AC.destination);
-      o.start(s0);
-      o.stop(s0 + d + 0.02);
-    } catch {}
-  };
-  const SND = {
-    turn: () => (tone(660, 0.12), tone(880, 0.16, 0.11)),
-    play: () => tone(420, 0.07, 0, 'triangle'),
-    draw: () => tone(980, 0.04, 0, 'sine', 0.03),
-    hurt: () => tone(140, 0.18, 0, 'sawtooth', 0.05),
-    heal: () => (tone(520, 0.08), tone(780, 0.1, 0.07)),
-    win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, i * 0.12)),
-    lose: () => [392, 330, 262].forEach((f, i) => tone(f, 0.22, i * 0.16, 'triangle'))
-  };
-  let last = null;
-  function sounds() {
-    if (!S.snd || U.view !== 'game' || !G) return (last = null);
-    const me = G.players[HU],
-      now = {
-        g: G,
-        turn: G.active === HU && G.mine,
-        bf: me.bf.length,
-        hand: me.hand.length,
-        life: G.players.map(p => p.life),
-        over: !!G.over
-      };
-    const o = last;
-    last = now;
-    if (!o || (o.g !== G && Math.abs(o.bf - now.bf) > 3)) return;
-    if (now.over && !o.over) return (G.net ? G.over.w === HU : G.over.win) ? SND.win() : SND.lose();
-    if (now.turn && !o.turn) return SND.turn();
-    if (now.life.some((l, i) => l < o.life[i])) return SND.hurt();
-    if (now.life.some((l, i) => l > o.life[i])) return SND.heal();
-    if (now.bf > o.bf) return SND.play();
-    if (now.hand > o.hand) SND.draw();
-  }
-  const r1 = render;
-  render = function () {
-    r1.apply(this, arguments);
-    try {
-      sounds();
-    } catch (e) {
-      console.error(e);
-    }
-  };
-  H.snd = d => {
-    S.snd = !S.snd;
-    save();
-    if (S.snd) SND.turn();
-    render();
-  };
   return { home, settings, top, tut: () => T.k };
 })();
