@@ -145,3 +145,7 @@ Checked at 32926d5. Only card rules, translated Forge data and tests; the engine
 ## Check of version 24.10 (sound effects)
 
 Checked at 449960d. Interface only: engine, AI, server and cards are unchanged. The sounds come from comparing the view a player already has, so they give away nothing hidden. Build identical, all rule test files, 380 server tests, u1–u8, `u-online`, `u-target`, `u-hand` and the new `u-sound` pass. No defect found.
+
+## Check of version 24.11 (phone table)
+
+Checked at dbb9a64. Interface only: engine, AI, server and cards are unchanged; the phone layout rearranges what the page already draws and uses the existing commands. Build identical, all rule test files, 380 server tests, u1–u8, `u-online`, `u-target`, `u-attack`, `u-hand`, `u-design`, `u-priority`, `u-sound` and the new `u-phone` pass. `u-target` makes four checks fewer than before: on a phone, lands that cannot be chosen lie behind the "Lands" button, so there is no unrelated land to click; the check still runs at the wide sizes. No defect found.
