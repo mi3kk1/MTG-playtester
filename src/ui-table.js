@@ -126,7 +126,7 @@ const TABLE=(()=>{
   // how the game asks you, next to each other: priority, the "Moment!" window, auto-pass (solo: online Smart priority passes on the server)
   function modes(){if(NET.spec||G.over)return'';const m=momS(),full=!!S.fullPriority,t=(a,on,l,v,tt)=>`<button type="button" class="tmd${on?' on':''}" data-a="${a}" aria-pressed="${!!on}" title="${tt}"><span>${l}</span><b>${v}</b></button>`;
     return`<div class="tmds" role="group" aria-label="How the game asks you">${t('tpriority',full,'Priority',full?'Manual':'Smart',full?'Manual: the game asks you every time you get priority. Click for Smart':'Smart: the game asks you only when you can respond. Click for Manual')}${t('tmom',m,'Moment!',m?m+' s':'Off','Moment!: when someone else’s triggered ability goes on the stack, you get this many seconds to respond. Click to change')}${G.net?'':t('tauto',U.tauto,'Auto-pass',U.tauto?'On':'Off','Pass automatically whenever you need not decide anything; stops still halt')}${on()?'':t('tstops',U.tstops,'Stops',U.tstops?'Hide':'Set','Phases where the game halts for you')}</div>${on()?'':U.tstops?`<div class="tstp">${order()}</div>`:G.cb?`<div class="tstp">${fightStops()}</div>`:''}`}
-  H.tstops=()=>{U.tstops=!U.tstops;render()};
+  H.tstops=()=>{U.tstops=!U.tstops;U.more=0;render()};
   const setStops=F=>{const o=S.tstop7&&typeof S.tstop7==='object'&&!Array.isArray(S.tstop7)?{...S.tstop7}:{};for(const[w,k,v]of F){const L=new Set(o[w]?stops(w):[]);v?L.add(k):L.delete(k);o[w]=[...L].sort()}S.tstop7=o;save();render()};
   H.tstg=d=>{const w=+d.r,k=+d.k;if(w>=0&&w<G.players.length&&okK(w,k))setStops([[w,k,!stops(w).includes(k)]])};
   H.tstc=d=>{const k=+d.k,W=G.players.filter(p=>p.i!==HU&&!p.dead).map(rs);if(k>=0&&k<7)setStops(W.map(w=>[w,k,!W.every(x=>stops(x).includes(k))]))};
@@ -268,12 +268,15 @@ const TABLE=(()=>{
     for(let q=.95;over(f)&&q>=.35;q-=.05)f.style.setProperty('--fz',q.toFixed(2))} // a very small window or a huge board
   // opponents' cards: as large as they fit; when they do not fit at a readable size, the land list shrinks to its icons,
   // then the least important cards go behind a "+N" button that opens the whole board. Cards that matter now stay.
-  function foeSize(){const FMIN=Math.round(Math.min(78,52*tz()));for(const e of document.querySelectorAll('.game .foe .fc')){if(!e.clientHeight)continue;const w=e.closest('.tfr'),fits=()=>e.scrollHeight<=e.clientHeight+1&&e.scrollWidth<=e.clientWidth+1;
-    const fit=()=>{const H=e.clientHeight;return shrinkFit(e,'--w0',Math.max(FMIN,Math.min(140*tz(),Math.floor((H-10)/.8))),FMIN,4,'px')};
+  // o: smallest and largest tile and its shape on a phone, where your own board is built the same way
+  function foeSize(o){const FMIN=o?.min||Math.round(Math.min(78,52*tz()));for(const e of document.querySelectorAll('.game :is(.foe,.fld) .fc')){if(!e.clientHeight)continue;const w=e.closest('.tfr'),fits=()=>e.scrollHeight<=e.clientHeight+1&&e.scrollWidth<=e.clientWidth+1;
+    const fit=()=>{const H=e.clientHeight;return shrinkFit(e,'--w0',Math.max(FMIN,Math.min(o?.max||140*tz(),Math.floor((H-10)/(o?.ratio||.8)))),FMIN,4,'px')};
     const n0=fit(),ok0=fits();if(ok0&&(!w||n0>=1.6*FMIN))continue;
     if(w){w.classList.add('tight');const n1=fit();if(ok0&&n1<=n0+4){w.classList.remove('tight');fit();continue}if(fits())continue}
-    const p=G.players[+e.closest('.foe').dataset.pl],L=[...e.querySelectorAll('.slot:not(.as .slot)')].map(s=>s.closest('.ah')||s).filter(s=>!s.querySelector(ruleT()?'.c.atk,.c.pkd,.c.sel':'.c.ok,.c.atk,.c.pkd,.c.sel')&&!/ r[RGYN]\b/.test(' '+(s.className+' '+(s.querySelector('.slot')?.className||'')))),cnt=s=>[...s.querySelectorAll('.c')].reduce((t,c)=>t+(+(c.querySelector('.q')?.textContent.slice(1))||1),0);
-    if(ruleT())L.sort((a,b)=>!!b.querySelector('.c.ok')-!!a.querySelector('.c.ok')); // what a choice offers goes behind +N last
+    const p=G.players[+e.closest('[data-pl]').dataset.pl],L=[...e.querySelectorAll('.slot:not(.as .slot)')].map(s=>s.closest('.ah')||s).filter(s=>o||!s.querySelector(ruleT()?'.c.atk,.c.pkd,.c.sel':'.c.ok,.c.atk,.c.pkd,.c.sel')&&!/ r[RGYN]\b/.test(' '+(s.className+' '+(s.querySelector('.slot')?.className||'')))),cnt=s=>[...s.querySelectorAll('.c')].reduce((t,c)=>t+(+(c.querySelector('.q')?.textContent.slice(1))||1),0);
+    // on a phone even many attackers do not fit: what matters now goes behind +N last
+    if(o){const m=s=>s.querySelector('.c.sel,.c.pkd')?3:s.querySelector('.c.ok')?2:s.querySelector('.c.atk')||/ r[RGYN]\b/.test(' '+s.className)?1:0;L.sort((a,b)=>m(b)-m(a))}
+    else if(ruleT())L.sort((a,b)=>!!b.querySelector('.c.ok')-!!a.querySelector('.c.ok')); // what a choice offers goes behind +N last
     const b=document.createElement('button');b.type='button';b.className='ti tmore';b.dataset.a='tbig';b.dataset.p=p.i;b.title='Show the whole board';b.textContent='+99';e.append(b);
     // binary search for how many have to go: every try costs a layout
     const vis=n=>{L.forEach((s,k)=>s.style.display=k>=L.length-n?'none':'');for(const z of e.querySelectorAll('.zf'))z.style.display=[...z.querySelectorAll('.slot')].some(s=>(s.closest('.ah')||s).style.display!=='none')?'':'none'};
@@ -313,8 +316,8 @@ const TABLE=(()=>{
   const seatControls=()=>`<fieldset class="tcolf"><legend>Seat colours</legend>${G.players.map(p=>{const cur=COLS.indexOf(colOf(p));return`<label>${sym(p)}${p.i===HU?'You':esc(p.name)}<select data-c="tcol" data-r="${rs(p)}">${COLS.map((c,k)=>`<option value="${k}"${k===cur?' selected':''}>${c[0]} (${SHAPE[c[2]]})</option>`).join('')}</select></label>`}).join('')}</fieldset>`;
   function matMenu(){const e=$('#pop');if(!U.more||!e||e.querySelector('#tmat'))return;
     e.querySelector('label')?.insertAdjacentHTML('beforebegin',(WQ.matches?pick('tview','tview','Table design',VIEWS,view()):'')+seatControls()+matControls()+'<p class="dim">Your own picture stays in this browser and is not sent to anyone.</p>');place()}
-  // before the game: the three table designs with a small sketch of each. Only for this browser; small screens have one layout.
-  const viewPick=()=>!WQ.matches?'':`<fieldset class="tvp"><legend>Table design</legend>${VIEWS.map(([k,t])=>`<label><input type="radio" name="tview" data-c="tview" value="${k}"${view()===k?' checked':''}><span class="tvs tvs-${k}" aria-hidden="true"><i></i><i></i><i></i><i class="f"></i><i class="h"></i><i class="a"></i></span><b>${t}</b></label>`).join('')}</fieldset>`;
+  // before the game: the three table designs with a small sketch of each. Only for this browser; phones have their own designs (ui-phone.js).
+  const viewPick=()=>!WQ.matches?PHONE.viewPick():`<fieldset class="tvp"><legend>Table design</legend>${VIEWS.map(([k,t])=>`<label><input type="radio" name="tview" data-c="tview" value="${k}"${view()===k?' checked':''}><span class="tvs tvs-${k}" aria-hidden="true"><i></i><i></i><i></i><i class="f"></i><i class="h"></i><i class="a"></i></span><b>${t}</b></label>`).join('')}</fieldset>`;
   app.addEventListener('change',e=>{const t=e.target,c=t.dataset?.c;
     if(c==='tlook'){S.look=t.value==='classic'?'classic':'glass';save();U.more=0;render()}
     else if(c==='tview'){S.tview=t.value;save();if(U.view==='game')render()}
@@ -407,10 +410,10 @@ const TABLE=(()=>{
   // a redraw while the pointer rests on a card: its details come straight back (no mouse event would bring them)
   let mx=-1,my=-1;app.addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY},true);
   const rehover=()=>{if(U.view!=='game'||mx<0||$('#hov')?.className==='on')return;const e=document.elementFromPoint(mx,my);if(e?.closest('.c[data-id],.tcn[data-id],.tlr[data-id]'))e.dispatchEvent(new MouseEvent('mouseover',{bubbles:true}))};
-  render=function(){const open=$('#hov')?.className==='on';try{look()}catch(e){console.error(e)}try{syncStops()}catch(e){console.error(e)}try{casts()}catch(e){console.error(e)}keepPics(()=>{render1();try{if(on())deco();else{zp=null;if(U.view==='game'&&$('.game'))ruleTable()}}catch(e){console.error(e)}});if(open)rehover()};
+  render=function(){const open=$('#hov')?.className==='on';try{look()}catch(e){console.error(e)}try{syncStops()}catch(e){console.error(e)}try{casts()}catch(e){console.error(e)}keepPics(()=>{render1();try{if(on())deco();else{zp=null;if(U.view==='game'&&$('.game')){PHONE.menu();if(PHONE.on())PHONE.deco();ruleTable()}}}catch(e){console.error(e)}});if(open)rehover()};
   WQ.addEventListener('change',()=>render());
   let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{look();if(on())ovPos()},100)});look();
   // a double click on a pass button passes once: the second click was meant for the window that is already gone
   app.addEventListener('click',e=>{if(e.detail>1&&['ok','pass','passc','mpass'].includes(e.target.closest?.('[data-a]')?.dataset.a)){e.stopPropagation();e.preventDefault()}},true);
-  return{on,matControls,modes,sym,colOf,colAt,symAt,shown,viewPick}
+  return{on,big,drawer,foeSize,matControls,modes,sym,colOf,colAt,symAt,shown,viewPick}
 })();

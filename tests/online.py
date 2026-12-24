@@ -57,10 +57,13 @@ try:
     A.click('#netbar [data-a=chtoggle]');B.click('#netbar [data-a=chtoggle]')
     if os.environ.get('STOPS'):  # every player sets stops in everyone's upkeep and end step and 2 seconds of "Moment!"
       for pg in PG.values():
+        sheet=pg.locator('.pbt [data-a=tstops]')  # on a phone the stops lie in a sheet
+        if sheet.count():sheet.click()
         for r in range(K+1):
           if not pg.locator(f'[data-a=tstg][data-r="{r}"]').count():continue
           for k in(1,6):pg.click(f'[data-a=tstg][data-r="{r}"][data-k="{k}"]')
         pg.click('[data-a=tmom]')
+        if sheet.count():pg.click('.pss .pcl')
     if os.environ.get('CLOCK'):
       pg=A.wait_for_selector('#netbar [data-a=netback]',timeout=60000) and A
       print('A: time ran out:',A.inner_text('#netbar').replace('\n',' '))

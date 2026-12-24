@@ -443,6 +443,7 @@ function shrinkFit(e, v, a, b, s, unit = '') {
 }
 function fitAll() {
   // shrink cards until everything fits
+  if (PHONE.on()) return; // ui-phone.js sizes its own table
   const fitE = (e, v, a, b, s) => shrinkFit(e, v, a, b, s, v === '--w0' ? 'px' : '');
   const sm = innerWidth < 900 || innerHeight < 760;
   for (const e of document.querySelectorAll('.foe .fc')) {

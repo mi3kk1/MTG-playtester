@@ -43,6 +43,7 @@ const KN={F:'flying',R:'reach',T:'trample',H:'haste',V:'vigilance',D:'deathtouch
 /*DECKSYNC*/
 /*LEARN*/
 /*TABLE*/
+/*PHONE*/
 /*PLUS*/
 /*MENU*/
 /*SYNTH*/

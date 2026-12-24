@@ -219,7 +219,7 @@ function deco(i){ // outline: selectable or selected
 // Only the look differs: a tile is the same button as the card, so clicks, targets and arrows stay the same.
 function tile(i,h){const c=card(i),n=c.cr?pow(i)+'/'+tou(i):c.loy!=null?i.loy??c.loy:c.bat?i.ct?.defense||0:'',d=c.cr&&/^\d+$/.test(c.p)&&/^\d+$/.test(c.q)?Math.sign(pow(i)+tou(i)-+c.p-+c.q):0;
   return h.replace('class="c ','class="c kt ').replace(/<\/button>$/,`<span class="ktx"><b lang="en">${esc(c.n)}</b></span>${n!==''?`<span class="ktn${d>0?' up':d<0?' dn':''}">${n}</span>`:''}${i.tap?'<span class="ktt" aria-hidden="true">tapped</span>':''}</button>`)}
-const slot=(i,q,on=i)=>{const h=cardEl(i,{bf:1,q,...deco(i)});return`<div class="slot${i.tap?' tap':''}${mk2(i)}">${on.c===TABLE.shown()?h:tile(i,h)}</div>`}; // on: the permanent it is attached to decides; whole cards for the board in the large area
+const slot=(i,q,on=i)=>{const h=cardEl(i,{bf:1,q,...deco(i)});return`<div class="slot${i.tap?' tap':''}${mk2(i)}">${on.c===TABLE.shown()&&!PHONE.on()?h:tile(i,h)}</div>`}; // on: the permanent it is attached to decides; whole cards for the board in the large area, tiles everywhere on a phone
 const bfCard=g=>{const i=g[0],T=atts(i).filter(tucked);return T.length?`<div class="ah" style="--n:${T.length}">${T.map((a,k)=>`<div class="as" style="--k:${k}">${slot(a,1,i)}</div>`).join('')}${slot(i,g.length)}</div>`:slot(i,g.length)};
 // noncreatures separated by type
 const ZN=[['p','planeswalkers','PW'],['a','artifacts','artifacts'],['e','enchantments','Enchant.'],['u','Auras','Auras'],['s','Other','Other']];

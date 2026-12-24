@@ -12,6 +12,12 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.11 (2026-12-24)
+
+- New table for phones. "Automatic" shows one opponent at a time while you hold the phone upright, and all boards with the buttons under your thumb when you turn it. "Duel" and "All boards" keep one of the two, "Legacy design" is the layout from before. Choose under "Table design" before the game or in the game menu.
+- On a phone the whole hand, your board, the piles and the main button are visible at once without scrolling. Tap a card for its details and actions; stops, Moment! and the log open from the buttons beside the turn.
+- Fixed: online on a phone, the table could slide under the bar at the top.
+
 ## 24.10 (2026-12-24)
 
 - New sound effects: 50 sounds for cards, lands of every color, spells, permanents, combat and notices such as "your turn" and the last ten seconds of your time. They replace the few short tones. Settings and the game menu have "Off", "Notices only" and "All sounds" and a volume; sounds stay off until you switch them on.

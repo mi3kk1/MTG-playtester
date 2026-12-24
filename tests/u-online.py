@@ -76,13 +76,16 @@ with sync_playwright() as p:
   FB="()=>[...document.querySelectorAll('.tsfb')].map(e=>[e.getAttribute('aria-label'),e.classList.contains('on'),e.classList.contains('now')])"
   for w,h in((1920,1080),(1300,850),(390,844)):
     pg.set_viewport_size({'width':w,'height':h});n1=f' ({w}x{h})'
-    view(CB%'{}'+"G.cstop={0:6};G.tasks=[{t:'stp',k:4,p:1,w:[0,2],beforeBlocks:true,cs:1}];");r=pg.evaluate(FB)
+    view(CB%'{}'+"G.cstop={0:6};G.tasks=[{t:'stp',k:4,p:1,w:[0,2],beforeBlocks:true,cs:1}];")
+    if w<900:pg.locator('[data-a=tstops]').first.click() # a phone keeps the stops in a sheet
+    r=pg.evaluate(FB)
     A('the stops of this combat'+n1,r==[['Before blocks',False,True],['Before damage',True,False],['After damage',True,False]],r)
     A('the pass button names the stop'+n1,pg.locator('[data-a=passc]').first.inner_text().strip()=='Pass until before damage',pg.locator('[data-a=passc]').all_inner_texts())
     A('the stops are not cut off'+n1,pg.evaluate("()=>[...document.querySelectorAll('.tsfb')].every(e=>{const r=e.getBoundingClientRect(),m=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return r.right<=innerWidth&&r.bottom<=innerHeight&&e.scrollWidth<=e.clientWidth+1&&e.contains(m)})"))
     if os.environ.get('SHOT'):pg.screenshot(path=os.environ['SHOT']+f'.stops{w}.png')
     pg.evaluate("()=>{window.OUT=[];SK.at(-1).send=x=>OUT.push(JSON.parse(x))}");pg.locator('.tsfb').first.click();r=pg.evaluate("OUT.filter(m=>m.n==='stops').map(m=>m.a.c)")
     A('a click sends the stop'+n1,r==[7],r)
+    if w<900:pg.locator('.pss .pcl').click()
   pg.set_viewport_size({'width':1920,'height':1080})
   # tools by hand: not on the table online, unless the host has operator mode on
   HB="[data-a=life],[data-a=pool],[data-a=tok],[data-a=draw1],[data-a=untapall],[data-a=put],[data-a=mv],[data-a=ctr],[data-a=pt],[data-a=cpy],[data-a=tmp],[data-a=free],[data-a=adj],[data-a=fog],[data-a=steal],[data-a=dmg]"

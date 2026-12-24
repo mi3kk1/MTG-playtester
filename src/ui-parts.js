@@ -16,6 +16,7 @@ const PARTS = [
   ['/*PLUS*/', 'ui-plus.js'],
   ['/*MENU*/', 'ui-menu.js'],
   ['/*TABLE*/', 'ui-table.js'],
+  ['/*PHONE*/', 'ui-phone.js'],
   ['/*SYNTH*/', 'sound-synth.js'],
   ['/*SOUND*/', 'ui-sound.js']
 ];

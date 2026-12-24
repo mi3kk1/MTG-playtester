@@ -35,7 +35,7 @@ with sync_playwright() as p:
     pg.evaluate("()=>TT.E(`G.prompts=[];G.tasks.unshift({t:'stp',k:4,p:G.active,w:[HU],bw:1});G.step='declareBlockers';render()`)")
     A(f'{w}: priority with an empty stack',pg.inner_text('.tpri')=='You have priority',pg.inner_text('.tpri'))
     for st,ph,sm in(('upkeep','Upkeep',''),('draw','Draw',''),('precombatMain','Main 1',''),('beginCombat','Combat','beginning of combat'),('declareAttackers','Combat','declare attackers'),('declareBlockers','Combat','declare blockers'),('firstStrikeDamage','Combat','first-strike damage'),('combatDamage','Combat','combat damage'),('endCombat','Combat','end of combat'),('postcombatMain','Main 2',''),('end','End',''),('cleanup','End','cleanup')):
-      t=pg.evaluate("s=>{TT.G.step=s;TT.E('render()');return document.querySelector('.ph .on')?.textContent}",st);A(f'{w}: step {st}',t==ph+sm,t)
+      t=pg.evaluate("s=>{TT.G.step=s;TT.E('render()');return(document.querySelector('.ptn>span')||document.querySelector('.ph .on'))?.textContent}",st);A(f'{w}: step {st}',(t.startswith(ph) and sm.split(' ')[-1] in t) if w<900 else t==ph+sm,t)
     A(f'{w}: the steps fit',pg.evaluate('document.documentElement.scrollWidth')<=w)
     # one double click passes one window
     pg.evaluate(SET,[0,2]);pg.evaluate("()=>TT.go()");pg.wait_for_function("TT.U.wait==='stack'",timeout=15000)

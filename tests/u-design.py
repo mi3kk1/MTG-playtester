@@ -30,7 +30,7 @@ with sync_playwright() as p:
     pg.route('**/*',lambda r:r.continue_() if r.request.url.startswith('file:') else r.abort());pg.on('pageerror',lambda e:er.append(str(e)[:300]))
     pg.on('console',lambda m:er.append(m.text[:300]) if m.type=='error' and 'ERR_' not in m.text else None)
     pg.goto('file://'+os.path.abspath('out/test.html'));pg.wait_for_selector('.seat',timeout=30000);T=f'{w}: '
-    A(T+'the design is chosen before the game',pg.locator('.tvp label').all_inner_texts()==([] if mob else ['Legacy design','Opponents on the left','Open table']))
+    A(T+'the design is chosen before the game',pg.locator('.tvp label b').all_inner_texts()==(['Automatic','Duel','All boards','Legacy design'] if mob else ['Legacy design','Opponents on the left','Open table']))
     r=pg.evaluate("()=>[document.documentElement.scrollWidth<=innerWidth+1,document.documentElement.scrollHeight<=innerHeight+1&&[...document.querySelectorAll('.lobg,.lobp')].every(e=>e.scrollHeight<=e.clientHeight+6&&e.getBoundingClientRect().bottom<=innerHeight+1),document.querySelectorAll('.lobg .seat').length]")
     A(T+'the solo lobby fits the window',r[0] and (mob or r[1]) and r[2]==4,r)
     pg.evaluate("()=>document.querySelector('#lvl-2').click()");A(T+'a lobby option is kept',pg.evaluate("TT.E('S.lvl')")=='2');pg.evaluate("()=>document.querySelector('#lvl-1').click()")
@@ -64,7 +64,7 @@ with sync_playwright() as p:
     pg.evaluate("()=>TT.E('G.stack=[];G.priority=null;U.wait=null;render()')")
     # opponents: picture tiles with name and power; yours: whole cards
     pg.evaluate("()=>TT.E('render()')")
-    A(T+'yours are whole cards',pg.locator('.fld .slot .c').count()>0 and pg.locator('.fld .c.kt').count()==0)
+    A(T+'yours are whole cards, on a phone tiles',pg.locator('.fld .slot .c').count()>0 and pg.locator('.fld .c.kt').count()==(pg.locator('.fld .slot .c').count() if mob else 0))
     A(T+'opponents are picture tiles',pg.locator('.foe .c.kt').count()>=4 and pg.locator('.foe .slot .c:not(.kt)').count()==0)
     r=pg.evaluate("()=>[...document.querySelectorAll('.foe .c.kt')].map(e=>[e.querySelector('.ktx b').textContent,e.querySelector('.ktn')?.textContent])");A(T+'tile shows name and power',['Shivan Dragon','5/5'] in r and ['Mind Stone',None] in r,r)
     picks(pg,T)
@@ -78,6 +78,7 @@ with sync_playwright() as p:
     A(T+'no stop where the game waits anyway',pg.locator('[data-a=tstg][data-r="0"][data-k="3"]').is_disabled())
     pg.locator('[data-a=tstc][data-k="4"]').click();A(T+'a phase name sets it for all opponents',pg.locator('.tsc.on').count()==pg.evaluate('TT.G.players.length')-1)
     A(T+'the stops table is not cut off',pg.evaluate("()=>{const e=document.querySelector('.tsg'),r=e.getBoundingClientRect();return r.right<=innerWidth&&r.bottom<=innerHeight&&e.scrollWidth<=e.clientWidth+1}"))
+    if mob:pg.locator('.pss [data-a=tstops].pcl').click()
     if not mob:
       A(T+'the look is chosen in the menu, not on the table',pg.locator('.game>header select').count()==0);pg.locator('#menu').click();pg.locator('#tview').select_option('open')
       A(T+'the menu changes the look',pg.evaluate("document.documentElement.dataset.view")=='open');pg.evaluate("()=>TT.E('U.more=0;render()')")

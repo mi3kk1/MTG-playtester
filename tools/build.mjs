@@ -89,7 +89,7 @@ const H = `<!DOCTYPE html>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;700&family=Grenze:wght@600;700&display=swap">
 </head><body>
 `;
-const ui = text('ui.html') + '<style>\n' + text('ui-plus.css') + text('ui-table.css') + text('ui-mats.css') + text('ui-menu.css') + '</style>\n';
+const ui = text('ui.html') + '<style>\n' + text('ui-plus.css') + text('ui-table.css') + text('ui-phone.css') + text('ui-mats.css') + text('ui-menu.css') + '</style>\n';
 const END = '}</script></body></html>';
 const { assemble } = createRequire(import.meta.url)('../src/ui-parts.js');
 // recorded sounds (src/sounds/README.md): name.mp3, name-2.mp3 … become {name: [base64, …]}
