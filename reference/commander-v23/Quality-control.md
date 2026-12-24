@@ -141,3 +141,7 @@ Open: `bpt,…,A` still has no value for a computer player (request 122). A `nes
 ## Check of version 24.9 (47 more cards from card-learning)
 
 Checked at 32926d5. Only card rules, translated Forge data and tests; the engine is unchanged. Build identical, all rule test files, 380 server tests and u1–u8 pass. The 45 newly automatic cards the comparison found were read against their text, Warstorm Surge was played with a person: no wrong rule found.
+
+## Check of version 24.10 (sound effects)
+
+Checked at 449960d. Interface only: engine, AI, server and cards are unchanged. The sounds come from comparing the view a player already has, so they give away nothing hidden. Build identical, all rule test files, 380 server tests, u1–u8, `u-online`, `u-target`, `u-hand` and the new `u-sound` pass. No defect found.
