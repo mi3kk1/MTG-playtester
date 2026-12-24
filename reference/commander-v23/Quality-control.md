@@ -157,3 +157,9 @@ Version 24.12 (9ada0e1) changes only the commander sound: build identical, `sc-s
 Checked at db58b1b. Lobby, game worker and interface; `src/engine/`, the AI and the cards are unchanged. Build identical, all rule test files, 388 server tests, all interface tests, `online.py` (no hidden card in any message) and 40 seconds of `soak.mjs` pass. `online.py` needed a second run because of the known `#tzm` overlap in the test.
 
 Also tried with the real engine: a standstill in the middle of a computer turn (also asked for twice), a player who leaves for good while the table stands still, operator mode that is paused, stands still and goes to a new host. The new operator sees no hands, the old one can no longer operate, and "step back" keeps the current operator. No defect found.
+
+## Check of version 24.14 (normal printings for card and token pictures)
+
+Checked at d101c7c. Interface and picture ids only: engine, AI, server and card data are unchanged. `src/ids.bin` has exactly one entry per card (34,056) and token (789); 270 cards and 123 tokens have none and are still looked up by name. Build identical, all rule test files, 388 server tests, u1–u8, `u-online`, `u-target`, `u-hand`, `u-design`, `u-phone` and `u-images` pass. No defect found in the game.
+
+`u-images` failed at times on "at most two lookups per second": it timed the requests where the faked Scryfall received them, and the first one arrived late there. The page itself keeps 550 ms. The test now times the requests in the page and asks for at least 500 ms (before: 450 ms); with the limit set to 300 ms it fails as it should.

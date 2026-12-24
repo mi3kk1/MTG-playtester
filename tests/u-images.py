@@ -37,6 +37,8 @@ with sync_playwright() as p:
       r.abort()
     pg.route('**/*',route)
     if saved:pg.add_init_script('if(!localStorage["ctt.img3"])localStorage["ctt.img3"]='+json.dumps(json.dumps(saved)))
+    # send times as the page sees them: under load the faked answers arrive here late
+    pg.add_init_script('{const f=window.fetch;window.SENT=[];window.fetch=(...a)=>{if(String(a[0]).includes("api.scryfall.com"))SENT.push(performance.now()/1000);return f(...a)}}')
     if mode=='429':pg.clock.install()
     pg.goto('file://'+os.path.abspath('out/test.html'));pg.wait_for_selector('.seat',timeout=20000)
     pg.evaluate("()=>{TT.neu();TT.L('Forest',2);TT.put('Sol Ring');TT.put('Enthrall');TT.put('Purphoros, God of the Forge');const T=TT.E('TOK.map((t,i)=>i).filter(i=>!UID.get(`T`+i))').slice(0,6);for(const t of [0,...T])TT.G.players[0].bf.push({id:TT.id++,t,o:0,c:0});TT.E('loadImg()');TT.go()}")
@@ -45,15 +47,16 @@ with sync_playwright() as p:
     pg.wait_for_timeout(wait)
     img=pg.evaluate("()=>TT.E('IMG')");shown=pg.evaluate("()=>[...document.querySelectorAll('img[data-q]')].map(e=>[e.dataset.k,e.dataset.q,e.src,e.naturalWidth])")
     st=pg.evaluate("()=>TT.E('qst.sf')")
-    cx.close();return dict(calls=calls,pics=pics,img=img,shown=shown,st=st,er=er)
-  gaps=lambda r:[y[0]-x[0] for x,y in zip(r['calls'],r['calls'][1:])]
+    sent=pg.evaluate('()=>SENT')
+    cx.close();return dict(sent=sent,calls=calls,pics=pics,img=img,shown=shown,st=st,er=er)
+  gaps=lambda r:[y-x for x,y in zip(r['sent'],r['sent'][1:])]
   for name,keys in(('old answer',OLD),('old and new fields',OLD+NEW),('answer after 2027-01-01',NEW)):
     r=run(keys);u=r['img'].get('Enthrall',{}).get('u','')
     check(name+': picture found',('/grid/' if 'grid' in keys else '/normal/') in u,u)
     check(name+': pictures on the table',all(any(s[0]==c and s[3] for s in r['shown']) for c in('Sol Ring','Enthrall')) and not r['er'],(r['shown'][:3],r['er']))
     check(name+': token picture',any('token' in v['u'] for k,v in r['img'].items() if k.startswith('T')))
     check(name+': cards and tokens with an id need no lookup',all(re.search(DIRECT,r['img'].get(k,{}).get('u','')) for k in('Sol Ring','Forest','T0')),r['img'])
-    check(name+': at most two lookups per second',len(r['calls'])>2 and min(gaps(r))>.45,gaps(r))
+    check(name+': at most two lookups per second',len(r['sent'])>2 and min(gaps(r))>=.5,gaps(r))
   r=run(NEW,mode='429')
   n=[c for c in r['calls'] if isinstance(c,int)]
   check('429: waits 30 seconds, then goes on',n==[1,1] and len(r['calls'])>4 and 'Enthrall' in r['img'] and r['st']!='aus',(n,len(r['calls']),r['st']))
