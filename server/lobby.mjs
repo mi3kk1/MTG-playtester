@@ -24,6 +24,8 @@
 //                    {t:'chat', from, id, text, at}   {t:'chatlog', lines:[…]}  (the last 30 lines, on joining or coming back)
 // A player who loses the connection keeps the seat for `grace` milliseconds and can take it back with the
 // token from 'welcome' (the browser keeps it per tab). The token is secret; ids are shown to everyone.
+// The host role waits just as long; then the next player online holds it until the host is back. While every player of a
+// game is offline the game stands still (nobody's clock runs, the computer takes no seat) and is kept for `keep` milliseconds.
 import { randomUUID, randomBytes, getRandomValues } from 'node:crypto';
 import { createGame, unknownCards, deckCommanders } from './game.mjs';
 
@@ -51,7 +53,7 @@ function cleanDeck(m) {
   return { label, text: m.text, c };
 }
 
-export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, perAccount = 6, grace = 60_000, keep = 3 * 3600_000, rate = { n: 20, per: 10_000 }, stateRate = { n: 80, per: 10_000 }, now = Date.now, code = roomCode, game = createGame, botDeck = null, unknown = unknownCards, commanders = deckCommanders } = {}) {
+export function createLobby({ maxRooms = 50, maxGames = Infinity, maxSeats = 4, maxClients = 200, perAccount = 6, grace = 60_000, keep = 3 * 3600_000, rate = { n: 20, per: 10_000 }, stateRate = { n: 80, per: 10_000 }, now = Date.now, code = roomCode, game = createGame, botDeck = null, unknown = unknownCards, commanders = deckCommanders } = {}) {
   const clients = new Map(), rooms = new Map(), tokens = new Map();
 
   const send = (c, msg) => { if (c?.send) c.send(typeof msg === 'string' ? msg : JSON.stringify(msg)); };
@@ -72,7 +74,7 @@ export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, per
   // the game as seat k sees it; k = -1: a spectator, who sees no hand and no library
   const viewMsg = (r, k) => '{"t":"view","seq":' + r.seq + ',"seat":' + k + ',"g":' + (k < 0 ? r.wview : r.views[k]) + '}';
   // the game of a table: started after 'deal', stopped by 'end' or when the table is empty
-  function stopGame(r) { r.game?.stop(); r.game = null; r.views = null; r.wview = null; r.ids = null; r.deal = null; r.seq = 0; }
+  function stopGame(r) { r.game?.stop(); r.game = null; r.views = null; r.wview = null; r.ids = null; r.deal = null; r.held = false; r.seq = 0; }
   function startGame(r, learned) {
     const d = r.deal; r.deal = null; r.ids = d.players.map(p => p.id); r.views = null; r.seq = 0;
     r.game = game({
@@ -88,6 +90,42 @@ export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, per
     g.start({ code: r.code, opts: d.opts, learned, players: d.players.map(p => ({ id: p.id, name: p.name, ai: p.ai, deck: { text: p.deck.text, c: p.deck.c } })) });
   }
 
+  const allGone = r => r.seats.every(id => clients.get(id).gone);
+  // nobody is there to play: the game stands still until the first player is back
+  function hold(r) { const on = allGone(r); if (r.game && on !== !!r.held) { r.held = on; r.game.hold?.(on); } }
+  // the host role goes to another seat; operator mode, if it is on, goes with it
+  function setHost(r, id) {
+    if (r.host === id) return;
+    r.host = id;
+    const k = r.ids ? r.ids.indexOf(id) : -1;
+    if (k >= 0) r.game?.host?.(k);
+  }
+  // someone went away between 'start' and 'deal': no cards are dealt, everyone is back at the table and ready as before
+  function cancelDeal(r, who) {
+    const was = r.deal.ready;
+    r.playing = false; stopGame(r);
+    for (const id of r.seats) if (was.includes(id)) clients.get(id).ready = true;
+    seatWatchers(r);
+    broadcast(r);
+    for (const id of everyone(r)) fail(clients.get(id), 'deal', `${who} left before the cards were dealt. The game has not started.`);
+  }
+  // spectators take the free seats for the next game
+  function seatWatchers(r) {
+    while (r.watch?.length && r.seats.length + r.ai.length < maxSeats) { const w = clients.get(r.watch.shift()); if (w) { w.watch = false; r.seats.push(w.id); } }
+  }
+  // makes room by closing the table that all its players left alone for the longest time (at least the grace time)
+  function closeAbandoned(games) {
+    let old = null, at = now() - grace;
+    for (const r of rooms.values()) {
+      if (games && !r.game || !allGone(r)) continue;
+      const last = Math.max(...r.seats.map(id => clients.get(id).goneAt));
+      if (last <= at) { old = r; at = last; }
+    }
+    if (!old) return false;
+    for (const id of [...old.seats]) remove(clients.get(id));
+    return true;
+  }
+
   function leaveRoom(c) {
     const r = roomOf(c);
     c.room = null; c.ready = false;
@@ -99,7 +137,10 @@ export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, per
       for (const id of r.watch || []) { const w = clients.get(id); if (w) { w.room = null; w.watch = false; send(w, { t: 'left' }); } }
       stopGame(r); rooms.delete(r.code); return;
     }
-    if (r.host === c.id) r.host = r.seats.find(id => !clients.get(id).gone) ?? r.seats[0];
+    if (r.host === c.id) setHost(r, r.seats.find(id => !clients.get(id).gone) ?? r.seats[0]);
+    if (r.home === c.id) r.home = r.host;
+    hold(r);
+    if (r.deal) return cancelDeal(r, c.name);
     broadcast(r);
   }
   function remove(c) {
@@ -130,10 +171,10 @@ export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, per
     },
     create(c) {
       if (!canSit(c)) return;
-      if (rooms.size >= maxRooms) return fail(c, 'full', 'No more tables can be opened right now.');
+      if (rooms.size >= maxRooms && !closeAbandoned()) return fail(c, 'full', 'No more tables can be opened right now.');
       let k;
       do k = code(); while (rooms.has(k));
-      const r = { code: k, host: c.id, seats: [c.id], ai: [], playing: false, game: null, views: null, ids: null, deal: null, seq: 0, created: now() };
+      const r = { code: k, host: c.id, home: c.id, seats: [c.id], ai: [], playing: false, game: null, views: null, ids: null, deal: null, seq: 0, created: now() };
       rooms.set(k, r);
       c.room = k; c.ready = false;
       broadcast(r);
@@ -227,10 +268,14 @@ export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, per
       if (P.some(p => p.gone)) return fail(c, 'offline', 'Someone at the table has lost the connection.');
       if (P.some(p => !p.deck)) return fail(c, 'deck', 'Everyone needs a deck.');
       if (P.some(p => p.id !== c.id && !p.ready)) return fail(c, 'ready', 'Not everyone is ready yet.');
-      stopGame(r); r.playing = true;
+      stopGame(r);
+      // every running game needs its own memory (server/config.mjs, maxGames)
+      if ([...rooms.values()].filter(x => x.game || x.deal).length >= maxGames && !closeAbandoned(true)) return fail(c, 'full', 'The server is running as many games as it can hold. Try again when one of them is over.');
+      r.playing = true;
+      const ready = P.filter(p => p.ready).map(p => p.id);
       for (const p of P) p.ready = false;
       const opts = m.opts && typeof m.opts === 'object' && !Array.isArray(m.opts) ? Object.fromEntries(Object.entries(m.opts).filter(([k, v]) => /^\w{1,12}$/.test(k) && typeof v === 'string' && v.length < 20).slice(0, 8)) : {};
-      r.deal = { opts, players: [...P.map(p => ({ id: p.id, name: p.name, ai: false, deck: p.deck })), ...r.ai.map(a => ({ id: null, name: a.name, ai: true, deck: a.deck }))] };
+      r.deal = { opts, ready, players: [...P.map(p => ({ id: p.id, name: p.name, ai: false, deck: p.deck })), ...r.ai.map(a => ({ id: null, name: a.name, ai: true, deck: a.deck }))] };
       // the host gets the names of the cards to look up, never the lists: other players' decks stay on the server
       send(c, { t: 'decks', opts, players: r.deal.players.map(p => ({ id: p.id, name: p.name, ai: p.ai, deck: { label: p.deck.label, c: p.deck.c } })), unknown: unknown(r.deal.players.map(p => p.deck.text)) });
       broadcast(r);
@@ -240,8 +285,7 @@ export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, per
       if (!r?.playing) return;
       if (!isHost(c, r)) return fail(c, 'host', 'Only the host can end the game.');
       r.playing = false; stopGame(r);
-      // spectators take the free seats for the next game
-      while (r.watch?.length && r.seats.length + r.ai.length < maxSeats) { const w = clients.get(r.watch.shift()); if (w) { w.watch = false; r.seats.push(w.id); } }
+      seatWatchers(r);
       broadcast(r);
     },
     // the host's browser has looked up the cards the card data didn't know: the game starts
@@ -271,7 +315,9 @@ export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, per
       clients.delete(c.id); tokens.delete(c.token);
       send(old, { t: 'welcome', v: PROTOCOL, id: old.id, token: old.token });
       const r = roomOf(old);
-      if (r) { broadcast(r); if (r.chat?.length) send(old, { t: 'chatlog', lines: r.chat }); const k = seatOf(r, old); if (r.views && k >= 0) send(old, viewMsg(r, k)); else if (old.watch && r.wview) send(old, viewMsg(r, -1)); } else send(old, { t: 'left' });
+      if (r && r.home === old.id) setHost(r, old.id);
+      if (r?.deal && r.host === old.id) cancelDeal(r, old.name); // reloaded while its browser was looking up cards
+      if (r) { hold(r); broadcast(r); if (r.chat?.length) send(old, { t: 'chatlog', lines: r.chat }); const k = seatOf(r, old); if (r.views && k >= 0) send(old, viewMsg(r, k)); else if (old.watch && r.wview) send(old, viewMsg(r, -1)); } else send(old, { t: 'left' });
       return old.id;
     },
   };
@@ -318,20 +364,22 @@ export function createLobby({ maxRooms = 50, maxSeats = 4, maxClients = 200, per
       if (!c.room) return remove(c);
       c.gone = true; c.goneAt = now(); c.send = null; c.close = null;
       const r = rooms.get(c.room);
-      if (r.seats.every(x => clients.get(x).gone)) return; // nobody left to tell
-      if (r.host === c.id) r.host = r.seats.find(x => !clients.get(x).gone);
+      hold(r);
+      if (r.deal && r.host === c.id) return cancelDeal(r, c.name); // its browser was looking up cards and has lost them
       broadcast(r);
     },
     // removes players whose grace time is over; app.mjs calls this every few seconds
     // during a game the seat is not given up: the computer plays for it (as when the time per decision runs out)
-    // and the player can take it back after reconnecting, for up to `keep` milliseconds
+    // and the player can take it back after reconnecting, for up to `keep` milliseconds. If nobody is there, the game waits.
     sweep() {
       const t = now();
       for (const c of [...clients.values()]) {
         if (!c.gone || t - c.goneAt < grace) continue;
         const r = roomOf(c), k = r?.game ? seatOf(r, c) : -1;
-        if (k >= 0 && t - c.goneAt < keep && r.seats.some(x => !clients.get(x).gone)) {
+        if (k >= 0 && t - c.goneAt < keep) {
+          if (allGone(r)) continue;
           if (!c.away) { c.away = true; r.game.away?.(k); }
+          if (r.host === c.id) { setHost(r, r.seats.find(x => !clients.get(x).gone)); broadcast(r); }
           continue;
         }
         remove(c);

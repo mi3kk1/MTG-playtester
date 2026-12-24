@@ -62,7 +62,7 @@ const PHONE = (() => {
     const L = landsOf(p),
       asked = U.mode || (G.prompts[0] && (G.prompts[0].h ?? HU) === HU),
       lands = L.length && (landOpen(p) || (asked && / ok\b/.test(L.map(i => slot(i, 1).match(/class="c [^"]*"/)?.[0]).join()))) ? zone({ n: 'lands', s: 'Lands', L }) : '';
-    return `<div class="fc own" data-pl="${p.i}">${tiles(C)}${zones(p).map(zone).join('')}${lands || ''}${p.bf.length ? '' : '<p class="dim">Your battlefield is empty.</p>'}</div>`;
+    return `<div class="fc own" data-pl="${p.i}">${tiles(C)}${zones(p).map(zone).join('')}${lands || ''}${p.bf.length ? '' : `<p class="dim">${isMe(p.i) ? 'Your' : esc(p.name) + '’s'} battlefield is empty.</p>`}</div>`;
   };
   // what someone has to keep an eye on: poison, commander damage, monarch and the like
   function markers(p) {
@@ -172,10 +172,10 @@ const PHONE = (() => {
     const a = G.players[G.active],
       { k, t } = stepNow(),
       x = actor(),
-      asked = x && (x.p !== HU || G.active !== HU); // on your own turn it is always you, so nothing says so
+      asked = x && (!isMe(x.p) || G.active !== HU); // on your own turn it is always you, so nothing says so
     const step = PHN[k] ? PHN[k] + (t && k ? ': ' + t.replace(/^(declare|combat) /, '') : '') : '';
-    return `<div class="prl${asked ? ' ask' : ''}"${a ? ` style="--sc:${TABLE.colOf(a)[1]}"` : ''}><span class="ptn"><b class="ptt tturn">${a ? TABLE.sym(a) + (a.i === HU ? 'Your turn' : esc(a.name) + '’s turn') : 'Start'}</b><span>${esc(step)}${turned || asked ? '' : ` · ${innerWidth < 385 ? 'R' : 'Round '}${G.round || 1}`}</span></span>${
-      asked ? `<span class="tpri${x.p === HU ? ' me' : ''}" role="status" style="--sc:${TABLE.colOf(G.players[x.p])[1]}">${TABLE.sym(G.players[x.p])}${actorT(x)}</span>` : ''
+    return `<div class="prl${asked ? ' ask' : ''}"${a ? ` style="--sc:${TABLE.colOf(a)[1]}"` : ''}><span class="ptn"><b class="ptt tturn">${a ? TABLE.sym(a) + (isMe(a.i) ? 'Your turn' : esc(a.name) + '’s turn') : 'Start'}</b><span>${esc(step)}${turned || asked ? '' : ` · ${innerWidth < 385 ? 'R' : 'Round '}${G.round || 1}`}</span></span>${
+      asked ? `<span class="tpri${isMe(x.p) ? ' me' : ''}" role="status" style="--sc:${TABLE.colOf(G.players[x.p])[1]}">${TABLE.sym(G.players[x.p])}${actorT(x)}</span>` : ''
     }</div>`;
   }
   // your own numbers and piles in one row

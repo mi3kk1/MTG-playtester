@@ -121,7 +121,7 @@ function onMsg(m){
   if(m.t==='room'){const was=ON.room;ON.room=m;ON.err='';ON.code='';if(ON.tok)LS.set('onlast',{tok:ON.tok,code:m.code,at:Date.now()});if(!was)LS.set('ontab',ON.tab='online');if(!m.playing)onPics();
     if(!was||was.code!==m.code){ON.dk='';ON.chat=[];ON.unread=0;onCat()}
     if(!m.playing&&G?.net&&U.view==='game'){netOff();U.view='setup';ON.tab='online';U.dlg=null;U.mode=null;scrollTo(0,0);ON.busy=false;if(ON.rematch){ON.rematch=false;const me=m.seats.find(s=>s.id===ON.me);if(me?.deck&&!me.ready&&m.host!==ON.me)onSend({t:'ready',on:true})}return render()} // the host went back to the table
-    if(!m.playing)ON.busy=false;
+    if(!m.playing){ON.busy=false;ON.deal=null}
     if(G?.net&&U.view==='game')netBar();
     return onDraw()}
   if(m.t==='left'){ON.room=null;LS.del('onlast');onClose();return onDraw()}
@@ -207,10 +207,12 @@ function netSend(n,a){if(ON.ws?.readyState!==1){U.note='No connection to the ser
 const netOff=()=>{NET.spec=false;NET.srv=false;NET.wait=false;NET.seq=0;NET.fin=false;clearTimeout(timer)};
 // the host deals: the server builds the game from the decks at the table; this browser only looks up unknown cards first
 async function netDeal(m){
+  const deal=ON.deal={}; // the table may go back to the lobby while cards are looked up
   const miss=[...new Set((Array.isArray(m.unknown)?m.unknown:[]).filter(n=>typeof n==='string'&&n.length<=150))];
   // wait for a lookup that is already running (it would skip ours), and try once more if Scryfall failed
   for(let k=0;k<2&&miss.some(n=>!find(n));k++){for(let n=0;lst.busy&&n<100;n++)await pause(200);await learnNew(miss.filter(n=>!find(n)));if(lst.off)for(const n of miss)tried.delete(norm(n))}
   const want=new Set(miss.map(norm)),nm=e=>e.n??e.j?.f?.[0]?.name??'';
+  if(ON.deal!==deal)return;
   onSend({t:'deal',learned:LV.filter(e=>want.has(norm(nm(e))))})}
 // a view from the server: show it from our own seat; keep what the player is doing unless the view makes it moot
 async function netGot(m){
@@ -271,7 +273,7 @@ function netBar(){
     :G.players[HU]?.away?`<b>${G.players[HU].away===3?'The host has handed your seat to the computer.':G.players[HU].away===2?'Your connection was lost.':'Your time ran out.'}</b> The computer is playing for you.`+' <button class="b s p" data-a="netback">Take my seat back</button>'
     :NET.wait?'Sending …':o===HU?'<b>Your decision</b>':o!=null?`Waiting for <b>${nm(o)}</b>${off?' (connection lost, the seat is kept for a while)':''} …`:'The computer opponents are playing …';
   const ck=NET.clk&&NET.clk.s===o&&!G.over&&!NET.wait&&!G.players[HU]?.away?Math.max(0,Math.ceil((NET.clk.end-Date.now())/1000)):null;clearTimeout(NET.tk);if(ck!=null&&ck>0)NET.tk=setTimeout(netBar,1000);
-  b.className=o===HU?'me':'';
+  b.className=o!=null&&isMe(o)?'me':'';
   b.innerHTML=`<span>Online · table ${esc(G.net.code||ON.room?.code||'')}</span><span class="nt">${t}${ck!=null?` <span class="${ck<=20?'bad':'dim'}" title="Time for this decision; after that the computer plays for ${o===HU?'you':nm(o)}">${Math.floor(ck/60)}:${String(ck%60).padStart(2,'0')}</span>`:''}</span>${op!=null?`<span class="optag${G.op===HU&&!NET.spec?' me':''}">Operator: ${op}</span>`:''}${onHost()&&!NET.spec?`<button class="b s${OPER.open?' p':''}" data-a="operator" aria-expanded="${OPER.open}">Operator</button>`:''}${onHost()?(G.over?'<button class="b s p" data-a="onend">Back to the table</button>':'<button class="b s" data-a="onstop">End game</button>'):''}<button class="b s${ON.chOpen?' p':''}" data-a="chtoggle" aria-expanded="${!!ON.chOpen}">Chat${ON.unread?` <span class="tag">${ON.unread}</span>`:''}</button><button class="b s" data-a="onquit">Leave</button>`;de.setProperty('--nbh',b.offsetHeight+'px');if(scrollY)scrollTo(0,0);chatPanel();operPanel()}
 // what someone who is only watching may click: look at cards, zones, the log and the menu
 const NETVIEW=new Set(['onstop','ft','sel','zone','dclose','pl','more','close','showlog','noop','onend','onquit','lands','setup','again','onagain','netback','chtoggle','pHelp','pFull','fbOpen']);

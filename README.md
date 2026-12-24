@@ -57,7 +57,7 @@ Quickest way to play together tonight: install [Bun](https://bun.sh) on one comp
 The browser opens on the main menu; choose "Play online". After `git pull`, restart the server and reload the page with Ctrl+F5. The server prints the addresses to open, for example `http://192.168.1.20:8080/` for everyone in the same network. For friends
 elsewhere, a temporary tunnel is enough, e.g. `cloudflared tunnel --url http://localhost:8080` prints a public https
 address to send them (see the end of [deploy/README.md](deploy/README.md)). Settings by environment variable: `PORT`,
-`MAX_ROOMS`, `GRACE_SECONDS` (how long a seat waits for a lost connection, default 60).
+`MAX_ROOMS`, `MAX_GAMES` (games running at once, by default as many as fit into the memory), `GRACE_SECONDS` (how long a seat waits for a lost connection, default 60).
 
 Without any own computer running: [deploy/CLOUD.md](deploy/CLOUD.md) shows how to host the Docker image on a cloud service.
 

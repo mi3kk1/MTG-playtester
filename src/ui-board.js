@@ -237,11 +237,12 @@ const STEPS={untap:[0,'untap'],upkeep:[1,''],draw:[2,''],precombatMain:[3,''],be
 const stepNow=()=>{const[k,t]=U.mode?.k==='atk'?STEPS.declareAttackers:STEPS[G.step]||[-1,''];return{k,t}}; // picking attackers is a draft in this browser only
 // Who has to act: priority, or a decision without priority. null while the computer players or the rules go on.
 const actor=()=>G.decisionSeat==null?null:{p:G.decisionSeat,k:G.prioritySeat===G.decisionSeat?'pri':'dec'};
-const actorT=x=>x.k==='pri'?(x.p===HU?'You have priority':esc(G.players[x.p].name)+' has priority'):x.p===HU?'Your decision':esc(G.players[x.p].name)+' decides';
+const isMe=p=>p===HU&&!NET.spec; // someone who only watches sees the table from the first seat, but is nobody at it
+const actorT=x=>x.k==='pri'?(isMe(x.p)?'You have priority':esc(G.players[x.p].name)+' has priority'):isMe(x.p)?'Your decision':esc(G.players[x.p].name)+' decides';
 // turn and priority side by side: two different things, so two labels, on every screen size
 function whoBar(){
   const a=G.players[G.active],x=actor(),S2=p=>TABLE.sym(p);
-  return`<div class="who">${a?`<span class="tturn" style="--sc:${TABLE.colOf(a)[1]}">${S2(a)}${a.i===HU?'Your turn':esc(a.name)+'’s turn'}</span>`:''}<span class="tpri${x?.p===HU?' me':''}${x?'':' off'}" role="status"${x?` style="--sc:${TABLE.colOf(G.players[x.p])[1]}"`:''}>${x?S2(G.players[x.p])+actorT(x):G.over?'Game over':'No one has to act'}</span></div>`}
+  return`<div class="who">${a?`<span class="tturn" style="--sc:${TABLE.colOf(a)[1]}">${S2(a)}${isMe(a.i)?'Your turn':esc(a.name)+'’s turn'}</span>`:''}<span class="tpri${x&&isMe(x.p)?' me':''}${x?'':' off'}" role="status"${x?` style="--sc:${TABLE.colOf(G.players[x.p])[1]}"`:''}>${x?S2(G.players[x.p])+actorT(x):G.over?'Game over':'No one has to act'}</span></div>`}
 // Combat can be entered without anyone who could attack (CR 506.1): once per combat phase, for "At the beginning of combat".
 const canCombat=()=>myMain()&&!G.bc&&!G.cb&&!G.stack.length&&(G.xc>0||G.atkd!==G.turns&&G.m2!==G.turns);
 const bcWaits=()=>G.bk2?.length>0||ME().bf.some(i=>fl(i,'bc').length)||ME().gy.some(i=>fl(i,'bc').some(fromGY))||foes(ME()).some(q=>q.bf.some(i=>fl(i,'bcO').length));
@@ -375,7 +376,7 @@ function step(){
   const me=ME(),P=G.prompts[0],it=G.stack.at(-1),M=U.mode,t=me.tr[0],big=1;
   if(G.over){const o=G.over,s=G.net?G.sts?.[HU]||{ctr:0,rem:0,wipe:0,dmg:0}:G.st;return{big,h:`<h2>${o.draw?'Draw':(G.net?o.w===HU:o.win)?'Won':'Lost'} in round ${G.round}</h2><p>${(G.net?o.w===HU:o.win)?'':esc(o.why.charAt(0).toUpperCase()+o.why.slice(1))+'. '}Against you: ${s.ctr} spells countered, ${s.rem} cards removed, ${s.wipe} board wipes, ${s.dmg} damage.</p>`+logs(30),...(G.net?onHost()?{main:['again','Back to the table'],alt:[['setup','Leave the table']]}:{main:ON.rematch?['noop',`Ready again. Waiting for ${esc(ON.room?.seats.find(s=>s.id===ON.room.host)?.name||'the host')} …`]:['onagain','Play again with this table'],alt:[['setup','Leave the table']]}:{main:['again','Play again'],alt:[['setup','Change decks'],['mHome','Main menu']]})}}
   if(netWatch()){const o=owner(),off=o!=null&&!onlineIds().has(G.net.ids[o]); // online: someone else decides, this browser only shows the table
-    return{h:`<h2>${o===HU||NET.wait?'One moment …':o!=null?'Waiting for '+(G.open?.length>1?G.open:[o]).map(k=>esc(G.players[k].name)).join(', '):esc(G.players[Math.max(0,G.active)].name)+'’s turn'}</h2><p class="dim">${off?'The connection is lost. The seat is kept for a while, then the computer plays on.':NET.wait?'Your action is on its way to the table.':'You can look around the table meanwhile. When it is your turn to decide, the buttons come back by themselves.'}</p>`+(P?.pub?`<p><b>${esc(P.pub)}</b></p>`:'')+logs(12),main:['noop','Waiting …','disabled','n'],alt:[]}}
+    return{h:`<h2>${o!=null&&isMe(o)||NET.wait?'One moment …':o!=null?'Waiting for '+(G.open?.length>1?G.open:[o]).map(k=>esc(G.players[k].name)).join(', '):esc(G.players[Math.max(0,G.active)].name)+'’s turn'}</h2><p class="dim">${off?'The connection is lost. The seat is kept for a while, then the computer plays on.':NET.wait?'Your action is on its way to the table.':'You can look around the table meanwhile. When it is your turn to decide, the buttons come back by themselves.'}</p>`+(P?.pub?`<p><b>${esc(P.pub)}</b></p>`:'')+logs(12),main:['noop','Waiting …','disabled','n'],alt:[]}}
   if(P?.t==='counterPay')return{big,h:`<h2>Pay ${P.cost} mana?</h2><p>Pay to keep your spell from being countered.</p>`,
     main:['payun','Pay '+P.cost+' mana',planPay(me,{g:P.cost,pips:[],x:0})?'':'disabled'],alt:[['skip','Decline']]};
   if(P?.t==='rulePick'&&P.privateHand&&P.options.length===1)return{big,h:'<h2>'+esc(P.title)+'</h2>'+lookHand(P),
@@ -464,7 +465,7 @@ const mwBar=()=>{const tot=Math.max(1,U.mwTot||0),ms=Math.max(0,Math.min(tot,(U.
 const respond=i=>{const c=card(i),t=G.stack.at(-1);if(!(c.inst||c.fx.some(f=>f.op==='flashCost')||hasFlash(ME(),i)))return false;if(K(c,'C','S').length&&!modalCtr(c)&&!counterTargets(c).length)return false;return kann(i)};
 const pickOk=(i,P)=>i.id!==P.no&&matches(i,P.t==='bra'?P.ty:P.ts)&&(!P.flt||fit(i,P.flt,ME()));
 function mine(p=ME()){ // the board in the large area: yours, or the one you switched to (TABLE.shown)
-  if(!p.bf.length&&p.i!==HU)return`<p class="dim">${esc(p.name)}’s battlefield is still empty.</p>`;
+  if(!p.bf.length&&!isMe(p.i))return`<p class="dim">${esc(p.name)}’s battlefield is still empty.</p>`;
   if(!p.bf.length)return'<p class="dim">Your battlefield is still empty. Drag a land or a spell from your hand here.</p>';
   const C=p.bf.filter(i=>card(i).cr),L=p.bf.filter(i=>card(i).land&&!card(i).cr),Z=[...(L.length?[{k:'l',n:'lands',s:'lands',L}]:[]),...zones(p)];
   return`<div class="r1">${groups(C).map(bfCard).join('')}</div><div class="r2">${Z.map(z=>`<section class="zn z-${z.k}"><h3 title="${z.n}"><b>${z.n}</b><i>${z.s}</i></h3><div>${groups(z.L).map(bfCard).join('')}</div></section>`).join('')}</div>`}

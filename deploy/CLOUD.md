@@ -28,11 +28,11 @@ differently; check their current documentation, free plans change often):
 2. Create a new **web service** from it and choose **Docker** as the runtime. Build context: the repository root.
 3. Port: 8080, or leave it to the service if it sets `PORT` itself.
 4. Health check path: `/healthz`.
-5. Optional environment variables: `MAX_ROOMS` (default 50), `GRACE_SECONDS` (default 60), `NO_INDEX=1` (default:
+5. Optional environment variables: `MAX_ROOMS` (default 50), `MAX_GAMES` (default: by memory), `GRACE_SECONDS` (default 60), `NO_INDEX=1` (default:
    ask search engines to stay away), `WS_ALLOWED_ORIGINS` only if the page is served from another address than the server.
 6. Deploy, open the address, choose **Play online**, open a table and send the invite link.
 
-The container needs about 100 MB of memory plus roughly 70 MB per running game; 512 MB are enough for a few tables.
+The container needs about 100 MB of memory plus 100 to 140 MB per running game. The server starts only as many games as fit into the container's limit: 2 with 512 MB, 5 with 1 GB.
 
 ## Checking it
 

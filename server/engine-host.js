@@ -442,7 +442,7 @@ const HOST = (() => {
   }
 
   return {
-    start, drive, act, onlineAct, leave, away, clock, view, passStop, momentArm, momentEnd,
+    start, drive, act, onlineAct, host: seat => !!G && OP.pass(seat), leave, away, clock, view, passStop, momentArm, momentEnd,
     owner: () => owner(), open: () => openSeats(), card: i => card(i),
     get over() { return G?.over || null; }, get G() { return G; },
   };

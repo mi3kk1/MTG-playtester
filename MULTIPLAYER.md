@@ -78,6 +78,11 @@ Browser C ─┘   (Caddy, frp)       └─ table 2: …
   presses "Take my seat back" (command `back`). Views carry `clock: {s, left}` for the bar's countdown. A player whose
   connection is lost keeps the seat for a minute (`GRACE_SECONDS`); after that the computer plays for them in the same
   way, and after reconnecting (reload, the same browser tab) they take the seat back, for up to three hours.
+  While every player is offline the game stands still: no clock runs, the computer takes no seat, and whoever comes back
+  first goes on (`hold`). If the server needs the memory, it closes the table that was left alone for the longest time.
+- **The host role** survives a reload. After the grace time the next player online holds it, and the host gets it back on
+  returning; operator mode goes with the role. If the host's connection drops, or anyone leaves, between "Start game" and
+  the deal, no cards are dealt and everyone is back at the table (`cancelDeal` in `server/lobby.mjs`).
 - **Stops and "Moment!".** Each player picks phases in the stop strip (kept in their browser) and the browser sends
   them with the command `stops` (`G.stops[seat] = {seat whose turn: bits}`, bit k = phase k of Untap, Upkeep, Draw,
   Main 1, Combat, Main 2, End; `G.mom[seat]` = Moment! seconds). Every phase of a turn is a task `{t:'stp',k,p}` in

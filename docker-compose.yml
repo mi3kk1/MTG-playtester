@@ -31,8 +31,9 @@ services:
       - /tmp:size=16m
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
-    # every running online game is a worker with its own engine and card data (about 100 MB, a few threads)
-    mem_limit: 768m
+    # every running online game is a worker with its own engine and card data (100 to 140 MB, a few threads). The server reads
+    # this limit and starts only as many games as fit: 2g = 12 games, 768m = 4. Set PLAYTESTER_MEM in .env to change it.
+    mem_limit: ${PLAYTESTER_MEM:-2g}
     cpus: 1.0
     pids_limit: 256
     logging:

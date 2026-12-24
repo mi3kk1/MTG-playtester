@@ -97,7 +97,7 @@ const TABLE=(()=>{
   // ---- turn order and stops in one small table: a row per player, starting with the player taking the turn, a column per phase.
   // Click a cell to set or remove a stop, or a phase name to set it for all opponents. Spectators see the turn order only.
   function order(){const n=G.players.length,a=Math.max(0,G.active??0),pr=actor()?.p,spec=!!(NET.srv&&NET.spec),k0=phaseNow(),L=G.players.map((_,k)=>G.players[(a+k)%n]).filter(p=>!p.dead);
-    const row=p=>{const me=p.i===HU,t=p.i===G.active,w=rs(p),nm=me?'You':esc(p.name),on=spec?[]:stops(w),now=t?HIT[k0]||[k0]:[];
+    const row=p=>{const me=isMe(p.i),t=p.i===G.active,w=rs(p),nm=me?'You':esc(p.name),on=spec?[]:stops(w),now=t?HIT[k0]||[k0]:[];
       return`<div class="tsr0${t?' on':''}${pr===p.i?' prio':''}" role="row" style="--sc:${colOf(p)[1]}"><span class="tsn" role="rowheader" title="${nm}${t?': taking turn':''}${pr===p.i?': has to act':''}${me&&U.hold?' · paused':''}">${sym(p)}<span>${nm}</span></span>${spec?'':PH7.map((h,k)=>{const ok=okK(w,k),x=on.includes(k),whose=me?'your turn':nm+'’s turn';
         return`<button type="button" class="tsc${x?' on':''}${now.includes(k)?' now':''}" data-a="tstg" data-r="${w}" data-k="${k}"${ok?'':' disabled'} aria-pressed="${x}" aria-label="${h}, ${whose}" title="${h}, ${whose}${ok?x?': the game stops here. Click to remove':': click to stop here':': no stop needed, the game waits for you here'}"></button>`}).join('')}</div>`};
     return`<div class="tsg${spec?' spec':''}" role="table" aria-label="Turn order and stops">${spec?'':`<div class="tsr0 hd0" role="row"><span class="tsn">Stops</span>${PH7.map((h,k)=>`<button type="button" data-a="tstc" data-k="${k}" title="${h}: set or remove the stop for all opponents" aria-label="${h}: stop for all opponents">${PS[k]}</button>`).join('')}</div>`}${L.map(row).join('')}${spec?'':fightStops()}</div>`}
@@ -140,7 +140,7 @@ const TABLE=(()=>{
 
   // ---- the stack: spells, copies and triggered abilities on it (top first), then your own effects that wait to be done
   function stackPanel(skip){
-    const T=ME().tr||[],S0=[...G.stack].reverse().slice(skip?1:0);if(!S0.length&&!T.length)return'';
+    const T=NET.spec?[]:ME().tr||[],S0=[...G.stack].reverse().slice(skip?1:0);if(!S0.length&&!T.length)return'';
     // one compact line per entry; equal entries next to each other are counted instead of repeated
     const G0=[];for(const it of S0){const r=stRow(it),k=[it.p,it.c.k,kind(it),r.w].join('|'),l=G0.at(-1);if(l&&l.k===k)l.n++;else G0.push({k,it,r,n:1})}
     const R=G0.map(({it,r,n},x)=>`<div class="tsr${x?'':' top'}${r.lost?' lost':''}" style="--sc:${colOf(G.players[it.p])[1]}" data-sid="${it.id}"><span class="tth">${cardEl(it.c,{a:'noop'})}</span><span><b>${esc(r.c.n)}${n>1?` <em>×${n}</em>`:''}</b><small>${G.players[it.p]?sym(G.players[it.p]):''}${kind(it)} · ${r.mine?'You':esc(r.p?.name||'')}</small><i>${esc(r.w)}</i></span></div>`);

@@ -129,7 +129,7 @@ function lanAddresses() {
 }
 // accounts: the store from accounts.mjs, or null when the server runs without accounts (only allowed on 127.0.0.1, see index.mjs)
 export function createApp(cfg, { assets = loadAssets(cfg), log = console.log, lobby = null, fetchImpl = fetch, accounts = null, authLimits, decks = null } = {}) {
-  lobby ??= createLobby({ maxRooms: cfg.maxRooms, grace: (cfg.graceSeconds ?? 60) * 1000, botDeck: decks ? (m, uid) => decks.pickForBot(m, uid) : null });
+  lobby ??= createLobby({ maxRooms: cfg.maxRooms, maxGames: cfg.maxGames, grace: (cfg.graceSeconds ?? 60) * 1000, botDeck: decks ? (m, uid) => decks.pickForBot(m, uid) : null });
   const state = { assets, info: readVersion(cfg) };
   // open WebSockets per account, so logging out, a new password or a disabled account ends them at once
   const sockets = new Set();

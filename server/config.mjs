@@ -1,4 +1,6 @@
 // Settings for the self-hosted server, read from environment variables.
+import { readFileSync } from 'node:fs';
+import { totalmem } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -10,6 +12,19 @@ const int = (v, d, min, max) => {
   if (!Number.isInteger(n) || n < min || n > max) throw new Error(`invalid number: ${v} (whole number ${min}–${max})`);
   return n;
 };
+
+// Every running game is a worker with its own engine and card data: measured 100 to 140 MB each, the server itself below 100 MB.
+const GAME_MB = 150, SERVER_MB = 150;
+// memory this server may use in MB: the container's limit (mem_limit in docker-compose.yml), otherwise half of the computer's
+function memoryMB() {
+  const all = totalmem();
+  for (const f of ['/sys/fs/cgroup/memory.max', '/sys/fs/cgroup/memory/memory.limit_in_bytes']) try {
+    const n = Number(readFileSync(f, 'utf8').trim());
+    if (n > 0 && n < all) return n / 1048576;
+  } catch {}
+  return all / 2 / 1048576;
+}
+export const gamesFor = mb => Math.min(1000, Math.max(1, Math.floor((mb - SERVER_MB) / GAME_MB)));
 
 const proxyToken = v => {
   const t = (v || '').trim();
@@ -35,6 +50,8 @@ export function loadConfig(env = process.env) {
     // online play: extra origins allowed to open the WebSocket (comma-separated); empty = same host only
     wsOrigins: (env.WS_ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean),
     maxRooms: int(env.MAX_ROOMS, 50, 1, 1000),
+    // games running at the same time; without a number as many as fit into the memory
+    maxGames: int(env.MAX_GAMES, gamesFor(memoryMB()), 1, 1000),
     // online play: seconds a player who lost the connection keeps the seat before the computer takes over
     graceSeconds: int(env.GRACE_SECONDS, 60, 5, 3600),
     // accounts (server/accounts.mjs): on unless ACCOUNTS=off, which index.mjs only allows on 127.0.0.1

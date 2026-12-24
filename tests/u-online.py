@@ -31,6 +31,11 @@ with sync_playwright() as p:
   r=pg.evaluate("()=>{const G=JSON.parse(BASE);G.decisionId=999;TT.E('render()');return document.querySelector('#hov').className}");A('they are back within the same redraw',r=='on',r)
   view("const s=G.players[1].bf[1],u=G.players[1].bf[2];G.players[1].tr=[{id:9e6,n:'Grizzly Bears',s:s.id,f:{tr:'n',op:'K',a:[]},it:{subj:{id:u.id}}}]")
   A('another player\'s waiting trigger is drawn','triggers' in pg.locator('#arr span').all_inner_texts(),pg.locator('#arr').inner_text())
+  # someone who only watches sees the table from the first seat, but is nobody at it: that player's waiting effect comes without its card
+  view("G.active=0;G.decisionSeat=0;G.players[0].tr=[{id:9e6,n:'Grizzly Bears',s:1,f:{tr:'n',op:'K',a:[]},it:{}}]",-1)
+  A('a spectator sees the table while the first player chooses',not er and pg.locator('.game .who').count()==1,er[:1])
+  w=pg.locator('.game .who').inner_text();A('nothing calls the spectator to act','You' not in w and pg.locator('.tpri.me').count()==0,w)
+  view("G.players[1].tr=[{id:9e6,n:'Grizzly Bears',s:G.players[1].bf[1].id,f:{tr:'n',op:'K',a:[]},it:{subj:{id:G.players[1].bf[2].id}}}]")
   # arrows have the colour of the player they come from, whatever they do
   C="()=>[...new Set([...document.querySelectorAll('#arr path[stroke]')].map(e=>e.getAttribute('stroke')))]"
   SEAT=['#56B4E9','#E69F00','#CC79A7']

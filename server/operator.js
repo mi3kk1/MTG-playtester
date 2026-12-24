@@ -209,5 +209,11 @@ const Operator = visible => {
     if (refused || e) { HIST.pop(); G = before; if (fault) G.fault = fault; }
     return refused || e || '';
   }
-  return { operate, remember, forget: () => { HIST.length = 0; }, steps: () => HIST.length };
+  // the host role went to another seat while operator mode is on: the new host operates (true if something changed)
+  function pass(s) {
+    if (G.op == null || G.op === s || !G.players[s]) return false;
+    G.op = s; say('operator mode goes to the new host');
+    return true;
+  }
+  return { operate, pass, remember, forget: () => { HIST.length = 0; }, steps: () => HIST.length };
 };

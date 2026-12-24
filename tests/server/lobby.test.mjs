@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createLobby, cleanName, roomCode, PROTOCOL } from '../../server/lobby.mjs';
 import { createApp } from '../../server/app.mjs';
-import { loadConfig } from '../../server/config.mjs';
+import { loadConfig, gamesFor } from '../../server/config.mjs';
 import { makeHost, deckCommanders } from '../../server/game.mjs';
 import { createRequire } from 'node:module';
 import { gunzipSync } from 'node:zlib';
@@ -80,8 +80,8 @@ test('a player who loses the connection keeps the seat and can take it back', ()
   const code = a.last().code;
   b.say({ t: 'hello', name: 'Ben' });
   b.say({ t: 'join', code });
-  a.drop(); // connection lost: seat stays, marked offline, host passes to Ben
-  expect(b.last()).toEqual({ t: 'room', code, host: b.id, playing: false, seats: [{ id: a.id, name: 'Ann', online: false, ready: false, deck: null }, { id: b.id, name: 'Ben', online: true, ready: false, deck: null }], ai: [] });
+  a.drop(); // connection lost: seat stays, marked offline, Ann stays the host for now
+  expect(b.last()).toEqual({ t: 'room', code, host: a.id, playing: false, seats: [{ id: a.id, name: 'Ann', online: false, ready: false, deck: null }, { id: b.id, name: 'Ben', online: true, ready: false, deck: null }], ai: [] });
   expect(lobby.stats()).toEqual({ clients: 1, rooms: 1, games: 0 });
   const a2 = fake(lobby); // reload: new connection, same token
   a2.say({ t: 'resume', token: 'wrong' });
@@ -416,4 +416,116 @@ test('the commander at the table is the one the game deals, for every finished d
   expect(deckCommanders('Commander\n1 Brand New Hero\n\nDeck\n1 Krenko, Mob Boss\n98 Mountain')).toEqual(['Brand New Hero']);
   expect(deckCommanders('99 Forest')).toEqual([]);
   expect(deckCommanders(null)).toEqual([]);
+});
+
+// ---- leaving, coming back, and the host role while a table is playing
+
+// a table with Ann (host) and Ben, both with a deck, Ben ready; the game only records what the lobby tells it
+function pair(opts = {}) {
+  const T = { t: 0, calls: [], stopped: 0 };
+  const game = h => ({ start() { T.calls.push(['start']); }, act() {}, stop() { T.stopped++; }, ...Object.fromEntries(['leave', 'away', 'hold', 'host'].map(n => [n, x => T.calls.push([n, x])])) });
+  T.lobby = createLobby({ game, grace: 1000, keep: 100_000, now: () => T.t, ...opts });
+  T.table = (n = ['Ann', 'Ben']) => {
+    const [a, ...L] = n.map(() => fake(T.lobby));
+    a.say({ t: 'hello', name: n[0] }); a.say({ t: 'create' });
+    a.code = a.last().code;
+    L.forEach((c, k) => { c.say({ t: 'hello', name: n[k + 1] }); c.say({ t: 'join', code: a.code }); });
+    for (const c of [a, ...L]) c.say({ t: 'deck', label: 'Krenko', text: '1 Krenko, Mob Boss\n99 Mountain' });
+    for (const c of L) c.say({ t: 'ready', on: true });
+    return [a, ...L];
+  };
+  T.back = c => { const d = fake(T.lobby); d.say({ t: 'resume', token: c.token }); d.token = c.token; return d; };
+  T.room = c => c.got.findLast(m => m.t === 'room');
+  return T;
+}
+
+test('a player who leaves between start and deal: nobody waits for them, the table can start again', () => {
+  const T = pair(), [a, b, c] = T.table(['Ann', 'Ben', 'Cal']);
+  a.say({ t: 'start' });
+  b.say({ t: 'leave' });
+  expect(a.last()).toMatchObject({ t: 'error', code: 'deal' });
+  expect(T.room(a)).toMatchObject({ playing: false, host: a.id });
+  expect(T.room(a).seats.map(s => [s.name, s.ready])).toEqual([['Ann', false], ['Cal', true]]);
+  a.say({ t: 'deal', learned: [] }); // a late answer deals nothing
+  expect(T.calls).toEqual([]);
+  a.say({ t: 'start' }); a.say({ t: 'deal', learned: [] });
+  expect(T.calls).toEqual([['start']]);
+  expect(T.room(c).playing).toBe(true);
+});
+
+test('a host who reloads or leaves between start and deal does not leave a dead table behind', () => {
+  const T = pair(), [a, b] = T.table(['Ann', 'Ben', 'Cal']);
+  a.say({ t: 'start' });
+  a.drop();
+  expect(T.room(b)).toMatchObject({ playing: false, host: a.id });
+  const a1 = T.back(a);
+  a1.say({ t: 'start' });
+  expect(T.room(b).playing).toBe(true);
+  const a2 = T.back(a); // a reload that is faster than the end of the old connection
+  expect(T.room(b)).toMatchObject({ playing: false, host: a.id });
+  a2.say({ t: 'start' });
+  a2.say({ t: 'leave' }); // for good: Ben is the host and can start
+  expect(T.room(b)).toMatchObject({ playing: false, host: b.id });
+  b.say({ t: 'start' }); b.say({ t: 'deal', learned: [] });
+  expect(T.calls).toEqual([['start']]);
+});
+
+test('the host role survives a reload, passes on after the grace time and comes back with the host', () => {
+  const T = pair(), [a, b] = T.table();
+  a.say({ t: 'start' }); a.say({ t: 'deal', learned: [] });
+  a.drop();
+  expect(T.room(b).host).toBe(a.id);
+  T.t = 500; T.lobby.sweep();
+  const a2 = T.back(a);
+  expect(T.room(a2).host).toBe(a.id);
+  expect(T.calls).toEqual([['start']]);
+  a2.drop();
+  T.t = 2000; T.lobby.sweep();
+  expect(T.room(b).host).toBe(b.id);
+  expect(T.calls.slice(1)).toEqual([['away', 0], ['host', 1]]);
+  const a3 = T.back(a);
+  expect(T.room(b).host).toBe(a.id);
+  expect(T.calls.at(-1)).toEqual(['host', 0]);
+  a3.say({ t: 'leave' }); // left for good
+  expect(T.room(b).host).toBe(b.id);
+  b.drop(); T.back(b);
+  expect(T.room(b).host).toBe(b.id);
+});
+
+test('a game whose players are all offline stands still and is kept', () => {
+  const T = pair(), [a, b] = T.table();
+  a.say({ t: 'start' }); a.say({ t: 'deal', learned: [] });
+  a.drop(); b.drop();
+  expect(T.calls).toEqual([['start'], ['hold', true]]);
+  T.t = 50_000; T.lobby.sweep(); // far longer than the grace time: no computer takes over, nothing is deleted
+  expect(T.calls.length).toBe(2);
+  const b2 = T.back(b);
+  expect(T.room(b2).playing).toBe(true);
+  expect(T.calls.at(-1)).toEqual(['hold', false]);
+  T.lobby.sweep(); // Ben is there, Ann is not: the computer plays for Ann, Ben is the host meanwhile
+  expect(T.calls.slice(3)).toEqual([['away', 0], ['host', 1]]);
+  b2.drop();
+  T.t = 200_000; T.lobby.sweep();
+  expect(T.lobby.stats()).toEqual({ clients: 0, rooms: 0, games: 0 });
+  expect(T.stopped).toBe(1);
+});
+
+test('only as many games as fit into the memory; an abandoned one makes room', () => {
+  const T = pair({ maxGames: 1 }), [a, b] = T.table(), [c] = T.table(['Cal', 'Dan']);
+  a.say({ t: 'start' }); a.say({ t: 'deal', learned: [] });
+  c.say({ t: 'start' });
+  expect(c.last()).toMatchObject({ t: 'error', code: 'full' });
+  expect(T.room(c).playing).toBe(false);
+  a.drop(); b.drop();
+  c.say({ t: 'start' }); // they may only have lost the connection for a moment
+  expect(c.last()).toMatchObject({ t: 'error', code: 'full' });
+  T.t = 1500;
+  c.say({ t: 'start' }); c.say({ t: 'deal', learned: [] });
+  expect(T.room(c).playing).toBe(true);
+  expect(T.lobby.stats()).toEqual({ clients: 2, rooms: 1, games: 1 });
+  const a2 = T.back(a);
+  expect(a2.last()).toMatchObject({ t: 'error', code: 'resume' });
+  expect(gamesFor(768)).toBe(4);
+  expect(gamesFor(2048)).toBe(12);
+  expect(gamesFor(100)).toBe(1);
 });

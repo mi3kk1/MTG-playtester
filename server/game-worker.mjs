@@ -1,10 +1,11 @@
 // One online game, in its own worker thread (see game.mjs). Messages in: init, start, act, leave, away.
 // The clock: with opts.clock (seconds) a player who takes longer for one decision is replaced by the computer
 // until they send 'back'; every command of theirs starts their time again.
+// hold {on}: nobody is connected, the game stands still. host {seat}: the host changed, operator mode goes with the role.
 // Messages out: views {seq, views:[JSON per seat], over}, error {seat, msg}.
 import { makeHost } from './game.mjs';
 
-let H = null, pace = 500, seq = 0, timer = null, busy = false, limit = 0, mwt = null;
+let H = null, pace = 500, seq = 0, timer = null, busy = false, limit = 0, mwt = null, held = false;
 const clks = new Map(), fresh = new Set(); // seat → {end, t}; seats that just acted
 const queue = [];
 
@@ -16,6 +17,7 @@ function post() {
 // runs the game on until a human decides; while only the computer plays, others see a step every `pace` ms
 function run() {
   clearTimeout(timer); busy = true;
+  if (held) return; // 'hold' with on: false starts it again
   const lc = H.G.lc;
   let r;
   try { r = H.drive(pace || 1e9, !!pace); } catch (x) { r = 'error'; postMessage({ t: 'error', seat: null, msg: 'The game ran into an error: ' + x.message }); }
@@ -23,7 +25,16 @@ function run() {
   if (r === 'turn' || r === 'attack') { post(); timer = setTimeout(run, Math.max(pace, r === 'turn' ? 900 : 1500)); return; } // a new turn, an attack: a moment to see it
   if (r === 'more' || (pace && r === 'limit')) { if (H.G.lc !== lc) post(); timer = setTimeout(run, pace); return; }
   busy = false; arm(); moment(); post();
-  if (queue.length) handle(queue.shift());
+  drain();
+}
+// what came in while the computer was playing, one after the other; a refused command does not hold up the rest
+function drain() { while (!busy && queue.length) safely(queue.shift()); }
+function safely(m) { try { handle(m); } catch (x) { postMessage({ t: 'error', seat: m.seat ?? null, msg: 'The game ran into an error: ' + x.message }); } }
+function hold(on) {
+  held = on;
+  if (!on) return run();
+  busy = true; clearTimeout(timer); clearTimeout(mwt);
+  for (const s of [...clks.keys()]) stopClock(s);
 }
 // a "Moment!" window for someone else's triggered ability: when its time is up, the game goes on
 function moment() {
@@ -52,7 +63,7 @@ function expire(s) {
 }
 function handle(m) {
   // the operator can step in between two steps, also when the game does not come to rest
-  if (busy && !(m.t === 'act' && m.n === 'op')) return queue.push(m);
+  if (busy && (held || !(m.t === 'act' && m.n === 'op'))) return queue.push(m);
   if (m.t === 'act') {
     const err = H.onlineAct(m.seat, m.n, m.a);
     if (err) { postMessage({ t: 'error', seat: m.seat, msg: err }); post(); return; }
@@ -66,6 +77,8 @@ onmessage = e => {
   try {
     if (m.t === 'init') { pace = m.pace ?? 500; H = makeHost(); }
     else if (m.t === 'start') { const c = +m.opts?.clock; limit = c > 0 ? Math.min(3600, c) * 1000 : 0; H.start(m); run(); }
-    else handle(m);
+    else if (m.t === 'hold') hold(!!m.on);
+    else if (m.t === 'host') { if (H.host(m.seat)) post(); }
+    else { handle(m); drain(); }
   } catch (x) { postMessage({ t: 'error', seat: m.seat ?? null, msg: 'The game ran into an error: ' + x.message }); }
 };

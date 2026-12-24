@@ -146,6 +146,7 @@ docker compose down                # stop (the deck volume stays)
 | `LOG_REQUESTS` | 0 | 1 = log every request |
 | `NO_INDEX` | 1 | ask search engines not to index the site |
 | `MAX_ROOMS` | 50 | most tables open at the same time (online play) |
+| `MAX_GAMES` | by memory | most games running at the same time. By default as many as fit into the container's memory limit (`PLAYTESTER_MEM` in `.env`, 2g: 12 games); one more is refused with a message instead of crashing the server |
 | `WS_ALLOWED_ORIGINS` | empty | extra origins allowed to open the WebSocket, comma-separated; empty = only pages from this server |
 | `PUBLIC_URL` | empty | the address friends open; used in the links `server/admin.mjs` prints (set it in `.env`) |
 | `TRUST_PROXY` | 0 (compose: 1) | take the visitor's address from `X-Forwarded-For` (set by Caddy); only behind Caddy |
@@ -165,7 +166,7 @@ docker compose down                # stop (the deck volume stays)
 - The server serves only a fixed list of files from memory; besides the account requests it accepts only GET and HEAD.
 - It sends a Content Security Policy and other security headers. Caddy adds HSTS.
 - The WebSocket (`/ws`, online play) only accepts pages from the same site, lobby messages up to 64 KB (a pasted decklist), game actions up to 16 KB and the host's looked-up cards up to 400 KB, a limited message rate per connection and a capped number of connections and tables. Caddy and the frp tunnel pass WebSockets through without extra settings.
-- Online games run on the server, one worker thread per table. Each browser only receives its own view: other players' hands and every library stay face down, even in the developer tools (see `MULTIPLAYER.md`). Decklists stay on the server as well: before a game the host's browser only gets the names of cards the card data doesn't know, to look them up. A game worker needs about 100 MB of memory while it runs.
+- Online games run on the server, one worker thread per table. Each browser only receives its own view: other players' hands and every library stay face down, even in the developer tools (see `MULTIPLAYER.md`). Decklists stay on the server as well: before a game the host's browser only gets the names of cards the card data doesn't know, to look them up. A game worker needs 100 to 140 MB of memory while it runs.
 - The container runs as an unprivileged user with a read-only file system, no Linux capabilities and memory and process limits.
 - With `PROXY_TOKEN` (step 4b) the game server answers only requests that came through Caddy; past Caddy only a bare `/healthz` ("ok") for the container's health check.
 - TLS ends at Caddy on the VServer. The frp connection between the servers is encrypted by frp itself (TLS is on by default since frp 0.50).
