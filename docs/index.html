@@ -17956,20 +17956,18 @@ const SYNTH = (() => {
       'Spells',
       'Commander',
       'A commander enters',
-      2.6,
-      -16,
+      2.3,
+      -16.5,
       1,
-      0.9,
+      0.8,
       s => {
-        // a harp runs up, then the blow with voices over it
-        [N.D3, N.A3, N.D4, N.A4].forEach((f, i) =>
-          s.pluck(i * 0.09, f, 1.6, { g: 0.65, tone: 2400, pan: -0.4 + i * 0.27 })
-        );
-        s.impact(0.38, 1.2);
-        [N.D3, N.A3, N.D4].forEach((f, i) =>
-          s.choir(0.38, f, 1.9, { g: 0.4 - i * 0.05, p: 0.1, pan: i * 0.5 - 0.5, wet: 0.5 })
-        );
-        s.sparks(0.42, 1, 12, 2300, 5400, { g: 0.07 });
+        // herald: he knocks three times with the staff, the hall answers
+        [0, 0.22, 0.44].forEach((t, i) => {
+          s.body(t, 196, WOOD, { g: 1 });
+          s.thump(t, 150, 60, 0.3, { g: 0.7 + i * 0.12 });
+          s.pluck(t, N.D3, 0.9, { g: 0.4, tone: 1500 });
+        });
+        [N.D3, N.A3].forEach((f, i) => s.choir(0.5, f, 1.6, { g: 0.32, p: 0.25, pan: i * 0.6 - 0.3, wet: 0.6 }));
       }
     ],
     token: [
