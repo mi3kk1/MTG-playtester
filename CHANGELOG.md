@@ -12,6 +12,10 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.9 (2026-12-23)
+
+- More cards run by themselves, among them Grimgrin, Eladamri, Lord of Atlantis and several serpents that can only attack or stay under a condition.
+
 ## 24.8 (2026-12-23)
 
 - About 60 more cards run by themselves. "At the beginning of the next end step" now also works for a single creature or card that is sacrificed, destroyed, exiled or returned (Sneak Attack, Otherworldly Journey, The Locust God, Avacyn). A commander that went to the command zone stays there.

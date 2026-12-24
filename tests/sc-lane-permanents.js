@@ -922,4 +922,117 @@ T('Endurance Bobblehead', w => {
   const n = L.filter(i => E.has(i, 'I')).length;
   A('two Bobbleheads: two of your creatures' + w, n === 2 && !E.has(foe, 'I'), n);
 }, [true]);
+const enters = (k, seat = p) => {
+  const a = put(k, seat);
+  E.etb(a);
+  flush();
+  return a;
+};
+T('lands that enter untapped', w => {
+  const made = t => p.bf.filter(i => E.card(i).t.includes(t) && !E.card(i).land).length;
+  const land = (k, x = {}) => {
+    const a = put(k, p, 'bf', x);
+    E.etb(a);
+    flush();
+  };
+  land('Dwarven Mine', { tap: 1 });
+  A('Dwarven Mine: tapped, no Dwarf' + w, made('Dwarf') === 0);
+  land('Dwarven Mine');
+  A('Dwarven Mine: untapped, a Dwarf' + w, made('Dwarf') === 1);
+  land('Gingerbread Cabin', { tap: 1 });
+  A('Gingerbread Cabin: tapped, no Food' + w, made('Food') === 0);
+  land('Gingerbread Cabin');
+  A('Gingerbread Cabin: untapped, a Food' + w, made('Food') === 1);
+  const c = put('Grizzly Bears');
+  land('Idyllic Grange', { tap: 1 });
+  A('Idyllic Grange: tapped, no counter' + w, E.pow(c) === 2);
+  for (const k of ['Dwarven Mine', 'Gingerbread Cabin', "Witch's Cottage", 'Idyllic Grange', 'Federation Outpost', "Ni'Var Science Academy", 'Q Continuum', "Quark's Bar", 'The Unicomplex'])
+    A(k + ': every trigger asks for an untapped land' + w, E.find(k).fx.filter(f => f.tr[0] === 'e').every(f => f.cnd === 'ut'), fx(k));
+});
+T('an untapped land with modes', w => {
+  const b = p.life;
+  const a = put('Federation Outpost', p, 'bf', { tap: 1 });
+  E.etb(a);
+  A('Federation Outpost: tapped, nothing waits' + w, !g.stack.length && !p.tr.length);
+  const c = put('Federation Outpost');
+  E.etb(c);
+  flush();
+  A('Federation Outpost: untapped, one mode' + w, p.life === b + 2 || p.life === b, p.life);
+}, [true]);
+T('Warstorm Surge', w => {
+  put('Warstorm Surge');
+  const life = () => g.players.map(x => x.life).reduce((a, b) => a + b), n = life();
+  const giant = enters('Hill Giant', q);
+  A("an opponent's creature does nothing" + w, life() === n);
+  enters('Hill Giant');
+  A('yours deals damage equal to its power' + w, life() === n - 3 || !E.byId(giant.id), life() - n);
+}, [true]);
+T('max speed', w => {
+  const s = put('Hour of Victory'), l = put('Avishkar Raceway'), d = put('Deviant Skytech'), y = put('Perilous Snare');
+  lands('Swamp', 6);
+  put('Forest', p, 'hand');
+  p.spd = 3;
+  for (const [i, op] of [[s, 'U'], [l, 'D'], [d, 'O'], [y, 'P']]) A(E.card(i).n + ': not below speed 4' + w, !E.abil(p, i, abilityOf(i, op)));
+  p.spd = 4;
+  for (const [i, op] of [[s, 'U'], [l, 'D'], [d, 'O'], [y, 'P']]) A(E.card(i).n + ': at speed 4' + w, !!E.abil(p, i, abilityOf(i, op)));
+  use(d, 'O');
+  A('Deviant Skytech: two Thopters, it is gone' + w, p.bf.filter(i => E.card(i).t.includes('Thopter')).length === 2 && !E.byId(d.id));
+  put('Aether Syphon');
+  for (const v of [3, 4]) {
+    p.spd = v;
+    const b = q.gy.length;
+    E.draw(p, 1);
+    flush();
+    A('Aether Syphon at speed ' + v + w, q.gy.length === b + (v === 4 ? 2 : 0), q.gy.length - b);
+  }
+});
+T('artifacts that turn one mana into another', w => {
+  for (const k of ['Chromatic Sphere', 'Chromatic Star', 'Barbed Sextant', 'Golden Egg', 'Omni-Cheese Pizza']) {
+    p.bf = [];
+    p.hand = [];
+    const a = put(k), bolt = put('Lightning Bolt', p, 'hand');
+    A(k + ': alone it pays for nothing' + w, !E.canCast(p, bolt));
+    put('Forest');
+    const pay = E.canCast(p, bolt);
+    A(k + ': a Forest pays for a red spell' + w, !!pay);
+    if (!pay) continue;
+    const h = p.hand.length;
+    E.cast(p, bolt, { pay });
+    A(k + ': it is sacrificed' + w, !E.byId(a.id));
+    flush();
+    if (/Chromatic/.test(k)) A(k + ': a card is drawn' + w, p.hand.length === h, p.hand.length);
+  }
+});
+T('Ominous Cemetery', w => {
+  const a = put('Ominous Cemetery'), c = put('Hill Giant', q), n = q.lib.length;
+  lands('Forest', 5);
+  use(a, 'K', c.id);
+  A('the creature goes to its owner\'s library, the land to exile' + w, !E.byId(c.id) && q.lib.length === n + 1 && E.where(a.id)?.z === 'ex', E.where(a.id)?.z);
+});
+T("Latulla's Orders", w => {
+  const c = put('Grizzly Bears'), mine = put('Gilded Lotus'), his = put('Gilded Lotus', q), third = put('Gilded Lotus', r);
+  on("Latulla's Orders", c);
+  const s = p.bf.find(i => i.k === "Latulla's Orders");
+  g.cb = { p: 0, atks: [{ id: c.id, def: q.i }], bl: {} };
+  E.combatDmg([c.id]);
+  flush();
+  A("only the damaged player's artifact" + w, !E.byId(his.id) && !!E.byId(mine.id) && !!E.byId(third.id), [!!E.byId(his.id)]);
+}, [true]);
+T('Quintorius, Gastal Thrillroller', w => {
+  const s = put('Quintorius, History Chaser', p, 'bf', { loy: 5 });
+  fire(s, 'gl');
+  const t = p.bf.find(i => E.card(i).t.includes('Spirit'));
+  A('Quintorius: a 3/2 Spirit' + w, !!t && E.pow(t) === 3 && E.tou(t) === 2);
+  const b = put('Grizzly Bears');
+  fire(s, 'L-4');
+  A('Quintorius: only Spirits gain double strike and vigilance' + w, E.has(t, '2') && E.has(t, 'V') && !E.has(b, '2'));
+  const n = p.lib.length;
+  fire(s, 'L+1');
+  A('Quintorius: without a card to discard nothing is drawn or milled' + w, p.lib.length === n);
+  const v = put('Gastal Thrillroller');
+  A('Thrillroller: not a creature before' + w, !E.card(v).cr);
+  E.etb(v);
+  flush();
+  A('Thrillroller: a creature this turn' + w, !!E.card(v).cr);
+}, [true]);
 console.log(`${ok} ok, ${bad} failed`);
