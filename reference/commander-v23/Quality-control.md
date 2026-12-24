@@ -151,3 +151,9 @@ Checked at 449960d. Interface only: engine, AI, server and cards are unchanged. 
 Checked at dbb9a64. Interface only: engine, AI, server and cards are unchanged; the phone layout rearranges what the page already draws and uses the existing commands. Build identical, all rule test files, 380 server tests, u1–u8, `u-online`, `u-target`, `u-attack`, `u-hand`, `u-design`, `u-priority`, `u-sound` and the new `u-phone` pass. `u-target` makes four checks fewer than before: on a phone, lands that cannot be chosen lie behind the "Lands" button, so there is no unrelated land to click; the check still runs at the wide sizes. No defect found.
 
 Version 24.12 (9ada0e1) changes only the commander sound: build identical, `sc-sounds`, `sc-version` and `u-sound` pass.
+
+## Check of version 24.13 (leaving, coming back, host role, memory)
+
+Checked at db58b1b. Lobby, game worker and interface; `src/engine/`, the AI and the cards are unchanged. Build identical, all rule test files, 388 server tests, all interface tests, `online.py` (no hidden card in any message) and 40 seconds of `soak.mjs` pass. `online.py` needed a second run because of the known `#tzm` overlap in the test.
+
+Also tried with the real engine: a standstill in the middle of a computer turn (also asked for twice), a player who leaves for good while the table stands still, operator mode that is paused, stands still and goes to a new host. The new operator sees no hands, the old one can no longer operate, and "step back" keeps the current operator. No defect found.
