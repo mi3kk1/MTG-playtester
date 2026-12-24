@@ -12,6 +12,10 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.12 (2026-12-24)
+
+- A commander that enters has a new sound: three knocks of a herald, answered by a choir.
+
 ## 24.11 (2026-12-24)
 
 - New table for phones. "Automatic" shows one opponent at a time while you hold the phone upright, and all boards with the buttons under your thumb when you turn it. "Duel" and "All boards" keep one of the two, "Legacy design" is the layout from before. Choose under "Table design" before the game or in the game menu.

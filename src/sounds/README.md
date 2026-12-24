@@ -40,7 +40,7 @@ The game calculates all its sounds (`src/sound-synth.js`). A recording in this f
 | `artifact` | Artifact | An artifact enters | 1.1 s |
 | `enchantment` | Enchantment | An enchantment enters | 1.7 s |
 | `walker` | Planeswalker | A planeswalker enters | 2.4 s |
-| `commander` | Commander | A commander enters | 2.6 s |
+| `commander` | Commander | A commander enters | 2.3 s |
 | `token` | Token | Tokens are created | 0.5 s |
 | `counters` | Counters | Counters are put on a permanent | 0.6 s |
 | `dies` | Dies | A creature or another permanent goes to the graveyard | 1.1 s |
