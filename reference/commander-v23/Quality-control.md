@@ -163,3 +163,9 @@ Also tried with the real engine: a standstill in the middle of a computer turn (
 Checked at d101c7c. Interface and picture ids only: engine, AI, server and card data are unchanged. `src/ids.bin` has exactly one entry per card (34,056) and token (789); 270 cards and 123 tokens have none and are still looked up by name. Build identical, all rule test files, 388 server tests, u1–u8, `u-online`, `u-target`, `u-hand`, `u-design`, `u-phone` and `u-images` pass. No defect found in the game.
 
 `u-images` failed at times on "at most two lookups per second": it timed the requests where the faked Scryfall received them, and the first one arrived late there. The page itself keeps 550 ms. The test now times the requests in the page and asks for at least 500 ms (before: 450 ms); with the limit set to 300 ms it fails as it should.
+
+## Check of version 24.15 (combat summary, passing for the combat)
+
+- CR 510.4: `combatDmg` runs once per damage step, and each run replaced the summary `G.ks`. The rows now live in `G.cb.ks` and the regular step continues them. Damage, life and triggers are unchanged.
+- `G.cpass` is now ended per seat (`combatNews` in `priority.js`): by spells, activated abilities and other players' targeted triggers. Before, untargeted triggers kept the pass but still asked at the stack. An untargeted trigger that hurts the passing player ("each opponent loses 2 life") resolves without a question; that is the agreed behaviour.
+- Tests: `sc-combat.js`, `combat-window.test.mjs`, new `u-combat.py`. All rule test files, 389 server tests, u1–u8, the table interface tests, `nd.js` and `soak.mjs` pass.
