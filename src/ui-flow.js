@@ -31,7 +31,7 @@ function go() {
   if (NET.srv) return netGo();
   clearTimeout(timer);
   if (U.tauto && G && !G.over) U.fast = true; // auto-pass: like "Skip ahead", until it is switched off
-  const KL = S.tempo === 'k' && !U.fast,
+  const click = S.tempo === 'k' && !U.fast,
     T = U.fast || S.tempo === 'k' ? 0 : +S.tempo;
   U.wait = null;
   U.run = null;
@@ -64,6 +64,7 @@ function go() {
       if (!G.net) LS.set('game3', { G, seats: S.seats });
       render();
     };
+  let KL = click;
   const hot = b =>
     KL &&
     G.log.some(
@@ -71,6 +72,9 @@ function go() {
     );
   for (let n = 0; n < 20000; n++) {
     if (G.fault) return halt('paused');
+    // whoever passes for the combat doesn't have to click through its steps either, until something new is on the stack
+    const top = G.stack.at(-1);
+    KL = click && !(passesCombat(HU) && !(top && combatNews(top, HU)));
     if (G.over) {
       finish();
       return halt('over');

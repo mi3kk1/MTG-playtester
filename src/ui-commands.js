@@ -517,6 +517,8 @@ const CM = {
   passc() {
     if (!combatStop() || stopNow().w[0] !== HU) return;
     (G.cpass ??= {})[HU] = 1;
+    // the stop reached here is done, also for a second window of the same kind after first-strike damage
+    if (G.cstop?.[HU]) G.cstop[HU] &= ~(stopNow().cs || 0);
     CM.pass();
   },
   stops(a) {

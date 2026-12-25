@@ -206,6 +206,18 @@ test('"pass for this combat" ends at an own stop, for the others it goes on', ()
   expect(H.G.cb).toBeFalsy();
 });
 
+test('passing for the combat at the stop before damage also skips the window after first strike, "pass" does not', () => {
+  for (const [how, times] of [['passc', 1], ['pass', 2]]) {
+    const H = table([]), x = put(H, 3, 'Fencing Ace');
+    hold(H, 0, 2);
+    expect(act(H, 3, 'atk', { A: [{ id: x.id, def: 0 }] })).toBe('');
+    let n = 0;
+    while (H.drive() === 'stop' && n < 5) { expect([H.open(), at(H)]).toEqual([[0], 2]); n++; expect(act(H, 0, how)).toBe(''); }
+    expect(n).toBe(times);
+    expect(H.G.players[0].life).toBe(38);
+  }
+});
+
 test('at the stop a spell can be cast before damage; then everyone is asked again', () => {
   const H = table([0]), g = H.G, bolt = put(H, 0, 'Lightning Bolt', 'hand');
   hold(H, 0, 2);

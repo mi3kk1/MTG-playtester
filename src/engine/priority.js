@@ -91,10 +91,14 @@ function manualCombatStop(p,cs){
 function combatResponders(start){
   return apnapSeats(start).filter(k=>!G.players[k].ai&&(G.fullPriority?.[k]||canAnswer(G.players[k])));
 }
+// "Pass for this combat" (G.cpass) ends for seat k when a spell, an activated ability or a targeted trigger is put on the
+// stack. Triggers without a target, and k's own triggers, are nothing new to k: they resolve without asking again.
+const combatNews = (it, k) => !it.trig || !!it.ab ||
+  it.p !== k && (it.fx || []).some(f => f.tg != null || f.tgs || f.tf != null);
+const passesCombat = k => !!G.cpass?.[k]; // G.cpass goes when the combat is over
 function priorityWindow(it) {
   if (G.priority && G.priority.id === it.id) return G.priority;
-  // G.cpass: who passes for the rest of this combat. A spell, an activated ability or one with a target is news for everyone.
-  if (G.cpass && (!it.trig || it.ab || (it.fx || []).some(f => f.tg != null || f.tgs || f.tf != null))) delete G.cpass;
+  for (const k in G.cpass) if (combatNews(it, +k)) delete G.cpass[k];
   const start = G.priorityStart ?? (it.trig && !it.ab || it.copy ? G.active : it.p);
   delete G.priorityStart;
   const seat = apnapSeats(start)[0];
@@ -162,7 +166,7 @@ function stackRound(it) {
     w.seat = k;
     if (player.ai) {
       if (!splitSecondActive() && (k === it.p ? aiKopie(it) : aiCounter(it, player))) return 'action';
-    } else {
+    } else if (!passesCombat(k)) {
       // Share the probe only during this seat's uninterrupted decision.
       // A mana payment or a different stack target can change the next one.
       let answer;

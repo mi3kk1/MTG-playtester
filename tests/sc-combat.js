@@ -30,4 +30,23 @@ neu();const a=put('Grizzly Bears',1);const m=put('Grizzly Bears',0);put('Forest'
 r=run();for(let n=0;n<4&&r==='stop'&&stop()?.bw!==1;n++){stop().w=[];r=run()}
 if(g.prompts[0]?.t==='block'){g.cb.bl[a.id]=[m.id];g.prompts.shift();r=run()}
 A('defender gets the window after blocking',stop()?.bw===1&&E.where(a.id)?.z==='bf'&&E.where(m.id)?.z==='bf',r+' '+JSON.stringify(stop()));
+
+// the combat summary (G.ks) covers the first-strike step and the regular step together
+const fight=(k,blk)=>{neu();const a=put(k,0),w=blk&&put(blk,1),l=Q.life;E.declare(P,[{id:a.id,def:1}]);
+  for(let n=0;n<60;n++){if(w&&g.cb?.blk&&!g.cb.bl[a.id]?.length)g.cb.bl[a.id]=[w.id];const r=E.advance(1);if(stop())stop().w=[];else if(r!=='limit')break}
+  return{row:g.ks.R[0],lost:l-Q.life}};
+let f=fight('Drana, Liberator of Malakir');A('first strike: the summary shows the damage dealt',f.lost===2&&f.row.p===2,JSON.stringify(f));
+f=fight('Fencing Ace');A('double strike: the summary adds both steps',f.lost===2&&f.row.p===2,JSON.stringify(f));
+f=fight('Grizzly Bears');A('no first strike: the summary is unchanged',f.lost===2&&f.row.p===2,JSON.stringify(f));
+f=fight('Fencing Ace','Serra Angel');A('double strike, blocked: both hits and the damage taken',f.lost===0&&f.row.p===0&&f.row.b[0].z===2&&f.row.x===4&&f.row.tot===1,JSON.stringify(f));
+f=fight('Drana, Liberator of Malakir','Grizzly Bears');A('a blocker killed by first strike stays in the summary',f.row.b.length===1&&f.row.b[0].z===2&&f.row.b[0].tot===1&&f.row.x===0&&!f.row.tot,JSON.stringify(f));
+A('and is not logged a second time without damage',!g.log.some(l=>/no damage/.test(l.s)),JSON.stringify(g.log.slice(-4).map(l=>l.s)));
+
+// "Pass for this combat" on the stack, with priority set to manual
+const trig=(p,fx,x={})=>{const c=put('Grizzly Bears',p),it={id:id++,p,c,trig:1,fx:[{tr:'k',op:'L',a:['1','Y'],...fx}],...x};g.stack.push(it);return it};
+const pass=(p,fx,x)=>{neu();g.fullPriority={0:true};g.cb={p:1,atks:[],bl:{}};g.cpass={0:1};trig(p,fx,x);const r=E.advance(1);return{r,on:!!g.cpass?.[0]}};
+f=pass(1,{});A('passing for the combat: an untargeted trigger does not ask',f.r!=='stack'&&f.on,JSON.stringify(f));
+f=pass(0,{tg:1});A('passing for the combat: neither does an own trigger',f.r!=='stack'&&f.on,JSON.stringify(f));
+f=pass(1,{tg:1});A('a targeted trigger of someone else asks again',f.r==='stack'&&!f.on,JSON.stringify(f));
+f=pass(1,{},{ab:1});A('so does an activated ability',f.r==='stack'&&!f.on,JSON.stringify(f));
 console.log(bad?'FAIL '+bad:'ok all');

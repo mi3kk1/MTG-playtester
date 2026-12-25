@@ -3857,6 +3857,16 @@ function blocked(){ // triggers on blocking
     for(const b of B){queue(G.players[b.c],b,fl(b,'bk').filter(f=>!f.flt||fit(a,f.flt,G.players[b.c])),{subj:info(a),xc:b.c});for(const s of atts(b))queue(G.players[s.c],s,fl(s,'xb'),{subj:info(b),xc:b.c})}}}
 // combat rows: per attacker, what goes to blockers (b.z), what it takes (x), what reaches the player (p) and how much of that is trample (t)
 const kRows=cb=>cb.atks.map(a=>{const i=byId(a.id),L=cb.bl[a.id]||[];const w=a.pw!=null?byId(a.pw):null;return i&&{id:a.id,n:card(i).n,k:pow(i)+'/'+tou(i),d:a.def,...(a.pw!=null?{w:a.pw,wn:w?card(w).n:'—'}:{}),p:0,t:0,x:0,g:isBlocked(cb,a)?1:0,b:L.map(byId).filter(Boolean).map(b=>({id:b.id,n:card(b).n,z:0}))}}).filter(Boolean);
+// The summary of a combat covers both damage steps (CR 510.4): the regular step goes on with the rows of the first-strike step.
+function ksRows(cb,first){
+  const now=kRows(cb),before=!first&&cb.ks;
+  if(!before)return cb.ks=now;
+  const hit=r=>r.p||r.b.some(b=>b.z);
+  return cb.ks=[...before.map(o=>{
+    const r=now.find(r=>r.id===o.id);
+    return r?{...o,k:hit(o)?o.k:r.k,b:[...o.b,...r.b.filter(b=>!o.b.some(x=>x.id===b.id))]}:o;
+  }),...now.filter(r=>!before.some(o=>o.id===r.id))];
+}
 // preview: computes combat damage with the current blocks without changing anything
 function kampfV(){const cb=G.cb;if(!cb)return[];return pure(()=>{
   const bl={};for(const k in cb.bl){const i=byId(+k),L=cb.bl[k];bl[k]=i&&L.length===1&&has(i,'M')?[]:i&&L.length>1&&has(i,'O')?L.slice(0,1):L}
@@ -3887,7 +3897,7 @@ function combatDmg(ps=[1,2],deferEnd=false){ // ps: the damage steps to run now 
   else{
   for(const d of new Set(cb.atks.map(a=>a.def)))if(d!==cb.p&&cb.atks.some(a=>a.def===d&&a.pw==null&&byId(a.id)&&!isBlocked(cb,a)))for(const s of[...G.players[d].bf])if(card(s).fx.some(f=>f.op==='jwl')){const q=G.players[cb.p];gainControl(s,q.i);s.tap=0;log(q.i,`${nm(q)==='you'?'You take':q.name+' takes'} ${card(s).n} and draws three cards.`.replace('take Coveted Jewel and draws','take Coveted Jewel and draw'),d?'':'bad');draw(q,3)}
   const p=G.players[cb.p],blocked=new Set(cb.atks.filter(a=>isBlocked(cb,a)).map(a=>a.id));
-  const sum={},KS=G.sim?null:kRows(cb),trp={},sumW={};let dop=0;
+  const sum={},again=!ps.includes(1)&&!!cb.ks,KS=G.sim?null:ksRows(cb,!again),here=new Set([...cb.atks.map(a=>a.id),...Object.values(cb.bl).flat()].filter(id=>byId(id))),trp={},sumW={};let dop=again?1:0;
   const rec=(s,t,n,iP,tr)=>{if(!KS)return;const r=KS.find(r=>r.id===s.id);if(r){if(iP){r.p+=n;if(tr){r.t+=n;r.t1=(r.t1||0)+n;trp[t.i]=(trp[t.i]||0)+n}}else{const b=r.b.find(b=>b.id===t.id);if(b){b.z+=n;b.z1=(b.z1||0)+n}}r.j=1}else{const q=!iP&&KS.find(r=>r.id===t.id);if(q){q.x+=n;q.x1=(q.x1||0)+n;q.j=1}}};
   const zeile=pass=>{if(!KS)return;const Z={};for(const r of KS){if(r.g&&(r.j||pass===2&&!r.gz)){r.gz=1;const t=kSum(r.b,'z1').map(([n,z],k)=>`${z}${k?'':' damage'} to ${n}`);if(r.t1)t.push(`${r.t1} tramples through to ${r.wn??nm(G.players[r.d])}`);const s=`${r.n} blocked${r.b.length?' by '+group(r.b.map(b=>b.n)):''}: ${[...t,...(r.x1?[`takes ${r.x1}${t.length?'':' damage'}`]:[])].join(', ')||'no damage'}.`;Z[s]=(Z[s]||0)+1}r.j=r.t1=r.x1=0;for(const b of r.b)b.z1=0}
     for(const s in Z){log(cb.p,(dop||pass===1?(pass===1?'First strike: ':'Then: '):'')+(Z[s]>1?Z[s]+'× ':'')+s,'');G.log.at(-1).ks=1}if(pass===1)dop=1};
@@ -3918,7 +3928,7 @@ function combatDmg(ps=[1,2],deferEnd=false){ // ps: the damage steps to run now 
   }
   for(const k in sumW){const w=sumW[k];log(cb.p,`${w.d} combat damage to ${w.n}${w.t?w.d===w.t?', all of it trample':`, including ${w.t} trample`:''}.`,w.c===HU?'bad':'');if(KS)G.log.at(-1).ks=1}
   for(const k in sum){log(cb.p,`${sum[k]} combat damage to ${nm(G.players[k])}${trp[k]?sum[k]===trp[k]?', all of it trample':`, including ${trp[k]} trample`:''}.`,k==='0'?'bad':'');if(KS)G.log.at(-1).ks=1}
-  if(KS?.length){const w=id=>where(id)?.z!=='bf';for(const r of KS){if(w(r.id))r.tot=1;for(const b of r.b)if(w(b.id))b.tot=1;delete r.j;delete r.gz}G.ks={t:G.turns,n:G.lc,c:cb.p,R:KS}}
+  if(KS?.length){const w=id=>here.has(id)&&where(id)?.z!=='bf';for(const r of KS){if(w(r.id))r.tot=1;for(const b of r.b)if(w(b.id))b.tot=1;delete r.j;if(ps.includes(2))delete r.gz}G.ks={t:G.turns,n:G.lc,c:cb.p,R:KS}}
   }
   if(!ps.includes(2))return; // first-strike damage only: combat goes on
   if(deferEnd)return;
@@ -4259,10 +4269,14 @@ function manualCombatStop(p,cs){
 function combatResponders(start){
   return apnapSeats(start).filter(k=>!G.players[k].ai&&(G.fullPriority?.[k]||canAnswer(G.players[k])));
 }
+// "Pass for this combat" (G.cpass) ends for seat k when a spell, an activated ability or a targeted trigger is put on the
+// stack. Triggers without a target, and k's own triggers, are nothing new to k: they resolve without asking again.
+const combatNews = (it, k) => !it.trig || !!it.ab ||
+  it.p !== k && (it.fx || []).some(f => f.tg != null || f.tgs || f.tf != null);
+const passesCombat = k => !!G.cpass?.[k]; // G.cpass goes when the combat is over
 function priorityWindow(it) {
   if (G.priority && G.priority.id === it.id) return G.priority;
-  // G.cpass: who passes for the rest of this combat. A spell, an activated ability or one with a target is news for everyone.
-  if (G.cpass && (!it.trig || it.ab || (it.fx || []).some(f => f.tg != null || f.tgs || f.tf != null))) delete G.cpass;
+  for (const k in G.cpass) if (combatNews(it, +k)) delete G.cpass[k];
   const start = G.priorityStart ?? (it.trig && !it.ab || it.copy ? G.active : it.p);
   delete G.priorityStart;
   const seat = apnapSeats(start)[0];
@@ -4330,7 +4344,7 @@ function stackRound(it) {
     w.seat = k;
     if (player.ai) {
       if (!splitSecondActive() && (k === it.p ? aiKopie(it) : aiCounter(it, player))) return 'action';
-    } else {
+    } else if (!passesCombat(k)) {
       // Share the probe only during this seat's uninterrupted decision.
       // A mana payment or a different stack target can change the next one.
       let answer;
