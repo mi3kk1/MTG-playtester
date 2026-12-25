@@ -8930,10 +8930,10 @@ function imgErr(e){const{q,k}=e.dataset,d=q==='sf'&&direct(k);if(d&&e.src!==d){I
   const n=imgOf(k);if(n){e.dataset.q=n.q;e.src=n.u}else{e.parentNode.classList.remove('im');e.remove()}}
 function upQ(){const a=QS.find(q=>q!=='sf'&&qst[q]==='ok');imgState=qst.sf==='aus'?(a?'alt':QS.every(q=>qst[q]==='aus')?'off':imgState||'alt'):imgState;const e=$('#qs');if(e)e.textContent=qText()}
 const qText=()=>qst.sf!=='aus'?'':imgState==='off'?'No image source can be reached.':`Scryfall can’t be reached here. Card images come from ${QN[QS.find(q=>q!=='sf'&&qst[q]!=='aus')]||'nowhere'} instead.`;
-const S=Object.assign({seats:['krenko','talrand','meren','lathril'],tmom:5,lists:{},lvl:'1',stop:'smart',start:'rnd',tempo:'k',mull:'cmd',theme:'auto',names:['','','','']},LS.get('setup',{}));
+const S=Object.assign({seats:['krenko','talrand','meren','lathril'],tmom:5,lists:{},lvl:'1',stop:'smart',start:'rnd',tempo:'f',mull:'cmd',theme:'auto',names:['','','','']},LS.get('setup',{}));
 const nam=(j,k)=>(S.names?.[j]||'').trim()||(j?dname(k).split(',')[0]:'');
 if(!(S.v>=3)){S.v=3;S.seats=['krenko','talrand','meren','lathril'].map((d,j)=>S.lists[S.seats[j]]?S.seats[j]:d);LS.del('game');LS.del('img')}
-if(!(S.v>=3.1)){S.v=3.1;S.tempo='k'}
+if(!(S.v>=3.2)){if(!(S.v>=3.1)||S.tempo==='k')S.tempo='f';S.v=3.2}
 if(!(S.v>=4)){S.v=4;delete S.ark;delete S.grp}// version 19: player decks are no longer built in or loaded from GitHub
 let U={view:'setup',sel:null,mode:null,def:1,from:0,picks:[],dlg:null,fast:false},undo=[],timer=null,DK={};
 const kcol=c=>{const s=c.col||(c.land?(c.mana?.c.length===1&&c.mana.c!=='C'?c.mana.c:''):'');return s.length>1?'M':s||'C'};
@@ -9300,7 +9300,7 @@ function setup() {
   const ok = S.seats[0] && getDeck(S.seats[0]).n >= 40 && S.seats.slice(1).some(k => k && getDeck(k).n >= 40);
   app.innerHTML = `<div class="setup lob">${MENU.top()}
   ${ON.tab === 'online' ? onPage() : soloPage(ok)}
-  <footer class="foot">Decks can be imported from files of Cockatrice, Moxfield, Archidekt, Arena, MTGO, Forge and XMage, pasted as text, or dropped anywhere on this page. More in <button class="lk" data-a="mSet">Settings</button>.<br><b class="ver">Version 24.15, 2026-12-25</b></footer></div>${impDlg()}${chkDlg()}${PLUS.dlg()}`;
+  <footer class="foot">Decks can be imported from files of Cockatrice, Moxfield, Archidekt, Arena, MTGO, Forge and XMage, pasted as text, or dropped anywhere on this page. More in <button class="lk" data-a="mSet">Settings</button>.<br><b class="ver">Version 24.16, 2026-12-26</b></footer></div>${impDlg()}${chkDlg()}${PLUS.dlg()}`;
   PLUS.edWire();
   if (ON.avail && ON.tab === 'online') onDeckSync();
 }
@@ -9384,6 +9384,11 @@ const verb=(f,n)=>{const a=f.a,m=n==null||n===false||n==='?'?'':n;if(m===''&&'LH
 const seatC=i=>TABLE.colAt(((i-HU)%G.players.length+G.players.length)%G.players.length)[1];
 // how a colour is drawn: the wide table is dark in every theme; on a light page the bright seat colours are darkened
 const drawC=c=>{const k=c===GRN?'#5fd3bd':null;return TABLE.on()||isDark()?k||c:k?c:`color-mix(in srgb,${c} 55%,#000)`};
+// Combat with first strike has two damage steps. 1: the first strikers deal damage now, 2: the others (and double strikers) are
+// next or have just dealt theirs, 0: no damage yet. Only who deals damage in that step has an arrow.
+const strikeStage=()=>!G.cb||!['firstStrikeDamage','combatDamage'].includes(G.step)?0:U.strike===1&&!U.wait?1:U.strike||G.step==='firstStrikeDamage'?2:0;
+const strikesIn=(id,s)=>{const i=byId(id);return!!i&&(s===1?has(i,'1')||has(i,'2'):!has(i,'1')||has(i,'2'))};
+const strikesNow=id=>{const s=strikeStage();return!s||strikesIn(id,s)};
 function rel(){
   const A=[],M=new Map(),T=new Map();if(!G||G.over||G.prompts[0]?.t==='mull')return{A,M,T}; // T: what is targeted, with the word for it (aimMarks)
   const add=(a,b,c,l,d)=>A.push({a,b,c,l:l||'affects',d});
@@ -9399,12 +9404,16 @@ function rel(){
     if(f.op==='H')return add(from,{pl:p.i},c,l);
     if(f.op==='D'&&p.i===HU&&(f.a[1]==='Y'||!f.a[1]))return add(from,{z:'lib',p:HU},c,l);
     if(WI[f.op]!=null&&f.op!=='D')for(const q of whoP(f.a[WI[f.op]],p,f,it))if(q&&!q.dead&&!(f.op==='I'&&q.i===HU))add(from,{pl:q.i},c,l)};
+  const fight=()=>{const s=strikeStage(),word=id=>has(byId(id),'2')?s?`double strike, hit ${s}`:'double strike':s!==2&&strikesIn(id,1)?'first strike':s===2?'regular damage':'';
+    for(const r of kampfV())if((!r.g||r.t)&&strikesNow(r.id))add({id:r.id},r.w!=null&&byId(r.w)?{id:r.w}:{pl:r.d},seatC(G.cb.p),r.t?`${r.t} tramples through`:word(r.id)||'attacks');
+    for(const a in G.cb.bl)for(const b of G.cb.bl[a])if(byId(b)&&(strikesNow(+a)||strikesNow(b)))add({id:b},{id:+a},seatC(byId(b).c),'blocks')};
   const me=ME(),mo=U.mode,t=U.run&&me.tr.find(x=>x.id===U.run.id);
   if(mo?.k==='tgt'){const s=byId(mo.t.s)?{id:mo.t.s}:{tr:mo.t.id};if(U.hv!=null)add(s,{id:U.hv},seatC(HU),verb(mo.f,tnum(mo.t)))}
   else if(mo?.k==='atk'){for(const id in mo.atk)add({id:+id},{pl:mo.atk[id]},seatC(HU),'attacks')}
   else if(t){const s=byId(t.s)?{id:t.s}:{tr:t.id},u=t.it.subj;if(u&&u.id!==t.s&&byId(u.id)&&t.f.tr!=='e')add({id:u.id},s,seatC(HU),'triggers');hits(t.f,s,seatC(HU),me,{...t.it,id:t.s},tnum(t))}
   // online: another player is choosing for their trigger: where it comes from and what set it off
   else if(G.net&&owner()!==HU&&byId(G.players[owner()]?.tr[0]?.s)){const x=G.players[owner()].tr[0],u=x.it?.subj,c=seatC(owner());M.set(x.s,c);if(u&&u.id!==x.s&&byId(u.id)&&x.f.tr!=='e')add({id:u.id},{id:x.s},c,'triggers')}
+  else if(G.cb&&U.strike&&!U.wait)fight();
   else if(G.stack.length&&!G.mine||G.stack.length&&G.stack.at(-1)){
     const gone=goneBy(G.stack.at(-1));
     const one=typeof TABLE!=='undefined'&&TABLE.on(); // wide table: only the arrows of the top entry, or of the one under the pointer
@@ -9415,8 +9424,7 @@ function rel(){
         if(f.tg!=null&&gone.has(f.tg)&&k<G.stack.length-1){add(from,{id:f.tg},c,'loses its target',1);continue}
         hits(f,from,c,p,{...it,...it.it},p.ai?fnum(f,p,{...it,...it.it}):null)}})}
   else if(G.cb&&G.prompts[0]?.t==='block'&&innerWidth<900);
-  else if(G.cb){for(const r of kampfV())if(!r.g||r.t)add({id:r.id},r.w!=null&&byId(r.w)?{id:r.w}:{pl:r.d},seatC(G.cb.p),r.t?`${r.t} tramples through`:'attacks');
-    for(const a in G.cb.bl)for(const b of G.cb.bl[a])if(byId(b))add({id:b},{id:+a},seatC(byId(b).c),'blocks')}
+  else if(G.cb)fight();
   else if(U.sel!=null){const i=byId(U.sel);if(i){if(i.at!=null&&byId(i.at))add({id:i.id},{id:i.at},GRN,'attached');for(const s of atts(i))add({id:s.id},{id:i.id},GRN,'attached')}}
   return{A,M,T};
 }
@@ -9489,7 +9497,7 @@ function arrows(){
     else{x1=cx(a);y1=dy>0?a.bottom-2:a.top+2;y2??=dy>0?b.top-5:b.bottom+5;const k=(y2-y1)*.45;c1=[x1,y1+k];c2=[x2,y2-k]}
     const cl=q=>[Math.max(8,Math.min(W-8,q[0])),Math.max(8,Math.min(Hh-8,q[1]))];c1=cl(c1);c2=cl(c2);cs.add(r.c);drawn.add(JSON.stringify(r.b));
     const d=`M${x1} ${y1}C${c1} ${c2} ${x2} ${y2}`;P.push(`<path class="h" d="${d}"/><path d="${d}" stroke="${drawC(r.c)}" marker-end="url(#p${r.c.slice(1)})"${r.d?' stroke-dasharray="2 9"':''}/>`);
-    const k=r.l+r.c+(['triggers','attacks','blocks'].includes(r.l)?'':JSON.stringify(r.a));if(r.l&&!seen.has(k)){seen.add(k);const q=(m,p0,p1,p2,p3)=>(1-m)**3*p0+3*(1-m)**2*m*p1+3*(1-m)*m*m*p2+m**3*p3;L.push({x:q(.5,x1,c1[0],c2[0],x2),y:q(.5,y1,c1[1],c2[1],y2),l:r.l,c:r.c})}}
+    const k=r.l+r.c+(['triggers','attacks','blocks','first strike','regular damage'].includes(r.l)||r.l.startsWith('double strike')?'':JSON.stringify(r.a));if(r.l&&!seen.has(k)){seen.add(k);const q=(m,p0,p1,p2,p3)=>(1-m)**3*p0+3*(1-m)**2*m*p1+3*(1-m)*m*m*p2+m**3*p3;L.push({x:q(.5,x1,c1[0],c2[0],x2),y:q(.5,y1,c1[1],c2[1],y2),l:r.l,c:r.c})}}
   for(let i=0;i<L.length;i++)for(let j=0;j<i;j++)if(Math.abs(L[i].x-L[j].x)<120&&Math.abs(L[i].y-L[j].y)<28)L[i].y=L[j].y+28;
   g.innerHTML=P.length?`<svg width="${W}" height="${Hh}"><defs>${[...cs].map(c=>`<marker id="p${c.slice(1)}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:${drawC(c)};stroke:none"/></marker>`).join('')}</defs>${P.join('')}</svg>${L.map(l=>`<span style="left:${Math.max(60,Math.min(W-60,l.x))}px;top:${l.y}px;background:${drawC(l.c)}">${esc(l.l)}</span>`).join('')}`:'';
   aimMarks(drawn);lifeMarks();
@@ -9539,7 +9547,7 @@ function foe(p){
 // Where the turn is, from the public field step (reference/commander-v23/Decision-fields.md).
 // k: 0 untap, 1 upkeep, 2 draw, 3 main 1, 4 combat, 5 main 2, 6 end, -1 before the first turn; t: the step where a phase has several.
 const STEPS={untap:[0,'untap'],upkeep:[1,''],draw:[2,''],precombatMain:[3,''],beginCombat:[4,'beginning of combat'],declareAttackers:[4,'declare attackers'],declareBlockers:[4,'declare blockers'],firstStrikeDamage:[4,'first-strike damage'],combatDamage:[4,'combat damage'],endCombat:[4,'end of combat'],postcombatMain:[5,''],end:[6,''],cleanup:[6,'cleanup']};
-const stepNow=()=>{const[k,t]=U.mode?.k==='atk'?STEPS.declareAttackers:STEPS[G.step]||[-1,''];return{k,t}}; // picking attackers is a draft in this browser only
+const stepNow=()=>{const[k,t]=U.mode?.k==='atk'?STEPS.declareAttackers:STEPS[U.strike===2&&strikeStage()===2?'combatDamage':G.step]||[-1,''];return{k,t}}; // picking attackers is a draft in this browser only
 // Who has to act: priority, or a decision without priority. null while the computer players or the rules go on.
 const actor=()=>G.decisionSeat==null?null:{p:G.decisionSeat,k:G.prioritySeat===G.decisionSeat?'pri':'dec'};
 const isMe=p=>p===HU&&!NET.spec; // someone who only watches sees the table from the first seat, but is nobody at it
@@ -9677,7 +9685,15 @@ function ruleOpts(P){const O=P.options.map(String),kc=t=>Object.keys(PCN).find(k
   return`<div class="rps${P.optionTargets?' tg':''}${col?' col':num?' num':O.length>12?' many dense':O.length>4?' many':''}">${O.map((t,j)=>`<button class="b" data-a="rulePick" data-seq="${P.seq}" data-pick="${j}">${col?pips(kc(t)):''}<span>${esc(t)}</span></button>`).join('')}</div>`}
 // current step: content of the detail area, main button, side buttons
 const PHN=['Untap','Upkeep','Draw','Main 1','Combat','Main 2','End'];
-function step(){
+// Tempo "Flowing": the main button always goes on, the one beside it skips to your turn. Decisions keep their own words.
+function step(){const s=stepAll();if(U.strike&&!U.wait&&G.cb&&!G.over)s.h=`<h2>${strikeStage()===1?'First-strike damage':'Regular damage'}</h2>`+s.h.replace(/^<h2>.*?<\/h2>/,'');return FLOW()&&!G.over?flowBtns(s):s}
+function flowBtns(s){
+  const theirs=G.active!==HU,skip=theirs?[['fast','Skip turn']]:[],a=s.main[0];
+  if(U.wait==='stack'&&a==='hold')s.main=['ok','Continue'],s.alt=skip;
+  else if(['ok','pass'].includes(a))s.main=[a,'Continue'],s.alt=a==='pass'&&!theirs&&combatStop()?[['passc','Skip combat']]:skip;
+  else if(['go','fast'].includes(a)){s.main=['go','Continue'];s.alt=U.run&&ME().tr[0]?(U.hold?[['trx','Skip effect',`data-id="${ME().tr[0].id}"`]]:[['hold','Wait']]):skip}
+  return s}
+function stepAll(){
   const me=ME(),P=G.prompts[0],it=G.stack.at(-1),M=U.mode,t=me.tr[0],big=1;
   if(G.over){const o=G.over,s=G.net?G.sts?.[HU]||{ctr:0,rem:0,wipe:0,dmg:0}:G.st;return{big,h:`<h2>${o.draw?'Draw':(G.net?o.w===HU:o.win)?'Won':'Lost'} in round ${G.round}</h2><p>${(G.net?o.w===HU:o.win)?'':esc(o.why.charAt(0).toUpperCase()+o.why.slice(1))+'. '}Against you: ${s.ctr} spells countered, ${s.rem} cards removed, ${s.wipe} board wipes, ${s.dmg} damage.</p>`+logs(30),...(G.net?onHost()?{main:['again','Back to the table'],alt:[['setup','Leave the table']]}:{main:ON.rematch?['noop',`Ready again. Waiting for ${esc(ON.room?.seats.find(s=>s.id===ON.room.host)?.name||'the host')} …`]:['onagain','Play again with this table'],alt:[['setup','Leave the table']]}:{main:['again','Play again'],alt:[['setup','Change decks'],['mHome','Main menu']]})}}
   if(netWatch()){const o=owner(),off=o!=null&&!onlineIds().has(G.net.ids[o]); // online: someone else decides, this browser only shows the table
@@ -9744,8 +9760,8 @@ function step(){
   if(it){const r=stRow(it),wait=U.wait==='stack',one=G.stack.length===1||TABLE.on()&&!me.tr.length,can=wait&&me.hand.some(h=>respond(h));
     const stp=U.wait==='step',h=(stp||wait?neu():'')+(one?stackCard(it,r,r.mine?(it.trig?(it.ab?'You activate':'Your ability triggers'):'You cast'):esc(r.p.name)+(it.trig?(it.ab?' activates':' triggers'):wait?' responds':' casts'),r.mine?'me':hits1(it)?'bd':'')+`${manual(r.c)&&!it.trig?manBox(r.c,TABLE.on()?1:0):''}${wait?`<p class="dim">${can?'You can respond with the cards that have a green border.':'You have no suitable response in hand right now.'}</p>`:''}`:`<h2>Order</h2>`+list());if(stp)return{big,h,main:['go','Continue'],alt:[['fast','Skip ahead']]};
     if(!wait)return{big,h,main:U.hold?['go','Continue']:['fast','Skip','','n'],alt:U.hold?[]:[['hold','Stop']]};
-    const rx=!G.net&&!G.fullPriority?.[HU]&&it.p!==HU&&!U.hold&&!it.hold?.[HU]&&+S.tmom>0&&U.mwEnd>Date.now();
-    if(rx)return{big,h:h+mwBar()+'<p class="dim">You pass priority when time runs out. Press Respond to act first.</p>',main:['hold','Respond'],alt:[['ok','Pass priority']]};
+    const rx=!G.net&&!G.fullPriority?.[HU]&&it.p!==HU&&!U.hold&&(!it.hold?.[HU]||FLOW())&&+S.tmom>0&&U.mwEnd>Date.now()&&!(FLOW()&&flowBusy());
+    if(rx)return{big,h:h+mwBar()+(FLOW()?'<p class="dim">The game goes on when time runs out. Tap a card to respond.</p>':'<p class="dim">You pass priority when time runs out. Press Respond to act first.</p>'),main:['hold','Respond'],alt:[['ok','Pass priority']]};
     return{big,h,main:['ok','Pass priority'],alt:[]}}
   const sel=U.sel!=null&&where(U.sel);
   if(U.wait==='step')return{big,h:(sel?cinfo(sel.c,{pay:1}):(ksNeu()?'':`<h2>${G.cb?esc(G.cb.p!==HU?G.players[G.cb.p].name:'You')+(G.cb.p!==HU?' attacks':' attack'):G.active!==HU?G.tasks[0]?.t==='ei'&&!G.stack.length?'End of '+esc(G.players[G.active].name)+'’s turn':esc(G.players[G.active].name)+'’s turn':'Your turn'}</h2>`)+(G.active!==HU&&me.hand.some(respond)?'<p class="dim">You can respond now with the cards that have a green border.</p>':'')+neu()),main:['go','Continue'],alt:[['fast','Skip ahead']]};
@@ -9833,7 +9849,7 @@ function pop() {
       ).entries()
     ]);
     return `<h3>Menu</h3><div class="row">${B('showlog', 'Log')}${G.net ? B('setup', 'Leave the table') : B('mHome', 'Main menu')}${B('pHelp', 'Shortcuts <kbd>?</kbd>')}${B('fbOpen', 'Report a bug')}${document.fullscreenEnabled ? B('pFull', document.fullscreenElement ? 'Leave full screen' : 'Full screen') : ''}${matchMedia('(hover:hover)').matches ? B('thov', `Hand card details on hover: <b>${S.hhov ? 'On' : 'Off'}</b> <kbd>H</kbd>`, `aria-pressed="${!!S.hhov}"`) : ''}${G.over || ME().dead || netWatch() ? '' : B('pConc', U.cc ? 'Really concede?' : 'Concede')}</div><label>Advance effects<select id="tempo" data-c="opt">${TEMPO.map(([v, t]) => `<option value="${v}"${S.tempo === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label>Appearance<select id="theme" data-c="opt">${THEMES.map(([v, t]) => `<option value="${v}"${S.theme === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>${SOUND.controls()}<label>Hand order<select id="hsort" data-c="opt">${PLUS.HSORT.map(([v, t]) => `<option value="${v}"${(S.hsort || '') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-    ${netWatch() ? '' : !handOk() ? `<div class="row">${B('die', 'Roll a d20')}</div>` : `<details${U.mo ? ' open' : ''}><summary>Intervene by hand</summary><div class="row">${B('draw1', 'Draw a card')}${libFree(ME()) ? B('scry', 'Look at top cards') : ''}${B('mymill', 'Mill 1')}${libFree(ME()) ? B('shuf', 'Shuffle') : ''}${B('die', 'Roll a d20')}${B('untapall', 'Untap all')}</div><label>Create token<input id="tokn" list="tokl" placeholder="e.g. Zombie 2/2"></label><datalist id="tokl">${T.map(x => `<option value="${esc(x[0])}">`).join('')}</datalist><div class="row"><input type="number" id="tokq" value="1" min="1" max="40" aria-label="Number">${B('tok', 'Create')}</div></details>`}<p class="ver">Version 24.15, 2026-12-25</p>`;
+    ${netWatch() ? '' : !handOk() ? `<div class="row">${B('die', 'Roll a d20')}</div>` : `<details${U.mo ? ' open' : ''}><summary>Intervene by hand</summary><div class="row">${B('draw1', 'Draw a card')}${libFree(ME()) ? B('scry', 'Look at top cards') : ''}${B('mymill', 'Mill 1')}${libFree(ME()) ? B('shuf', 'Shuffle') : ''}${B('die', 'Roll a d20')}${B('untapall', 'Untap all')}</div><label>Create token<input id="tokn" list="tokl" placeholder="e.g. Zombie 2/2"></label><datalist id="tokl">${T.map(x => `<option value="${esc(x[0])}">`).join('')}</datalist><div class="row"><input type="number" id="tokq" value="1" min="1" max="40" aria-label="Number">${B('tok', 'Create')}</div></details>`}<p class="ver">Version 24.16, 2026-12-26</p>`;
   }
   const w = U.sel != null && !U.mode && where(U.sel);
   if (!w || G.over || G.prompts[0]?.t === 'mull') return '';
@@ -10410,12 +10426,32 @@ mqD.addEventListener('change', () => {
   if (U.view === 'game') arrows();
 });
 const TEMPO = [
+  ['f', 'Flowing, stops only for you'],
   ['k', 'On click'],
   ['3200', 'Automatic, relaxed'],
   ['2000', 'Automatic, normal'],
   ['1000', 'Automatic, fast'],
   ['0', 'Instant']
 ];
+// Tempo "Flowing" (solo only): news, shown spells and your effects without a choice go on by themselves, the game waits only
+// for real decisions, and the main button always means "go on" (flowBtns in ui-board.js)
+// how long things stay on show, in milliseconds: long enough to read on a phone, Continue goes on sooner
+const FLOWT = { cast: 2200, answer: 3000, fight: 3000, combat: 1200, line: 900, strike: 2000, small: 350 };
+const FLOW = () => S.tempo === 'f' && !!G && !G.net;
+// the player is looking at a card, choosing or reading: the time stands still
+const flowBusy = () =>
+  U.hold || U.sel != null || !!U.mode || !!U.dlg || U.pl != null || !!U.more || U.tpin != null || U.pbd != null || !!U.tlog || !!U.tstops || document.body.classList.contains('dragging');
+// does this stop concern you: your own stop, Manual priority, your attack or an attack on you
+const flowStop = () => {
+  const t = stopNow();
+  return (
+    !t ||
+    !!G.fullPriority?.[HU] ||
+    held(HU, t) ||
+    !!((G.stops?.[HU]?.[t.p] | 0) & STPB[t.k])
+  );
+};
+const flowFight = () => !!G.cb && (G.cb.p === HU || G.cb.atks.some(a => a.def === HU));
 function snap() {
   undo.push(JSON.stringify(G));
   if (undo.length > 40) undo.shift();
@@ -10425,15 +10461,20 @@ function go() {
   if (NET.srv) return netGo();
   clearTimeout(timer);
   if (U.tauto && G && !G.over) U.fast = true; // auto-pass: like "Skip ahead", until it is switched off
+  const F = FLOW();
+  if (F && U.skipT) G.active === HU ? (U.skipT = false) : (U.fast = true); // "Skip turn": on until your own turn
   const click = S.tempo === 'k' && !U.fast,
-    T = U.fast || S.tempo === 'k' ? 0 : +S.tempo;
+    T = U.fast || S.tempo === 'k' ? 0 : F ? 1000 : +S.tempo;
   U.wait = null;
   U.run = null;
   U.hv = null;
   U.seen ??= G.lc || 0;
   const show = ms => {
       render();
-      if (!U.hold) timer = setTimeout(go, ms);
+      if (U.hold) return;
+      // "Flowing": what is on show stays while you look at a card
+      const on = () => (F && !U.fast && flowBusy() ? (timer = setTimeout(on, 300)) : go());
+      timer = setTimeout(on, ms);
     },
     // someone else's spell or ability you can respond to: with Moment! seconds set, it resolves by itself when the bar
     // runs out unless you press Respond; with Moment! off the game waits for you
@@ -10445,6 +10486,7 @@ function go() {
       }
       U.mwTot = ms;
       U.mwEnd = Date.now() + ms;
+      if (F) return halfway('stack', ms, () => act('ok'));
       halt('stack');
       timer = setTimeout(() => {
         if (U.wait !== 'stack' || G.stack.at(-1) !== it || U.hold) return;
@@ -10458,6 +10500,24 @@ function go() {
       if (!G.net) LS.set('game3', { G, seats: S.seats });
       render();
     };
+  // "Flowing": halts for a moment and goes on by itself. While you look at a card or choose, the time stands still.
+  const halfway = (w, ms, next) => {
+    U.mwTot = ms;
+    U.mwEnd = Date.now() + ms;
+    halt(w);
+    let was = false;
+    const tick = () => {
+      if (U.wait !== w) return;
+      if (flowBusy()) was = true;
+      else if (was) {
+        was = false;
+        U.mwEnd = Date.now() + ms;
+        render();
+      } else if (Date.now() >= U.mwEnd) return next();
+      timer = setTimeout(tick, was ? 200 : Math.max(20, Math.min(200, U.mwEnd - Date.now())));
+    };
+    tick();
+  };
   let KL = click;
   const hot = b =>
     KL &&
@@ -10472,6 +10532,12 @@ function go() {
     if (G.over) {
       finish();
       return halt('over');
+    }
+    if (!G.cb) U.strike = 0;
+    // damage after first strike is a step of its own: first only the arrows of those who strike now, on show before it happens
+    else if (T && G.tasks[0]?.t === 'dmg' && G.tasks[0].f && !G.stack.length && !G.prompts.length && !G.players.some(q => q.tr.length) && U.strike !== 2) {
+      U.strike = 2;
+      return show(F ? FLOWT.strike : T);
     }
     const p = ME(),
       t = p.tr[0];
@@ -10563,6 +10629,14 @@ function go() {
     if (it && T) {
       if (!it.sh) {
         it.sh = 1;
+        if (F && it.p !== HU) {
+          if (it.trig && !it.ab && !(it.fx || []).some(f => f.tg != null || f.tf != null)) continue; // simple triggers: in the log
+          it.sth = 1;
+          if (needMe(it)) continue; // you are asked about it right away: not shown first
+          fxToast(it);
+          if (!canAnswer(p)) return show(FLOWT.cast);
+          return halfway('step', p.hand.some(respond) ? FLOWT.answer : FLOWT.cast, () => H.go());
+        }
         if (!G.priority?.wait) return show(T * (it.p !== HU ? 0.8 : G.stack.length > 1 ? 1 : 0.4));
       }
       if (!it.fz && (it.fx || []).some(f => f.tg != null) && it.fx.every(f => f.tg == null || !byId(f.tg))) {
@@ -10581,16 +10655,22 @@ function go() {
       G.eiw !== G.turns
     ) {
       G.eiw = G.turns;
-      if (p.hand.some(h => !K(card(h), 'C', 'S').length && respond(h))) return halt('step');
+      if (p.hand.some(h => !K(card(h), 'C', 'S').length && respond(h)))
+        return F ? halfway('step', 1000 * (+S.tmom || 5), () => H.go()) : halt('step');
     }
     const b = G.lc,
       cb = G.cb,
       k0 = G.ks?.n;
     const r = tableStep(() => advance(1));
     if (r === 'paused') return halt('paused');
+    if (T && G.cb && G.step === 'firstStrikeDamage' && !U.strike) {
+      U.strike = 1;
+      return show(F ? FLOWT.strike : T);
+    }
     if (G.players.some(q => !q.ai && !q.dead && q.tr.length)) continue; // a human has triggers to handle (online: maybe someone else)
     // a stop the player set on this phase (the stop strip): "Skip ahead" passes it, auto-pass halts there
-    if (r === 'stop' && U.fast && !U.tauto) {
+    // "Flowing" halts at your own stops even then, but never for a fight between others
+    if (r === 'stop' && (F ? !flowStop() && (U.fast || (combatStop() && !flowFight())) : U.fast && !U.tauto)) {
       CM.pass();
       continue;
     }
@@ -10602,6 +10682,11 @@ function go() {
         continue;
       }
       const ms = 1000 * (+G.mom?.[HU] || 0);
+      if (F) {
+        CM.moment(); // your cards can be played at once, without pressing "Respond" first
+        // only an ability on the table could answer: a shorter look is enough
+        return halfway('stack', p.hand.some(respond) ? ms : Math.min(ms, 2000), () => act('ok'));
+      }
       U.mwTot = ms;
       U.mwEnd = Date.now() + ms;
       halt('moment');
@@ -10621,14 +10706,14 @@ function go() {
     const kn = G.ks && G.ks.n !== k0 && !G.mine && (G.ks.c === HU || G.ks.R.some(r => r.d === HU));
     if (kn) {
       if (KL) return halt('step');
-      if (T) return show(T * 2.5);
+      if (T) return show(F ? FLOWT.fight : T * 2.5);
     }
     if (KL && G.lc !== b && !G.mine && !(G.stack.at(-1) && !G.stack.at(-1).sh)) {
       const on0 = G.cb && G.cb !== cb && G.cb.atks.some(a => a.def === HU);
       if (!on0 && (hot(b) || (G.cb && G.cb !== cb && G.cb.p))) return halt('step');
     }
     if (T && G.lc !== b && !G.mine && !(G.stack.at(-1) && !G.stack.at(-1).sh))
-      return show(T * (G.log.at(-1)?.k === 'q' ? 0.12 : G.cb ? 0.5 : 0.3));
+      return show(F ? (G.log.at(-1)?.k === 'q' ? FLOWT.small : G.cb ? FLOWT.combat : FLOWT.line) : T * (G.log.at(-1)?.k === 'q' ? 0.12 : G.cb ? 0.5 : 0.3));
   }
   render();
 }
@@ -11058,7 +11143,9 @@ function fxToast(it) {
   e.innerHTML = `${cardEl(it.c, { a: 'noop' })}<div><span class="dim">${esc(r.p?.name || '')} ${it.trig ? (it.ab ? 'activates' : 'triggers') : 'casts'}</span><b lang="en">${esc(r.c.n)}</b><span>${esc(r.w || '')}</span></div>`;
   document.querySelector('.fxt')?.remove();
   document.body.append(e);
-  setTimeout(() => e.remove(), 1700);
+  const ms = FLOW() ? FLOWT.cast : 1700;
+  e.style.animationDuration = ms + 'ms';
+  setTimeout(() => e.remove(), ms);
 }
 // ---------- Commands ----------
 // Every change a player makes to the game goes through one of these, with plain arguments (ids, numbers, strings).
@@ -12137,6 +12224,10 @@ const H = {
   },
   fast() {
     ksOff();
+    if (FLOW()) {
+      U.skipT = G.active !== HU;
+      if (['stack', 'stop'].includes(U.wait)) return act(U.wait === 'stack' ? 'ok' : 'pass');
+    }
     U.fast = true;
     U.hold = false;
     if (U.run) U.done = U.run.id;
@@ -12315,6 +12406,7 @@ const H = {
     ksOff();
     U.hold = false;
     U.seen = G.lc;
+    if (FLOW()) U.sel = null;
     if (U.wait === 'step' && U.run) {
       snap();
       U.done = U.run.id;
@@ -14213,7 +14305,7 @@ const TABLE=(()=>{
     try{arrows0()}finally{AR.A=all}
     // every attacker names whom it attacks
     for(const e of document.querySelectorAll('.game .tdef'))e.remove();
-    for(const a of G.cb?.atks||[]){const c=elOf({id:a.id}),e=c?.classList.contains('c')&&(c.closest('.slot')||c),d=G.players[a.def];if(!e||!d)continue;
+    for(const a of (G.cb?.atks||[]).filter(a=>strikesNow(a.id))){const c=elOf({id:a.id}),e=c?.classList.contains('c')&&(c.closest('.slot')||c),d=G.players[a.def];if(!e||!d)continue;
       const w=a.pw!=null&&byId(a.pw);e.insertAdjacentHTML('beforeend',`<span class="tdef${a.def===HU?' you':''}">→ ${w?esc(card(w).n):a.def===HU?'You':esc(d.name)}</span>`)}
     // the card the shown stack entry comes from gets a thin outline instead of an arrow into the side panels
     for(const e of document.querySelectorAll('.c.tsrc'))e.classList.remove('tsrc');
@@ -14647,7 +14739,7 @@ const PHONE = (() => {
     }
     for (const e of document.querySelectorAll('.game .tdef')) e.remove();
     const draft = U.mode?.k === 'atk' ? Object.entries(U.mode.atk).map(([id, d]) => ({ id: +id, def: d })) : [];
-    for (const a of [...(G.cb?.atks || []), ...draft]) {
+    for (const a of [...(G.cb?.atks || []).filter(a => strikesNow(a.id)), ...draft]) {
       const c = pq(`.game .fc [data-id="${a.id}"]`),
         pw = typeof a.def === 'string' ? +a.def.slice(1) : a.pw,
         to = pw != null && byId(pw) ? card(byId(pw)).n : a.def === HU ? 'You' : G.players[a.def]?.name;
@@ -17058,7 +17150,7 @@ const MENU = (() => {
       ${tile('mSet', 'Settings', 'Look and playmat, how the table plays, names, backups and shortcuts.', 'set')}
     </nav>
     <p class="dim s mhint">Press <kbd>?</kbd> at the table for all shortcuts.</p>
-    <footer class="foot">${CREDIT}<br><b class="ver">Version 24.15, 2026-12-25</b></footer></div>`;
+    <footer class="foot">${CREDIT}<br><b class="ver">Version 24.16, 2026-12-26</b></footer></div>`;
     $('.mt')?.focus({ preventScroll: true });
   }
 
@@ -17082,7 +17174,7 @@ const MENU = (() => {
         : 'Your decks, settings and learned cards are kept in this browser only.'
     } Save a backup file to move them to another browser or computer.</p><div class="row">${B('pBak', 'Back up everything')}${B('pRes', 'Restore a backup')}${B('mDecks', 'Open the deck library')}</div></section>
     <section class="msec"><h2>Help</h2><div class="row">${B('mTut', 'Start the tutorial')}${B('mKeys', 'Keyboard and mouse shortcuts')}${B('fbOpen', 'Report a bug or an idea')}</div></section>
-    <footer class="foot">${CREDIT}<br><b class="ver">Version 24.15, 2026-12-25</b></footer></div>`;
+    <footer class="foot">${CREDIT}<br><b class="ver">Version 24.16, 2026-12-26</b></footer></div>`;
   }
 
   // heading of the solo and online page
@@ -17159,7 +17251,7 @@ const MENU = (() => {
       if (text.length < 3) return void (m.textContent = 'Please write a few words.');
       const kind = d.querySelector('input[name=fbk]:checked')?.value || 'bug',
         ctx = d.querySelector('#fbl')?.checked ? fbLog() : '',
-        version = 'Version 24.15, 2026-12-25'.replace(/<[^>]*>/g, '').slice(0, 40);
+        version = 'Version 24.16, 2026-12-26'.replace(/<[^>]*>/g, '').slice(0, 40);
       if (!srv) {
         const all = `[${kind === 'idea' ? 'Idea' : 'Bug'}] ${version}\n${text}${ctx ? '\n\n' + ctx : ''}`;
         try {

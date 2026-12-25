@@ -391,7 +391,7 @@ const PHONE = (() => {
     }
     for (const e of document.querySelectorAll('.game .tdef')) e.remove();
     const draft = U.mode?.k === 'atk' ? Object.entries(U.mode.atk).map(([id, d]) => ({ id: +id, def: d })) : [];
-    for (const a of [...(G.cb?.atks || []), ...draft]) {
+    for (const a of [...(G.cb?.atks || []).filter(a => strikesNow(a.id)), ...draft]) {
       const c = pq(`.game .fc [data-id="${a.id}"]`),
         pw = typeof a.def === 'string' ? +a.def.slice(1) : a.pw,
         to = pw != null && byId(pw) ? card(byId(pw)).n : a.def === HU ? 'You' : G.players[a.def]?.name;

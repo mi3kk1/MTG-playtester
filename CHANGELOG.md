@@ -12,6 +12,13 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.16 (2026-12-26)
+
+- Solo play has a calmer tempo, "Flowing", now the default instead of "On click" (Settings, "Advance effects"). News, the opponents' spells and your own effects without a choice stay on show for a moment and go on by themselves. The game waits only when you have something to decide.
+- The big button always says "Continue" during an opponent's turn, and "Skip turn" beside it goes on to your turn. To respond, just tap your card. While you look at a card, the time stands still.
+- Every spell asks at most once, and a fight between others asks only at your own stops.
+- First strike, double strike and regular damage are shown one after the other, each with its own arrows. Double strikers are marked in both steps.
+
 ## 24.15 (2026-12-25)
 
 - Fixed: the summary after combat showed "0 damage" for creatures with first strike and only half the damage for double strike. The damage itself was always dealt correctly.

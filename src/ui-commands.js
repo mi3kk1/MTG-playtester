@@ -1076,6 +1076,10 @@ const H = {
   },
   fast() {
     ksOff();
+    if (FLOW()) {
+      U.skipT = G.active !== HU;
+      if (['stack', 'stop'].includes(U.wait)) return act(U.wait === 'stack' ? 'ok' : 'pass');
+    }
     U.fast = true;
     U.hold = false;
     if (U.run) U.done = U.run.id;
@@ -1254,6 +1258,7 @@ const H = {
     ksOff();
     U.hold = false;
     U.seen = G.lc;
+    if (FLOW()) U.sel = null;
     if (U.wait === 'step' && U.run) {
       snap();
       U.done = U.run.id;

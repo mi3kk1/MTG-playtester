@@ -16,12 +16,32 @@ mqD.addEventListener('change', () => {
   if (U.view === 'game') arrows();
 });
 const TEMPO = [
+  ['f', 'Flowing, stops only for you'],
   ['k', 'On click'],
   ['3200', 'Automatic, relaxed'],
   ['2000', 'Automatic, normal'],
   ['1000', 'Automatic, fast'],
   ['0', 'Instant']
 ];
+// Tempo "Flowing" (solo only): news, shown spells and your effects without a choice go on by themselves, the game waits only
+// for real decisions, and the main button always means "go on" (flowBtns in ui-board.js)
+// how long things stay on show, in milliseconds: long enough to read on a phone, Continue goes on sooner
+const FLOWT = { cast: 2200, answer: 3000, fight: 3000, combat: 1200, line: 900, strike: 2000, small: 350 };
+const FLOW = () => S.tempo === 'f' && !!G && !G.net;
+// the player is looking at a card, choosing or reading: the time stands still
+const flowBusy = () =>
+  U.hold || U.sel != null || !!U.mode || !!U.dlg || U.pl != null || !!U.more || U.tpin != null || U.pbd != null || !!U.tlog || !!U.tstops || document.body.classList.contains('dragging');
+// does this stop concern you: your own stop, Manual priority, your attack or an attack on you
+const flowStop = () => {
+  const t = stopNow();
+  return (
+    !t ||
+    !!G.fullPriority?.[HU] ||
+    held(HU, t) ||
+    !!((G.stops?.[HU]?.[t.p] | 0) & STPB[t.k])
+  );
+};
+const flowFight = () => !!G.cb && (G.cb.p === HU || G.cb.atks.some(a => a.def === HU));
 function snap() {
   undo.push(JSON.stringify(G));
   if (undo.length > 40) undo.shift();
@@ -31,15 +51,20 @@ function go() {
   if (NET.srv) return netGo();
   clearTimeout(timer);
   if (U.tauto && G && !G.over) U.fast = true; // auto-pass: like "Skip ahead", until it is switched off
+  const F = FLOW();
+  if (F && U.skipT) G.active === HU ? (U.skipT = false) : (U.fast = true); // "Skip turn": on until your own turn
   const click = S.tempo === 'k' && !U.fast,
-    T = U.fast || S.tempo === 'k' ? 0 : +S.tempo;
+    T = U.fast || S.tempo === 'k' ? 0 : F ? 1000 : +S.tempo;
   U.wait = null;
   U.run = null;
   U.hv = null;
   U.seen ??= G.lc || 0;
   const show = ms => {
       render();
-      if (!U.hold) timer = setTimeout(go, ms);
+      if (U.hold) return;
+      // "Flowing": what is on show stays while you look at a card
+      const on = () => (F && !U.fast && flowBusy() ? (timer = setTimeout(on, 300)) : go());
+      timer = setTimeout(on, ms);
     },
     // someone else's spell or ability you can respond to: with Moment! seconds set, it resolves by itself when the bar
     // runs out unless you press Respond; with Moment! off the game waits for you
@@ -51,6 +76,7 @@ function go() {
       }
       U.mwTot = ms;
       U.mwEnd = Date.now() + ms;
+      if (F) return halfway('stack', ms, () => act('ok'));
       halt('stack');
       timer = setTimeout(() => {
         if (U.wait !== 'stack' || G.stack.at(-1) !== it || U.hold) return;
@@ -64,6 +90,24 @@ function go() {
       if (!G.net) LS.set('game3', { G, seats: S.seats });
       render();
     };
+  // "Flowing": halts for a moment and goes on by itself. While you look at a card or choose, the time stands still.
+  const halfway = (w, ms, next) => {
+    U.mwTot = ms;
+    U.mwEnd = Date.now() + ms;
+    halt(w);
+    let was = false;
+    const tick = () => {
+      if (U.wait !== w) return;
+      if (flowBusy()) was = true;
+      else if (was) {
+        was = false;
+        U.mwEnd = Date.now() + ms;
+        render();
+      } else if (Date.now() >= U.mwEnd) return next();
+      timer = setTimeout(tick, was ? 200 : Math.max(20, Math.min(200, U.mwEnd - Date.now())));
+    };
+    tick();
+  };
   let KL = click;
   const hot = b =>
     KL &&
@@ -78,6 +122,12 @@ function go() {
     if (G.over) {
       finish();
       return halt('over');
+    }
+    if (!G.cb) U.strike = 0;
+    // damage after first strike is a step of its own: first only the arrows of those who strike now, on show before it happens
+    else if (T && G.tasks[0]?.t === 'dmg' && G.tasks[0].f && !G.stack.length && !G.prompts.length && !G.players.some(q => q.tr.length) && U.strike !== 2) {
+      U.strike = 2;
+      return show(F ? FLOWT.strike : T);
     }
     const p = ME(),
       t = p.tr[0];
@@ -169,6 +219,14 @@ function go() {
     if (it && T) {
       if (!it.sh) {
         it.sh = 1;
+        if (F && it.p !== HU) {
+          if (it.trig && !it.ab && !(it.fx || []).some(f => f.tg != null || f.tf != null)) continue; // simple triggers: in the log
+          it.sth = 1;
+          if (needMe(it)) continue; // you are asked about it right away: not shown first
+          fxToast(it);
+          if (!canAnswer(p)) return show(FLOWT.cast);
+          return halfway('step', p.hand.some(respond) ? FLOWT.answer : FLOWT.cast, () => H.go());
+        }
         if (!G.priority?.wait) return show(T * (it.p !== HU ? 0.8 : G.stack.length > 1 ? 1 : 0.4));
       }
       if (!it.fz && (it.fx || []).some(f => f.tg != null) && it.fx.every(f => f.tg == null || !byId(f.tg))) {
@@ -187,16 +245,22 @@ function go() {
       G.eiw !== G.turns
     ) {
       G.eiw = G.turns;
-      if (p.hand.some(h => !K(card(h), 'C', 'S').length && respond(h))) return halt('step');
+      if (p.hand.some(h => !K(card(h), 'C', 'S').length && respond(h)))
+        return F ? halfway('step', 1000 * (+S.tmom || 5), () => H.go()) : halt('step');
     }
     const b = G.lc,
       cb = G.cb,
       k0 = G.ks?.n;
     const r = tableStep(() => advance(1));
     if (r === 'paused') return halt('paused');
+    if (T && G.cb && G.step === 'firstStrikeDamage' && !U.strike) {
+      U.strike = 1;
+      return show(F ? FLOWT.strike : T);
+    }
     if (G.players.some(q => !q.ai && !q.dead && q.tr.length)) continue; // a human has triggers to handle (online: maybe someone else)
     // a stop the player set on this phase (the stop strip): "Skip ahead" passes it, auto-pass halts there
-    if (r === 'stop' && U.fast && !U.tauto) {
+    // "Flowing" halts at your own stops even then, but never for a fight between others
+    if (r === 'stop' && (F ? !flowStop() && (U.fast || (combatStop() && !flowFight())) : U.fast && !U.tauto)) {
       CM.pass();
       continue;
     }
@@ -208,6 +272,11 @@ function go() {
         continue;
       }
       const ms = 1000 * (+G.mom?.[HU] || 0);
+      if (F) {
+        CM.moment(); // your cards can be played at once, without pressing "Respond" first
+        // only an ability on the table could answer: a shorter look is enough
+        return halfway('stack', p.hand.some(respond) ? ms : Math.min(ms, 2000), () => act('ok'));
+      }
       U.mwTot = ms;
       U.mwEnd = Date.now() + ms;
       halt('moment');
@@ -227,14 +296,14 @@ function go() {
     const kn = G.ks && G.ks.n !== k0 && !G.mine && (G.ks.c === HU || G.ks.R.some(r => r.d === HU));
     if (kn) {
       if (KL) return halt('step');
-      if (T) return show(T * 2.5);
+      if (T) return show(F ? FLOWT.fight : T * 2.5);
     }
     if (KL && G.lc !== b && !G.mine && !(G.stack.at(-1) && !G.stack.at(-1).sh)) {
       const on0 = G.cb && G.cb !== cb && G.cb.atks.some(a => a.def === HU);
       if (!on0 && (hot(b) || (G.cb && G.cb !== cb && G.cb.p))) return halt('step');
     }
     if (T && G.lc !== b && !G.mine && !(G.stack.at(-1) && !G.stack.at(-1).sh))
-      return show(T * (G.log.at(-1)?.k === 'q' ? 0.12 : G.cb ? 0.5 : 0.3));
+      return show(F ? (G.log.at(-1)?.k === 'q' ? FLOWT.small : G.cb ? FLOWT.combat : FLOWT.line) : T * (G.log.at(-1)?.k === 'q' ? 0.12 : G.cb ? 0.5 : 0.3));
   }
   render();
 }
@@ -664,5 +733,7 @@ function fxToast(it) {
   e.innerHTML = `${cardEl(it.c, { a: 'noop' })}<div><span class="dim">${esc(r.p?.name || '')} ${it.trig ? (it.ab ? 'activates' : 'triggers') : 'casts'}</span><b lang="en">${esc(r.c.n)}</b><span>${esc(r.w || '')}</span></div>`;
   document.querySelector('.fxt')?.remove();
   document.body.append(e);
-  setTimeout(() => e.remove(), 1700);
+  const ms = FLOW() ? FLOWT.cast : 1700;
+  e.style.animationDuration = ms + 'ms';
+  setTimeout(() => e.remove(), ms);
 }

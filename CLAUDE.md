@@ -63,6 +63,7 @@ cd src && python3 ../tests/u-online.py             # interface test for watching
 cd src && python3 ../tests/u-priority.py           # turn, step, priority and the opponents' panels at every supported size
 cd src && python3 ../tests/u-design.py             # card details, cast box, picture tiles and stops table at every supported size
 cd src && node ../tests/u-menu.js                  # main menu end to end, desktop and phone (needs the playwright npm package)
+cd src && node ../tests/u-flow.js                  # tempo "Flowing" in solo play: what asks, what goes on by itself, first and double strike
 cd src && node ../tests/nd.js 60     # 60 seconds of computer games with the built-in decks
 cd src && node ../tests/rnd.js       # games with random cards
 python3 tools/command-reference.py   # regenerate reference/commands.md

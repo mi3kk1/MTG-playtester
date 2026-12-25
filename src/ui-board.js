@@ -79,6 +79,11 @@ const verb=(f,n)=>{const a=f.a,m=n==null||n===false||n==='?'?'':n;if(m===''&&'LH
 const seatC=i=>TABLE.colAt(((i-HU)%G.players.length+G.players.length)%G.players.length)[1];
 // how a colour is drawn: the wide table is dark in every theme; on a light page the bright seat colours are darkened
 const drawC=c=>{const k=c===GRN?'#5fd3bd':null;return TABLE.on()||isDark()?k||c:k?c:`color-mix(in srgb,${c} 55%,#000)`};
+// Combat with first strike has two damage steps. 1: the first strikers deal damage now, 2: the others (and double strikers) are
+// next or have just dealt theirs, 0: no damage yet. Only who deals damage in that step has an arrow.
+const strikeStage=()=>!G.cb||!['firstStrikeDamage','combatDamage'].includes(G.step)?0:U.strike===1&&!U.wait?1:U.strike||G.step==='firstStrikeDamage'?2:0;
+const strikesIn=(id,s)=>{const i=byId(id);return!!i&&(s===1?has(i,'1')||has(i,'2'):!has(i,'1')||has(i,'2'))};
+const strikesNow=id=>{const s=strikeStage();return!s||strikesIn(id,s)};
 function rel(){
   const A=[],M=new Map(),T=new Map();if(!G||G.over||G.prompts[0]?.t==='mull')return{A,M,T}; // T: what is targeted, with the word for it (aimMarks)
   const add=(a,b,c,l,d)=>A.push({a,b,c,l:l||'affects',d});
@@ -94,12 +99,16 @@ function rel(){
     if(f.op==='H')return add(from,{pl:p.i},c,l);
     if(f.op==='D'&&p.i===HU&&(f.a[1]==='Y'||!f.a[1]))return add(from,{z:'lib',p:HU},c,l);
     if(WI[f.op]!=null&&f.op!=='D')for(const q of whoP(f.a[WI[f.op]],p,f,it))if(q&&!q.dead&&!(f.op==='I'&&q.i===HU))add(from,{pl:q.i},c,l)};
+  const fight=()=>{const s=strikeStage(),word=id=>has(byId(id),'2')?s?`double strike, hit ${s}`:'double strike':s!==2&&strikesIn(id,1)?'first strike':s===2?'regular damage':'';
+    for(const r of kampfV())if((!r.g||r.t)&&strikesNow(r.id))add({id:r.id},r.w!=null&&byId(r.w)?{id:r.w}:{pl:r.d},seatC(G.cb.p),r.t?`${r.t} tramples through`:word(r.id)||'attacks');
+    for(const a in G.cb.bl)for(const b of G.cb.bl[a])if(byId(b)&&(strikesNow(+a)||strikesNow(b)))add({id:b},{id:+a},seatC(byId(b).c),'blocks')};
   const me=ME(),mo=U.mode,t=U.run&&me.tr.find(x=>x.id===U.run.id);
   if(mo?.k==='tgt'){const s=byId(mo.t.s)?{id:mo.t.s}:{tr:mo.t.id};if(U.hv!=null)add(s,{id:U.hv},seatC(HU),verb(mo.f,tnum(mo.t)))}
   else if(mo?.k==='atk'){for(const id in mo.atk)add({id:+id},{pl:mo.atk[id]},seatC(HU),'attacks')}
   else if(t){const s=byId(t.s)?{id:t.s}:{tr:t.id},u=t.it.subj;if(u&&u.id!==t.s&&byId(u.id)&&t.f.tr!=='e')add({id:u.id},s,seatC(HU),'triggers');hits(t.f,s,seatC(HU),me,{...t.it,id:t.s},tnum(t))}
   // online: another player is choosing for their trigger: where it comes from and what set it off
   else if(G.net&&owner()!==HU&&byId(G.players[owner()]?.tr[0]?.s)){const x=G.players[owner()].tr[0],u=x.it?.subj,c=seatC(owner());M.set(x.s,c);if(u&&u.id!==x.s&&byId(u.id)&&x.f.tr!=='e')add({id:u.id},{id:x.s},c,'triggers')}
+  else if(G.cb&&U.strike&&!U.wait)fight();
   else if(G.stack.length&&!G.mine||G.stack.length&&G.stack.at(-1)){
     const gone=goneBy(G.stack.at(-1));
     const one=typeof TABLE!=='undefined'&&TABLE.on(); // wide table: only the arrows of the top entry, or of the one under the pointer
@@ -110,8 +119,7 @@ function rel(){
         if(f.tg!=null&&gone.has(f.tg)&&k<G.stack.length-1){add(from,{id:f.tg},c,'loses its target',1);continue}
         hits(f,from,c,p,{...it,...it.it},p.ai?fnum(f,p,{...it,...it.it}):null)}})}
   else if(G.cb&&G.prompts[0]?.t==='block'&&innerWidth<900);
-  else if(G.cb){for(const r of kampfV())if(!r.g||r.t)add({id:r.id},r.w!=null&&byId(r.w)?{id:r.w}:{pl:r.d},seatC(G.cb.p),r.t?`${r.t} tramples through`:'attacks');
-    for(const a in G.cb.bl)for(const b of G.cb.bl[a])if(byId(b))add({id:b},{id:+a},seatC(byId(b).c),'blocks')}
+  else if(G.cb)fight();
   else if(U.sel!=null){const i=byId(U.sel);if(i){if(i.at!=null&&byId(i.at))add({id:i.id},{id:i.at},GRN,'attached');for(const s of atts(i))add({id:s.id},{id:i.id},GRN,'attached')}}
   return{A,M,T};
 }
@@ -184,7 +192,7 @@ function arrows(){
     else{x1=cx(a);y1=dy>0?a.bottom-2:a.top+2;y2??=dy>0?b.top-5:b.bottom+5;const k=(y2-y1)*.45;c1=[x1,y1+k];c2=[x2,y2-k]}
     const cl=q=>[Math.max(8,Math.min(W-8,q[0])),Math.max(8,Math.min(Hh-8,q[1]))];c1=cl(c1);c2=cl(c2);cs.add(r.c);drawn.add(JSON.stringify(r.b));
     const d=`M${x1} ${y1}C${c1} ${c2} ${x2} ${y2}`;P.push(`<path class="h" d="${d}"/><path d="${d}" stroke="${drawC(r.c)}" marker-end="url(#p${r.c.slice(1)})"${r.d?' stroke-dasharray="2 9"':''}/>`);
-    const k=r.l+r.c+(['triggers','attacks','blocks'].includes(r.l)?'':JSON.stringify(r.a));if(r.l&&!seen.has(k)){seen.add(k);const q=(m,p0,p1,p2,p3)=>(1-m)**3*p0+3*(1-m)**2*m*p1+3*(1-m)*m*m*p2+m**3*p3;L.push({x:q(.5,x1,c1[0],c2[0],x2),y:q(.5,y1,c1[1],c2[1],y2),l:r.l,c:r.c})}}
+    const k=r.l+r.c+(['triggers','attacks','blocks','first strike','regular damage'].includes(r.l)||r.l.startsWith('double strike')?'':JSON.stringify(r.a));if(r.l&&!seen.has(k)){seen.add(k);const q=(m,p0,p1,p2,p3)=>(1-m)**3*p0+3*(1-m)**2*m*p1+3*(1-m)*m*m*p2+m**3*p3;L.push({x:q(.5,x1,c1[0],c2[0],x2),y:q(.5,y1,c1[1],c2[1],y2),l:r.l,c:r.c})}}
   for(let i=0;i<L.length;i++)for(let j=0;j<i;j++)if(Math.abs(L[i].x-L[j].x)<120&&Math.abs(L[i].y-L[j].y)<28)L[i].y=L[j].y+28;
   g.innerHTML=P.length?`<svg width="${W}" height="${Hh}"><defs>${[...cs].map(c=>`<marker id="p${c.slice(1)}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:${drawC(c)};stroke:none"/></marker>`).join('')}</defs>${P.join('')}</svg>${L.map(l=>`<span style="left:${Math.max(60,Math.min(W-60,l.x))}px;top:${l.y}px;background:${drawC(l.c)}">${esc(l.l)}</span>`).join('')}`:'';
   aimMarks(drawn);lifeMarks();
@@ -234,7 +242,7 @@ function foe(p){
 // Where the turn is, from the public field step (reference/commander-v23/Decision-fields.md).
 // k: 0 untap, 1 upkeep, 2 draw, 3 main 1, 4 combat, 5 main 2, 6 end, -1 before the first turn; t: the step where a phase has several.
 const STEPS={untap:[0,'untap'],upkeep:[1,''],draw:[2,''],precombatMain:[3,''],beginCombat:[4,'beginning of combat'],declareAttackers:[4,'declare attackers'],declareBlockers:[4,'declare blockers'],firstStrikeDamage:[4,'first-strike damage'],combatDamage:[4,'combat damage'],endCombat:[4,'end of combat'],postcombatMain:[5,''],end:[6,''],cleanup:[6,'cleanup']};
-const stepNow=()=>{const[k,t]=U.mode?.k==='atk'?STEPS.declareAttackers:STEPS[G.step]||[-1,''];return{k,t}}; // picking attackers is a draft in this browser only
+const stepNow=()=>{const[k,t]=U.mode?.k==='atk'?STEPS.declareAttackers:STEPS[U.strike===2&&strikeStage()===2?'combatDamage':G.step]||[-1,''];return{k,t}}; // picking attackers is a draft in this browser only
 // Who has to act: priority, or a decision without priority. null while the computer players or the rules go on.
 const actor=()=>G.decisionSeat==null?null:{p:G.decisionSeat,k:G.prioritySeat===G.decisionSeat?'pri':'dec'};
 const isMe=p=>p===HU&&!NET.spec; // someone who only watches sees the table from the first seat, but is nobody at it
@@ -372,7 +380,15 @@ function ruleOpts(P){const O=P.options.map(String),kc=t=>Object.keys(PCN).find(k
   return`<div class="rps${P.optionTargets?' tg':''}${col?' col':num?' num':O.length>12?' many dense':O.length>4?' many':''}">${O.map((t,j)=>`<button class="b" data-a="rulePick" data-seq="${P.seq}" data-pick="${j}">${col?pips(kc(t)):''}<span>${esc(t)}</span></button>`).join('')}</div>`}
 // current step: content of the detail area, main button, side buttons
 const PHN=['Untap','Upkeep','Draw','Main 1','Combat','Main 2','End'];
-function step(){
+// Tempo "Flowing": the main button always goes on, the one beside it skips to your turn. Decisions keep their own words.
+function step(){const s=stepAll();if(U.strike&&!U.wait&&G.cb&&!G.over)s.h=`<h2>${strikeStage()===1?'First-strike damage':'Regular damage'}</h2>`+s.h.replace(/^<h2>.*?<\/h2>/,'');return FLOW()&&!G.over?flowBtns(s):s}
+function flowBtns(s){
+  const theirs=G.active!==HU,skip=theirs?[['fast','Skip turn']]:[],a=s.main[0];
+  if(U.wait==='stack'&&a==='hold')s.main=['ok','Continue'],s.alt=skip;
+  else if(['ok','pass'].includes(a))s.main=[a,'Continue'],s.alt=a==='pass'&&!theirs&&combatStop()?[['passc','Skip combat']]:skip;
+  else if(['go','fast'].includes(a)){s.main=['go','Continue'];s.alt=U.run&&ME().tr[0]?(U.hold?[['trx','Skip effect',`data-id="${ME().tr[0].id}"`]]:[['hold','Wait']]):skip}
+  return s}
+function stepAll(){
   const me=ME(),P=G.prompts[0],it=G.stack.at(-1),M=U.mode,t=me.tr[0],big=1;
   if(G.over){const o=G.over,s=G.net?G.sts?.[HU]||{ctr:0,rem:0,wipe:0,dmg:0}:G.st;return{big,h:`<h2>${o.draw?'Draw':(G.net?o.w===HU:o.win)?'Won':'Lost'} in round ${G.round}</h2><p>${(G.net?o.w===HU:o.win)?'':esc(o.why.charAt(0).toUpperCase()+o.why.slice(1))+'. '}Against you: ${s.ctr} spells countered, ${s.rem} cards removed, ${s.wipe} board wipes, ${s.dmg} damage.</p>`+logs(30),...(G.net?onHost()?{main:['again','Back to the table'],alt:[['setup','Leave the table']]}:{main:ON.rematch?['noop',`Ready again. Waiting for ${esc(ON.room?.seats.find(s=>s.id===ON.room.host)?.name||'the host')} …`]:['onagain','Play again with this table'],alt:[['setup','Leave the table']]}:{main:['again','Play again'],alt:[['setup','Change decks'],['mHome','Main menu']]})}}
   if(netWatch()){const o=owner(),off=o!=null&&!onlineIds().has(G.net.ids[o]); // online: someone else decides, this browser only shows the table
@@ -439,8 +455,8 @@ function step(){
   if(it){const r=stRow(it),wait=U.wait==='stack',one=G.stack.length===1||TABLE.on()&&!me.tr.length,can=wait&&me.hand.some(h=>respond(h));
     const stp=U.wait==='step',h=(stp||wait?neu():'')+(one?stackCard(it,r,r.mine?(it.trig?(it.ab?'You activate':'Your ability triggers'):'You cast'):esc(r.p.name)+(it.trig?(it.ab?' activates':' triggers'):wait?' responds':' casts'),r.mine?'me':hits1(it)?'bd':'')+`${manual(r.c)&&!it.trig?manBox(r.c,TABLE.on()?1:0):''}${wait?`<p class="dim">${can?'You can respond with the cards that have a green border.':'You have no suitable response in hand right now.'}</p>`:''}`:`<h2>Order</h2>`+list());if(stp)return{big,h,main:['go','Continue'],alt:[['fast','Skip ahead']]};
     if(!wait)return{big,h,main:U.hold?['go','Continue']:['fast','Skip','','n'],alt:U.hold?[]:[['hold','Stop']]};
-    const rx=!G.net&&!G.fullPriority?.[HU]&&it.p!==HU&&!U.hold&&!it.hold?.[HU]&&+S.tmom>0&&U.mwEnd>Date.now();
-    if(rx)return{big,h:h+mwBar()+'<p class="dim">You pass priority when time runs out. Press Respond to act first.</p>',main:['hold','Respond'],alt:[['ok','Pass priority']]};
+    const rx=!G.net&&!G.fullPriority?.[HU]&&it.p!==HU&&!U.hold&&(!it.hold?.[HU]||FLOW())&&+S.tmom>0&&U.mwEnd>Date.now()&&!(FLOW()&&flowBusy());
+    if(rx)return{big,h:h+mwBar()+(FLOW()?'<p class="dim">The game goes on when time runs out. Tap a card to respond.</p>':'<p class="dim">You pass priority when time runs out. Press Respond to act first.</p>'),main:['hold','Respond'],alt:[['ok','Pass priority']]};
     return{big,h,main:['ok','Pass priority'],alt:[]}}
   const sel=U.sel!=null&&where(U.sel);
   if(U.wait==='step')return{big,h:(sel?cinfo(sel.c,{pay:1}):(ksNeu()?'':`<h2>${G.cb?esc(G.cb.p!==HU?G.players[G.cb.p].name:'You')+(G.cb.p!==HU?' attacks':' attack'):G.active!==HU?G.tasks[0]?.t==='ei'&&!G.stack.length?'End of '+esc(G.players[G.active].name)+'’s turn':esc(G.players[G.active].name)+'’s turn':'Your turn'}</h2>`)+(G.active!==HU&&me.hand.some(respond)?'<p class="dim">You can respond now with the cards that have a green border.</p>':'')+neu()),main:['go','Continue'],alt:[['fast','Skip ahead']]};

@@ -26,10 +26,10 @@ function imgErr(e){const{q,k}=e.dataset,d=q==='sf'&&direct(k);if(d&&e.src!==d){I
   const n=imgOf(k);if(n){e.dataset.q=n.q;e.src=n.u}else{e.parentNode.classList.remove('im');e.remove()}}
 function upQ(){const a=QS.find(q=>q!=='sf'&&qst[q]==='ok');imgState=qst.sf==='aus'?(a?'alt':QS.every(q=>qst[q]==='aus')?'off':imgState||'alt'):imgState;const e=$('#qs');if(e)e.textContent=qText()}
 const qText=()=>qst.sf!=='aus'?'':imgState==='off'?'No image source can be reached.':`Scryfall can’t be reached here. Card images come from ${QN[QS.find(q=>q!=='sf'&&qst[q]!=='aus')]||'nowhere'} instead.`;
-const S=Object.assign({seats:['krenko','talrand','meren','lathril'],tmom:5,lists:{},lvl:'1',stop:'smart',start:'rnd',tempo:'k',mull:'cmd',theme:'auto',names:['','','','']},LS.get('setup',{}));
+const S=Object.assign({seats:['krenko','talrand','meren','lathril'],tmom:5,lists:{},lvl:'1',stop:'smart',start:'rnd',tempo:'f',mull:'cmd',theme:'auto',names:['','','','']},LS.get('setup',{}));
 const nam=(j,k)=>(S.names?.[j]||'').trim()||(j?dname(k).split(',')[0]:'');
 if(!(S.v>=3)){S.v=3;S.seats=['krenko','talrand','meren','lathril'].map((d,j)=>S.lists[S.seats[j]]?S.seats[j]:d);LS.del('game');LS.del('img')}
-if(!(S.v>=3.1)){S.v=3.1;S.tempo='k'}
+if(!(S.v>=3.2)){if(!(S.v>=3.1)||S.tempo==='k')S.tempo='f';S.v=3.2}
 if(!(S.v>=4)){S.v=4;delete S.ark;delete S.grp}// version 19: player decks are no longer built in or loaded from GitHub
 let U={view:'setup',sel:null,mode:null,def:1,from:0,picks:[],dlg:null,fast:false},undo=[],timer=null,DK={};
 const kcol=c=>{const s=c.col||(c.land?(c.mana?.c.length===1&&c.mana.c!=='C'?c.mana.c:''):'');return s.length>1?'M':s||'C'};
