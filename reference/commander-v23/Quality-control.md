@@ -169,3 +169,9 @@ Checked at d101c7c. Interface and picture ids only: engine, AI, server and card 
 - CR 510.4: `combatDmg` runs once per damage step, and each run replaced the summary `G.ks`. The rows now live in `G.cb.ks` and the regular step continues them. Damage, life and triggers are unchanged.
 - `G.cpass` is now ended per seat (`combatNews` in `priority.js`): by spells, activated abilities and other players' targeted triggers. Before, untargeted triggers kept the pass but still asked at the stack. An untargeted trigger that hurts the passing player ("each opponent loses 2 life") resolves without a question; that is the agreed behaviour.
 - Tests: `sc-combat.js`, `combat-window.test.mjs`, new `u-combat.py`. All rule test files, 389 server tests, u1–u8, the table interface tests, `nd.js` and `soak.mjs` pass.
+
+## Check of version 24.16 (tempo "Flowing")
+
+Checked at af2eda7. Interface only: engine, AI, server and card data are unchanged. Build identical; all rule test files, 389 server tests, u1–u8 and the table, phone, menu and sound interface tests pass.
+
+One defect, fixed in 24.17: the saved tempo "On click" was only moved to "Flowing" for settings older than version 3.2 of the settings format. Every browser that has played since version 19 already has 4, so nobody was moved. `u-flow.js` now starts with saved settings as well.

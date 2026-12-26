@@ -42,6 +42,19 @@ const HIT = def => `declare(G.players[1],G.players[1].bf.filter(i=>card(i).cr).m
     [['desktop', { viewport: { width: 1920, height: 945 } }], ['phone', { viewport: { width: 390, height: 700 }, hasTouch: true, isMobile: true }]].map(async ([d, o]) => {
       const p = await open(o);
       A(d + ': the start page offers it as default', (await p.E('S.tempo')) === 'f');
+      // settings saved by an older version: the old default moves to "Flowing" once, any other choice stays
+      const saved = async (v, tempo) => {
+        await p.evaluate(s => localStorage.setItem('ctt.setup', s), JSON.stringify({ v, tempo }));
+        await p.reload();
+        await p.waitForSelector('.seat', { timeout: 60000 });
+        return p.E('S.tempo');
+      };
+      A(d + ': "On click" from version 24.15 becomes "Flowing"', (await saved(4, 'k')) === 'f');
+      A(d + ': another saved tempo stays', (await saved(4, '2000')) === '2000');
+      A(d + ': "On click" chosen since then stays', (await saved(await p.E('S.v'), 'k')) === 'k');
+      await p.evaluate(() => localStorage.clear());
+      await p.reload();
+      await p.waitForSelector('.seat', { timeout: 60000 });
       // a board wipe and a counterspell in hand
       await p.evaluate(START, { hand: ['Counterspell'], bf: [['Grizzly Bears', 0]], run: CAST('Damnation') });
       A(d + ': asked at once', (await p.E('U.wait')) === 'stack', await p.E('U.wait'));
