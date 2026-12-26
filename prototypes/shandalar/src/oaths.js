@@ -142,7 +142,7 @@ Object.assign(MORE.PAN, {
     ${btn('firedo', `Carve a rune by the light of the fire<small>${L.length < 5 ? 'You need five spare cards to burn' : `You burn five spare cards and get a rune stone: ${L.map(esc).join(', ')}`}</small>`, `data-i="carve" ${L.length < 5 ? 'disabled' : ''}`)}
     ${btn('firedo', `Brew something<small>${SV.food < 15 ? 'You need 15 food' : (SV.flask || []).length >= flaskMax() ? 'Your belt is full' : 'A random phial for 15 food'}</small>`, `data-i="brew" ${SV.food < 15 || (SV.flask || []).length >= flaskMax() ? 'disabled' : ''}`)}
     ${btn('firedo', 'Play against yourself<small>30 experience</small>', 'data-i="study"')}
-    ${hexed().some(n => n !== SV.deck.cmd) ? btn('firedo', `Hold a cursed card into the flames<small>${esc(hexed().find(n => n !== SV.deck.cmd))}: six out of ten times the curse burns first, otherwise the card</small>`, 'data-i="burn"') : ''}${btn('close', 'Walk on through the night')}</div>`);
+    ${hexed().some(n => owned(n) && !leadsDeck(n)) ? btn('firedo', `Hold a cursed card into the flames<small>${esc(hexed().find(n => owned(n) && !leadsDeck(n)))}: six out of ten times the curse burns first, otherwise the card</small>`, 'data-i="burn"') : ''}${btn('close', 'Walk on through the night')}</div>`);
   }
 });
 Object.assign(MORE.D, {
@@ -177,7 +177,7 @@ Object.assign(MORE.D, {
     if (d.i === 'brew') { if (SV.food < 15 || (SV.flask || []).length >= flaskMax()) return; SV.food -= 15; fireOut(); brewGet(brewPick(r)); SND.fx('heal'); return close(); }
     if (d.i === 'study') { addXp(30); fireOut('You have won. You have also lost. You gain 30 experience.'); return close(); }
     if (d.i === 'burn') {
-      const n = hexed().find(n => n !== SV.deck.cmd); if (!n) return;
+      const n = hexed().find(n => owned(n) && !leadsDeck(n)); if (!n) return;
       if (r() < 0.6 + bon('fortune')) fireOut(hexBreak(n));
       else { delete SV.ink[n]; dropCard(n); fireOut(`${n} burns with a blue flame, and the curse laughs while it goes.`, 'bad'); }
       SND.fx('magic'); return close();

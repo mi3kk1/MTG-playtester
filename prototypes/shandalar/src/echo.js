@@ -136,7 +136,7 @@ const ECHO = [
   { id: 'scionOil', on: 'phyrexia', c: 'U', if: () => carries('scion2'), who: () => [lookAt('zendikar:hatcher')], n: 'The Oil Does Not Like It', x: 'Wherever it goes, the oil flows out of the way. Melira has watched it for an hour. “They can’t complete it,” she says. “There is nothing in there to complete. It is only hungry. I have never seen anything so clean.” It has laid its head on her foot.', o: [
     { t: 'Let it sleep in the middle of the camp', d: 'All oil leaves your blood, and the Resistance will not forget it', do: { m: 'Nobody in the camp is infected anymore from this night on. In the morning somebody has knitted it a cap.', oil: -5, rep: 5 } },
     { t: 'Send it to eat', d: 'It leaves you. The next master begins with 14 less life', unmark: 'scion2', do: { m: 'You point at the core. It looks at you, and then it goes, and it does not look around this time.', bless: boon1('It Went Ahead', 'The next master or leader begins with 14 less life.', { foe: 14, if: 'boss' }) } }] },
-  { id: 'fan', on: 'innistrad', c: 'U', if: () => camp().keep.length > 0, who: () => [lookAt('innistrad:sleuth')], n: 'A Collector of Another Kind', x: () => `“Forgive me.” The smuggler has watched your last duel from behind a gravestone. “This one, ${esc(camp().keep[0])}. I know every card on this world, and I do not know this one. Where is it from? No, do not tell me. 260 for it. In coins that are nearly all real.”`, o: [
+  { id: 'fan', on: 'innistrad', c: 'U', if: () => !!saleKeepsake(), who: () => [lookAt('innistrad:sleuth')], n: 'A Collector of Another Kind', x: () => `“Forgive me.” The smuggler has watched your last duel from behind a gravestone. “This one, ${esc(saleKeepsake())}. I know every card on this world, and I do not know this one. Where is it from? No, do not tell me. 260 for it. In coins that are nearly all real.”`, o: [
     { t: 'It is not for sale', d: 'For 4 duels you begin with 5 more life', do: { m: 'He sighs. “They never are, the good ones.” You put it back into the deck, and it feels as if it was yours for the first time.', bless: boon1('Not for Sale', 'You begin with 5 more life.', { life: 5 }, 4) } },
     { t: 'Sell the keepsake', d: '260 gold. It is only a card', sellKeep: 1, do: { m: 'It is only a card, you say to yourself, on the first evening and on the second.', gold: 260 } }] },
 
@@ -219,11 +219,18 @@ function echoStep() {
   evOpen({ id: 'x' + i, k: ECHOAT() + i, c: q.c, echo: q.id, x: SV.pos[0], y: SV.pos[1] });
   return true;
 }
+const saleKeepsake = () => camp().keep.find(n => owned(n) && !leadsDeck(n));
 function echoTake(p, o, i) {
   const c = camp(); if (!p.e.echo || p.st || !c) return;
   c.mem[p.e.echo] = i;
   if (o.unmark) c.marks = c.marks.filter(k => !o.unmark.split(',').includes(k));
   if (o.mark && !c.marks.includes(o.mark)) c.marks.push(o.mark);
-  if (o.sellKeep) { const n = c.keep.shift(), e = SV.deck.cards.find(x => x[0] === n); SV.coll = SV.coll.filter(x => x !== n); if (e) { SV.deck.cards = SV.deck.cards.filter(x => x !== e); const b = C.BASIC[ci()[0]] || 'Wastes', l = SV.deck.cards.find(x => x[0] === b); l ? l[1]++ : SV.deck.cards.push([b, 1]); } }
+  if (o.sellKeep) {
+    const n = saleKeepsake();
+    if (n) {
+      c.keep = c.keep.filter(x => x !== n);
+      dropCard(n);
+    }
+  }
   chron(`${EV[p.e.k].n}: “${o.t}”`, 'fate');
 }

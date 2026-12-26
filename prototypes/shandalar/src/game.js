@@ -432,9 +432,12 @@ const lastLife = f => f.life - (f === LAST ? 3 * won() - (guilds().length ? 4 * 
 // the story gets harder with every fallen lord: the others know now who is coming
 const grown = f => (f.tier === 5 ? 20 : f.tier === 4 ? [-10, -6, -4, 4, 10, 10][lords()] : 2 * lords());
 const lifeFor = (f, s) => (f.tier === 5 && f.life ? Math.max(SV.forty ? 40 : 20, lastLife(f)) : SV.forty ? Math.max(40, LIFE[f.tier]) : f.life || LIFE[f.tier]) + (ST.nightLife && !SV.dun && f.tier < 4 && night() > 0.5 ? ST.nightLife : 0) + (f.tier === 4 ? 2 * Object.values(SV.held).filter(c => c === f.c).length : 0) - (f.tier === 5 ? 3 * sworn().length - fateFoe() : 0) + campLife(f) + grown(f) + (s || 0);
+// The active slot may still hold an older snapshot after a reload.
+function leadsDeck(n) {
+  return SV.deck.cmd === n || SV.slots.some((k, i) => i !== SV.slot && k?.cmd === n);
+}
 function stakeCards(d, f) {
-  const commanders = new Set(SV.slots.filter((k, i) => k && i !== SV.slot).map(k => k.cmd));
-  const mine = SV.deck.cards.map(([n]) => n).filter(n => !C.isBasic(n) && !commanders.has(n));
+  const mine = SV.deck.cards.map(([n]) => n).filter(n => !C.isBasic(n) && !leadsDeck(n));
   const theirs = deckOf(f, d.seed).cards.map(([n]) => n).filter(n => !C.isBasic(n) && !owned(n));
   if (!mine.length || !theirs.length) return;
   const r = C.rng(d.seed + 3);
@@ -560,7 +563,7 @@ function duelEnd() {
       if (bon('both') && SV.wins % bon('both') === 0) res.two = 1;
       if (bon('redraw')) res.redraw = rar, res.again = bon('redraw');
       if (bon('dare') && d.kind === 'roam') res.dare = 1;
-      if (f.tier === 3 && !owned(f.cmd) && !C.GC.includes(f.cmd)) pick.push(f.cmd);
+      if (f.tier === 3 && !owned(f.cmd) && !pick.includes(f.cmd) && !C.GC.includes(f.cmd) && !C.banned.has(f.cmd)) pick.push(f.cmd);
       res.pick = pick;
     }
     if (d.gi != null) res.note = afterGuard(d, left);
@@ -841,11 +844,16 @@ function frame(now) {
   raf = 0;
   if (U.view !== 'sh' || !W) return;
   raf = requestAnimationFrame(frame);
-  const dt = Math.min(0.05, (now - T0) / 1000 || 0);
+  const elapsed = Math.max(0, (now - T0) / 1000);
   T0 = now;
+  const dt = Math.min(0.05, elapsed);
   clock += dt;
   const live = SV && !P, title = P?.k === 'title' || P?.k === 'new';
-  if (live) tick(dt);
+  // At low frame rates retain movement speed without jumping over walls or encounters.
+  if (live) {
+    const span = Math.min(0.20, elapsed), steps = Math.ceil(span / 0.05);
+    for (let i = 0; i < steps && !P && U.view === 'sh'; i++) tick(span / steps);
+  }
   if (U.view !== 'sh') return;
   if (SND.on) SND.scene(title || !SV ? 'title' : P?.k === 'town' ? 'town' : SV.dun ? 'dun' : biomeAt(...SV.pos), SV && !title && night() > 0.6);
   if (P && faces.length && clock - faceT > 0.05) faceT = clock, drawFaces();
@@ -993,7 +1001,7 @@ const PAN = {
     if (p.fin) return PAN.ending(p);
     const an = p.d.ante ? `<p>${p.win ? `You win the ante: <span class="cn" data-n="${esc(p.d.ante[1])}">${esc(p.d.ante[1])}</span>.` : p.draw ? '' : `You lose the ante: <span class="cn" data-n="${esc(p.d.ante[0])}">${esc(p.d.ante[0])}</span>.${p.hole ? ' A basic land takes its place in your deck.' : ''}`}</p>` : '';
     if (p.vault) { const v = vaultOf(p.vault); return box('zwide vlt', `<h1>${esc(v.n)}</h1><p>${v.after}</p><p>You receive ${coin(p.gold)} gold and ${p.xp} experience. ${esc(p.note)}</p>${oilNote(p)}${heroNote(p)}${p.pick.length ? `<h2>Choose one treasure</h2><p class="dim">Cards like these change every game, and nobody in this world sells them. The others will find a new hiding place.</p><div class="gr zbig">${p.pick.map(n => tile(n, 'take', { foot: chip(C.rarity(n)) })).join('')}</div>` : `<div class="ac">${btn('take', 'Continue', '', 'p')}</div>`}`); }
-    if (p.win) return box('zwide', `<h1>Victory</h1><p>${F.length > 1 ? 'The table is yours' : esc(F[0].n) + ' is defeated'} in round ${p.rounds}. You receive ${p.gold ? `${coin(p.gold)} gold and ` : ''}${p.xp} experience.</p>${an}${oilNote(p)}${p.note ? `<p class="note">${esc(p.note)}</p>` : ''}${heroNote(p)}${p.pick?.length ? `<h2>${p.two ? 'Take two cards' : 'Take one card'}</h2><div class="gr zbig">${p.pick.map(n => tile(n, 'take', { foot: `${chip(C.rarity(n))}${C.within(n, ci()) ? '' : ' <small>other colors</small>'}` })).join('')}</div><div class="ac">${btn('take', `Take ${insteadOf(p)} gold instead`, 'data-g="1"')}${p.redraw ? btn('redraw', `Show me other cards<small>${p.again > 1 ? `${p.again} times left` : 'Once'}</small>`) : ''}${p.dare ? btn('dare', 'Once more!<small>Leave this and fight again for more</small>') : ''}${p.folk ? btn('mercy', `Help them up and take nothing<small>${faction(p.folk)} will remember it</small>`) : ''}</div>` : `<div class="ac">${btn('take', 'Continue', '', 'p')}</div>`}`);
+    if (p.win) return box('zwide', `<h1>Victory</h1><p>${F.length > 1 ? 'The table is yours' : esc(F[0].n) + ' is defeated'} in round ${p.rounds}. You receive ${p.gold ? `${coin(p.gold)} gold and ` : ''}${p.xp} experience.</p>${an}${oilNote(p)}${p.note ? `<p class="note">${esc(p.note)}</p>` : ''}${heroNote(p)}${p.pick?.length ? `<h2>${p.two ? 'Take two cards' : 'Take one card'}</h2><div class="gr zbig">${p.pick.map(n => tile(n, 'take', { foot: `${chip(C.rarity(n))}${C.within(n, ci()) ? '' : ' <small>other colors</small>'}` })).join('')}</div><div class="ac">${p.second ? '' : btn('take', `Take ${insteadOf(p)} gold instead`, 'data-g="1"')}${p.redraw ? btn('redraw', `Show me other cards<small>${p.again > 1 ? `${p.again} times left` : 'Once'}</small>`) : ''}${p.dare ? btn('dare', 'Once more!<small>Leave this and fight again for more</small>') : ''}${p.folk && !p.second ? btn('mercy', `Help them up and take nothing<small>${faction(p.folk)} will remember it</small>`) : ''}</div>` : `<div class="ac">${btn('take', 'Continue', '', 'p')}</div>`}`);
     return box('', `<h1>${p.draw ? 'A draw' : 'Defeat'}</h1><p>${p.draw ? 'You both walk away.' : p.gold ? `You lose ${coin(-p.gold)} gold.` : 'At least your purse is still full.'}</p>${an}${oilNote(p)}${p.note ? `<p class="note">${esc(p.note)}</p>` : ''}${heroNote(p)}<div class="ac">${btn('take', 'Continue', '', 'p')}${camp()?.over ? '' : btn('deck', 'Change my deck')}</div>`);
   },
   found: p => box('', `<h1>${esc(p.t)}</h1><p>${esc(p.x)}</p><div class="gr zbig">${p.cards.map(n => tile(n, 'noop', { foot: chip(C.rarity(n)) })).join('')}</div><div class="ac">${btn('close', 'Take it', '', 'p')}</div>`),
@@ -1190,10 +1198,17 @@ Object.assign(D, {
     duel({ kind: 'arena', site: s.id, foes: F.map(f => f.id) });
   },
   take(d) {
+    if (P.second && !P.pick.includes(d.n)) return;
     if (d.n && P.folk) tookFrom(P.folk);
     if (d.n) { gain(d.n); toast(`${d.n} joins your collection.`, 'good'); }
     if (d.g) SV.gold += insteadOf(P);
-    if (d.n && P.two) { P.two = 0; P.redraw = 0; P.pick = P.pick.filter(n => n !== d.n); if (P.pick.length) { save(); hud(1); return panel(); } }
+    if (d.n && P.two) {
+      // Taking the first card commits to cards, including after a reload.
+      P.two = P.redraw = P.dare = 0;
+      P.second = true;
+      P.pick = P.pick.filter(n => n !== d.n);
+      if (P.pick.length) { save(); hud(1); return panel(); }
+    }
     const mid = P.mid;
     SV.pend = null;
     if (camp()?.over) return save(), open({ k: 'cend' });
@@ -1243,7 +1258,7 @@ Object.assign(D, {
     toast(`Somebody marks ${s.name} on your map. It lies in ${areaName(s.x, s.y)}.`, 'good');
     save(); panel(); hud(1);
   },
-  quest(d) { const q = questsOf(siteOf(P.s)).find(q => q.id === d.i); if (!q || SV.quests.length >= 3 + bon('pack')) return; SV.quests.push(q); save(); panel(); hud(1); },
+  quest(d) { const q = questsOf(siteOf(P.s)).find(q => q.id === d.i); if (!q || SV.quests.some(z => z.id === q.id) || SV.quests.length >= 3 + bon('pack')) return; SV.quests.push(q); save(); panel(); hud(1); },
   drop(d) { SV.quests = SV.quests.filter(q => q.id !== d.i); save(); panel(); hud(1); },
   ride(d) {
     const s = siteOf(d.i);
@@ -1301,7 +1316,10 @@ Object.assign(D, {
 H.sh = d => { if (d.x !== 'noop') SND.fx('click'); D[d.x]?.(d); };
 SND.volume(LS.get('sh.snd', {}) || {});
 for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => MODE && SND.wake(), true);
-document.addEventListener('visibilitychange', () => SND.sleep(document.hidden));
+document.addEventListener('visibilitychange', () => {
+  T0 = performance.now();
+  SND.sleep(document.hidden);
+});
 for (const k of ['mHome', 'setup', 'again', 'fbOpen']) {
   const f0 = H[k];
   H[k] = function () { return MODE ? (k === 'fbOpen' ? undefined : quitDuel()) : f0?.apply(this, arguments); };

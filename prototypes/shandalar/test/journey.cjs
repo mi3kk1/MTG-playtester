@@ -29,7 +29,7 @@ const ctx = {
   deckOf: () => ({ cards: [['Prize', 1]] }), owned: n => ctx.SV.coll.includes(n)
 };
 vm.createContext(ctx);
-vm.runInContext([fn(game, 'load'), fn(game, 'stakeCards'), fn(game, 'fill'),
+vm.runInContext([fn(game, 'load'), fn(game, 'leadsDeck'), fn(game, 'stakeCards'), fn(game, 'fill'),
   fn(oaths, 'dropCard'), fn(more, 'importJourney')].join('\n'), ctx);
 
 const deck = { cmd: 'A', cards: [['B', 1], ['X', 1], ['Plains', 97]] };
@@ -39,10 +39,21 @@ const save = { story: 'ravnica', camp: { i: 1 }, day: 10, seed: 11, size: 704, v
 ctx.LS.set('camp', save);
 ctx.load();
 assert.equal(ctx.W.story, 'ravnica');
+// The voluntary wager and the collector must protect the same commanders.
+Object.assign(ctx.C, { GC: [], rarity: () => 2, price: () => 100 });
+ctx.spares = () => [];
+ctx.camp = () => ctx.SV.camp;
+ctx.SV.camp.keep = ['missing', 'B', 'X'];
+const echo = source('echo');
+vm.runInContext(fn(source('factions'), 'stakes') + '\n' +
+  echo.slice(echo.indexOf('const saleKeepsake'), echo.indexOf('function echoTake')), ctx);
+assert.deepEqual([...ctx.stakes({}, 1).mine], ['X']);
+assert.equal(vm.runInContext('saleKeepsake()', ctx), 'X');
 const duel = { seed: 1 };
 ctx.stakeCards(duel, {});
 assert.equal(duel.ante[0], 'X');
 ctx.dropCard('X');
+assert.equal(vm.runInContext('saleKeepsake()', ctx), undefined);
 for (const d of [ctx.SV.deck, ctx.SV.slots[1]]) {
   assert.equal(d.cards.reduce((sum, [, q]) => sum + q, 0), 99);
   assert(!d.cards.some(([n]) => n === 'X'));

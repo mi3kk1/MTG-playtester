@@ -65,7 +65,7 @@ const repList = () => `<h2>The people</h2><div class="zgl">${Object.keys(FACTION
 function stakes(f, seed) {
   const L = [...new Set(deckOf(f, seed).cards.map(x => x[0]))].filter(n => !C.isBasic(n) && !owned(n) && !C.GC.includes(n) && C.rarity(n) >= 2).sort((a, b) => (C.within(b, ci()) - C.within(a, ci())) * 100 + C.price(b) - C.price(a));
   const theirs = L.slice(0, 3), need = theirs.length ? Math.min(...theirs.map(C.rarity)) : 9;
-  const mine = [...new Set([...spares(), ...SV.deck.cards.map(x => x[0])])].filter(n => !C.isBasic(n) && n !== SV.deck.cmd && !C.GC.includes(n) && C.rarity(n) >= need).sort((a, b) => C.price(a) - C.price(b));
+  const mine = [...new Set([...spares(), ...SV.deck.cards.map(x => x[0])])].filter(n => !C.isBasic(n) && !leadsDeck(n) && !C.GC.includes(n) && C.rarity(n) >= need).sort((a, b) => C.price(a) - C.price(b));
   // a worthless rare against a treasure is no bet
   const fair = (m, t) => C.rarity(m) >= C.rarity(t) && C.price(m) >= C.price(t) * 0.4;
   return { theirs: theirs.filter(t => mine.some(m => fair(m, t))), mine, fair };
@@ -81,7 +81,7 @@ Object.assign(MORE.PAN, {
 Object.assign(MORE.D, {
   gtake(d) { const s = siteOf(P.s); SV.gift[s.c] = SV.day; if (d.n) { gain(d.n); toast(`${d.n} joins your collection.`, 'good'); } save(); open({ k: 'town', s: s.id, tab: 'market' }); },
   hgive(d) { const s = siteOf(P.s); if (SV.gave?.[s.c] === SV.day) return; if (d.i === 'food') { if (SV.food < 15) return; SV.food -= 15; } else { if (SV.gold < 60) return; SV.gold -= 60; } (SV.gave ??= {})[s.c] = SV.day; repAdd(s.c, 1); save(); if (!swornGift(s)) panel(); hud(1); },
-  mercy() { const c = P.folk; SV.pend = null; repAdd(c, 2); toast('You help them up and let them go with everything they own.', 'good'); save(); close(); },
+  mercy() { if (!P.folk || P.second) return; const c = P.folk; SV.pend = null; repAdd(c, 2); toast('You help them up and let them go with everything they own.', 'good'); save(); close(); },
   stake() { open({ k: 'stake', id: P.id, seed: P.seed }); },
   stwant(d) { P.t = d.n; panel(); },
   stmine(d) { P.m = d.n; panel(); },
