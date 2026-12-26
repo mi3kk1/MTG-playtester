@@ -1,0 +1,74 @@
+// Figures drawn once more after a second look at their cards.
+FIG['zendikar-crusher'] = [26, 32, g => { // runs low on its long front claws, orange skin, black blades on the back
+  const c = '#cf5a2c', k = '#262630', b = g.s() * 0.6, st = g.w ? g.s() * 2.6 : 0;
+  g.tent(c, -9, -9 + b, 3.4, 12, 1.6, 0.3, { curl: 1.4, amp: 0.8 });
+  const leg = (x, X, col) => { g.limb(col, [[x, -11 + b, 2.6], [(x + X) / 2 + 1.6, -6, 1.9], [X, -1.6, 1.3]], { d: 0.8 }); g.claw(col, X + 0.6, -1, 0.5, 1.7, 3, '#f0d9a0'); };
+  leg(-6, -9 - st, tone2(c, -0.3)); leg(6, 13 - st, tone2(c, -0.3));
+  g.poly(c, [-10, -9 + b, -6, -16 + b, 2, -17 + b, 11, -14 + b, 12, -8 + b, 4, -6 + b, -6, -6 + b], { soft: 1, d: 1.6 });
+  for (let i = 0; i < 4; i++) g.line('#7a2a18', 1, -5 + i * 4, -15 + b, -6 + i * 4, -9 + b);
+  for (const [x, y, X, Y] of [[-7, -13, -13, -23], [-3, -15, -5, -29], [2, -15.6, 4, -30], [6, -15, 12, -26]]) g.poly(k, [x - 2.4, y + b, X, Y + b, x + 2.6, y - 0.4 + b], { d: 0.8 });
+  g.poly(k, [9, -15 + b, 15, -16.4 + b, 21, -11 + b, 15, -10.6 + b, 10, -9 + b], { d: 0.9 }); g.poly(tone2(c, 0.1), [12, -10.6 + b, 20, -10.6 + b, 15, -6.6 + b, 10, -7.6 + b], { d: 0.6 }); for (const x of [14, 16, 18]) g.dots('#fff0d0', x, -10.6 + b);
+  leg(-4, -4 + st, c); leg(9, 19 + st, c);
+}, 8];
+// a body on four legs with wings behind it and a head that stands free in front of them
+const winged = (o, wing, head) => g => { const b = g.s() * 0.8, op = (o.op || 0.58) + g.s(0, o.beat || 1) * 0.28; g.x.translate(-3, -5 + b); wing(g, -5, -15, -1, op); wing(g, -1, -16, 1, op); hound(g, { h: 8.4, tail: 1, hk: 'none', hs: 0.01, ...o }); g.limb(o.c, [[6, -12, 3.2], [10, -17 + b * 0.4, 2.8]], { d: 0.9 }); g.at(12.4, -20 + b * 0.5, 0, () => head(g), 1.4); };
+FIG['zendikar-griffin'] = [27, 38, winged({ c: '#e8d2a0', dark: '#a5743a', beat: 2, claws: '#7a5a2a' }, (g, x, y, q, op) => g.feathers(x, y, q, '#fbf6e6', { span: 19, open: op, tip: '#e8a83a' }), g => { for (let i = 0; i < 4; i++) g.limb(i % 2 ? '#fbf6e6' : '#d9c8a0', [[-1.4, -2 + i * 1.4, 1.1], [-5 - (i % 2), -3.4 + i * 2.2 + g.s(i * 0.1) * 0.4, 0.2]], { flat: 1 }); HEAD.bird(g, { skin: '#fffaf0', eye: '#d9481c' }); }), 10];
+FIG['zendikar-sphinx'] = [29, 40, winged({ c: '#2a8f98', dark: '#125058', claws: '#d9f5e6', bulk: 1.05 }, (g, x, y, q, op) => g.feathers(x, y, q, '#1f7f86', { span: 21, open: op, n: 9, tip: '#6fd8c0', c2: '#17636c' }), g => { for (let i = 0; i < 11; i++) { const a = 0.9 + i * 0.42; g.limb(i % 2 ? '#7a9a3a' : '#546f28', [[Math.cos(a) * 2.4, Math.sin(a) * 2.6, 1.3], [Math.cos(a) * 5.4, Math.sin(a) * 6 + g.s(i * 0.1) * 0.4, 0.4]], { flat: 1 }); } face3(g, { skin: '#c4f0dc', beard: '#7a9a3a', beardl: 6 }); }), 9];
+FIG['phyrexia-augur'] = [30, 40, winged({ c: '#d9c4b0', dark: '#4a3a34', h: 9.4, claws: '#3a2a24', spines: '#2f2624', marks: (g, q, H) => { g.poly('#33292a', [-6, -H - 5 + q, 4, -H - 5.4 + q, 7, -H - 1 + q, -5, -H - 0.6 + q], { d: 0.7 }); for (let i = 0; i < 4; i++) g.dots('#7ad0c0', -4 + i * 2.6, -H - 2.6 + q); } }, (g, x, y, q, op) => g.bat(x, y, q, '#e8923a', { span: 24, open: op, n: 6, bone: '#3a2418' }), g => { for (const [x, y, X, Y] of [[-2, -2, -5, -7], [0, -3, -1, -9], [2, -3, 3.4, -8.4], [3.6, -2, 7, -5.4]]) g.limb('#2f2624', [[x, y, 1.1], [X, Y, 0.2]], { flat: 1 }); g.poly('#2f2624', [-4, 3, -3.6, -3.4, 1, -4.6, 6, -2, 10, 2.4, 4, 4.4, -1, 4.6], { d: 0.9 }); g.poly('#efe2d0', [0, -0.4, 5, 0, 8.6, 2.6, 3.4, 3.4, 0.4, 2.6], { d: 0.6 }); g.eye('#5ce0ff', 2.6, 1, 0.6); }), 9];
+FIG['zendikar-drowner'] = [21, 36, g => { // rises out of the sea: a pale clear head, two very long arms
+  const F = '#4f6f8f', D = '#2f4560', b = g.s() * 0.8;
+  for (const [x, a, i] of [[-4, 2.5, 0], [-1.6, 1.9, 1], [1.6, 1.25, 2], [4, 0.65, 3]]) g.tent(i % 2 ? D : F, x, -9 + b * 0.5, a, 12, 1.7, 0.4, { ph: i * 0.22, curl: (i - 1.5) * 0.7, amp: 1.5 });
+  for (const s of [-1, 1]) { const u = g.s(s * 0.25) * 1.6; g.limb(F, [[s * 3, -19 + b, 1.7], [s * 11, -26 + u, 1.4], [s * 14, -17 + u, 1.2], [s * 14.6, -10 + u, 1]], { d: 0.7 }); g.claw(F, s * 14.6, -9 + u, 1.7, 2, 3, '#d9f0ff'); }
+  g.poly(D, [-3.6, -21 + b, 3.6, -21 + b, 4.4, -14 + b, 3, -7, -3, -7, -4.4, -14 + b], { soft: 1, d: 1.1 }); for (let i = 0; i < 3; i++) g.line('#7fa8c8', 1, -2.4, -16 + i * 2.6 + b, 2.4, -16 + i * 2.6 + b);
+  g.glow('#8fc8ff', 0, -25 + b, 9, 0.7);
+  g.poly('#c4dcf4', [-4.4, -24 + b, -3.6, -30 + b, 0, -33 + b, 3.6, -30 + b, 4.4, -24 + b, 2.6, -19 + b, 0, -15.6 + b, -2.6, -19 + b], { soft: 1, d: 1.2 }); for (const x of [-2, 1.6]) g.dots('#16263c', x, -25 + b, 1, 2);
+}, 8];
+FIG['zendikar-geopede'] = [24, 34, g => { // a giant centipede that rears up, jaws wide open
+  const c = '#b8401f', p = '#5f1a12', b = g.s() * 0.9, P = [[-18, -2, 1], [-9, -4, 3.4], [2, -4.6, 4.2], [9, -8 + b * 0.2, 4.4], [8, -16 + b * 0.6, 4.2], [1, -21 + b, 4], [2, -27 + b, 3.8]];
+  P.slice(1, 6).forEach(([x, y, r], i) => { for (const q of [-1, 1]) { const u = g.s(i * 0.2 + (q > 0 ? 0.4 : 0)) * 1.3, X = i < 2 ? x + q * 3 + u : x + q * (r + 4.4), Y = i < 2 ? 0 : y + 2.4 + u; g.limb('#33120e', [[x + (i < 2 ? q * 2 : q * r * 0.6), y + 1, 1], [X, Y, 0.3]], { flat: 1 }); } });
+  g.limb(c, P, { d: 1.5 });
+  P.slice(1).forEach(([x, y, r], i) => g.poly(p, i < 2 ? [x - 3.4, y - 0.6, x - 2.6, y - r - 1, x + 2.6, y - r - 1.2, x + 3, y - 0.6] : [x - r - 0.8, y + 1.6, x - r - 0.8, y - 2.4, x - 0.6, y - 2, x - 0.6, y + 1.8], { d: 0.7 }));
+  const j = 1 + Math.max(0, g.s(0.1)) * 1.6; g.at(3, -29 + b, 0, () => { g.glow('#ff9a2a', 5, 1, 7, 0.9); g.poly('#ffa03a', [0, -2, 7, -2, 6, 4 + j, 0, 4], { flat: 1, l: 0 }); g.poly(p, [-4.6, 1, -4, -5, 1, -7.4, 8, -5.4, 11, -1, 10, 2.4, 8, -1.4, 2, -1.6], { d: 1 }); g.poly(c, [-3.6, 2.4, 2, 3.4, 7, 4.4 + j, 9.6, 2 + j, 8, 6.6 + j, 1, 7], { d: 0.7 }); for (const x of [3, 5, 7]) { g.dots('#fff0d0', x, -1, 1, 2); g.dots('#fff0d0', x, 3 + j); } g.eye('#ffe14a', 2.6, -4, 0.6); });
+}, 9];
+P_('ravnica-sunhome', { c: '#c4bdb0', skin: '#a5482a', head: 'full', metal: '#e0a02c', eye: '#fff0a0', chest: 'plate', plate: '#d9d6d0', pad: '#d9d6d0', padk: 'gold', skirt: '#c9581c', legs: '#d9903a', boots: '#b8bcc4', cape: '#f8f4ec', capel: -1, R: ['fire', '#ff7a1a', { k: 1.7 }], Ra: 'out', La: 'up', glove: '#3a2420', behind: g => { for (const [x, X, Y] of [[-3, -5, -33], [-1, -1.6, -36], [1.6, 2, -36.6], [3.6, 5.4, -34]]) g.limb('#c4301c', [[x, -26, 1.2], [X, Y, 0.3]], { flat: 1 }); } }, 19, 40);
+FIG['phyrexia-phoenix'] = [24, 42, g => { hound(g, { c: '#4f4638', dark: '#26211c', tail: 'bush', h: 12, bulk: 1.15, hk: 'none', hs: 0.01, saddle: '#7a5a34', claws: '#26211c', marks: (g, b, H) => { g.line('#c9a45a', 1, -7, -H - 3 + b, 0, -H + b, 7, -H - 3 + b); }, rider: { c: '#2a2026', skin: '#d9a07a', hair: '#e07a3a', hairk: 'short', chest: 'coat', c2: '#3a2c30', bare: 1, pad: '#4a3f38', padk: 'spike', spikec: '#8a7a64', skirt: '#4a3428', legs: '#d9a07a', R: 'sword', Ra: 'raise', La: 'fore', La2: 0 } });
+  const b = g.s() * 0.6; g.limb('#4f4638', [[7, -17 + b, 4.4], [12, -26 + b, 4.6], [18, -27 + b, 4], [21, -20 + b, 2.8], [18.6, -14 + b, 1.6]], { d: 1.4 }); for (const [x, y, X, Y] of [[8, -25, 4, -30], [11, -29, 9, -35], [16, -31, 17, -37]]) g.limb('#33291f', [[x, y + b, 1.4], [X, Y + b, 0.2]], { flat: 1 }); g.line('#c9a45a', 1, 10, -21 + b, 14, -25 + b, 19, -25 + b); g.eye('#fff0c0', 20, -21 + b, 0.6); }, 9];
+FIG['phyrexia-nim'] = [24, 34, g => { // a small body below one giant ringed arm
+  const c = '#e0c4b0', p = '#b08a80', b = g.s() * 0.8, st = g.w ? g.s() * 1.6 : 0;
+  for (const q of [-1, 1]) g.limb(p, [[-6 + q * 2.4, -9, 2], [-7 + q * 4 + q * st, -1, 1.4]], { d: 0.7 });
+  g.limb(c, [[-12, -14 + b, 1.5], [-17, -8 + b, 1.3], [-18, -3 + b, 1]]); g.claw(c, -18, -2.4 + b, 1.6, 1.8, 3, '#6b2f2a');
+  g.poly(c, [-13, -10, -12, -18 + b, -6, -21 + b, 0, -17 + b, 0, -8, -7, -5], { soft: 1, d: 1.5 }); for (let i = 0; i < 3; i++) g.line('#8f4a44', 1, -9, -15 + i * 3 + b, -3, -15.6 + i * 3 + b);
+  const A = [[-3, -17 + b, 2.6], [1, -27 + b, 2.6], [7, -28 + b, 3.4], [12, -19 + b * 0.6, 5], [16, -9, 6.4], [18, -3, 7]]; g.limb(c, A, { d: 1.6 });
+  for (const [x, y, r, a] of [[8.6, -25, 3.6, 0.5], [11, -20, 4.6, 0.45], [13.4, -15, 5.4, 0.4], [15.4, -10, 6, 0.35], [17, -5, 6.6, 0.3]]) { g.line('#8a5a54', 1.2, x - r, y + 1.6 * a + b * 0.4, x, y + 2 + b * 0.4, x + r, y - 1.4 + b * 0.4); g.limb('#f5e8dc', [[x + r * 0.8, y - 2, 1], [x + r + 3, y - 5, 0.1]], { flat: 1 }); }
+  g.poly('#cfae9c', [-10, -17 + b, -5, -18 + b, -4, -12 + b, -7, -9 + b, -10, -12 + b], { soft: 1, d: 0.8 }); g.dots('#1a1012', -8.4, -14 + b); g.dots('#1a1012', -6, -14 + b); g.dots('#fff6e0', -7.6, -11.4 + b, 2, 1);
+}, 8];
+FIG['phyrexia-furnace'] = [26, 32, g => { // bent forward, a long flat head without eyes, glowing red between black plates
+  const c = '#c9283a', k = '#2f161c', b = g.s() * 0.7, st = g.w ? g.s() * 2 : 0;
+  g.tent(k, -5, -11 + b, 3.3, 24, 2, 0.4, { curl: 1.9, amp: 0.7, n: 10, spot: '#d93a3a' });
+  for (const q of [1, -1]) g.limb(q > 0 ? tone2(k, 0.1) : c, [[-3 - q, -11, 2.2], [0 - q * 3 + q * st * 0.5, -6, 1.6], [-4 - q * 2 + q * st, -3, 1.2], [-1 - q * 3 + q * st, -0.6, 1]], { d: 0.6 });
+  const arm = (x, y, col) => { const u = g.s(0.2) * 0.8; g.limb(col, [[4, -18 + b, 1.7], [x - 4, y - 1, 1.4], [x, y + u, 1.1]], { d: 0.6 }); for (const i of [0, 1, 2]) g.limb('#f0b0a0', [[x + 0.4, y + u, 0.7], [x + 3 + i, y + 3 - i * 2.4 + u, 0.6], [x + 7 - i * 0.6, y + 5 - i * 3.4 + u, 0.1]], { flat: 1 }); };
+  arm(11, -9, k);
+  g.limb(k, [[-4, -11, 3.2], [0, -16 + b, 3.8], [6, -20 + b, 3.4]], { d: 1.2 }); for (let i = 0; i < 4; i++) { g.line('#ff5a3a', 1, -3 + i * 2.4, -10 - i * 2.4 + b, -0.4 + i * 2.4, -12 - i * 2.4 + b); g.limb(k, [[-5 + i * 3, -14 - i * 2.4 + b, 1.2], [-9 + i * 3, -19 - i * 2.4 + b, 0.1]], { flat: 1 }); }
+  arm(8, -12, c);
+  g.poly(c, [3, -20 + b, 6, -26 + b, 13, -27 + b, 23, -22 + b, 14, -20 + b, 7, -18 + b], { d: 1 }); g.poly(k, [5, -24.6 + b, 8, -28 + b, 18, -25 + b, 11, -24 + b], { d: 0.6 }); g.poly(tone2(c, -0.3), [8, -19 + b, 20, -20.6 + b, 13, -16.4 + b - Math.max(0, g.s()) * 0.2], { d: 0.4 }); for (const x of [13, 15.4, 17.8]) g.dots('#ffe6d0', x, -21 + b);
+}, 9];
+P_('phyrexia-acolyte', { belt: '#6b4a44', c: '#e6dac8', head: 'human', hairk: 'bald', skin: '#eee2d2', eye: 0, hood: '#6b6058', robe: '#8f8378', trim: '#5a4c46', chest: 'ribs', rib: '#b8a898', bare: 1, L: ['orb', '#ffe98a', { k: 1.6 }], La: 'raise', Ra: 'out', horns: 0, claws: 1, thin: 0.8, wide: 0, behind: g => { g.ell('#4a403c', 0.4, -22, 5.6, 6, 0, { d: 1 }); g.limb('#d9ccb8', [[-3, -17, 1.8], [-8, -22, 2.4], [-7, -28, 1.4], [-9.6, -32, 0.2]], { d: 0.6 }); }, after: (g, b) => { for (const x of [-1, 2.8]) g.dots('#a01c24', x, -20.4 + b * 1.25, 1, 2); } }, 17, 38);
+FIG['phyrexia-blightsteel'] = [26, 34, g => { // a dark hooded thing that sends out white snakes with narrow jaws
+  const w = '#dfe8f4', J = [];
+  J.push(g.tent(w, -2, -4, 3.5, 24, 1.9, 1.3, { curl: 2.5, amp: 0.9, n: 10 })); g.tent('#8f9cb8', 2, -3, 0.2, 18, 1.4, 0.3, { curl: 0.7, ph: 0.4 }); g.tent('#8f9cb8', -2, -3, 2.9, 17, 1.4, 0.3, { curl: -0.6, ph: 0.6 });
+  person(g, { c: '#23282c', skin: '#171a1e', head: 'hood', hood: '#2f363a', dark: 1, eye: '#e6ff9a', robe: '#1f2428', trim: '#4a545a', La: 'down', Ra: 'out', claws: 1, glove: '#5a646a', wide: 4 });
+  J.push(g.tent(w, 3, -5, -0.2, 25, 1.9, 1.3, { curl: -2.7, amp: 0.9, ph: 0.3, n: 10 }));
+  for (const [x, y, a] of J) g.at(x, y, a, () => { g.poly(w, [-1.6, -1.8, 2, -2.2, 8, -0.2, 2, 0.4], { d: 0.6 }); g.poly('#a8b4cc', [-1, 0.6, 6, 1.6 + Math.max(0, g.s()) * 1.2, 1, 2.4], { d: 0.4 }); g.dots('#1a2a4a', 1.6, -0.8); });
+}, 9];
+P_('ravnica-weird', { c: '#e0481c', skin: '#3a4458', head: 'mask', plate: '#333c4e', eye: '#ffe14a', chest: 'cracks', c2: '#ffb02a', bulk: 1.5, sleeve: '#3f4a60', bracer: '#3f4a60', legs: '#4a3a44', boots: '#2f3646', claws: 1, glove: '#4f5c76', La: 'raise', Ra: 'out', halo: '#ff6a2a', belt: 0, pad: '#3f4a60', behind: g => { for (const [x, X, Y] of [[-4, -8, -27], [-1.4, -3, -33], [2, 3, -34], [4.6, 9, -28]]) g.tent('#3f4a60', x, -20, Math.atan2(Y + 20, X - x), Math.hypot(Y + 20, X - x), 1.6, 0.3, { ph: x * 0.1, amp: 0.8 }); for (const q of [-1, 1]) g.dot('#3f4a60', q * 11, -28 + g.s(q * 0.2) * 1.4, 1); }, after: (g, b) => { for (const q of [-1, 1]) g.line('#ff7a2a', 1, q * 6, -15 + b, q * 9, -13 + b); } }, 20, 38);
+P_('innistrad-stitch', { s: 0.95, c: '#5a6a4c', skin: '#7fa094', head: 'eyeball', hk: 1, robe: '#4a5a42', trim: '#2f3f34', cape: '#3f4f3c', R: 'dagger', Ra: 'up', La: 'fore', lean: 0.14, chest: 'coat', c2: '#2f4a46', glove: '#9fc0a8', after: g => { g.ell('#8a8474', -3.4, -6, 5, 5.2, 0, { d: 1 }); g.ell('#2f7fb8', -3.4, -6, 3.4, 3.5, 0, { d: 0.6 }); g.dot('#0a1424', -3 + g.s() * 0.6, -6, 1.5); g.dots('#ffffff', -5, -8); } }, 16, 35);
+P_('shandalar-deserter', { c: '#4a4a5a', skin: '#dcae8a', hair: '#c9b894', hairk: 'short', beard: '#a89a80', beardl: 4, chest: 'plate', plate: '#c49a48', pad: '#f8f4ee', padk: 'fur', bulk: 1.15, cape: '#efebe2', legs: '#b08a40', boots: '#6b5a34', bracer: '#c49a48', R: ['sword'], Ra: 'fore', L: ['round', '#6b5a44'], La: 'fore', skirt: '#3f3f66' });
+P_('ravnica-minotaur', { s: 1.35, bulk: 1.45, skin: '#a5442a', c: '#7a2a1c', head: 'mino', hornc: '#d9c4a0', hair: '#4a1a14', beard: '#5a2014', chest: 'plate', plate: '#c9823a', skirt: '#4a1a2a', legs: '#8a3a24', hoof: 1, pad: '#c9823a', padk: 'gold', bare: 1, bracer: '#c9823a', R: ['firehammer'], Ra: 'raise', La: 'out', eye: '#ffd04a' }, 19, 39, 8);
+FIG['phyrexia-ashnod'] = [24, 34, g => { const k = '#3f2620', b = g.s() * 0.7; // a cage of black iron around a fire, on four long legs
+  const leg = (x, X, p, c) => { const s = g.w ? g.s(p) * 2.6 : 0; g.limb(c, [[x, -17 + b, 1.7], [X, -20 + b, 1.4], [X * 1.24 + s, -8, 1.1], [X * 1.12 + s, -0.6, 0.6]], { d: 0.5 }); g.dots('#ffb04a', X, -20 + b); };
+  leg(-5, -13, 0, '#6b3a2a'); leg(6, 14, 0.5, '#6b3a2a');
+  g.glow('#ff7a1a', 0, -19 + b, 15, 0.8); g.poly('#ff8a2a', [-9, -17 + b, -7, -25 + b, 0, -28 + b, 8, -25 + b, 10, -17 + b, 4, -11 + b, -5, -11 + b], { soft: 1, d: 1.6 }); g.ell('#ffe27a', -0.6, -20 + b, 4.4 + g.s(0, 2) * 0.5, 4.6, 0, { flat: 1, l: 0 });
+  for (const x of [-7, -2.4, 2.4, 7]) g.line(k, 1.3, x * 0.6, -27.4 + b, x * 1.15, -19 + b, x * 0.7, -11.6 + b); g.line(k, 1.3, -9, -18 + b, 0, -16.6 + b, 9.6, -18 + b);
+  for (let i = 0; i < 4; i++) g.flame(-4.4 + i * 3, -27 + b, 0.7 + (i % 2) * 0.3); leg(-3, -7, 0.5, '#8a4a30'); leg(3, 8, 0, '#8a4a30');
+  g.poly(k, [6, -15 + b, 11, -15 + b, 14, -11 + b, 9, -9 + b, 6, -11 + b], { d: 0.7 }); g.eye('#ffe27a', 10.6, -12.6 + b, 0.6); }, 9];
+P_('who-Aurelia', { c: '#a5322a', skin: '#e8b48a', hair: '#d9481c', hairk: 'long', chest: 'plate', plate: '#c4ccd6', pad: '#c4b48a', padk: 'gold', skirt: '#e6dcc4', legs: '#a8b0bc', boots: '#8a94a4', wings: angel('#f0b48a', { c2: '#d98a5a' }), R: 'sword', Ra: 'raise', L: 'sword', La: 'fore', halo: '#ffd08a' }, 22, 36);

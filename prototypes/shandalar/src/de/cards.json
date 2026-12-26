@@ -1,0 +1,11 @@
+{
+ "Common": "Häufig",
+ "Uncommon": "Ungewöhnlich",
+ "Rare": "Selten",
+ "Mythic": "Mythisch",
+ "No commander": "Kein Commander",
+ "can’t be a commander": "kann kein Commander sein",
+ "{0} card{1} outside the commander’s colors": "{0} {0#Karte|Karten} außerhalb der Farben des Commanders",
+ "{0} of 100 cards": "{0} von 100 Karten",
+ "More than one copy of a card": "Mehr als ein Exemplar einer Karte"
+}

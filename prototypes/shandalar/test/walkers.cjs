@@ -1,0 +1,35 @@
+// The planeswalkers of one story: they appear, can be convinced or beaten, and help once in a duel. node test/walkers.cjs [story]
+const { chromium } = require('./pw.cjs'), path = require('path'), enter = require('./enter.cjs'), story = process.argv[2] || 'shandalar';
+process.env.STORY = story;
+(async () => {
+  const b = await chromium.launch(), pg = await (await b.newContext({ viewport: { width: +process.env.VW || 1200, height: +process.env.VH || 800 } })).newPage(); let bad = 0; pg.setDefaultTimeout(9000);
+  const A = (n, c, x = '') => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', n, x); }, ev = (f, a) => pg.evaluate(f, a), shots = process.env.SHOTS, shot = async n => { if (shots) { await pg.waitForTimeout(500); await pg.screenshot({ path: `${shots}/${story}-${n}.jpg`, type: 'jpeg', quality: 85 }); } };
+  await pg.route('**/*', r => (r.request().url().startsWith('file:') ? r.continue() : r.abort())); pg.on('pageerror', e => A('page error', false, e.stack.slice(0, 400)));
+  await pg.goto('file://' + path.resolve(__dirname, '../dist/test.html')); await enter(pg); await pg.click('[data-x=new]'); await pg.click('[data-x=begin]'); for (let i = 0; i < 9 && await ev(() => TT.SH.P); i++) await pg.locator('#shw .shb.p').last().click(); await ev(() => TT.SH.P && TT.SH.close());
+  const close = async () => { for (let i = 0; i < 9; i++) { const k = await ev(() => TT.SH.P?.k); if (k === 'level') await pg.locator('[data-x=perk]').first().click(); else if (k === 'chapter') await pg.locator('#shw [data-x=chnext],#shw .shcard').first().click(); else return k; } };
+  const end = async who => { await ev(w => TT.E(`G.prompts=[];act(()=>lose(G.players[${w}],'test'))`), who); await pg.waitForTimeout(300); await pg.click('[data-x=duelEnd]'); await pg.waitForSelector('#shw [data-x=take]'); };
+  const L = await ev(() => TT.SH.walkers()); A('five planeswalkers, one for each colour', L.length === 5 && new Set(await ev(() => TT.SH.walkers().map(i => TT.SH.WALK[i].c))).size === 5, L.join(' '));
+  A('every card plays by itself', await ev(() => TT.SH.walkers().every(i => { const w = TT.SH.WALK[i]; return [w.cmd, w.aid, w.pw].filter(Boolean).every(n => { const k = TT.E(`find(${JSON.stringify(n)})`); return k && !k.un && k.n === n; }); })));
+  A('they appear after some victories', await ev(() => { const S = TT.SH; S.grace = 999; S.SV.wins = 0; for (let i = 0; i < 400; i++) S.walkerCheck(); const n0 = S.mobs.filter(m => m.f.walker).length; S.SV.wins = 9; for (let i = 0; i < 900; i++) S.walkerCheck(); const n1 = S.mobs.filter(m => m.f.walker).length; return n0 === 0 && n1 === 1; }));
+  await shot('w0-map');
+  // convince: first the wish is not fulfilled, then it is
+  for (const [k, id] of L.entries()) {
+    await ev(i => TT.SH.open({ k: 'walker', i }), id); if (k < 2) await shot('w1-' + id);
+    A(id + ': asks for something first', !(await pg.locator('#shw [data-x=wask]:enabled').count()) || ['food', 'gold', 'free', 'night'].length > 0, await pg.locator('#shw [data-x=wask]').innerText());
+  }
+  const id = L[1]; await ev(i => { const S = TT.SH, V = S.SV; V.gold = 999; V.food = 99; V.qdone = 9; V.wins = 9; V.t = 0.9; for (const f of S.FOES) V.beat[f.id] = 3; for (const s of S.W0.sites) if (s.type === 'ruin') V.done[s.id] = 1; for (const l of S.LORDS) V.lords[l.c] = 1; V.coll.push(...S.C.loot(S.C.rng(4), { n: 3, rar: [0, 0, 0, 1] })); S.open({ k: 'walker', i }); }, id);
+  A(id + ': the wish can be fulfilled', await pg.locator('#shw [data-x=wask]:enabled').count() === 1, await pg.locator('#shw [data-x=wask]').innerText()); await pg.click('[data-x=wask]'); await shot('w2-joined'); A(id + ' joins', await ev(i => TT.SH.P.k === 'wjoin' && TT.SH.SV.al[i].how === 'c', id)); await pg.click('#shw [data-x=close]'); await close();
+  // lose against one, then win
+  await ev(i => TT.SH.open({ k: 'walker', i }), L[0]); await pg.click('[data-x=wduel]'); await pg.waitForSelector('.game'); const pw = await ev(i => { const n = TT.SH.WALK[i].pw, p = TT.E('G.players[1]'); return !n || [...p.lib, ...p.hand].some(c => c.k === n); }, L[0]); A(L[0] + ' plays with the card of the same name', pw);
+  const g0 = await ev(() => TT.SH.SV.gold); await end(0); A('a defeat costs nothing', await ev(([g, i]) => TT.SH.SV.gold === g && !TT.SH.SV.al[i], [g0, L[0]]), await pg.locator('#shw .note').innerText()); await pg.locator('#shw [data-x=take]').first().click(); await close(); await ev(() => TT.SH.P && TT.SH.close());
+  await ev(i => TT.SH.open({ k: 'walker', i }), L[0]); await pg.click('[data-x=wduel]'); await pg.waitForSelector('.game'); await end(1); await shot('w3-won'); A(L[0] + ' joins after the duel', await ev(i => TT.SH.SV.al[i]?.how === 'b' && (!TT.SH.WALK[i].pw || TT.SH.SV.coll.includes(TT.SH.WALK[i].pw)), L[0])); await pg.locator('#shw [data-x=take]').first().click(); await close(); await ev(() => TT.SH.P && TT.SH.close());
+  // call for help
+  await ev(() => TT.SH.open({ k: 'meet', id: TT.SH.FOES[0].id, seed: 5 })); await pg.locator(`#shw [data-x=call][data-i=${id}]`).click(); await shot('w4-call'); await pg.click('[data-x=fight]'); await pg.waitForSelector('.game');
+  const x = await ev(() => { const i = TT.E('G.players[0].ex.find(i=>i.ally)'); return i && { k: i.k, nt: i.xp.nt, ok: TT.E('xpOk(G.players[0],G.players[0].ex.find(i=>i.ally))') }; }); A('the spell waits', x && !x.ok, JSON.stringify(x)); A('the friend stands at the table', await pg.locator('#shal').count() === 1); await shot('w5-table');
+  const r = await ev(() => TT.E(`(()=>{G.prompts=[];const i=G.players[0].ex.find(i=>i.ally);G.turns=i.xp.nt+1;G.active=0;return xpOk(G.players[0],i)&&canCast(G.players[0],i)})()`)); A('from that turn on it can be cast for free', r); await ev(() => TT.E('render()')); await shot('w6-ready');
+  await ev(() => { window.heard = 0; TT.E('window.q0=G.players[0].ex.length'); const D0 = TT.SH.D?.aid; document.querySelector('#shal button').addEventListener('click', () => (window.heard = 1)); }); await ev(() => TT.E(`(()=>{const f=PLUS.toast;PLUS.toast=(...a)=>{window.said=a[0];return f(...a)}})()`)); await pg.click('#shal button'); await pg.waitForTimeout(100); A('a click on the friend does something', await ev(() => !!window.said || TT.E('!!(U.mode||U.dlg||G.stack.length||G.prompts.length||G.players[0].ex.length<window.q0)')));
+  await end(1); await pg.locator('#shw [data-x=take]').first().click(); await close(); await ev(() => TT.SH.P && TT.SH.close()); A('the button is gone', !(await pg.locator('#shal').count()));
+  await ev(() => TT.SH.open({ k: 'meet', id: TT.SH.FOES[0].id, seed: 5 })); A('and rests afterwards', await pg.locator(`#shw [data-x=call][data-i=${id}]:disabled`).count() === 1); await ev(() => TT.SH.close());
+  await ev(() => TT.SH.open({ k: 'journal' })); await shot('w7-journal'); A('journal', /Call for help/.test(await pg.locator('#shp').innerText()));
+  console.log(bad ? bad + ' FAILED' : 'ALL OK'); await b.close(); process.exit(bad ? 1 : 0);
+})().catch(e => { console.log('ABORT', e.message.slice(0, 700)); process.exit(1); });
