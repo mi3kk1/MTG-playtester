@@ -9,7 +9,7 @@ const makeWorld = (rngOf, ATLAS) => {
     final: 'The Sealed Spire', shrine: 'Mana Shrine',
     // per region: what grows, stands and flows there, as [part of the land, kind]; the rest is open ground
     land: { W: [0.64, 2, 0.73, 1], U: [0.55, 1, 0.63, 2], B: [0.63, 1, 0.56, 2], R: [0.54, 3, 0.7, 2], G: [0.5, 2, 0.72, 1], X: [0.63, 3, 9, 0] },
-    id: 's', tree: { W: 'oak', U: 'palm', B: ['mangrove', 'dead'], R: ['dead', 'oak'], G: ['jungle', 'pine'], X: 'pine' }, rock: { U: 'seastack' }, rockc: { X: '#6f6587' }, pave: {}, decor: {}, stain: null, foam: { R: [255, 214, 110], B: [96, 118, 92] },
+    id: 's', tree: { W: ['oak', 'birch', 'cypress'], U: ['palm', 'windpine'], B: ['mangrove', 'dead', 'willow'], R: ['windpine', 'dead', 'oak'], G: ['jungle', 'pine', 'oak', 'fallen'], X: ['pine', 'dead', 'willow'] }, rock: { W: 'fieldstone', U: 'seastack', B: 'slate', R: ['mesa', 'rock'], G: 'mossrock', X: ['rock', 'slate'] }, rockc: { W: '#c9bfa0', U: '#9a9484', B: '#5d5f68', R: '#a85a3c', G: '#7d8374', X: '#6f6587' }, pave: {}, decor: {}, stain: null, foam: { R: [255, 214, 110], B: [96, 118, 92] },
     roof: { W: '#d8a63a', U: '#3b7fc4', B: '#5b4470', R: '#c4472a', G: '#4c8a3a', X: '#8a78b5' }, stone: { W: '#e6dcc4', U: '#cfd9e2', B: '#7d7684', R: '#b08a74', G: '#b5aa86', X: '#a79fb8' }
   };
   let TH = BASE;
@@ -838,7 +838,7 @@ const makeWorld = (rngOf, ATLAS) => {
       }
       return { ox, oy, px, mote: hall?.q.mote };
     }
-    return { eventImg: evImg, draw, minimap, siteImg, motes };
+    return { eventImg: evImg, draw, minimap, siteImg, motes, thing, small: n => small(n) };
   }
   return { theme, N, T, B, GATE, generate, route, dungeon, blocked, renderer, WATER, TREE, ROCK, ROAD, BRIDGE };
 };
