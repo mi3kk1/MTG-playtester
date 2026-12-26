@@ -154,13 +154,15 @@ function newWorld(o) {
   cam = { x: SV.pos[0], y: SV.pos[1] };
   lastIn = home.id;
   reveal();
-  save();
   oathStart(o);
+  save();
   P = { k: 'intro' };
 }
 function load() {
   const s = saved();
   if (!s || s.v !== 1) return false;
+  // The new journey screen previews Zendikar even for a later campaign chapter.
+  if (campOn) useStory(s.story || ORDER[s.camp.i]);
   SV = upgrade(s);
   openWorld(SV.seed);
   evSync();
@@ -430,14 +432,19 @@ const lastLife = f => f.life - (f === LAST ? 3 * won() - (guilds().length ? 4 * 
 // the story gets harder with every fallen lord: the others know now who is coming
 const grown = f => (f.tier === 5 ? 20 : f.tier === 4 ? [-10, -6, -4, 4, 10, 10][lords()] : 2 * lords());
 const lifeFor = (f, s) => (f.tier === 5 && f.life ? Math.max(SV.forty ? 40 : 20, lastLife(f)) : SV.forty ? Math.max(40, LIFE[f.tier]) : f.life || LIFE[f.tier]) + (ST.nightLife && !SV.dun && f.tier < 4 && night() > 0.5 ? ST.nightLife : 0) + (f.tier === 4 ? 2 * Object.values(SV.held).filter(c => c === f.c).length : 0) - (f.tier === 5 ? 3 * sworn().length - fateFoe() : 0) + campLife(f) + grown(f) + (s || 0);
+function stakeCards(d, f) {
+  const commanders = new Set(SV.slots.filter((k, i) => k && i !== SV.slot).map(k => k.cmd));
+  const mine = SV.deck.cards.map(([n]) => n).filter(n => !C.isBasic(n) && !commanders.has(n));
+  const theirs = deckOf(f, d.seed).cards.map(([n]) => n).filter(n => !C.isBasic(n) && !owned(n));
+  if (!mine.length || !theirs.length) return;
+  const r = C.rng(d.seed + 3);
+  d.ante = [r.pick(mine), r.pick(theirs)];
+}
 function duel(o) {
   const bad = C.check(SV.deck);
   if (bad.length) return open({ k: 'nodeck', bad });
   const d = (SV.duel = { seed: (Math.random() * 1e9) | 0, ...o });
-  if (SV.ante && d.kind === 'roam') {
-    const r = C.rng(d.seed + 3), f = foeOf(d.foes[0]), L = SV.deck.cards.map(x => x[0]).filter(n => !C.isBasic(n)), M = deckOf(f, d.seed).cards.map(x => x[0]).filter(n => !C.isBasic(n) && !owned(n));
-    d.ante = [r.pick(L), r.pick(M)];
-  }
+  if (SV.ante && d.kind === 'roam') stakeCards(d, foeOf(d.foes[0]));
   // some helpers want to be paid or fed, but only for duels in which they really help
   const w = about(foeOf(d.foes[0]), d), cost = k => boonParts().reduce((a, [q]) => a + (q[k] && (!q.if || w[q.if]) ? q[k] : 0), 0), fee = cost('fee'), meal = cost('food');
   SV.gold -= fee;
@@ -599,14 +606,8 @@ function duelEnd() {
     res.gold = -Math.round(SV.gold * (d.kind === 'arena' || d.free || bon('grit') ? 0 : 0.25));
     SV.gold += res.gold;
     if (d.ante) {
-      const n = d.ante[0], in_ = SV.deck.cards.some(x => x[0] === n);
-      SV.coll = SV.coll.filter(x => x !== n);
-      SV.deck.cards = SV.deck.cards.filter(x => x[0] !== n);
-      if (in_) {
-        const b = C.BASIC[ci()[0]] || 'Wastes', e = SV.deck.cards.find(x => x[0] === b);
-        e ? e[1]++ : SV.deck.cards.push([b, 1]);
-        res.hole = 1;
-      }
+      res.hole = SV.deck.cards.some(([n]) => n === d.ante[0]);
+      dropCard(d.ante[0]);
     }
     if (/rival/.test(f.id)) SV.riv.at = SV.wins + 2;
     if (d.kind !== 'arena' && !d.free) {
@@ -1049,15 +1050,15 @@ const basicSet = (n, q) => {
 };
 function fill() {
   const d = SV.deck, c = ci();
-  d.cards = d.cards.filter(([x]) => x !== d.cmd && C.within(x, c));
+  // Keep the first 99 legal nonbasics. Extras stay in the collection.
+  d.cards = d.cards.filter(([x]) => x !== d.cmd && !C.isBasic(x) && C.within(x, c)).slice(0, 99);
   const nl = d.cards.filter(x => !find(x[0]).land).map(x => x[0]), have = new Set(d.cards.map(x => x[0]));
   const spare = SV.coll.filter(x => x !== d.cmd && !have.has(x) && !find(x).land && C.within(x, c)).sort((a, b) => C.rarity(b) - C.rarity(a) || find(a).cmc - find(b).cmc);
-  while (nl.length < 62 && spare.length) {
+  while (d.cards.length < 99 && nl.length < 62 && spare.length) {
     const x = spare.shift();
     nl.push(x);
     d.cards.push([x, 1]);
   }
-  d.cards = d.cards.filter(x => !C.isBasic(x[0]));
   const n = 99 - d.cards.length;
   if (n > 0) d.cards.push(...C.basics(nl, c, n));
 }
@@ -1294,12 +1295,7 @@ Object.assign(D, {
     const t = `Commander\n1 ${SV.deck.cmd}\n\nDeck\n` + SV.deck.cards.map(([n, q]) => `${q} ${n}`).join('\n');
     try { await navigator.clipboard.writeText(t); toast('The deck list is on the clipboard.', 'good'); } catch { toast('The browser does not allow copying here.', 'bad'); }
   },
-  export() {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(SV)], { type: 'application/json' }));
-    a.download = `${ST.id}-day-${SV.day}.json`;
-    a.click();
-  },
+  export() { downloadJourney(SV); },
   duelEnd
 });
 H.sh = d => { if (d.x !== 'noop') SND.fx('click'); D[d.x]?.(d); };

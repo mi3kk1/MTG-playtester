@@ -371,20 +371,57 @@ const MORE = {
         try {
           const s = JSON.parse(await f.files[0].text());
           if (s?.v === 1 && s.size !== WORLD.N) throw 'old';
-          if (s?.v !== 1 || !Number.isFinite(s.seed) || !find(s.deck?.cmd) || !Array.isArray(s.deck.cards) || !Array.isArray(s.coll) || !Array.isArray(s.pos)) throw 0;
-          s.coll = s.coll.filter(n => find(n));
-          s.duel = null;
-          if (s.story && !STORIES.some(q => q.id === s.story)) throw 0;
-          campOn = !!s.camp; told = null; useStory(s.story || 'shandalar');
-          LS.del('game3');
-          LS.set(KEY(), s);
-          D.cont();
+          importJourney(s);
         } catch (x) { const e = $('.shttl footer'); if (e) e.textContent = x === 'old' ? 'This journey was made on the old, smaller world and can’t go on here.' : 'This file is not a saved journey.'; }
       };
       f.click();
     }
   }
 };
+function downloadJourney(s, prefix = '') {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(s)], { type: 'application/json' }));
+  a.download = `${prefix}${s.story || 'shandalar'}-day-${s.day}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+function importJourney(s) {
+  const card = n => typeof n === 'string' && find(n);
+  const deck = d => card(d?.cmd) && Array.isArray(d.cards) && d.cards.every(x =>
+    Array.isArray(x) && card(x[0]) && Number.isSafeInteger(x[1]) && x[1] > 0 && (x[1] === 1 || C.isBasic(x[0])));
+  if (s?.v !== 1 || s.size !== WORLD.N || !Number.isFinite(s.seed) || !deck(s.deck) ||
+      !Number.isInteger(s.day) || s.day < 1 || !Array.isArray(s.items) || !Array.isArray(s.quests) ||
+      !Array.isArray(s.coll) || !s.coll.every(card) || !s.coll.includes(s.deck.cmd) ||
+      !Array.isArray(s.pos) || s.pos.length !== 2 || !s.pos.every(v => Number.isFinite(v) && v >= 0 && v < WORLD.N) ||
+      !Array.isArray(s.slots) || s.slots.length !== 4 || !s.slots.every(d => d === null || deck(d)) ||
+      !Number.isInteger(s.slot) || s.slot < 0 || s.slot >= 4 ||
+      !STORIES.some(q => q.id === s.story) || (s.camp && ORDER[s.camp.i] !== s.story)) throw 0;
+
+  const id = s.camp ? 'camp' : s.story, key = KEY(id), old = LS.get(key, null);
+  if (old) {
+    if (!confirm(`Download a backup and replace the saved journey (${id}, day ${old.day})?`)) return;
+    downloadJourney(old, 'backup-');
+  }
+
+  const previous = campOn ? 'camp' : ST.id, before = SV;
+  s.duel = null;
+  try {
+    LS.set(key, s);
+    if (JSON.stringify(LS.get(key, null)) !== JSON.stringify(s)) throw 0;
+    pickStory(id);
+    D.cont();
+  } catch (error) {
+    if (old) LS.set(key, old);
+    else LS.del(key);
+    SV = before;
+    pickStory(previous);
+    openWorld(saved()?.seed || 977);
+    open({ k: 'title' });
+    throw error;
+  }
+  LS.del('game3');
+  LS.set('sh.last', id);
+}
 // journeys from earlier versions get everything that is new
 function upgrade(s) {
   if (s.xp == null) Object.assign(s, { xp: 0, lv: 1, up: 0, perks: {}, ev: {}, duns: {}, dun: null, riv: { n: 0, at: Math.max(RIVAL.at[0], s.wins + 1) }, slots: [null, null, null, null], slot: 0, old: s.wins });

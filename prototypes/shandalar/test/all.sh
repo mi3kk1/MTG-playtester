@@ -18,6 +18,7 @@ r(){ n=$1; shift; timeout 560 "$@" > /tmp/shandalar/r/$n 2>&1 < /dev/null; c=$?;
   for t in phases walkers fates factions vaults pictures; do echo "$t node test/$t.cjs"
   done
   echo "cards node test/cards.test.js"
+  echo "journey node test/journey.cjs"
   echo "dungeon node test/dungeon.test.js"
   echo "world node test/world.test.js"
   for s in ravnica innistrad phyrexia; do echo "echo_$s node test/echo.cjs $s"

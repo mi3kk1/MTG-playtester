@@ -16,6 +16,7 @@ for (const q of STORIES) {
   console.log(q.id, 'chests >=', ch, 'land', (land * 100).toFixed(0) + ' %');
 }
 console.log('bad', bad);
+if (bad) process.exitCode = 1;
 // every starting commander has exactly one deck, plays by itself and is nobody's enemy in that story
 {
   const L = require('./load.cjs'), seen = {}, bad = [];

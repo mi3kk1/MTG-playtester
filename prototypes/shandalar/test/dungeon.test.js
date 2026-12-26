@@ -7,3 +7,4 @@ for(let s=1;s<=300;s++){const d=W.dungeon(s*31,'WUBRG'[s%5],'ruin',O[s%4]),N=W.N
  // with the gates open the last room can be reached
  const R=new Uint8Array(N*N),Q=[I(...d.start)];R[Q[0]]=1;while(Q.length){const i=Q.pop();for(const j of [i+1,i-1,i+N,i-N])if(!R[j]&&d.ter[j]!==6)R[j]=1,Q.push(j)}if(!R[I(d.boss.x,d.boss.y)]){bad++;console.log(s,'sealed forever')}}
 const w=W.generate(977);console.log('events',w.spots.length,'bad',bad,Date.now()-t+'ms');
+if (bad) process.exitCode = 1;
