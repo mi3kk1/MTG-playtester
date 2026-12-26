@@ -58,7 +58,6 @@ let RELICS = { W: 'Glorious Anthem', U: 'Propaganda', B: 'Phyrexian Arena', R: '
 let RIVAL = { at: [4, 10, 18, 28], life: [20, 27, 34, 42], say: ['So you are the one they talk about in Crossroads. I expected someone taller.', 'I have been practicing. Have you, or did you just walk around collecting flowers?', 'Every town I enter, they ask me about you. That ends today.', 'No tricks and no excuses this time. If you win, you deserve the Spire more than I do.'] };
 // One is chosen at every new level
 const PERKS = {
-  vigor: { n: 'Vigor', x: '+2 life at the start of every duel.', max: 4, do: { life: 2 } },
   haggle: { n: 'Haggler', x: 'Everything in markets costs 12 % less.', do: { price: 0.12 } },
   eye: { n: 'Collector’s Eye', x: 'One more card to choose from after each victory.', do: { pick: 1 } },
   calm: { n: 'Steady Hands', x: 'In the first duel of every day your first opening hand has three or four lands.', do: { hand: 1, if: 'first' } },
