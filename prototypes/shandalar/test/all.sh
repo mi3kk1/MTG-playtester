@@ -19,6 +19,8 @@ r(){ n=$1; shift; timeout 560 "$@" > /tmp/shandalar/r/$n 2>&1 < /dev/null; c=$?;
   done
   echo "cards node test/cards.test.js"
   echo "journey node test/journey.cjs"
+  echo "saves node test/saves.cjs"
+  echo "savesde node test/saves.cjs de"
   echo "dungeon node test/dungeon.test.js"
   echo "world node test/world.test.js"
   for s in ravnica innistrad phyrexia; do echo "echo_$s node test/echo.cjs $s"
