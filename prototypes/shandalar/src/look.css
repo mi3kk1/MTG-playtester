@@ -103,3 +103,77 @@ body.shmode .zway{flex:1 1 100%;min-height:46px;font-weight:700;border-color:#d8
 .zfell{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;text-align:center}.zfell .face{width:112px;height:112px}.zfell b{display:block}.zfell small{display:block;color:#c9b27a}
 @media(max-width:700px){.zlead{grid-template-columns:1fr}.zlead>div{grid-template-columns:104px 1fr;align-items:center}.zfell{grid-template-columns:1fr 1fr}}
 #shw .tabs2 .shb{flex:1 1 auto}
+
+/* A translated story or a saved journey can add several lines to the title. */
+#shw .shttl{justify-content:safe center;overflow:hidden auto;padding-block:8px}
+#shw .shttl>*{flex-shrink:0}
+#shw .shttl footer{position:static;margin:0;text-wrap:balance}
+#shw .shttl .zlow{margin-bottom:6px;max-width:100%;padding-inline:6px}
+@media(min-width:601px) and (max-height:740px){
+  #shw .shttl{gap:4px}
+  #shw .shttl h1{font-size:clamp(34px,8vh,58px)}
+  #shw .shttl>p{font-size:24px;margin-bottom:.2em!important}
+  #shw .zstl .shb{padding:.2em;line-height:1.15}
+  #shw .zblurb{margin-top:2px;padding-block:4px}
+  #shw .shttl .ac{margin-top:4px}
+  #shw .shttl .zlow .shb{flex:0 1 auto;padding-inline:.5em}
+}
+@media(max-height:520px){
+  #shw .shttl{padding-block:4px}
+  #shw .shttl .zlow{gap:4px;margin-bottom:0}
+  #shw .shttl .zlow .shb{font-size:.88em}
+}
+@media(max-width:420px){
+  #shw .newg .zopt>*{width:100%;min-width:0}
+  #shw .newg .zopt .sg{display:flex;gap:4px}
+  #shw .newg .zopt .sg .shb{flex:1 1 auto;padding:.4em .25em;min-width:0;text-align:center;overflow-wrap:anywhere}
+}
+@media(max-width:820px),(max-height:520px){
+  #shh .zwho{max-width:calc(100vw - 134px)}
+  #shh .zwho>div,#shh .zxp em{min-width:0}
+  #shf{flex:none}
+  #shh .zwho b,#shh .zxp em{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #shh .shst{flex-wrap:wrap;gap:2px 8px}
+  #shh .zxp u{min-width:36px}
+  #shw .deck header{gap:6px;margin-bottom:6px}
+  #shw .deck .fl input{width:100%;min-width:0}
+  #shw .deck .fl{gap:4px}
+}
+@media(max-width:520px){
+  #shh nav .shb{flex:1 1 auto;overflow-wrap:anywhere}
+  #shh nav .shb:is([data-x=fire],[data-x=dleave]){position:absolute;bottom:calc(100% + 64px);right:0;padding:4px 10px;display:flex;align-items:center;gap:6px}
+}
+@media(max-width:359px){
+  #shh .zwho{gap:4px;max-width:calc(100vw - 114px)}
+  #shh .shst{font-size:.9em;gap:2px 5px}
+  #shh .shst span{gap:3px}
+  #shm{width:76px;height:76px}
+  #shf{width:36px;height:36px}
+}
+@media(max-height:520px) and (min-width:780px){
+  #shh .ztm{max-width:calc(100vw - 470px)}
+  #shh nav .shb{padding-inline:.25em}
+}
+@media(max-height:520px) and (max-width:779px){
+  #shh .ztm{bottom:64px}
+  #shh nav{left:8px;right:8px}
+  #shh nav .shb{flex:1 1 auto;padding-inline:0;line-height:1.15}
+}
+/* Let the whole shop scroll when a long town description fills the screen. */
+@media(max-width:820px),(max-height:520px){
+  #shw .town{display:block;overflow:auto}
+  #shw .town .zbd{overflow:visible;padding-inline:1px}
+  #shw .town .tabs2{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #shw .town .tabs2 .shb{min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.12}
+}
+@media(max-width:520px){
+  #shw .town header{display:grid;grid-template-columns:1fr auto;gap:4px 8px}
+  #shw .town header>div{display:contents}
+  #shw .town header h1{grid-column:1/-1;overflow-wrap:anywhere}
+  #shw .town header p{grid-column:1/-1;margin-block:0}
+  #shw .town header .mon{grid-column:1;grid-row:3}
+  #shw .town header .shb{grid-column:2;grid-row:3}
+}
+@media(max-height:520px) and (min-width:680px){
+  #shw .town .tabs2{grid-template-columns:repeat(4,minmax(0,1fr))}
+}

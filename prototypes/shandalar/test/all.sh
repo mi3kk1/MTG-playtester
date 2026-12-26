@@ -2,7 +2,7 @@
 # Every test, three at a time, about 40 minutes on four cores: bash test/all.sh   (first: node build.mjs)
 # Prints one line for each test; the whole output is in /tmp/shandalar/r. Some scripts end with code 0 although a check failed, so the text counts as well.
 cd "$(dirname "$0")/.." && mkdir -p /tmp/shandalar/r /tmp/shandalar/shots
-r(){ n=$1; shift; timeout 560 "$@" > /tmp/shandalar/r/$n 2>&1 < /dev/null; c=$?; [ $c = 0 ] && ! grep -q '^FAIL' /tmp/shandalar/r/$n && w=ok || w=FAILED; echo "$w $n $(tail -n1 /tmp/shandalar/r/$n | cut -c1-120)"; }; export -f r
+r(){ n=$1; shift; timeout 560 "$@" > /tmp/shandalar/r/$n 2>&1 < /dev/null; c=$?; [ $c = 0 ] && ! grep -Eq '^FAIL|[1-9][0-9]* FAILED' /tmp/shandalar/r/$n && w=ok || w=FAILED; echo "$w $n $(tail -n1 /tmp/shandalar/r/$n | cut -c1-120)"; [ "$w" = ok ]; }; export -f r
 { echo "camp node test/camp.cjs"
   echo "camph node test/camp.cjs hard"
   echo "play node test/play.cjs /tmp/shandalar/shots"
@@ -13,6 +13,7 @@ r(){ n=$1; shift; timeout 560 "$@" > /tmp/shandalar/r/$n 2>&1 < /dev/null; c=$?;
   echo "hero_$s node test/hero.cjs $s"
   echo "lore_$s node test/lore.cjs $s"
   done
+  echo "layout node test/layout.cjs"
   echo "ph1 node test/phone.cjs 390 844"
   echo "ph2 node test/phone.cjs 844 390"
   for t in phases walkers fates factions vaults pictures; do echo "$t node test/$t.cjs"
