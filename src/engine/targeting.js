@@ -85,6 +85,7 @@ function aim(p,fs,it){ // the AI picks targets
     else if(f.op==='swp'&&f.a[0]==='T'){const t=swpT(p);if(t)f.tg=t.id}
     else if(f.op==='bku'){const me=it?.id!=null&&byId(it.id),L=p.bf.filter(i=>card(i).cr&&i.id!==me?.id&&!i.sick&&!i.tap).sort((x,y)=>pow(y)-pow(x));f.tg=(G.active===p.i&&L[0]?L[0]:me||L[0])?.id} // backup: on a creature that can still attack this turn, else on itself
     else if(f.op==='at'&&f.tg==null&&!f.a[0]){const me=it?.id!=null&&byId(it.id);if(me&&card(me).t.includes('Equipment')){const x=p.bf.filter(i=>card(i).cr&&i.id!==me.id).sort((a,b)=>val(b)-val(a))[0];if(x)f.tg=x.id}}
+    else if(f.op==='tgp'){const c=grantAim(p,f,it);if(c)f.tg=c.id}
     else if(f.op==='lookHand')f.tf=foes(p).filter(q=>!pHx(q)).sort((a,b)=>threat(b)-threat(a))[0]?.i;
     else if(f.op==='shuffleGY'&&f.a[0]==='T')f.tf=foes(p).find(q=>!pHx(q))?.i;
     else if(f.op==='G'&&f.a[0]!=='A'){const q=[...foes(p)].sort((a,b)=>gv(b)-gv(a))[0];if(q)f.tf=q.i}

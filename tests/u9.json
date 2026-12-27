@@ -1,0 +1,109 @@
+[
+{
+"n": "Jarad: a Swamp and a Forest are chosen one after the other",
+"s": "TT.L('Swamp',2);TT.L('Forest',1);TT.put('Jarad, Golgari Lich Lord','gy')",
+"a": "TT.E('(()=>{const j=ME().gy.find(i=>i.k.startsWith(\"Jarad\")),f=card(j).fx.find(x=>x.op===\"i\");askCost(abil(ME(),j,f).ex,j.id,\"Jarad\",g=>act(\"abil\",{id:j.id,tr:f.tr,g}))})()')",
+"q": [
+"Swamp",
+"Forest"
+],
+"c": "P.hand.some(i=>i.k.startsWith('Jarad'))&&P.bf.length===1&&P.bf[0].k==='Swamp'",
+"d": [
+"hamza",
+"rith"
+]
+},
+{
+"n": "Skrelv: target and color",
+"s": "TT.L('Plains',1);TT.put('Skrelv, Defector Mite');TT.put('Grizzly Bears')",
+"q": [
+"sel:Skrelv, Defector Mite",
+"btn:W/P",
+"Grizzly Bears",
+"btn:Blue"
+],
+"c": "JSON.stringify(P.bf.find(i=>i.k==='Grizzly Bears').gx)==='[\"N:tox,1\",\"N:hxf,Blue,h\",\"N:ub,Blue\"]'",
+"d": [
+"hamza",
+"rith"
+]
+},
+{
+"n": "Memnarch: only the chosen permanent becomes an artifact",
+"s": "TT.L('Island',3);TT.put('Memnarch');TT.put('Grizzly Bears','bf',1)",
+"q": [
+"sel:Memnarch",
+"btn:1 U U",
+"Grizzly Bears"
+],
+"c": "TT.E('card(G.players[1].bf.find(i=>i.k===\"Grizzly Bears\")).t').includes('Artifact')",
+"d": [
+"hamza",
+"rith"
+]
+},
+{
+"n": "Linvala: sacrificed for indestructible",
+"s": "TT.put('Linvala, Shield of Sea Gate');TT.put('Grizzly Bears')",
+"q": [
+"sel:Linvala, Shield of Sea Gate",
+"btn:sacrifice",
+"btn:indestructible"
+],
+"c": "P.bf.length===1&&TT.E('has(ME().bf[0],\"I\")&&!has(ME().bf[0],\"X\")')",
+"d": [
+"hamza",
+"rith"
+]
+},
+{
+"n": "Charix: not a target without two more mana",
+"s": "TT.L('Swamp',3);TT.put('Charix, the Raging Isle','bf',1);TT.put('Grizzly Bears','bf',1);TT.put('Murder','hand')",
+"q": [
+"sel:Murder",
+"btn:Cast",
+"Grizzly Bears"
+],
+"c": "!Q.bf.some(i=>i.k==='Grizzly Bears')&&Q.bf.some(i=>i.k.startsWith('Charix'))",
+"d": [
+"hamza",
+"rith"
+]
+},
+{
+"n": "Zada: a copy for the other creature",
+"s": "TT.L('Forest',1);TT.put('Zada, Hedron Grinder');TT.put('Grizzly Bears');TT.put('Giant Growth','hand')",
+"q": [
+"sel:Giant Growth",
+"btn:Cast",
+"Zada, Hedron Grinder"
+],
+"c": "TT.E('ME().bf.filter(i=>card(i).cr).map(pow).join()')==='6,5'",
+"d": [
+"hamza",
+"rith"
+]
+},
+{
+"n": "Slobad: the mana is shown with its limit",
+"s": "TT.put('Slobad, Iron Goblin');TT.put('Mind Stone')",
+"q": [
+"sel:Slobad, Iron Goblin",
+"btn:sacrifice",
+"Mind Stone"
+],
+"c": "P.pool['R#artifact']===2&&!P.bf.some(i=>i.k==='Mind Stone')",
+"d": [
+"hamza",
+"rith"
+]
+},
+{
+"n": "the texts of the new commanders have no gaps",
+"c": "(()=>{const N=['Skrelv, Defector Mite','Liesa, Forgotten Archangel','Kaza, Roil Chaser','Omnath, Locus of Creation','Noyan Dar, Roil Shaper','Odric, Lunarch Marshal','Jarad, Golgari Lich Lord','Thrun, Breaker of Silence','Kalitas, Traitor of Ghet','Strefan, Maurer Progenitor','General Tazri','Moraug, Fury of Akoum'];const b=N.flatMap(n=>TT.E('descr(find('+JSON.stringify(n)+'))').filter(x=>/undefined|NaN|null|chosenColor|bcO:|[@§]|#/.test(x)));return b.length?b.join(' || '):true})()",
+"d": [
+"hamza",
+"rith"
+]
+}
+]

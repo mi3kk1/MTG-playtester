@@ -52,7 +52,7 @@ node tools/trigger-check.js          # automatic cards whose text names a trigge
 node tools/forge.js FORGE_DIR          # translate Forge scripts of unfinished cards into src/forge.json
 node tools/forge-passed.js --forge FORGE_DIR   # compare those cards with Forge and switch on the ones that pass
 node tools/forge-referee/run.mjs names.txt  # plays the listed cards in Forge and in our engine and compares (needs Java 17+ and Maven)
-cd src && python3 ../tests/u.py ../tests/u1.json   # interface tests, u1 to u8 (add a card name to run one case)
+cd src && python3 ../tests/u.py ../tests/u1.json   # interface tests, u1 to u9 (add a card name to run one case)
 cd src && python3 ../tests/u-plus.py               # interface tests for deck files, library, editor, drag and drop, shortcuts
 cd src && python3 ../tests/u-attack.py             # interface test for choosing whom to attack
 cd src && python3 ../tests/u-combat.py             # interface test for "Pass for this combat" and the combat summary in solo play

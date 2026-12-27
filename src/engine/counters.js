@@ -7,18 +7,22 @@ const cnt=(i,k)=>!i?0:(k=kq(i,k),0)||k==='p1'?Math.max(0,i.p1||0):k==='m1'?Math.
 const allC=i=>{if(!i)return 0;let n=Math.abs(i.p1||0)+(i.qc||0)+(i.lo||0)+(i.loy||0)+(i.sl>0?i.sl:0)+(i.age||0);if(i.ct)for(const k in i.ct)n+=i.ct[k]>0?i.ct[k]:0;return n};
 const modif=i=>allC(i)-(i.loy||0)>0||atts(i).some(s=>card(s).eq||card(s).aura&&s.c===i.c);
 // replacement effects such as Hardened Scales (+1) or Doubling Season (x2)
-function ctMore(i,k,n){
+// N:nm1,FILTER: -1/-1 counters can't be put on those permanents of yours
+const noMinus=i=>stat(G.players[i.c],'nm1').some(({f})=>fit(i,f.a[0],G.players[i.c]));
+// N:cmm,FILTER,+1: only for the counters of a modular ability (why: 'modular')
+function ctMore(i,k,n,why){
   if(n<=0)return n;
   const P=G.players[i.c],mods=[];
   for(const s of P.bf)if(card(s).aM)for(const f of card(s).fx)
     if(f.op==='cm'&&f.tr==='N'&&(f.a[2]?f.a[2]==='*'||f.a[2]===k:k==='p1')&&fit(i,f.a[0],P)&&(!f.cnd||cond(f.cnd,P,s)))mods.push(modifier(s,f.a[1]));
+  if(why==='modular'&&k==='p1')for(const {s,f} of stat(P,'cmm'))if(fit(i,f.a[0],P))mods.push(modifier(s,f.a[1]));
   mods.sort((a,b)=>Number(a.op[0]==='x')-Number(b.op[0]==='x'));
   for(const q of foes(P))for(const s of q.bf)if(card(s).fx.some(f=>f.op==='chf'))mods.push(modifier(s,'h'));
   return replaceAmount(P,'Counters on '+card(i).n,n,mods);
 }
 function rawC(i,k,n){k=kq(i,k);if(k==='p1')i.p1=(i.p1||0)+n;else if(k==='m1')i.p1=(i.p1||0)-n;else if(k==='loy'||k==='lo'||k==='qc')i[k]=Math.max(0,(i[k]||0)+n);else{if(n>0&&k.length===1)(i.counterStamp??={})[k]=nextLayerStamp();const c=i.ct={...i.ct};c[k]=Math.max(0,(c[k]||0)+n);if(!c[k])delete c[k];if(!Object.keys(c).length)delete i.ct}}
 // put counters: with replacement effects and triggers. Returns how many it ended up being
-function put(i,k,n){if(!i||!n||n<0)return 0;k=kq(i,k);n=ctMore(i,k,n);const was=i.lo||0;rawC(i,k,n);if(k==='p1')ctEv(i,n);if(k==='lo')chapters(i,was);return n}
+function put(i,k,n,why){if(!i||!n||n<0)return 0;k=kq(i,k);if(k==='m1'&&noMinus(i)){log(i.c,`${card(i).n} can’t have −1/−1 counters.`,'q');return 0}n=ctMore(i,k,n,why);const was=i.lo||0;rawC(i,k,n);if(k==='p1')ctEv(i,n);if(k==='lo')chapters(i,was);return n}
 function take(i,k,n){if(i)rawC(i,k,-n)}
 function ctEv(i,n){if(!byId(i.id))return;if((G.ced||0)>60)throw new Error('Counter event nesting exceeded');G.ced=(G.ced||0)+1;const first=i.pt!==G.turns;i.pt=G.turns;const P=G.players[i.c];let u=null;for(const s of[...P.bf]){if(!s.gx&&!card(s).aP)continue;const L=[...fl(s,'pc'),...(s.id!==i.id?fl(s,'pco'):fl(s,'pcs'))].filter(f=>fit(i,f.flt,P));if(L.length&&where(s.id)?.z==='bf')queue(P,s,L,{subj:u??=info(i),amt:n,first})}G.ced--}
 // counters something enters with
@@ -28,7 +32,7 @@ function entC(n,p,x,cast){const c=enteringView(n);let b=0;for(const f of c.fx)if
   if(cast?.rider){b+=cast.rider.n;if(cast.rider.k)n.kw=(n.kw||'')+cast.rider.k}
   if(b>0){b=ctMore(n,'p1',b);n.p1=(n.p1||0)+b;n.pe=b}n.ent=G.turns}
 const marks=p=>p.pm||(p.pm={});
-function putP(q,k,n,why){if(q.dead||n<=0)return;const m=marks(q);m[k]=(m[k]||0)+n;log(q.i,`${vai(q)?q.name+' gets':'You get'} ${n}× ${({poison:'poison',energy:'energy',experience:'experience'})[k]||k}${k==='poison'?` (${m[k]} of 10)`:` (now ${m[k]})`}.`,k==='poison'&&!q.i?'bad':'q');}
+function putP(q,k,n,why){if(q.dead||n<=0)return;if(k==='poison'&&stat(q,'npo').length){log(q.i,`${vai(q)?q.name:'You'} can’t get poison counters.`,'q');return}const m=marks(q);m[k]=(m[k]||0)+n;log(q.i,`${vai(q)?q.name+' gets':'You get'} ${n}× ${({poison:'poison',energy:'energy',experience:'experience'})[k]||k}${k==='poison'?` (${m[k]} of 10)`:` (now ${m[k]})`}.`,k==='poison'&&!q.i?'bad':'q');}
 const unt=i=>{if(!i.tap)return;if(cnt(i,'stun')){take(i,'stun',1);log(i.c,`${card(i).n}: removes a stun counter instead of untapping.`,'q')}else{i.tap=0;const L=fl(i,'bu');if(L.length&&G.active>=0)queue(G.players[i.c],i,L)}};
 // any counters as a cost: whatever hurts least goes first
 const anyPick=(p,o,self)=>p.bf.filter(i=>allC(i)-(i.loy||0)-(i.lo||0)>0&&(!o||i.id!==self&&card(i).cr)).sort((a,b)=>(cnt(b,'m1')+cnt(b,'stun')-cnt(a,'m1')-cnt(a,'stun'))||(b.qc||0)-(a.qc||0)||val(a)-val(b));

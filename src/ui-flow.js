@@ -517,8 +517,8 @@ function aimAt(t, x) {
   for (const id of x.tgs || [x.tg]) {
     const i = typeof id === 'number' && byId(id);
     if (!i) continue;
-    if (i.c !== HU && t.f.op !== 'cln' && !wardPay(p, id)) {
-      log(HU, `You can’t pay the ward cost of ${card(i).n}.`, 'q');
+    if (i.c !== HU && t.f.op !== 'cln' && !wardPay(p, id, 0, cast)) {
+      log(HU, `You can’t pay the cost for targeting ${card(i).n}.`, 'q');
       return false;
     }
     zielA(p, i);
@@ -613,7 +613,8 @@ function doTr(t, x = {}, nv) {
 function askCost(ex, self, txt, go) {
   const st = [],
     p = ME();
-  if (ex.sac) st.push({ ty: 'S', z: 'bf', flt: ex.sac.flt, n: ex.sac.n, o: ex.sac.o });
+  if (ex.sac?.pair) for (const flt of ex.sac.flt.split('/')) st.push({ ty: 'S', z: 'bf', flt, n: 1, pair: ex.sac });
+  else if (ex.sac) st.push({ ty: 'S', z: 'bf', flt: ex.sac.flt, n: ex.sac.n, o: ex.sac.o });
   if (ex.tapc) st.push({ ty: 'T', z: 'bf', flt: ex.tapc.flt, n: ex.tapc.n });
   if (ex.ret) st.push({ ty: 'R', z: 'bf', flt: ex.ret.flt, n: ex.ret.n });
   if (ex.gyx) st.push({ ty: 'G', z: 'gy', flt: ex.gyx.flt, n: ex.gyx.n });
@@ -638,10 +639,11 @@ function askCost(ex, self, txt, go) {
       ids: [],
       txt,
       done(ids) {
-        got[q.ty] = ids;
+        got[q.ty] = q.pair ? [...(got[q.ty] || []), ...ids] : ids;
         nx();
       }
     };
+    if (q.pair) U.mode.not = got.S || [];
     if (q.z === 'gy') U.mode.L = p.gy.filter(i => fit(i, q.flt, p) && i.id !== self);
     if (q.z === 'bf') {
       const L = p.bf.filter(okC);
