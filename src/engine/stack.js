@@ -91,13 +91,13 @@ function cast(p,i,o={}){
   const casualty=!o.copy&&(c.inst||c.sorc)&&c.fx.find(f=>f.tr==='N'&&f.op==='casualty');
   let victim;
   if(casualty){
-    const n=+casualty.a[0],L=p.bf.filter(b=>card(b).cr&&pow(b)>=n&&!sc.includes(b.id));
+    const n=+casualty.a[0],L=p.bf.filter(b=>card(b).cr&&pow(b)>=n&&!sc.includes(b.id)&&(card(b).land||!noLifeOrSacrifice()));
     const pick=rulePick(p,['casualty',i.id,L.map(b=>b.id)],c.n+' — Casualty '+n,
       ['Decline',...L.map(b=>'Sacrifice '+card(b).n+' ('+pow(b)+'/'+tou(b)+')')],p.ai?L.findIndex(b=>isTok(b)&&pow(b)===n)+1:0,null,[null,...L.map(cardChoice)]);
     victim=L[pick-1];
   }
   const ms=c.fx.some(f=>f.op==='e'&&f.a[0]==='ms')?(o.pay?.pl?total(costOf(p,i))+(o.x||0)*(c.c.x||0):0):null;
-  if(w.z==='cmd')p.tax[i.id]=(p.tax[i.id]||0)+2;w.p[w.z].splice(w.i,1);if(w.z==='gy')gyDeparture(w.p,w.c);const spent=o.pay?.pl?doPay(p,o.pay.pl,i):null;if(o.pay?.xl)hurt(p,o.x||0,c.n);p.nx=0;let ep={};if(o.pay?.gk==='sp'){const q=stat(p,'sp').find(({s,f})=>s.spt!==G.turns&&fit(i,f.a[0],p));if(q)q.s.spt=G.turns}
+  if(w.z==='cmd')p.tax[i.id]=(p.tax[i.id]||0)+2;w.p[w.z].splice(w.i,1);if(w.z==='gy')gyDeparture(w.p,w.c);const spent=o.pay?.pl?doPay(p,o.pay.pl,i):null;if(o.pay?.xl)hurt(p,o.x||0,c.n);p.nx=0;if(p.nsr)p.nsr.L=p.nsr.L.filter(r=>!fit(i,r.flt,p));if(i.xp?.one!=null)for(const q of G.players)for(const h of q.ex)if(h.xp?.one===i.xp.one)delete h.xp;let ep={};if(o.pay?.gk==='sp'){const q=stat(p,'sp').find(({s,f})=>s.spt!==G.turns&&fit(i,f.a[0],p));if(q)q.s.spt=G.turns}
   if(o.pay?.ex)ep=exPay(p,o.pay.ex,i.id,{S:sc,D:o.discs,...o.ch});else for(const id of sc){const x=byId(id);if(x){log(p.i,`${card(x).n} is sacrificed.`,'q');ep.sac=sacr(x)}}
   for(const id of o.pay?.tp||[]){const h=byId(id);if(h)h.tap=1}if(o.pay?.tp?.length)log(p.i,`Tapped to help: ${group(o.pay.tp.map(id=>card(byId(id)).n))}.`,'q');
   for(const id of o.pay?.dv||[]){const h=where(id);if(h?.z==='gy'){move(h.c,'ex',{force:1});const y=where(id);if(y)y.c.av=i.id}}
@@ -113,7 +113,7 @@ function cast(p,i,o={}){
     for(const f of shares)if(f.tg!=null){
       const t=byId(f.tg);zielt(p,t);
       if(t.c===p.i)queue(p,t,fl(t,'hr'));
-      if(!wardPay(p,t.id))it.wardFailed=true;
+      if(!wardPay(p,t.id,0,!o.copy))it.wardFailed=true;
     }
   }
   else if(o.pay?.target!=null&&c.fx.some(f=>f.op==='targetLess')){
@@ -122,9 +122,9 @@ function cast(p,i,o={}){
     it.fx=c.fx.filter(f=>f.tr==='S').map(f=>f.op==='K'?{...f,tg:id}:{...f});
     it.targetObjects={[id]:o.pay.objectId};
     if(t){it.ctl=t.c;zielt(p,t);if(t.c===p.i)queue(p,t,fl(t,'hr'))}
-    if(!wardPay(p,id))it.wardFailed=true;
+    if(!wardPay(p,id,0,!o.copy))it.wardFailed=true;
   }
-  else if(p.ai){const fs=c.fx.filter(f=>o.alt?f.tr==='o'+o.alt:f.tr==='S');it.fx=aim(p,mdFx(c,it.md,fs.filter(f=>f.op!=='C')),it);if(o.fx)it.fx=o.fx;for(const f of it.fx){if(f.tg!=null&&!wardPay(p,f.tg))f.tg=f.tgs=null;const t=f.tg!=null&&byId(f.tg);if(t&&t.c===p.i)queue(p,t,fl(t,'hr'));if(t)zielt(p,t)}}
+  else if(p.ai){const fs=c.fx.filter(f=>o.alt?f.tr==='o'+o.alt:f.tr==='S');it.fx=aim(p,mdFx(c,it.md,fs.filter(f=>f.op!=='C')),it);if(o.fx)it.fx=o.fx;for(const f of it.fx){if(f.tg!=null&&!wardPay(p,f.tg,0,!o.copy))f.tg=f.tgs=null;const t=f.tg!=null&&byId(f.tg);if(t&&t.c===p.i)queue(p,t,fl(t,'hr'));if(t)zielt(p,t)}}
   else if(o.alt)it.alt=o.alt;
   if(o.ctr!=null){
     it.ctr=o.ctr;it.ctl=G.stack.find(s=>s.id===o.ctr)?.p;
@@ -168,7 +168,7 @@ function cast(p,i,o={}){
 // anyone can respond. Each choice waits in p.tr like the effects of a resolving spell, marked with the spell's stack
 // id (ann). The answer is kept on the spell: it.fx carries the targets, so everyone sees them, and it.ann what else was said.
 const announceOps=new Set(['K','P','p','b','Q','L','F','t','D','G','S','E','I','H','J','h','ut','cp','ct','dbc','pvn','nbl','pc','fz','rg','gd','bpt',
-  'swp','shuffleGY','tou','rt','lkw','nby','nbs','mbk','hi','ana','anv','shc','kd','nrt','gxt','dpw','xse','zg','ncO','e','lookHand','tn','xp','lac','wkt','mva','mc','at','k','rsk']);
+  'swp','shuffleGY','tou','rt','lkw','nby','nbs','mbk','hi','ana','anv','shc','kd','nrt','gxt','dpw','xse','zg','ncO','e','lookHand','tn','xp','lac','wkt','mva','mc','at','k','rsk','tgp']);
 // the effects a person's instant or sorcery has when it resolves, each with its number (ax)
 function spellEffects(it){
   const c=card(it.c),counters=!c.perm&&modalCtr(c);
@@ -475,7 +475,7 @@ function spellPending(end){
 }
 function spDone(it,c){
   const rb=!it.fb&&it.from==='hand'&&c.fx.some(f=>f.tr==='N'&&f.op==='rbd');
-  const end={p:it.p,g:it.g,c:it.c,rb,z:it.fb||rb?'ex':it.kick&&kickOf(c)?.a[1]==='b'?'hand':'gy'};
+  const end={p:it.p,g:it.g,c:it.c,...(it.returnTo&&{back:it.returnTo}),rb,z:it.fb||rb?'ex':it.kick&&kickOf(c)?.a[1]==='b'?'hand':'gy'};
   if(spellPending(end))(G.spellEnds??=[]).push(end);
   else finishSpell(end);
 }
@@ -483,7 +483,10 @@ function finishSpell(end){
   const dest=G.cx?.[end.g]?.spellZone;
   // Flashback replaces any departure. Rebound only replaces a graveyard move.
   const z=end.z==='ex'&&!end.rb?'ex':dest||end.z;
-  toZone(end.c,z);
+  // "exile that card instead of putting it into your graveyard as it resolves. If you do, return it to your hand …"
+  const back=end.back&&(z==='gy'||z==='ex'&&end.z==='ex'&&!end.rb);
+  toZone(end.c,back?'ex':z);
+  if(back){const w=where(end.c.id);if(w?.z==='ex')(G.nes??=[]).push({id:w.c.id,object:w.c.objectId??0,z:'ex',p:end.back.p,act:'h',how:'',n:end.back.n})}
   if(dest==='lib')shuffle(G.players[end.c.o].lib);
   if(end.rb&&!dest){const w=where(end.c.id);if(w?.z==='ex')w.c.rbd=1}
 }

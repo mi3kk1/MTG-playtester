@@ -9,7 +9,7 @@ const parts = Object.freeze([
   'anthems', 'conditions', 'characteristics', 'values', 'counters',
   'mana', 'casting-costs', 'replacements', 'zones', 'control', 'checkpoints',
   'tokens', 'evaluation', 'targeting', 'effects', 'damage',
-  'triggers', 'payments', 'extended-effects', 'stack', 'actions',
+  'triggers', 'payments', 'extended-effects', 'lasting-effects', 'stack', 'actions',
   'combat', 'ai', 'turns', 'priority', 'advance',
   'exports',
 ]);

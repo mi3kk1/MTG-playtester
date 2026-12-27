@@ -61,7 +61,7 @@ function loadDB(txt){
 }
 // online games: a card the local player may not see (another player's hand, a library) arrives as {id,k:HIDK,o,c}
 const HIDK='Face-down card';
-const PIL='N:cwp,2',TFX={Pilot:PIL,Pest:'dS:H,1',Lander:'a2|Ts:R,1,b',Mechtitan:'lv:rx','Emblem Elspeth':'N:N,,2,2,F,','Emblem Tyvar':'c=Elf:chs;c=Elf:D,2,Y',Blood:'a1|Ts&D!1:D,1,Y',Clue:'a2|s:D,1,Y',Food:'a2|Ts:H,3',Junk:'a|Ts:im,1',Map:'a1|Ts:ep'};
+const PIL='N:cwp,2',TFX={Pilot:PIL,'Phyrexian Mite':'N:tox,1;N:B,0,0,j',Pest:'dS:H,1',Lander:'a2|Ts:R,1,b',Mechtitan:'lv:rx','Emblem Elspeth':'N:N,,2,2,F,','Emblem Tyvar':'c=Elf:chs;c=Elf:D,2,Y',Blood:'a1|Ts&D!1:D,1,Y',Clue:'a2|s:D,1,Y',Food:'a2|Ts:H,3',Junk:'a|Ts:im,1',Map:'a1|Ts:ep'};
 function loadTok(b){
   for(const l of b.split('\n')){
     const [n,col,t,pt,kw,mana]=l.split('\t'),c=mkCard([n,'',t,pt||'',col,kw||'',mana||'',TFX[n]||''].join('\t'));c.col=col;c.tok=true;TOK.push(c);

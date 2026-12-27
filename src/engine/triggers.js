@@ -5,13 +5,14 @@ const fl=(i,tr)=>i.ring&&(tr==='k'||tr==='h')?[...card(i).fx,...(i.gx||[]).map(p
 function lgiB(){for(const b of(G.bk2||[]).splice(0)){const w=where(b.id);if(w?.z==='ex'){const x=move(w.c,'bf',{c:w.c.o});if(x){x.kw='H';etb(x)}}}}
 // the beginning of combat: bc on the active player's turn, bcO on every other player's
 function combatBegins(p){
+  if(G.xcu>0){G.xcu--;for(const i of p.bf)if(card(i).cr)unt(i)}
   evp('bc',p);
   for(const q of alive())if(q!==p)evp('bcO',q,{xc:p.i});
 }
 function evp(tr,p,it={}){if(tr==='bc'&&G.bk2?.length)lgiB();if((G.ed||0)>60)throw new Error('Event nesting exceeded');G.ed=(G.ed||0)+1;for(const s of[...p.gy])if(card(s).gR)queue(p,s,fl(s,tr).filter(f=>f.op==='bre'||fromGY(f)),{...it});for(const s of[...p.bf])if(fl(s,tr).length&&where(s.id)?.z==='bf'){if(tr==='gl'){if(s.gla===G.an)continue;const L=fl(s,tr).filter(f=>fit(it.gf,f.flt,p));if(L.length){s.gla=G.an;queue(p,s,L,{subj:it.subj})}continue}queue(p,s,fl(s,tr),{...it})}G.ed--}
 function ev(tr,p,i,u,it={}){if((G.ed||0)>60)throw new Error('Event nesting exceeded');G.ed=(G.ed||0)+1;for(const s of[...p.gy])if(card(s).gR)queue(p,s,fl(s,tr).filter(f=>(f.op==='bre'||fromGY(f))&&fit(i,f.flt,p)),{...it,subj:u});for(const s of[...p.bf]){if(where(s.id)?.z!=='bf')continue;queue(p,s,fl(s,tr).filter(f=>fit(i,f.flt,p)&&!(s.atp!=null&&s.atp!==i.c)),{...it,subj:u})}G.ed--}
 const payable=(p,f,src)=>{if(f.pay[0]==='^'&&!f.tgs)return reanL(p,f,{...src}).some(i=>i.id!==src.id)&&exOk(p,extras(f.pay.split('|')[1]),src.id)?{first:1}:null;const x=extras(f.pay.split('|')[1]),pl=planPay(p,parseCost(payStr(p,f)));if(!pl||!exOk(p,x,src.id)||x.fl.includes('x'))return null;return{pl,ex:x}};
-function aiSac(p,s,self){return sacPool(p,s,self).sort((a,b)=>val(a)-val(b)).slice(0,s.n)}
+function aiSac(p,s,self){if(s.pair)return sacPair(p,s)||[];return sacPool(p,s,self).sort((a,b)=>val(a)-val(b)).slice(0,s.n)}
 const isAb=f=>/^[aqgGL]/.test(f.tr),onStk=f=>!/^[SNo]/.test(f.tr)&&!['M','cln','ben','mlm'].includes(f.op);
 function resolvingCondition(f){
   return f.tr==='S'&&f.cnd&&f.cnd[0]!=='>'?{...f,cnd:'>'+f.cnd}:f;
@@ -20,6 +21,7 @@ function resolvingCondition(f){
 const lateOk=f=>onStk(f)&&!f.m&&f.pay?.[0]!=='^'&&!['?','at','dg','pk','eva','brw','kpa','dar','v','w','nec','wld','wmf','mo'].includes(f.op);
 const DEFP=/(^|[./])defp(?=$|[./])/g;
 function queue(p,src,fs,it={}){
+  if(fs[0]?.op==='rso'&&it.ctr==null)fs=[spellOrPermanent(p,src,fs[0],it={...it,g:it.g??G.nid++}),...fs.slice(1)];
   if(fs.some(f=>f.cnd))fs=fs.map(f=>{
     if(it.activated&&f.cnd&&isAb(f))return {...f,cnd:f.cnd.split('&').filter(x=>x!=='srs'&&x!=='beforeAttack').join('&')};
     return resolvingCondition(f);

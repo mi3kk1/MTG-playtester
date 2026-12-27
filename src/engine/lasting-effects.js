@@ -1,0 +1,298 @@
+// ---------- Effects that change a chosen permanent, a spell or a permission for a while ----------
+// Called by apply1 for every operation it doesn't know. true = done.
+
+// tgp,FILTER,WHO,KIND,…: one target permanent (WHO: Y yours, O an opponent's, A any; "Yo" another one of yours).
+// KIND color: choose a color, the target gets the rules that follow until end of turn, with * for the color
+//      type,T,…: it has these types in addition, for good
+//      anim: it is also a creature with power and toughness equal to its mana value until end of turn
+//      lock: until your next turn it can't attack, block or have its activated abilities activated
+//      awaken,N,T,KEYWORDS: N +1/+1 counters, and it is a 0/0 T creature with those keywords that's still a land, for good
+function grantTarget(p,f,i,self){
+  const [flt,who]=f.a;
+  return (who[0]==='A'||(who[0]==='Y')===(i.c===p.i))&&(i.c===p.i||!has(i,'X'))&&!(who[1]==='o'&&i.id===self)&&(!flt||fit(i,flt,p));
+}
+// the permanent a computer player chooses, null if none is worth it
+function grantAim(p,f,it){
+  const self=it?.id,L=all().filter(i=>grantTarget(p,f,i,self)&&!prot(i,it)),best=(M,v=val)=>M.length?M.reduce((a,b)=>v(b)>v(a)?b:a):null;
+  const mine=G.active===p.i&&!G.cb;
+  switch(f.a[2]){
+    case'color':return mine?best(L.filter(i=>i.c===p.i&&canAtk(i)&&pow(i)>0)):null;
+    case'type':return best(L.filter(i=>i.c!==p.i&&!card(i).land&&f.a.slice(3).some(t=>!fit(i,t,p))));
+    case'anim':{
+      const dies=L.filter(i=>i.c!==p.i&&!card(i).cmc&&!i.p1);
+      return best(dies)||(mine?best(L.filter(i=>i.c===p.i&&!i.sick&&!i.tap&&!card(i).mana&&card(i).cmc>1),i=>card(i).cmc):null);
+    }
+    case'lock':return best(L.filter(i=>i.c!==p.i));
+    case'awaken':return best(L.filter(i=>i.c===p.i),i=>(i.an?5+pow(i):0)-(i.tap?1:0));
+  }
+  return null;
+}
+function grantApply(f,p,src,i,sn){
+  const [,,kind,...x]=f.a,name=card(i).n;
+  switch(kind){
+    case'color':{
+      const names=Object.values(PCN),c=names[rulePick(p,['grantColor',src.id,i.id,G.an],sn+' — choose a color',names,names.indexOf(pcAI(p,i)))];
+      for(const rule of x)(i.gx??=[]).push(sh2(rule).replace(/\*/g,c));
+      log(p.i,`${sn}: ${name}, ${c.toLowerCase()}, until end of turn.`,'q');break;
+    }
+    case'type':addTypes(i,x);log(p.i,`${sn}: ${name} is ${/^[AEIO]/.test(x[0])?'an':'a'} ${x.join(' ').toLowerCase()} in addition to its other types.`,'q');break;
+    case'anim':{const n=card(i).cmc;animatePermanent(i,`${n}~${n}~~`);log(p.i,`${sn}: ${name} is a ${n}/${n} artifact creature until end of turn.`,'q');break}
+    case'lock':(i.held??=[]).push(p.i);log(p.i,`${sn}: ${name} can’t attack, block or use activated abilities until ${vai(p)?p.name+'’s':'your'} next turn.`,i.c===HU?'bad':'q');break;
+    case'awaken':{
+      const n=put(i,'p1',+x[0]);
+      animatePermanent(i,i.anp=`0~0~${x[2]||''}~${x[1]}`);i.anpStamp=i.anStamp;
+      log(p.i,`${sn}: ${name} is a 0/0 ${x[1]} creature with ${n} more +1/+1 counters that’s still a land.`,'q');break;
+    }
+  }
+}
+// types a permanent has in addition, as long as it stays on the battlefield
+function addTypes(i,types){for(const t of types)if(!fit(i,t,G.players[i.c]))(i.armyTypes??=[]).push(t)}
+
+// the damage of a creature with toxic: that many poison counters
+const toxic=i=>fl(i,'N').reduce((n,f)=>f.op==='tox'?n+ +f.a[0]:n,0);
+
+// how often this ability of this object has resolved this turn, this time included
+function countResolution(src,tr){
+  if(!G.resolved||G.resolved.t!==G.turns)G.resolved={t:G.turns,n:{}};
+  const key=[src.id,src.objectId??0,tr].join(':');
+  return G.resolved.n[key]=(G.resolved.n[key]||0)+1;
+}
+
+// Could this effect of a spell or ability target the permanent i? The interface knows the rules of every
+// operation (okT); without it (tests of the bare engine) the common ones are checked here.
+function couldTarget(p,entry,f,i){
+  if(!i||prot(i,entry.trig?{...entry.c,c:p.i}:entry)||i.c!==p.i&&has(i,'X'))return false;
+  if(typeof okT==='function'){
+    const seat=HU,mode=U.mode;
+    HU=p.i;U.mode=null;
+    try{return okT(i,f,{f,s:entry.c.id,src:entry.c,it:entry.it||{},x:entry.x})}finally{HU=seat;U.mode=mode}
+  }
+  if(f.op==='K')return costTargetLegal(p,entry.c,f,i);
+  if(f.op==='tgp')return grantTarget(p,f,i,entry.c.id);
+  const flt={p:f.a[4],P:f.a[2],t:f.a[1],ut:f.a[0],rg:f.a[1]||'Creature'}[f.op];
+  return card(i).cr&&(!flt||fit(i,dynF(flt,p,{...entry.it,id:entry.c.id}),p));
+}
+const targetsOf=entry=>(entry.fx||[]).flatMap(f=>f?f.tgs||(f.tf!=null?['p'+f.tf]:f.tg!=null?[f.tg]:[]):[]);
+const targetsOnly=(entry,id)=>{const T=targetsOf(entry);return T.length>0&&T.every(x=>x===id)};
+// copy a spell or ability that targets only `self` for each other creature of p that it could target (Zada, Agrus Kos)
+function spreadCopies(p,entry,self,sn){
+  const aimed=entry.fx.filter(f=>f.tg===self||f.tgs?.includes(self));
+  const L=p.bf.filter(i=>i.id!==self&&card(i).cr&&aimed.every(f=>couldTarget(p,entry,f,i)));
+  for(const i of L){
+    const id=G.nid++,copy=structuredClone(entry);
+    Object.assign(copy,{id,p:p.i,copy:1,c:{...copy.c,c:p.i}});
+    for(const k of ['spent','wardFailed','ok','hold','mw','mwe','fb','targetObjects','pendingAP','spreadSeen','returnTo'])delete copy[k];
+    if(entry.trig){
+      const g=G.nid++;
+      if(G.cx?.[entry.it?.g])G.cx[g]=structuredClone(G.cx[entry.it.g]);
+      copy.it={...copy.it,g};
+    }else{copy.g=id;copy.c.id=G.nid++;copy.c.objectId=nextObject()}
+    for(const f of copy.fx){if(f.tg===self)f.tg=i.id;if(f.tgs)f.tgs=f.tgs.map(x=>x===self?i.id:x)}
+    copy.ctl=i.c;
+    G.stack.push(bindTargets(copy));
+    if(entry.trig)zielA(p,i);
+    else{zielt(p,i);mgc(p,card(copy.c))}
+  }
+  log(p.i,`${sn}: ${L.length} cop${L.length===1?'y':'ies'} of ${card(entry.c).n}.`,'q');
+}
+// "Whenever ~ becomes the target of an ability that targets only it" (tr zo): looked at once, when the ability waits
+// on the stack with its targets.
+function soleTarget(entry){
+  if(!entry?.trig||entry.spreadSeen||entry.copy)return;
+  const id=targetsOf(entry)[0],i=typeof id==='number'&&byId(id),rules=i&&targetsOnly(entry,id)?fl(i,'zo'):[];
+  if(!rules.length)return;
+  entry.spreadSeen=1;
+  queue(G.players[i.c],i,rules,{subj:info(i),entry:entry.id,entryCopy:structuredClone(entry)});
+}
+
+function lastingEffect(f,p,src,n,it){
+  const a=f.a,X=cxo(it),me=vai(p)?p.name:'You',sn=src?card(src).n:'',here=()=>{const i=byId(src?.id);return i&&(i.objectId??0)===(src.objectId??0)?i:null};
+  const subject=()=>{const i=byId(it.subj?.id);return i&&(it.subj.objectId==null||it.subj.objectId===i.objectId)?i:null};
+  switch(f.op){
+    case'tgp':{
+      const i=f.tg!=null?byId(f.tg):p.ai?grantAim(p,f,{...src,...it,id:src.id}):null;
+      if(i&&grantTarget(p,f,i,src.id)&&!prot(i,{...src,c:p.i}))grantApply(f,p,src,i,sn);
+      break;
+    }
+    case'sty':{const i=subject();if(i)addTypes(i,a);break} // that creature has these types in addition
+    case'skw':{const i=subject();if(i)grantUntilCleanup(i,a[0]);break} // that creature gains keywords until end of turn
+    case'evs':{const i=subject();if(i)strike(i,a[0],p,it,sn);break} // the permanent of the event, whatever its type
+    // The next spell that fits costs N less this turn; N is counted now.
+    case'nsr':{
+      const k=num(a[1],p,{...it,id:src.id})||0;
+      if(!p.nsr||p.nsr.t!==G.turns)p.nsr={t:G.turns,L:[]};
+      p.nsr.L.push({flt:a[0],n:k});
+      log(p.i,`${sn}: the next ${flTxt(a[0])} spell this turn costs ${k} less.`,'q');break;
+    }
+    // Exile the top N cards; one of those that fit may be cast this turn (af: it has affinity for artifacts).
+    case'xpo':{
+      const L=p.lib.slice(0,num(a[0],p,it)||0),names=L.map(i=>card(i).n),group1=G.nid++;
+      for(const {id} of L){
+        move(byLib(p,id),'ex',{force:1});
+        const w=where(id);
+        if(w?.z==='ex')Object.assign(w.c,{av:src.id,xp:{p:p.i,t:G.turns,s:src.id,flt:a[1],one:group1,...(a[2]==='af'&&{af:1})}});
+      }
+      if(L.length)log(p.i,`${sn}: ${group(names)} in exile, ${vai(p)?p.name:'you'} can cast one ${flTxt(a[1])} spell from among them this turn.`);
+      break;
+    }
+    // Each opponent with N or more poison counters exiles their top card face down; you may look at it and play it.
+    case'xpc':for(const q of foes(p)){
+      if((q.pm?.poison||0)<+a[0]||!q.lib.length)continue;
+      const {id}=q.lib[0];
+      move(q.lib[0],'ex',{force:1});
+      const w=where(id);
+      if(w?.z==='ex')Object.assign(w.c,{av:src.id,fdx:p.i,xp:{p:p.i,t:null,s:src.id,any:1}});
+      log(p.i,`${sn}: ${nm(q)==='you'?'you exile':q.name+' exiles'} the top card of ${nm(q)==='you'?'your':'their'} library face down.`,q.i===HU?'bad':'q');
+    }break;
+    // The n-th time this ability resolves in a turn, the n-th list of commands (§ between commands, @ for commas) happens.
+    case'nth':{
+      const list=a[countResolution(src,f.tr)-1];
+      for(const cmd of list?list.split('§'):[])apply(parseFx(f.tr.replace(/[=?~].*/,'')+':'+sh2(cmd)),p,src,undefined,it);
+      break;
+    }
+    case'amn':for(const k of a[0])floatMana(p,k,1,src);log(p.i,`${sn}: ${[...a[0]].map(k=>'{'+k+'}').join('')}.`,'q');break;
+    // Equipment on the creature of the event moves to ~.
+    case'aeq':{
+      const i=here(),host=subject(),dead=!host&&it.subj;
+      const L=(host?atts(host).filter(s=>card(s).t.includes('Equipment')).map(s=>s.id):dead?.eq||[]).map(byId)
+        .filter(s=>s&&card(s).t.includes('Equipment')&&(host||s.at==null||s.at===it.subj.id)&&s.id!==i?.id);
+      if(!i||!card(i).cr||!L.length)break;
+      if(rulePick(p,['moveEquipment',src.id,it.g],`${sn} — attach ${group(L.map(s=>card(s).n))}?`,['Attach','Decline'],p.ai&&val(i)<.5?1:0,null,null,sn+' may take the Equipment'))break;
+      for(const s of L)if(!prot(i,s))attach(s,i);
+      break;
+    }
+    // You may unattach an Equipment from a creature you control: that creature is tapped and gains the keywords.
+    case'ueq':{
+      const L=p.bf.flatMap(i=>card(i).cr?atts(i).filter(s=>card(s).t.includes('Equipment')).map(s=>[s,i]):[]);
+      const k=rulePick(p,['unattach',src.id,it.g,L.map(([s])=>s.id)],sn+' — unattach an Equipment',
+        ['Decline',...L.map(([s,i])=>`${card(s).n} from ${card(i).n}`)],0,null,[null,...L.map(([,i])=>cardChoice(i))]);
+      if(!k||!L[k-1])break;
+      const [s,i]=L[k-1];
+      s.at=null;
+      if(!i.tap){i.tap=1;btEv(p,i)}
+      grantUntilCleanup(i,a[0]);
+      log(p.i,`${sn}: ${card(s).n} comes off ${card(i).n}.`,'q');break;
+    }
+    // Your creatures gain each of these keywords that one of them has.
+    case'okw':{
+      // > is skulk, which is a blocking rule (N:ub,>) and not a keyword letter
+      const L=p.bf.filter(i=>card(i).cr),skulk=i=>fl(i,'N').some(f=>f.op==='ub'&&f.a[0]==='>'&&!f.a[1]);
+      const found=[...a[0]].filter(k=>L.some(i=>k==='>'?skulk(i):has(i,k))),keys=found.filter(k=>k!=='>').join('');
+      for(const i of L){
+        grantUntilCleanup(i,keys);
+        if(found.includes('>')&&!skulk(i))(i.gx??=[]).push('N:ub,>');
+      }
+      if(found.length)log(p.i,`${sn}: ${vai(p)?p.name+'’s':'your'} creatures have ${found.map(k=>k==='>'?'skulk':KWN[k]||k).join(', ')} until end of turn.`,'q');
+      break;
+    }
+    // Choose one of these keywords; your creatures gain it.
+    case'ckw':{
+      const keys=[...a[0]],k=keys[rulePick(p,['chooseKeyword',src.id,it.g],sn+' — choose an ability',keys.map(k=>KWN[k]||k),keys.length-1)];
+      for(const i of p.bf)if(card(i).cr)grantUntilCleanup(i,k);
+      log(p.i,`${sn}: creatures ${vai(p)?p.name+' controls':'you control'} gain ${KWN[k]||k} until end of turn.`,'q');break;
+    }
+    // Flip a coin for each permanent that fits; those with tails are destroyed.
+    case'cfw':{
+      const L=all().filter(i=>fit(i,a[0],p)),tails=L.filter(()=>rnd()<.5);
+      log(p.i,`${sn}: ${L.length} coin flip${L.length===1?'':'s'}, tails for ${group(tails.map(i=>card(i).n))||'nobody'}.`,'q');
+      together(()=>{for(const i of tails)if(byId(i.id))strike(i,'d',p,{},null)});
+      break;
+    }
+    // The defending player chooses a card in your graveyard; it returns with a +1/+1 counter and more types.
+    case'dcr':{
+      const q=G.players[it.def??-1],L=p.gy.filter(i=>fit(i,a[0],p));
+      if(!q||!L.length)break;
+      const worst1=L.reduce((x,y)=>val(y)<val(x)?y:x);
+      const i=L[rulePick(q,['chooseReturn',src.id,it.g,L.map(i=>i.id)],`${sn} — choose the card that returns for ${p.name}`,L.map(i=>card(i).n),L.indexOf(worst1),null,L.map(cardChoice))];
+      const r=move(i,'bf',{c:p.i});
+      if(!r)break;
+      addTypes(r,a.slice(1));put(r,'p1',1);
+      log(p.i,`${sn}: ${card(r).n} returns, chosen by ${nm(q)}.`,p.i!==HU?'bad':'');
+      etb(r);break;
+    }
+    // Reveal the top ten cards: for each color pair one card that is exactly those colors goes to the hand.
+    case'cpr':{
+      const top=p.lib.slice(0,+a[0]),got=[];
+      log(p.i,`${sn} reveals ${group(top.map(i=>card(i).n))}.`,'q');
+      const cols='WUBRG';
+      for(let x=0;x<5;x++)for(let y=x+1;y<5;y++){
+        const L=top.filter(i=>{const c=card(i).col;return c.length===2&&c.includes(cols[x])&&c.includes(cols[y])});
+        if(!L.length)continue;
+        const best=L.reduce((b,i)=>hv(p,i)>hv(p,b)?i:b);
+        got.push(L[rulePick(p,['colorPair',src.id,it.g,L.map(i=>i.id)],`${sn} — ${PCN[cols[x]].toLowerCase()} and ${PCN[cols[y]].toLowerCase()}`,L.map(i=>card(i).n),L.indexOf(best),null,L.map(cardChoice))]);
+      }
+      for(const i of got)move(i,'hand',{force:1});
+      const rest=top.filter(i=>!got.includes(i));
+      p.lib=p.lib.filter(i=>!rest.includes(i));p.lib.push(...shuffle(rest));
+      log(p.i,`${sn}: ${group(got.map(i=>card(i).n))||'no card'} to hand.`);break;
+    }
+    // Exile ~, it returns under its owner's control at the beginning of your next upkeep.
+    case'xup':{
+      const i=here();
+      if(!i)break;
+      log(p.i,`${sn} is exiled until ${vai(p)?p.name+'’s':'your'} next upkeep.`,'q');
+      move(i,'ex',G.players[i.o].ai?{force:1}:{});
+      const w=where(i.id);
+      if(w?.z==='ex')w.c.rup={p:p.i,k:a[0]||''};
+      break;
+    }
+    // An additional combat phase after this main phase; your creatures untap as it begins.
+    case'xcm':{
+      if(G.active!==p.i||G.cb||!/Main$/.test(G.step))break;
+      G.xc=(G.xc||0)+1;G.xcu=(G.xcu||0)+1;
+      if(p.ai){
+        const next=G.tasks.findIndex(t=>t.t==='attack'||t.t==='stp'&&t.k===5);
+        G.tasks.splice(Math.max(0,next),0,{t:'attack',p:p.i});
+      }
+      log(p.i,`${sn}: additional combat phase after this phase.`,p.i!==HU?'bad':'');break;
+    }
+    // The spell of the event is exiled as it resolves and returns to its owner's hand at the beginning of the next end step.
+    case'rsp':{const s=G.stack.find(s=>!s.trig&&!s.copy&&s.c?.id===it.subj?.id);if(s)s.returnTo={p:p.i,n:sn};break}
+    // copies of the spell of the event for each other creature it could target
+    case'spc':{
+      const s=G.stack.find(s=>!s.trig&&s.c?.id===it.subj?.id)||it.lastSpell;
+      if(s&&targetsOnly(s,src.id))spreadCopies(p,s,src.id,sn);
+      break;
+    }
+    case'spa':{const s=G.stack.find(s=>s.id===it.entry)||it.entryCopy;if(s)spreadCopies(p,s,src.id,sn);break}
+    // Return the target spell to its owner's hand (a permanent instead is an ordinary K, chosen in queue).
+    case'rso':{
+      const k=G.stack.findIndex(s=>s.id===it.ctr&&!s.trig);
+      if(k<0)break;
+      const [s]=G.stack.splice(k,1);
+      log(p.i,`${sn}: ${card(s.c).n} returns to its owner’s hand.`,s.p===HU&&p.i!==HU?'bad':'');
+      if(!s.copy)toZone(s.c,s.fb?'ex':'hand');
+      break;
+    }
+    default:return false;
+  }
+  return true;
+}
+// A spell that leaves the stack is still copied by a trigger that waits for it (its last known information).
+function keepForCopies(spell){for(const s of G.stack)if(s.trig&&s.it?.subj?.id===spell.c?.id&&s.fx?.some(f=>f.op==='spc'))s.it.lastSpell=structuredClone(spell)}
+const byLib=(p,id)=>p.lib.find(i=>i.id===id);
+const flTxt=s=>s.toLowerCase().split('/').join(' or ');
+// "return target spell or permanent to its owner's hand": the player says first which of the two it is
+function spellOrPermanent(p,src,f,it){
+  const S=G.stack.filter(s=>!s.trig&&!s.ab).reverse();
+  const permanent={...f,op:'K',a:['caepl','h','1']};
+  if(!S.length)return permanent;
+  const foe=S.findIndex(s=>s.p!==p.i);
+  const k=rulePick(p,['spellOrPermanent',src.id,it.g,S.map(s=>s.id)],card(src).n+' — return a spell or a permanent',
+    ['A permanent',...S.map(s=>card(s.c).n+' ('+G.players[s.p].name+')')],p.ai?foe+1:0,null,[null,...S.map(s=>({...cardChoice(s.c),stackId:s.id}))]);
+  if(!k)return permanent;
+  it.ctr=S[k-1].id;
+  return f;
+}
+// cards that come back at the beginning of p's upkeep (xup)
+function returnAtUpkeep(p){
+  for(const q of G.players)for(const i of [...q.ex])if(i.rup?.p===p.i){
+    const {k}=i.rup;
+    delete i.rup;
+    const r=move(i,'bf',{c:i.o});
+    if(!r)continue;
+    if(k)r.kx=(r.kx||'')+k;
+    log(r.c,`${card(r).n} returns to the battlefield.`,r.c!==HU?'bad':'');
+    etb(r);
+  }
+}

@@ -16,11 +16,41 @@ const grants=i=>{const r=[];const P=G.players[i.c];for(const s of[...P.bf,...gaA
   for(const g of i.gx||[])r.push(pfx(g));return r};
 // ward: additional cost for opponents' targets
 function wardOf(i){const c=card(i);let f=c.fx.find(f=>f.op==='wd'&&f.tr==='N');if(f)return f.a[0];const P=G.players[i.c];for(const s of P.bf)for(const g of card(s).fx)if(g.op==='wa'&&fit(i,g.a[0],P)&&!(g.a[2]&&s.id===i.id))return g.a[1];return null}
-function wardPay(p,id,dry){const i=id!=null&&byId(id);if(!i||i.c===p.i)return true;const w=wardOf(i);if(!w)return true;const[m,e]=w.split('|'),x=extras(e),pl=planPay(p,parseCost(m));if(!pl||!exOk(p,x,null))return false;if(!dry){doPay(p,pl);exPay(p,x,null);log(p.i,`${vai(p)?p.name+' pays':'You pay'} the ward cost of ${card(i).n}.`,'q')}return true}
+// N:tgc,N: spells your opponents cast that target ~ cost {N} more. cast: it is a spell being cast, no ability and no copy.
+function wardPay(p,id,dry,cast){
+  const i=id!=null&&byId(id);
+  if(!i||i.c===p.i)return true;
+  const w=wardOf(i),more=cast?card(i).fx.reduce((n,f)=>n+(f.tr==='N'&&f.op==='tgc'?+f.a[0]:0),0):0;
+  if(!w&&!more)return true;
+  const [m,e]=(w||'0').split('|'),x=extras(e),pl=planPay(p,parseCost(m),more);
+  if(!pl||!exOk(p,x,null))return false;
+  if(!dry){
+    doPay(p,pl);
+    exPay(p,x,null);
+    log(p.i,`${vai(p)?p.name+' pays':'You pay'} the ${w?'ward cost':'higher cost'} of ${card(i).n}.`,'q');
+  }
+  return true;
+}
 // check and pay additional costs
 const tapPool=(p,t)=>p.bf.filter(i=>fit(i,t.flt,p)&&!i.tap).sort((a,b)=>val(a)-val(b));
 const eachPick=p=>p.bf.filter(i=>card(i).cr&&i.p1>0).sort((a,b)=>(tou(a)<2)-(tou(b)<2)||b.p1-a.p1);
-function exOk(p,x,self){if((x.ssf||x.m1||x.home)&&where(self)?.z!=='bf')return false;if((x.mill||0)+(x.topx||0)>p.lib.length)return false;
+// N:nsc: players can't pay life or sacrifice nonland permanents to cast spells or activate abilities. PAYC says that
+// a spell or an activated ability is being paid for; ward and "you may pay" are not affected.
+const noLifeOrSacrifice=()=>all().some(s=>card(s).fx.some(f=>f.tr==='N'&&f.op==='nsc'));
+function costForbidden(x,self){
+  if(!PAYC||!noLifeOrSacrifice())return false;
+  if(x.life||(x.ssf||x.fl.includes('s'))&&!card(where(self)?.c||PAYC).land)return true;
+  if(x.sac&&!x.sac.landsOnly)x.sac={...x.sac,landsOnly:1,flt:x.sac.flt==='Permanent'||!x.sac.flt?'Land':x.sac.flt.split('/').map(s=>s+'.Land').join('/')};
+  return false;
+}
+// &S!Swamp/Forest!2!!p: one permanent for each filter, a land with both types counts for only one of them
+function sacPair(p,s,L=sacPool(p,s,null)){
+  const [a,b]=s.flt.split('/');
+  L=[...L].sort((x,y)=>val(x)-val(y));
+  for(const x of L)if(fit(x,a,p))for(const y of L)if(y!==x&&fit(y,b,p))return [x,y];
+  return null;
+}
+function exOk(p,x,self){if(costForbidden(x,self))return false;if(x.sac?.pair&&!sacPair(p,x.sac))return false;if((x.ssf||x.m1||x.home)&&where(self)?.z!=='bf')return false;if((x.mill||0)+(x.topx||0)>p.lib.length)return false;
   if(x.sac&&sacPool(p,x.sac,x.sac.o?self:null).length<x.sac.n)return false;if(x.ret&&p.bf.filter(i=>fit(i,x.ret.flt,p)).length<x.ret.n)return false;
   if(x.tapc&&tapPool(p,x.tapc).length<x.tapc.n)return false;if(x.gyx&&p.gy.filter(i=>fit(i,x.gyx.flt,p)&&i.id!==self).length<x.gyx.n)return false;
   if(x.zx&&p.bf.filter(i=>i.id!==self&&fit(i,x.zx.flt,p)).length<x.zx.n)return false;
@@ -33,7 +63,7 @@ function exPay(p,x,self,ch={}){
   if(x.tapc)for(const id of ch.T||tapPool(p,x.tapc).slice(0,x.tapc.n).map(i=>i.id)){const i=byId(id);if(i){i.tap=1;r.sac=info(i);btEv(p,i)}}
   if(x.ret)for(const id of ch.R||p.bf.filter(i=>fit(i,x.ret.flt,p)).sort((a,b)=>(b.tap||0)-(a.tap||0)||val(a)-val(b)).slice(0,x.ret.n).map(i=>i.id)){const i=byId(id);if(i)move(i,'hand')}
   if(x.gyx)for(const i of ch.G?ch.G.map(id=>where(id)?.c).filter(Boolean):p.gy.filter(i=>fit(i,x.gyx.flt,p)&&i.id!==self).sort((a,b)=>val(a)-val(b)).slice(0,x.gyx.n)){log(p.i,`${card(i).n} is exiled from the graveyard.`,'q');move(i,'ex',{force:1})}
-  if(x.sac)for(const id of ch.S?.length?ch.S:aiSac(p,x.sac,x.sac.o?self:null).map(i=>i.id)){const i=byId(id);if(i){log(p.i,`${card(i).n} is sacrificed.`,'q');r.sac=sacr(i)}}
+  if(x.sac)for(const id of ch.S?.length&&(!x.sac.pair||sacPair(p,x.sac,[...new Set(ch.S)].map(byId).filter(i=>i?.c===p.i)))?ch.S.slice(0,x.sac.pair?2:undefined):aiSac(p,x.sac,x.sac.o?self:null).map(i=>i.id)){const i=byId(id);if(i){log(p.i,`${card(i).n} is sacrificed.`,'q');r.sac=sacr(i)}}
   if(x.disc){r.dc=[];for(let k=0;k<x.disc;k++){const H=p.hand.filter(h=>h.id!==self&&(!x.dfl||fit(h,x.dfl,p))),h=x.drnd?pick(H):ch.D?.length?where(ch.D[k])?.c:H.sort((a,b)=>hv(p,a)-hv(p,b))[0];if(h){r.dc.push(info(h));log(p.i,`${card(h).n} is discarded${x.drnd?' at random':''}.`,'q');move(h,'gy')}}}
   if(x.zx){r.zx=[];for(const id of ch.Z||p.bf.filter(i=>i.id!==self&&fit(i,x.zx.flt,p)).sort((a,b)=>val(a)-val(b)).slice(0,x.zx.n).map(i=>i.id)){const i=byId(id);if(i){log(p.i,`${card(i).n} is exiled.`,'q');move(i,'ex',{force:1});r.zx.push(id)}}G.zxl=r.zx}
   if(x.hx)for(const id of ch.H||p.hand.filter(h=>h.id!==self&&fit(h,x.hx.flt,p)).sort((a,b)=>hv(p,a)-hv(p,b)).slice(0,x.hx.n).map(h=>h.id)){const h=where(id)?.c;if(h){log(p.i,`${card(h).n} is exiled from hand.`,'q');move(h,'ex',{force:1})}}

@@ -780,10 +780,10 @@ const CM = {
     const [m] = f.tr.slice(1).split('|'),
       C = parseCost(m),
       x = C.x ? (a.x ?? Math.max(0, avail(p) - C.cmc)) : 0,
-      pl = planPay(p, C, 0, x);
-    const ex = extras(f.tr.slice(1).split('|')[1]),
-      S = a.g?.S || [];
-    if (!pl || !exOk(p, ex, a.id)) return;
+      ex = extras(f.tr.slice(1).split('|')[1]),
+      S = a.g?.S || [],
+      pl = withPay({ ab: w.c }, () => exOk(p, ex, a.id) && planPay(p, C, 0, x));
+    if (!pl) return;
     if (ex.sac) {
       const L = sacPool(p, ex.sac, null).map(i => i.id);
       if (S.length !== ex.sac.n || new Set(S).size !== S.length || !S.every(id => L.includes(id))) return;
@@ -796,7 +796,7 @@ const CM = {
   emerge(a) {
     const w = where(a.id),
       v = byId(a.g?.S?.[0]);
-    if (!w || !v) return;
+    if (!w || !v || (noLifeOrSacrifice() && !card(v).land)) return;
     const was = v.tap;
     v.tap = 1;
     const pl = planPay(ME(), card(w.c).c, -card(v).cmc);

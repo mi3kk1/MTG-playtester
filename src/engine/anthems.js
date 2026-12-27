@@ -37,7 +37,7 @@ function dependentAnthems(pending,c,i,P,r){
 }
 function addAnthem(i,P,r,s,f){
   const [,p,q,k]=f.a;
-  const v=x=>{const ref=x.includes('.Attached')?i:s;return x[0]==='-'?-(num(x.slice(1),P,ref)||0):num(x,P,ref)||0};
+  const v=x=>{const ref=x.includes('.Attached')||x==='attacks'?i:s;return x[0]==='-'?-(num(x.slice(1),P,ref)||0):num(x,P,ref)||0};
   r.p+=v(p);r.q+=v(q);grantStatic(r,i,s,k);
 }
 // Cards in graveyards whose static ability works there (N?inGY:N,…). Kept per graveyard until its contents change.
@@ -70,4 +70,4 @@ function anthems0(i,r){
   if(pending)dependentAnthems(pending,c,i,P,r);
   return r;
 }
-const locked=(i,k)=>!!G.at&&(anthems(i).f||'').includes(k);
+const locked=(i,k)=>!!i.held?.length&&'abx'.includes(k)||!!G.at&&(anthems(i).f||'').includes(k);

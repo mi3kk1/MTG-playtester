@@ -175,3 +175,14 @@ Checked at d101c7c. Interface and picture ids only: engine, AI, server and card 
 Checked at af2eda7. Interface only: engine, AI, server and card data are unchanged. Build identical; all rule test files, 389 server tests, u1–u8 and the table, phone, menu and sound interface tests pass.
 
 One defect, fixed in 24.17: the saved tempo "On click" was only moved to "Flowing" for settings older than version 3.2 of the settings format. Every browser that has played since version 19 already has 4, so nobody was moved. `u-flow.js` now starts with saved settings as well.
+
+## Check of version 24.18 (47 commanders, PR 14)
+
+Checked at 58ec93f. Build identical; all rule test files, 405 server tests, u1–u9, all table, phone and menu interface tests, `nd.js`, `soak.mjs` and `online.py` pass. The card rules were read against the card texts, and the shared changes (`prot`, `wardPay`, `planP`, `exOk`, `sacr`, `move`, `CAUSE`) were tried with other cards: Treasure, fetch lands, Snuff Out and Fireblast under Yasharn, annihilator and a finished Saga with Sigarda, board wipes and a dying commander with Kalitas and Liesa, two Agrus Kos, copies whose target is gone. No defect in the new commanders.
+
+Found on the way, older than the PR, and fixed: `p`, `P`, `F`, `shc` and `hi` of a computer player picked a new creature when the chosen target was gone (`tests/sc-gone-target.js`).
+
+Open:
+- Forge covered 37 of the 47 only partly; those rest on our own tests and the card texts.
+- Extra turns keep the turn number (`G.turns`), so "until your next turn" (`held`, goad) does not end in an extra turn, and Moraug's attack count goes on in it.
+- Under Yasharn a person can still tap a Treasure by hand. It gives no mana and is not sacrificed, but stays tapped until it is clicked again.
