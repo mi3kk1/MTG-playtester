@@ -74,6 +74,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Scry, surveil and mill amounts (2026-12-28):** scry 283, surveil 162 (`v`) and mill 218 amounts match; the five mill outliers use a count (Brain Freeze storm, Cephalid Vandal, Trenchpost) or a special op (Combustible Gearhulk, Mesmeric Orb).
+
 - **+1/+1 counter amounts (2026-12-28):** 1,136 "put N +1/+1 counters on …" sentences carry their amount (`P`, `apc,c/p1/N` for "each creature", kicker `k2/1`).
 
 - **Treasure, Clue, Food and other noncreature tokens (2026-12-28):** the number in 329 "create N Treasure / Clue / Food / Blood / Map … tokens" sentences matches; the 13 outliers say "for each …" and use a count (`nVillain`, `dn`, `o2l`, `lifeLosers`) or a nested effect (Smothering Tithe, Tivit).
