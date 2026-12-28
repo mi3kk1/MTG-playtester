@@ -39,6 +39,8 @@ R8 to R11 (2026-12-28) are open. R1 to R7 are fixed on `card-learning` (2026-12-
 
 ## Checked and fine
 
+- **"Up to one target …" (2026-12-28):** 215 automatic cards. A person always gets "Continue without target" while choosing a target (`ui-board.js`, target panel), and the computer leaves the target empty when there is none (`aim`, `tg=-1`). All 31 automatic instants and sorceries whose every target is an "up to" target can be cast on an empty table (CR 601.2c) and resolve without an error, as a person and as the computer; their other parts still happen.
+
 - **"Each other creature you control gets …" and "other creatures you control get +N/+N until end of turn" (2026-12-28):** all 20 automatic cards leave out the right creature. Played: Phalanx Tactics (target 4/3, the other Bears 3/3) and Exhilarating Elocution (target two counters and no pump, the other 3/3): `o` leaves out the spell's target as well as the source.
 - **"Another target …" (2026-12-28):** 169 automatic cards carry an other-marker; of the 20 without one, return-to-hand (`k,…,o`), Peacewalker Colossus (`anv`) and the fight cards leave the source out for a person; the computer chose itself in none of nine played cases. Exceptions: R10, R11. Brash Taunter and Atzocan Archer (`F,S`) let a person fight only an opponent's creature, a little narrower than the text.
 
@@ -54,4 +56,4 @@ R8 to R11 (2026-12-28) are open. R1 to R7 are fixed on `card-learning` (2026-12-
 
 ## Next
 
-- Further sentence patterns: "up to one target …".
+- The three sentence patterns of the first list are done. Next candidates: the remaining `partly` reasons in `status.tsv` column 3 with the most automatic cards.
