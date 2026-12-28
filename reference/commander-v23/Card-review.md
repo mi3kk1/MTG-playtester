@@ -91,6 +91,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Attack triggers (2026-12-28, `main`):** "whenever ~ attacks" (476, `k`), "a creature / a [Type] you control attacks" (`k=`), "another creature you control" (`k=…?oth`), "one or more [Type] you control attack" (`k2`, with `atf!Type` where typed, e.g. Prodigy's Prototype), tokens (`kp=`).
+
 - **More trigger families (2026-12-28, `main`):** "whenever you gain life" (58, `lg`), "you draw a card" (31, `wd`), "an opponent draws" (11, `wO`), "you discard" / "an opponent discards" (`wx` / `wxO`), "you cycle" (22: `cy`, or `wx` only where the text says "cycle or discard"), "you sacrifice" (43, `X`), "becomes tapped" (25, `bt`), scry and surveil, landfall (148: `n` for yours, `nA` for any land), "+1/+1 counters are put on" (25: `pcs` itself, `pc=` yours, `pco=` another; except R55).
 
 - **Mana of creatures and artifacts (2026-12-28, `main`):** 244 "{T}: Add …" cards have the right colors and amounts (two or three of one color, any combination, the chosen color, Relic of Sauron's {U}/{B}/{R}).
