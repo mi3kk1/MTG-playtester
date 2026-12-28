@@ -67,6 +67,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Kicker and commander cards (2026-12-28):** 51 "if it was kicked" effects carry `?kik` or a kicker amount; cards with Eminence or other command-zone abilities ask, and the automatic ones that count commander casts (`cct`, `cmdCasts`) match their text.
+
 - **Amounts (2026-12-28):** 1,057 "draw N cards", 595 "you gain N life" and 1,347 "deals N damage" amounts are in the data; the rest are "for each" counts, kicker amounts (`k4/2`) or pain lands (mana flag `d`), which all match (R35 is the one exception).
 
 - **Tap and untap triggers (2026-12-28):** 59 "whenever ~ / enchanted creature becomes tapped / untapped" triggers use `bt`, `xbt` or `bu` as their text says.
