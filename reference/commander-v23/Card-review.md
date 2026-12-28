@@ -45,6 +45,8 @@ R8 to R15 (2026-12-28) are open. R1 to R7 are fixed on `card-learning` (2026-12-
 
 ## Checked and fine
 
+- **Small groups (2026-12-28):** exert (`k~|:exr`, 18), enlist, "cost {N} more" (`N:c`, 12, with the right side `Y`/`O`/`A`), "as though they had flash" (`N:fls`, 13), "can't cast more than one spell" (`N:one`) and "you can't cast creature spells" (`N:nc`), Null Rod and its kin (`N:nca`, with Damping Matrix's mana exception), "can't be blocked by more than one creature" (`O`) and "except by three or more" (`3`), "assign combat damage as though it weren't blocked" (`N:asUnblocked`, 9), "untap during each other player's untap step" (`N:sdu`, 8), alternative costs (`N:aw`, 8), daybound (`N:dbd`, 23): all right.
+
 - **Can't block, can't attack, must attack (2026-12-28):** creatures with "~ can't block" (`j`), Unleash (`N:unl`), "can't attack unless defending player controls …" (`N:atu`, 19), "~ attacks each combat if able" (`A`, 30) and the "can't attack"/"can't block" Auras are right; the exceptions are R14 and R15.
 
 - **Morph, megamorph and disguise (`TurnFaceUp`, 2026-12-28):** all 66 automatic cards have the right kind and cost in `N:mph` (hybrid costs written `(RW)`), a `tu` trigger exactly when the text has "is turned face up", and an `e` trigger too when it says "enters or is turned face up". All 58 face-up effects read against the text match, including "another target" (`oth`), "an opponent controls" (`O`) and "each other Dragon you control" (`P,1,O`, own permanents without the source).
