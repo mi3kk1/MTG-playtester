@@ -8,7 +8,7 @@ Method: first the 32 `differs`, then whole sentence patterns. For one sentence s
 
 ## Findings
 
-R8 and R9 (2026-12-28) are open. R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
+R8 to R11 (2026-12-28) are open. R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
 
 | # | Cards | Defect | Evidence | Suggested fix |
 |---|---|---|---|---|
@@ -21,6 +21,8 @@ R8 and R9 (2026-12-28) are open. R1 to R7 are fixed on `card-learning` (2026-12-
 | R7 | Smokestack | "At the beginning of your upkeep, you **may** put a soot counter" is `u:qc,1`: the counter is always added. Smokestack hurts its controller too, so declining matters. | 19 cards with this sentence are gated for the same reason. Seven more are automatic but lose nothing, since more counters only help their controller: Festering Wound, Incendiary, Lotus Blossom, Momentum, Private Research, Rushwood Elemental, Vebulid. | gate Smokestack until the engine has an optional form of `qc`, or add one |
 | R8 | Countermand, Didn't Say Please, Psychic Strike, Thought Collapse | "Counter target spell. Its controller mills N cards" is `I,N,T`. The target is a spell, not a player, so nobody mills. | Played (2026-12-28, `card-learning` 32926d5): Countermand on an opponent's Opt, every library keeps its size. With `I,4,Z` the spell's controller mills 4. | `I,N,Z`, as Countersquall and Undermine already do for life loss (`L,N,Z`). |
 | R9 | Dream Fracture | "Its controller draws a card" is `D,1,T`: the caster draws instead (caster +2, opponent +0). | Played: Dream Fracture on an opponent's Opt. With `D,1,Z` the opponent draws 1 and the caster 1. | `D,1,Z`. |
+| R10 | Hostage Taker | "Exile another target creature or artifact" is `K,ca,x,1,,Creature/Artifact,,L`: a person may click Hostage Taker itself (`okT` case `K` in `ui-board.js` has no source check, the filter has no `oth`). The computer never does. | Read in `okT`; the cards with `oth` in the filter (169 automatic "another target" cards) are excluded there. | add `oth` to the filter (`Creature/Artifact.oth`, as Angel of Condemnation does). |
+| R11 | Relentless Dead | "Return another target Zombie creature card **with mana value X**" is `J,1,Y,Creature.Zombie`: the mana value X is missing, so paying {0} returns any Zombie. | Text against data. | a mana-value filter on the paid X, or a `?` prompt if the engine can't compare with the paid X. |
 
 ### Smaller points (2026-12-28)
 
@@ -37,6 +39,9 @@ R8 and R9 (2026-12-28) are open. R1 to R7 are fixed on `card-learning` (2026-12-
 
 ## Checked and fine
 
+- **"Each other creature you control gets …" and "other creatures you control get +N/+N until end of turn" (2026-12-28):** all 20 automatic cards leave out the right creature. Played: Phalanx Tactics (target 4/3, the other Bears 3/3) and Exhilarating Elocution (target two counters and no pump, the other 3/3): `o` leaves out the spell's target as well as the source.
+- **"Another target …" (2026-12-28):** 169 automatic cards carry an other-marker; of the 20 without one, return-to-hand (`k,…,o`), Peacewalker Colossus (`anv`) and the fight cards leave the source out for a person; the computer chose itself in none of nine played cases. Exceptions: R10, R11. Brash Taunter and Atzocan Archer (`F,S`) let a person fight only an opponent's creature, a little narrower than the text.
+
 - **Sample decks (2026-12-28):** all 97 automatic cards of the five sample decks that the Forge comparison did not pass were read against their text; findings R8, R9 and the smaller points above. Checked in the engine on the way: enter triggers for "another <type>" (`n=`) leave the card itself out; "~ or another <type> dies" (`dS` beside `dY=`) triggers once; abilities with the same cost resolve as one (Lathril, Yawgmoth, `stack.js` own effects); "another target creature" (`oth`) leaves the source out. Swan Song, Strix Serenade, An Offer You Can't Refuse, Countersquall and Undermine give their token or life loss to the spell's controller.
 - **Coat of Arms:** played: four Goblins (one an opponent's) get +3/+3 each, a lone Elf nothing, a changeling shares a type with all of them.
 
@@ -49,4 +54,4 @@ R8 and R9 (2026-12-28) are open. R1 to R7 are fixed on `card-learning` (2026-12-
 
 ## Next
 
-- Further sentence patterns, most common first: "each other creature you control gets …", "another target …", "up to one target …".
+- Further sentence patterns: "up to one target …".
