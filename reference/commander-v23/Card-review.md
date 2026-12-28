@@ -8,7 +8,7 @@ Method: first the 32 `differs`, then whole sentence patterns. For one sentence s
 
 ## Findings
 
-R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11 and R13 to R30 are open. R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
+R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11 and R13 to R31 are open. R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
 
 | # | Cards | Defect | Evidence | Suggested fix |
 |---|---|---|---|---|
@@ -42,6 +42,7 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 | R28 | Ulamog's Dreadsire | "Ward—Sacrifice a permanent with mana value 1 or greater" is `N:wd,|&S!perm!1`: the mana value limit is missing, so the ward can be paid with a land or a token. The other 55 automatic ward costs match. Minor. | From the data. | A filter `perm.gt0` (or whatever the cost filter for "mana value 1 or greater" is). |
 | R29 | Ajani, Mentor of Heroes | Its two different "[+1]" abilities share the key `L+1` (`L+1:P,3,T;L+1:dg,4,1,…`). Activating an ability collects every effect with the same key (`ui-commands.js`, `filter(f => f.tr === a.tr)`), so either +1 both puts the counters and digs four cards. Saheeli, the Gifted, The Royal Scions and Sarkhan, Fireblood keep their second +1 apart with `L+1b`. No other automatic card has two non-mana abilities with the same cost under one key. | Read the code and the data, not played. | `L+1b:` for the second +1. (The first +1 also puts all three counters on one creature instead of distributing them, which is close enough to flag only.) |
 | R30 | Mechanozoa, Invasion of Kamigawa, Waylaying Pirates | Same as R2: "tap target artifact or creature **an opponent controls**" is `t,ac` without an opponent filter, so a person may tap (and, for Mechanozoa, stun) their own. | From the data. | An opponent filter on `t`, as for the R2 fix. |
+| R31 | Mana Vault, Overbeing of Myth, Avaricious Dragon, Grafted Skullcap, Dictate of Kruphix, Font of Mythos and the other "at the beginning of (your / each player's) draw step" cards (12) | Draw-step triggers are stored as upkeep triggers (`u`, `uA`); there is no draw-step key. Usually the same result one step earlier. It matters for Mana Vault: its upkeep untap (`u~4|:us`) and its "tapped at your draw step" damage (`u?^ut:L,1,Y`) now trigger in the same step, so the damage can resolve before the untap; and cards drawn at upkeep can be discarded to upkeep costs. Minor. | From the data. | Astra: a draw-step trigger key, if more such cards come up. |
 
 ### Smaller points (2026-12-28)
 
@@ -59,6 +60,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 | E3 | target triggers, `stack.js:294-295`, `triggers.js:68` and `:81` (from the code, not played) | Spells report all three "becomes the target" triggers (`zs` spell, `zsa` spell or ability, `zi` another permanent of yours), which is right. Ordinary triggered and activated abilities report only `zsa` (`triggers.js:81`), so `zi` never fires for an ability: Battle Mammoth and Fey Steed ("a spell **or ability** an opponent controls") miss abilities. The divided-damage trigger path (`triggers.js:68`, e.g. Inferno Titan) calls `zielt` and so also reports `zs`, which wrongly triggers spell-only cards: Departed Deckhand and Labyrinth Guardian are sacrificed, Goldspan Dragon makes a Treasure. A fix would let `zielA` also fire the `zi` entries whose text says "or ability" (an extra flag in `zi`, since Swarm Shambler's `zi` is spell-only) and use `zielA` on line 68. |
 
 ## Checked and fine
+
+- **Step triggers (2026-12-28):** on all automatic cards, "your upkeep" (`u`, 327), "each (player's) upkeep" (`uA`), "the upkeep" of an enchanted creature's controller (`xu`), "your end step" (`z`, 148), "each / the end step" (`zA`), "each opponent's end step / upkeep" (`zO`, `uO`) are told apart; upkeep costs (`N:up`) are separate. Draw steps are R31.
 
 - **Note on the scope (2026-12-28):** the checks above first counted a card as automatic only if its effects had no `?` at all, which also left out about 2,800 automatic cards with conditions (`N?lvl!…`, `S?ctl!…`). The main checks were run again on all 18,343 automatic cards (counter spells 222, tap costs 1,767, "you control" pumps 105, removal sides 202, doubled leave triggers, damage sweeps 286, sweepers 76, scry/surveil/mill/discard, planeswalkers, Sagas, same-cost abilities, level up 22): the only new findings are Nevermaker (added to R19), Desert's Hold (added to R14) and R30; R27 grows to 213 cards.
 
