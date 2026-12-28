@@ -85,7 +85,7 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
-- **Exile until it leaves (2026-12-28):** of 61 "exile target … until ~ leaves the battlefield", 58 carry `U` on the exile and 2 a leave trigger `lv:rx` (Hostage Taker, Ossification); played: Banishing Light returns the card when sacrificed. Only Prison Realm lacks it (R51).
+- **Exile until it leaves (2026-12-28):** of 61 "exile target … until ~ leaves the battlefield", 58 carry `U` on the exile and 2 a leave trigger `lv:rx` (Hostage Taker, Ossification); played: Banishing Light returns the card when sacrificed. Only Prison Realm lacks it (R51). The 13 "when ~ leaves the battlefield, return the exiled card" all have `lv:rx` (Mechtitan Core links the cards to its token with `mtv`).
 
 - **Dig effects (2026-12-28):** 66 "look at the top N cards, put M of them into your hand / onto the battlefield and the rest on the bottom / into your graveyard" match all four parts (`dg,N,M,hand,bot,filter`); 157 "look at the top N" carry their N.
 
