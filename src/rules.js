@@ -2681,4 +2681,9 @@ module.exports={
 "Fungal Reaches":`a1|T:qc,1;a1|&C!X:M,RG,x;N:qn,storage`,
 "Molten Slagheap":`a1|T:qc,1;a1|&C!X:M,BR,x;N:qn,storage`,
 "Saltcrusted Steppe":`a1|T:qc,1;a1|&C!X:M,WG,x;N:qn,storage`,
+"Countermand":`S:C,A,;S:I,4,Z`,
+"Didn't Say Please":`S:C,A,;S:I,3,Z`,
+"Psychic Strike":`S:C,A,;S:I,2,Z`,
+"Thought Collapse":`S:C,A,;S:I,3,Z`,
+"Dream Fracture":`S:C,A,;S:D,1,Z;S:D,1,Y`,
 };

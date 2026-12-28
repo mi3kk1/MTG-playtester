@@ -56,6 +56,8 @@ Nothing open: #5, #6 and #7 are merged. Next for Opus 3: encode the cards with t
 
 **2026-12-28:** the sample-deck cards (97 at the current state) and the four "differs" cards are checked, on branch `eicler/card-review-2` (from `card-learning`, file `Card-review.md`, commit `7c24877`). New and open for Opus 3: R8, four counter spells whose "its controller mills N" mills nobody (`I,N,T` → `I,N,Z`), and R9, Dream Fracture lets the caster draw (`D,1,T` → `D,1,Z`). Engine notes: Benthic Anomaly and Wheel of Misfortune don't ask people their choice, Witness Protection keeps the old name. Coat of Arms is right.
 
+R8 and R9 are fixed by Opus 3 in pull request 15 (test in `tests/sc-card-review.js`).
+
 Still open: further sentence patterns ("each other creature you control gets …", "another target …", "up to one target …").
 
 ## Rules for whoever continues
