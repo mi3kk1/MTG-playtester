@@ -73,6 +73,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Alternative and graveyard costs (2026-12-28):** the costs of 840 keyword lines on automatic cards appear in their data: flashback 132, morph 104, madness 48, echo 45, unearth 42, bestow 29, foretell 28, megamorph 27, evoke 27, buyback 24, disguise 24, ninjutsu 23, plot 22, dash 19, disturb 18, entwine 17, miracle 15, overload 15, embalm 13, scavenge 12 and smaller ones.
+
 - **Cycling (2026-12-28):** all 295 cycling costs match; basic landcycling and the land-type cyclings search for the right land (`R,1,h,Island` …), Wizardcycling and Halflingcycling search for the type.
 
 - **Loyalty, equip and ward costs (2026-12-28):** the loyalty costs of all 45 automatic planeswalkers, the equip costs of 309 Equipment (`q…|:at`, Blackblade Reforged with both costs) and the ward costs of 53 cards match the text.
