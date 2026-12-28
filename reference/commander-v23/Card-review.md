@@ -8,7 +8,7 @@ Method: first the 32 `differs`, then whole sentence patterns. For one sentence s
 
 ## Findings
 
-R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11, R13 to R32 and R34 to R48 are open (R33 withdrawn). R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
+R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11, R13 to R32 and R34 to R49 are open (R33 withdrawn). R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
 
 | # | Cards | Defect | Evidence | Suggested fix |
 |---|---|---|---|---|
@@ -60,6 +60,7 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 | R46 | Sharpshooter Elf | "deals damage equal to its power to target creature with flying an opponent controls" is `e:K,c,#op,1,,,O` without the flying filter. Played: with only Grizzly Bears on the other side, the Elf's enter trigger killed them. | Played. | `e:K,c,#op,1,,Creature.fly,O` (the form other flyer removal uses) |
 | R47 | Restoration Angel, Icewind Stalwart | "exile target non-Angel / non-Warrior creature you control, then return it" is a bare `e:e,1` without the type filter. The computer happened to pick a sensible target (it flickered Mulldrifter, left Serra Angel alone), but nothing stops an Angel or a Warrior, for a human in particular. Minor. | From the data, computer choice played. | `e:e,1,,nonAngel.Creature` and `e:e,1,,nonWarrior.Creature` (the form Felidar Guardian's `e,1,,oth` uses). |
 | R48 | Flitterstep Eidolon | "Flitterstep Eidolon can't be blocked." is missing as a creature: the keyword column is empty; only the bestow part (`N:A,0,0,0,` = enchanted creature can't be blocked) has it. Minor. | From the data. | Keyword letter `0`. |
+| R49 | Marauding Mako, Scrounging Skyray, Cryptcaller Chariot, Magmakin Artillerist, Spider-Man, New Champion | "Whenever you discard one or more cards, … that many" is `wx:…@…`. `wx` fires once per discarded card, but `@` is the size of the whole discard, so the amount is squared. Played with Faithless Looting (discard two): Marauding Mako got 4 counters instead of 2, Cryptcaller Chariot made 4 Zombies instead of 2. (Dying to Serve and Rielle use `wx?o1` and are right; Drake Haven, "cycle or discard a card", is per card and right.) | Played (Mako, Chariot); the other three use the same form. | Since `wx` is per card: `1` instead of `@` (`wx:P,1,S`, `wx:O,1,2,Y,t`, `wx:L,1,O,d`, `wx:K,cpf,#1,1,,`). Exact only if Astra adds a once-per-discard trigger; per card gives the same total. |
 
 ### Smaller points (2026-12-28)
 
@@ -80,6 +81,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 | E6 | graveyard exile `G,1`, `cand` in `ui-board.js` | "Exile target card from a graveyard" (`G,1`, 61 automatic cards) lets a person pick any card in any graveyard. That is right for most, but `G,1` has no type or side filter: Conversion Chamber ("target artifact card") can take any card, and Disposal Mummy, Disruptor Wanderglyph, General Kudro of Drannith, Gollum the Abandoned, Leonin of the Lost Pride, Lord Skitter, Ruin Rat and Scavenging Harpy ("from an opponent's graveyard") can take a card from their own graveyard, e.g. to exile a card they don't want there. Minor. | Read the code. | Give `G,1` an optional filter and side (like `h`), check them in `cand` and in the server's target check, then set them in the data. |
 
 ## Checked and fine
+
+- **Event trigger keys (2026-12-28):** landfall (`n=Land`, 115), "whenever you gain life" (`lg`, 52), "draw your second card each turn" (`w2`, 37), "an opponent draws" (`wO`), "cycle" (`cy`) versus "cycle or discard" (`wx`), and the type filters on "whenever you sacrifice a …" (`X=Clue`, `X=Creature`, `X=nontoken`, `X=token`, 70) match; only R49 is off.
 
 - **Draw and life amounts (2026-12-28):** 906 fixed "draw N cards", 472 fixed "gain N life", 153 "each opponent loses N life", 47 "target player draws" and 12 "each player draws" match op, amount and side; "for each" amounts use counts (`H,nCreature.fly`, `D,nIsland,Y`); Pest makers carry the life gain on token 118.
 
