@@ -90,6 +90,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Mana of lands (2026-12-28, `main`):** for 797 automatic lands the colors of "{T}: Add …" (and basic land types) match the mana field or a costed mana ability `M,…` (Aether Hub, Phyrexian Tower, storage and depletion lands, "{C} or one mana of the chosen color" gates).
+
 - **Lands that enter tapped (2026-12-28, `main`):** 319 "enters tapped." lands have `t`, 337 without the sentence don't; all 105 "enters tapped unless …" carry the condition `N:t,…` (basic land, life 13 or less, legendary creature, two or fewer other lands, two or more opponents, the named land types: 25 checked one by one).
 
 - **Loyalty costs (2026-12-28, `main`):** the [+N] / [−N] costs of all 45 automatic planeswalkers match (Sarkhan, Fireblood and Quintorius put "you may discard a card. If you do …" into the cost `~|&D!1`).
