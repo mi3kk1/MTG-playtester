@@ -94,6 +94,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Other players drawing (2026-12-28, `main`):** 47 "target player / each player / each opponent draws N" have the right side and amount.
+
 - **Life loss side and amount (2026-12-28, `main`):** 285 "each opponent / target player / target opponent / you / each player loses N life" match `L,N,O|T|Y|A` (X amounts are computed codes such as Gray Merchant's `vB`; "you" inside an Aura's granted upkeep ability is the enchanted creature's controller `X`).
 
 - **Destroy, exile and bounce modes (2026-12-28, `main`):** 410 "destroy target …" are `K,…,d`, 96 "exile target …" `K,…,x`, 76 "return target … to its owner's hand" `K,…,h` (or `k` for a permanent you control).
