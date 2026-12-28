@@ -74,6 +74,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **+1/+1 counter amounts (2026-12-28):** 1,136 "put N +1/+1 counters on …" sentences carry their amount (`P`, `apc,c/p1/N` for "each creature", kicker `k2/1`).
+
 - **Treasure, Clue, Food and other noncreature tokens (2026-12-28):** the number in 329 "create N Treasure / Clue / Food / Blood / Map … tokens" sentences matches; the 13 outliers say "for each …" and use a count (`nVillain`, `dn`, `o2l`, `lifeLosers`) or a nested effect (Smothering Tithe, Tivit).
 
 - **Token size, color and type (2026-12-28):** 1,302 "create … P/T color Type creature token" sentences on automatic cards use a token with the right power, toughness, colors and creature type; of 209 artifact or enchantment creature tokens only the five in R41 lack the extra card type. The keywords of 392 tokens "with flying / haste / defender …" match too.
