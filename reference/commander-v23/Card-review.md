@@ -58,6 +58,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Anthems and graveyard costs (2026-12-28):** 132 static "(Other) (type) creatures (you control / your opponents control) get +N/+N" lines have the right amount, side and "other"; 215 flashback, unearth, escape, embalm, eternalize, disturb, scavenge and encore costs match (scavenge puts counters equal to the card's power).
+
 - **Gain control and ward (2026-12-28):** 61 "gain control of target …" effects have the right types and duration (until end of turn `e`, for as long as you control `c`, while ~ remains `b`, permanently); 55 of 56 ward costs match (mana, life, discard), the last is R28.
 
 - **Edicts, counters, mana (2026-12-28):** 33 "each/target opponent or player sacrifices …" edicts name the right players; 135 "enters with N … counters" have the right number and kind (including -1/-1 and named counters); 714 "{T}: Add …" producers make the right colors ("chosen color" lands, filter lands and pain lands checked by hand; Murmuring Bosk is R16).
