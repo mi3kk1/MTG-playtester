@@ -8,7 +8,7 @@ Method: first the 32 `differs`, then whole sentence patterns. For one sentence s
 
 ## Findings
 
-R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11, R13 to R32 and R34 to R38 are open (R33 withdrawn). R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
+R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11, R13 to R32 and R34 to R39 are open (R33 withdrawn). R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
 
 | # | Cards | Defect | Evidence | Suggested fix |
 |---|---|---|---|---|
@@ -50,6 +50,7 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 | R36 | Knight of the Reliquary | "Search your library for a land card, put it onto the battlefield, then shuffle" is stored as `R,1,b,Land` without `u`, so the land enters tapped (`R,…,b` is tapped by default, as for Rampant Growth). The other 193 automatic land searches onto the battlefield have the right tapped state. | From the data. | `R,1,b,Land,u` |
 | R37 | The Falcon, Airship Restored | The combat damage trigger "return target creature card from your graveyard to the battlefield" is stored as `J,1,Y,Creature,t`, so the creature comes back tapped; only the Falcon's own graveyard ability says "tapped". The other 153 automatic "return target … from your graveyard to the battlefield (tapped)" effects have the right state. Minor. | From the data. | `J,1,Y,Creature` |
 | R38 | Soothsaying | The first ability "{3}{U}{U}: Shuffle your library." is missing; the data only has `aX|:w,x,o` for "{X}: Look at the top X cards …", yet the card counts as automatic. Minor (it matters with the look ability, e.g. to get rid of known bad top cards). | From the data. | Add `a3UU|:shf` (or whatever op shuffles the own library), or give the card a `?` part. |
+| R39 | Bog Witch, Overeager Apprentice, Satyr Hedonist, Verdant Eidolon, Vessel of Volatility, Cormela, Glamour Thief | The mana column only knows a generic cost (`1-1` = pay {1}, get 1, as on Prophetic Prism). Mana abilities with a colored or discard cost are stored as the net gain without the cost: Bog Witch `B:2:` ("{B}, {T}, Discard a card: Add {B}{B}{B}"), Overeager Apprentice `B:3:s` (discard missing), Satyr Hedonist `R:2:s` ("{R}, Sacrifice: Add {R}{R}{R}"), Verdant Eidolon `WUBRG:2:s`, Vessel of Volatility `R:2:s` ("{1}{R}, Sacrifice: Add {R}{R}{R}{R}"), Cormela `UBR:2:` ("{1}, {T}: Add {U}{B}{R}"). Played: with an empty hand and no other mana, Bog Witch gives 2, Overeager Apprentice 3, Satyr Hedonist and Vessel 2. | Played (`E.avail`). | Either a colored cost and a discard flag in the mana column (engine), or keep only the activated ability (`aB|T&D!1:M,B,3`, which Bog Witch already has) and drop the mana column. |
 
 ### Smaller points (2026-12-28)
 
