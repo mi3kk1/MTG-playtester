@@ -43,6 +43,8 @@ R8 to R13 (2026-12-28) are open. R1 to R7 are fixed on `card-learning` (2026-12-
 
 ## Checked and fine
 
+- **Morph, megamorph and disguise (`TurnFaceUp`, 2026-12-28):** all 66 automatic cards have the right kind and cost in `N:mph` (hybrid costs written `(RW)`), a `tu` trigger exactly when the text has "is turned face up", and an `e` trigger too when it says "enters or is turned face up". All 58 face-up effects read against the text match, including "another target" (`oth`), "an opponent controls" (`O`) and "each other Dragon you control" (`P,1,O`, own permanents without the source).
+
 - **Phase triggers (`Phase`, 2026-12-28):** "your upkeep" `u`, "each upkeep" `uA`, "the upkeep of enchanted creature's controller" `xu`, "your first main phase" `f1`, "the end step" `zA`, "combat on your turn" `bc`, upkeep costs `N:up`: all match. Close but not exact: Maddening Wind and Festering Wound make the player lose life instead of dealing damage (matters only for prevention and damage triggers); Incendiary and Festering Wound always add their "you may" counter, which never hurts their controller.
 - **Damage triggers (`DamageDone`, 2026-12-28):** "equipped/enchanted creature deals combat damage to a player" `xh`, "~ deals combat damage to a creature/player" `hcr`/`h`, "a creature you control …" `Hc`, "one or more …" `H`: all match except R13. Phantom Nishoba's "whenever it deals damage, you gain that much life" is lifelink, which gives the same life.
 
@@ -77,4 +79,4 @@ R8 to R13 (2026-12-28) are open. R1 to R7 are fixed on `card-learning` (2026-12-
 
 ## Next
 
-- The three sentence patterns of the first list are done. Next candidate: `TurnFaceUp` (55).
+- The three sentence patterns of the first list are done. Next candidates: the smaller `partly` reasons of `status.tsv` column 3 (each under 50 automatic cards).
