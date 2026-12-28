@@ -75,6 +75,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Static anthems (2026-12-28):** 225 "(Other) [type / color] creatures you control get +N/+N (and have …)" lines match amount, type, "other" and granted keywords (`N:N,Red,1,1,,o`, `atkr` for attacking creatures, `cmd` for commanders); level-up and class cards use conditional `N?lvl` / `N?lv` entries, Jetmir `N?ctl`.
+
 - **Board wipes (2026-12-28):** 143 "Destroy / Exile all …" sentences match type, side and condition (`W,c,d,A,Creature.nonBlack`, `pw4`, `lt#x+1`, `non@` for the chosen type, `W,caep,d,O,nonLand` for Ruinous Ultimatum, `nocmd`, `unenchanted`, `fresh`); "all creatures target opponent controls" uses `apc,d,,To`, graveyard exile its own ops.
 
 - **Gain control (2026-12-28):** 72 "gain control of target …" lines carry their type and restriction (`S,c,e` until end of turn, `S,c,,Creature.lt#x+1` for Dominate, `pl3`, `lt4`, `Legendary`, `nonArtifact.nonBlack`); only the Aura Threads of Disloyalty lacks its limit (R42).
