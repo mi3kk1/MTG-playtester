@@ -37,8 +37,11 @@ R8 to R12 (2026-12-28) are open. R1 to R7 are fixed on `card-learning` (2026-12-
 | # | Area | Observation |
 |---|---|---|
 | E1 | `okT` case `P`/`ct` | A +1/+1 counter on "target creature" can only go on your own creatures, although the text allows any creature (Amanda Grayson, Biosynthic Burst and 39 more use `P,N,T`). Rarely matters; it does for cards that want to grow an opponent's creature. |
+| E2 | state-based actions, `checkpoints.js:113` | An Aura or Equipment stays attached to a creature that has protection from it (CR 702.16c-d, 704.5m-n). Played: Firebreathing (red) attached to Paladin en-Vec (protection from black and red) stays on it after `attach`, which runs the state-based actions. Casting is safe because protection blocks the target; it matters when protection comes later, the classic case being Mother of Runes or Apostle's Blessing on a creature with Pacifism, which should fall off. The check there only looks for a missing host (Aura) or a host that is no longer a creature (Equipment); `protL`/`costHit` from `evaluation.js` and `damage.js` could be used for it. |
 
 ## Checked and fine
+
+- **Protection (`[CantTarget]`/`[CantAttach]`, 2026-12-28):** all 189 "protection from …" parts of automatic cards (colors, card types, creature types, multicolored, monocolored, mana value, "each color") have a matching `pr2`/`xp` entry. Played with Paladin en-Vec: a red spell and a red creature are blocked as sources (`prot`), a red creature can't block it, a green one can, damage from a protected source is prevented (`damage.js:6`). Engine gap for attached permanents: E2.
 
 - **`[Continuous]` statics (2026-12-28):** "Equipped/Enchanted creature gets +N/+N and has …": 107 of 109 lines match power, toughness and every keyword exactly (the other two name a keyword outside the comparison). Also read: "each creature you control with a +1/+1 counter on it has …" (13, `p1c`), "attacking creatures you control get/have …" (`atkr`), the color Lieges and Paragons (`Color,1,1,,o`), "multicolored creatures you control …" (`multi`), "other tapped creatures you control have …", protection auras (`xp`), land auras (`isw`, no color means Swamp), "enchanted creature can't attack or block". Exception: R12. Played: Rancor 4/2, Boon Satyr 6/4 and Copper Carapace 4/4 on Grizzly Bears.
 
@@ -65,4 +68,4 @@ R8 to R12 (2026-12-28) are open. R1 to R7 are fixed on `card-learning` (2026-12-
 
 ## Next
 
-- The three sentence patterns of the first list are done. Next candidates: `[CantTarget]`/`[CantAttach]` (133) and `AttackerBlocked` triggers (110).
+- The three sentence patterns of the first list are done. Next candidate: `AttackerBlocked` triggers (110).
