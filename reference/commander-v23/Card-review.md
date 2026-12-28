@@ -83,6 +83,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **"Another" on dies and enters triggers (2026-12-28):** 33 "another creature you control dies" carry `oth`, 36 "a creature you control dies" don't. Enter triggers `n=` never see their own card (played: Champion of the Parish and Corpse Knight entering alone did nothing), so the 98 "another … enters" need no `oth`; of the 50 "a … you control enters", only three are creatures of that type themselves, and for none of them it matters.
+
 - **"One or more" triggers (2026-12-28):** the once-per-event condition `?ob` is on the die, enter and put-into-graveyard triggers that need it (Morbid Opportunist, Baron Bertram Graywater, Moonshadow); "cards leave your graveyard" (`gl`) fires once for two cards (Morbid Plunder); The Gitrog Monster drew one card for two milled lands; Voracious Brood counts 1 per card, which gives the same total. Off: R49 and E7.
 - **Event trigger keys (2026-12-28):** landfall (`n=Land`, 115), "whenever you gain life" (`lg`, 52), "draw your second card each turn" (`w2`, 37), "an opponent draws" (`wO`), "cycle" (`cy`) versus "cycle or discard" (`wx`), and the type filters on "whenever you sacrifice a …" (`X=Clue`, `X=Creature`, `X=nontoken`, `X=token`, 70) match; only R49 is off.
 
