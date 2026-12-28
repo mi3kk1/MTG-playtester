@@ -57,6 +57,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Edicts, counters, mana (2026-12-28):** 33 "each/target opponent or player sacrifices …" edicts name the right players; 135 "enters with N … counters" have the right number and kind (including -1/-1 and named counters); 714 "{T}: Add …" producers make the right colors ("chosen color" lands, filter lands and pain lands checked by hand; Murmuring Bosk is R16).
+
 - **Tokens and damage targets (2026-12-28):** 478 automatic cards that make one kind of creature token: power, toughness, colors, creature type and keywords of the token match the text. Damage targets: "any target" (281), "target creature" (130), "target creature or planeswalker" (22), "target player or planeswalker" (41), "target attacking (flying) creature" and "target planeswalker" have the right scope; "target opponent" is R26.
 
 - **Costs and life (2026-12-28):** all 142 automatic discard costs and 67 "Pay N life" costs match; in 214 "… loses N life" sentences the player (you, each opponent, target player, each player) is right.
