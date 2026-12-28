@@ -38,8 +38,11 @@ R8 to R12 (2026-12-28) are open. R1 to R7 are fixed on `card-learning` (2026-12-
 |---|---|---|
 | E1 | `okT` case `P`/`ct` | A +1/+1 counter on "target creature" can only go on your own creatures, although the text allows any creature (Amanda Grayson, Biosynthic Burst and 39 more use `P,N,T`). Rarely matters; it does for cards that want to grow an opponent's creature. |
 | E2 | state-based actions, `checkpoints.js:113` | An Aura or Equipment stays attached to a creature that has protection from it (CR 702.16c-d, 704.5m-n). Played: Firebreathing (red) attached to Paladin en-Vec (protection from black and red) stays on it after `attach`, which runs the state-based actions. Casting is safe because protection blocks the target; it matters when protection comes later, the classic case being Mother of Runes or Apostle's Blessing on a creature with Pacifism, which should fall off. The check there only looks for a missing host (Aura) or a host that is no longer a creature (Equipment); `protL`/`costHit` from `evaluation.js` and `damage.js` could be used for it. |
+| E3 | target triggers, `stack.js:294-295`, `triggers.js:68` and `:81` (from the code, not played) | Spells report all three "becomes the target" triggers (`zs` spell, `zsa` spell or ability, `zi` another permanent of yours), which is right. Ordinary triggered and activated abilities report only `zsa` (`triggers.js:81`), so `zi` never fires for an ability: Battle Mammoth and Fey Steed ("a spell **or ability** an opponent controls") miss abilities. The divided-damage trigger path (`triggers.js:68`, e.g. Inferno Titan) calls `zielt` and so also reports `zs`, which wrongly triggers spell-only cards: Departed Deckhand and Labyrinth Guardian are sacrificed, Goldspan Dragon makes a Treasure. A fix would let `zielA` also fire the `zi` entries whose text says "or ability" (an extra flag in `zi`, since Swarm Shambler's `zi` is spell-only) and use `zielA` on line 68. |
 
 ## Checked and fine
+
+- **"Becomes the target" (`BecomesTarget`, 2026-12-28):** all 27 automatic cards use the right trigger: `zs` for "a spell" (Departed Deckhand, Labyrinth Guardian, Goldspan Dragon), `zsa` for "a spell or ability" (21, mostly Phantasmal and Skulking creatures), `zi` with the right filter and "an opponent controls" for other permanents (Battle Mammoth, Fey Steed, Swarm Shambler). The data is right; how the engine fires these is E3.
 
 - **Block triggers (`AttackerBlocked`, `Blocks`, 2026-12-28):** every automatic "Whenever ~ becomes blocked" uses `bl` (once per combat, 42 cards), "becomes blocked by a … creature" `bb` (once per blocker, 14), "blocks" `bk`, "blocks or becomes blocked by …" `bk`+`bb`, and Auras' "enchanted creature attacks or blocks" `xk`/`xb`. The one outlier, Battle-Scarred Goblin ("becomes blocked, it deals 1 damage to each creature blocking it" as `bb=:sj,#1`), has the same result: 1 damage to each blocker.
 
@@ -70,4 +73,4 @@ R8 to R12 (2026-12-28) are open. R1 to R7 are fixed on `card-learning` (2026-12-
 
 ## Next
 
-- The three sentence patterns of the first list are done. Next candidates: `BecomesTarget` (81), `Phase` (68) and `DamageDone`/`DamageDoneOnce` (121) triggers, `TurnFaceUp` (55).
+- The three sentence patterns of the first list are done. Next candidates: `Phase` (68) and `DamageDone`/`DamageDoneOnce` (121) triggers, `TurnFaceUp` (55).
