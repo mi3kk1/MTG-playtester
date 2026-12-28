@@ -79,6 +79,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Combat and state target filters (2026-12-28):** "target attacking or blocking creature" (65, `atkr`/`blkr`), "attacking" (74), "blocking", "tapped" (40), "untapped", "creature token", "nontoken", "legendary" and "artifact creature" targets carry their filter.
+
 - **Color and flying target filters (2026-12-28):** 104 "target (non)white / blue / black / red / green / multicolored creature …" and 68 "target creature with(out) flying" lines carry their filter; the fifth field of `K` excludes a color (`K,c,#3,1,R,` for Strafe; played: Strafe, Sunlance, Cradle to Grave and Doom Blade left a creature of the excluded color alone). Only Sharpshooter Elf lacks its filter (R46), and Obscura Charm (R44).
 
 - **Number conditions in filters (2026-12-28):** every "mana value N or less" (159, `ltN+1`), "mana value N or greater" (47, `mvN`), "power N or less / greater" (103 / 158, `plN+1`, `pwN`, total power `tpw!N`, pack tactics `pkt!N`, `blockBelow,N`), "toughness N or less / greater" (`tqN+1`, `tgN`) and "power or toughness N or less" has its code, except Threads of Disloyalty, Runner's Bane (R42) and Ulamog's Dreadsire (R45).
