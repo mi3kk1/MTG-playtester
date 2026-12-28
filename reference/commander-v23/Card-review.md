@@ -92,6 +92,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Library searches (2026-12-28, `main`):** 44 "search for a [land type] or [land type] card" contain both types; 108 typed tutors (creature, artifact, instant, Equipment, Aura, a creature type …) carry their type.
+
 - **Equip and cycling costs (2026-12-28, `main`):** all 311 equip and 296 cycling costs are in the data; the 43 cards with one basic landcycling search the right type (R56 has the five with two).
 
 - **Attack triggers (2026-12-28, `main`):** "whenever ~ attacks" (476, `k`), "a creature / a [Type] you control attacks" (`k=`), "another creature you control" (`k=…?oth`), "one or more [Type] you control attack" (`k2`, with `atf!Type` where typed, e.g. Prodigy's Prototype), tokens (`kp=`).
