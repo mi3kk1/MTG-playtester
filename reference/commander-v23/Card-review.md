@@ -8,7 +8,7 @@ Method: first the 32 `differs`, then whole sentence patterns. For one sentence s
 
 ## Findings
 
-R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11 and R13 to R31 are open. R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
+R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11 and R13 to R32 are open. R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
 
 | # | Cards | Defect | Evidence | Suggested fix |
 |---|---|---|---|---|
@@ -43,6 +43,7 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 | R29 | Ajani, Mentor of Heroes | Its two different "[+1]" abilities share the key `L+1` (`L+1:P,3,T;L+1:dg,4,1,…`). Activating an ability collects every effect with the same key (`ui-commands.js`, `filter(f => f.tr === a.tr)`), so either +1 both puts the counters and digs four cards. Saheeli, the Gifted, The Royal Scions and Sarkhan, Fireblood keep their second +1 apart with `L+1b`. No other automatic card has two non-mana abilities with the same cost under one key. | Read the code and the data, not played. | `L+1b:` for the second +1. (The first +1 also puts all three counters on one creature instead of distributing them, which is close enough to flag only.) |
 | R30 | Mechanozoa, Invasion of Kamigawa, Waylaying Pirates | Same as R2: "tap target artifact or creature **an opponent controls**" is `t,ac` without an opponent filter, so a person may tap (and, for Mechanozoa, stun) their own. | From the data. | An opponent filter on `t`, as for the R2 fix. |
 | R31 | Mana Vault, Overbeing of Myth, Avaricious Dragon, Grafted Skullcap, Dictate of Kruphix, Font of Mythos and the other "at the beginning of (your / each player's) draw step" cards (12) | Draw-step triggers are stored as upkeep triggers (`u`, `uA`); there is no draw-step key. Usually the same result one step earlier. It matters for Mana Vault: its upkeep untap (`u~4|:us`) and its "tapped at your draw step" damage (`u?^ut:L,1,Y`) now trigger in the same step, so the damage can resolve before the untap; and cards drawn at upkeep can be discarded to upkeep costs. Minor. | From the data. | Astra: a draw-step trigger key, if more such cards come up. |
+| R32 | Inti, Seneschal of the Sun, Haste Magic | "You may play that card **until your next end step**" is stored as `im,1` (this turn only). Same thing on your own turn, but when Inti's discard trigger or the instant Haste Magic happens on an opponent's turn, the card should stay playable through your next turn (like `im,1,,n`). The other 74 automatic impulse draws have the right duration ("this turn" or `n` for "until the end of your next turn"). Minor. | From the data. | `n`, or a separate "until your next end step" duration if the engine gets one. |
 
 ### Smaller points (2026-12-28)
 
