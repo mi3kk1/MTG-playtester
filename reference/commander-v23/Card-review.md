@@ -90,6 +90,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Every operation used by an automatic card is implemented (2026-12-28, `main`):** of the 444 operations in the rules of the 18,205 automatic cards, all but four appear in `src/engine/`; `ltop` (look at the top card) and `wsp` (Warped Space) are handled by the interface, `nbd` is the Nightbound marker (the turn back hangs on the front face's `dbd`), and Blood Moon's `bmn` works (played: Command Tower and Dimir Aqueduct then give {R} only).
+
 - **Protection, ward and landwalk inside keyword lists (2026-12-28):** after a comma, 50 of 51 protections (R53 is the other), all 73 ward and all 42 landwalk entries are in the data. "Hexproof from …" is E10 / R54.
 
 - **Random sample of long cards (2026-12-28):** 20 automatic cards with three or more text lines, read in full (Glint Raker, Deep Forest Hermit, Dream Eater, Lupinflower Village, Zacama, Archon of Absolution, Mayhem Patrol, Restless Ridgeline, Ob Nixilis the Ascended, Immersturm Predator, Specter's Shroud, Workshop Warchief, Michiko's Reign of Truth, Daredevil's Billy Club, Aethersphere Harvester, Aven Riftwatcher, Oathsworn Knight, Azusa's Many Journeys, Postmortem Professor, Basri's Lieutenant): 19 match, Basri's Lieutenant is R53.
