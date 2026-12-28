@@ -8,7 +8,7 @@ Method: first the 32 `differs`, then whole sentence patterns. For one sentence s
 
 ## Findings
 
-R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11, R13 to R32 and R34 to R47 are open (R33 withdrawn). R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
+R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11, R13 to R32 and R34 to R48 are open (R33 withdrawn). R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
 
 | # | Cards | Defect | Evidence | Suggested fix |
 |---|---|---|---|---|
@@ -59,6 +59,7 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 | R45 | Ulamog's Dreadsire | "Ward—Sacrifice a permanent with mana value 1 or greater" is `N:wd,|&S!perm!1`, so a land or a token (mana value 0) pays it. Minor. | From the data. | `N:wd,|&S!perm.mv1!1` |
 | R46 | Sharpshooter Elf | "deals damage equal to its power to target creature with flying an opponent controls" is `e:K,c,#op,1,,,O` without the flying filter. Played: with only Grizzly Bears on the other side, the Elf's enter trigger killed them. | Played. | `e:K,c,#op,1,,Creature.fly,O` (the form other flyer removal uses) |
 | R47 | Restoration Angel, Icewind Stalwart | "exile target non-Angel / non-Warrior creature you control, then return it" is a bare `e:e,1` without the type filter. The computer happened to pick a sensible target (it flickered Mulldrifter, left Serra Angel alone), but nothing stops an Angel or a Warrior, for a human in particular. Minor. | From the data, computer choice played. | `e:e,1,,nonAngel.Creature` and `e:e,1,,nonWarrior.Creature` (the form Felidar Guardian's `e,1,,oth` uses). |
+| R48 | Flitterstep Eidolon | "Flitterstep Eidolon can't be blocked." is missing as a creature: the keyword column is empty; only the bestow part (`N:A,0,0,0,` = enchanted creature can't be blocked) has it. Minor. | From the data. | Keyword letter `0`. |
 
 ### Smaller points (2026-12-28)
 
@@ -79,6 +80,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 | E6 | graveyard exile `G,1`, `cand` in `ui-board.js` | "Exile target card from a graveyard" (`G,1`, 61 automatic cards) lets a person pick any card in any graveyard. That is right for most, but `G,1` has no type or side filter: Conversion Chamber ("target artifact card") can take any card, and Disposal Mummy, Disruptor Wanderglyph, General Kudro of Drannith, Gollum the Abandoned, Leonin of the Lost Pride, Lord Skitter, Ruin Rat and Scavenging Harpy ("from an opponent's graveyard") can take a card from their own graveyard, e.g. to exile a card they don't want there. Minor. | Read the code. | Give `G,1` an optional filter and side (like `h`), check them in `cand` and in the server's target check, then set them in the data. |
 
 ## Checked and fine
+
+- **Self restrictions (2026-12-28):** "~ can't block" (`j`, 43), "attacks each combat if able" (`A`, 29), "can't be blocked" (`0`, 24, level-up cards per level), "can block only creatures with flying" (`E`), "can block an additional creature" (`N:mb,1`) match, except Flitterstep Eidolon (R48).
 
 - **Edicts (2026-12-28):** 56 "each opponent / target player / each player / that player sacrifices N …" sentences match side, number and type (`E,c,1,O,Creature`; after combat damage "that player" is `T`).
 
