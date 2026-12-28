@@ -72,6 +72,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Conditional tapped lands (2026-12-28):** all 104 automatic "enters tapped unless …" lands carry the right condition (`N:t,f2` fast lands, `s2` slow lands, `b2` battle lands, `o2` party lands, `l13`, `ol8`, `lc`, `planeswalker`, `Basic`, `#Mountain3`, check lands with their two types).
+
 - **Mana amounts (2026-12-28):** of 794 automatic cards with a plain "{T}: Add …" line, the amount in the mana column matches; the 23 outliers are filter lands that store "{1}, {T}: Add one mana of any color" as `1-1` next to a free {C} ability, special counts (Urza's Workshop, Weather Maker) and the cards in R39.
 
 - **Additional costs (2026-12-28):** "As an additional cost to cast this spell, sacrifice / discard / exile / return / tap / reveal / behold …" (`N:ac,|&S…`, `&D`, `&G`, `&R`, `&T`, `&V`) and "pay X life" (`N:xlf`) match their number, type and alternatives.
