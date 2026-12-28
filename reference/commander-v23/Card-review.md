@@ -65,6 +65,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Taxes, −1/−1 counters, random games (2026-12-28):** 12 "spells cost {N} more" lines have the right amount and side; 82 cards with −1/−1 counters store negative counters, never +1/+1. 24 computer games with 4,800 random cards ran without an error or a stuck game (`tests/rnd.js`).
+
 - **Intervening "if" and landfall (2026-12-28):** 81 "When ~ enters, if …" triggers carry their condition; 150 landfall triggers fire for the right player's lands (138 yours `n`, 6 any `nA`, 6 an opponent's `m`).
 
 - **Activation limits (2026-12-28):** 244 cards with "Activate only as a sorcery" and 63 with "Activate only once each turn" have the limit on their ability, graveyard abilities (`g…`) included; the 49 "only during your turn" cards use `my`, `srs` or `beforeAttack` (Portal: "during your turn, before attackers are declared"). Keyword grants, enter-tapped non-lands, fights and bites, "another" in triggers, freeze effects and impulse draws are checked too (R32 for the last).
