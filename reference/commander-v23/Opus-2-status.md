@@ -56,7 +56,7 @@ Nothing open: #5, #6 and #7 are merged. Next for Opus 3: encode the cards with t
 
 **2026-12-28:** the sample-deck cards (97 at the current state) and the four "differs" cards are checked, on branch `eicler/card-review-2` (from `card-learning`, file `Card-review.md`, commit `7c24877`). New and open for Opus 3: R8 to R11 (R10 and R11 below). R8: four counter spells whose "its controller mills N" mills nobody (`I,N,T` → `I,N,Z`), and R9, Dream Fracture lets the caster draw (`D,1,T` → `D,1,Z`). Engine notes: Benthic Anomaly and Wheel of Misfortune don't ask people their choice, Witness Protection keeps the old name. Coat of Arms is right.
 
-Also checked on 2026-12-28 (commit `229cb1b`): the patterns "each other creature you control gets …" (fine) and "another target …" (R10 Hostage Taker can exile itself for a person, R11 Relentless Dead misses the mana value X). "Up to one target …" is checked too, without defects. The three sentence patterns are done.
+Also checked on 2026-12-28 (commit `229cb1b`): the patterns "each other creature you control gets …" (fine) and "another target …" (R10 Hostage Taker can exile itself for a person, R11 Relentless Dead misses the mana value X). "Up to one target …" is checked too, without defects. The three sentence patterns are done; cast triggers (218), evasion, enter and dies triggers are checked as well, without defects (commit `bd7cce2` on `eicler/card-review-2`).
 
 ## Rules for whoever continues
 
