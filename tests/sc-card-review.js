@@ -97,4 +97,12 @@ T('counter spells: "its controller mills" or "draws" means the player of the cou
     A(name, g.stack.length === 0 && 6 - q.lib.length === mill + drawn && q.hand.length === drawn && 6 - p.lib.length === own, JSON.stringify([q.lib.length, q.hand.length, p.lib.length, g.stack.length]));
   }
 });
+T('bestowed, Gnarled Scarhide keeps the enchanted creature from blocking', () => {
+  const f = fxOf('Gnarled Scarhide').find(f => f.op === 'A');
+  A('+2/+1 and no blocking', f.a.join() === '2,1,,b' && fxOf('Gnarled Scarhide').some(f => f.op === 'aw'));
+  const [bear, other, attacker] = [put('Grizzly Bears', q), put('Hill Giant', q), put('Craw Wurm')];
+  E.attach(put('Gnarled Scarhide', p, 'bf', { vr: 'bw' }), bear);
+  A('4/3', E.pow(bear) === 4 && E.tou(bear) === 3);
+  A('the enchanted creature stays out, another one can block', !E.canBlock(bear, attacker) && E.canBlock(other, attacker));
+});
 console.log(`card review: ${ok} ok, ${bad} failed`);

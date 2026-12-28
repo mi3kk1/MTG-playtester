@@ -698,7 +698,7 @@ module.exports={
 "Gemcutter Buccaneer":`N:gem;N:ga,Treasure,q3|:at;N:ga,Treasure,q1|:at@pir;e:O,1,${T},Y,t;n=Pirate:O,1,${T},Y,t`,
 "Ghost of Ramirez DePietro":{fx:`h~|:grp`,kw:'x'},
 "Herald's Horn":`N:c,Creature.@,-1,Y;u?tct~|:dg,1,1,hand,top,Creature.@`,
-"Hostage Taker":`e:K,ca,x,1,,Creature/Artifact,,L;e:xpz;lv:rx`,
+"Hostage Taker":`e:K,ca,x,1,,Creature.oth/Artifact.oth,,L;e:xpz;lv:rx`,
 "Icon of Ancestry":`N:N,@,1,1,,;a3|T:dg,3,1,hand,bot,Creature.@`,
 "Kari Zev, Skyship Raider":`k:O,1,{Ragavan~2/1~R~~Token Legendary Creature Monkey,Y,ax`,
 "King Narfi's Betrayal":`C1:I,4,A;C1:nrf;C2:xpa;C3:xpa`,
@@ -2686,4 +2686,5 @@ module.exports={
 "Psychic Strike":`S:C,A,;S:I,2,Z`,
 "Thought Collapse":`S:C,A,;S:I,3,Z`,
 "Dream Fracture":`S:C,A,;S:D,1,Z;S:D,1,Y`,
+"Gnarled Scarhide":`N:A,2,1,,b;N:aw,3B|,bw`,
 };
