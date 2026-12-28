@@ -8,7 +8,7 @@ Method: first the 32 `differs`, then whole sentence patterns. For one sentence s
 
 ## Findings
 
-R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11, R13 to R32 and R34 to R37 are open (R33 withdrawn). R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
+R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11, R13 to R32 and R34 to R38 are open (R33 withdrawn). R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
 
 | # | Cards | Defect | Evidence | Suggested fix |
 |---|---|---|---|---|
@@ -49,6 +49,7 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 | R35 | Murmuring Bosk | Mana `WBG:1:d`: the pain flag `d` charges 1 damage for every colored mana (`mana.js`, only `{C}` is free), but Bosk is a Forest whose `{G}` is free; only `{W}` or `{B}` should hurt. Minor. | Read the code. | Split the free `{G}` from the painful `{W}{B}`, or let the engine skip the damage for colors given by the land's basic types. |
 | R36 | Knight of the Reliquary | "Search your library for a land card, put it onto the battlefield, then shuffle" is stored as `R,1,b,Land` without `u`, so the land enters tapped (`R,…,b` is tapped by default, as for Rampant Growth). The other 193 automatic land searches onto the battlefield have the right tapped state. | From the data. | `R,1,b,Land,u` |
 | R37 | The Falcon, Airship Restored | The combat damage trigger "return target creature card from your graveyard to the battlefield" is stored as `J,1,Y,Creature,t`, so the creature comes back tapped; only the Falcon's own graveyard ability says "tapped". The other 153 automatic "return target … from your graveyard to the battlefield (tapped)" effects have the right state. Minor. | From the data. | `J,1,Y,Creature` |
+| R38 | Soothsaying | The first ability "{3}{U}{U}: Shuffle your library." is missing; the data only has `aX|:w,x,o` for "{X}: Look at the top X cards …", yet the card counts as automatic. Minor (it matters with the look ability, e.g. to get rid of known bad top cards). | From the data. | Add `a3UU|:shf` (or whatever op shuffles the own library), or give the card a `?` part. |
 
 ### Smaller points (2026-12-28)
 
