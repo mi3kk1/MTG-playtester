@@ -85,6 +85,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Can't be countered (2026-12-28):** all 42 "This spell can't be countered" carry keyword `U`.
+
 - **Mana colors (2026-12-28):** 885 "{T}: Add {X} / one mana of any color" abilities have their colors in the mana column or, when they have an extra cost (tap a creature, pay energy, remove a counter), as `a|T&…:M,WUBRG,1`. Delayed flickers ("exile target …, return it at the beginning of the next end step") use `nes`.
 
 - **Exile until it leaves (2026-12-28):** of 61 "exile target … until ~ leaves the battlefield", 58 carry `U` on the exile and 2 a leave trigger `lv:rx` (Hostage Taker, Ossification); played: Banishing Light returns the card when sacrificed. Only Prison Realm lacks it (R51). The 13 "when ~ leaves the battlefield, return the exiled card" all have `lv:rx` (Mechtitan Core links the cards to its token with `mtv`).
