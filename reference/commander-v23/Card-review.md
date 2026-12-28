@@ -8,7 +8,7 @@ Method: first the 32 `differs`, then whole sentence patterns. For one sentence s
 
 ## Findings
 
-R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11 and R13 to R32 are open (R33 withdrawn). R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
+R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11, R13 to R32 and R34 are open (R33 withdrawn). R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
 
 | # | Cards | Defect | Evidence | Suggested fix |
 |---|---|---|---|---|
@@ -45,6 +45,7 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 | R31 | Mana Vault, Overbeing of Myth, Avaricious Dragon, Grafted Skullcap, Dictate of Kruphix, Font of Mythos and the other "at the beginning of (your / each player's) draw step" cards (12) | Draw-step triggers are stored as upkeep triggers (`u`, `uA`); there is no draw-step key. Usually the same result one step earlier. It matters for Mana Vault: its upkeep untap (`u~4|:us`) and its "tapped at your draw step" damage (`u?^ut:L,1,Y`) now trigger in the same step, so the damage can resolve before the untap; and cards drawn at upkeep can be discarded to upkeep costs. Minor. | From the data. | Astra: a draw-step trigger key, if more such cards come up. |
 | R32 | Inti, Seneschal of the Sun, Haste Magic | "You may play that card **until your next end step**" is stored as `im,1` (this turn only). Same thing on your own turn, but when Inti's discard trigger or the instant Haste Magic happens on an opponent's turn, the card should stay playable through your next turn (like `im,1,,n`). The other 74 automatic impulse draws have the right duration ("this turn" or `n` for "until the end of your next turn"). Minor. | From the data. | `n`, or a separate "until your next end step" duration if the engine gets one. |
 | R33 | — | Withdrawn: the seven Prepared cards I listed (Emeritus of Conflict and others) already ask, column 10 marks them unfinished. My filter read the last column instead of column 10. |
+| R34 | Prison Realm | "Exile target creature or planeswalker an opponent controls **until Prison Realm leaves the battlefield**" is stored as `K,cp,x,1,,Creature/Planeswalker,O` without the return flag `U`. Played: the Bears stay in exile after Prison Realm is destroyed; with Banishing Light and Ossification they come back. The other 62 automatic "until ~ leaves" cards have `U`, or `L` with `rx` (Ossification, Hostage Taker). | Played. | `K,cp,x,1,,Creature/Planeswalker,O,U` |
 
 ### Smaller points (2026-12-28)
 
