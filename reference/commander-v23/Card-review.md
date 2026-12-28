@@ -45,6 +45,8 @@ R8 to R15 (2026-12-28) are open. R1 to R7 are fixed on `card-learning` (2026-12-
 
 ## Checked and fine
 
+- **Unless costs, conditions, durations (2026-12-28):** all 62 automatic "sacrifice … unless you pay/sacrifice/tap/return …" lines have the same cost in the data (`N:up`, `e:su`, `sux`, `k`); the automatic triggers with an intervening "if" (Ajani's Chosen, Rundvelt Hordemaster, Sandstone Oracle `hdf`, the "if you do" ones) keep their condition; the only automatic "until your next turn" card is Jace, Architect of Thought with its own operation, every other one asks.
+
 - **Small groups (2026-12-28):** exert (`k~|:exr`, 18), enlist, "cost {N} more" (`N:c`, 12, with the right side `Y`/`O`/`A`), "as though they had flash" (`N:fls`, 13), "can't cast more than one spell" (`N:one`) and "you can't cast creature spells" (`N:nc`), Null Rod and its kin (`N:nca`, with Damping Matrix's mana exception), "can't be blocked by more than one creature" (`O`) and "except by three or more" (`3`), "assign combat damage as though it weren't blocked" (`N:asUnblocked`, 9), "untap during each other player's untap step" (`N:sdu`, 8), alternative costs (`N:aw`, 8), daybound (`N:dbd`, 23): all right.
 
 - **Can't block, can't attack, must attack (2026-12-28):** creatures with "~ can't block" (`j`), Unleash (`N:unl`), "can't attack unless defending player controls …" (`N:atu`, 19), "~ attacks each combat if able" (`A`, 30) and the "can't attack"/"can't block" Auras are right; the exceptions are R14 and R15.
