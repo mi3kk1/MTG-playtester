@@ -83,6 +83,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Keyword grants until end of turn (2026-12-28):** 439 "target creature gains flying / trample / haste … until end of turn" and 193 "creatures you control gain …" carry every keyword letter (`p,0,0,TH`, `B,1,0,1T`); land Auras grant it through their ability (`N:ga,X,a|T:p@0@0@H`), Odric shares through `okw`.
+
 - **"Another" on dies and enters triggers (2026-12-28):** 33 "another creature you control dies" carry `oth`, 36 "a creature you control dies" don't. Enter triggers `n=` never see their own card (played: Champion of the Parish and Corpse Knight entering alone did nothing), so the 98 "another … enters" need no `oth`; of the 50 "a … you control enters", only three are creatures of that type themselves, and for none of them it matters.
 
 - **"One or more" triggers (2026-12-28):** the once-per-event condition `?ob` is on the die, enter and put-into-graveyard triggers that need it (Morbid Opportunist, Baron Bertram Graywater, Moonshadow); "cards leave your graveyard" (`gl`) fires once for two cards (Morbid Plunder); The Gitrog Monster drew one card for two milled lands; Voracious Brood counts 1 per card, which gives the same total. Off: R49 and E7.
