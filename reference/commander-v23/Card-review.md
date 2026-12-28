@@ -8,7 +8,7 @@ Method: first the 32 `differs`, then whole sentence patterns. For one sentence s
 
 ## Findings
 
-R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
+R8 and R9 (2026-12-28) are open. R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
 
 | # | Cards | Defect | Evidence | Suggested fix |
 |---|---|---|---|---|
@@ -19,6 +19,15 @@ R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules re
 | R5 | Camellia, the Seedmiser | "Whenever you sacrifice one or more Foods" is `X=Food`, which triggers once per Food. Sacrificing two Foods at once makes two Squirrels instead of one. | Text; `X=` is the per-card sacrifice trigger. Rare in play (forage sacrifices one Food). | Needs a batch form of `X=` (engine), or a gate until then |
 | R6 | Goblin Piledriver | "Protection from blue" is missing from the data (`k:b,oat.Goblin*2,0,` only). | Every other automatic card with a protection-from-colour line (99) has `N:pr2,…`. | add `N:pr2,Blue` (same form as the others) |
 | R7 | Smokestack | "At the beginning of your upkeep, you **may** put a soot counter" is `u:qc,1`: the counter is always added. Smokestack hurts its controller too, so declining matters. | 19 cards with this sentence are gated for the same reason. Seven more are automatic but lose nothing, since more counters only help their controller: Festering Wound, Incendiary, Lotus Blossom, Momentum, Private Research, Rushwood Elemental, Vebulid. | gate Smokestack until the engine has an optional form of `qc`, or add one |
+| R8 | Countermand, Didn't Say Please, Psychic Strike, Thought Collapse | "Counter target spell. Its controller mills N cards" is `I,N,T`. The target is a spell, not a player, so nobody mills. | Played (2026-12-28, `card-learning` 32926d5): Countermand on an opponent's Opt, every library keeps its size. With `I,4,Z` the spell's controller mills 4. | `I,N,Z`, as Countersquall and Undermine already do for life loss (`L,N,Z`). |
+| R9 | Dream Fracture | "Its controller draws a card" is `D,1,T`: the caster draws instead (caster +2, opponent +0). | Played: Dream Fracture on an opponent's Opt. With `D,1,Z` the opponent draws 1 and the caster 1. | `D,1,Z`. |
+
+### Smaller points (2026-12-28)
+
+- **Arcane Denial:** "Its controller *may* draw *up to two* cards" is `nu,D,2,Y,C`: the opponent always draws two. Rarely matters, since drawing is almost always wanted.
+- **Witness Protection:** power, toughness, abilities, colors and creature type are right (Serra Angel becomes a 1/1 green-white Citizen without flying). The name stays "Serra Angel" instead of "Legitimate Businessperson", and a Legendary supertype is dropped although the card keeps it (only card types, creature types, colors and names change). Engine (`lza` in `syncAuras`), matters only for the legend rule and name references.
+- **Benthic Anomaly:** the token is right (Serra Angel 4/4, Grizzly Bears 2/2 and Craw Wurm 6/4 give a colorless 12/10 Eldrazi copy of Craw Wurm), but a person is not asked which creature of each opponent counts and which one is copied: the engine picks. Engine (`ben`).
+- **Wheel of Misfortune:** every person gets the caster's number (`n` of `apply1`); only computer seats choose their own. Online the other people never choose, and nothing is secret. The log names a person "du" (German) instead of the name. Engine (`wmf`, `extended-effects.js`).
 
 ## Engine notes for Astra (not card data)
 
@@ -27,6 +36,9 @@ R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules re
 | E1 | `okT` case `P`/`ct` | A +1/+1 counter on "target creature" can only go on your own creatures, although the text allows any creature (Amanda Grayson, Biosynthic Burst and 39 more use `P,N,T`). Rarely matters; it does for cards that want to grow an opponent's creature. |
 
 ## Checked and fine
+
+- **Sample decks (2026-12-28):** all 97 automatic cards of the five sample decks that the Forge comparison did not pass were read against their text; findings R8, R9 and the smaller points above. Checked in the engine on the way: enter triggers for "another <type>" (`n=`) leave the card itself out; "~ or another <type> dies" (`dS` beside `dY=`) triggers once; abilities with the same cost resolve as one (Lathril, Yawgmoth, `stack.js` own effects); "another target creature" (`oth`) leaves the source out. Swan Song, Strix Serenade, An Offer You Can't Refuse, Countersquall and Undermine give their token or life loss to the spell's controller.
+- **Coat of Arms:** played: four Goblins (one an opponent's) get +3/+3 each, a lone Elf nothing, a changeling shares a type with all of them.
 
 - Opponent-only targets of destroy, exile, return to hand, damage and -N/-N (`K,…,O`, `p,…,Creature.opp`): every automatic card with the plain sentence uses the opponent filter.
 - "Whenever one or more creatures you control deal combat damage to a player" (`H=`): once per damaged player and combat (`G.once`), as the text says.
@@ -37,6 +49,4 @@ R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules re
 
 ## Next
 
-- The 93 open cards in the sample decks: read once; Goblin Piledriver (R6) came from there, the counter spells among them are `unverified` only because the Forge side can't target spells.
-- The rest of the 32 `differs` that use custom operations (Benthic Anomaly, Coat of Arms, Wheel of Misfortune, Witness Protection): need a game each.
 - Further sentence patterns, most common first: "each other creature you control gets …", "another target …", "up to one target …".
