@@ -85,6 +85,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Dies and returns itself (2026-12-28):** "When ~ dies, return it to its owner's hand" is `dS:i` (Endless Cockroaches, Immortal Phoenix), the God cycle and Loyal Cathar return at the next end step (`nes`).
+
 - **Mechanic costs (2026-12-28):** the printed cost is in the data for all 449 madness, unearth, bestow, foretell, evoke, buyback, ninjutsu, plot, dash, disturb, entwine, miracle, overload, offspring, embalm, scavenge, squad, blitz, spectacle, surge, eternalize and encore cards. All 113 crew values match (`a|:cw,N`).
 
 - **Kicker (2026-12-28):** all 143 kicker and multikicker cards have the printed cost in `N:kk,…` (`m` for multikicker) and a kicked effect (`?kik`, `#k4/2`, `k12/6`, `kk` counts).
