@@ -94,6 +94,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Counters versus temporary pumps (2026-12-28, `main`):** 306 "put a +1/+1 counter on target creature" use `P`, 287 "target creature gets +N/+N until end of turn" use `p` (four land Auras grant it nested as `p@…`). Equip restricted to legendary creatures is `at,leg` (Blackblade Reforged, Excalibur).
+
 - **Library searches (2026-12-28, `main`):** 44 "search for a [land type] or [land type] card" contain both types; 108 typed tutors (creature, artifact, instant, Equipment, Aura, a creature type …) carry their type.
 
 - **Equip and cycling costs (2026-12-28, `main`):** all 311 equip and 296 cycling costs are in the data; the 43 cards with one basic landcycling search the right type (R56 has the five with two).
