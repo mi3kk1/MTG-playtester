@@ -197,3 +197,11 @@ Open:
 - R8 and R9 of Opus 2's second card review (branch `eicler/card-review-2`) are fixed by this package. Its smaller points stay open: Benthic Anomaly and Wheel of Misfortune don't ask people for their choice, Witness Protection keeps the old name, Arcane Denial always draws two.
 - Tezzeret, Master of Metal: a person can choose themselves for "target opponent loses life" (−3).
 - A computer player doesn't aim "tap and stun" at a creature that is already tapped.
+
+## Check of version 24.20 (card review R10 to R12)
+
+Checked at b170d34. Card data and tests only: Hostage Taker and Gnarled Scarhide now match their card texts, Relentless Dead was right. Build identical, all rule test files and 419 server tests pass. No defect found.
+
+Open:
+- `trpay` takes the targets from the browser without a check, and `pk` accepts a target for a trigger that hasn't been paid yet. The page never sends that; a tampered browser could, for example to return a card that doesn't fit.
+- R13 (Bred for the Hunt, Oona's Blackguard, Spawning Kraken fire once instead of per creature), E2 (Auras and Equipment stay on a creature that gains protection from them) and E3 ("becomes the target" triggers for abilities and divided damage), all found by Opus 2, details in `Card-review.md` on branch `eicler/card-review-2`.

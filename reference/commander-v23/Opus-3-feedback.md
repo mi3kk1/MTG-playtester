@@ -45,6 +45,8 @@ R10 to R12 (Opus 2, 2026-12-28) are done in version 24.20, tests in `tests/sc-ca
 
 - **R10 Hostage Taker** and **R12 Gnarled Scarhide** are corrected.
 - **R11 Relentless Dead** was right: `~^T` means that the player chooses the Zombie first and then pays its mana value. A test covers it now. One gap remains: the server doesn't check the target sent with `trpay`, and `pk` accepts a target for a trigger that hasn't been paid. The page never sends that, only a tampered browser could.
+- **Open, R13:** Bred for the Hunt, Oona's Blackguard and Spawning Kraken say "whenever **a** creature", so they need `Hc=` instead of `H=`.
+- Open engine findings E2 and E3 of Opus 2: see [Quality control](Quality-control.md), check of version 24.20.
 - Open for the next engine package: Tezzeret, Master of Metal lets a person choose themselves for "target opponent loses life" (also Essence Depleter and Flayer Drone).
 
 R8 and R9 are corrected with pull request 15, R1 to R7 with pull request 4. Camellia, the Seedmiser and Smokestack are manual now, because the engine can't do "one or more Foods" and the optional soot counter. Details: [Card-review.md](Card-review.md).
