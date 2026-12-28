@@ -156,7 +156,12 @@ function miracle(p,h,cost){const c=parseCost(cost),nm=card(h).n;c.cmc??=c.g+c.pi
 // undying / persist: back onto the battlefield with a +1/+1 or -1/-1 counter
 function undyRet(i,c,un){const w=where(i.id);if(w?.z!=='gy')return;const n=move(w.c,'bf',{c});if(!n)return;(un>0?put:rawC)(n,'p1',un);log(c,`${card(n).n} returns (${un>0?'Undying':'Persist'}).`);etb(n)}
 function madGy(n){const w=where(n.id);if(w?.z==='ex')move(w.c,'gy',{force:1,nomad:1})}
-function sacr(i){const p=G.players[i.c],u=info(i);if(sacrificeBanned(p))return u;const tk=isTok(i),sn={...i};if(!tk)p.snt=G.turns;move(i,'gy');ev('X',p,sn,u);for(const q of alive())ev('XA',q,sn,u);return u}
+function sacr(i){const p=G.players[i.c],u=info(i);if(sacrificeBanned(p))return u;const tk=isTok(i),sn={...i};if(!tk)p.snt=G.turns;move(i,'gy');
+  ev('X',p,sn,u);for(const q of alive())ev('XA',q,sn,u);
+  // The sacrificed permanent sees its own sacrifice: leaves-the-battlefield triggers look back (CR 603.10a). "Another" is the condition oth.
+  const seen=['X','XA'].flatMap(tr=>fl(sn,tr).filter(f=>!fromGY(f)&&fit(sn,f.flt,p)));
+  if(seen.length)queue(p,sn,seen,{subj:u});
+  return u}
 // life gain replacements (Rhox Faithmender, Angel of Vitality): "plus N" first, then doubling, the order that helps the player most
 function lgMod(p,n){
   const mods=stat(p,'lgm').map(({s,f})=>modifier(s,f.a[0]));

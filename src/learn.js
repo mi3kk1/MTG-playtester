@@ -927,6 +927,72 @@ function scopeTargets(text,fx){
   }
   return fx;
 }
+// Restrictions the text states and the single patterns leave out. Derived here from the card's text for every card, so that
+// the database, the hand-written rules and cards learned in the browser agree. The input is the finished list of effects.
+const ENCHANT_WORD={creature:'Creature',land:'Land',artifact:'Artifact',enchantment:'Enchantment',planeswalker:'Planeswalker',permanent:'perm',
+  legendary:'Legendary',basic:'Basic',snow:'Snow',tapped:'tapped',modified:'mod',white:'White',blue:'Blue',black:'Black',red:'Red',green:'Green'};
+// "creature you control", "red or green creature", "creature with power 3 or less" as [filter, side]; null when a word is unknown
+function enchantScope(phrase){
+  let s=phrase.trim().replace(/[.’']$/,''),side='';
+  s=s.replace(/ (you control|an opponent controls|you don't control)$/,(w,who)=>{side=who==='you control'?'Y':'O';return''});
+  if(/^(creature|land)$/.test(s))return['',side];
+  if(s==='player')return['',''];
+  if(s==='opponent')return['','O'];
+  let tail='';
+  s=s.replace(/ without flying$/,()=>{tail='.nofly';return''})
+    .replace(/ with power (\d+) or less$/,(w,n)=>{tail='.pl'+(+n+1);return''})
+    .replace(/ with mana value (\d+) or less$/,(w,n)=>{tail='.lt'+(+n+1);return''})
+    .replace(/ with another Aura attached to it$/,()=>{tail='.enchanted';return''});
+  const word=w=>/^non-?/i.test(w)&&w!=='noncommander'?(x=>x&&'non'+(x==='perm'?'':x))(word(w.replace(/^non-?/i,''))):
+    w==='noncommander'?'nocmd':ENCHANT_WORD[w]||(/^[A-Z][a-z]+$/.test(w)?w:null);
+  const parts=s.split(/, or |, | or /).map(x=>x.split(' ').map(word));
+  if(parts.some(x=>x.some(y=>!y)))return null;
+  // "red or green creature": the noun at the end belongs to every colour before it
+  const last=parts.at(-1);
+  if(last.length>1)for(const x of parts.slice(0,-1))if(x.length===1&&/^(White|Blue|Black|Red|Green)$/.test(x[0]))x.push(...last.slice(1));
+  return[parts.map(x=>x.reverse().join('.')+tail).join('/'),side];
+}
+function textScopes(text,fx){
+  const full=text.replace(/\\n/g,'\n'),plain=full.replace(/\([^)]*\)/g,'');
+  const edit=(test,change)=>{fx=fx.map(f=>{
+    const m=f.match(/^([^:]*):(!*)(.*)$/);if(!m)return f;
+    const a=m[3].split(',');
+    if(!test(m[1],a))return f;
+    const r=change(m[1],a);
+    if(!r)return f;
+    if(r.head!=null)return r.head+f.slice(m[1].length);
+    while(r.a.length>1&&!r.a.at(-1))r.a.pop();
+    return m[1]+':'+m[2]+r.a.join(',');
+  })};
+  const put=(a,n,v)=>{const r=[...a];while(r.length<=n)r.push('');r[n]=v;return{a:r}};
+  // what an Aura can enchant: N:K,KIND,CLASS,,,FILTER,SIDE
+  const e=plain.match(/(?:^|\n)Enchant ([^\n]+)/),scope=e&&enchantScope(e[1]);
+  if(scope)edit((h,a)=>h==='N'&&a[0]==='K'&&'+-lLP'.includes(a[1]||' '),(h,a)=>({a:['K',a[1],a[2]||'','','',scope[0],scope[1]]}));
+  // "This effect doesn't remove this Aura" / "… doesn't remove Auras"
+  const stays=plain.match(/This effect doesn't remove (Auras)?/);
+  if(stays)edit((h,a)=>h==='N'&&a[0]==='xp',(h,a)=>put(a,2,stays[1]?'auras':'self'));
+  // "whenever you sacrifice another permanent": the card's own sacrifice doesn't count
+  if(/^(?:[^"—\n]* — )?When(?:ever)? [^,\n]*\bsacrifices? (?:another|one or more other)\b/m.test(plain))
+    edit(h=>/^XA?(?=[=?~]|$)/.test(h)&&!/\?(?:[^~]*&)?oth/.test(h),h=>({head:h.replace(/^(XA?(?:=[^?~]*)?)(\??)/,(w,x,q)=>x+'?oth'+(q?'&':''))}));
+  // "target card from an opponent's graveyard", "target artifact card from a graveyard"
+  const g=[...plain.matchAll(/\btarget ((?:[a-z-]+ )?)card from (a|an opponent's) graveyard/gi)];
+  if(g.length){
+    const own=new Set(g.map(m=>m[1].trim()+'|'+m[2])),kind=ENCHANT_WORD[g[0][1].trim()];
+    if(own.size===1&&(kind||!g[0][1]))edit((h,a)=>a[0]==='G'&&a[1]==='1',(h,a)=>({a:['G','1',kind||'',g[0][2]==='a'?'':'O']}));
+  }
+  // "target creature an opponent controls can't block"
+  if(/\btarget creatures? (?:an opponent controls|you don't control) can't block/.test(plain)&&!/\btarget creatures? can't block/.test(plain))
+    edit((h,a)=>a[0]==='nbl'&&!a[2],(h,a)=>put(a,3,'O'));
+  // "a counter on target creature" allows any creature (A), "… an opponent controls" only theirs (O), "… you control" only your own (read with the reminder text of mentor or support)
+  const c=[...full.matchAll(/\bcounters? (?:on|among) [^.,;:\n]*?\btarget ((?:[^.,;\n)]|, (?=or |[A-Z]))*)/g)].map(m=>m[1]);
+  if(c.length&&!c.some(x=>/\byou control\b/.test(x))){
+    const side=c.every(x=>/\b(?:you don't control|an opponent controls)\b/.test(x))?'O':'A';
+    edit((h,a)=>a[0]==='P'&&a[2]==='T'&&a[1][0]!=='-',(h,a)=>put(a,6,side));
+    edit((h,a)=>a[0]==='ct'&&a[3]==='T',(h,a)=>put(a,5,side));
+  }
+  return fx;
+}
+const textRules=(text,fx)=>textScopes(text,scopeTargets(text,fx));
 // translate a card from Scryfall into a database line
 function learnLine(j,f){const t=f.type_line||j.type_line||'',T=t.replace(/—/g,'').replace(/\s+/g,' ').trim(),cost=lcost(f.mana_cost||''),pt=f.loyalty||(f.power!=null?f.power+'/'+f.toughness:''),r=learn({n:f.name,cost,t:T,pt,o:f.oracle_text||''});
-  return{l:[f.name,cost,T,pt,(j.color_identity||[]).join(''),r.kw,r.mana,scopeTargets(f.oracle_text||'',r.fx).join(';'),'',r.un.length||''].join('\t'),un:r.un}}
+  return{l:[f.name,cost,T,pt,(j.color_identity||[]).join(''),r.kw,r.mana,textRules(f.oracle_text||'',r.fx).join(';'),'',r.un.length||''].join('\t'),un:r.un}}

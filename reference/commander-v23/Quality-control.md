@@ -204,4 +204,28 @@ Checked at b170d34. Card data and tests only: Hostage Taker and Gnarled Scarhide
 
 Open:
 - `trpay` takes the targets from the browser without a check, and `pk` accepts a target for a trigger that hasn't been paid yet. The page never sends that; a tampered browser could, for example to return a card that doesn't fit.
-- R13 (Bred for the Hunt, Oona's Blackguard, Spawning Kraken fire once instead of per creature), E2 (Auras and Equipment stay on a creature that gains protection from them) and E3 ("becomes the target" triggers for abilities and divided damage), all found by Opus 2, details in `Card-review.md` on branch `eicler/card-review-2`.
+- R13 (Bred for the Hunt, Oona's Blackguard, Spawning Kraken fire once instead of per creature) found by Opus 2, details in `Card-review.md` on branch `eicler/card-review-2`.
+
+## Version 24.21: engine findings E1 to E8 and E11 of the card review
+
+Found by Opus 2 (`Card-review.md` on branch `eicler/card-review-2`), fixed by Opus 4 at the wish of the repository owner. E9 and E10 were withdrawn. The data finding R57 (Enchant restrictions) is done with E11.
+
+| Finding | Now | Where |
+|---|---|---|
+| E1 | "+1/+1 counter on target creature" may target any creature, "… you don't control" only an opponent's | `P,n,T,flt,count,d,SIDE` and `ct,kind,n,T,flt,SIDE` (`A` any, `O` opponents) |
+| E2 | Protection takes off Auras and Equipment, also when attaching and when the Aura resolves | `repels`, `canHold` (`evaluation.js`), `N:xp,FILTER,self` or `auras` for "doesn't remove" |
+| E3 | "Spell or ability an opponent controls" also sees abilities; divided damage of an ability no longer counts as a spell | trigger `zia` (`zi` stays for spells) |
+| E4 | A permanent sees its own sacrifice; "another" is the condition `oth` | `sacr` (`zones.js`) |
+| E5 | A person picks the spell to copy | `csPick` (`stack.js`) |
+| E6 | Card type and side of "target card from a graveyard" | `G,1,FILTER,SIDE`, `gyTargets` |
+| E7 | Every card moves on its own when a graveyard is exiled | `G` (`effects.js`) |
+| E8 | "Target creature an opponent controls can't block" | `nbl,n,,O` |
+| E11 | The "Enchant …" line limits the choice, the computer's host and what the Aura can stay on | `N:K,KIND,CLASS,,,FILTER,SIDE`, `mayEnchant` |
+
+The fields come from the card text: `textScopes` in `learn.js` runs over the database, `rules.js` and cards learned in the browser. Nobody has to write them by hand. Tests: `tests/sc-engine-gaps.js` (32 of its checks fail on 24.20) and `tests/server/engine-gaps.test.mjs` (a person's choices).
+
+Open:
+- A plain "Enchant creature" Aura stays on a permanent that stops being a creature (a Vehicle at the end of the turn).
+- E1: when one card has both "target creature" and "target creature you control", its counters stay limited to your own creatures.
+- E5: the spell is chosen when the copy spell resolves, not when it is cast.
+- `zs`, `zsa`, `zia` count each target of a spell or ability separately; a permanent chosen twice by the same spell triggers twice.

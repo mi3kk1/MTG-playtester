@@ -302,7 +302,13 @@ function announcedChoices(p,it){
 }
 // "whenever you cast a spell that targets …" for a spell whose targets are chosen after casting (your own spells): fired once its target is known
 function stgFire(p,sp,ids){const c=card(sp);if(!c)return;for(const s of[...p.bf])for(const f of card(s).fx)if(f.tr==='c'&&f.cnd?.includes('stg')&&costHit(c,f.flt,p,sp))queue(p,s,[f],{subj:{id:sp.id,c:p.i,n:c.n,mv:c.cmc,t:c.t,p:+c.p||0,q:+c.q||0},tgs:ids})}
-const zielA=(p,i)=>{if(i)queue(G.players[i.c],i,fl(i,'zsa'),{subj:info(i),xc:p.i})};
+// becoming the target of a spell or ability: zsa on the permanent itself, zia on another card for an opponent's spell or ability
+const zielA=(p,i)=>{
+  if(!i)return;
+  const P=G.players[i.c];
+  queue(P,i,fl(i,'zsa'),{subj:info(i),xc:p.i});
+  if(i.c!==p.i)for(const s of [...P.bf])queue(P,s,fl(s,'zia').filter(f=>fit(i,f.flt,P)),{subj:info(i)});
+};
 const zielt=(p,i)=>{queue(G.players[i.c],i,fl(i,'zs'),{subj:info(i),xc:p.i});zielA(p,i);if(i.c===p.i)return;const P=G.players[i.c];for(const s of[...P.bf])queue(P,s,fl(s,'zi').filter(f=>fit(i,f.flt,P)),{subj:info(i)})};
 /* a counter effect can hit this spell: its kind (a[0]) and an optional filter (a[2], "spell with mana value 2") */
 const ctrOk=(f,it)=>{if(!it||it.trig||it.ab)return false;const c=card(it.c),k=f.a[0];return(k==='A'||(k==='c'&&c.cr)||(k==='n'&&!c.cr)||(k==='i'&&(c.inst||c.sorc))||(k==='s'&&!c.cr&&!c.land))&&(!f.a[2]||costHit(c.c?.x&&it.x?{...c,cmc:c.cmc+it.x*c.c.x}:c,f.a[2],G.players[it.p],it.c))}; /* on the stack an X spell's mana value includes X */
@@ -323,7 +329,14 @@ function canCounter(q,it){
 }
 // a spell a copy spell can hit; copy spells themselves don't count, otherwise they copy each other forever
 const csNur=c=>c.fx.some(f=>f.tr==='S'&&f.op==='cs'&&!f.m);
-const csZiel=(p,w)=>[...G.stack].reverse().find(s=>(s.p===p.i||w==='a')&&!s.trig&&s.ctr==null&&!csNur(card(s.c))&&(w==='p'?card(s.c).perm:!card(s.c).perm));
+const csList=(p,w)=>[...G.stack].reverse().filter(s=>(s.p===p.i||w==='a')&&!s.trig&&s.ctr==null&&!csNur(card(s.c))&&(w==='p'?card(s.c).perm:!card(s.c).perm));
+const csZiel=(p,w)=>csList(p,w)[0];
+// the spell a copy effect copies: with several on the stack a person picks one, a computer player takes the topmost
+function csPick(p,w,src,sn){
+  const L=csList(p,w);
+  if(L.length<2||p.ai)return L[0];
+  return L[rulePick(p,['copySpell',src.id,L.map(s=>s.id)],sn+' — which spell do you copy?',L.map(s=>`${card(s.c).n} (${G.players[s.p].name})`+(s.x?`, X = ${s.x}`:'')))];
+}
 function aiKopie(it){const q=G.players[it.p];if(!q.ai||q.dead||it.trig||it.copy||it.ctr!=null||card(it.c).perm||csNur(card(it.c))||imp(it)<3)return false;
   for(const h of q.hand)if(card(h).inst&&csNur(card(h))){const pay=canCast(q,h);if(pay){cast(q,h,{pay,x:0});return true}}return false}
 const pdZ=p=>{const L=[...G.stack].reverse().filter(s=>!s.trig&&s.ctr==null&&!card(s.c).perm);return L.find(s=>s.p!==p.i)||L[0]};
@@ -459,7 +472,7 @@ function resolve1(){
   }
   const chosen=!p.ai&&announcedChoices(p,it);
   const host=p.ai&&c.aura&&it.fx?.find(f=>f.op==='at');
-  if(chosen?.fizzles||host&&(host.tf!=null?G.players[host.tf].dead:!byId(host.tg))){
+  if(chosen?.fizzles||host&&(host.tf!=null?G.players[host.tf].dead:!byId(host.tg)||!canHold(byId(host.tg),it.c,p))){
     log(p.i,`${c.n}: its target is no longer legal, it does nothing.`,'q');
     if(!it.copy){if(c.perm)toZone(it.c,'gy');else spDone(it,c)}
     return;

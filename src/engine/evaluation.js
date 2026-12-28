@@ -26,6 +26,23 @@ function ownColor(p,colors){
   return [...colors].sort((a,b)=>worth[b]-worth[a])[0];
 }
 const protL=i=>[...fl(i,'N').filter(f=>f.op==='pr2'&&(f.a[0]!=='chosen'||i.chosenColor)&&(!f.cnd||cond(f.cnd,G.players[i.c],i))).map(f=>f.a[0]==='chosen'?{...f,a:[PCN[i.chosenColor]]}:f),...atts(i).flatMap(s=>card(s).fx.filter(f=>f.op==='xp'))];
+// Protection makes an Aura or Equipment that has the quality fall off (CR 702.16c-d). xp's second field is the card's own
+// exception: "This effect doesn't remove this Aura" (self) or "… doesn't remove Auras" (auras).
+const repels=(h,s)=>{
+  const L=protL(h);if(!L.length)return false;
+  const c=card(s),own=new Set(card(s).fx.filter(f=>f.op==='xp'&&f.a[1]==='self'));
+  return L.some(f=>!own.has(f)&&!(f.op==='xp'&&f.a[1]==='auras'&&c.aura)&&costHit(c,f.a[0]));
+};
+const enchants=c=>c.fx.find(f=>f.op==='K'&&f.tr==='N');
+// The Aura's "Enchant …" restriction, seen from the player who controls the Aura. "With another Aura attached" doesn't count the Aura itself.
+function mayEnchant(p,s,h){
+  const k=enchants(card(s)),flt=k?.a[4],side=k?.a[5];
+  if(side&&(h.c===p.i)!==(side==='Y'))return false;
+  if(!flt)return true;
+  if(/\benchanted\b/.test(flt)&&!atts(h).some(x=>x.id!==s.id&&card(x).aura))return false;
+  return fit(h,flt,p);
+}
+const canHold=(h,s,p=G.players[s.c])=>!repels(h,s)&&(!card(s).aura||mayEnchant(p,s,h));
 const prot=(i,it)=>{const L=protL(i),H=fl(i,'N').filter(f=>f.op==='hxf');if(!L.length&&!H.length)return false;const c=srcC(it);return!!c&&(L.some(f=>costHit(c,f.a[0]))||H.some(f=>hexFrom(i,f,c,it)))};
 // N:hxf,FILTER: opponents can't target it with spells that fit or abilities of sources that fit. N:hxf,FILTER,h is the
 // keyword "hexproof from" (CR 702.11d), which effects that remove hexproof also remove.

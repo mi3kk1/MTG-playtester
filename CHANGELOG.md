@@ -12,6 +12,16 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.21 (2026-12-28)
+
+- Protection now takes off Auras and Equipment that have the quality, and they can't be attached again. "This effect doesn't remove this Aura" (the Wards, Spectra Ward) is respected.
+- Korvold, Juri, Mayhem Devil, Havoc Jester and others now also trigger when they are sacrificed themselves. "Another" (Mazirek, Gixian Infiltrator …) still means another.
+- Auras keep to their "Enchant …" line: only your own creature, only without flying, a Forest, an artifact or a Vehicle. If the permanent no longer fits, the Aura falls off.
+- Battle Mammoth and Fey Steed also see abilities of opponents, not only spells.
+- Exiling a whole graveyard counts as "cards leave your graveyard".
+- "Put a counter on target creature" can target any creature, not only your own. "Target creature an opponent controls can't block", "target artifact card" and "a card from an opponent's graveyard" only offer what fits.
+- With several spells on the stack, you choose which one Twincast, Reverberate and similar cards copy.
+
 ## 24.20 (2026-12-28)
 
 - Fixed: Hostage Taker can no longer be chosen as its own target.

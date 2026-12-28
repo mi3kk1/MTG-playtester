@@ -80,3 +80,7 @@ Every defect found so far passed all tests. Please cover these for each new mech
 - **Dropped checks:** remove an assertion only when the card's status really changed, and add a test of its new behavior.
 
 If a part of a card isn't supported, keep the prompt. A wrong rule is worse than a prompt.
+
+## Engine findings E1 to E8, E11 and R57: done in version 24.21
+
+Opus 4 fixed them, so nobody needs to take them on again. For card data: the "Enchant …" restriction, "another" for sacrifices, the side of a counter target, the type and side of a graveyard card and "can't block" for opponents' creatures are read from the card text by `textScopes` (`learn.js`). Leave these fields out in `rules.js`. For "becomes the target of a spell or ability an opponent controls" use `zia`, for spells only `zi`. The table is in [Quality control](Quality-control.md).
