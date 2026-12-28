@@ -8,7 +8,7 @@ Method: first the 32 `differs`, then whole sentence patterns. For one sentence s
 
 ## Findings
 
-R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11, R13 to R32 and R34 to R40 are open (R33 withdrawn). R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
+R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11, R13 to R32 and R34 to R41 are open (R33 withdrawn). R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
 
 | # | Cards | Defect | Evidence | Suggested fix |
 |---|---|---|---|---|
@@ -52,6 +52,7 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 | R38 | Soothsaying | The first ability "{3}{U}{U}: Shuffle your library." is missing; the data only has `aX|:w,x,o` for "{X}: Look at the top X cards …", yet the card counts as automatic. Minor (it matters with the look ability, e.g. to get rid of known bad top cards). | From the data. | Add `a3UU|:shf` (or whatever op shuffles the own library), or give the card a `?` part. |
 | R39 | Bog Witch, Overeager Apprentice, Satyr Hedonist, Verdant Eidolon, Vessel of Volatility, Cormela, Glamour Thief | The mana column only knows a generic cost (`1-1` = pay {1}, get 1, as on Prophetic Prism). Mana abilities with a colored or discard cost are stored as the net gain without the cost: Bog Witch `B:2:` ("{B}, {T}, Discard a card: Add {B}{B}{B}"), Overeager Apprentice `B:3:s` (discard missing), Satyr Hedonist `R:2:s` ("{R}, Sacrifice: Add {R}{R}{R}"), Verdant Eidolon `WUBRG:2:s`, Vessel of Volatility `R:2:s` ("{1}{R}, Sacrifice: Add {R}{R}{R}{R}"), Cormela `UBR:2:` ("{1}, {T}: Add {U}{B}{R}"). Played: with an empty hand and no other mana, Bog Witch gives 2, Overeager Apprentice 3, Satyr Hedonist and Vessel 2. | Played (`E.avail`). | Either a colored cost and a discard flag in the mana column (engine), or keep only the activated ability (`aB|T&D!1:M,B,3`, which Bog Witch already has) and drop the mana column. |
 | R40 | Sarkhan, Fireblood | "[+1]: Add two mana in any combination of colors. Spend this mana only to cast Dragon spells." is `L+1b:M,WUBRG,2` without the restriction. Played: the pool holds `WUBRG: 2`, unrestricted; Crucible of the Spirit Dragon's `M,WUBRG#dragon,x` holds `WUBRG#dragon`. | Played. | `L+1b:M,WUBRG#dragon,2` |
+| R41 | Aerie Worshippers, Forlorn Pseudamma, God-Favored General, Pheres-Band Raiders, Satyr Nyx-Smith | The text makes an *enchantment* creature token, the data uses a plain creature token: Aerie Worshippers token 534 ("Creature Bird"), Forlorn Pseudamma 2 (Zombie), God-Favored General 14 (Soldier), Pheres-Band Raiders 50 (Centaur), Satyr Nyx-Smith 191 (Elemental). Size, color and keywords are right; the token isn't an enchantment for constellation, enchantment removal or counts. Minor. | From the data and the token table (`E.TOK`). | Aerie Worshippers → token 575, Pheres-Band Raiders → token 308 (both already enchantment creature tokens of the right kind); the other three need new tokens (added at the end of the token list). |
 
 ### Smaller points (2026-12-28)
 
@@ -72,6 +73,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 | E6 | graveyard exile `G,1`, `cand` in `ui-board.js` | "Exile target card from a graveyard" (`G,1`, 61 automatic cards) lets a person pick any card in any graveyard. That is right for most, but `G,1` has no type or side filter: Conversion Chamber ("target artifact card") can take any card, and Disposal Mummy, Disruptor Wanderglyph, General Kudro of Drannith, Gollum the Abandoned, Leonin of the Lost Pride, Lord Skitter, Ruin Rat and Scavenging Harpy ("from an opponent's graveyard") can take a card from their own graveyard, e.g. to exile a card they don't want there. Minor. | Read the code. | Give `G,1` an optional filter and side (like `h`), check them in `cand` and in the server's target check, then set them in the data. |
 
 ## Checked and fine
+
+- **Token size, color and type (2026-12-28):** 1,302 "create … P/T color Type creature token" sentences on automatic cards use a token with the right power, toughness, colors and creature type; of 209 artifact or enchantment creature tokens only the five in R41 lack the extra card type.
 
 - **Alternative and graveyard costs (2026-12-28):** the costs of 840 keyword lines on automatic cards appear in their data: flashback 132, morph 104, madness 48, echo 45, unearth 42, bestow 29, foretell 28, megamorph 27, evoke 27, buyback 24, disguise 24, ninjutsu 23, plot 22, dash 19, disturb 18, entwine 17, miracle 15, overload 15, embalm 13, scavenge 12 and smaller ones.
 
