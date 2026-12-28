@@ -8,7 +8,7 @@ Method: first the 32 `differs`, then whole sentence patterns. For one sentence s
 
 ## Findings
 
-R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11, R13 to R32 and R34 to R49 are open (R33 withdrawn). R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
+R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11, R13 to R32 and R34 to R50 are open (R33 withdrawn). R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
 
 | # | Cards | Defect | Evidence | Suggested fix |
 |---|---|---|---|---|
@@ -61,6 +61,7 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 | R47 | Restoration Angel, Icewind Stalwart | "exile target non-Angel / non-Warrior creature you control, then return it" is a bare `e:e,1` without the type filter. The computer happened to pick a sensible target (it flickered Mulldrifter, left Serra Angel alone), but nothing stops an Angel or a Warrior, for a human in particular. Minor. | From the data, computer choice played. | `e:e,1,,nonAngel.Creature` and `e:e,1,,nonWarrior.Creature` (the form Felidar Guardian's `e,1,,oth` uses). |
 | R48 | Flitterstep Eidolon | "Flitterstep Eidolon can't be blocked." is missing as a creature: the keyword column is empty; only the bestow part (`N:A,0,0,0,` = enchanted creature can't be blocked) has it. Minor. | From the data. | Keyword letter `0`. |
 | R49 | Marauding Mako, Scrounging Skyray, Cryptcaller Chariot, Magmakin Artillerist, Spider-Man, New Champion; Woodland Champion, Ingenious Artillerist | "Whenever you discard one or more cards, … that many" is `wx:…@…`; "whenever one or more tokens / artifacts you control enter, … that many" is `n=token:P,@,S` / `n=Artifact:L,@,O,d`, and `n=` also fires once per permanent. Played: two Soldier tokens gave Woodland Champion 4 counters, two Treasures made Ingenious Artillerist deal 4 damage to each opponent instead of 2. `wx` fires once per discarded card, but `@` is the size of the whole discard, so the amount is squared. Played with Faithless Looting (discard two): Marauding Mako got 4 counters instead of 2, Cryptcaller Chariot made 4 Zombies instead of 2. (`k2=` and `Hc=` fire once and are right with `@`; Dying to Serve and Rielle use `wx?o1` and are right; Drake Haven, "cycle or discard a card", is per card and right.) | Played (Mako, Chariot); the other three use the same form. | Add the engine's once-per-event condition `?ob` (as Baron Bertram Graywater and Morbid Opportunist have): `wx?ob:P,@,S`, `wx?ob:O,@,2,Y,t`, `wx?ob:L,@,O,d`, `wx?ob:K,cpf,#@,1,,`, `n=token?ob:P,@,S`, `n=Artifact?ob:L,@,O,d`. Tried in a local copy of the data: Mako 2 counters, Chariot 2 Zombies, Champion 2 counters, Artillerist 2 damage. |
+| R50 | Bedazzle (second face) | "Bedazzle deals 2 damage to target opponent or planeswalker" is `K,fcaepl,#2,1,`: the letters allow any creature, artifact, enchantment or land as well, so the 2 damage can go to a creature. The other 22 "target opponent or planeswalker" cards use `fp`. | From the data. | `S:K,fp,#2,1,,,O` |
 
 ### Smaller points (2026-12-28)
 
@@ -82,6 +83,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 | E7 | whole-graveyard exile, op `G` with `P` / `A` in `effects.js` | "Whenever one or more cards leave your graveyard" (`gl`, `gl=`; Ark of Hunger, Chalk Outline and 20 more automatic cards) fires when cards go to the hand or the battlefield (played: Raise Dead, Zombify, Morbid Plunder; two cards at once trigger once, which is right), but not when the whole graveyard is exiled: Bojuka Bog and Tormod's Crypt emptied the graveyard and neither Ark of Hunger (no damage, no life) nor Chalk Outline (no Detective) triggered. | Played. | Fire the leave-graveyard event in op `G` for the cards it exiles, as the single-card moves do. |
 
 ## Checked and fine
+
+- **Damage target types (2026-12-28):** 398 "any target" (`cpf`), 211 "target creature" (`c`), 45 "target creature or planeswalker" (`cp`), 63 "target player or planeswalker" (`fp`), 22 of 23 "target opponent or planeswalker" and the "target player / opponent" damage (`L,N,T,d`) match; amounts may be counts (`#nSwamp`, `#k4/2`); equipment and auras grant the ability (`N:ga,X,a|T:K@cpf@#1@1@@`). Only Bedazzle is off (R50).
 
 - **Land searches tapped or untapped (2026-12-28):** 117 "put it onto the battlefield tapped" and 35 untapped (fetch lands, Crop Rotation, Fertile Footsteps …) match: `R,N,b` taps unless the fourth field is `u`.
 
