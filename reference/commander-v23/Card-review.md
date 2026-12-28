@@ -71,6 +71,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Additional costs (2026-12-28):** "As an additional cost to cast this spell, sacrifice / discard / exile / return / tap / reveal / behold …" (`N:ac,|&S…`, `&D`, `&G`, `&R`, `&T`, `&V`) and "pay X life" (`N:xlf`) match their number, type and alternatives.
+
 - **No-untap effects (2026-12-28):** "~ doesn't untap" (keyword `e`, 28 cards), Auras and Equipment (`N:A,…,e`, 33) and global ones (`N:dnu`: Back to Basics, Choke, Meekstone, Crackdown, Embargo …) match.
 
 - **Transforming cards (2026-12-28):** 142 automatic double-faced fronts that mention transforming have a way to get to their back: a transform op, disturb (`N:f,Di`), Siege battles (the engine casts the back when defeated, `checkpoints.js`), "return it transformed" (`J,B,f`, `rwt`) or craft (`crf`).
