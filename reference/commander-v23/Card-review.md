@@ -75,6 +75,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Who loses life (2026-12-28):** "you" (`Y`), "each opponent" (`O`), "target opponent / player" (`T`), "defending player" (`F`), "each player" (`A`) and "that player" (`X`, `P`, `U`) match in 300 life-loss sentences; the rest count ("for each …") or sit in a special op (Braids).
+
 - **Activated ability costs (2026-12-28):** the mana cost of 3,195 activated abilities on automatic cards matches an `a<cost>|` key; graveyard abilities use `g<cost>|`, and the only missing one is Soothsaying's (R38).
 
 - **Pump and shrink amounts (2026-12-28):** 564 "target creature gets ±N/±N until end of turn" sentences match (`p,N,N`, `b`, symmetric shrinks as `K,c,-N,1`); the 25 outliers count something ("for each …", domain, party, Growth Cycle) or use "instead" (Insatiable Appetite, Pippin's Bravery, Regent's Authority add the difference), and all add up.
