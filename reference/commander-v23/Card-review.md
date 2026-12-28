@@ -70,6 +70,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Damage replacement (2026-12-28):** doubling (Dictate of the Twin Gods, Angrath's Marauders, Solphim), +1 damage (Mechanized Warfare, Tor Wauki), Gisela's halving, prevention for one creature (Champion Lancer, Everdawn Champion, Wall of Vapor, Argothian Pixies, Dawn Elemental), for enchanted creatures (Defang, Candletrap, Gaseous Form), for others (Tajic, Iroas, Temple Altisaur) and the Phantom counters match their text; the remaining "DamageDone" cards in `status.tsv` are protection, checked earlier.
+
 - **Modal cards (2026-12-28):** 320 automatic modal cards have as many modes as bullets, and the number of modes to choose (`mx`) fits the header: one, one or both, two, three, one or more, any number, entwine (`e`), "both if you control a commander" (`c`), "one that hasn't been chosen" (`mxu`).
 
 - **Bounce (2026-12-28):** "return target … to its owner's hand" uses the right types and side (`O` for an opponent's, `k` for your own permanents).
