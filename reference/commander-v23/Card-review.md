@@ -75,7 +75,7 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
-- **Destroy and exile target types (2026-12-28):** 668 "Destroy / Exile target creature, artifact, enchantment, planeswalker or land" sentences match their type letters, or a broader letter set narrowed by the filter (`K,caepl,x,1,,Creature/Planeswalker`, `K,c,d,1,,Creature.Artifact`, `K,ca,d,1,,Creature/Vehicle`); flicker spells use `e`.
+- **Destroy and exile target types (2026-12-28):** 668 "Destroy / Exile target creature, artifact, enchantment, planeswalker or land" sentences match their type letters, or a broader letter set narrowed by the filter (`K,caepl,x,1,,Creature/Planeswalker`, `K,c,d,1,,Creature.Artifact`, `K,ca,d,1,,Creature/Vehicle`); flicker spells use `e`. The 125 with a side or condition ("an opponent controls", "you don't control", "with power …", `pl#op`) carry it too.
 
 - **Counterspell targets (2026-12-28):** 209 "counter target … spell" lines on automatic cards: plain (`C,A`), noncreature (`n`), creature (`c`), instant or sorcery (`i`), and 46 typed ones with the type, color or subtype filter in the fourth field (`C,A,,Artifact/Enchantment`, `nonBlue`, `Spirit/Arcane`, `multi`) all match.
 
