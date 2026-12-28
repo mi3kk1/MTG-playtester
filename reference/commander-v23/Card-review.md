@@ -8,7 +8,7 @@ Method: first the 32 `differs`, then whole sentence patterns. For one sentence s
 
 ## Findings
 
-R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11 and R13 to R24 are open. R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
+R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11 and R13 to R25 are open. R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
 
 | # | Cards | Defect | Evidence | Suggested fix |
 |---|---|---|---|---|
@@ -36,6 +36,7 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 | R22 | Badlands Revival | "Return up to one target **permanent** card from your graveyard to your hand" is `h,1,,h`: the empty filter lets an instant or sorcery come back too. The other 197 automatic graveyard returns have the right type (`perm`, `hist`, `multi`, colors, "nonlegendary"). | From the data. | `h,1,perm,h`. |
 | R23 | Compass Gnome, Scampering Surveyor, District Guide | "Search your library for a basic land card **or a Cave / Gate** card" only finds basic lands (`U,t,1,Basic`, `R,1,b`, `R,1,h`). Narrower than the card, never wrong in the player's favor. The other 130 automatic library searches match. | From the data. | A filter `Land.Basic/Cave` and `Land.Basic/Gate`. |
 | R24 | Letter of Acceptance, Orzhov Locket | The draw ability "{N}, {T}, Sacrifice ~: Draw …" is stored without the tap (`a2|s`, `a(WB)(WB)(WB)(WB)|s`). Both are mana rocks, so they can be tapped for mana and still be sacrificed to draw in the same turn. The other 1,517 automatic abilities with {T} in their cost have `T`. | From the data. | `a2|Ts` and `a(WB)(WB)(WB)(WB)|Ts`. |
+| R25 | about 30 automatic Auras with a narrower "Enchant …": "creature you control" (18, e.g. the Cartouches, Aspect of Lamprey), "land you control" (Hot Springs, Mystic Might), "basic land you control" (Ossification), "Forest" (Utopia Sprawl), "creature an opponent controls" (Betrayal), "creature you don't control" (Captured by the Consulate), "creature without flying" (Roots, Trapped in the Tower), "power 3 or less" (Runner's Bane), "mana value 2 or less" (Threads of Disloyalty), "creature with another Aura attached" (Daybreak Coronet) | `N:K` only stores `+`, `-`, `l` or `L`, and the host check for a person (`case'at'` in `ui-board.js`) allows every creature or land that isn't hexproof. A person can put a Cartouche on an opponent's creature, Betrayal on their own, or Roots on a flyer. Computer players pick sensible hosts. Wider types are narrower in the other direction: "creature or Vehicle/Spacecraft" and "creature, land, or planeswalker" (Imprisoned in the Moon) only allow creatures. | Read the code and the data. | For Astra: let the aura host filter take a side and a filter (`a[1]` exists for some, e.g. `pir`, `leg`); then Opus 3 fills it in. |
 
 ### Smaller points (2026-12-28)
 
@@ -53,6 +54,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 | E3 | target triggers, `stack.js:294-295`, `triggers.js:68` and `:81` (from the code, not played) | Spells report all three "becomes the target" triggers (`zs` spell, `zsa` spell or ability, `zi` another permanent of yours), which is right. Ordinary triggered and activated abilities report only `zsa` (`triggers.js:81`), so `zi` never fires for an ability: Battle Mammoth and Fey Steed ("a spell **or ability** an opponent controls") miss abilities. The divided-damage trigger path (`triggers.js:68`, e.g. Inferno Titan) calls `zielt` and so also reports `zs`, which wrongly triggers spell-only cards: Departed Deckhand and Labyrinth Guardian are sacrificed, Goldspan Dragon makes a Treasure. A fix would let `zielA` also fire the `zi` entries whose text says "or ability" (an extra flag in `zi`, since Swarm Shambler's `zi` is spell-only) and use `zielA` on line 68. |
 
 ## Checked and fine
+
+- **Costs and life (2026-12-28):** all 142 automatic discard costs and 67 "Pay N life" costs match; in 214 "… loses N life" sentences the player (you, each opponent, target player, each player) is right.
 
 - **Activated ability costs (2026-12-28):** 1,519 automatic abilities with {T} in the cost keep the tap (except R24), all 577 with "Sacrifice ~" keep the sacrifice, and the mana part of 2,968 non-mana abilities matches (the differences are mana abilities in the mana column and "{3}, {T} or {R}, {T}" shards).
 
