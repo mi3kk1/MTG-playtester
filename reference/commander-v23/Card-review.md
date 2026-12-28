@@ -61,6 +61,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Keyword grants (2026-12-28):** 64 "(Other) (type) creatures you control (get +N/+N and) have …" lines grant the right keywords to the right creatures.
+
 - **"Another" in triggers (2026-12-28):** 210 automatic "whenever a/another … dies/attacks/leaves" triggers carry `oth` exactly when the text says "another". Enter triggers (`n`, `nA`) never see the entering card itself (`triggers.js`), which is right for "another"; no automatic creature has a "whenever a … you control enters" trigger that should also see itself.
 
 - **Step triggers (2026-12-28):** on all automatic cards, "your upkeep" (`u`, 327), "each (player's) upkeep" (`uA`), "the upkeep" of an enchanted creature's controller (`xu`), "your end step" (`z`, 148), "each / the end step" (`zA`), "each opponent's end step / upkeep" (`zO`, `uO`) are told apart; upkeep costs (`N:up`) are separate. Draw steps are R31.
