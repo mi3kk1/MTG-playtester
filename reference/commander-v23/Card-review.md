@@ -80,6 +80,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Mass pumps and shrinks until end of turn (2026-12-28):** 37 "All / Each / Other … creatures get ±N/±N until end of turn" sentences match (`W,c,~-1/0,A,`, `W,c,-nSwamp,A,Creature` for Mutilate, `-domain` for Planar Despair).
+
 - **Damage to each creature or player (2026-12-28):** 285 "deals N damage to each creature / creature without flying / creature with flying / opponent / player …" sentences match amount, filter and side (`W,c,#2,A,Creature.nofly`, kicker `#k4/1`, `L,N,O`).
 
 - **End-step self sacrifice and return (2026-12-28):** "At the beginning of the end step, sacrifice ~ / return ~ to its owner's hand" (Ball Lightning, Arc Runner, Archwing Dragon …) is `zA:ss` / `zA:i`, "your end step" is `z:i`.
