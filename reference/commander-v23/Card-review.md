@@ -86,6 +86,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **First / second spell each turn (2026-12-28):** "your second spell each turn" triggers are keyed `c2=` / `cA2=` (24 cards), "first" ones carry `?sp1`, `?spn1` or `?fn`.
+
 - **Fight (2026-12-28):** "~ fights target creature you don't control / an opponent controls" is `F,S`, "target creature you control fights …" is `F,C`. Minor: without a side field `F` only offers creatures of other players, so Brash Taunter, Territorial Allosaurus ("another target creature") and Nightfall Predator ("target creature") can't fight one of their controller's own creatures, which the text allows (Brash Taunter does that on purpose). A side field like E8's would cover it.
 
 - **Dies and returns itself (2026-12-28):** "When ~ dies, return it to its owner's hand" is `dS:i` (Endless Cockroaches, Immortal Phoenix), the God cycle and Loyal Cathar return at the next end step (`nes`).
