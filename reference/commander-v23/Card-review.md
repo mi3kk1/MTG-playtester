@@ -8,7 +8,7 @@ Method: first the 32 `differs`, then whole sentence patterns. For one sentence s
 
 ## Findings
 
-R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11, R13 to R32, R34 and R35 are open (R33 withdrawn). R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
+R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11, R13 to R32 and R34 to R36 are open (R33 withdrawn). R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
 
 | # | Cards | Defect | Evidence | Suggested fix |
 |---|---|---|---|---|
@@ -47,6 +47,7 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 | R33 | — | Withdrawn: the seven Prepared cards I listed (Emeritus of Conflict and others) already ask, column 10 marks them unfinished. My filter read the last column instead of column 10. |
 | R34 | Prison Realm | "Exile target creature or planeswalker an opponent controls **until Prison Realm leaves the battlefield**" is stored as `K,cp,x,1,,Creature/Planeswalker,O` without the return flag `U`. Played: the Bears stay in exile after Prison Realm is destroyed; with Banishing Light and Ossification they come back. The other 62 automatic "until ~ leaves" cards have `U`, or `L` with `rx` (Ossification, Hostage Taker). | Played. | `K,cp,x,1,,Creature/Planeswalker,O,U` |
 | R35 | Murmuring Bosk | Mana `WBG:1:d`: the pain flag `d` charges 1 damage for every colored mana (`mana.js`, only `{C}` is free), but Bosk is a Forest whose `{G}` is free; only `{W}` or `{B}` should hurt. Minor. | Read the code. | Split the free `{G}` from the painful `{W}{B}`, or let the engine skip the damage for colors given by the land's basic types. |
+| R36 | Knight of the Reliquary | "Search your library for a land card, put it onto the battlefield, then shuffle" is stored as `R,1,b,Land` without `u`, so the land enters tapped (`R,…,b` is tapped by default, as for Rampant Growth). The other 193 automatic land searches onto the battlefield have the right tapped state. | From the data. | `R,1,b,Land,u` |
 
 ### Smaller points (2026-12-28)
 
