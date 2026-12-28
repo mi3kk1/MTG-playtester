@@ -75,6 +75,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Attack triggers, once or per attacker (2026-12-28):** 77 "Whenever you attack / one or more … attack" cards trigger once per combat (`k2`, `kp`, `kA`), 54 "Whenever a … creature you control attacks" cards per attacker (`k=filter`).
+
 - **Static anthems (2026-12-28):** 225 "(Other) [type / color] creatures you control get +N/+N (and have …)" lines match amount, type, "other" and granted keywords (`N:N,Red,1,1,,o`, `atkr` for attacking creatures, `cmd` for commanders); level-up and class cards use conditional `N?lvl` / `N?lv` entries, Jetmir `N?ctl`.
 
 - **Board wipes (2026-12-28):** 143 "Destroy / Exile all …" sentences match type, side and condition (`W,c,d,A,Creature.nonBlack`, `pw4`, `lt#x+1`, `non@` for the chosen type, `W,caep,d,O,nonLand` for Ruinous Ultimatum, `nocmd`, `unenchanted`, `fresh`); "all creatures target opponent controls" uses `apc,d,,To`, graveyard exile its own ops.
