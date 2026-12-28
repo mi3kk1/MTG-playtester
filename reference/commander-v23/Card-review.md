@@ -69,6 +69,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Tapped state (2026-12-28):** 194 land searches onto the battlefield, 154 "return … from your graveyard to the battlefield" effects and the "tapped (and attacking)" tokens among 1,658 token makers enter tapped or untapped as their text says, except R36 and R37.
+
 - **Keyword letters and double triggers (2026-12-28):** keyword lines (flying, first strike, vigilance, trample, …) match the keyword letters on every automatic card; the few gaps are level-up and station cards, whose keywords sit in a condition. Letters without the keyword in `ora.json` come from cards whose Oracle text there lacks the keyword line (Kraul Whipcracker, Skystrike Officer) or from shorthand such as `L` for "whenever ~ deals damage, you gain that much life". 110 "enters or attacks / dies / leaves" and "attacks or blocks" triggers have both halves.
 
 - **Goad, monarch and other designations (2026-12-28):** 16 goad cards goad the right creatures; monarch, initiative, venture, the Ring, day/night and ascend cards have their effect.
