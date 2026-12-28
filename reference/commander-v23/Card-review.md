@@ -8,7 +8,7 @@ Method: first the 32 `differs`, then whole sentence patterns. For one sentence s
 
 ## Findings
 
-R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11, R13 to R32 and R34 to R54 are open (R33 withdrawn). On 2026-12-28 the card data of every open R item was compared with `main` (`d7f4cbf`): none has changed, so they all still apply. From E10 on, engine behaviour is checked with `main`'s engine; E7 and R52 were replayed there and still apply. R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
+R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11, R13 to R32 and R34 to R55 are open (R33 withdrawn). On 2026-12-28 the card data of every open R item was compared with `main` (`d7f4cbf`): none has changed, so they all still apply. From E10 on, engine behaviour is checked with `main`'s engine; E7 and R52 were replayed there and still apply. R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
 
 | # | Cards | Defect | Evidence | Suggested fix |
 |---|---|---|---|---|
@@ -66,6 +66,7 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 | R52 | Demotion, Gelid Shackles, Desert's Hold, Krasis Incubation, Lawmage's Binding, Prison Sentence, Prison Term, Trapped in the Tower | "… and its activated abilities can't be activated" has no `x` in the Aura's static (`N:A,0,0,,b` / `,ab`). The engine reads `x` (`abil1` in `actions.js`): played with Prodigal Sorcerer, Arrest (`abx`) and Stupefying Touch (`x`) block its {T} ability, Demotion and Desert's Hold leave it usable. | Played. | Add `x` to the fourth field: `N:A,0,0,,bx`, `N:A,0,0,,abx`. |
 | R53 | Basri's Lieutenant | "Vigilance, protection from multicolored": only vigilance (`V`) is in the data, the protection is missing. Of the 51 automatic cards with protection after a comma in a keyword line, it is the only one without `N:pr2`. | From the data. | Add `N:pr2,multi` (as Soldier of the Pantheon). |
 | R54 | Breaker of Creation ("hexproof from each color"), General Ferrous Rokiric ("from monocolored"), Sporeweb Weaver ("from blue") | Full hexproof `X` is too strong: a colorless, multicolored or non-blue spell of an opponent can't target them either. (Eradicator Valkyrie's "hexproof from planeswalkers" is `N:pr2,Planeswalker`, a little stronger; minor.) | From the data; `hxf` works on main (Thrun). | `N:hxf,<filter>` as Thrun's `N:hxf,nonGreen` instead of `X`. |
+| R55 | Invisible Woman, Sue Storm | "Whenever you put one or more +1/+1 counters on one or more **other** Heroes you control" is `pc=Hero`; she is a Hero herself, so a counter on her also makes a Wall. The "other" form is `pco=` (Enduring Scalelord, Omarthis). | From the data. | `pco=Hero:O,1,254,Y`. |
 
 ### Smaller points (2026-12-28)
 
@@ -89,6 +90,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 | E10 | (withdrawn) | Found with the older engine of `card-learning`; current `main` reads `hxf` (Thrun survives an opponent's Murder and Hero's Downfall there). | | |
 
 ## Checked and fine
+
+- **More trigger families (2026-12-28, `main`):** "whenever you gain life" (58, `lg`), "you draw a card" (31, `wd`), "an opponent draws" (11, `wO`), "you discard" / "an opponent discards" (`wx` / `wxO`), "you cycle" (22: `cy`, or `wx` only where the text says "cycle or discard"), "you sacrifice" (43, `X`), "becomes tapped" (25, `bt`), scry and surveil, landfall (148: `n` for yours, `nA` for any land), "+1/+1 counters are put on" (25: `pcs` itself, `pc=` yours, `pco=` another; except R55).
 
 - **Mana of creatures and artifacts (2026-12-28, `main`):** 244 "{T}: Add …" cards have the right colors and amounts (two or three of one color, any combination, the chosen color, Relic of Sauron's {U}/{B}/{R}).
 
