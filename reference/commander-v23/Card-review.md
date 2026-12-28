@@ -75,6 +75,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Who discards (2026-12-28):** "each opponent" (`O`), "target player / opponent" (`T`), "defending player" (`F`), "each player" (`A`) and "that player" (`X`, `T`, `P`, `Z`) match in 170 discard sentences; "you discard" is mostly a cost (`&D`).
+
 - **Who loses life (2026-12-28):** "you" (`Y`), "each opponent" (`O`), "target opponent / player" (`T`), "defending player" (`F`), "each player" (`A`) and "that player" (`X`, `P`, `U`) match in 300 life-loss sentences; the rest count ("for each …") or sit in a special op (Braids).
 
 - **Activated ability costs (2026-12-28):** the mana cost of 3,195 activated abilities on automatic cards matches an `a<cost>|` key; graveyard abilities use `g<cost>|`, and the only missing one is Soothsaying's (R38).
