@@ -71,6 +71,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Number of activated abilities (2026-12-28):** of 4,161 automatic cards with activated abilities, every card has at least as many ability keys as ability lines in its text (abilities from hand use `y`, ninjutsu-like ones `N:nj`), except Soothsaying (R38). Reconfigure stores only the attach half (`q…|:at`); Forge counts unattach separately.
+
 - **Zone-change replacements (2026-12-28):** 59 conditional "enters with … counters if …" (kicker, raid, morbid, revolt, ferocious, cast from hand) carry their condition; "each other … enters with an additional counter" (`xe`), "if ~ would die, exile it instead" (`dxi`), the Colossus shuffle (`shl`) and the Myojin counters match.
 
 - **"Unless" costs (2026-12-28):** 92 "counter target spell unless its controller pays …" amounts (fixed or counted: `x`, `g`, domain, `nWizard*2`) and 33 "at the beginning of your upkeep, sacrifice ~ unless you pay …" costs (`N:up`, `N:upA` for Tabernacle-style taxes) match.
