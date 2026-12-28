@@ -59,6 +59,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Sagas (2026-12-28):** all 58 automatic Sagas have every chapter, including "III, IV —" and chapters with "You may discard/sacrifice … If you do" (stored with a cost, `C2~|&D!1`).
+
 - **Planeswalkers (2026-12-28):** the loyalty abilities of all 50 automatic planeswalkers match their text in cost and number (back faces are read with their front); the only shared key is R29.
 
 - **Board wipes (2026-12-28):** 71 "destroy/exile/return all …" effects (types, "non-" filters, side) and 244 "deals N damage to each creature/opponent/player" effects (amount, side, flying, "other", planeswalkers, players) match; must attack, can't block and defender lines on 178 creatures are in the keyword column.
