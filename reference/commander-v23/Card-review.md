@@ -8,7 +8,7 @@ Method: first the 32 `differs`, then whole sentence patterns. For one sentence s
 
 ## Findings
 
-R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11 and R13 to R32 are open. R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
+R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11 and R13 to R33 are open. R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
 
 | # | Cards | Defect | Evidence | Suggested fix |
 |---|---|---|---|---|
@@ -44,6 +44,7 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 | R30 | Mechanozoa, Invasion of Kamigawa, Waylaying Pirates | Same as R2: "tap target artifact or creature **an opponent controls**" is `t,ac` without an opponent filter, so a person may tap (and, for Mechanozoa, stun) their own. | From the data. | An opponent filter on `t`, as for the R2 fix. |
 | R31 | Mana Vault, Overbeing of Myth, Avaricious Dragon, Grafted Skullcap, Dictate of Kruphix, Font of Mythos and the other "at the beginning of (your / each player's) draw step" cards (12) | Draw-step triggers are stored as upkeep triggers (`u`, `uA`); there is no draw-step key. Usually the same result one step earlier. It matters for Mana Vault: its upkeep untap (`u~4|:us`) and its "tapped at your draw step" damage (`u?^ut:L,1,Y`) now trigger in the same step, so the damage can resolve before the untap; and cards drawn at upkeep can be discarded to upkeep costs. Minor. | From the data. | Astra: a draw-step trigger key, if more such cards come up. |
 | R32 | Inti, Seneschal of the Sun, Haste Magic | "You may play that card **until your next end step**" is stored as `im,1` (this turn only). Same thing on your own turn, but when Inti's discard trigger or the instant Haste Magic happens on an opponent's turn, the card should stay playable through your next turn (like `im,1,,n`). The other 74 automatic impulse draws have the right duration ("this turn" or `n` for "until the end of your next turn"). Minor. | From the data. | `n`, or a separate "until your next end step" duration if the engine gets one. |
+| R33 | Crescendo Conductor, Dirgur Focusmage, Emeritus of Conflict, Emeritus of Truce, Grave Researcher, Stensian Sanguinist, Yavimaya Bloomsage | Prepared cards whose "… this creature becomes prepared" trigger is missing from the data (no `prepare` effect), while the card counts as automatic. They never become prepared, so their spell side (e.g. Emeritus of Conflict's Lightning Bolt) can never be cast. Crescendo Conductor and Emeritus of Conflict have no effects at all. The other 10 automatic Prepared cards have `prepare` or `N:prepared`. | From the data. | Add the trigger with `prepare` where the engine has the condition (third spell each turn `c=?sp3`, "conjure" probably not); otherwise give them a `?` so they ask. |
 
 ### Smaller points (2026-12-28)
 
@@ -63,6 +64,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 | E5 | copy a spell, `csZiel` in `stack.js` | "Copy target instant or sorcery spell (you control)" (`cs`, `cs,a`, `cs,p`; 18 automatic cards such as Twincast, Reverberate, Dualcaster Mage, Lithoform Engine, Swarm Intelligence) always copies the newest matching spell on the stack; a person can't pick another one, e.g. the opponent's removal spell under their own burn spell. The types are right (`a` any player, `p` permanent spell). Minor. | Read the code. | Let a person pick among the matching spells, like other spell targets. |
 
 ## Checked and fine
+
+- **Mana value limits (2026-12-28):** 174 "with mana value N or less/greater" filters use `lt(N+1)` or `mvN`; the three without are Threads of Disloyalty (R25), Ulamog's Dreadsire (R28) and Dirgur Focusmage (R33).
 
 - **Freeze and copies (2026-12-28):** the 4 automatic "doesn't untap during its controller's next untap step" cards carry `freeze` or `fz`; copy-spell effects have the right player and spell type (see E5 for the choice).
 
