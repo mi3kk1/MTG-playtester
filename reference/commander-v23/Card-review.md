@@ -62,6 +62,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Enters tapped, non-lands (2026-12-28):** 33 automatic non-land cards that "enter tapped" have `t`; the 5 others with `t` say "enters tapped with … counters". Attack triggers with a filter (`k=Dragon`) also fire for the card itself unless it has its own `k` (`combat.js`).
+
 - **Keyword grants (2026-12-28):** 64 "(Other) (type) creatures you control (get +N/+N and) have …" lines grant the right keywords to the right creatures.
 
 - **"Another" in triggers (2026-12-28):** 210 automatic "whenever a/another … dies/attacks/leaves" triggers carry `oth` exactly when the text says "another". Enter triggers (`n`, `nA`) never see the entering card itself (`triggers.js`), which is right for "another"; no automatic creature has a "whenever a … you control enters" trigger that should also see itself.
