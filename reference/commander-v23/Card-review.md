@@ -58,6 +58,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Keyword costs and amounts (2026-12-28):** 795 keyword costs (cycling 241, equip 264, madness, foretell, bestow, ninjutsu, buyback, dash, plot, overload, miracle and more) are in the data; split second (12 cards, by name list in the engine) and "can't be countered" (35 with `U`) work; the amounts of 238 scry, 120 surveil, 93 mill and 103 discard effects match, including the nested ones in modes and granted abilities.
+
 - **Anthems and graveyard costs (2026-12-28):** 132 static "(Other) (type) creatures (you control / your opponents control) get +N/+N" lines have the right amount, side and "other"; 215 flashback, unearth, escape, embalm, eternalize, disturb, scavenge and encore costs match (scavenge puts counters equal to the card's power).
 
 - **Gain control and ward (2026-12-28):** 61 "gain control of target …" effects have the right types and duration (until end of turn `e`, for as long as you control `c`, while ~ remains `b`, permanently); 55 of 56 ward costs match (mana, life, discard), the last is R28.
