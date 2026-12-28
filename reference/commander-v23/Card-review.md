@@ -90,6 +90,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Named artifact tokens (2026-12-28, `main`):** "create … Treasure / Food / Clue / Blood / Map / Powerstone / Lander / Junk / Gold" (235 places) all create the right token (Treasure 45, Food 44, Clue 33, Blood 3, Map 152 …), also inside votes (Tivit) and parley (Storm Fleet Negotiator).
+
 - **Creature tokens (2026-12-28, `main`):** 742 "create … P/T color Type creature token(s) with …" descriptions compared with the token data (power, toughness, colors, types, keywords): all match, counting those made by `ox` (X/X Sharks, Urabrask's Forge's X/1 with haste), nested `O@…` (Launch the Fleet, Lieutenants of the Guard) and Kalitas's replacement. Minor: Siege-Gang Lieutenant (token 76) and Loyal Apprentice (756) give their tokens haste for good instead of until end of turn; it only shows if control of the token changes.
 
 - **Every operation used by an automatic card is implemented (2026-12-28, `main`):** of the 444 operations in the rules of the 18,205 automatic cards, all but four appear in `src/engine/`; `ltop` (look at the top card) and `wsp` (Warped Space) are handled by the interface, `nbd` is the Nightbound marker (the turn back hangs on the front face's `dbd`), and Blood Moon's `bmn` works (played: Command Tower and Dimir Aqueduct then give {R} only).
