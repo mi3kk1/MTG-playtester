@@ -140,7 +140,7 @@ function cast(p,i,o={}){
     if(p.ai)setTextTarget(it,targets.find(t=>t.c!==p.i&&card(t).land)||targets[0]);
     else if(targets.length)G.prompts.unshift({t:'textChoice',h:p.i,st:it.id,seq:G.nid++,ids:targets.map(t=>t.id)});
   }
-  if(c.fx.some(f=>f.tr==='S'&&f.op==='cty')){it.ty=p.typ||'';if(!p.ai)G.prompts.unshift({t:'cty',h:p.i,s:c.n,st:it.id})} // "choose a creature type" on a spell: kept on the spell (it.ty)
+  if(c.fx.some(f=>f.tr==='S'&&f.op==='cty')){it.ty=p.ai&&c.fx.some(f=>f.a.includes('non@'))?sparedType(p):p.typ||'';if(!p.ai)G.prompts.unshift({t:'cty',h:p.i,s:c.n,st:it.id})} // "choose a creature type" on a spell: kept on the spell (it.ty)
   log(p.i,`${vai(p)?p.name+' casts':'You cast'} ${c.n}${it.x?` (X=${it.x})`:''}.`);
   const u={id:i.id,c:p.i,n:c.n,p:+c.p||0,q:+c.q||0,mv:c.cmc+it.x*(c.c.x||0),t:c.t},X={subj:u,xc:p.i,fz:w.z,tgs:(it.fx||[]).flatMap(f=>f.tgs||(f.tg!=null?[f.tg]:[]))},S0=G.stack.length;
   queue(p,{...it.c,bf:0},c.fx.filter(f=>f.tr==='cs'),X);
@@ -168,7 +168,18 @@ function cast(p,i,o={}){
 // anyone can respond. Each choice waits in p.tr like the effects of a resolving spell, marked with the spell's stack
 // id (ann). The answer is kept on the spell: it.fx carries the targets, so everyone sees them, and it.ann what else was said.
 const announceOps=new Set(['K','P','p','b','Q','L','F','t','D','G','S','E','I','H','J','h','ut','cp','ct','dbc','pvn','nbl','pc','fz','rg','gd','bpt',
-  'swp','shuffleGY','tou','rt','lkw','nby','nbs','mbk','hi','ana','anv','shc','kd','nrt','gxt','dpw','xse','zg','ncO','e','lookHand','tn','xp','lac','wkt','mva','mc','at','k','rsk','tgp']);
+  'swp','shuffleGY','tou','rt','lkw','nby','nbs','mbk','hi','ana','anv','shc','kd','nrt','gxt','dpw','xse','zg','ncO','e','lookHand','tn','xp','lac','wkt','mva','mc','at','k','rsk','tgp','apc']);
+// the creature type a computer player names when creatures of every other type are hit: the one that keeps most of
+// its own side and least of the others'
+function sparedType(p){
+  const T=new Set(p.bf.filter(i=>card(i).cr).flatMap(i=>ctyp(card(i))).filter(t=>t!=='*'));
+  let best=p.typ||'',top=0;
+  for(const t of T){
+    const v=all().filter(i=>card(i).cr&&isT(card(i),t)).reduce((n,i)=>n+val(i)*(i.c===p.i?1:-.8),0);
+    if(v>top){top=v;best=t}
+  }
+  return best;
+}
 // the effects a person's instant or sorcery has when it resolves, each with its number (ax)
 function spellEffects(it){
   const c=card(it.c),counters=!c.perm&&modalCtr(c);

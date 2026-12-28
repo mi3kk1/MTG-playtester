@@ -84,4 +84,17 @@ T('a target "that player controls" is limited to the damaged player', () => {
     A(n, auto(n) && fxOf(n).some(f => f.op === 'K' && /\bdefp\b/.test(f.a[4])));
   A('handed on by backup it is not', !auto('Joven and Chandler'));
 });
+T('counter spells: "its controller mills" or "draws" means the player of the countered spell', () => {
+  const library = Array.from({ length: 6 }, (_, n) => n);
+  for (const [name, mill, drawn, own] of [['Countermand', 4, 0, 0], ["Didn't Say Please", 3, 0, 0], ['Psychic Strike', 2, 0, 0], ['Thought Collapse', 3, 0, 0], ['Dream Fracture', 0, 1, 1]]) {
+    for (const x of [p, q]) Object.assign(x, { hand: [], gy: [], lib: library.map(() => ({ k: 'Forest', id: g.nid++, objectId: g.nid++, o: x.i, c: x.i })) });
+    g.stack = [];
+    const cast = (x, k, o) => { const i = { k, id: g.nid++, objectId: g.nid++, o: x.i, c: x.i }; x.hand.push(i); E.cast(x, i, { pay: { free: 1 }, ...o }); };
+    cast(q, 'Opt');
+    const opt = g.stack[0];
+    cast(p, name, { ctr: opt.id });
+    E.resolve();
+    A(name, g.stack.length === 0 && 6 - q.lib.length === mill + drawn && q.hand.length === drawn && 6 - p.lib.length === own, JSON.stringify([q.lib.length, q.hand.length, p.lib.length, g.stack.length]));
+  }
+});
 console.log(`card review: ${ok} ok, ${bad} failed`);

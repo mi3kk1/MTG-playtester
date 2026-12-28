@@ -12,6 +12,13 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.19 (2026-12-28)
+
+- 109 more cards run completely automatically, for example Sleep, Overwhelming Forces, Kindred Dominance, Winds of Rath, Karma, Price of Progress, Sepulchral Primordial, Puppeteer Clique, Liliana, Death's Majesty, the storage lands and the Mana Batteries.
+- "For each opponent, up to one target" lets you pick one target per opponent, and counters can be removed as a cost with X.
+- Fixed: Countermand, Didn't Say Please, Psychic Strike, Thought Collapse and Dream Fracture now hit the player whose spell was countered.
+- Fixed: X is always a whole number from 0 up. Online, a tampered browser can't send anything else.
+
 ## 24.18 (2026-12-27)
 
 - 47 more commanders run completely automatically, for example Omnath, Locus of Creation, Zada, Hedron Grinder, Feather, the Redeemed, Kalitas, Traitor of Ghet, Moraug, Fury of Akoum and Yasharn, Implacable Earth.

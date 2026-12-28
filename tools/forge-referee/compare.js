@@ -208,6 +208,7 @@ function play(name, key, plan, answer, turn, ability) {
     X.queue(me, { ...card, bf: 0 }, c.fx.filter(f => f.tr === 'cs'), { subj: { id: card.id, c: 0, n: c.n, mv: c.cmc, t: c.t } });
     return card.id;
   };
+  for (const p of G.players) for (const x of p.bf) x.ent = G.turns; // in Forge "creatures that entered this turn" finds the whole table
   if (event === 'enter' || event === 'turn') {
     if (costs) throw new NotHere('additional cost');
     castIt(); settle();

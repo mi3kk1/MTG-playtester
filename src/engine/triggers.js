@@ -178,6 +178,7 @@ function planEndStep(p,src,[who,act,how=''],it,X){
 }
 function runEndStep(){
   for(const e of (G.nes||[]).splice(0)){
+    if((e.how||'').includes('y')&&G.active!==e.p&&!G.players[e.p].dead){G.nes.push(e);continue} // "at the beginning of your next end step"
     const w=where(e.id),p=G.players[e.p],i=w?.c;
     if(!w||p.dead||w.z!==e.z||(i.objectId??0)!==e.object)continue;
     const back=e.act==='b'||e.act==='B';

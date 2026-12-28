@@ -186,3 +186,14 @@ Open:
 - Forge covered 37 of the 47 only partly; those rest on our own tests and the card texts.
 - Extra turns keep the turn number (`G.turns`), so "until your next turn" (`held`, goad) does not end in an extra turn, and Moraug's attack count goes on in it.
 - Under Yasharn a person can still tap a Treasure by hand. It gives no mana and is not sacrificed, but stays tapped until it is clicked again.
+
+## Check of version 24.19 (requests 145–151, PR 15)
+
+Checked at 03b5a09. The rules of all 109 cards were read against the card texts. Tried in addition, with a person and a computer player: a creature that leaves and comes back after Rise from the Grave, Countermand on a copied spell, Dream Fracture on a spell that can't be countered, three players dying to the same Acidic Soil, a player who is out of the game with Sepulchral Primordial, tokens as "entered this turn", a stolen commander, Puppeteer Clique entering during an end step, a computer player with six storage lands. No defect there.
+
+Found and fixed: X in an activation or a free cast was taken from the browser as it came. With "remove X counters" a tampered browser could send −3 and gain three counters, and 1.5 left half a counter. `wholeX` (`ui-commands.js`) now makes X a whole number from 0 up for abilities, cycling and casting, and the counter cost refuses anything else (`learning-145.test.mjs`).
+
+Open:
+- R8 and R9 of Opus 2's second card review (branch `eicler/card-review-2`) are fixed by this package. Its smaller points stay open: Benthic Anomaly and Wheel of Misfortune don't ask people for their choice, Witness Protection keeps the old name, Arcane Denial always draws two.
+- Tezzeret, Master of Metal: a person can choose themselves for "target opponent loses life" (−3).
+- A computer player doesn't aim "tap and stun" at a creature that is already tapped.

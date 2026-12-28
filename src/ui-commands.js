@@ -4,6 +4,8 @@
 // Solo play runs them here; in an online game the server runs them on its own copy of the game (server/game.mjs),
 // with HU set to the seat of the player who sent them, and sends everyone back only what they may see.
 const trOf = id => ME().tr.find(x => x.id === id),
+  // a chosen X is a whole number from 0 up, whatever a browser sends (undefined: none was chosen)
+  wholeX = x => (x == null ? undefined : Math.max(0, Math.floor(+x) || 0)),
   // online: a browser may only name a permanent that the page would offer (redirecting and moving counters pick in two steps)
   legalPick = (t, id) => {
     const i = byId(id);
@@ -184,6 +186,11 @@ const CM = {
         return;
     }
     if (!Array.isArray(a.ids)) return;
+    if (eachFoe(t.f)) {
+      const { L } = multi(t),
+        seats = a.ids.map(id => where(id)?.c[t.f.op === 'J' ? 'o' : 'c']);
+      if (new Set(seats).size !== seats.length || !a.ids.every(id => L.some(i => i.id === id))) return;
+    }
     if (needT(t.f)) {
       const spec = multi(t);
       if (
@@ -601,8 +608,8 @@ const CM = {
       if (q) q.s.wst = G.turns;
     }
     U.adj = a.adj || 0;
-    U.x = a.x ?? null;
-    castMe(w.c, a.o || {}, a.xv);
+    U.x = wholeX(a.x) ?? null;
+    castMe(w.c, a.o || {}, wholeX(a.xv));
   },
   land(a) {
     const w = where(a.id);
@@ -728,7 +735,7 @@ const CM = {
       p.tr.push({ id: G.nid++, s: j.id, n: c.n, src: { ...j }, f: { tr: 'q', op: 'at', a: F[0].a }, it: {} });
       return;
     }
-    const b = abil(p, j, F[0], { x: a.x ?? undefined });
+    const b = abil(p, j, F[0], { x: wholeX(a.x) });
     if (!b) return;
     const src = { ...j };
     log(HU, `You activate ${c.n}.`);
@@ -779,7 +786,7 @@ const CM = {
     if (!f) return;
     const [m] = f.tr.slice(1).split('|'),
       C = parseCost(m),
-      x = C.x ? (a.x ?? Math.max(0, avail(p) - C.cmc)) : 0,
+      x = C.x ? (wholeX(a.x) ?? Math.max(0, avail(p) - C.cmc)) : 0,
       ex = extras(f.tr.slice(1).split('|')[1]),
       S = a.g?.S || [],
       pl = withPay({ ab: w.c }, () => exOk(p, ex, a.id) && planPay(p, C, 0, x));
@@ -2112,7 +2119,7 @@ app.addEventListener('change', e => {
     U.imp.c = t.value;
     return impUpd();
   } else if (c === 'xv') {
-    U.x = Math.max(0, +t.value || 0);
+    U.x = wholeX(t.value);
     return render();
   } else if (c === 'name') {
     S.names = [...(S.names || ['', '', '', ''])];

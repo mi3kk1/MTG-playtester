@@ -20,7 +20,16 @@ function ctAim(p,f,it){const ft=dynF(f.op==='dbc'?f.a[1]:f.op==='ct'?f.a[3]:f.a[
 const muAdd=(i,op)=>{if(i.mu?.t!==G.turns)i.mu={t:G.turns,L:[]};i.mu.L.push(op)};
 // lookHand,T: any player; lookHand,O: an opponent
 // D,n,T,both and H,n,T,O: only an opponent can be the target
-const foeOnly=f=>f.op==='D'&&f.a[2]==='both'||f.op==='H'&&f.a[2]==='O';
+// "For each opponent, up to one target … that player controls (in their graveyard)": t,T,F,eo; gd,T,F,eo; J,eo,O,F
+const eachFoe=f=>f.op==='t'&&f.a[2]==='eo'||f.op==='gd'&&f.a[2]==='eo'||f.op==='J'&&f.a[0]==='eo';
+function eachFoeAim(p,f,it,q){
+  const best=L=>L.sort((a,b)=>val(b)-val(a))[0];
+  if(f.op==='J'){const F=dynF(f.a[2],p,it);return best(q.gy.filter(i=>card(i).perm&&fit(i,F||'Creature',p)))}
+  const free=i=>!has(i,'X')&&!prot(i,it);
+  if(f.op==='gd')return best(q.bf.filter(i=>card(i).cr&&fit(i,f.a[1],p)&&free(i)&&!goaders(i).includes(p.i)));
+  return best(q.bf.filter(i=>matches(i,f.a[0])&&fit(i,f.a[1],p)&&free(i)&&!i.tap));
+}
+const foeOnly=f=>f.op==='apc'&&f.a[2]==='To'||f.op==='D'&&f.a[2]==='both'||f.op==='H'&&f.a[2]==='O';
 const lookHandOk=(p,f,q)=>!!q&&!q.dead&&(q===p?f.a[0]!=='O':!pHx(q));
 // "Choose three. You may choose the same mode more than once" (N:mx,3,r; N:mx,4,ru for "up to four"): the best mode
 // again and again, each time with the targets that are still free.
@@ -94,6 +103,12 @@ function aim(p,fs,it){ // the AI picks targets
     else if(f.op==='D'&&f.a[1]==='T'&&f.a[2]!=='Y'){
       f.tf=foes(p).filter(q=>!pHx(q)).sort((a,b)=>threat(a)-threat(b))[0]?.i;
     }
+    else if(eachFoe(f)){
+      f.tgs=[];
+      for(const q of foes(p)){const i=eachFoeAim(p,f,it,q);if(i)f.tgs.push(i.id)}
+      f.tg=f.tgs[0]??-1;
+    }
+    else if(f.op==='apc'&&/^T/.test(f.a[2]))f.tf=boardAim(p,f,it)?.i;
     else if(f.op==='t'&&+f.a[2]>0){
       f.tgs=foes(p).flatMap(q=>q.bf).filter(i=>matches(i,f.a[0])&&fit(i,f.a[1],p)&&!has(i,'X')&&(!i.tap||f.a[3]==='freeze')&&!prot(i,it))
         .sort((a,b)=>val(b)-val(a)).slice(0,+f.a[2]).map(i=>i.id);
@@ -125,7 +140,7 @@ function rgWho(f,p,src,t,X){const a=f.a,me=byId(src?.id);switch(a[0]||''){
 function gdWho(f,p,src,t,X){const a=f.a;switch(a[0]){
   case'Z':{const i=byId(X.tg?.id);return i&&card(i).cr?[i]:[]}
   case'O':return foes(p).flatMap(q=>q.bf.filter(i=>card(i).cr&&fit(i,a[1]||'Creature',q)));
-  case'T':{if(t)return card(t).cr?[t]:[];if(!p.ai)return[];const L=foes(p).flatMap(q=>q.bf.filter(i=>card(i).cr&&fit(i,a[1]||'Creature',q)&&!has(i,'X')&&!goaders(i).includes(p.i))).sort((x,y)=>pow(y)-pow(x));return L.slice(0,1)}}return[]}
+  case'T':{if(t)return card(t).cr?[t]:[];if(!p.ai||a[2]==='eo')return[];const L=foes(p).flatMap(q=>q.bf.filter(i=>card(i).cr&&fit(i,a[1]||'Creature',q)&&!has(i,'X')&&!goaders(i).includes(p.i))).sort((x,y)=>pow(y)-pow(x));return L.slice(0,1)}}return[]}
 // goad: until the goading player's next turn the creature attacks each combat if able, and attacks someone other than the goaders if able
 function goad(i,by){if(!(i.gd||[]).includes(by))(i.gd??=[]).push(by)}
 const goaders=i=>[...(i.gd||[]),...atts(i).filter(s=>card(s).fx.some(f=>f.op==='A'&&f.tr==='N'&&(f.a[3]||'').includes('g'))).map(s=>s.c)];

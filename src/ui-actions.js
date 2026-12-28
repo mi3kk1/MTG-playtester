@@ -230,9 +230,9 @@ function pop() {
     );
   } else if (own && w.z === 'bf') {
     const AB = abils(i);
-    if (AB.some(f => /^[aq][^|]*X/.test(f.tr)))
+    if (AB.some(asksX))
       m.push(
-        `<label class="row">X <input type="number" id="xv" data-c="xv" value="${U.x ?? Math.max(0, ...AB.filter(f => /^[aq][^|]*X/.test(f.tr)).map(f => abil(p, i, f)?.x || 0))}" min="0"></label>`
+        `<label class="row">X <input type="number" id="xv" data-c="xv" value="${U.x ?? Math.max(0, ...AB.filter(asksX).map(f => abil(p, i, f)?.x || 0))}" min="0"></label>`
       );
     for (const f of AB.filter((f, k) => AB.findIndex(g => g.tr === f.tr) === k))
       m.push(

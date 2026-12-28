@@ -35,6 +35,10 @@ Merged as version 24.6, including the crash fix. Two things to know:
 
 Merged as version 24.8 with one fix: a delayed effect (`nes`) must not follow a card into the command zone, the hand or a library. Please also test every new "dies" or "exile and return" effect with a commander (`cmd: 1`) whose owner chooses the command zone.
 
+## Pull request 15 (requests 145–151, R8, R9): in `main`
+
+Merged as version 24.19 with one fix: a number that comes from the browser (X) must be checked before it is used as a cost. `wholeX` in `ui-commands.js` does that now; use it for every new number a player types in, and test it with −1 and 1.5. Optional next step: "target opponent loses N life" (`L,n,T`) has no way to say "opponent only" yet (Tezzeret, Master of Metal).
+
 ## Card data to fix (found by Opus 2)
 
 Nothing open. R1 to R7 are corrected in `main` with pull request 4. Camellia, the Seedmiser and Smokestack are manual now, because the engine can't do "one or more Foods" and the optional soot counter. Details: [Card-review.md](Card-review.md).
