@@ -80,6 +80,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Damage to each creature or player (2026-12-28):** 285 "deals N damage to each creature / creature without flying / creature with flying / opponent / player …" sentences match amount, filter and side (`W,c,#2,A,Creature.nofly`, kicker `#k4/1`, `L,N,O`).
+
 - **End-step self sacrifice and return (2026-12-28):** "At the beginning of the end step, sacrifice ~ / return ~ to its owner's hand" (Ball Lightning, Arc Runner, Archwing Dragon …) is `zA:ss` / `zA:i`, "your end step" is `z:i`.
 
 - **Sides on destroy, exile, tap, untap and bounce (2026-12-28):** the "you control / an opponent controls / you don't control" part of these targets is carried (`O`, `opp`, `mine`); returning or flickering one's own permanent uses ops that only take one's own (`k,1,Creature`, `e`).
