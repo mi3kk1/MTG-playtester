@@ -70,6 +70,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Other costs (2026-12-28):** 515 "sacrifice a/another/N …" costs have the right number and `!o` for "another"; 119 "tap N untapped … you control" costs and 48 "exile N (type) cards from your graveyard" costs (`&G!type!N`) match.
+
 - **Graveyard hate (2026-12-28):** "exile target player's graveyard" (`G,P`) and "each graveyard" (`G,A`) match; for single cards see E6.
 
 - **Tapped state (2026-12-28):** 194 land searches onto the battlefield, 154 "return … from your graveyard to the battlefield" effects and the "tapped (and attacking)" tokens among 1,658 token makers enter tapped or untapped as their text says, except R36 and R37.
