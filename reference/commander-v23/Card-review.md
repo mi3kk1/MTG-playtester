@@ -8,7 +8,7 @@ Method: first the 32 `differs`, then whole sentence patterns. For one sentence s
 
 ## Findings
 
-R8 to R11 (2026-12-28) are open. R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
+R8 to R12 (2026-12-28) are open. R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
 
 | # | Cards | Defect | Evidence | Suggested fix |
 |---|---|---|---|---|
@@ -23,6 +23,7 @@ R8 to R11 (2026-12-28) are open. R1 to R7 are fixed on `card-learning` (2026-12-
 | R9 | Dream Fracture | "Its controller draws a card" is `D,1,T`: the caster draws instead (caster +2, opponent +0). | Played: Dream Fracture on an opponent's Opt. With `D,1,Z` the opponent draws 1 and the caster 1. | `D,1,Z`. |
 | R10 | Hostage Taker | "Exile another target creature or artifact" is `K,ca,x,1,,Creature/Artifact,,L`: a person may click Hostage Taker itself (`okT` case `K` in `ui-board.js` has no source check, the filter has no `oth`). The computer never does. | Read in `okT`; the cards with `oth` in the filter (169 automatic "another target" cards) are excluded there. | add `oth` to the filter (`Creature/Artifact.oth`, as Angel of Condemnation does). |
 | R11 | Relentless Dead | "Return another target Zombie creature card **with mana value X**" is `J,1,Y,Creature.Zombie`: the mana value X is missing, so paying {0} returns any Zombie. | Text against data. | a mana-value filter on the paid X, or a `?` prompt if the engine can't compare with the paid X. |
+| R12 | Gnarled Scarhide | Bestowed: "Enchanted creature gets +2/+1 and can't block" is `N:A,2,1,,`: the enchanted creature can still block. | Played: Grizzly Bears with Scarhide attached become 4/3 and can block; with Copper Carapace (`N:A,2,2,,;N:A,0,0,,b`) or Pillory of the Sleepless they can't. The other 28 automatic "can't block / can't attack" auras and equipment carry `a`/`b`. | `N:A,2,1,,b`. |
 
 ### Smaller points (2026-12-28)
 
@@ -38,6 +39,8 @@ R8 to R11 (2026-12-28) are open. R1 to R7 are fixed on `card-learning` (2026-12-
 | E1 | `okT` case `P`/`ct` | A +1/+1 counter on "target creature" can only go on your own creatures, although the text allows any creature (Amanda Grayson, Biosynthic Burst and 39 more use `P,N,T`). Rarely matters; it does for cards that want to grow an opponent's creature. |
 
 ## Checked and fine
+
+- **`[Continuous]` statics (2026-12-28):** "Equipped/Enchanted creature gets +N/+N and has …": 107 of 109 lines match power, toughness and every keyword exactly (the other two name a keyword outside the comparison). Also read: "each creature you control with a +1/+1 counter on it has …" (13, `p1c`), "attacking creatures you control get/have …" (`atkr`), the color Lieges and Paragons (`Color,1,1,,o`), "multicolored creatures you control …" (`multi`), "other tapped creatures you control have …", protection auras (`xp`), land auras (`isw`, no color means Swamp), "enchanted creature can't attack or block". Exception: R12. Played: Rancor 4/2, Boon Satyr 6/4 and Copper Carapace 4/4 on Grizzly Bears.
 
 - **Largest open reasons of `status.tsv` (2026-12-28):** among automatic `partly` cards the most common are statics without a visible effect (1,595, of them `[Continuous]` 515, `[CantBlockBy]` 335, `[ReduceCost]` 184, `[CantTarget]`/`[CantAttach]` 133) and triggers that never happened (1,462, of them `SpellCast` 256, `ChangesZone` 251, `AttackerBlocked` 110). Checked so far:
   - **"Whenever you cast a … spell" (`SpellCast`):** all 218 automatic cards with this sentence have the right trigger side (you, an opponent, any player) and the right filter (color, card type, creature type, historic `hist`, multicolored `multi`, noncreature). Heroic ("a spell that targets ~") uses its own trigger.
@@ -62,4 +65,4 @@ R8 to R11 (2026-12-28) are open. R1 to R7 are fixed on `card-learning` (2026-12-
 
 ## Next
 
-- The three sentence patterns of the first list are done. Next candidates: `[Continuous]` statics (515), `[CantTarget]`/`[CantAttach]` (133) and `AttackerBlocked` triggers (110).
+- The three sentence patterns of the first list are done. Next candidates: `[CantTarget]`/`[CantAttach]` (133) and `AttackerBlocked` triggers (110).
