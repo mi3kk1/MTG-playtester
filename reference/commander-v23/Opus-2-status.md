@@ -54,7 +54,9 @@ Nothing open: #5, #6 and #7 are merged. Next for Opus 3: encode the cards with t
 
 [Card-review.md](Card-review.md) lists wrong automatic cards, all fixed or manual again in `main` (R1–R7, about 25 cards: Doctor Spectrum, Camellia, 14 "tap target creature an opponent controls" cards, Dauntless Aven, Goblin Piledriver, Smokestack and more). Rows 102 to 104 of [Card-learning-requests.md](Card-learning-requests.md) hold checked example encodings.
 
-Still open from the card review: the 93 sample-deck cards from `status.tsv` and the "differs" cards with custom operations (Benthic Anomaly, Coat of Arms, Wheel of Misfortune, Witness Protection).
+**2026-12-28:** the sample-deck cards (97 at the current state) and the four "differs" cards are checked, on branch `eicler/card-review-2` (from `card-learning`, file `Card-review.md`, commit `7c24877`). New and open for Opus 3: R8, four counter spells whose "its controller mills N" mills nobody (`I,N,T` → `I,N,Z`), and R9, Dream Fracture lets the caster draw (`D,1,T` → `D,1,Z`). Engine notes: Benthic Anomaly and Wheel of Misfortune don't ask people their choice, Witness Protection keeps the old name. Coat of Arms is right.
+
+Still open: further sentence patterns ("each other creature you control gets …", "another target …", "up to one target …").
 
 ## Rules for whoever continues
 
