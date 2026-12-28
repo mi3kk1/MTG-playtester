@@ -8,7 +8,7 @@ Method: first the 32 `differs`, then whole sentence patterns. For one sentence s
 
 ## Findings
 
-R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11, R13 to R32 and R34 to R55 are open (R33 withdrawn). On 2026-12-28 the card data of every open R item was compared with `main` (`d7f4cbf`): none has changed, so they all still apply. From E10 on, engine behaviour is checked with `main`'s engine; E7 and R52 were replayed there and still apply. R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
+R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11, R13 to R32 and R34 to R56 are open (R33 withdrawn). On 2026-12-28 the card data of every open R item was compared with `main` (`d7f4cbf`): none has changed, so they all still apply. From E10 on, engine behaviour is checked with `main`'s engine; E7 and R52 were replayed there and still apply. R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
 
 | # | Cards | Defect | Evidence | Suggested fix |
 |---|---|---|---|---|
@@ -67,6 +67,7 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 | R53 | Basri's Lieutenant | "Vigilance, protection from multicolored": only vigilance (`V`) is in the data, the protection is missing. Of the 51 automatic cards with protection after a comma in a keyword line, it is the only one without `N:pr2`. | From the data. | Add `N:pr2,multi` (as Soldier of the Pantheon). |
 | R54 | Breaker of Creation ("hexproof from each color"), General Ferrous Rokiric ("from monocolored"), Sporeweb Weaver ("from blue") | Full hexproof `X` is too strong: a colorless, multicolored or non-blue spell of an opponent can't target them either. (Eradicator Valkyrie's "hexproof from planeswalkers" is `N:pr2,Planeswalker`, a little stronger; minor.) | From the data; `hxf` works on main (Thrun). | `N:hxf,<filter>` as Thrun's `N:hxf,nonGreen` instead of `X`. |
 | R55 | Invisible Woman, Sue Storm | "Whenever you put one or more +1/+1 counters on one or more **other** Heroes you control" is `pc=Hero`; she is a Hero herself, so a counter on her also makes a Wall. The "other" form is `pco=` (Enduring Scalelord, Omarthis). | From the data. | `pco=Hero:O,1,254,Y`. |
+| R56 | Igneous Pouncer, Jhessian Zombies, Pale Recluse, Sanctum Plowbeast, Valley Rannet | Two landcyclings ("Forestcycling {2}, plainscycling {2}") are one entry that searches only one type (`y2|:R,1,h,Forest`). Played: Pale Recluse with only Plains in the library finds nothing. | Played. | `R,1,h,Forest/Plains` (both types; same cost). |
 
 ### Smaller points (2026-12-28)
 
@@ -90,6 +91,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 | E10 | (withdrawn) | Found with the older engine of `card-learning`; current `main` reads `hxf` (Thrun survives an opponent's Murder and Hero's Downfall there). | | |
 
 ## Checked and fine
+
+- **Equip and cycling costs (2026-12-28, `main`):** all 311 equip and 296 cycling costs are in the data; the 43 cards with one basic landcycling search the right type (R56 has the five with two).
 
 - **Attack triggers (2026-12-28, `main`):** "whenever ~ attacks" (476, `k`), "a creature / a [Type] you control attacks" (`k=`), "another creature you control" (`k=…?oth`), "one or more [Type] you control attack" (`k2`, with `atf!Type` where typed, e.g. Prodigy's Prototype), tokens (`kp=`).
 
