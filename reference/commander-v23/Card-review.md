@@ -67,6 +67,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Keyword letters and double triggers (2026-12-28):** keyword lines (flying, first strike, vigilance, trample, …) match the keyword letters on every automatic card; the few gaps are level-up and station cards, whose keywords sit in a condition. Letters without the keyword in `ora.json` come from cards whose Oracle text there lacks the keyword line (Kraul Whipcracker, Skystrike Officer) or from shorthand such as `L` for "whenever ~ deals damage, you gain that much life". 110 "enters or attacks / dies / leaves" and "attacks or blocks" triggers have both halves.
+
 - **Goad, monarch and other designations (2026-12-28):** 16 goad cards goad the right creatures; monarch, initiative, venture, the Ring, day/night and ascend cards have their effect.
 
 - **Kicker and commander cards (2026-12-28):** 51 "if it was kicked" effects carry `?kik` or a kicker amount; cards with Eminence or other command-zone abilities ask, and the automatic ones that count commander casts (`cct`, `cmdCasts`) match their text.
