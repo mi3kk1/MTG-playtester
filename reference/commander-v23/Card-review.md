@@ -65,6 +65,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Intervening "if" and landfall (2026-12-28):** 81 "When ~ enters, if …" triggers carry their condition; 150 landfall triggers fire for the right player's lands (138 yours `n`, 6 any `nA`, 6 an opponent's `m`).
+
 - **Activation limits (2026-12-28):** 244 cards with "Activate only as a sorcery" and 63 with "Activate only once each turn" have the limit on their ability, graveyard abilities (`g…`) included; the 49 "only during your turn" cards use `my`, `srs` or `beforeAttack` (Portal: "during your turn, before attackers are declared"). Keyword grants, enter-tapped non-lands, fights and bites, "another" in triggers, freeze effects and impulse draws are checked too (R32 for the last).
 
 - **Correction to the counts (2026-12-28):** "automatic" means column 10 empty and no `?` effect. Until now I read the last column, which is wrong for 532 lines with 11 or 12 columns: 138 cards counted as automatic actually ask. The counts above are therefore up to 1 % too high; besides R33 (withdrawn) and Hope-Ender Coatl (R21) no finding is affected.
