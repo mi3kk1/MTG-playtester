@@ -58,7 +58,7 @@ Nothing open: #5, #6 and #7 are merged. Next for Opus 3: encode the cards with t
 
 R8 and R9 are fixed by Opus 3 in pull request 15, in `main` since version 24.19 (test in `tests/sc-card-review.js`). R10 to R12 are open.
 
-Also checked on 2026-12-28 (commit `229cb1b`): the patterns "each other creature you control gets …" (fine) and "another target …" (R10 Hostage Taker can exile itself for a person, R11 Relentless Dead misses the mana value X). "Up to one target …" is checked too, without defects. The three sentence patterns are done; cast triggers (218), evasion, enter and dies triggers and `[Continuous]` statics are checked as well (commit `2c3f312` on `eicler/card-review-2`); one new finding, R12: a bestowed Gnarled Scarhide lets its host block.
+Also checked on 2026-12-28 (commit `229cb1b`): the patterns "each other creature you control gets …" (fine) and "another target …" (R10 Hostage Taker can exile itself for a person, R11 Relentless Dead misses the mana value X). "Up to one target …" is checked too, without defects. The three sentence patterns are done; cast triggers (218), evasion, enter and dies triggers `[Continuous]` statics, protection and block triggers are checked as well (commit `3aa1339` on `eicler/card-review-2`). New findings: R12, a bestowed Gnarled Scarhide lets its host block; E2 (engine, for Astra), an Aura or Equipment stays on a creature that gains protection from it, so Mother of Runes can't free a creature from Pacifism.
 
 ## Rules for whoever continues
 
