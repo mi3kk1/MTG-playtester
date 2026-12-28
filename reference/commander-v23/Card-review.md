@@ -73,6 +73,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Cycling (2026-12-28):** all 295 cycling costs match; basic landcycling and the land-type cyclings search for the right land (`R,1,h,Island` …), Wizardcycling and Halflingcycling search for the type.
+
 - **Loyalty, equip and ward costs (2026-12-28):** the loyalty costs of all 45 automatic planeswalkers, the equip costs of 309 Equipment (`q…|:at`, Blackblade Reforged with both costs) and the ward costs of 53 cards match the text.
 
 - **Mana spending restrictions (2026-12-28):** "Spend this mana only to cast …" on 45 automatic cards is stored either in the mana column (`Creature,,C`) or as `N:mrs` or `M,colour#type`; only Sarkhan, Fireblood lacks it (R40).
