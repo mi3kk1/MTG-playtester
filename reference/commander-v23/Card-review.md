@@ -80,6 +80,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Edicts (2026-12-28):** 56 "each opponent / target player / each player / that player sacrifices N …" sentences match side, number and type (`E,c,1,O,Creature`; after combat damage "that player" is `T`).
+
 - **Mass pumps and shrinks until end of turn (2026-12-28):** 37 "All / Each / Other … creatures get ±N/±N until end of turn" sentences match (`W,c,~-1/0,A,`, `W,c,-nSwamp,A,Creature` for Mutilate, `-domain` for Planar Despair).
 
 - **Damage to each creature or player (2026-12-28):** 285 "deals N damage to each creature / creature without flying / creature with flying / opponent / player …" sentences match amount, filter and side (`W,c,#2,A,Creature.nofly`, kicker `#k4/1`, `L,N,O`).
