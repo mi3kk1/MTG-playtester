@@ -8,7 +8,7 @@ Method: first the 32 `differs`, then whole sentence patterns. For one sentence s
 
 ## Findings
 
-R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11, R13 to R32 and R34 to R45 are open (R33 withdrawn). R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
+R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11, R13 to R32 and R34 to R46 are open (R33 withdrawn). R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
 
 | # | Cards | Defect | Evidence | Suggested fix |
 |---|---|---|---|---|
@@ -57,6 +57,7 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 | R43 | Badlands Revival, Pull Through the Weft | "Return … target permanent card / nonland permanent cards from your graveyard to your hand" lacks the permanent part: Badlands Revival `h,1,,h` (any card), Pull Through the Weft `h,2,nonLand,h` (an instant or sorcery fits `nonLand`). Minor. | From the data. | `h,1,perm,h` (as Ancestral Communion) and `h,2,perm.nonLand,h`. |
 | R44 | Abiding Grace, Obscura Charm | The reanimation mode has no filter: Abiding Grace `z:!J,1,Y,` ("creature card with mana value 1"), Obscura Charm `S:!J,1,Y,,t` ("multicolored permanent card with mana value 3 or less"). Played: Abiding Grace's end-step mode returned a Craw Wurm (mana value 6). (`J` itself only takes permanent cards: Sun Titan and Primary Research left a Lightning Bolt in the graveyard.) | Played. | `z:!J,1,Y,Creature.eq#1` (the form Entrancing Melody uses with `eq#x`) and `S:!J,1,Y,multi.lt4,t`. |
 | R45 | Ulamog's Dreadsire | "Ward—Sacrifice a permanent with mana value 1 or greater" is `N:wd,|&S!perm!1`, so a land or a token (mana value 0) pays it. Minor. | From the data. | `N:wd,|&S!perm.mv1!1` |
+| R46 | Sharpshooter Elf | "deals damage equal to its power to target creature with flying an opponent controls" is `e:K,c,#op,1,,,O` without the flying filter. Played: with only Grizzly Bears on the other side, the Elf's enter trigger killed them. | Played. | `e:K,c,#op,1,,Creature.fly,O` (the form other flyer removal uses) |
 
 ### Smaller points (2026-12-28)
 
@@ -77,6 +78,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 | E6 | graveyard exile `G,1`, `cand` in `ui-board.js` | "Exile target card from a graveyard" (`G,1`, 61 automatic cards) lets a person pick any card in any graveyard. That is right for most, but `G,1` has no type or side filter: Conversion Chamber ("target artifact card") can take any card, and Disposal Mummy, Disruptor Wanderglyph, General Kudro of Drannith, Gollum the Abandoned, Leonin of the Lost Pride, Lord Skitter, Ruin Rat and Scavenging Harpy ("from an opponent's graveyard") can take a card from their own graveyard, e.g. to exile a card they don't want there. Minor. | Read the code. | Give `G,1` an optional filter and side (like `h`), check them in `cand` and in the server's target check, then set them in the data. |
 
 ## Checked and fine
+
+- **Color and flying target filters (2026-12-28):** 104 "target (non)white / blue / black / red / green / multicolored creature …" and 68 "target creature with(out) flying" lines carry their filter; the fifth field of `K` excludes a color (`K,c,#3,1,R,` for Strafe; played: Strafe, Sunlance, Cradle to Grave and Doom Blade left a creature of the excluded color alone). Only Sharpshooter Elf lacks its filter (R46), and Obscura Charm (R44).
 
 - **Number conditions in filters (2026-12-28):** every "mana value N or less" (159, `ltN+1`), "mana value N or greater" (47, `mvN`), "power N or less / greater" (103 / 158, `plN+1`, `pwN`, total power `tpw!N`, pack tactics `pkt!N`, `blockBelow,N`), "toughness N or less / greater" (`tqN+1`, `tgN`) and "power or toughness N or less" has its code, except Threads of Disloyalty, Runner's Bane (R42) and Ulamog's Dreadsire (R45).
 
