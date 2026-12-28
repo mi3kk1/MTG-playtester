@@ -70,6 +70,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Modal cards (2026-12-28):** 320 automatic modal cards have as many modes as bullets, and the number of modes to choose (`mx`) fits the header: one, one or both, two, three, one or more, any number, entwine (`e`), "both if you control a commander" (`c`), "one that hasn't been chosen" (`mxu`).
+
 - **Bounce (2026-12-28):** "return target … to its owner's hand" uses the right types and side (`O` for an opponent's, `k` for your own permanents).
 
 - **Other costs (2026-12-28):** 515 "sacrifice a/another/N …" costs have the right number and `!o` for "another"; 119 "tap N untapped … you control" costs and 48 "exile N (type) cards from your graveyard" costs (`&G!type!N`) match.
