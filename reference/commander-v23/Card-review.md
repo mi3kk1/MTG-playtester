@@ -75,6 +75,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Tutor destinations (2026-12-28):** nonland tutors put the card where the text says (`U,h` hand 61, `U,b` battlefield 47, `U,g` graveyard 5), and 268 land searches carry the right destination field (`R,1,h` / `R,1,b`).
+
 - **Enters with counters (2026-12-28):** 189 unconditional "~ enters with N … counters on it" lines match amount and kind (+1/+1 plain, −1/−1 `m1`, named counters `qc` with `N:qn,name`, Kappa Tech-Wrecker's deathtouch counter `D`).
 
 - **Attack triggers, once or per attacker (2026-12-28):** 77 "Whenever you attack / one or more … attack" cards trigger once per combat (`k2`, `kp`, `kA`), 54 "Whenever a … creature you control attacks" cards per attacker (`k=filter`).
