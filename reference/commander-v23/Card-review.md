@@ -8,7 +8,7 @@ Method: first the 32 `differs`, then whole sentence patterns. For one sentence s
 
 ## Findings
 
-R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11 and R13 to R21 are open. R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
+R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11 and R13 to R23 are open. R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
 
 | # | Cards | Defect | Evidence | Suggested fix |
 |---|---|---|---|---|
@@ -33,6 +33,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 | R19 | Illusions of Grandeur, Phyrexian Bloodstock | "When ~ leaves the battlefield, …" is there twice: once from the database as a dies trigger (`dS`) and once from the text reader as a leaves trigger (`lv`); `merge.js` doesn't see them as the same. Dying fires both. | Played (current main): sacrificing Illusions of Grandeur takes 40 life instead of 20 (the `dS` copy even says `X`). Bloodstock fires two destroy triggers. These are the only two automatic cards with both keys while the text has no "dies". | Drop the `dS` copy (keep `lv`), and let `merge.js` treat `dS` and `lv` with the same effect as duplicates. |
 | R20 | Kotori, Pilot Prodigy, Creeperhulk | "Target (artifact) creature **you control** gains/has …" has no `mine` in the target filter: Kotori's combat trigger `p,0,0,LV,,Artifact.Creature`, Creeperhulk's `bpt,5,5,T` (the trample part follows it with `Z`). A person may pick an opponent's creature. The other 93 automatic "target creature you control" pumps have `mine`. | From the data. | `Artifact.Creature.mine` for Kotori; a `mine` filter on Creeperhulk's `bpt`. |
 | R21 | Stronghold Biologist, Trap Essence, Hope-Ender Coatl | `C,s` (from `raw.txt`): `ctrOk` reads `s` as "noncreature, nonland spell" (`stack.js`). Stronghold Biologist and Trap Essence ("counter target **creature** spell") counter the opposite; Hope-Ender Coatl ("counter target spell an opponent controls unless they pay {1}") can't counter creature spells. The other 26 cards with `C,s` ask. | Checked with `ctrOk`: all three accept Lightning Bolt and refuse Grizzly Bears; Essence Scatter (`C,c`) does it the right way round. The other 182 automatic counter spells have the right type. | `C,c,` for the first two in `rules.js`; `C,A,1` with an opponent restriction for the Coatl. `raw.txt` may use `s` for "spell" elsewhere, which is worth a look in the converter. |
+| R22 | Badlands Revival | "Return up to one target **permanent** card from your graveyard to your hand" is `h,1,,h`: the empty filter lets an instant or sorcery come back too. The other 197 automatic graveyard returns have the right type (`perm`, `hist`, `multi`, colors, "nonlegendary"). | From the data. | `h,1,perm,h`. |
+| R23 | Compass Gnome, Scampering Surveyor, District Guide | "Search your library for a basic land card **or a Cave / Gate** card" only finds basic lands (`U,t,1,Basic`, `R,1,b`, `R,1,h`). Narrower than the card, never wrong in the player's favor. The other 130 automatic library searches match. | From the data. | A filter `Land.Basic/Cave` and `Land.Basic/Gate`. |
 
 ### Smaller points (2026-12-28)
 
@@ -50,6 +52,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 | E3 | target triggers, `stack.js:294-295`, `triggers.js:68` and `:81` (from the code, not played) | Spells report all three "becomes the target" triggers (`zs` spell, `zsa` spell or ability, `zi` another permanent of yours), which is right. Ordinary triggered and activated abilities report only `zsa` (`triggers.js:81`), so `zi` never fires for an ability: Battle Mammoth and Fey Steed ("a spell **or ability** an opponent controls") miss abilities. The divided-damage trigger path (`triggers.js:68`, e.g. Inferno Titan) calls `zielt` and so also reports `zs`, which wrongly triggers spell-only cards: Departed Deckhand and Labyrinth Guardian are sacrificed, Goldspan Dragon makes a Treasure. A fix would let `zielA` also fire the `zi` entries whose text says "or ability" (an extra flag in `zi`, since Swarm Shambler's `zi` is spell-only) and use `zielA` on line 68. |
 
 ## Checked and fine
+
+- **Graveyard returns and library searches (2026-12-28):** 198 automatic "return target … card from your graveyard" effects and 133 "search your library for a … card" effects have the right card type; exceptions R22 and R23.
 
 - **Counter spells and equip costs (2026-12-28):** 182 of 185 automatic "counter target … spell" effects have the right type (`A`, `c`, `n`, `i` or a filter such as `Artifact/Enchantment`, `nonBlue`, `multi`); the three others are R21. All 129 automatic "Equip {N}" costs match the data.
 
