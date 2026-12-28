@@ -184,6 +184,11 @@ const CM = {
         return;
     }
     if (!Array.isArray(a.ids)) return;
+    if (eachFoe(t.f)) {
+      const { L } = multi(t),
+        seats = a.ids.map(id => where(id)?.c[t.f.op === 'J' ? 'o' : 'c']);
+      if (new Set(seats).size !== seats.length || !a.ids.every(id => L.some(i => i.id === id))) return;
+    }
     if (needT(t.f)) {
       const spec = multi(t);
       if (

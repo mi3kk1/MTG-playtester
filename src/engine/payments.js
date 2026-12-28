@@ -55,7 +55,7 @@ function exOk(p,x,self){if(costForbidden(x,self))return false;if(x.sac?.pair&&!s
   if(x.tapc&&tapPool(p,x.tapc).length<x.tapc.n)return false;if(x.gyx&&p.gy.filter(i=>fit(i,x.gyx.flt,p)&&i.id!==self).length<x.gyx.n)return false;
   if(x.zx&&p.bf.filter(i=>i.id!==self&&fit(i,x.zx.flt,p)).length<x.zx.n)return false;
   if(x.hx&&p.hand.filter(h=>h.id!==self&&fit(h,x.hx.flt,p)).length<x.hx.n)return false;/* reveal from the hand; b (behold): or choose one you control */if(x.rv&&p.hand.filter(h=>h.id!==self&&fit(h,x.rv.flt,p)).length+(x.rv.b?p.bf.filter(i=>fit(i,x.rv.flt,p)).length:0)<x.rv.n)return false;
-  if(x.ctr&&cnt(byId(self),x.ctr.k)<x.ctr.n||x.en&&(p.pm?.energy||0)<x.en||x.each&&eachPick(p).length<x.each||x.any&&anyPick(p,x.anyo,self).reduce((a,i)=>a+allC(i)-(i.loy||0)-(i.lo||0),0)<x.any)return false;
+  if(x.ctr&&x.ctr.n!=='X'&&cnt(byId(self),x.ctr.k)<x.ctr.n||x.en&&(p.pm?.energy||0)<x.en||x.each&&eachPick(p).length<x.each||x.any&&anyPick(p,x.anyo,self).reduce((a,i)=>a+allC(i)-(i.loy||0)-(i.lo||0),0)<x.any)return false;
   if(x.disc>p.hand.filter(h=>h.id!==self&&(!x.dfl||fit(h,x.dfl,p))).length)return false;if(x.life&&(p.ai?x.life>=p.life:x.life>p.life))return false;if(x.fl.includes('X')&&where(self)?.z!=='gy')return false;return true}
 function exPay(p,x,self,ch={}){
   const r={};if(x.rv){const L=[...(x.rv.b?p.bf.filter(i=>fit(i,x.rv.flt,p)):[]),...p.hand.filter(h=>h.id!==self&&fit(h,x.rv.flt,p))].slice(0,x.rv.n);if(L.length)log(p.i,`${vai(p)?p.name+' reveals':'You reveal'} ${L.map(h=>card(h).n).join(', ')}.`,'q')}if(x.ssf){const i=byId(self);if(i&&where(i.id)?.z==='bf'){r.sac=info(i);log(p.i,`${card(i).n} is sacrificed.`,'q');sacr(i)}}if(x.life)hurt(p,x.life,'life payment');if(x.ctr)take(byId(self),x.ctr.k,x.ctr.n);if(x.en)p.pm.energy-=x.en;for(let k=0;k<(x.any||0);k++){const i=byId(ch.M?.[k])||anyPick(p,x.anyo,self)[0],z=i&&anyKind(i);if(z){take(i,z,1);log(p.i,`Removed a counter from ${card(i).n}.`,'q')}}
@@ -151,7 +151,7 @@ function resumeChoices(){
   delete G.afterChoices;
   return true;
 }
-const reanL=(p,f,it)=>{const z=f.a[1]!=='A'?p.gy:G.players.flatMap(q=>q.gy),F=dynF(f.a[2],p,it);return z.filter(i=>F?fit(i,F,p)&&card(i).perm:card(i).cr).sort((a,b)=>val(b)-val(a))};
+const reanL=(p,f,it)=>{const z=reanZone(p,f.a[1]),F=dynF(f.a[2],p,it);return z.filter(i=>F?fit(i,F,p)&&card(i).perm:card(i).cr).sort((a,b)=>val(b)-val(a))};
 // candidates for a choice from the graveyard, milled cards or cards on top
 function pool(f,p,it){const X=cxo(it);switch(f.op){
   case'pk':if(f.a[0]==='ex')return p.ex.filter(i=>i.av===it?.id&&fit(i,f.a[1],p));return(X.ml||[]).map(id=>where(id)).filter(w=>w?.z==='gy'&&fit(w.c,dynF(f.a[1],p,it),p)).map(w=>w.c);

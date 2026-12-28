@@ -203,5 +203,12 @@ Test each encoding against the merged card with a positive and a negative case. 
 | 128 | `nA=Land:O,1,123,X` |
 | 129 | `bc:…;bcO:…` for each combat, `bcO:t,c,defp` for "that player controls". |
 | 130 | `y\|p2:D,1,Y`, `y\|&S!Land!1:D,1,Y` |
+| 145 | `S:apc,t+z,,T` (Sleep), `S:apc,#1,,To` (Simoon), `S?kik:apc,-2,,T`. WHO: `T` target player, `To` target opponent, otherwise a player as in other commands. ACTS: `t u z g S`, `p/X/Y/KW`, `c/KIND/N`, `d x h s`, `#N`, `-N`. `wk` then counts what it changed. |
+| 146 | `Creature.fresh`, `Creature.non@`, `Creature.unenchanted`, `Creature.atkme` |
+| 147 | `S?fgy:P,10,T;S?^fgy:P,5,T` |
+| 148 | `e:t,c,,eo,freeze`, `e:J,eo,O,Creature` |
+| 149 | `a1\|&C!X:M,BR,x`, `a\|T&C!X:M,B,x` |
+| 150 | `S:J,1,A,Creature,z`, `e:J,1,O,Creature,H;e:nes,Z,x,y` |
+| 151 | `uA:L,each:nSwamp,P,d` (Karma) |
 
 Build with `node tools/build.mjs`. Run `bun test tests/server/learning-27.test.mjs` from the root and `node ../tests/sc-learning-27.js` from src. These tests inject rules in isolated games. For a Forge data refresh run `node tools/face-colors.cjs <forge-checkout>` before rebuilding. Preserve the existing token order.

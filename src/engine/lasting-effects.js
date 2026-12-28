@@ -105,10 +105,79 @@ function soleTarget(entry){
   queue(G.players[i.c],i,rules,{subj:info(i),entry:entry.id,entryCopy:structuredClone(entry)});
 }
 
+// apc,ACTS,FILTER,WHO: everything of one player that fits (creatures without a filter). WHO: T target player,
+// To target opponent, else as in whoP (X, F, P, U, O …). ACTS, joined with +, happen in this order:
+//   t tap · u untap · z doesn't untap during its controller's next untap step · g goad · S gain control for good
+//   p/X/Y/KEYWORDS until end of turn · c/KIND/N counters · d x h s destroy, exile, hand, library · #N damage · -N −N/−N
+const perPlayer=s=>typeof s==='string'&&s.startsWith('each:');
+function boardOf(p,f,it,q){
+  const flt=dynF(f.a[1],p,it)||'Creature';
+  return q.bf.filter(i=>fit(i,flt,p));
+}
+const boardSize=(s,p,it)=>s?.[0]==='-'?-(num(s.slice(1),p,it)||0):num(s,p,it)||0;
+function boardAct(act,L,p,src,it){
+  const [kind,...x]=act.split('/');
+  if(/^[dxhs#-]/.test(kind)){
+    const X=cxo(it); // "for each creature destroyed this way", as with W
+    X.wk=X.wkNontoken=0;
+    together(()=>{for(const i of L)if(byId(i.id)===i){
+      const token=isTok(i);
+      strike(i,act,p,it||src,null);
+      if(act==='d'?byId(i.id)!==i:!token){X.wk++;if(!token)X.wkNontoken++}
+    }});
+    return;
+  }
+  const dp=kind==='p'?boardSize(x[0],p,it):0,dq=kind==='p'?boardSize(x[1],p,it):0;
+  for(const i of L){
+    if(byId(i.id)!==i)continue;
+    if(kind==='t'){if(!i.tap){i.tap=1;btEv(G.players[i.c],i)}}
+    else if(kind==='u')unt(i);
+    else if(kind==='z')i.frz=1;
+    else if(kind==='g'){if(card(i).cr)goad(i,p.i)}
+    else if(kind==='S')gainControl(i,p.i,'',src);
+    else if(kind==='p'){i.mp=(i.mp||0)+dp;i.mq=(i.mq||0)+dq;if(x[2])grantUntilCleanup(i,x[2])}
+    else if(kind==='c')put(i,x[0],num(x[1]||'1',p,it)||0);
+  }
+}
+// what this is worth to p when it happens to q's permanents
+function boardWorth(p,f,it,q){
+  const L=boardOf(p,f,it,q),mine=q===p;let sum=0;
+  for(const act of f.a[0].split('+')){
+    const [kind,...x]=act.split('/');
+    for(const i of L){
+      let v=0; // the harm for q
+      if(kind==='t')v=i.tap?0:card(i).cr?.6:.3;
+      else if(kind==='z')v=.8;
+      else if(kind==='u')v=i.tap?-.5:0;
+      else if(kind==='g')v=mine?1:.6;
+      else if(kind==='S')v=mine?0:val(i)*1.5;
+      else if(kind==='p'){const a=boardSize(x[0],p,it),b=boardSize(x[1],p,it);v=b<0&&tou(i)-(i.dmg||0)+b<=0?val(i):-(a+b)*.3}
+      else if(kind==='c'){const k=num(x[1]||'1',p,it)||0;v=x[0]==='m1'?tou(i)<=k?val(i):k*.8:x[0]==='stun'?.8:-k*.8}
+      else if(kind[0]==='#'||kind[0]==='-'){const k=num(kind.slice(1),p,it)||0;v=tou(i)-(i.dmg||0)<=k?val(i):k*(kind[0]==='-'?.3:.1)}
+      else v=kind==='d'&&has(i,'I')?0:val(i)*(kind==='h'?.6:1);
+      sum+=mine?-v:v*(isTop(q)?1.1:1);
+    }
+  }
+  return sum;
+}
+function boardAim(p,f,it){
+  const Q=alive().filter(q=>q===p?f.a[2]!=='To':!pHx(q));
+  return Q.length?Q.reduce((a,b)=>boardWorth(p,f,it,b)>boardWorth(p,f,it,a)?b:a):null;
+}
+
 function lastingEffect(f,p,src,n,it){
   const a=f.a,X=cxo(it),me=vai(p)?p.name:'You',sn=src?card(src).n:'',here=()=>{const i=byId(src?.id);return i&&(i.objectId??0)===(src.objectId??0)?i:null};
   const subject=()=>{const i=byId(it.subj?.id);return i&&(it.subj.objectId==null||it.subj.objectId===i.objectId)?i:null};
   switch(f.op){
+    case'apc':{
+      for(const q of whoP(a[2],p,f,it)){
+        const L=boardOf(p,f,{...it,id:src?.id},q); // the same permanents for every part of the instruction
+        if(!L.length)continue;
+        for(const act of a[0].split('+'))boardAct(act,L,p,src,{...it,id:src?.id});
+        log(p.i,`${sn}: ${L.length} permanent${L.length===1?'':'s'} of ${nm(q)}.`,q.i===HU&&p.i!==HU?'bad':'q');
+      }
+      break;
+    }
     case'tgp':{
       const i=f.tg!=null?byId(f.tg):p.ai?grantAim(p,f,{...src,...it,id:src.id}):null;
       if(i&&grantTarget(p,f,i,src.id)&&!prot(i,{...src,c:p.i}))grantApply(f,p,src,i,sn);
