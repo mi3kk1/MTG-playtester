@@ -87,6 +87,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Two-event triggers (2026-12-28):** "enters or attacks" (44), "enters or dies" (21), "attacks or blocks" (30) and "enters or leaves the battlefield" (7) have both triggers.
+
 - **Emblems (2026-12-28):** the two automatic emblems match their text: Elspeth, Sun's Champion (token 737, `N,,2,2,F`) and Tyvar Kell (token 753, haste for the Elf spell and draw two).
 
 - **Keyword abilities with a fixed form (2026-12-28):** prowess (66, `c=nonCreature:b,1,1`; Ruric Thar has it twice), exalted (30, `k=Creature?al:p,1,1`; Order of Sacred Dusk counts its Vampires), cascade (27, `cs:dc`), storm (27, `cs:cq`), bushido (26), toxic (21), modular (18), evolve, living weapon, fabricate, devour, renown, extort, battle cry, rampage, afflict, graft, annihilator, afterlife, dethrone and training all have their form and number.
