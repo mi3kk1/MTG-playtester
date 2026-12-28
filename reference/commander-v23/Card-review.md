@@ -71,6 +71,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **No-untap effects (2026-12-28):** "~ doesn't untap" (keyword `e`, 28 cards), Auras and Equipment (`N:A,…,e`, 33) and global ones (`N:dnu`: Back to Basics, Choke, Meekstone, Crackdown, Embargo …) match.
+
 - **Transforming cards (2026-12-28):** 142 automatic double-faced fronts that mention transforming have a way to get to their back: a transform op, disturb (`N:f,Di`), Siege battles (the engine casts the back when defeated, `checkpoints.js`), "return it transformed" (`J,B,f`, `rwt`) or craft (`crf`).
 
 - **Statics present (2026-12-28):** of 3,243 automatic permanents with a static-looking line, 76 have neither an `N` entry nor a keyword letter; all of them express the line another way (clones `cln`, Saga chapters, exert, granted triggers such as `bl=Sliver…` for afflict, conditions on triggers).
