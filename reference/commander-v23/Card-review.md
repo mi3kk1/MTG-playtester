@@ -90,6 +90,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Loyalty costs (2026-12-28, `main`):** the [+N] / [−N] costs of all 45 automatic planeswalkers match (Sarkhan, Fireblood and Quintorius put "you may discard a card. If you do …" into the cost `~|&D!1`).
+
 - **Mana costs of activated abilities (2026-12-28, `main`):** all 2,930 "{…}: …" costs on automatic non-planeswalker cards are in the data (hybrid as `(WB)`, ten as `(10)`, X mana abilities in the mana field).
 
 - **Named artifact tokens (2026-12-28, `main`):** "create … Treasure / Food / Clue / Blood / Map / Powerstone / Lander / Junk / Gold" (235 places) all create the right token (Treasure 45, Food 44, Clue 33, Blood 3, Map 152 …), also inside votes (Tivit) and parley (Storm Fleet Negotiator).
