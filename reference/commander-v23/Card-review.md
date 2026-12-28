@@ -83,6 +83,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Land searches tapped or untapped (2026-12-28):** 117 "put it onto the battlefield tapped" and 35 untapped (fetch lands, Crop Rotation, Fertile Footsteps …) match: `R,N,b` taps unless the fourth field is `u`.
+
 - **Bounce target types (2026-12-28):** 164 "return target creature / nonland permanent / artifact … to its owner's hand" match their type letters (`K,c,…,h`, `K,caep,…,h`); returning one's own permanent uses `k,1,Creature` (with `o` for "another").
 
 - **Keyword grants until end of turn (2026-12-28):** 439 "target creature gains flying / trample / haste … until end of turn" and 193 "creatures you control gain …" carry every keyword letter (`p,0,0,TH`, `B,1,0,1T`); land Auras grant it through their ability (`N:ga,X,a|T:p@0@0@H`), Odric shares through `okw`.
