@@ -114,7 +114,7 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 - **Activated ability costs (2026-12-28):** the mana cost of 3,195 activated abilities on automatic cards matches an `a<cost>|` key; graveyard abilities use `g<cost>|`, and the only missing one is Soothsaying's (R38).
 
-- **Pump and shrink amounts (2026-12-28):** 564 "target creature gets ±N/±N until end of turn" sentences match (`p,N,N`, `b`, symmetric shrinks as `K,c,-N,1`); the 25 outliers count something ("for each …", domain, party, Growth Cycle) or use "instead" (Insatiable Appetite, Pippin's Bravery, Regent's Authority add the difference), and all add up.
+- **Pump and shrink amounts (2026-12-28):** 564 "target creature gets ±N/±N until end of turn" sentences match (`p,N,N`, `b`, symmetric shrinks as `K,c,-N,1`); the side is right too: 50 "target creature you control gets …" (`mine`) and 37 "… an opponent controls gets …" (`opp`); the 25 outliers count something ("for each …", domain, party, Growth Cycle) or use "instead" (Insatiable Appetite, Pippin's Bravery, Regent's Authority add the difference), and all add up.
 
 - **Scry, surveil and mill amounts (2026-12-28):** scry 283, surveil 162 (`v`) and mill 218 amounts match; the five mill outliers use a count (Brain Freeze storm, Cephalid Vandal, Trenchpost) or a special op (Combustible Gearhulk, Mesmeric Orb).
 
