@@ -8,7 +8,7 @@ Method: first the 32 `differs`, then whole sentence patterns. For one sentence s
 
 ## Findings
 
-R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11, R13 to R32 and R34 to R52 are open (R33 withdrawn). R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
+R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11, R13 to R32 and R34 to R53 are open (R33 withdrawn). R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
 
 | # | Cards | Defect | Evidence | Suggested fix |
 |---|---|---|---|---|
@@ -64,6 +64,7 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 | R50 | Bedazzle (second face) | "Bedazzle deals 2 damage to target opponent or planeswalker" is `K,fcaepl,#2,1,`: the letters allow any creature, artifact, enchantment or land as well, so the 2 damage can go to a creature. The other 22 "target opponent or planeswalker" cards use `fp`. | From the data. | `S:K,fp,#2,1,,,O` |
 | R51 | Prison Realm | "exile target creature or planeswalker an opponent controls until Prison Realm leaves the battlefield" is `e:K,cp,x,1,,Creature/Planeswalker,O` without the return marker, so the exile is permanent. Played: after sacrificing it, Serra Angel stayed in exile; Banishing Light (`…,O,U`) gave it back. | Played. | `e:K,cp,x,1,,Creature/Planeswalker,O,U` (the form the other 58 use). |
 | R52 | Demotion, Gelid Shackles, Desert's Hold, Krasis Incubation, Lawmage's Binding, Prison Sentence, Prison Term, Trapped in the Tower | "… and its activated abilities can't be activated" has no `x` in the Aura's static (`N:A,0,0,,b` / `,ab`). The engine reads `x` (`abil1` in `actions.js`): played with Prodigal Sorcerer, Arrest (`abx`) and Stupefying Touch (`x`) block its {T} ability, Demotion and Desert's Hold leave it usable. | Played. | Add `x` to the fourth field: `N:A,0,0,,bx`, `N:A,0,0,,abx`. |
+| R53 | Basri's Lieutenant | "Vigilance, protection from multicolored": only vigilance (`V`) is in the data, the protection is missing. Of the 51 automatic cards with protection after a comma in a keyword line, it is the only one without `N:pr2`. | From the data. | Add `N:pr2,multi` (as Soldier of the Pantheon). |
 
 ### Smaller points (2026-12-28)
 
@@ -86,6 +87,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 | E8 | `nbl` ("can't block / attack this turn"), `okT` in `ui-board.js` | `nbl` takes any creature (`cr0`), with no side. Arena Athlete, Clamor Shaman and 4 more say "target creature an opponent controls can't block this turn"; a person may pick their own creature. Harmless (it only hurts them), minor. Amounts (`1`, `2`, `3`) and the attack / attack-or-block letters (`t`, `a`) are right for all 75 such cards. | Read the code. | An optional side field on `nbl`, like `t,c,opp`. |
 
 ## Checked and fine
+
+- **Random sample of long cards (2026-12-28):** 20 automatic cards with three or more text lines, read in full (Glint Raker, Deep Forest Hermit, Dream Eater, Lupinflower Village, Zacama, Archon of Absolution, Mayhem Patrol, Restless Ridgeline, Ob Nixilis the Ascended, Immersturm Predator, Specter's Shroud, Workshop Warchief, Michiko's Reign of Truth, Daredevil's Billy Club, Aethersphere Harvester, Aven Riftwatcher, Oathsworn Knight, Azusa's Many Journeys, Postmortem Professor, Basri's Lieutenant): 19 match, Basri's Lieutenant is R53.
 
 - **Dies and leaves triggers by type (2026-12-28):** "whenever a creature / [Type] / artifact you control dies or is put into your graveyard" use `dY=` (yours), `dA=` (any), `pgY=` (artifact put into graveyard), `lb=` (leaves).
 - **Two-event triggers (2026-12-28):** "enters or attacks" (44), "enters or dies" (21), "attacks or blocks" (30) and "enters or leaves the battlefield" (7) have both triggers.
