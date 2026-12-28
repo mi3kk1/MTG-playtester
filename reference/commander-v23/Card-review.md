@@ -84,6 +84,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Impulse draw (2026-12-28):** 80 "exile the top N cards of your library, you may play them this turn / until the end of your next turn" match amount and duration (`im,N` / `im,N,,n`, `xp,N,Y,n`).
+
 - **Saga chapters (2026-12-28):** all 52 automatic Sagas have exactly the chapters of their text (`C1` … `C6`, shared chapters such as "III, IV —" written twice).
 
 - **Tapped and attacking tokens (2026-12-28):** 74 "create … tapped … token" carry `t` (copies: `cp,S,,,,,,t`), 19 "tapped and attacking" carry `a` (`ax` when exiled at end of combat, Geist of Saint Traft, Kari Zev); none of the 1,700 plain token makers has either flag.
