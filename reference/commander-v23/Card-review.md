@@ -74,6 +74,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Pump and shrink amounts (2026-12-28):** 564 "target creature gets ±N/±N until end of turn" sentences match (`p,N,N`, `b`, symmetric shrinks as `K,c,-N,1`); the 25 outliers count something ("for each …", domain, party, Growth Cycle) or use "instead" (Insatiable Appetite, Pippin's Bravery, Regent's Authority add the difference), and all add up.
+
 - **Scry, surveil and mill amounts (2026-12-28):** scry 283, surveil 162 (`v`) and mill 218 amounts match; the five mill outliers use a count (Brain Freeze storm, Cephalid Vandal, Trenchpost) or a special op (Combustible Gearhulk, Mesmeric Orb).
 
 - **+1/+1 counter amounts (2026-12-28):** 1,136 "put N +1/+1 counters on …" sentences carry their amount (`P`, `apc,c/p1/N` for "each creature", kicker `k2/1`).
