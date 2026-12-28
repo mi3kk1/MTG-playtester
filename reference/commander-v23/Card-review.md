@@ -85,6 +85,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Keyword lines of the cards (2026-12-28):** 4,325 pure keyword lines ("Flying, vigilance", "Swampwalk", "Convoke" …, 33 keywords) are in the keyword column; the 30 exceptions are level-up cards (per level, `N?lvl!2!6:B,0,0,1`), Spacecraft (on the station ability, `stn,8,FL`) and Puncture Blast (spell wither).
+
 - **Can't be countered (2026-12-28):** all 42 "This spell can't be countered" carry keyword `U`.
 
 - **Mana colors (2026-12-28):** 885 "{T}: Add {X} / one mana of any color" abilities have their colors in the mana column or, when they have an extra cost (tap a creature, pay energy, remove a counter), as `a|T&…:M,WUBRG,1`. Delayed flickers ("exile target …, return it at the beginning of the next end step") use `nes`.
