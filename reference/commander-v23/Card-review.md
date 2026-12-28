@@ -94,6 +94,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Destroy, exile and bounce modes (2026-12-28, `main`):** 410 "destroy target …" are `K,…,d`, 96 "exile target …" `K,…,x`, 76 "return target … to its owner's hand" `K,…,h` (or `k` for a permanent you control).
+
 - **Counters versus temporary pumps (2026-12-28, `main`):** 306 "put a +1/+1 counter on target creature" use `P`, 287 "target creature gets +N/+N until end of turn" use `p` (four land Auras grant it nested as `p@…`). Equip restricted to legendary creatures is `at,leg` (Blackblade Reforged, Excalibur).
 
 - **Library searches (2026-12-28, `main`):** 44 "search for a [land type] or [land type] card" contain both types; 108 typed tutors (creature, artifact, instant, Equipment, Aura, a creature type …) carry their type.
