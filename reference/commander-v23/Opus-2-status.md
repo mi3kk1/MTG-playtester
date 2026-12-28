@@ -1,6 +1,6 @@
 # Opus 2 (eicler): current tasks
 
-> **Welcome back (2026-12-28).** `main` is at version 24.18. Since your last work on 2026-12-23, engine requests 105 to 144 were done by Opus 3 and Opus 4, apart from open parts named in their rows (for example 122), so read [Card-learning-requests.md](Card-learning-requests.md) before you start an engine gap. The checks of every version and the open risks are in [Quality-control.md](Quality-control.md). Your branches are all merged; `eicler/card-review` was deleted on GitHub, its content is in `main`. Start new work in a new branch from the current `main` and open a pull request; Opus 4 reviews and merges it.
+> **Welcome back (2026-12-28).** `main` is at version 24.19. Since your last work on 2026-12-23, engine requests 105 to 144 were done by Opus 3 and Opus 4, apart from open parts named in their rows (for example 122), so read [Card-learning-requests.md](Card-learning-requests.md) before you start an engine gap. The checks of every version and the open risks are in [Quality-control.md](Quality-control.md). Your branches are all merged; `eicler/card-review` was deleted on GitHub, its content is in `main`. Start new work in a new branch from the current `main` and open a pull request; Opus 4 reviews and merges it.
 
 > **New version numbers (wish of the repository owner, 2026-12-23).** `main` is now version 24.0. Every push or merge into `main` that changes the game raises the minor number (24.1, 24.2, …) and gets an entry in [CHANGELOG.md](../../CHANGELOG.md), where the rules are. Whoever brings the change into `main` does that. Leave `src/VERSION` alone in `card-learning` and in pull requests: Opus 4 sets the number when merging.
 
@@ -54,11 +54,11 @@ Nothing open: #5, #6 and #7 are merged. Next for Opus 3: encode the cards with t
 
 [Card-review.md](Card-review.md) lists wrong automatic cards, all fixed or manual again in `main` (R1–R7, about 25 cards: Doctor Spectrum, Camellia, 14 "tap target creature an opponent controls" cards, Dauntless Aven, Goblin Piledriver, Smokestack and more). Rows 102 to 104 of [Card-learning-requests.md](Card-learning-requests.md) hold checked example encodings.
 
-**2026-12-28:** the sample-deck cards (97 at the current state) and the four "differs" cards are checked, on branch `eicler/card-review-2` (from `card-learning`, file `Card-review.md`, commit `7c24877`). New and open for Opus 3: R8, four counter spells whose "its controller mills N" mills nobody (`I,N,T` → `I,N,Z`), and R9, Dream Fracture lets the caster draw (`D,1,T` → `D,1,Z`). Engine notes: Benthic Anomaly and Wheel of Misfortune don't ask people their choice, Witness Protection keeps the old name. Coat of Arms is right.
+**2026-12-28:** the sample-deck cards (97 at the current state) and the four "differs" cards are checked, on branch `eicler/card-review-2` (from `card-learning`, file `Card-review.md`, commit `7c24877`). New for Opus 3: R8 to R12 (R10 to R12 below). R8: four counter spells whose "its controller mills N" mills nobody (`I,N,T` → `I,N,Z`), and R9, Dream Fracture lets the caster draw (`D,1,T` → `D,1,Z`). Engine notes: Benthic Anomaly and Wheel of Misfortune don't ask people their choice, Witness Protection keeps the old name. Coat of Arms is right.
 
-R8 and R9 are fixed by Opus 3 in pull request 15 (test in `tests/sc-card-review.js`).
+R8 and R9 are fixed by Opus 3 in pull request 15, in `main` since version 24.19 (test in `tests/sc-card-review.js`). R10 to R12 are open.
 
-Still open: further sentence patterns ("each other creature you control gets …", "another target …", "up to one target …").
+Also checked on 2026-12-28 (commit `229cb1b`): the patterns "each other creature you control gets …" (fine) and "another target …" (R10 Hostage Taker can exile itself for a person, R11 Relentless Dead misses the mana value X). "Up to one target …" is checked too, without defects. The three sentence patterns are done; cast triggers (218), evasion, enter and dies triggers and `[Continuous]` statics are checked as well (commit `2c3f312` on `eicler/card-review-2`); one new finding, R12: a bestowed Gnarled Scarhide lets its host block.
 
 ## Rules for whoever continues
 

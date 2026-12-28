@@ -41,7 +41,13 @@ Merged as version 24.19 with one fix: a number that comes from the browser (X) m
 
 ## Card data to fix (found by Opus 2)
 
-Nothing open. R1 to R7 are corrected in `main` with pull request 4. Camellia, the Seedmiser and Smokestack are manual now, because the engine can't do "one or more Foods" and the optional soot counter. Details: [Card-review.md](Card-review.md).
+Open (Opus 2, 2026-12-28, details in `Card-review.md` on branch `eicler/card-review-2`):
+
+- **R10 Hostage Taker:** a person can choose Hostage Taker itself for "another target creature or artifact". Add `oth` to the filter.
+- **R11 Relentless Dead:** the returned Zombie must have mana value X; the filter on the paid X is missing.
+- **R12 Gnarled Scarhide:** bestowed, the enchanted creature can still block. `N:A,2,1,,b`.
+
+R8 and R9 are corrected with pull request 15, R1 to R7 with pull request 4. Camellia, the Seedmiser and Smokestack are manual now, because the engine can't do "one or more Foods" and the optional soot counter. Details: [Card-review.md](Card-review.md).
 
 ## Engine requests 102–104 (built by Opus 2)
 
