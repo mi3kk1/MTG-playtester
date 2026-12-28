@@ -75,6 +75,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Counterspell targets (2026-12-28):** 209 "counter target … spell" lines on automatic cards: plain (`C,A`), noncreature (`n`), creature (`c`), instant or sorcery (`i`), and 46 typed ones with the type, color or subtype filter in the fourth field (`C,A,,Artifact/Enchantment`, `nonBlue`, `Spirit/Arcane`, `multi`) all match.
+
 - **Who discards (2026-12-28):** "each opponent" (`O`), "target player / opponent" (`T`), "defending player" (`F`), "each player" (`A`) and "that player" (`X`, `T`, `P`, `Z`) match in 170 discard sentences; "you discard" is mostly a cost (`&D`).
 
 - **Who loses life (2026-12-28):** "you" (`Y`), "each opponent" (`O`), "target opponent / player" (`T`), "defending player" (`F`), "each player" (`A`) and "that player" (`X`, `P`, `U`) match in 300 life-loss sentences; the rest count ("for each …") or sit in a special op (Braids).
