@@ -74,7 +74,7 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
-- **Token size, color and type (2026-12-28):** 1,302 "create … P/T color Type creature token" sentences on automatic cards use a token with the right power, toughness, colors and creature type; of 209 artifact or enchantment creature tokens only the five in R41 lack the extra card type.
+- **Token size, color and type (2026-12-28):** 1,302 "create … P/T color Type creature token" sentences on automatic cards use a token with the right power, toughness, colors and creature type; of 209 artifact or enchantment creature tokens only the five in R41 lack the extra card type. The keywords of 392 tokens "with flying / haste / defender …" match too.
 
 - **Alternative and graveyard costs (2026-12-28):** the costs of 840 keyword lines on automatic cards appear in their data: flashback 132, morph 104, madness 48, echo 45, unearth 42, bestow 29, foretell 28, megamorph 27, evoke 27, buyback 24, disguise 24, ninjutsu 23, plot 22, dash 19, disturb 18, entwine 17, miracle 15, overload 15, embalm 13, scavenge 12 and smaller ones.
 
