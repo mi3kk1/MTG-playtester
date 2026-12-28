@@ -81,6 +81,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **"Activate only if …" (2026-12-28):** 58 conditions are carried: on the ability key (`?gy7`, `?tpw!8`, `?die`, `?del`, `?rd`), on graveyard abilities (`g…?ctl!…`), as mana conditions (`N:mq,ctl!Swamp/Mountain!1,B` for the Verges, Tainted lands, Temple of the False God, Mox Jasper) or as a counter requirement (Luminarch Ascension `q4`).
+
 - **Self restrictions (2026-12-28):** "~ can't block" (`j`, 43), "attacks each combat if able" (`A`, 29), "can't be blocked" (`0`, 24, level-up cards per level), "can block only creatures with flying" (`E`), "can block an additional creature" (`N:mb,1`) match, except Flitterstep Eidolon (R48).
 
 - **Edicts (2026-12-28):** 56 "each opponent / target player / each player / that player sacrifices N …" sentences match side, number and type (`E,c,1,O,Creature`; after combat damage "that player" is `T`).
