@@ -8,7 +8,7 @@ Method: first the 32 `differs`, then whole sentence patterns. For one sentence s
 
 ## Findings
 
-R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11, R13 to R32 and R34 are open (R33 withdrawn). R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
+R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11, R13 to R32, R34 and R35 are open (R33 withdrawn). R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
 
 | # | Cards | Defect | Evidence | Suggested fix |
 |---|---|---|---|---|
@@ -46,6 +46,7 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 | R32 | Inti, Seneschal of the Sun, Haste Magic | "You may play that card **until your next end step**" is stored as `im,1` (this turn only). Same thing on your own turn, but when Inti's discard trigger or the instant Haste Magic happens on an opponent's turn, the card should stay playable through your next turn (like `im,1,,n`). The other 74 automatic impulse draws have the right duration ("this turn" or `n` for "until the end of your next turn"). Minor. | From the data. | `n`, or a separate "until your next end step" duration if the engine gets one. |
 | R33 | — | Withdrawn: the seven Prepared cards I listed (Emeritus of Conflict and others) already ask, column 10 marks them unfinished. My filter read the last column instead of column 10. |
 | R34 | Prison Realm | "Exile target creature or planeswalker an opponent controls **until Prison Realm leaves the battlefield**" is stored as `K,cp,x,1,,Creature/Planeswalker,O` without the return flag `U`. Played: the Bears stay in exile after Prison Realm is destroyed; with Banishing Light and Ossification they come back. The other 62 automatic "until ~ leaves" cards have `U`, or `L` with `rx` (Ossification, Hostage Taker). | Played. | `K,cp,x,1,,Creature/Planeswalker,O,U` |
+| R35 | Murmuring Bosk | Mana `WBG:1:d`: the pain flag `d` charges 1 damage for every colored mana (`mana.js`, only `{C}` is free), but Bosk is a Forest whose `{G}` is free; only `{W}` or `{B}` should hurt. Minor. | Read the code. | Split the free `{G}` from the painful `{W}{B}`, or let the engine skip the damage for colors given by the land's basic types. |
 
 ### Smaller points (2026-12-28)
 
@@ -65,6 +66,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 | E5 | copy a spell, `csZiel` in `stack.js` | "Copy target instant or sorcery spell (you control)" (`cs`, `cs,a`, `cs,p`; 18 automatic cards such as Twincast, Reverberate, Dualcaster Mage, Lithoform Engine, Swarm Intelligence) always copies the newest matching spell on the stack; a person can't pick another one, e.g. the opponent's removal spell under their own burn spell. The types are right (`a` any player, `p` permanent spell). Minor. | Read the code. | Let a person pick among the matching spells, like other spell targets. |
 
 ## Checked and fine
+
+- **Amounts (2026-12-28):** 1,057 "draw N cards", 595 "you gain N life" and 1,347 "deals N damage" amounts are in the data; the rest are "for each" counts, kicker amounts (`k4/2`) or pain lands (mana flag `d`), which all match (R35 is the one exception).
 
 - **Tap and untap triggers (2026-12-28):** 59 "whenever ~ / enchanted creature becomes tapped / untapped" triggers use `bt`, `xbt` or `bu` as their text says.
 
