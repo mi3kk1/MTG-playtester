@@ -8,7 +8,7 @@ Method: first the 32 `differs`, then whole sentence patterns. For one sentence s
 
 ## Findings
 
-R8 to R13 (2026-12-28) are open. R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
+R8 to R15 (2026-12-28) are open. R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
 
 | # | Cards | Defect | Evidence | Suggested fix |
 |---|---|---|---|---|
@@ -25,6 +25,8 @@ R8 to R13 (2026-12-28) are open. R1 to R7 are fixed on `card-learning` (2026-12-
 | R11 | Relentless Dead | "Return another target Zombie creature card **with mana value X**" is `J,1,Y,Creature.Zombie`: the mana value X is missing, so paying {0} returns any Zombie. | Text against data. | a mana-value filter on the paid X, or a `?` prompt if the engine can't compare with the paid X. |
 | R12 | Gnarled Scarhide | Bestowed: "Enchanted creature gets +2/+1 and can't block" is `N:A,2,1,,`: the enchanted creature can still block. | Played: Grizzly Bears with Scarhide attached become 4/3 and can block; with Copper Carapace (`N:A,2,2,,;N:A,0,0,,b`) or Pillory of the Sleepless they can't. The other 28 automatic "can't block / can't attack" auras and equipment carry `a`/`b`. | `N:A,2,1,,b`. |
 | R13 | Bred for the Hunt, Oona's Blackguard, Spawning Kraken | "Whenever **a** creature you control … deals combat damage to a player" is `H=…`, which fires once per player and combat (`combat.js`, key `source:player` in `G.once`). Two qualifying creatures hitting the same player give one card / one discard / one 9/9 instead of two. The other 21 automatic `H=` cards say "one or more" and are right. | `Hc=` (once per creature), as Larceny and Stensia Masquerade use. |
+| R14 | Demotion, Gelid Shackles, Krasis Incubation, Lawmage's Binding, Prison Sentence, Prison Term, Trapped in the Tower | "… and its activated abilities can't be activated" is missing: the Aura's `N:A` has `ab` or `b` without `x`. | Played: Prodigal Sorcerer under Arrest (`N:A,0,0,,abx`) can't activate; under Demotion it can. | Add `x` to the flags: `N:A,0,0,,abx` (Demotion and Gelid Shackles `bx`). |
+| R15 | Furor of the Bitten, Guise of Fire, Impending Doom, Mogis's Warhound (bestowed), Tormentor's Trident, Uncontrollable Anger | "Enchanted/Equipped creature gets +N/+N and attacks each combat if able" has only the bonus: the creature doesn't have to attack. | Played: Grizzly Bears with Impending Doom are 5/5 without `A`; with Bloodshed Fever (`N:A,0,0,A,`) they have it. Lust for War and Infectious Bloodlust are right. | Add `A` to the keywords: `N:A,3,3,A,` and so on. |
 
 ### Smaller points (2026-12-28)
 
@@ -42,6 +44,8 @@ R8 to R13 (2026-12-28) are open. R1 to R7 are fixed on `card-learning` (2026-12-
 | E3 | target triggers, `stack.js:294-295`, `triggers.js:68` and `:81` (from the code, not played) | Spells report all three "becomes the target" triggers (`zs` spell, `zsa` spell or ability, `zi` another permanent of yours), which is right. Ordinary triggered and activated abilities report only `zsa` (`triggers.js:81`), so `zi` never fires for an ability: Battle Mammoth and Fey Steed ("a spell **or ability** an opponent controls") miss abilities. The divided-damage trigger path (`triggers.js:68`, e.g. Inferno Titan) calls `zielt` and so also reports `zs`, which wrongly triggers spell-only cards: Departed Deckhand and Labyrinth Guardian are sacrificed, Goldspan Dragon makes a Treasure. A fix would let `zielA` also fire the `zi` entries whose text says "or ability" (an extra flag in `zi`, since Swarm Shambler's `zi` is spell-only) and use `zielA` on line 68. |
 
 ## Checked and fine
+
+- **Can't block, can't attack, must attack (2026-12-28):** creatures with "~ can't block" (`j`), Unleash (`N:unl`), "can't attack unless defending player controls …" (`N:atu`, 19), "~ attacks each combat if able" (`A`, 30) and the "can't attack"/"can't block" Auras are right; the exceptions are R14 and R15.
 
 - **Morph, megamorph and disguise (`TurnFaceUp`, 2026-12-28):** all 66 automatic cards have the right kind and cost in `N:mph` (hybrid costs written `(RW)`), a `tu` trigger exactly when the text has "is turned face up", and an `e` trigger too when it says "enters or is turned face up". All 58 face-up effects read against the text match, including "another target" (`oth`), "an opponent controls" (`O`) and "each other Dragon you control" (`P,1,O`, own permanents without the source).
 
