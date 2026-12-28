@@ -70,6 +70,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Bounce (2026-12-28):** "return target … to its owner's hand" uses the right types and side (`O` for an opponent's, `k` for your own permanents).
+
 - **Other costs (2026-12-28):** 515 "sacrifice a/another/N …" costs have the right number and `!o` for "another"; 119 "tap N untapped … you control" costs and 48 "exile N (type) cards from your graveyard" costs (`&G!type!N`) match.
 
 - **Graveyard hate (2026-12-28):** "exile target player's graveyard" (`G,P`) and "each graveyard" (`G,A`) match; for single cards see E6.
