@@ -84,6 +84,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Dig effects (2026-12-28):** 66 "look at the top N cards, put M of them into your hand / onto the battlefield and the rest on the bottom / into your graveyard" match all four parts (`dg,N,M,hand,bot,filter`); 157 "look at the top N" carry their N.
+
 - **Impulse draw (2026-12-28):** 80 "exile the top N cards of your library, you may play them this turn / until the end of your next turn" match amount and duration (`im,N` / `im,N,,n`, `xp,N,Y,n`).
 
 - **Saga chapters (2026-12-28):** all 52 automatic Sagas have exactly the chapters of their text (`C1` … `C6`, shared chapters such as "III, IV —" written twice).
