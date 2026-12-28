@@ -87,6 +87,7 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Dies and leaves triggers by type (2026-12-28):** "whenever a creature / [Type] / artifact you control dies or is put into your graveyard" use `dY=` (yours), `dA=` (any), `pgY=` (artifact put into graveyard), `lb=` (leaves).
 - **Two-event triggers (2026-12-28):** "enters or attacks" (44), "enters or dies" (21), "attacks or blocks" (30) and "enters or leaves the battlefield" (7) have both triggers.
 
 - **Emblems (2026-12-28):** the two automatic emblems match their text: Elspeth, Sun's Champion (token 737, `N,,2,2,F`) and Tyvar Kell (token 753, haste for the Elf spell and draw two).
