@@ -8,7 +8,7 @@ Method: first the 32 `differs`, then whole sentence patterns. For one sentence s
 
 ## Findings
 
-R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11, R13, R14 and R15 are open. R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
+R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11, R13, R14, R15 and R16 are open. R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
 
 | # | Cards | Defect | Evidence | Suggested fix |
 |---|---|---|---|---|
@@ -27,6 +27,7 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 | R13 | Bred for the Hunt, Oona's Blackguard, Spawning Kraken | "Whenever **a** creature you control … deals combat damage to a player" is `H=…`, which fires once per player and combat (`combat.js`, key `source:player` in `G.once`). Two qualifying creatures hitting the same player give one card / one discard / one 9/9 instead of two. The other 21 automatic `H=` cards say "one or more" and are right. | `Hc=` (once per creature), as Larceny and Stensia Masquerade use. |
 | R14 | Demotion, Gelid Shackles, Krasis Incubation, Lawmage's Binding, Prison Sentence, Prison Term, Trapped in the Tower | "… and its activated abilities can't be activated" is missing: the Aura's `N:A` has `ab` or `b` without `x`. | Played: Prodigal Sorcerer under Arrest (`N:A,0,0,,abx`) can't activate; under Demotion it can. | Add `x` to the flags: `N:A,0,0,,abx` (Demotion and Gelid Shackles `bx`). |
 | R15 | Furor of the Bitten, Guise of Fire, Impending Doom, Mogis's Warhound (bestowed), Tormentor's Trident, Uncontrollable Anger | "Enchanted/Equipped creature gets +N/+N and attacks each combat if able" has only the bonus: the creature doesn't have to attack. | Played: Grizzly Bears with Impending Doom are 5/5 without `A`; with Bloodshed Fever (`N:A,0,0,A,`) they have it. Lust for War and Infectious Bloodlust are right. | Add `A` to the keywords: `N:A,3,3,A,` and so on. |
+| R16 | Murmuring Bosk | Mana field `WBG:1:d`: the pain flag `d` costs 1 life for every colored mana (`mana.js:163`, only `{C}` is free), so `{G}` hurts too; the card's `{T}: Add {G}` is free and only `{W}`/`{B}` deal damage. The other ten lands with `d` are right (`{C}` first, or one color that always hurts like Barbarian Ring). | Read from the data and the engine, not played. | The mana field can't say "G free, W/B painful"; either a new flag for the free color or a `?` until the engine has one. |
 
 ### Smaller points (2026-12-28)
 
@@ -44,6 +45,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 | E3 | target triggers, `stack.js:294-295`, `triggers.js:68` and `:81` (from the code, not played) | Spells report all three "becomes the target" triggers (`zs` spell, `zsa` spell or ability, `zi` another permanent of yours), which is right. Ordinary triggered and activated abilities report only `zsa` (`triggers.js:81`), so `zi` never fires for an ability: Battle Mammoth and Fey Steed ("a spell **or ability** an opponent controls") miss abilities. The divided-damage trigger path (`triggers.js:68`, e.g. Inferno Titan) calls `zielt` and so also reports `zs`, which wrongly triggers spell-only cards: Departed Deckhand and Labyrinth Guardian are sacrificed, Goldspan Dragon makes a Treasure. A fix would let `zielA` also fire the `zi` entries whose text says "or ability" (an extra flag in `zi`, since Swarm Shambler's `zi` is spell-only) and use `zielA` on line 68. |
 
 ## Checked and fine
+
+- **Numbers across all automatic cards (current main, 2026-12-28):** "create N … token(s)" with a fixed N: 1,190 cards, all with the same count in the data; "deals N damage": 1,037 cards, the nine differences are kicker values (`#k4/2`), Mana Crypt (`cfd`) and R16; "draw N cards": 1,307 cards, the two differences are "whenever an opponent draws" lines. Also: Wither (`o`), the five phase triggers with an "if" on main.
 
 - **Unless costs, conditions, durations (2026-12-28):** all 62 automatic "sacrifice … unless you pay/sacrifice/tap/return …" lines have the same cost in the data (`N:up`, `e:su`, `sux`, `k`); the automatic triggers with an intervening "if" (Ajani's Chosen, Rundvelt Hordemaster, Sandstone Oracle `hdf`, the "if you do" ones) keep their condition; the only automatic "until your next turn" card is Jace, Architect of Thought with its own operation, every other one asks.
 
