@@ -39,6 +39,12 @@ R8 to R11 (2026-12-28) are open. R1 to R7 are fixed on `card-learning` (2026-12-
 
 ## Checked and fine
 
+- **Largest open reasons of `status.tsv` (2026-12-28):** among automatic `partly` cards the most common are statics without a visible effect (1,595, of them `[Continuous]` 515, `[CantBlockBy]` 335, `[ReduceCost]` 184, `[CantTarget]`/`[CantAttach]` 133) and triggers that never happened (1,462, of them `SpellCast` 256, `ChangesZone` 251, `AttackerBlocked` 110). Checked so far:
+  - **"Whenever you cast a … spell" (`SpellCast`):** all 218 automatic cards with this sentence have the right trigger side (you, an opponent, any player) and the right filter (color, card type, creature type, historic `hist`, multicolored `multi`, noncreature). Heroic ("a spell that targets ~") uses its own trigger.
+  - **Evasion (`[CantBlockBy]`):** every "can't be blocked", "can't be blocked by …" and "can't be blocked except by …" line of the automatic cards matches its encoding (`0`, `N:ub,…`, keyword letters `x` toughness 3 or greater and `g` the monarch in `canBlock`), including "and/or" (Amrou Seekers `nonArtifact.nonWhite`, Elven Riders `nonWall.nofly`). A lone Flitterstep Eidolon is unblockable without the `0` letter.
+  - **Enter triggers for other permanents:** 188 "you control" use `n=`, 35 "any" use `nA=`, "an opponent" uses `m=`; the 13 outliers say "under your/an opponent's control" after the noun and are right.
+  - **Dies triggers for other creatures:** 36 `dY`, 21 `dA`, 15 `dO`, all matching; the others are "dealt damage by ~ this turn" (`dbd`) or name the controller after the noun.
+
 - **"Up to one target …" (2026-12-28):** 215 automatic cards. A person always gets "Continue without target" while choosing a target (`ui-board.js`, target panel), and the computer leaves the target empty when there is none (`aim`, `tg=-1`). All 31 automatic instants and sorceries whose every target is an "up to" target can be cast on an empty table (CR 601.2c) and resolve without an error, as a person and as the computer; their other parts still happen.
 
 - **"Each other creature you control gets …" and "other creatures you control get +N/+N until end of turn" (2026-12-28):** all 20 automatic cards leave out the right creature. Played: Phalanx Tactics (target 4/3, the other Bears 3/3) and Exhilarating Elocution (target two counters and no pump, the other 3/3): `o` leaves out the spell's target as well as the source.
@@ -56,4 +62,4 @@ R8 to R11 (2026-12-28) are open. R1 to R7 are fixed on `card-learning` (2026-12-
 
 ## Next
 
-- The three sentence patterns of the first list are done. Next candidates: the remaining `partly` reasons in `status.tsv` column 3 with the most automatic cards.
+- The three sentence patterns of the first list are done. Next candidates: `[Continuous]` statics (515), `[CantTarget]`/`[CantAttach]` (133) and `AttackerBlocked` triggers (110).
