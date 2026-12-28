@@ -41,6 +41,8 @@ R8 to R12 (2026-12-28) are open. R1 to R7 are fixed on `card-learning` (2026-12-
 
 ## Checked and fine
 
+- **Block triggers (`AttackerBlocked`, `Blocks`, 2026-12-28):** every automatic "Whenever ~ becomes blocked" uses `bl` (once per combat, 42 cards), "becomes blocked by a … creature" `bb` (once per blocker, 14), "blocks" `bk`, "blocks or becomes blocked by …" `bk`+`bb`, and Auras' "enchanted creature attacks or blocks" `xk`/`xb`. The one outlier, Battle-Scarred Goblin ("becomes blocked, it deals 1 damage to each creature blocking it" as `bb=:sj,#1`), has the same result: 1 damage to each blocker.
+
 - **Protection (`[CantTarget]`/`[CantAttach]`, 2026-12-28):** all 189 "protection from …" parts of automatic cards (colors, card types, creature types, multicolored, monocolored, mana value, "each color") have a matching `pr2`/`xp` entry. Played with Paladin en-Vec: a red spell and a red creature are blocked as sources (`prot`), a red creature can't block it, a green one can, damage from a protected source is prevented (`damage.js:6`). Engine gap for attached permanents: E2.
 
 - **`[Continuous]` statics (2026-12-28):** "Equipped/Enchanted creature gets +N/+N and has …": 107 of 109 lines match power, toughness and every keyword exactly (the other two name a keyword outside the comparison). Also read: "each creature you control with a +1/+1 counter on it has …" (13, `p1c`), "attacking creatures you control get/have …" (`atkr`), the color Lieges and Paragons (`Color,1,1,,o`), "multicolored creatures you control …" (`multi`), "other tapped creatures you control have …", protection auras (`xp`), land auras (`isw`, no color means Swamp), "enchanted creature can't attack or block". Exception: R12. Played: Rancor 4/2, Boon Satyr 6/4 and Copper Carapace 4/4 on Grizzly Bears.
@@ -68,4 +70,4 @@ R8 to R12 (2026-12-28) are open. R1 to R7 are fixed on `card-learning` (2026-12-
 
 ## Next
 
-- The three sentence patterns of the first list are done. Next candidate: `AttackerBlocked` triggers (110).
+- The three sentence patterns of the first list are done. Next candidates: `BecomesTarget` (81), `Phase` (68) and `DamageDone`/`DamageDoneOnce` (121) triggers, `TurnFaceUp` (55).
