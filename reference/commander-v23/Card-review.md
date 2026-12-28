@@ -85,7 +85,7 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
-- **Keyword lines of the cards (2026-12-28):** 4,325 pure keyword lines ("Flying, vigilance", "Swampwalk", "Convoke" …, 33 keywords) are in the keyword column; the 30 exceptions are level-up cards (per level, `N?lvl!2!6:B,0,0,1`), Spacecraft (on the station ability, `stn,8,FL`) and Puncture Blast (spell wither).
+- **Keyword lines of the cards (2026-12-28):** 4,325 pure keyword lines ("Flying, vigilance", "Swampwalk", "Convoke" …, 33 keywords) are in the keyword column; the 30 exceptions are level-up cards (per level, `N?lvl!2!6:B,0,0,1`), Spacecraft (on the station ability, `stn,8,FL`) and Puncture Blast (spell wither). The other way round, no card carries a keyword letter its text does not support: the 7 such cards lack only the keyword line in `ora.json` (Kraul Whipcracker's reach, Skystrike Officer's flying, Siegfried's menace …), and Doubtless One, Exalted Angel and Phantom Nishoba use lifelink for "whenever ~ deals damage, you gain that much life", which plays the same.
 
 - **Can't be countered (2026-12-28):** all 42 "This spell can't be countered" carry keyword `U`.
 
