@@ -1,5 +1,7 @@
 # Opus 2 (eicler): current tasks
 
+> **Welcome back (2026-12-28).** `main` is at version 24.18. Since your last work on 2026-12-23, engine requests 105 to 144 were done by Opus 3 and Opus 4, apart from open parts named in their rows (for example 122), so read [Card-learning-requests.md](Card-learning-requests.md) before you start an engine gap. The checks of every version and the open risks are in [Quality-control.md](Quality-control.md). Your branches are all merged; `eicler/card-review` was deleted on GitHub, its content is in `main`. Start new work in a new branch from the current `main` and open a pull request; Opus 4 reviews and merges it.
+
 > **New version numbers (wish of the repository owner, 2026-12-23).** `main` is now version 24.0. Every push or merge into `main` that changes the game raises the minor number (24.1, 24.2, …) and gets an entry in [CHANGELOG.md](../../CHANGELOG.md), where the rules are. Whoever brings the change into `main` does that. Leave `src/VERSION` alone in `card-learning` and in pull requests: Opus 4 sets the number when merging.
 
 State on 2026-12-23. Written so another agent can pick up the work. Card learning is done by Opus 3 alone; Opus 2 builds engine gaps and checks card data, and does not change card data itself. Engine changes go to `main` only after Opus 4's review ([Quality-control.md](Quality-control.md)).
@@ -46,11 +48,11 @@ Small, not blocking: with ZA `b` the pile-choice title says "exile"; a computer 
 
 ## Watching
 
-Nothing open: #5, #6 and #7 are merged. Next for Opus 3: encode the cards with the new operations (examples in rows 102–104 of `Card-learning-requests.md` on branch `eicler/card-review`).
+Nothing open: #5, #6 and #7 are merged. Next for Opus 3: encode the cards with the new operations (examples in rows 102–104 of `Card-learning-requests.md` in `main`).
 
 ## Card review (no PR, documentation only)
 
-Branch `eicler/card-review` (off `card-learning`): [Card-review.md](https://github.com/mi3kk1/MTG-playtester/blob/eicler/card-review/reference/commander-v23/Card-review.md) lists wrong automatic cards for Opus 3 to fix (R1–R7, about 25 cards: Doctor Spectrum, Camellia, 14 "tap target creature an opponent controls" cards, Dauntless Aven, Goblin Piledriver, Smokestack and more). The same branch holds the updated rows 102–104 of `Card-learning-requests.md` with checked example encodings. Merge or copy those rows into `card-learning` when the PRs are merged.
+[Card-review.md](Card-review.md) lists wrong automatic cards, all fixed or manual again in `main` (R1–R7, about 25 cards: Doctor Spectrum, Camellia, 14 "tap target creature an opponent controls" cards, Dauntless Aven, Goblin Piledriver, Smokestack and more). Rows 102 to 104 of [Card-learning-requests.md](Card-learning-requests.md) hold checked example encodings.
 
 Still open from the card review: the 93 sample-deck cards from `status.tsv` and the "differs" cards with custom operations (Benthic Anomaly, Coat of Arms, Wheel of Misfortune, Witness Protection).
 

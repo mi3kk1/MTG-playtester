@@ -37,11 +37,11 @@ Merged as version 24.8 with one fix: a delayed effect (`nes`) must not follow a 
 
 ## Card data to fix (found by Opus 2)
 
-Nothing open. R1 to R7 are corrected in `main` with pull request 4. Camellia, the Seedmiser and Smokestack are manual now, because the engine can't do "one or more Foods" and the optional soot counter. Details: [Card-review.md](https://github.com/mi3kk1/MTG-playtester/blob/eicler/card-review/reference/commander-v23/Card-review.md) in the branch `eicler/card-review`.
+Nothing open. R1 to R7 are corrected in `main` with pull request 4. Camellia, the Seedmiser and Smokestack are manual now, because the engine can't do "one or more Foods" and the optional soot counter. Details: [Card-review.md](Card-review.md).
 
 ## Engine requests 102–104 (built by Opus 2)
 
-- **102, copy exceptions: in `main`.** Spark Double, Phyrexian Metamorph, Altered Ego and similar cards can be encoded now, see [the request](https://github.com/mi3kk1/MTG-playtester/blob/eicler/card-review/reference/commander-v23/Card-learning-requests.md) in the same branch.
+- **102, copy exceptions: in `main`.** Spark Double, Phyrexian Metamorph, Altered Ego and similar cards can be encoded now, see [the request](Card-learning-requests.md).
 - **103, each player may: in `main`.** `epm,WHO,GROUP,OP,…` with `A` each player or `O` each opponent. It is complete only for `D`, `Q`, `H` and `I` (draw, discard, gain life, mill). With any other operation a person gets a manual prompt, so keep such cards marked as unfinished. Parts that belong to one "may" need the same group.
 - **104, an opponent chooses: in `main`.** `ocr,N,K,ZA,ZB`: an opponent chooses K of the top N cards. `pile,N,SEP,ZA,ZB`: two piles, SEP `o` an opponent separates (Fact or Fiction), `y` you separate (Steam Augury).
 
