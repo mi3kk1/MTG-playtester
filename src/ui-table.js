@@ -163,6 +163,7 @@ const TABLE=(()=>{
     if(p.pm?.energy)R.push(ch(`⚡ ${p.pm.energy}`,'','Energy'));
     if(p.pm?.experience)R.push(ch(`XP ${p.pm.experience}`,'','Experience'));
     if(p.ring)R.push(ch(`Ring ${p.ring}/4`));
+    for(const[x,y]of stateMarks(p))R.push(ch(x,'',cap(y)));
     if(G.mon===HU)R.push(ch('♛ Monarch'));if(G.ini===HU)R.push(ch('Initiative'));
     for(const i of p.em||[])R.push(ch(esc(card(i).n),'',descr(card(i)).join(' · ')));
     return`<button class="tk" data-a="pl" data-p="${HU}" aria-label="Your markers. Open to change">${R.join('')}</button>`}
@@ -172,6 +173,7 @@ const TABLE=(()=>{
   // the lands as a short list right of the cards: one small icon per land, turned when tapped
   function foeChips(p){const cd=cdOf(p),tcd=cdBy(p),R=[ch(`Hand ${p.hand.length}`),ch(`Mana ${avail(p)}`,'','Mana this player can still produce'),ch(`Library ${p.lib.length}`),
       TB('zone',`Grave ${p.gy.length}`,`data-p="${p.i}" data-z="gy"`),TB('zone',`Exile ${p.ex.length}`,`data-p="${p.i}" data-z="ex"`),...(p.ph?.length?[TB('zone',`Phased out ${p.ph.length}`,`data-p="${p.i}" data-z="ph"`)]:[])];
+    for(const[x,y]of stateMarks(p))R.push(ch(x,'',cap(y)));
     if(G.mon===p.i)R.push(ch('♛ Monarch'));if(G.ini===p.i)R.push(ch('Initiative'));if(p.dg)R.push(ch(esc(DGN[p.dg.d].R[p.dg.r][0])));
     if(p.pm?.poison)R.push(ch(`☠ ${p.pm.poison}/10`,'bad','Poison counters'));if(p.pm?.energy)R.push(ch(`⚡ ${p.pm.energy}`,'','Energy'));if(p.pm?.experience)R.push(ch(`XP ${p.pm.experience}`,'','Experience'));
     if(cd)R.push(ch(`Cmdr. ${cd}/21`,'','Commander damage taken. '+cdTip(p)));if(tcd)R.push(ch(`${tcd}/21 to you`,'bad','Commander damage this player dealt to you'));
@@ -207,6 +209,7 @@ const TABLE=(()=>{
     const sec=(t,h)=>h?`<section><h3>${t}</h3><div class="tzr">${h}</div></section>`:'';
     const R=[ch(`${p.hand.length} in hand`),ch(`Library ${p.lib.length}`),ch(`${avail(p)} mana open`)];
     if(p.pm?.poison)R.push(ch(`☠ ${p.pm.poison}/10 poison`,'bad'));if(p.pm?.energy)R.push(ch(`⚡ ${p.pm.energy} energy`));if(p.pm?.experience)R.push(ch(`XP ${p.pm.experience}`));
+    for(const[x,y]of stateMarks(p))R.push(ch(x,'',cap(y)));
     if(G.mon===p.i)R.push(ch('♛ Monarch'));if(G.ini===p.i)R.push(ch('Initiative'));if(cd)R.push(ch(`${cd}/21 commander damage taken`));if(tcd)R.push(ch(`${tcd}/21 commander damage to you`,'bad'));
     const pool=Object.entries(p.pool||{}).filter(x=>x[1]>0);if(pool.length)R.push(ch(pool.map(([k,n])=>pips(k)+n).join(' '),'','Floating mana'));
     const gy=[...p.gy].reverse();

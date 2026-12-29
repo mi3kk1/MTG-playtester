@@ -241,7 +241,7 @@ T('flanking, bloodthirst, living weapon, buyback, dash, soulshift',()=>{
 T('batch 18: enters tapped unless, freeze, attacking first strike, day as it enters',()=>{
   A('Cinder Glade: two basic lands',E.find('Cinder Glade').fx.some(f=>f.op==='t'&&f.a[0]==='b2'));
   A('Bountiful Promenade: two opponents',E.find('Bountiful Promenade').fx.some(f=>f.op==='t'&&f.a[0]==='o2'));
-  A('Spire Patrol taps and freezes',E.find('Spire Patrol').fx.some(f=>f.tr==='e'&&f.op==='fz'));
+  A('Spire Patrol taps and freezes',E.find('Spire Patrol').fx.some(f=>f.tr==='e'&&f.op==='t'&&f.a[3]==='freeze'));
   const v=put('Spirit of the Night',0);A('no first strike at rest',!E.has(b(v),'1'));g.cb={p:0,atks:[{id:v.id,def:1}],bl:{}};A('first strike while attacking',E.has(b(v),'1'));g.cb=null;
   g.dn=undefined;const o=put('Obsessive Astronomer',0);E.etb(o);A('it becomes day',g.dn==='day');
   const w=put('Aura Gnarlid',0),s=put('Llanowar Elves',1),h=put('Hill Giant',1);A('Aura Gnarlid: weaker creatures can not block',!E.canBlock(b(s),b(w))&&E.canBlock(b(h),b(w)));
@@ -832,7 +832,7 @@ T('karoo lands that need an untapped land of a type',()=>{
 T('protection keyword',()=>{
   const w=put('White Knight',0),z=put('Dread Shade',1),g2=put('Grizzly Bears',1);A('learned',E.find('White Knight').fx.some(f=>f.op==='pr2'&&f.a[0]==='Black'));
   A('a black creature can\'t block it',!E.canBlock(b(z),b(w)));A('a green one can',E.canBlock(b(g2),b(w)));
-  A('Progenitus is not automatic',E.find('Progenitus').un>0);
+  A('Progenitus: protection from everything',!E.find('Progenitus').un&&E.find('Progenitus').fx.some(f=>f.op==='pr2'&&!f.a[0]));
 });
 T('shadow and horsemanship',()=>{
   const s=put('Soltari Priest',0),h=put('Shu Cavalry',0),x=put('Grizzly Bears',1),y=put('Dauthi Horror',1);
@@ -1473,7 +1473,7 @@ T('hand-checked: parts the database lost on permanents (Ajani −3, Arbalest Eli
   A('Uneasy Alliance asks, Eldrazi Displacer returns the creature',!!E.find('Uneasy Alliance').un&&!E.find('Eldrazi Displacer').un&&E.find('Eldrazi Displacer').fx.some(f=>f.op==='rbi'));A('Sigarda\'s Imprisonment exiles the creature',E.find("Sigarda's Imprisonment").fx.some(f=>f.op==='enx'));A('Benthicore untaps itself',E.find('Benthicore').fx.some(f=>f.op==='us'));
   A('Crippling Chill freezes',E.find('Crippling Chill').fx[0].op==='fz');A('Pursue the Past draws two only for a discarded card',!E.find('Pursue the Past').un&&E.find('Pursue the Past').fx.some(f=>f.op==='D'&&f.a[0]==='2'&&f.pay==='|&D!1'));for(const n of ['Mirkwood Nurturer','Rust Elemental'])A(n+' asks: the data lacks a discard, bounce, sacrifice or mode',!!E.find(n).un);{const c=E.find('Urza\'s Command');A('Urza\'s Command has all four modes',!c.un&&['W','O','w'].every(o=>c.fx.some(f=>f.op===o))&&c.fx.filter(f=>f.op==='O').length===2&&c.fx.some(f=>f.op==='D'&&f.m===2))}
   for(const n of ['Ao, the Dawn Sky','Glissa, Herald of Predation','Vannifar, Evolved Enigma','Foreshadow'])A(n+' asks: a mode or delayed draw is missing in the data',!!E.find(n).un);
-  for(const n of ['Searing Blood'])A(n+' asks: its delayed part is missing in the data',!!E.find(n).un);
+  A('Searing Blood: the delayed part is there',!E.find('Searing Blood').un&&E.find('Searing Blood').fx.some(f=>f.op==='dtd'));
   for(const n of ['Render Inert','Snakeform'])A(n+' asks: a sentence neither the data nor the text reader covers',!!E.find(n).un);A('Invigorated Rampage asks: the second mode pumps two targets, the data one',!!E.find('Invigorated Rampage').un);A('Cost of Brilliance: the chosen player loses the life',E.find('Cost of Brilliance').fx.some(f=>f.op==='L'&&f.a[1]==='U'));A('Devour Flesh asks: the data gains no life',!!E.find('Devour Flesh').un);A('Swan Song counters an enchantment spell too (card-learning request 39)',!E.find('Swan Song').un&&E.find('Swan Song').fx.some(f=>f.op==='C'&&f.a[2]==='Enchantment/Instant/Sorcery'));
   A('Spikefield Hazard and Disintegrate exile a creature that would die',['Spikefield Hazard','Disintegrate'].every(n=>E.find(n).fx.some(f=>f.op==='K'&&f.a[6]==='X')&&!E.find(n).un));
   {P.bf=[];for(let n=0;n<3;n++)put('Swamp',0);const b=put('Grizzly Bears',1),Q=g.players[1];const h={id:id++,k:"Ob Nixilis's Cruelty",o:0,c:0};P.hand=[h];E.cast(P,h,{tg:b.id,pay:{}});while(g.stack.length)E.resolve();for(let n=0;n<4&&P.tr.length;n++){const x=P.tr.shift();E.apply({...x.f,tg:b.id},P,x.src,undefined,x.it)}E.sba&&E.sba();A("Ob Nixilis's Cruelty exiles the creature it kills",Q.ex?.some(i=>i.id===b.id)&&!Q.gy.some(i=>i.id===b.id),JSON.stringify({ex:Q.ex,gy:Q.gy}))}

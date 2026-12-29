@@ -284,6 +284,14 @@ function gyDeparture(own,i){
   for(const s of withEm(own))if(card(s).gE)queue(own,s,fl(s,'lgE').filter(f=>fit(i,f.flt,own)),{subj:u});
   evp('gl',own,{subj:u,gf:i});
 }
+// i.dtd: "When that creature dies this turn, …" (dtd,d,EFFECTS) or "… leaves the battlefield this turn" (dtd,l,EFFECTS).
+// The effects are known when the creature is chosen; they happen for whoever controlled that spell or ability.
+function laterDeath(L,ctrl,u,dies){
+  for(const e of L){
+    if(e.t!==G.turns||e.m==='d'&&!dies||G.players[e.p].dead)continue;
+    queue(G.players[e.p],{...e.s},e.fx.map(x=>({...pfx('dS:'+sh2(x))})),{subj:u,xc:ctrl.i,db:1});
+  }
+}
 function fireDeath(i,p,u,A=[]){
   if((G.dep||0)>6)return;G.dep=(G.dep||0)+1;const it={subj:u,au:A.filter(s=>card(s).aura).map(s=>s.c)};
   // "return ~ from your graveyard" works only while the card is there, not from the battlefield (CR 113.6k)

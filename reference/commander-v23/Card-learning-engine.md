@@ -239,10 +239,20 @@ Test each encoding against the merged card with a positive and a negative case. 
 | 180 | `S:flg`, `a2\|T:flg,Creature` (Winding Canyons), `S:flg,Sorcery,1` (Quicken), `a\|T:flg,@,1` |
 | 181 | `k:amn,RRRGGG,k` (Savage Ventmaw), `k2:M,RG,@,k` (Grand Warlord Radha) |
 | 182 | `a\|T:tgp,Land,A,look,l*`, `S:tgp,,A,look,c**,p`, `a1\|:lok,S,c*`, `S:p,0,0,H;S:lok,Z,cR` (Crimson Wisps) |
+| 183 | `S:p,1,0,;S:dtd,d,O@1@184@Y` (Make Your Mark), `S:K,c,#6,1,,;S:dtd,d,gyx@X` (Burn Away) |
+| 184 | `S:pst,Y,le,n` (Teferi's Protection), `S:pst,A,z` (Skullcrack), `dpS:pst,X,z,r` (Stigma Lasher), `N:lkt`, `N?ctl!Creature!1:lflr` (Worship), `N:nwn;N:ncl,O` (Abyssal Persecutor), `N:pr2,` (Progenitus) |
+| 185 | `e:lse,T,10`, `S:lse,A,each:nCreature` (Biorhythm), `S:lse,T,each:lifeTotal*2`, `S:lse,Y,lifeStart`, `a\|Ts?uky:lsx,To` |
+| 186 | `a2\|T:bcp,Land,A,,self`, `S:bcp,nonLegendary.Creature,A,t,,M,Creature` (Mirrorweave), `n=Creature:bcp,,,t,,Jm` (Renegade Doppelganger) |
+| 187 | `S:frp,Creature/Land,To`, `S:frp,atkr.Creature,A` (Tangle), `e:fz,n`, `k:fz,m`, `e:t,l,opp,1,freeze` |
+| 188 | `g2RRR\|?uky:bre,h`, `S:rgy,x,,h` (Reap the Past) |
 
 `psh`: TO and FROM are joined with `&`: empty everything, `Y` you, `P` players, `S` this card, `H` the attached creature, `Z` the earlier target (without a target: the card itself), else a filter where `.mine` and `.opp` are seen from the shield's controller; FROM `?FILTER` or `?any` is a source of your choice. KIND `c` combat, `n` noncombat. AMOUNT empty all, `1x` the next time, `N`. THEN `H` life, `P` +1/+1 counters, `D` the source's controller draws, `M` opponents mill, `O<token>` tokens. `sd`: AMOUNT, whose source (`A Y O a S`), to whom (`A Y O`), KIND, source filter, permanent filter (`-` players only, `@h` attached, `@s` this card), `o` not this card, THEN. All of this is read from the text; write it yourself only for the rest.
 
 Phasing (`src/engine/phasing.js`): phased-out permanents wait in `p.ph` of the player who controls them (read it as `p.ph||[]`). `byId`, `where` and `all` don't find them on purpose, so no rule sees them and a target that phased out is illegal. Code that has to reach them, such as end-of-turn cleanup and a leaving player, uses `phasedOut()`. `i.phb` is the permanent an attachment left with. "Can't phase in or out", "phases out until …", and triggers on phasing in or out are not supported: those cards ask.
+
+States of a player (`p.pst`, flags in `src/engine/turns.js`): `e` protection from everything, `h` hexproof, `l` the life total can't change, `n` can't lose life, `z` can't gain life, `g` can't lose and the opponents can't win, `m` damage stops at 1. Third argument: `n` until that player's next turn, `r` for the rest of the game, empty for this turn. Ask through the helpers: `mayAim(p,q)` (may p target q), `lifeFixed`, `noGain`, `cantLose`, `cantWin`; change a total with `setLife`. `dtd` keeps its effects on the creature (`i.dtd`, cleared at cleanup) with `@` for their commas.
+
+`bcp`: WHO `Y`, `A`, `O`; UNTIL `t` or empty; EXCEPT joined with `+`: `self` keeps this ability, `nm` its name, `leg`, `nl`, `pt:N/N`, `t:TYPES`, `k:KEYWORDS`, `x:RULE`. MODE `J` copies the event's permanent (`Jm`: you may), `M` turns every other permanent that fits WHICH into the copy. A token that copies a card has `i.ck`: read its card through `card(i)`, never through `i.t`.
 
 The K flag `N` applies the same effect to all others with the target's name (`Nc` of the same player, `Nt` only that player's tokens, a `U` behind it: until ~ leaves). With an illegal target nothing happens to the others. SPEC of `look` and `lok`: `cW` color, `cC` colorless, `c+U` in addition, `c*` one color of your choice, `c**` one or more, `lIsland` land type, `l*` land type of your choice; a `p` behind it means for good. `lok` WHO: `S` this card, `E` the attached permanent, `J` the event's, `Z` the earlier target, `A` everything that fits.
 

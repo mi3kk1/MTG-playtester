@@ -148,6 +148,29 @@ const snpF=i=>{const f=card(i).fx.find(f=>f.tr==='N'&&f.op==='snp'),p=f&&G.playe
 const abils=i=>{const n=noAct(i);return n===1?abils0(i).filter(f=>f.op==='M'):n?[]:abils0(i)};const abils0=i=>card(i).cr&&ncaOn(i.c)?[]:[...ulkF(i),...snpF(i),...[...card(i).fx,...grants(i)].filter(f=>'aLq'.includes(f.tr[0])),...atts(i).flatMap(s=>card(s).fx.filter(f=>f.tr[0]==='G').map(f=>({...f,tr:f.tr.slice(1)})))];
 function aiCycle(p){if(lands(p)<3&&G.round<5)return false;for(const h of p.hand)for(const f of card(h).fx)if(f.tr[0]==='y'&&f.tr.length>1){const c=card(h);if(c.land?lands(p)<5:c.cmc<=lands(p)+1)continue;const [m,e]=f.tr.slice(1).split('|'),x=extras(e),pl=withPay({ab:h},()=>exOk(p,x,h.id)&&planPay(p,parseCost(m)));if(!pl||x.sac||x.life&&p.life<8+x.life)continue;doPay(p,pl);exPay(p,x,h.id);cyc(p,h,f);return true}return false}
 function cyc(p,h,f){const c=card(h);if(f.op==='D'||f.op==='R'){evp('cy',p);for(const q of alive())evp('cyA',q,{xc:p.i})}{const xz=/^(sus|plt|fts)$/.test(f.op);move(h,xz?'ex':'gy',xz?{force:1}:{})}log(p.i,`${vai(p)?p.name+' uses':'You use'} ${f.op==='sus'?'Suspend':f.op==='U'?'Transmute':f.op==='D'||f.op==='R'?'Cycling':'the ability from hand'}: ${c.n}.`);queue(p,{...h},c.fx.filter(g=>g.tr===f.tr&&f.tr!=='y').map(g=>({...g,pay:null})),{x:h.cx});queue(p,{...h},c.fx.filter(g=>g.tr==='y'),{x:h.cx})}
+// "Activate only during your upkeep" (uky): a computer player uses these before drawing, one at a time, but keeps its mana for a card it could cast this turn
+const upkeepOnly=f=>(f.cnd||'').split('&').includes('uky');
+function aiUpkeep(p){
+  let b=null;const av=avail(p),wants=Math.max(0,...p.hand.filter(h=>!card(h).land&&card(h).cmc<=av).map(h=>card(h).cmc));
+  for(const i of[...p.bf,...p.gy.filter(i=>card(i).fx.some(f=>f.tr[0]==='g'&&upkeepOnly(f)))]){
+    const A=p.bf.includes(i)?abils(i):gyAb(i);
+    for(const tr of new Set(A.filter(upkeepOnly).map(f=>f.tr))){
+      const F=A.filter(f=>f.tr===tr);if(F.some(f=>f.op==='?'))continue;
+      const a=abil(p,i,F[0]);if(!a)continue;
+      if(a.pl?.tap?.length&&av-a.pl.tap.length<wants)continue;
+      const S=a.S?aiSac(p,a.S,a.S.o?i.id:null):[],src=S.length?{...i,sac:info(S[0])}:i;
+      let s=F.reduce((n,f)=>n+(f.op==='us'?(byId(i.id)?.tap?2:-9):fxScore(p,f,src)),0);
+      if(a.sac||a.exs&&p.bf.includes(i))s-=val(i)*.7;
+      s-=S.reduce((n,y)=>n+val(y)*.95-deathBonus(p,y),0)+(a.D||0)*1.2+(a.life||0)*.25;
+      if(s>1&&(!b||s>b.s))b={s,i,F,a};
+    }
+  }
+  if(!b)return false;
+  const src={...b.i};log(p.i,`${p.name} activates ${card(src).n}.`);
+  const sac=payAbil(p,b.i,b.a),g=G.nid++;
+  queue(p,src,b.F,{sac,g,x:b.a.x,activated:true});
+  return true;
+}
 function aiAct(p){
   if(smart(p))return kiAct(p);
   const M=G.opts.lvl;

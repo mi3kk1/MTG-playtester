@@ -23,7 +23,7 @@ const opalViews=new WeakMap(),mountainViews=new WeakMap(),limbViews=new WeakMap(
 function refreshLayers(){
   let rules;
   for(const s of all()){
-    if(!globalRules.has(s.k)||s.vr==='fd'||s.copyDown||s.t!=null||s.t2!=null)continue;
+    if(!globalRules.has(s.k)||s.vr==='fd'||s.copyDown||s.t!=null&&!s.ck||s.t2!=null)continue;
     const kind=globalRules.get(s.k);
     if(!kind)continue;
     const stamp=s.layerStamp||0;
