@@ -20,7 +20,7 @@ const mods=[];
 function dmgEv(P,s,q,n,cb){ // triggers "deals damage to a player"
   if(cb&&G.ini===q.i&&P.i!==q.i&&n>0)takeIni(P);
   const i=s&&byId(s.id);if(i)i.hy=q.i+'-'+G.turns;if(!s)return;const X={subj:info(s),xc:q.i,def:q.i,amt:n};if(i)queue(P,i,fl(i,'dpS'),X);
-  for(const z of[...P.bf]){queue(P,z,fl(z,'dp').filter(f=>fit(s,f.flt,P)),X);const L=fl(z,'dp1').filter(f=>fit(s,f.flt,P));if(L.length){const k='d'+z.id+':'+q.i+':'+(cb?'c'+cb:G.an);if(!(G.once??={})[k]){G.once[k]=1;queue(P,z,L,X)}}}}
+  for(const z of withEm(P)){queue(P,z,fl(z,'dp').filter(f=>fit(s,f.flt,P)),X);const L=fl(z,'dp1').filter(f=>fit(s,f.flt,P));if(L.length){const k='d'+z.id+':'+q.i+':'+(cb?'c'+cb:G.an);if(!(G.once??={})[k]){G.once[k]=1;queue(P,z,L,X)}}}}
 function dmgP(q,n,P,s,sn){
   n=pvUse(q,schad(P,s,q,null,n,0));if(n<=0||q.dead)return 0;if(q.palm&&P!==q){q.palm=0;log(q.i,`Deflecting Palm prevents ${n} damage and throws it back.`,'good');dmgP(P,n,q,{k:'Deflecting Palm',id:-1,c:q.i,o:q.i},'Deflecting Palm');return 0}
   const i=s&&byId(s.id);if(isSource(i||s)&&has(i||s,'n'))putP(q,'poison',n);else hurt(q,n,sn,1,false,P.i);if(i&&has(i,'L'))gain(P,n);if(n>=5)evp('d5',P);dmgEv(P,s,q,n,0);return n}
@@ -39,7 +39,7 @@ function isSource(s){return !!s&&(s.k!=null||typeof s.t==='number')}
 function hurtCr(t,n,late,s){if(pdTo(t,!!late))return;if(pvaHit(t)){log(t.c,`Damage to ${card(t).n} is prevented.`,'q');return}if(phdU(t,n))return;if(card(t).fx.some(f=>f.op==='npd'&&f.tr==='N'&&(f.a[0]!=='c'||late)&&npdS(f,t,s))){log(t.c,`Damage to ${card(t).n} is prevented.`,'q');return}n=pvUse(t,n);if(n<=0)return;n=shield(t,n);if(cnt(t,'shield')){take(t,'shield',1);log(t.c,`The shield counter protects ${card(t).n}.`,'q');return}if(n>0)t.damageTurn=G.turns;if(isSource(s)&&has(s,'D'))t.deathHit=true;if(isSource(s)&&(has(s,'n')||has(s,'o')||card(s).fx.some(f=>f.tr==='N'&&f.op==='wither')))put(t,'m1',n);else t.dmg=(t.dmg||0)+n;if(s?.id!=null){if(t.dbt!==G.turns){t.dbt=G.turns;t.dby=[]}if(!t.dby.includes(s.id))t.dby.push(s.id)}if(t.dmg>tou(t)&&!(G.exd??=[]).includes(t.c))G.exd.push(t.c);if(late){late.push([t,n]);return}enrage(t,n)}
 // umbra armor: the aura is destroyed instead and the damage is removed
 function umbra(i){const a=atts(i).find(s=>card(s).aura&&card(s).fx.some(f=>f.op==='umb'&&f.tr==='N'));if(!a)return false;i.dmg=0;log(a.c,`${card(a).n} is destroyed instead of ${card(i).n} (umbra armor).`);move(a,'gy');return true}
-function enrage(t,n){const p=G.players[t.c],u=info(t),it={subj:u,amt:n};if((G.ed||0)>60)throw new Error('Event nesting exceeded');G.ed=(G.ed||0)+1;queue(p,t,fl(t,'dd').filter(f=>f.flt==null),it);for(const s of atts(t))queue(G.players[s.c],s,fl(s,'xdd'),{...it,xc:p.i});for(const s of[...p.bf])if(where(s.id)?.z==='bf')queue(p,s,fl(s,'dd').filter(f=>f.flt!=null&&fit(t,f.flt,p)),it);G.ed--}
+function enrage(t,n){const p=G.players[t.c],u=info(t),it={subj:u,amt:n};if((G.ed||0)>60)throw new Error('Event nesting exceeded');G.ed=(G.ed||0)+1;queue(p,t,fl(t,'dd').filter(f=>f.flt==null),it);for(const s of atts(t))queue(G.players[s.c],s,fl(s,'xdd'),{...it,xc:p.i});for(const s of withEm(p))if(onDuty(s))queue(p,s,fl(s,'dd').filter(f=>f.flt!=null&&fit(t,f.flt,p)),it);G.ed--}
 function strike(i,m,p,it,sn,n){
   const c=card(i),me=i.c===HU&&p.i!==HU;
   if(m==='d'&&has(i,'I')){if(sn)log(p.i,`${c.n} is indestructible.`);return}

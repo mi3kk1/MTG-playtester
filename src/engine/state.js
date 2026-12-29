@@ -34,6 +34,8 @@ function newGame(decks,opts){
 }
 const alive=()=>G.players.filter(p=>!p.dead),foes=p=>alive().filter(q=>q!==p);
 const all=()=>G.players.flatMap(p=>p.em?.length?[...p.bf,...p.em]:p.bf);
+// what a player's triggers and static rules come from: the battlefield and the emblems (CR 114.4)
+const withEm=p=>p.em?.length?[...p.bf,...p.em]:[...p.bf];
 const byId=id=>{if(id==null)return;for(const p of G.players)for(const c of p.bf)if(c.id===id)return c};
 let AC=null,ATC=null,ANC=null; // cache, valid while the battlefield doesn't change
 function pure(f){if(AC)return f();const A=all();{const B=gyAnthems();AC=A.filter(i=>card(i).aN);if(B)AC.push(...B)}ANC=new Map();if(G.at){ATC=new Map();for(const s of A)if(s.at!=null)ATC.has(s.at)?ATC.get(s.at).push(s):ATC.set(s.at,[s])}try{return f()}finally{AC=ATC=ANC=null}}

@@ -48,7 +48,7 @@ function sweepX(p,i,f,most){
   return best;
 }
 // is X chosen for this ability: in its mana cost, or as a number of counters to remove?
-const asksX=f=>/^[aq][^|]*X/.test(f.tr)||/^[aq].*&C!X/.test(f.tr);
+const asksX=f=>f.tr==='L-X'||/^[aq][^|]*X/.test(f.tr)||/^[aq].*&C!X/.test(f.tr);
 // how many stored counters buy a spell in hand that p can't pay for yet (null: none)
 function storedX(p,f,i,most,fee){
   if(f.op!=='M')return most||null;
@@ -66,13 +66,26 @@ function storedX(p,f,i,most,fee){
   }
   return best;
 }
+// "−X" of a planeswalker: a person names X, a computer player takes the X that is worth more than the loyalty it costs
+function loyaltyX(p,i,f,o){
+  if(o.x!=null)return o.x;
+  if(!p.ai)return i.loy||0;
+  let best=0,top=0;
+  for(let x=1;x<=(i.loy||0)&&x<=20;x++){
+    const s=fxScore(p,f,{...i,x})-x*.5-(x===i.loy?2:0);
+    if(s>top+1e-9){best=x;top=s}
+  }
+  return best;
+}
 function abil1(p,i,f,o={}){
   const limit=activationLimit(i,f),used=i.activationUses?.[f.tr];
   if(limit&&used&&(limit!=='twice'||used.turn===G.turns&&used.n>=2))return null;
   if(f.op==='divide'&&f.a[2]==='c'&&!all().some(t=>divideLegal(p,i,t,'c',sourceFilter(f.a[3],i.id))))return null;
   if(f.tr[0]==='g'&&!p.gy.includes(i))return null;
   if(f.op==='C'&&!f.m&&!G.stack.some(s=>ctrOk(f,s)))return null; // no target: nothing may be paid
-  if(f.tr[0]==='L'){if(i.used||alive().some(q=>stat(q,'nolo').length))return null;const k=f.tr.slice(1).replace(/[a-z]$/,''),d=k[1]==='X'?0:+k;if(i.loy+d<0)return null;return{loy:d}}
+  if(f.tr[0]==='L'){if(i.used||alive().some(q=>stat(q,'nolo').length))return null;const k=f.tr.slice(1).replace(/[a-z]$/,''),d=k[1]==='X'?0:+k;
+    if(k==='-X'){const x=loyaltyX(p,i,f,o);return Number.isInteger(x)&&x>=0&&x<=(i.loy||0)?{loy:0-x,x}:null}
+    if(i.loy+d<0)return null;return{loy:d}}
   if(!/^[aqg]/.test(f.tr))return null;if(locked(i,'x'))return null;
   if(f.cnd&&f.cnd[0]!=='>'&&!f.cnd.split('&').every(x=>x==='o1'?i.oc!==G.turns:cond(x,p,i)))return null; // o1 is only looked at here; it is used up when the ability is put on the stack
   const [cs,e0]=f.tr.slice(1).split('|'),e=(e0||'').replace('pC','p'+ncol(p)),x=extras(e),fl=x.fl;if(fl.includes('x')&&p.ai)return null;if(fl.includes('b')&&(i.atk!==G.turns||i.used))return null;if(fl.includes('m')&&!(p.spd>=4))return null;{const v=fl.match(/v(\d)/);if(v&&(i.lv||1)!==+v[1])return null}
@@ -161,7 +174,7 @@ function aiAct(p){
     const a=abil(p,i,f);if(!a)continue;
     if(f.op==='at'){if(i.used)continue;const L=p.bf.filter(x=>card(x).cr&&!x.sick&&x.id!==i.at&&(f.a[0]!=='leg'||card(x).leg)&&canEquip(x,i)).sort((x,y)=>val(y)-val(x))[0],cur=i.at&&byId(i.at);if(!L||(cur&&val(cur)>=val(L)-1))continue;if(!b||2.4>b.s)b={s:2.4,i,f,a,h2:L.id};continue}
     if(f.op==='zg'){const L=p.gy.filter(x=>fit(x,f.a[0],p)),o=i.tap;i.tap=1;const best=Math.max(0,...L.map(x=>canCast(p,x)?spellScore(p,x):0));i.tap=o;if(best>1&&(!b||best>b.s))b={s:best+.5,i,f,a};continue}
-    const S=a.S?aiSac(p,a.S,a.S.o?i.id:null):[],ctx=S.length?{...i,sac:info(S[0])}:i;
+    const S=a.S?aiSac(p,a.S,a.S.o?i.id:null):[],ctx=S.length?{...i,sac:info(S[0])}:a.loy!=null&&a.x!=null?{...i,x:a.x}:i;
     let s=fxScore(p,f,ctx)*(a.loy!=null?1.6:1);if(a.sac||a.exs&&p.bf.includes(i))s-=val(i)*.7;if(a.ex)s-=plainWorth(p,a.ex,i);if(f.op==='P')s=1.1;s-=S.reduce((x,y)=>x+val(y)*.95,0)+(a.D||0)*1.2+(a.life||0)*.25;for(const y of S)s+=deathBonus(p,y);if(S.length&&f.op==='P')s=S.length&&deathBonus(p,S[0])>1.5?deathBonus(p,S[0]):-1;
     if(a.loy>0)s+=1.5;if(s>1&&(!b||s>b.s))b={s,i,f,a};
   }

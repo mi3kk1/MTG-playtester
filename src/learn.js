@@ -55,6 +55,7 @@ function lnp(s){
 const lkw=s=>{let o='';for(const k of s.toLowerCase().split(/,? and |, /)){const c=LK[k.trim().replace(/ until end of turn$/,'')]||(k.trim()==='attacks each combat'?'A':null);if(!c)return null;o+=c}return o};
 // amount: "X, where X is …", "for each …", "equal to …"
 function lcount(s){s=s.toLowerCase().trim().replace(/[.]$/,'');let m;
+  /* "the number of A plus the number of B" (request 172): sum!A!B */if((m=s.match(/^((?:the number of|your life total) ?.*?) plus (the number of .+)$/))&&!/ plus /.test(m[2])){const x=lcount(m[1]),y=lcount(m[2]);return x&&y&&!/[!*+]|^(?:t[pmt]|T[pmt]|@)$/.test(x+y)&&!/^(?:t[pmt]|T[pmt]|@)$/.test(x)&&!/^(?:t[pmt]|T[pmt]|@)$/.test(y)?'sum!'+x+'!'+y:null}
   // lane: white-blue creatures
   // lane: black-red creatures
   // lane: green, multicolor and colorless creatures
@@ -387,8 +388,10 @@ function lcl0(s,X){
   // from hand onto the battlefield
   /* pl puts a land in tapped unless its third field is u; pa puts a permanent in untapped unless its third field is set */if(R('put (?:a|an) (.+?) card from your hand onto the battlefield( tapped)?')){q=lnp(m[1]);return q&&[/^land$/i.test(m[1])?(m[2]?'pl,1':'pl,1,,u'):`pa,1,${q.flt},${m[2]?'t':''}`]}
   // tokens
+  if(R('(?:(each opponent|each player|you) )?gets? an emblem (emblspec[a-z]+)')){const z=quoteSpec(m[2].toLowerCase()),w=(m[1]||'you').toLowerCase();return z&&[`emb,${z}${w==='you'?'':w==='each opponent'?',O':',A'}`]}
   if(R('(?:you )?create # (tapped )?(.+?) (?:artifact )?tokens?(?: with (.+?))?( that\'s tapped and attacking| that are tapped and attacking)?')){n=N(m[1]);let d=m[3].toLowerCase();if(!n)return null;const tf=m[5]?',a':m[2]?',t':'';
     if(NT[d])return[`O,${n},${tokSpec(cap1(d))},Y${tf}`];
+    if(/^tokspec[a-z]+$/.test(d)){let z=quoteSpec(d);if(!z)return null;if(m[4]){const k=lkw(m[4]),q=z.split('~');if(k==null)return null;q[3]+=k;z=q.join('~')}return[`O,${n},${z},Y${tf}`]}
     const p=d.match(/^(?:legendary )?(\d+|x)\/(\d+|x) (.+?) (artifact |enchantment )?creature$/);if(!p||/x/.test(p[1]+p[2]))return null;const c=lcols(p[3]);const ty=p[3].replace(/\b(white|blue|black|red|green|colorless|and|multicolored)\b,?/g,' ').trim().split(/\s+/).map(w=>w==='artifact'||w==='enchantment'?null:sing(w)||cap1(w)).filter(Boolean).join(' ');const k=m[4]?lkw(m[4].replace(/"[^"]*"/g,'').trim()):'';if(k==null||/"/.test(s)||!ty)return null;
     return[`O,${n},${tokSpec(ty,p[1]+'/'+p[2],c,k,'Token '+(/artifact/.test(d)?'Artifact ':'')+(/enchantment creature$/.test(d)?'Enchantment ':'')+'Creature '+ty)},Y${tf}`]}
   if(m=s.match(/^create a token that's a copy of (target .+?), except it has haste and "at the beginning of the end step, (sacrifice|exile) ~\.?"$/i)){q=lnp(m[1].toLowerCase());return q&&!/[!:;]/.test(q.flt)?[`cp,${q.who==='Y'?'T':'A'},${q.flt},${/sac/i.test(m[2])?'s':'x'},H,,`]:null}
@@ -559,11 +562,89 @@ function ltrig0(s){
   return null}
 const SPL=/\b(Instant|Sorcery)\b/;
 // learn a card. d: {n, cost, t, pt, o}. Returns {kw, fx, mana, un, ab}
+// tokens and emblems whose abilities stand in quotation marks: the quoted text is read like a card of its own (request 170).
+// The phrase "a green Ooze creature token with "…"" becomes "a tokspecX token", the emblem "an emblem emblspecX", and the
+// placeholder leads back to the token description with its rules, see tokIx in src/engine/cards.js.
+const QSPEC=[];
+function quoteSpec(w){const k=[...w.replace(/^(?:tok|embl)spec/,'')].reduce((a,c)=>a*26+c.charCodeAt(0)-96,0)-1;return QSPEC[k]}
+function quoteKey(spec){
+  let k=QSPEC.indexOf(spec);if(k<0)k=QSPEC.push(spec)-1;
+  let s='';for(k++;k>0;k=Math.floor((k-1)/26))s=String.fromCharCode(97+(k-1)%26)+s;
+  return s;
+}
+const TKW='equip \\{\\d+\\}|crew \\d+|ward \\{\\d+\\}|toxic \\d+|flying|haste|trample|vigilance|reach|menace|deathtouch|lifelink|defender|indestructible|hexproof|first strike|double strike|prowess|flash|shroud|infect|wither|changeling|banding';
+// the list after "with": keywords and quoted abilities in any order. Returns the lines and how much text was read, or null.
+function quoteList(t){
+  const L=[];let p=0,q=0,end='';
+  for(;;){
+    const r=t.slice(p),j=r.match(/^(?:,? and |, | )/),s=j?r.slice(j[0].length):r;
+    if(L.length&&!j)break;
+    let m;
+    if(m=s.match(/^"([^"]+)"/)){
+      if(L.length&&end==='.')break;
+      const x=m[1].trim(),z=x.slice(-1);L.push(/[.,]$/.test(x)?x.slice(0,-1)+(/^(?:equip|crew)\b/i.test(x)?'':'.'):x+(/['"]$/.test(x)?'':'.'));
+      q=1;end=z==='.'&&!/^,? and /.test(s.slice(m[0].length))?'.':'';
+    }else if(m=s.match(new RegExp('^(?:'+TKW+')(?=[ ,.\\n]|$)','i'))){L.push(cap1(m[0]).replace(/^(\S+)(.*)$/,(w,a,b)=>a+b.toLowerCase().replace(/\{./g,y=>y.toUpperCase())));end=''}
+    else break;
+    p+=(j?j[0].length:0)+m[0].length;
+  }
+  return q?{L,n:p,end}:null;
+}
+function quoteRules(n,t,pt,col,L){
+  // a quotation inside the quotation stands in single quotes
+  const o=L.join('\n').replace(/\b(ha(?:ve|s)|with|and) '((?:[^']|'(?=[a-z]))+)'/g,'$1 "$2"').replace(/\bthis emblem\b/gi,x=>x[0]==='T'?'This permanent':'this permanent');
+  const r=learn({n,t:t.replace(/^Token /,''),o,pt,cost:''});
+  // x: a cost the reader only half understood, e.g. sacrificing the attachment; emblems have no activated abilities on the table
+  if(r.un.length||r.fx.some(x=>/^[agqyL]/.test(x)&&(t==='Emblem'||/^[^:|]*\|[^:;&?~]*x/.test(x))||/^N:ga,.*[agq][^:|,]*\|[^:&?~,]*x[^:,]*:/.test(x)||/(^|:|~)!*\?,/.test(x)||/[‚¶¤¦\t]/.test(x)))return null;
+  const fx=textRules(o,r.fx),kw=textKeywords(o,r.kw);
+  if(fx.some(x=>x.includes('defp')&&t==='Emblem'))return null;
+  return{kw,rx:rxEnc([...(r.mana?['mana='+r.mana]:[]),...fx].join(';'))};
+}
+function readQuotes(d){
+  const nm=d.n.replace(/^A-/,'');let bad=false;
+  let o=(d.o||'').replace(/\r/g,'').replace(/\\n/g,'\n').replace(/[’]/g,"'").replace(/[“”]/g,'"');
+  if(!/\btokens?\b[^"\n]*"|emblem with "/.test(o))return null;
+  o=o.replace(/ ?\([^)]*\)/g,'');
+  const selfName=L=>L.some(x=>x.includes(nm)||nm.includes(',')&&x.includes(nm.split(',')[0]));
+  const RE=/\b([Cc]reates? )(?:([A-Z][^".\n]*?), (?=a legendary ))?((?:a|an|one|two|three|four|five|six|seven|eight|nine|ten|X|that many|a number of|\d+) (?:tapped )?)((?:(?!\btokens?\b)[^".\n])*?) (tokens?)(?: named ([^".\n]+?))?(?: with |(\. (?:It has|They have|Those creatures have|Those tokens have|The token has|That token has) ))(?=[^".\n]*")/g;
+  let out='',at=0,m,hit=0;
+  while(m=RE.exec(o)){
+    const from=m.index,start=RE.lastIndex,desc=m[4],l=quoteList(o.slice(start));
+    if(!l||/\bcop(?:y|ies)\b/.test(desc)){continue}
+    let ds=desc,pt='';const q=ds.match(/^(legendary )?(\d+\/\d+) (.*)$/);if(q){ds=(q[1]||'')+q[3];pt=q[2]}
+    const all=(m[6]||'').match(/^(.*?)( that(?:'s| are) all colors)?$/),col=all[2]?'WUBRG':lcols(ds),W=ds.replace(/\b(?:white|blue|black|red|green|colorless|and)\b,?/g,' ').trim().split(/\s+/).filter(Boolean),ty=[],sub=[];let leg='',snow='';
+    for(const w of W){const k=w.toLowerCase();if(k==='legendary')leg='Legendary ';else if(k==='snow')snow='Snow ';else if(/^(?:artifact|creature|enchantment|land)$/.test(k))ty.push(cap1(k));else if(/^[A-Z]/.test(w)||k==='equipment')sub.push(cap1(w));else{ty.length=0;break}}
+    if(!ty.length||sub.includes('Aura'))continue;
+    const order=['Artifact','Enchantment','Land','Creature'].filter(x=>ty.includes(x)),t='Token '+leg+snow+[...order,...sub].join(' '),n=m[2]||all[1]||sub.join(' ')||null;
+    if(!n||/[~{},;@:]| that('s| are) /.test(n))continue;
+    // tokens the engine knows by name keep their entry, if the quoted text is the usual one
+    const KT={'Eldrazi Spawn':['0/1',/^Sacrifice this (?:creature|token): Add \{C\}\.?$/],'Eldrazi Scion':['1/1',/^Sacrifice this (?:creature|token): Add \{C\}\.?$/],'Phyrexian Mite':['1/1',/^(?:toxic 1|This (?:creature|token) can't block\.?)$/i],Pilot:['1/1',/^This (?:creature|token) crews Vehicles as though its power were 2 greater\.?$/]}[n];
+    if(KT&&(n!=='Pilot'||KT[1].test(l.L.join('\n')))){
+      if(pt!==KT[0]||col||!l.L.every(x=>KT[1].test(x)))continue;
+      out+=o.slice(at,from)+m[1]+m[3]+'tokspec'+quoteKey(String({'Eldrazi Spawn':9,'Eldrazi Scion':16,'Phyrexian Mite':106,Pilot:98}[n]))+' '+m[5]+(l.end&&/^(?:\s|$)/.test(o.slice(start+l.n))?'.':'');at=start+l.n;RE.lastIndex=at;hit=1;continue}
+    const cr=ty.includes('Creature'),own=l.L.some(x=>/power and toughness are each equal|power is equal to/i.test(x));
+    if(cr&&!pt&&!own)continue;
+    if(selfName(l.L))continue;
+    const r=quoteRules(m[2]||all[1]?n:'(unnamed)',t,cr?pt||'*/*':sub.includes('Vehicle')?pt:'',col,l.L);if(!r)continue;
+    if(sub.includes('Vehicle')&&!pt)continue;
+    out+=o.slice(at,from)+m[1]+m[3]+'tokspec'+quoteKey('{'+[n,cr?pt||'*/*':pt,col,r.kw,t,...(r.rx&&rxDec(r.rx)!==TFX[n]?[r.rx]:[])].join('~'))+' '+m[5]+(l.end&&/^(?:\s|$)/.test(o.slice(start+l.n))?'.':'');
+    at=start+l.n;RE.lastIndex=at;hit=1;
+  }
+  o=out+o.slice(at);
+  o=o.replace(/\ban emblem with (?=")/g,(w,i,all)=>w+'\u0001');
+  for(let i;(i=o.indexOf('an emblem with \u0001'))>=0;){
+    const rest=o.slice(i+16),l=quoteList(rest),pw=nm.split(',')[0].replace(/ (?:of|the) .*$/,''),r=l&&!selfName(l.L)?quoteRules('Emblem '+pw,'Emblem','','',l.L):null;
+    if(!r||r.kw){o=o.slice(0,i+15)+rest;continue}
+    o=o.slice(0,i)+'an emblem emblspec'+quoteKey('{'+['Emblem '+pw,'','','','Emblem',r.rx].join('~'))+(l.end?'.':'')+rest.slice(l.n);hit=1;
+  }
+  return hit?o:null;
+}
 function learn(d){
+  if(!d.plain){const o=readQuotes(d);if(o){const r=learn({...d,o,plain:1});if(!r.un.some(x=>/(?:tok|embl)spec/.test(x))&&!r.fx.some(x=>/(?:tok|embl)spec/.test(x)))return r}}
   /* an Alchemy rebalance (A-Name) calls itself by the plain name */const nm=d.n.replace(/^A-/,'');
   const sh=nm.split(',')[0].replace(/ (?:of|the) .*/,m=>d.t.includes('Legendary')&&d.n.includes(',')?m:m),esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');let o=(d.o||'').replace(/\r/g,'').replace(/\\n/g,'\n');
   /* inside an ability that an Aura or Equipment grants, its own name means the attachment, "this creature" the one that has the ability */if(/Aura|Equipment/.test(d.t))o=o.replace(/((?:Enchanted|Equipped) (?:creature|land|permanent|artifact)[^"\n]*)((?:"[^"\n]*"[^"\n]*)+)/gi,(m,a,b)=>a+b.replace(/"[^"]*"/g,q=>q.split(nm).join(LGA).replace(/this (?:Equipment|Aura)\b/g,LGA)));
-  o=o.split(nm).join('~');if(nm.includes(','))o=o.split(nm.replace(/,/g,'')).join('~');o=o.replace(/\b([Cc]reature) (spells?|cards?)( you cast)? of the chosen type/g,(m,a,b,c)=>`chosentype ${a.toLowerCase()} ${b}${c||''}`);if(nm.includes(',')&&sh.length>3)o=o.replace(new RegExp('\\b'+esc(sh)+'\\b','g'),'~');else if(d.t.includes('Legendary')){const f=nm.split(' ')[0];if(f.length>3&&!/^(The|When|Each|This)$/.test(f))o=o.replace(new RegExp('\\b'+esc(f)+'\\b','g'),'~')}
+  o=o.split(nm).join('~');if(nm.includes(','))o=o.split(nm.replace(/,/g,'')).join('~');o=o.replace(/\b([Cc]reature) (spells?|cards?)( you cast)? of the chosen type/g,(m,a,b,c)=>`chosentype ${a.toLowerCase()} ${b}${c||''}`);if(nm.includes(',')&&sh.length>3)o=o.replace(new RegExp('\\b'+esc(sh)+'\\b','g'),'~');else if(d.t.includes('Legendary')){const f=nm.split(' ')[0];if(f.length>3&&!/^(The|When|Each|This)$/.test(f)&&!(/Creature/.test(d.t)&&d.t.split(' ').includes(f)))o=o.replace(new RegExp('\\b'+esc(f)+'\\b','g'),'~')}
   /* exploit: "When ~ exploits a creature, X" is "When ~ enters, you may sacrifice a creature. If you do, X" */if(/(^|\n)When ~ exploits a creature, /.test(o)&&/(^|\n)Exploit\b/.test(o))o=o.replace(/(^|\n)Exploit(?: \([^)]*\))?(?=\n|$)/,'').replace(/^\n/,'').replace(/(^|\n)When ~ exploits a creature, /,'$1When ~ enters, you may sacrifice a creature. If you do, ');
   const inGy=x=>x.replace(/, if ~ is in your graveyard, ((?:you may [^.\n]+?\. If you do, |you may )?)return (?:~|it) to (your hand|the battlefield(?: tapped)?)\./g,', $1return ~ from your graveyard to $2.') // the engine's bre works from the graveyard only
     .replace(/(^|\n)Whenever one or more ((?:[a-z]+(?: or [a-z]+)? )?)cards are put into your graveyard from anywhere(?: for the first time each turn, ([^\n]+)|, ([^\n]+?) This ability triggers only once each turn\.)/g,(m,a,k,x,y)=>`${a}Whenever ${/^[aeiou]/.test(k)?'an':'a'} ${k}card is put into your graveyard from anywhere for the first time each turn, ${x||y}`); // once a turn: one card or several are the same
@@ -609,7 +690,7 @@ function learn(d){
       /* "Choose one. X is …": the header defines X, which the modes would read as the mana X */if(/Choose [^—]*?\.\s*X is /i.test(l)){un.push(l+' '+B.join(' '));continue}
       /* "Choose one. If …, choose two instead": the larger choice is not read (the commander case is N:mx,c) */if(/[Cc]hoose [^—]*\binstead\b/.test(l)&&!/If you control a commander(?: as you cast ~)?, you may choose both/.test(l)){un.push(l+' '+B.join(' '));continue}
       /* "choose one that hasn't been chosen" (ever; the engine only remembers modes chosen this turn, N:mxu), "choose one at random" and "choose up to X / that many" have no mode count in the engine */if(/that hasn.t been chosen(?! this turn)|[Cc]hoose (?:one|two) at random|[Cc]hoose up to (?:x|that many)\b/i.test(l)){un.push(l+' '+B.join(' '));continue}
-      const E=B.map(b=>leff(b)),e={fx:E.flatMap((x,j)=>x.ok?x.fx.map((y,k)=>(k?'!!':'!')+y):['!'+QT(B[j])]),ok:E.every(x=>x.ok)?1:0};
+      /* the engine's modes have no optional cost and no condition of their own: such a mode stays unread (Lord Skitter's Butcher made the sacrifice free) */const E=B.map(b=>{const x=leff(b);return x.pay||x.cnd?{fx:[QT(b)],ok:0}:x}),e={fx:E.flatMap((x,j)=>x.ok?x.fx.map((y,k)=>(k?'!!':'!')+y):['!'+QT(B[j])]),ok:E.every(x=>x.ok)?1:0};
       /* "... this turn" is N:mxu, which remembers a mode by its first operation: only when those differ */if(/that hasn.t been chosen this turn/i.test(l)){const o1=E.map(x=>x.ok&&x.fx[0]?x.fx[0].split(',')[0]:'?');if(new Set(o1).size!==o1.length||o1.includes('?')){un.push(l+' '+B.join(' '));continue}if(!fx.includes('N:mxu'))fx.push('N:mxu')}
       const h=l.replace(/,? ?Choose .*$/i,'').replace(/ —$/,'');let tr=spell?['S']:null;if(m=h.match(/^(?:When|Whenever|At) (.+)$/i))tr=ltrig(m[1]);else if(m=h.match(/^([^"]+):$/)){const c=lac(m[1]),q=l.match(/ Activate (?:this ability )?only [^.]+\./),z=q?lactr('x'+q[0]):{c:''};/* "Choose one. Activate only as a sorcery.": the restriction belongs to the cost */tr=c&&z&&[c+(z.c?'?'+z.c:'')]}if(tr){add(tr,e,l+' '+B.join(' '));if(/If you control a commander(?: as you cast ~)?, you may choose both/.test(l))fx.push('N:mx,c')}else un.push(l);continue}
     // "{cost}: Return ~ from your graveyard to the battlefield" is activated from the graveyard
@@ -709,6 +790,7 @@ function learn(d){
   if(spell&&lines.some(l=>/^Wither$/i.test(l))&&kw.includes('o')){kw=kw.replace('o','');fx.push('N:wither')}
   // N:targetLess prices one single-target K of the spell, nothing else (request 87)
   if(fx.some(x=>x.startsWith('N:targetLess,'))&&(fx.filter(x=>/^S/.test(x)&&/^S[^:]*:!*(?:[KptPJFCctdeh]|cp|ct|ut|sj)\b/.test(x)).length!==1||!fx.some(x=>/^S:K,[a-z]+,[^,]*,1(?:,|$)/.test(x))))un.push('costs less for some targets');
+  /* "Artifacts, creatures and lands you control": the bare creatures in a list need their name (an empty filter part fits everything) */for(const L of[fx,...ab.map(x=>x.fx||[])])L.forEach((x,k)=>{if(/^N[^:]*:N,/.test(x)){const q=x.split(',');if(q[1].includes('/')&&q[1].split('/').includes('')){q[1]=q[1].split('/').map(y=>y||'Creature').join('/');L[k]=q.join(',')}}});
   return{kw:[...new Set(kw)].join(''),fx:[...new Set(fx)],mana,un,ab}}
 // static effects
 // "as long as …" → condition code, or null
@@ -816,7 +898,10 @@ if((m=s.match(/^As long as ([^,]+), (~|it) ((?:gets|has) .+)$/))&&(m[2]==='~'||!
   /* one target spell, cheaper for some targets (request 87); learn() drops it unless the spell has exactly one such target */
   if((m=s.match(/^~ costs \{(\d+)\} less to cast if it targets an? (.+)$/i))){const t=m[2].toLowerCase();if(t==='tapped creature')return{fx:['N:targetLess,tapped,'+m[1]]};q=lnp(m[2]);return q&&q.who==='A'&&!q.other&&q.ts!=='l'&&!/ card|spell|whose|controls?\b/.test(t)&&q.flt&&!/[!:;#,]/.test(q.flt)?{fx:[`N:targetLess,${q.flt.replace(/\.Creature$/,'')},${m[1]}`]}:null}
   if(m=s.match(/^~ costs \{(\d+)\} less to cast if (.+)$/i)){const c=lasl(m[2]);return c?{fx:[`N?${c}:r,${m[1]}`]}:null}
-  if(m=s.match(/^~'s power (?:and toughness are each|is) equal to (.+)$/i)){if(d&&!/\*/.test(d.pt||''))return null;const c=lcount(m[1]);return c&&!/[;:]/.test(c)?{fx:['N:p,'+c]}:null}
+  /* "~'s power and toughness are each equal to the number of lands you control" (request 171): N:p,COUNT, the size in the corner says which side it fills; "1 plus" is part of that size ("1+*") */
+  if(m=s.match(/^(?:[A-Z][\w' ]+ — )?~'s (?:(power) is|power and toughness are each) equal to (?:(\d+) plus )?(twice )?(.+)$/)){const z=(d.pt||'').split('/'),own=m[2]?m[2]+'+*':'*',ok=z[0]===own&&(m[1]?/^\d+$/.test(z[1]||''):z[1]===own);
+    /* "other Rats on the battlefield" on a Rat: all of them minus itself */const w=m[4].match(/^the number of other (\w+) (you control|on the battlefield)$/),self=w&&lnp(w[1]);
+    let c=!ok?null:w?self&&(d.t||'').split(' ').includes(self.flt)?lcount('the number of '+w[1]+' '+w[2]):null:/\bother\b.*(?:battlefield|control)/.test(m[4])?null:lcount(m[4]);if(c&&w)c+='+-1';return c&&!/[;:]/.test(c)&&!/^(?:t[pmt]|T[pmt]|op|@|wk)$/.test(c)?{fx:['N:p,'+c+(m[3]?'*2':'')]}:null}
   if(/^~ attacks each combat if able$/i.test(s))return{kw:'A'};if(/^~ can block only creatures with flying$/i.test(s))return{kw:'E'};if(/^~ doesn't untap during your untap step$/i.test(s))return{kw:'e'};
   if(/^While voting, you (?:get an additional vote|may vote an additional time)$/i.test(s))return{fx:['N:vx']};
   // "~ gets +N/+N (and has K) as long as you control …" / "~ has K as long as …" → conditional static on itself
@@ -907,8 +992,11 @@ const SCOPES=[[/attacks and isn't blocked/,/^ubk$/],[/becomes? blocked/,/^bl$/],
 const SCOPED={K:4,S:2,t:1,gd:1,p:4,cp:1};
 function scopeTargets(text,fx){
   const groups=new Map();
-  for(const line of text.split(/\\n|\n/)){
-    const m=line.replace(/^[^"]{0,40} — /,'').match(/^When(?:ever)? ([^,]+), (.*)$/);
+  // an ability given to the creature itself or to the attached creature counts too, one given to a token doesn't
+  const lines=text.split(/\\n|\n/),given=lines.filter(l=>!/\btoken/.test(l)).flatMap(l=>[...l.matchAll(/\bhas "(When[^"]+)"/g)].map(m=>m[1]));
+  for(const line of [...lines,...given]){
+    // a comma inside a name is followed by a capital letter
+    const m=line.replace(/^[^"]{0,40} — /,'').match(/^When(?:ever)? ((?:[^,]|, (?=[A-Z]))+), (.*)$/);
     const scope=m&&SCOPES.find(s=>s[0].test(m[1]));
     if(scope)groups.set(scope,(groups.get(scope)||'')+' '+m[2].replace(/\([^)]*\)|"[^"]*"/g,''));
   }

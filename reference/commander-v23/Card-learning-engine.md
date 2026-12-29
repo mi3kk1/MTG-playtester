@@ -227,5 +227,10 @@ Test each encoding against the merged card with a positive and a negative case. 
 | 167 | `S:I,x,A;S:O,ml.Creature,2,Y,t`, `dS:D,tg.Creature,T,Y;dS:L,tg.Creature,Y`, `e:I,3,Y;e:pk,ml,Creature,1,hand;e?>^did:P,1,S` |
 | 168 | `S:cp,A,Creature,,,,,,,k5/1`, `a2\|:cln,Artifact/Creature/Enchantment/Land,,t` |
 | 169 | `a\|T:M,each`, `S:hgl,A;S:D,7,A`, `u:hr,1,Instant/Sorcery`, `a5\|Ts:W,caep,d,A,nocn:fate;a5\|Ts:rmall,fate`, `a2\|T?sameLand!3:D,1,Y` |
+| 170 | `S:O,1,{Devil~1/1~R~~Token Creature Devil~dS¦K‚cpf‚#1‚1‚‚,Y`, `L-6:emb,{Emblem Koth~~~~Emblem~n=Mountain¦K‚cpf‚#4‚1‚‚` |
+| 171 | `e:O,1,{Treefolk Warrior~*/*~G~~Token Creature Treefolk Warrior~N¦p‚nForest,Y`, `N:p,qc*2` |
+| 172 | `N:p,sum!nForest!nTreefolk`, `S:H,sum!aCreature!aArtifact` |
+
+In the rules part of a token description `,` `;` `@` `:` are written `‚` `¶` `¤` `¦`, and a mana ability comes first as `mana=C:n:flags`. `tokIx` treats two tokens as the same only when their rules are equal, too. Emblems have no activated abilities on the table: a card whose emblem has one keeps asking.
 
 Build with `node tools/build.mjs`. Run `bun test tests/server/learning-27.test.mjs` from the root and `node ../tests/sc-learning-27.js` from src. These tests inject rules in isolated games. For a Forge data refresh run `node tools/face-colors.cjs <forge-checkout>` before rebuilding. Preserve the existing token order.
