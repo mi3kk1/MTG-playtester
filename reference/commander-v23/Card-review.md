@@ -95,6 +95,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Rerun on `main` 24.30 (2026-12-29):** creature tokens (764 descriptions, also nested `O@1@ID` in delayed death triggers and emblems), every operation of the 18,460 automatic cards implemented (483 operations), activated ability costs (3,077): no new defects.
+
 - **Cards that became automatic since 24.12 (2026-12-29, `main` 24.30):** 769 cards are automatic on `main` that weren't on `card-learning` of 24.12; 30 random ones read in full (Hammer of Bogardan, Resilient Roadrunner, Humble Defector, Llanowar Augur, Tidal Visionary, Echoing Truth, Patron of the Vein, Vernal Sovereign, Sandstorm Crasher, Hunted Ghoul, Searing Blood, Emmara Tandris, Vanishing, Sphere of Purity, Ajani Goldmane, Cyclops Tyrant, Ravenous Gigamole, Saurian Explorer, Soul-Guide Lantern, Hedron-Field Purists, Domri Rade, Surreal Memoir, Falcon, Zimone, Battle of Hoover Dam, Koth, Frostcliff Siege, Misstep and their tokens and emblems 794, 800, 819, 829, 852, 899): all match. Echoing Truth played: aimed at an opponent's Grizzly Bears, all three Bears (also the caster's) go back.
 
 - **"Activate only as a sorcery" (2026-12-29, `main` 24.30):** 263 of 265 automatic cards carry `?srs` on that ability, also inside granted abilities (Mindwhip Sliver, Skygames, The Odd Acorn Gang) and on the Mercenary token 799 that 14 cards create; the two others are R58.
