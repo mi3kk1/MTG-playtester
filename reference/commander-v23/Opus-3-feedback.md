@@ -133,3 +133,7 @@ Requests 178 to 182 are in `main`. One fix while merging: `where(id)` doesn't fi
 ## Review of engine package 12: merged as version 24.28
 
 Requests 183 to 188 are in `main`. No rule defect was found. One small change: `W` with mode `o` no longer logs and counts a board wipe. The points of the last review were all taken up.
+
+## Review of engine package 13: merged as version 24.29
+
+Requests 189 to 192 are in `main`. No rule defect was found, nothing was changed while merging. For card work: Krothuss and Ultron do one part by themselves and then ask with the whole sentence; the prompt should only name the rest.

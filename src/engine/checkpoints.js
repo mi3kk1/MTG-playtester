@@ -41,6 +41,9 @@ function sba(){
 }
 // CR 704.5j. Ask all controllers before moving any of the affected objects.
 function legendLosses(){
+  // nlr,FILTER,WHO: the "legend rule" doesn't apply to those permanents (yours, or everybody's with A); read only when two share a name
+  let free;
+  const exempt=i=>(free??=alive().flatMap(q=>stat(q,'nlr').map(({f})=>({q,f})))).some(({q,f})=>(f.a[1]==='A'||i.c===q.i)&&(!f.a[0]||fit(i,f.a[0],q)));
   const removed = new Set();
   for(const seat of apnapSeats()){
     const p=G.players[seat], groups=new Map();
@@ -50,7 +53,9 @@ function legendLosses(){
       if(!groups.has(c.n))groups.set(c.n,[]);
       groups.get(c.n).push(i);
     }
-    for(const [name,group] of groups){
+    for(const [name,all1] of groups){
+      if(all1.length<2)continue;
+      const group=all1.filter(i=>!exempt(i));
       if(group.length<2)continue;
       const ids=group.map(i=>i.id), key=seat+'|'+ids.join(',');
       let keep=G.legendKeep?.[key];

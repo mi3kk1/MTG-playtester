@@ -32,6 +32,49 @@ function gainControl(i,seat,mode,src,session){
   (i.controlEffects??=[]).push(e);
   transferControl(i,seat);
 }
+// gcm,WHO,FILTER,MODE: you gain control of every permanent that fits (request 189).
+// WHO: A everyone's, O your opponents', T a target player's, X that player's, Y your own cards.
+// MODE: e until end of turn, untapped and with haste (your own that fit as well), u until end of turn, h untapped as well;
+// x you and the target player swap those permanents until end of turn, all untapped and with haste.
+function massControl(f,p,src,X,it,sn){
+  const [who='A',flt='',mode='']=f.a,swap=mode==='x',own=who==='Y';
+  const S=own||who==='A'?alive():whoP(who,p,f,it).filter(q=>q&&!q.dead);
+  if(!S.length)return;
+  const fits=i=>(!flt||fit(i,flt,p))&&(!own||i.o===p.i);
+  const theirs=S.flatMap(q=>q.bf.filter(fits)),mine=swap?p.bf.filter(fits):[];
+  if(mode==='e'||mode==='h'||swap)for(const i of[...theirs,...mine])if(i.tap)unt(i);
+  const until=mode==='e'||swap?'e':mode;
+  let k=0;
+  for(const i of theirs)if(i.c!==p.i){gainControl(i,p.i,until==='h'?'':until,src);k++}
+  for(const i of mine)gainControl(i,S[0].i,'e',src);
+  if(mode==='e'||swap)for(const i of[...theirs,...mine])grantUntilCleanup(i,'H');
+  log(p.i,`${sn}: ${vai(p)?p.name+' gains':'you gain'} control of ${k} permanent${k===1?'':'s'}${until==='e'||until==='u'?' until end of turn':''}.`,p.i!==HU?'bad':'good');
+}
+// own,FILTER: each player gains control of the permanents they own that fit
+function returnToOwners(f,p,src){
+  const L=all().filter(i=>i.c!==i.o&&G.players[i.o]&&!G.players[i.o].dead&&(!f.a[0]||fit(i,f.a[0],p)));
+  for(const i of L)gainControl(i,i.o,'',src);
+}
+// dnt,WHAT,WHO,FILTER,UNTIL: another player gains control of a permanent.
+// WHAT: S this card, J the permanent of the event, T a target permanent you control that fits.
+// WHO: T a target player, X that player, o an opponent you choose, V the player chosen by ply just before.
+function giveAway(f,p,t,src,X,it,sn){
+  const [what,who,flt='',until='']=f.a,s=byId(src.id);
+  const i=what==='S'?(s&&(src.objectId==null||s.objectId===src.objectId)?s:null):what==='J'?byId(it?.subj?.id):t;
+  if(!i||what==='T'&&(i.c!==p.i||flt&&!fit(i,flt,p)))return;
+  const q=who==='T'?G.players[f.tf]:who==='V'?G.players[X.tp]:who==='o'?chooseFoe(p,src,it,sn,'gains control of '+card(i).n):whoP(who,p,f,it)[0];
+  if(!q||q.dead)return;
+  X.tg=info(i);
+  gainControl(i,q.i,until,src);
+}
+// how much a computer player gains or loses by it
+function massControlGain(p,f,it){
+  const [who='A',flt='',mode='']=f.a,V=(L,k)=>L.reduce((s,i)=>s+val(i)*k(i),0),fits=i=>(!flt||fit(i,flt,p))&&(who!=='Y'||i.o===p.i);
+  const q=who==='T'?G.players[f.tf]??topT(p):null,L=(who==='A'||who==='Y'?foes(p):who==='T'?[q]:whoP(who,p,f,it)).filter(Boolean).flatMap(q=>q.bf.filter(fits));
+  if(mode==='x')return G.active===p.i&&['precombatMain','beginCombat'].includes(G.step)?V(L,i=>card(i).cr?.5:0)-V(p.bf.filter(fits),i=>.3):-1;
+  if(mode==='e'||mode==='u')return G.active===p.i&&G.declaredTurn!==G.turns?V(L,i=>card(i).cr?.5:.05):-1;
+  return V(L,()=>1);
+}
 function ctlSync(cleaning=false){
   const board=all(),targets=new Set(),auras=new Map();
   for(const s of board){

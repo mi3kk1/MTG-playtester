@@ -2863,4 +2863,5 @@ module.exports={
 "Cemetery Reaper":`a2B|T:G,1,Creature;a2B|T:O,1,2,Y;N:N,Zombie,1,1,,o`,
 "Mark of Sakiko":`N:K,+;xh:M,G,@,k`,
 "Oblivion Stone":`a4|T:ct,fate,1,T,perm,A;a5|Ts:W,caep,d,A,nocn:fate;a5|Ts:rmall,fate`,
+"Thorin, King of Durin's Folk":`e:O,1,45,Y;n=Dwarf:O,1,45,Y;N:N,Dwarf,nArtifact.token,0,,o`,
 };

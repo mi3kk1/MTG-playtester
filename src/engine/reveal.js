@@ -45,6 +45,43 @@ function revealUntil(f,p,src,X,it,N,sn){
   }
   for(const x of got)if(byId(x.id))etb(x);
 }
+/* xfc,WHO,FILTER,REST,COND,MODE (request 191): WHO exiles cards from the top of the library until one fits; you may cast
+   it without paying its mana cost. WHO and FILTER as for ru. REST: b everything you didn't cast goes to the bottom in a
+   random order, h the card goes to your hand if you don't cast it, s the library is shuffled with the rest; otherwise the
+   cards stay in exile. COND: only if the mana value is at most N (leN) or less than N (ltN).
+   MODE: empty now, t any time this turn, p this turn for its normal cost, w its owner may cast it, not you. */
+function exileUntil(f,p,src,X,it,N,sn){
+  const [who='Y',flt='',rest='',cnd='',mode='']=f.a,fits=revealFits(flt,p,it?.sac??it?.subj),hits=[];
+  for(const q of whoP(who==='To'?'T':who,p,f,it)){
+    if(!q||q.dead)continue;
+    const L=[];let hit=null;
+    for(const i of q.lib){L.push(i);if(fits(i)){hit=i;break}}
+    if(!L.length)continue;
+    log(q.i,`${sn}: ${vai(q)?q.name+' exiles':'You exile'} ${L.length} card${L.length===1?'':'s'}: ${hit?card(hit).n:'none fits'}.`,'q');
+    const others=[];
+    for(const i of L){const id=i.id;move(i,'ex',{force:1});const w=where(id);if(w?.z==='ex'&&i!==hit)others.push(id)}
+    hits.push({q,id:hit?.id,others});
+  }
+  for(const h of hits){
+    const w=h.id!=null?where(h.id):null,r=mode==='w'?h.q:p;
+    if(w?.z!=='ex')continue;
+    const i=w.c,c=card(i),limit=cnd?N(cnd.slice(2)):0,ok=!c.land&&(!cnd||(cnd.startsWith('le')?c.cmc<=limit:c.cmc<limit));
+    if(mode==='t'||mode==='p'){
+      i.xp={p:r.i,t:G.turns,s:src.id,...(mode==='t'&&{fc:'0'})};
+      log(r.i,`${sn}: ${c.n} can be ${c.land?'played':'cast'} this turn${mode==='t'?' without paying':''}.`,r.i!==HU?'bad':'good');continue}
+    if(!ok)continue;
+    const good=!K(c,'C','S').length&&pure(()=>spellScore(r,i))>0;
+    if(rulePick(r,['castFree',src?.id,it?.g,i.id],`${sn}: cast ${c.n} without paying its mana cost?`,['Yes','No'],good?0:1,null,[cardChoice(i),null])===0)freeCast(r,i);
+  }
+  for(const h of hits){
+    const L=h.others.filter(id=>where(id)?.z==='ex'),left=mode!=='t'&&mode!=='p'&&h.id!=null&&where(h.id)?.z==='ex';
+    if(rest==='h'&&left)move(where(h.id).c,'hand');
+    if(rest!=='b'&&rest!=='s')continue;
+    if(left)L.push(h.id);
+    for(const id of shuffle(L))move(where(id).c,'lib',{force:1});
+    if(rest==='s'){h.q.lib=shuffle([...h.q.lib]);log(h.q.i,`${vai(h.q)?h.q.name+' shuffles':'You shuffle'}.`,'q')}
+  }
+}
 /* rva,WHO,THEN: each of those players reveals the top card of their library; it stays there. rv.FILTER counts the
    revealed cards that fit. THEN l: the player loses life equal to its mana value; h: and puts it into their hand. */
 function revealTops(f,p,X,it,sn){
