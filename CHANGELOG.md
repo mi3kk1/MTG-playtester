@@ -12,6 +12,14 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.33 (2026-12-29)
+
+- Fixed: an extra turn began in the middle of the current turn, and the rest of that turn was lost. It comes after the turn now, the newest first, and counts as a turn of its own. Time Warp, Time Stretch and Beacon of Tomorrows can give it to another player; Trouble in Pairs makes opponents skip it.
+- "Whenever a creature attacks you", "attacks one of your opponents" and "attack a player" know who is attacked: Breena, Karazikar, Gahiji, Najeela, Revenge of Ravens, Marchesa's Decree, Combat Calligrapher, Mangara, Slumbering Dragon.
+- Damage seen from the other side works: Edric, Teysa, Envoy of Ghosts, Niv-Mizzet, Visionary, Thor, Virtue of Courage, Kediss. So does "an opponent draws their second card": Faerie Mastermind, The Unagi of Kyoshi Island.
+- Fixed: saddle, unearth, embalm and eternalize work only in your own main phase. The emblem of Teferi, Temporal Archmage lets you use planeswalkers at any time.
+- Fixed: Kraum, Howling Moon, Mangara and Trouble in Pairs entered with a lore counter. Nexus of Fate is shuffled into the library.
+
 ## 24.32 (2026-12-29)
 
 - Coin flips and clashes work with everything that reads their outcome: Krark's Thumb, Okaun and Zndrsplt, Goblin Archaeologist, Stitch in Time, Lash Out, Release the Ants, Sylvan Echoes. In a clash both players choose where their card goes.

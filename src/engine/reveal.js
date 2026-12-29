@@ -92,9 +92,9 @@ function exileUntil(f,p,src,X,it,N,sn){
    OPTS: a mana of any type, f without paying, l pay life equal to the mana value instead, d face down (only you may look at them), o only one of them, s shuffle first. */
 function playWindow(p,code){
   let k=1;
-  for(let s=nextP(G.active);s!==p.i&&k<=G.players.length;s=nextP(s))k++;
+  for(let s=nextP(orderSeat());s!==p.i&&k<=G.players.length;s=nextP(s))k++;
   const next=G.turns+k;
-  return code==='*'?{t:null}:code==='n'?{t:next}:code==='z'?{t:G.turns+turnsToEnd(p),ue:1}:code==='u'?{t:next-1}:code==='d'?{t:next,nt:next-1}:code==='w'?{t:null,ws:1}:code==='b'?{t:null,ws:2}:{t:G.turns};
+  return code==='*'?{t:null}:code==='n'?{t:next}:code==='z'?{t:G.turns+turnsToEnd(p),ue:1}:code==='u'?{t:next-1,u:1}:code==='d'?{t:next,nt:next-1}:code==='w'?{t:null,ws:1}:code==='b'?{t:null,ws:2}:{t:G.turns};
 }
 // one of a group was played: the others stay in exile
 function clearOne(k){for(const q of G.players)for(const h of q.ex)if(h.xp?.one===k)delete h.xp}

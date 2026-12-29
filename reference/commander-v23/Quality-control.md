@@ -360,3 +360,15 @@ Changed while merging:
 - Transmute has its sorcery timing (`textScopes`), since `cycle` looks at conditions now.
 
 Open: an ability that needs a target for its winning branch (Goblin Archaeologist) can be activated without one; nothing happens then. That is how all abilities with targets behave.
+
+## Check of version 24.33 (requests 199 and 202–205, PR 25)
+
+Checked at e776711. All changed cards were compared with their texts. Tried in addition with a person: Anointer of Valor, Asgardian Inspiration, Baeloth, Breena, Cunning Rhetoric, Najeela, Time Warp on an opponent. 41 computer games with the new cards ran without errors.
+
+Changed while merging, each with a test in `learning-202` or `sc-learning-202-engine.js`:
+- Asgardian Inspiration never came back: `dn` was only looked for on the battlefield. Cards in the graveyard hear it now (`dmgEv`).
+- "Until the end of your next turn" was counted from the active player. In the extra turn of somebody else that gave the others too much time; it counts from the normal order now (`orderSeat`, `G.xt`).
+- Single Combat and Jace, Architect of Thought ended a turn too early when somebody took an extra turn, since extra turns count in `G.turns` now (`extraTurnWindows`).
+- Baeloth: "goaded attacking or blocking creature" was read as "goaded attacking, or any blocking creature" (`learn.js`), and a creature that dies while blocking was not recognized as a blocker (`wb` in `move`).
+
+Open: E14 ("only once each turn" counted per card) and R63 to R65 are taken by Opus 3. R66 is not assigned yet.

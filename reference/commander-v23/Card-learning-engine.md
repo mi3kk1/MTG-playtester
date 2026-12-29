@@ -255,6 +255,11 @@ Test each encoding against the merged card with a positive and a negative case. 
 | 196 | `a1\|s:coin;a1\|s?>won:O,…;a1\|s?>lost:L,5,Y,d` (Bottle of Suleiman), `e:coin,u;e:P,fwn,S` (Crazed Firecat), `k:coin,2,h` (Two-Headed Giant), `aR\|T?>flip:K,a,d,1` (Goblin Archaeologist), `S:cla,O;S?>won:i` (Titan's Revenge), `fwA:dpw,S,b` (Okaun) |
 | 197 | `S:ltk,T,3,o+s` (Portent), `a\|Ts:ltk,T,1,see` (Mishra's Bauble), `e:ltk,Y,3,kg` (Gurmag Nightwatch), `n=Elemental:lt1,Land,t,h` (Risen Reef), `u:lt1,Instant/Sorcery,r` (Delver of Secrets) |
 | 198 | `nA=Creature.mv6~\|:bre,0,,,J` (Dragon Breath), `c=Creature?inGY&crs!2~\|:bre,0,` (Vengevine), `g3B\|:bre,0,tc2` (Retrofitted Transmogrant) |
+| 199 | `N:ist,L` as an emblem (Teferi, Temporal Archmage), `a\|?srs:sdl,3` (Caustic Bronco) |
+| 202 | `kYw=Creature:D,1,Y` (Isperia), `kO=Creature:L,1,F` (Calculating Lich), `kE=Creature.goaded:L,1,X,dj` (Vengeful Ancestor) |
+| 203 | `kpO=?dmo:D,1,X;kpO=?dmo:P,2,T,Creature.mine` (Breena), `kpYw=?amt!2:D,1,Y` (Mangara), `kpO=:O,1,{Inkling…,X,a` (Combat Calligrapher), `kW=:L,2,X,d` (Oath of Kaya) |
+| 204 | `HO=Creature:D,1,X` (Edric), `hY=Creature:sj,d` (Teysa), `dn=:D,@,Y` (Niv-Mizzet, Visionary), `wO2:D,1,Y` (Faerie Mastermind) |
+| 205 | `S:Z,T,2` (Time Stretch), `N:nxt,O` (Trouble in Pairs) |
 
 `psh`: TO and FROM are joined with `&`: empty everything, `Y` you, `P` players, `S` this card, `H` the attached creature, `Z` the earlier target (without a target: the card itself), else a filter where `.mine` and `.opp` are seen from the shield's controller; FROM `?FILTER` or `?any` is a source of your choice. KIND `c` combat, `n` noncombat. AMOUNT empty all, `1x` the next time, `N`. THEN `H` life, `P` +1/+1 counters, `D` the source's controller draws, `M` opponents mill, `O<token>` tokens. `sd`: AMOUNT, whose source (`A Y O a S`), to whom (`A Y O`), KIND, source filter, permanent filter (`-` players only, `@h` attached, `@s` this card), `o` not this card, THEN. All of this is read from the text; write it yourself only for the rest.
 

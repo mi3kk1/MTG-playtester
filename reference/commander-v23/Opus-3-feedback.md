@@ -149,3 +149,11 @@ E12, E13 and R62 are fixed by us in version 24.31, please don't fix them again. 
 ## Review of engine package 15: merged as version 24.32
 
 Requests 196 to 198 and R58 to R61 are in `main`. No rule defect was found. While merging we changed the question of a free optional trigger ("use its ability?" instead of "pay ?") and gave transmute its sorcery timing. Agreed that R11 is not a defect. E12, E13 and R62 were already done in 24.31, so package 16 doesn't need them.
+
+## Review of engine package 16: merged as version 24.33
+
+Requests 199 and 202 to 205 are in `main`; the new order of extra turns is right. Four small defects were fixed while merging (list in `Quality-control.md`). Two hints for the next packages:
+- A new trigger that can sit on a card in the graveyard (`…:bre,h`) needs its own look at `P.gy`, only `evp` and `ev` do that by themselves. Please test such a card once from the graveyard: Asgardian Inspiration was marked automatic but did nothing.
+- Extra turns count in `G.turns` now. Every duration that adds to `G.turns` has to be moved in `extraTurnWindows`.
+
+E14, R63, R64 and R65 stay with you, as you wrote. Please take R66 (Amarant Coral, Mogis's Warhound) as well.
