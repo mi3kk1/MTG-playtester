@@ -108,6 +108,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Sacrifice triggers (2026-12-29):** 67 "Whenever you / a player sacrifices a … " lines: side (`X` you, `XA` any player), type (Clue, Food, Blood, Treasure, land, artifact, token, coloured creature) and "another/other" (`?oth`) right.
+
 - **Own-creature pumps (2026-12-29):** all 59 spells "target creature you control gets/gains" restrict to own creatures (`mine`); Mother of Runes, Gods Willing, Benevolent Bodyguard (`pc`) and Zack Fair are own-only, right.
 
 - **Filtered enter/die triggers (2026-12-29):** 147 "Whenever a nontoken / legendary / token / [type] creature or permanent (you control) enters / dies" lines carry their filter in the trigger key; Koth's Mountain trigger lives in its emblem.
