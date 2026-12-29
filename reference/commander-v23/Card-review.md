@@ -100,6 +100,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Second random sample of medium cards (2026-12-29, 18 of 8,857 with two to four rules):** Esper Sojourners, Circle of the Land Druid, Castle Vantress, Riftwing Cloudskate, Malevolent Whispers, Skyknight Squire, Nightblade Brigade, Take Flight, Ponyback Brigade, See the Unwritten, Longtusk Cub, Sicarian Infiltrator, Warrior's Stand, Daring Escape, Twisted Experiment, Komainu Battle Armor, Migrating Ketradon, Chronomancer: all match (Komainu's reconfigure is equip, see E12 for its timing).
+
 - **"Target creature (you control) gains … until end of turn" (2026-12-29):** 65 lines, keywords and side right (shroud is `X9`).
 
 - **"Can't be countered" (2026-12-29):** all 46 automatic cards with the sentence have the keyword `U`.
