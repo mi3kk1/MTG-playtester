@@ -137,3 +137,7 @@ Requests 183 to 188 are in `main`. No rule defect was found. One small change: `
 ## Review of engine package 13: merged as version 24.29
 
 Requests 189 to 192 are in `main`. No rule defect was found, nothing was changed while merging. For card work: Krothuss and Ultron do one part by themselves and then ask with the whole sentence; the prompt should only name the rest.
+
+## Review of engine package 14: merged as version 24.30
+
+Requests 193 to 195 are in `main`. No rule defect was found, nothing was changed while merging. The points of the last review were all taken up.

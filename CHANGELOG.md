@@ -12,6 +12,14 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.30 (2026-12-29)
+
+- Cards that exile the top of a library and let you play what lies there follow their text: whose library, how long, face down, with any mana, for free or for life. For example Ragavan, both Gontis, Fallen Shinobi, Thief of Sanity, Stolen Strategy, Nashi, Outrageous Robbery.
+- "Cast any number of them right now without paying" works: Villainous Wealth, Collected Conjuring, Epic Experiment, Hazoret's Undying Fury.
+- "Can't block …" and "can't be blocked by …" name exactly the creatures from the text: Champion of Lambholt, Delney, Sidar Kondo, Bower Passage, Dread Charge, Tower of Coireall.
+- Fixed: Invisibility, the Scarabs, Blazing Torch, Canopy Cover and similar cards stopped their own creature from blocking.
+- Fixed: "until the end of your next turn" lasted one turn too long when it began in the turn of an opponent.
+
 ## 24.29 (2026-12-29)
 
 - Taking or giving away many permanents works: Insurrection, Reins of Power, Mob Rule, Karrthus, Homeward Path, Brooding Saurian, Donate, Zedruu, Humble Defector, Wishclaw Talisman.
