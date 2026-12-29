@@ -113,6 +113,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Own attack and block triggers (2026-12-29):** about 620 "whenever ~ attacks / blocks / becomes blocked (by a creature) / attacks and isn't blocked / attacks alone" lines use the matching key (`k`, `bk`, `bl`, `bb=`, `ubk`, `?al`).
+
 - **Turn-limited triggers (2026-12-29):** 60 "This ability triggers only once each turn" lines carry `o1`; 36 "whenever you / a player / an opponent casts their first / second spell each turn" use `c2=`, `cA2=`, `cA2=opp`, `?sp1`.
 
 - **Long-text sample seed 2024 (2026-12-29):** 10 of the 50 automatic cards with the longest texts read in full (Last Stand, Jodah, the Unifier, Chandra, Awakened Inferno, Path to the World Tree, Valakut Exploration …), all right.
