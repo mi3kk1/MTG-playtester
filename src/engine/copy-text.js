@@ -32,7 +32,7 @@ function copyInto(i,o,temporary=false){
   }
 }
 // Copy exceptions written after a copy operation, joined by '+' (CR 707.9):
-// nl = it isn't legendary, t:Type Type = those types in addition, k:LETTERS = those keywords,
+// nl = it isn't legendary, t:Type Type = those types in addition, k:LETTERS = those keywords, u:LETTERS = those until end of turn,
 // c:N = N additional +1/+1 counters (a loyalty counter instead if it's a planeswalker), c:X = X of the spell.
 // For a permanent that becomes a copy (bcp): self = it has this ability, nm = its name stays, leg = it's legendary in addition,
 // pt:N/N = that power and toughness, x:RULE = one more rule (@ for its commas).
@@ -47,6 +47,7 @@ function copyExcept(i,ex,it,own){
     else if(e.startsWith('pt:')){i.prt=1;[i.bp,i.bq]=e.slice(3).split('/').map(Number)}
     else if(e.startsWith('x:'))i.copyFx=[...(i.copyFx||[]),plainFx(pfx(sh2(e.slice(2))))];
     else if(e.startsWith('t:'))i.copyAddT=[...new Set([...(i.copyAddT||'').split(' '),...e.slice(2).split(' ')].filter(Boolean))].join(' ');
+    else if(e.startsWith('u:'))grantUntilCleanup(i,e.slice(2));
     else if(e.startsWith('k:'))i.copyKW=(i.copyKW||'')+e.slice(2);
     else if(e.startsWith('c:')){const n=e[2]==='X'?+(it?.x||0):+e.slice(2);if(n>0){if(card(i).loy!=null&&!card(i).cr)i.loy=(i.loy??+card(i).loy)+n;else put(i,'p1',n)}}
   }
@@ -94,7 +95,7 @@ function copyView(i,c){
 // a card's name, free-form hints, or words granted by subsequent layers.
 const wordGroups=[['White','Blue','Black','Red','Green'],['Plains','Island','Swamp','Mountain','Forest']];
 const textViews=new WeakMap();
-const filterSlots={N:[0],l:[0],pr2:[0],gm:[0],bs:[0],B:[3],p:[4],S:[2],K:[2],W:[3],t:[1],cp:[1],cln:[0],bcp:[0]};
+const filterSlots={N:[0],l:[0],pr2:[0],gm:[0],bs:[0],B:[3],p:[4],S:[2],K:[2],W:[3],t:[1],cp:[1],cln:[0],bcp:[0],gcm:[1],own:[0],dnt:[2],xfc:[1]};
 function textView(c,from,to){
   let views=textViews.get(c);
   if(!views)textViews.set(c,views=new Map());

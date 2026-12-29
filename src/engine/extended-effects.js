@@ -291,6 +291,11 @@ function apply1(f,p,src,n,it){ // true = done
     case'xtf':{const w=where(src.id);if(w?.z!=='bf')break;const fz=w.c.f?0:1,o=w.c.o;move(w.c,'ex',{force:1});const x=where(src.id);if(!x)break;const r=move(x.c,'bf',{c:o,...(fz?{f:1}:{})});if(r){log(p.i,`${sn} returns as ${card(r).n}.`,p.i!==HU?'bad':'');etb(r)}break}
     // --- damage and protection
     case'ru':revealUntil(f,p,src,X,it,N,sn);break;
+    case'xfc':exileUntil(f,p,src,X,it,N,sn);break;
+    case'gcm':massControl(f,p,src,X,it,sn);break;
+    case'own':returnToOwners(f,p,src);break;
+    case'ply':break; // only chooses the player (X.tp)
+    case'dnt':giveAway(f,p,t,src,X,it,sn);break;
     case'rva':revealTops(f,p,X,it,sn);break;
     case'psh':shieldEffect(f,p,src,X,N,sn);break;
     case'npv':{if(G.npv?.t!==G.turns)G.npv={t:G.turns,L:[]};if(a[0]==='S')G.npv.L.push(src.id+':'+(src.objectId??0));else{G.npv.all=1;log(p.i,`${sn}: damage can’t be prevented this turn.`,'q')}break}
