@@ -913,7 +913,7 @@ module.exports={
 "Wayspeaker Bodyguard":`c2=:t,c,opp;e:h,1,nonLand.perm.lt3,h`,
 "Ghost-Lit Stalker":`a4B|T?srs:Q,2,T;y5BB|?srs:Q,4,T`,
 "Entangling Trap":`clh?lost:t,c,opp;clh?won:fz`,
-"Rebellion of the Flamekin":`clh~1|:O,1,<Elemental Shaman R Creature Elemental Shaman 3/1  >,Y;clh?won:?,if you paid‚ the token gains haste until end of turn.`,
+"Rebellion of the Flamekin":`clh~1|:O,1,384,Y;clh?won:?,if you paid‚ the token gains haste until end of turn.`,
 "Weed Strangle":`S:K,c,d,1,,;S:cla,O;S?>won:H,Tt`,
 "Woodland Guidance":`S:h,1,,h;S:cla,O;S?>won:n,Forest;S:xs`,
 "Spring Cleaning":`S:K,e,d,1,,;S:cla,O;S?>won:W,e,d,O,`,
