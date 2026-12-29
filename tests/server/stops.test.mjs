@@ -23,6 +23,7 @@ function decide(H, s, seen) {
     if (P.t === 'tax' || P.t === 'w2') return [P.t === 'tax' ? 'taxno' : 'w2', { b: 0 }];
     if (P.t === 'due' || P.t === 'shock') return ['dueno', {}];
     if (P.t === 'bra') return ['braok', {}];
+    if (P.t === 'rulePick') return ['rulePick', { seq: P.seq, pick: 0 }];
     return ['skip', {}];
   }
   if (p.tr.length) return ['trdrop', { t: p.tr[0].id }];

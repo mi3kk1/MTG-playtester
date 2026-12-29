@@ -128,3 +128,25 @@ test('E13 reconfigure: it is a creature again when its creature dies', () => {
   expect(H.card(k).cr).toBe(true);
   expect(H.card(o).cr).toBeFalsy();
 });
+
+test('transmute works only as a sorcery; the free choice of a trigger asks without a price', () => {
+  const H = table(), i = put(H, 0, 'Dizzy Spell', 'hand'), tr = H.card(i).fx.find(f => f.op === 'U').tr;
+  theirs(H);
+  pool(H);
+  act(H, 0, 'cycle', { id: i.id, tr, g: {} });
+  expect(H.G.players[0].hand.some(x => x.id === i.id)).toBe(true);
+  mine(H);
+  pool(H);
+  expect(act(H, 0, 'cycle', { id: i.id, tr, g: {} })).toBe('');
+  expect(H.G.players[0].gy.some(x => x.id === i.id)).toBe(true);
+
+  const T = table(), v = put(T, 0, 'Vengevine', 'gy');
+  cast(T, 'Grizzly Bears');
+  settle(T);
+  cast(T, 'Grizzly Bears');
+  settle(T);
+  expect(T.G.prompts[0].title).toBe('Vengevine — use its ability?');
+  pick(T, 'Yes');
+  settle(T);
+  expect(on(T, v)).toBe(true);
+});

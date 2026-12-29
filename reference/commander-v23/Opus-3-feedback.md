@@ -145,3 +145,7 @@ Requests 193 to 195 are in `main`. No rule defect was found, nothing was changed
 ## Findings of Opus 2 from 2026-12-29
 
 E12, E13 and R62 are fixed by us in version 24.31, please don't fix them again. The rest is card work for you: R11, R58, R59, R60, R61 (details in `Opus-2-status.md` and in `Card-review.md` on `eicler/card-review-2`). New in the shorthand: `N:ist,q` / `N:ist,L[,S]` (equip or loyalty abilities at any time), `N:rcf`, the operation `una` and the condition `entn` (entered this turn). Equip (`q…`) and loyalty (`L…`) need no `?srs`; other abilities do.
+
+## Review of engine package 15: merged as version 24.32
+
+Requests 196 to 198 and R58 to R61 are in `main`. No rule defect was found. While merging we changed the question of a free optional trigger ("use its ability?" instead of "pay ?") and gave transmute its sorcery timing. Agreed that R11 is not a defect. E12, E13 and R62 were already done in 24.31, so package 16 doesn't need them.

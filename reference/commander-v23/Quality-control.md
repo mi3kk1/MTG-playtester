@@ -350,3 +350,13 @@ Open:
 - The emblem of Teferi, Temporal Archmage and of Teferi's Talent and the spell Jace's Machinations (planeswalkers at any time) are text for the player only, so the engine refuses those abilities at instant speed. They need an emblem or effect that carries `ist,L`.
 - Forge Anew's free first equip each turn is still done by hand.
 - Computer players don't take a reconfigured card off again and don't use equip or loyalty abilities in the turn of an opponent, even where a card allows it.
+
+## Check of version 24.32 (requests 196–198 and findings R58–R61, PR 24)
+
+Checked at 6bd9ca8 and c2860b5 (the same with 24.31 merged; one conflict in the list of operations in `stack.js`). All 146 changed cards were compared with their texts. Tried in addition with a person: Cruel Fate (only the caster sees the five cards), Delver of Secrets with a card that doesn't fit (stays secret) and one that does, Krark's Thumb with equal and with different coins, Goblin Archaeologist with and without an artifact, Vengevine.
+
+Changed while merging:
+- A free "you may" that waits on the stack (`~|`) asked "pay ?"; it asks "use its ability?" now.
+- Transmute has its sorcery timing (`textScopes`), since `cycle` looks at conditions now.
+
+Open: an ability that needs a target for its winning branch (Goblin Archaeologist) can be activated without one; nothing happens then. That is how all abilities with targets behave.

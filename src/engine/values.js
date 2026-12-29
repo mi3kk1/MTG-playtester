@@ -30,6 +30,8 @@ function num(s,p,it){if(it?.ty!=null&&p&&p.typ!==it.ty){const o=p.typ;p.typ=it.t
   }
   if(s==='cmdCasts')return (p.tax?.[it?.subj?.id??it?.id]||0)/2; // how often this commander was cast from the command zone
   if(s==='mvRevealed')return cxo(it).revealedMV??0;
+  if(s==='fwn')return cxo(it).fw||0; // coin flips won and lost by this ability
+  if(s==='fln')return cxo(it).fl||0;
   if(s==='mvExiled')return cxo(it).exiledMV??0;
   if(s==='discarded'||s==='sacrificed')return cxo(it)[s]||0;
   if(s==='wkNontoken')return cxo(it).wkNontoken||0;

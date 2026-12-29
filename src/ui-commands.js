@@ -789,7 +789,7 @@ const CM = {
       w = where(a.id);
     if (!w) return;
     const f = card(w.c).fx.find(f => f.tr === a.tr);
-    if (!f) return;
+    if (!f || (f.cnd && !cond(f.cnd, p, w.c))) return;
     const [m] = f.tr.slice(1).split('|'),
       C = parseCost(m),
       x = C.x ? (wholeX(a.x) ?? Math.max(0, avail(p) - C.cmc)) : 0,

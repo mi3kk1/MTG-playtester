@@ -61,7 +61,7 @@ function pop() {
   let note = '';
   const cyc = () => {
     if (w.z === 'hand')
-      for (const f of c.fx.filter(f => f.tr[0] === 'y' && f.tr.length > 1))
+      for (const f of c.fx.filter(f => f.tr[0] === 'y' && f.tr.length > 1 && (!f.cnd || cond(f.cnd, p, i))))
         m.push(
           B(
             'cycle',
