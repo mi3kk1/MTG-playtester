@@ -106,6 +106,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Tap and self-sacrifice in costs (2026-12-29):** "Sacrifice ~" in an activation cost (608) and {T} (1,880): right; the lines not in the rules column are mana abilities, whose mana column taps by default and has `s` for "Sacrifice ~" (Lotus Bloom, Chromatic Sphere, Generator Servant, Treasure-like artifacts).
+
 - **"Remove a counter" costs (2026-12-29):** Scholar of New Horizons uses `&c!1` (any counter on a permanent you control), right. Nit for nine cards: "Remove a counter / two counters from this creature" is narrowed to one kind: -1/-1 for Brambleback Brute, Burdened Stoneback, Gnarlbark Elm, Hovel Hurler, Loch Mare, Moonlit Lamenter, Reaping Willow (`&C!N!m1`), +1/+1 for Hexavus and The Duke (`&C!1!p1`). It only matters when another kind of counter is on them, e.g. after proliferate.
 
 - **Random sample of 16 cards with two ability lines (seed 4242, 2026-12-29):** all match (Spitfire Handler, Workhorse, Emerald Charm, S.H.I.E.L.D. Spy Kit, Rockface Village, Firecannon Blast, Rocksteady, Zealot's Conviction, Joraga Warcaller and others). Nit: Moonlit Lamenter's cost "Remove a counter" is `&C!1!m1`, so only a -1/-1 counter pays it.
