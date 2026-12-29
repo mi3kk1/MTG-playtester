@@ -13,7 +13,7 @@ function apply1(f,p,src,n,it){ // true = done
   const a=f.a,X=cxo(it),N=s=>n??(/^tn\./.test(s)?num(s,p,{...it,tf:f.tf}):p.ai?numAI(s,p,it):num(s,p,it)??1),me=vai(p)?p.name:'You',sn=src?card(src).n:'',t=f.tg!=null?byId(f.tg):null;
   const L=()=>{const c=pool(f,p,it);if(f.tgs)return f.tgs.map(id=>where(id)?.c).filter(Boolean);if(f.tg!=null)return[where(f.tg)?.c].filter(Boolean);return p.ai||f.auto?c:[]};
   switch(f.op){
-    case'pk':{const k=numAI(a[2]||'1',p,it),C=L().sort((x,y)=>a[3]==='bf'?val(y)-val(x):hv(p,y)-hv(p,x)).slice(0,k);for(const i of C){log(p.i,`${sn}: ${card(i).n} ${a[3]==='bf'?'enters the battlefield':a[3]==='top'?'goes on top of the library':'to hand'}.`);const r=move(i,a[3]||'hand',a[3]==='bf'?{c:p.i,tap:a[4]==='t'?1:0}:{force:1});if(r)etb(r)}break}
+    case'pk':{const k=numAI(a[2]||'1',p,it),C=L().sort((x,y)=>a[3]==='bf'?val(y)-val(x):hv(p,y)-hv(p,x)).slice(0,k);X.did=C.length?1:0;for(const i of C){log(p.i,`${sn}: ${card(i).n} ${a[3]==='bf'?'enters the battlefield':a[3]==='top'?'goes on top of the library':'to hand'}.`);const r=move(i,a[3]||'hand',a[3]==='bf'?{c:p.i,tap:a[4]==='t'?1:0}:{force:1});if(r)etb(r)}break}
     case'dg':{const k=num(a[0],p,it)||0,top=p.lib.slice(0,k),m=numAI(a[1]||'1',p,it),C0=L().sort((x,y)=>p.ai?hv(p,y)-hv(p,x):0).slice(0,m);let C=C0;if(a[6]){let R=num(a[6],p,it)??0;C=C.filter(i=>card(i).cmc<=R&&(R-=card(i).cmc,1))}let got=0;
       for(const i of C){got++;if(a[2]==='cast'){freeCast(p,i);continue}const r=move(i,{hand:'hand',bf:'bf',top:'top',hx:'ex',ex:'ex',gy:'gy',xp:'ex'}[a[2]],a[2]==='bf'?{c:p.i,tap:a[5]==='t'?1:0}:{force:1});if(a[2]==='hx'){const w=where(i.id);if(w){w.c.av=src.id;w.c.fdx=p.i}}if(a[2]==='xp'){const w=where(i.id);if(w)w.c.xp={p:p.i,t:G.turns}}{const W={hand:'to hand',bf:'enters the battlefield',top:'to the top',gy:'to the graveyard',ex:'to exile',xp:'to exile, playable this turn'}[a[2]];log(p.i,a[2]==='hx'?`${sn} exiles a card face down.`:`${sn}: ${p.ai&&a[2]==='hand'?'a card':card(i).n} ${W}.`,undefined,a[2]==='hand'||a[2]==='top'?`${sn}: a card ${W}.`:undefined)}if(r)etb(r)}
       const rest=top.filter(i=>!C.includes(i)&&where(i.id)?.z==='lib');if(a[3]==='gy')for(const i of rest)move(i,'gy',{force:1});else if(a[3]!=='top'){p.lib=p.lib.filter(i=>!rest.includes(i));p.lib.push(...shuffle(rest))}break}
@@ -181,7 +181,9 @@ function apply1(f,p,src,n,it){ // true = done
     case'fz':if(a[0]==='m'){const i=byId(src?.id);if(i){i.frz=1;log(p.i,`${card(i).n} doesn’t untap during the next untap step.`)}break}if(t||f.auto){if(a[0]!=='n')t.tap=1;t.frz=1;if(a[0]==='s')t.fzb=src.id;log(p.i,`${sn} taps ${card(t).n}, it doesn’t untap next turn.`,t.c?'':'bad')}break;
     case'pt':if(p.ai)for(let k=N(a[0]);k-->0&&p.hand.length;)move(worst(p),'top');else G.prompts.push({t:'top',h:p.i,n:Math.min(N(a[0]),p.hand.length),s:sn});break;
     case'rj':{const i=byId(it.subj?.id);if(i)move(i,'hand');break}
-    case'nh':G.nohx=p.i;log(p.i,`${sn}: opposing creatures lose hexproof until end of turn.`);break;
+    case'nh':{ // nh: hexproof, nh,s: hexproof and shroud
+      G.nohx=p.i;if(a[0]==='s')G.nosh=p.i;
+      log(p.i,`${sn}: opposing creatures lose hexproof${a[0]==='s'?' and shroud':''} until end of turn.`);break}
     case'slv':{const i=byId(src.id);if(i&&!i.slv){i.slv=1;log(p.i,`${sn} is solved.`)}break}
     case'ht':p.ht=(p.ht||0)+1;log(p.i,`${sn}: Islands give 1 extra blue mana this turn.`);break;
     case'nu':(G.nu??=[]).push({p:a[3]==='C'?it.ctl??p.i:p.i,f:{op:a[0],a:a.slice(1,3),tr:'S'},src:{...src}});break;
@@ -204,8 +206,8 @@ function apply1(f,p,src,n,it){ // true = done
     case'plt':case'fts':{const w=where(src.id),i=w?.c;if(!i||w.z==='bf'||w.z==='lib')break;if(w.z!=='ex')move(i,'ex',{force:1});const x=where(src.id);if(x){x.c.xp={p:p.i,t:null,nt:G.turns,fc:f.op==='plt'?'0':a[0],so:f.op==='plt'?1:0};if(f.op==='fts')x.c.fdx=p.i}log(p.i,f.op==='plt'?`${sn} is plotted: it can be cast for free on a later turn.`:`${vai(p)?p.name:'You'} foretell${vai(p)?'s':''} a card.`,'q');break}
     case'adf':{const i=t||byId(src.id);if(i){i.adf=G.turns;log(p.i,`${card(i).n} can attack this turn as though it didn't have defender.`,'q')}break}
     case'sus':{const w=where(src.id);const i=w?.c;if(i){move(i,'ex',{force:1});const x=where(src.id);if(x)x.c.sus=+a[0];log(p.i,`${sn} is in exile with ${a[0]} time counters.`)}break}
-    case'cln':{const i=byId(src.id),o=t||(p.ai?all().filter(x=>x.id!==src.id&&fit(x,a[0],p)).sort((x,y)=>val(y)-val(x))[0]:null);if(!i||!o||i===o)break;
-      copyInto(i,o,a[2]==='e');
+    case'cln':{const i=byId(src.id),o=t||(p.ai?a[2]!=='t'&&all().filter(x=>x.id!==src.id&&fit(x,a[0],p)).sort((x,y)=>val(y)-val(x))[0]:null);if(!i||!o||i===o)break;
+      copyInto(i,o,a[2]==='e'||a[2]==='t'); // e: until end of turn with haste, t: until end of turn
       if(a[2]==='e')i.copyKW=(i.copyKW||'')+'H';
       if(a[2]==='v')i.copyVehicle=true;
       if(a[1])i.noc=1;

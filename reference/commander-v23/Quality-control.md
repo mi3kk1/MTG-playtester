@@ -244,7 +244,7 @@ Found and fixed (`sc-learning-152-engine.js`):
 | Midnight Oil drew a card and then asked to draw it again; Wave of Terror asked twice | one card, the counters go by themselves; one prompt |
 
 Open:
-- Detection Tower uses the operation of Arcane Lighthouse (`nh`), which also lifts shroud. Its text only names hexproof.
+- Detection Tower: done in package 8 (`nh` hexproof, `nh,s` shroud too).
 - `tc` takes any permanent as a target like `trpay` does, without the check that `tg` has. Only a tampered browser sends it.
 - "Target opponent" when every opponent has hexproof: a person has to dismiss the trigger by hand.
 
@@ -264,3 +264,13 @@ Found while checking Drana, Kalastria Bloodchief after a report from play:
 Tests: `tests/sc-weaken.js`, `tests/server/weaken.test.mjs`.
 
 Open: a person's ability that only strengthens "target creature" (Akki Drillmaster and about 400 others) still offers only their own creatures. The data doesn't tell "target creature" from "target creature you control", which 59 rules without a filter mean.
+
+## Check of version 24.24 (requests 158–169, PR 17)
+
+Checked at db03d95, merged with 24.23. All 82 changed cards were compared with their texts. Tried in addition with a person: a siege that is flickered (asks again), Glacierwood Siege, two Academy Manufactors and one with Doubling Season, Midnight Clock with the twelfth counter, Timetwister, Day's Undoing, Thrasios, Oblivion Stone with a fate counter on an opponent's creature, Vorel on an opponent's creature with stun and shield counters, Corpse Augur, Keeper of the Accord.
+
+Found and fixed: nobody could see which word a siege had (now in the log and in the card details); Soul-Guide Lantern showed "undefined" as the text of its second ability.
+
+Open:
+- A computer player always takes the first word of a siege.
+- The command `land` doesn't check on the server that the card may be played from its zone (hand, or graveyard with a permission). The page never offers it; only a tampered browser sends it, like `tc` and `trpay`. Older than this package.

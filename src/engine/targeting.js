@@ -6,7 +6,7 @@ const hits0=(f,it,k=HU)=>{ // does the effect hit you (seat k)?
     case'K':case'S':{const t=f.tg!=null&&byId(f.tg);return f.tf===k||!!(t&&t.c===k)}
     case'W':return me.bf.some(i=>matches(i,f.a[0])&&(!f.a[3]||fit(i,f.a[3],me)));case'X':return true;
     case'E':case'Q':{const w=f.a[WI[f.op]];return(w==='O'||w==='A'||f.tf===k||(w==='X'&&(it.it?.xc??it.it?.subj?.c)===k)||(w==='P'&&(it.it?.xc??G.active)===k)||(w==='F'&&it.it?.def===k))&&(f.op==='Q'?me.hand.length>0:me.bf.some(i=>matches(i,f.a[0])&&(!f.a[3]||fit(i,f.a[3],me))))}
-    case'G':return (f.a[0]==='A'||f.tf===k)&&me.gy.length>0;
+    case'G':return ('AO'.includes(f.a[0])||f.tf===k)&&me.gy.length>0;
     case'L':return f.tf===k||f.a[1]==='P'&&(it.it?.xc??G.active)===k;
     default:return false;
   }
@@ -16,7 +16,7 @@ const ctWho=f=>f.op==='P'?f.a[1]:f.op==='ct'?f.a[2]:f.op==='dbc'?f.a[0]:null;
 const ctOn=(i,F)=>card(i).cr||/\b(Saga|Artifact|Land|Enchantment|Planeswalker|Vehicle|perm)\b/.test(F||'');
 function ctAim(p,f,it){const ft=dynF(f.op==='dbc'?f.a[1]:f.op==='ct'?f.a[3]:f.a[2],p,it),ng=f.op==='P'&&f.a[0][0]==='-';
   if(ng||f.op==='ct'&&f.a[0]==='stun'){const b=bestTarget(p,{a:['c',ng?f.a[0]:'x','1','',ft]},it)||bestTarget(p,{a:['c','x','1','',ft]},it);return b?[b.i]:[]}
-  const e=i=>(f.op==='dbc'?cnt(i,'p1')*3:0)+val(i)*.3+(has(i,'F')||has(i,'0')||has(i,'T')?2:0)+(has(i,'2')?2:0)+(has(i,'d')||locked(i,'a')?-4:0)-(i.sick?.3:0)-(i.eot?6:0);
+  const e=i=>(f.op==='dbc'?cnt(i,'p1')*3:f.op==='ct'&&f.a[0]==='dbl'?(allC(i)-2*cnt(i,'m1')-2*cnt(i,'stun'))*3:0)+val(i)*.3+(has(i,'F')||has(i,'0')||has(i,'T')?2:0)+(has(i,'2')?2:0)+(has(i,'d')||locked(i,'a')?-4:0)-(i.sick?.3:0)-(i.eot?6:0);
   // only an opponent's creature is allowed (Hunter of Eyeblights): the least useful one
   if(f.op==='P'&&f.a[5]==='O')return foes(p).flatMap(q=>q.bf).filter(i=>ctOn(i,ft)&&fit(i,ft,p)&&!has(i,'X')&&!prot(i,{...it,p:p.i})).sort((x,y)=>e(x)-e(y));
   return p.bf.filter(i=>ctOn(i,ft)&&fit(i,ft,p)).sort((x,y)=>e(y)-e(x))}
@@ -98,12 +98,13 @@ function aim(p,fs,it){ // the AI picks targets
     else if(f.op==='nbl'){const n=numAI(f.a[0]||'1',p,it)||1;if(n>1){f.tgs=foes(p).flatMap(q=>q.bf).filter(i=>card(i).cr&&!i.tap&&!has(i,'X')).sort((x,y)=>pow(y)-pow(x)).slice(0,n).map(i=>i.id);if(f.tgs[0]!=null)f.tg=f.tgs[0]}else{const t=bestTarget(p,{a:['c','x']},it);if(t)f.tg=t.i.id}}
     else if(f.op==='swp'&&f.a[0]==='T'){const t=swpT(p);if(t)f.tg=t.id}
     else if(f.op==='bku'){const me=it?.id!=null&&byId(it.id),L=p.bf.filter(i=>card(i).cr&&i.id!==me?.id&&!i.sick&&!i.tap).sort((x,y)=>pow(y)-pow(x));f.tg=(G.active===p.i&&L[0]?L[0]:me||L[0])?.id} // backup: on a creature that can still attack this turn, else on itself
+    else if(f.op==='cln'&&f.a[2]==='t'){const c=all().filter(i=>i.id!==it?.id&&fit(i,f.a[0],p)&&(i.c===p.i||!has(i,'X'))&&!prot(i,it)).sort((x,y)=>val(y)-val(x))[0];if(c)f.tg=c.id}
     else if(f.op==='at'&&f.tg==null&&!f.a[0]){const me=it?.id!=null&&byId(it.id);if(me&&card(me).t.includes('Equipment')){const x=p.bf.filter(i=>card(i).cr&&i.id!==me.id&&canEquip(i,me)).sort((a,b)=>val(b)-val(a))[0];if(x)f.tg=x.id}}
     else if(f.op==='tgp'){const c=grantAim(p,f,it);if(c)f.tg=c.id}
     else if(f.op==='lookHand')f.tf=foes(p).filter(q=>!pHx(q)).sort((a,b)=>threat(b)-threat(a))[0]?.i;
     else if(f.op==='shuffleGY'&&f.a[0]==='T')f.tf=foes(p).find(q=>!pHx(q))?.i;
-    else if(f.op==='G'&&f.a[0]!=='A'){const L=foes(p).filter(q=>f.a[0]!=='1'||q.gy.some(i=>fit(i,f.a[1],p))),q=L.sort((a,b)=>gv(b)-gv(a))[0];if(q)f.tf=q.i}
-    else if(ctWho(f)==='T'){const L=ctAim(p,f,it),k=f.op==='P'?numAI(f.a[3]||'1',p,it):1;if(L[0]){f.tg=L[0].id;if(k>1&&L.length>1&&f.a[4]!=='d')f.tgs=L.slice(0,k).map(i=>i.id)}}
+    else if(f.op==='G'&&!'AO'.includes(f.a[0])){const L=foes(p).filter(q=>f.a[0]!=='1'||q.gy.some(i=>fit(i,f.a[1],p))),q=L.sort((a,b)=>gv(b)-gv(a))[0];if(q)f.tf=q.i}
+    else if(ctWho(f)==='T'){const L=ctAim(p,f,it),k=f.op==='P'?numAI(f.a[3]||'1',p,it):f.op==='ct'&&f.a[5]?+f.a[5]:1;if(L[0]){f.tg=L[0].id;if(k>1&&L.length>1&&f.a[4]!=='d')f.tgs=L.slice(0,k).map(i=>i.id)}}
     else if(f.op==='P'&&f.a[1]==='G')f.tf=f.a[0][0]==='-'?topT(p).i:p.i;
     else if(f.op==='D'&&f.a[1]==='T'&&f.a[2]!=='Y'){
       f.tf=foes(p).filter(q=>!pHx(q)).sort((a,b)=>threat(a)-threat(b))[0]?.i;
@@ -132,7 +133,7 @@ function aim(p,fs,it){ // the AI picks targets
 }
 const gv=q=>q.gy.filter(i=>card(i).cr).reduce((a,i)=>a+val(i),0);
 const top=p=>[...foes(p)].sort((a,b)=>threat(b)-threat(a))[0]||p,topT=p=>[...foes(p)].filter(q=>!pHx(q)).sort((a,b)=>threat(b)-threat(a))[0]||top(p);
-const whoP=(w,p,f,it)=>w==='O'?foes(p):w==='A'?alive():w==='Y'?[p]:w==='P'?[G.players[it?.xc??G.active]].filter(q=>q&&!q.dead):w==='X'?[G.players[it?.xc??it?.subj?.c??-1]].filter(Boolean):w==='F'?[G.players[it?.def??-1]].filter(Boolean):w==='U'?[G.players[cxo(it).tp??p.i]]:w==='Z'?[G.players[cxo(it).tg?.c??it?.targetController??-1]].filter(Boolean):f.tf!=null?[G.players[f.tf]]:[];
+const whoP=(w,p,f,it)=>w==='O'?foes(p):w==='E'?foes(p).filter(q=>q.i!==(it?.def??it?.xc)):w==='A'?alive():w==='Y'?[p]:w==='P'?[G.players[it?.xc??G.active]].filter(q=>q&&!q.dead):w==='X'?[G.players[it?.xc??it?.subj?.c??-1]].filter(Boolean):w==='F'?[G.players[it?.def??-1]].filter(Boolean):w==='U'?[G.players[cxo(it).tp??p.i]]:w==='W'?[G.players[cxo(it).tg?.o??-1]].filter(q=>q&&!q.dead):w==='Z'?[G.players[cxo(it).tg?.c??it?.targetController??-1]].filter(Boolean):f.tf!=null?[G.players[f.tf]]:[];
 // n overrides the number (you can adjust it)
 const MI={v:(f,p,it)=>.35*numAI(f.a[0],p,it),w:(f,p,it)=>.3*numAI(f.a[0],p,it),Z:()=>10,nu:f=>f.a[0]==='D'&&f.a[3]!=='C'?1.8*f.a[1]:0,hi:()=>1,im:(f,p,it)=>-.6*numAI(f.a[0],p,it),lvu:()=>1.5,slv:()=>1,dg:f=>f.a[2]==='hand'?.9:0,pk:()=>.9,sus:()=>2,hx:()=>1,U:f=>f.a[0]==='t'?2.2:f.a[0]==='x'?2.4:0};
 let AD=0;

@@ -12,6 +12,13 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.24 (2026-12-29)
+
+- 80 more cards run by themselves, among them the sieges (Outpost Siege, Palace Siege, Citadel Siege and others: you choose the word as they enter), Coiling Oracle, Lurking Predators, Thrasios, Triton Hero, Timetwister, Midnight Clock, Academy Manufactor, Rite of Replication, Vorel of the Hull Clade, Deepglow Skate and Oblivion Stone.
+- Cards that compare you with your opponents work (Beza, Voice of Many, Keeper of the Accord).
+- Detection Tower only lifts hexproof; Arcane Lighthouse lifts shroud too.
+- Drawing by what a target player has (for example Corpse Augur) can also target yourself, unless the card says "target opponent".
+
 ## 24.23 (2026-12-29)
 
 - Fixed: the page stopped with an error when it had to show the text of Sleep, River's Rebuke, Nature's Will, Naya Charm and 14 other cards (since 24.19), and of Lich, Lich's Mastery, Nefarious Lich, Nine Lives and One with Death. Tilonalli's Crown now names its damage.

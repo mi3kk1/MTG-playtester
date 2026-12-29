@@ -106,4 +106,8 @@ Four small defects were fixed while merging, see [Quality control](Quality-contr
 
 - "Hexproof from …" is `N:hxf,FILTER,h`. Leave out `h` only for "can't be the target of … spells your opponents control".
 - Check cards whose old rule and new `dr` rule overlap: Midnight Oil drew once and then asked again.
-- Open for you: Detection Tower must not lift shroud (it shares `nh` with Arcane Lighthouse).
+- Detection Tower: done in package 8.
+
+## Review of engine package 8: merged as version 24.24
+
+Clean package. Two small additions while merging: the word chosen for a siege is in the log and in the card details, and `G,O` has a text. `tests/sc-cardtext.js` (since 24.23) words every card and fails on "undefined": run it after adding an operation or a new argument.

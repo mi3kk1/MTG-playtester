@@ -1414,7 +1414,7 @@ T('second trigger of the same kind and the mana-spent condition',()=>{
 });
 T('a sweep that lost its qualifier asks instead of hitting everything',()=>{
   A('Turn to Slag: no "destroy all creatures"',!E.find('Turn to Slag').fx.some(f=>f.op==='W'));
-  A('Oblivion Stone: the sweep is a prompt',E.find('Oblivion Stone').fx.some(f=>f.op==='?')&&!E.find('Oblivion Stone').fx.some(f=>f.op==='W'));
+  A('Oblivion Stone: the sweep spares permanents with a fate counter',E.find('Oblivion Stone').fx.filter(f=>f.op==='W').every(f=>f.a[3]==='nocn:fate')&&E.find('Oblivion Stone').fx.some(f=>f.op==='W'));
   A('Righteous Fury: only tapped creatures',E.find('Righteous Fury').fx.some(f=>f.op==='W'&&/tapped/.test(f.a[3])));
 });
 T('activation conditions: boast, Library of Alexandria; a lost condition asks',()=>{

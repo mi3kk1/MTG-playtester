@@ -9,6 +9,7 @@ function partySize(p){
   }
   return Math.max(...[...sets].map(s=>[1,2,4,8].filter(b=>s&b).length));
 }
+const countOf=(q,F)=>q.bf.filter(i=>fit(i,F,q)).length;
 function num(s,p,it){if(it?.ty!=null&&p&&p.typ!==it.ty){const o=p.typ;p.typ=it.ty;try{return num(s,p,it)}finally{p.typ=o}} // a spell's chosen type (cty)
   if(s==='aAura.Attached'||s==='aEquipment.Attached'){
     const owner=byId(it?.id);
@@ -49,6 +50,15 @@ function num(s,p,it){if(it?.ty!=null&&p&&p.typ!==it.ty){const o=p.typ;p.typ=it.t
     if(parts.length!==3)return null;
     const a=num(parts[1],p,it),b=num(parts[2],p,it);
     return a==null||b==null?null:Math.max(0,a-b);
+  }
+  if(s==='wkMine')return cxo(it).wkBy?.[p.i]||0; // creatures this player controlled that the sweep destroyed
+  if(typeof s==='string'&&!/[+*]/.test(s)){
+    const F=s.slice(s.indexOf('.')+1);
+    if(s.startsWith('fewer.'))return foes(p).filter(q=>countOf(q,F)<countOf(p,F)).length; // opponents who control fewer than you
+    if(s.startsWith('more.'))return foes(p).filter(q=>countOf(q,F)>countOf(p,F)).length;
+    if(s.startsWith('ml.'))return (cxo(it).ml||[]).map(id=>where(id)).filter(w=>w?.z==='gy'&&fit(w.c,F,p)).length; // cards milled this way
+    if(s.startsWith('tg.'))return G.players[it?.tf??cxo(it).tp]?.gy.filter(i=>fit(i,F,p)).length??null; // in the target player's graveyard
+    if(s.startsWith('gx.'))return [...p.gy,...p.ex.filter(i=>i.o===p.i&&i.fdx==null)].filter(i=>fit(i,F,p)).length; // yours in exile and in your graveyard
   }
   if(typeof s==='string'&&s.startsWith('tn.'))return G.players[it?.tf??p.i].bf.filter(i=>fit(i,s.slice(3),p)).length;
   if(s==null||s==='')return 1;if(/^\d+$/.test(s))return +s;if(s==='pty')return partySize(p);
