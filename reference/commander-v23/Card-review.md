@@ -115,6 +115,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Player-level statics (2026-12-29):** "you have hexproof" (`phx`), "no maximum hand size" (`M`, players `M,A`), "you can't lose the game" (`ncl`), "your life total can't change" (`lkt`) right.
+
 - **Equipped / enchanted creature triggers (2026-12-29):** 85 "whenever equipped / enchanted creature attacks / blocks / deals combat damage to a player / dies" use `xk`, `xb`, `xh`, `xd`.
 
 - **Player restrictions (2026-12-29):** "players / your opponents / each player can't gain life, cast more than one spell, cast spells …, activate loyalty abilities" use the right side (`ngl,O` / `ngl,A`, `one,,A`, `nc` for opponents by default, `nolo` for everyone).
