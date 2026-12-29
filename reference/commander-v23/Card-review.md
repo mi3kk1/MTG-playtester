@@ -80,7 +80,7 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 | R66 | Amarant Coral, Mogis's Warhound | "~ attacks each combat if able": the keyword letter `A` is missing (Amarant Coral has only `T`; Mogis's Warhound has none and gives `A` only to the creature it enchants). The other 35 automatic cards with this line have `A`. | From the data. | Add `A` to the keyword column. |
 | R67 | Jhessian Zombies (also Painwracker Oni) | The card has fear (keyword letter `8`), the data has intimidate (`i`). For the blue-black Jhessian Zombies this lets blue creatures block it; for the mono-black Painwracker Oni the two are the same. | From the data. | Replace `i` with `8`. |
 | R68 | Roalesk, Apex Hybrid | "When Roalesk dies, proliferate, then proliferate again" proliferates only once (`dS:pr`). | Played: Grizzly Bears with one +1/+1 counter has 2 after Roalesk dies instead of 3. | `dS:pr,2`, as Agent Frank Horrigan's "proliferate twice" (`pr,2`). |
-| R69 | Arcbound Slasher | Riot always gives the +1/+1 counter (`e:P,1,S`); the choice of haste is missing. | From the data; the other nine riot cards have both modes. | `e:!P,1,S;e:!b,0,0,H` (with `N:mx` as on the other riot cards, if they have it). |
+| R69 | Arcbound Slasher | Riot always gives the +1/+1 counter (`e:P,1,S`); the choice of haste is missing. | From the data; the other nine riot cards have both modes. | `e:!P,1,S;e:!b,0,0,H`, as Zhur-Taa Goblin and Gruul Spellbreaker. |
 
 ### Smaller points (2026-12-28)
 
