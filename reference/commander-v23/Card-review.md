@@ -113,6 +113,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Numeric filters (2026-12-29):** 335 "… with mana value / power / toughness N or less / or greater" lines carry exactly the right filter (`ltN+1`, `mvN`, `plN+1`, `pwN`, `tqN+1`, `tgN`, as read by `costHit`).
+
 - **Enters with counters (2026-12-29):** 196 "~ enters with N counters" lines carry the right number (`N:e,N`, kicker `N?kik:e,N`, converge, spent-colour conditions).
 
 - **Phase owners (2026-12-29):** about 800 "at the beginning of your / each / each player's / each opponent's / the upkeep / end step / draw step" lines use the matching key (`u`, `z`, `uA`, `zA`, `zO`, `dr`, `drA`); the 30 "sacrifice ~ unless you pay" cards carry the exact cost in `N:up`.
