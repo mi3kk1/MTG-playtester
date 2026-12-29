@@ -8,7 +8,7 @@ Method: first the 32 `differs`, then whole sentence patterns. For one sentence s
 
 ## Findings
 
-R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11, R13 to R32 and R34 to R57 are open (R33 withdrawn). On 2026-12-28 the card data of every open R item was compared with `main` (`d7f4cbf`): none has changed, so they all still apply. From E10 on, engine behaviour is checked with `main`'s engine; E7 and R52 were replayed there and still apply. R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
+R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R12 are fixed; R11, R13 to R32 and R34 to R58 are open (R33 withdrawn). On 2026-12-28 the card data of every open R item was compared with `main` (`d7f4cbf`): none has changed, so they all still apply. From E10 on, engine behaviour is checked with `main`'s engine; E7 and R52 were replayed there and still apply. R1 to R7 are fixed on `card-learning` (2026-12-23): R1 to R4 as general rules read from the text (also Constrictor Sage, Stunning Shot, Tranquilize, Deceiver Exarch and others with the same sentence), R6 by hand, Smokestack and Camellia ask again. Tests: `tests/sc-card-review.js`.
 
 | # | Cards | Defect | Evidence | Suggested fix |
 |---|---|---|---|---|
@@ -69,6 +69,7 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 | R55 | Invisible Woman, Sue Storm | "Whenever you put one or more +1/+1 counters on one or more **other** Heroes you control" is `pc=Hero`; she is a Hero herself, so a counter on her also makes a Wall. The "other" form is `pco=` (Enduring Scalelord, Omarthis). | From the data. | `pco=Hero:O,1,254,Y`. |
 | R56 | Igneous Pouncer, Jhessian Zombies, Pale Recluse, Sanctum Plowbeast, Valley Rannet | Two landcyclings ("Forestcycling {2}, plainscycling {2}") are one entry that searches only one type (`y2|:R,1,h,Forest`). Played: Pale Recluse with only Plains in the library finds nothing. | Played. | `R,1,h,Forest/Plains` (both types; same cost). |
 | R57 | Threads of Disloyalty, Runner's Bane, Roots, Trapped in the Tower, Betrayal, Ossification, Daybreak Coronet, Captured by the Consulate, Lightwheel Enhancements, Tractor Beam, Imprisoned in the Moon, Nettlevine Blight, Clawing Torment, and the 15 "Enchant creature you control" with a bare `N:K,+` | The "Enchant …" restriction is missing from `N:K` (mana value 2 or less, power 3 or less, without flying, an opponent controls / you control, basic land you control, with another Aura attached, or Vehicle / Spacecraft, land or planeswalker). | From the data; matters once E11 is done. | Fill `N:K`'s types and sixth field, e.g. Threads `N:K,+,,,,Creature.lt3,O`, Runner's Bane `N:K,-,,,,Creature.pl4`, Betrayal `N:K,+,,,,,O`. |
+| R58 | Ghost-Lit Stalker (channel `y5BB|`), Hold for Ransom (granted `Ga7|:hfr`) | "Activate only as a sorcery" is missing on these two abilities, so they can be used at instant speed. Minor. | From the data. | Add `?srs`: `y5BB|?srs:Q,4,T`, `Ga7|?srs:hfr`. |
 
 ### Smaller points (2026-12-28)
 
@@ -93,6 +94,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 | E11 | Aura hosts: `auraTarget` and `auraHost` in `triggers.js` | "Enchant …" restrictions beyond creature / land / player are not enforced. People get `at` with an empty type (any creature, either side); the computer only picks "opponent's creature if the Aura is hostile, else its own". The sixth field of `N:K` (`,,,,,O`, `,,,,,Y`, `Creature.atkr/Creature.blkr`, already in 70 cards) and the types in the second (`N:K,-,ac`) are never read. Played (computer): Threads of Disloyalty steals Craw Wurm (mana value 6, text: 2 or less), Runner's Bane goes on Craw Wurm (power 6, text: 3 or less), Betrayal on its own Llanowar Elves (text: an opponent controls). | Played. | Let both read `N:K`'s types and filter: the side (`O` / `Y`), the types (`ac`, `cl`, `Vehicle`) and a filter for `fit` (`Creature.lt3`, `Creature.pl4`, `nofly`). Then R57. |
 
 ## Checked and fine
+
+- **"Activate only as a sorcery" (2026-12-29, `main` 24.30):** 263 of 265 automatic cards carry `?srs` on that ability, also inside granted abilities (Mindwhip Sliver, Skygames, The Odd Acorn Gang) and on the Mercenary token 799 that 14 cards create; the two others are R58.
 
 - **Random sample of medium cards (2026-12-29, `main`):** 15 automatic cards with 90 to 220 characters of text read in full (Spike Colony, Woodland Wanderer, Elderfang Ritualist, A-Stimulus Package, Rocky Tar Pit, Aethertide Whale, Feed the Swarm, Demon of Death's Gate, Rogues' Gallery, Zephyr Boots, Ojutai Soul of Winter, Sulfurous Blast, Jor Kadeen, Valiant Veteran, Razaketh): all match. Jor Kadeen played: with two equipped creatures it attacks as a 4/2 and draws.
 
