@@ -44,7 +44,7 @@ const powR=i=>layer7(i,false),touR=i=>layer7(i,true);
 const pow=i=>layer7(i,i.swp===G.turns);
 const combatPower=i=>Math.max(0,pow(i));
 const tou=i=>layer7(i,i.swp!==G.turns);
-const KWN={d:'defender',F:'flying',R:'reach',T:'trample',D:'deathtouch',L:'lifelink',1:'first strike',2:'double strike',I:'indestructible',X:'hexproof',M:'menace',V:'vigilance',H:'haste'};
+const KWN={d:'defender',F:'flying',R:'reach',T:'trample',D:'deathtouch',L:'lifelink',1:'first strike',2:'double strike',I:'indestructible',X:'hexproof',9:'shroud',M:'menace',V:'vigilance',H:'haste'};
 // CR 613.6-8. An ability granted after a loss survives it. A prohibition still wins.
 function survivesLoss(i,k,stamp=0){
   if(G.layers&&stamp<=G.layers.hum&&byId(i.id)===i&&card(i).cr)return false;
@@ -69,7 +69,7 @@ function grantStatic(r,i,s,keys){
   for(const k of keys)if(survivesLoss(i,k,s.layerStamp))r.k+=k;
 }
 function has(i,k,partial){
-  if(G.los?.[k]?.some(o=>o!==i.c)||k==='X'&&G.nohx!=null&&i.c!==G.nohx)return false;
+  if(G.los?.[k]?.some(o=>o!==i.c)||(k==='X'||k==='9')&&G.nohx!=null&&i.c!==G.nohx)return false;
   if((i.kw||'').includes(k)&&survivesLoss(i,k,i.kwStamp?.[k]))return true;
   if(i.ct?.[k]>0&&survivesLoss(i,k,i.counterStamp?.[k]))return true;
   if(i.wtp?.some(e=>e.k?.includes(k)&&wtOn(e)&&survivesLoss(i,k,e.stamp)))return true;

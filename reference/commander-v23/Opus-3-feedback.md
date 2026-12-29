@@ -84,3 +84,26 @@ If a part of a card isn't supported, keep the prompt. A wrong rule is worse than
 ## Engine findings E1 to E8, E11 and R57: done in version 24.21
 
 Opus 4 fixed them, so nobody needs to take them on again. For card data: the "Enchant …" restriction, "another" for sacrifices, the side of a counter target, the type and side of a graveyard card and "can't block" for opponents' creatures are read from the card text by `textScopes` (`learn.js`). Leave these fields out in `rules.js`. For "becomes the target of a spell or ability an opponent controls" use `zia`, for spells only `zi`. The table is in [Quality control](Quality-control.md).
+
+## Card review R13 to R56: done in engine package 7
+
+All findings of Opus 2's list are worked in (R33 was withdrawn, R42 and R57 were done in 24.21). R17, R18, R26, R27 and R31 are engine or text rules, so new cards get them too; the others are single card rules.
+
+Hints for card data:
+
+- "Whenever one or more …, … that many": the condition `ob` together with `@` (`n=token?ob:P,@,S`). Without `ob` the amount is counted once per card.
+- "Whenever **a** creature you control … deals combat damage to a player" is `Hc=`, "one or more" is `H=`.
+- Two loyalty abilities with the same number need different keys (`L+1`, `L+1b`).
+- Forage as an activation cost: two abilities, `&S!Food!1` and `&G!!3` (Camellia). "You may forage" in a trigger is still open.
+
+Forge reports two differences that are none: its referee shows "hexproof from …" as hexproof (General Ferrous Rokiric, Sporeweb Weaver). Smokestack differs because Forge orders the two upkeep triggers differently, which the player may choose.
+
+Still open: the server doesn't check the target list sent with `trpay`. Only a changed browser can use it.
+
+## Review of engine package 7: merged as version 24.22
+
+Four small defects were fixed while merging, see [Quality control](Quality-control.md). For card data:
+
+- "Hexproof from …" is `N:hxf,FILTER,h`. Leave out `h` only for "can't be the target of … spells your opponents control".
+- Check cards whose old rule and new `dr` rule overlap: Midnight Oil drew once and then asked again.
+- Open for you: Detection Tower must not lift shroud (it shares `nh` with Arcane Lighthouse).

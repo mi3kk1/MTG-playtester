@@ -12,6 +12,15 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.22 (2026-12-29)
+
+- "Target opponent" can no longer be yourself or a player with hexproof (about 250 cards, for example Ravenous Rats, Cruel Edict and Searing Flesh).
+- Fear is now fear: black and artifact creatures can block, whatever the color of the attacker.
+- Shroud also stops the controller. Lightning Greaves on your creature means that you can't put another Equipment or a pump spell on it either; computer players keep to it too.
+- Howling Mine, Font of Mythos, Mana Vault and others work in the draw step, after the normal draw, and not in the upkeep. Without a draw step nothing happens.
+- Smokestack, Camellia, Teferi's Puzzle Box, The Immortal Sun, Soothsaying, Anvil of Bogardan and Well of Ideas run by themselves.
+- "One or more" triggers (Marauding Mako, Woodland Champion, Ingenious Artillerist) happen once with the right number. More than 100 other cards match their text more exactly.
+
 ## 24.21 (2026-12-28)
 
 - Protection now takes off Auras and Equipment that have the quality, and they can't be attached again. "This effect doesn't remove this Aura" (the Wards, Spectra Ward) is respected.

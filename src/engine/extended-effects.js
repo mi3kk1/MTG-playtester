@@ -268,6 +268,9 @@ function apply1(f,p,src,n,it){ // true = done
     case'drr':{const w=where(src.id),h=where(it.dr);if(w?.z!=='gy'||h?.z!=='hand')break;move(h.c,'top',{force:1});for(let k=+a[0];k-->0&&p.lib.length;)move(p.lib[0],'gy',{force:1});const x=where(src.id);if(x)move(x.c,'hand');log(p.i,`Dredge: ${sn} to hand, ${a[0]} milled.`);break}
     case'cbn':{const i=p.cmd[0];if(i){p.cmd.splice(0,1);p.hand.push(i);log(p.i,`${card(i).n} is put into hand.`)}break}
     case'xld':p.land-=N(a[0]);log(p.i,`${sn}: ${N(a[0])} additional land${N(a[0])>1?'s':''} this turn.`,'q');break;
+    // Teferi's Puzzle Box: the whole hand goes under the library, then that player draws as many
+    case'phb':for(const q of whoP(a[0],p,f,it)){const C=[...q.hand];together(()=>{for(const h of C)move(h,'lib',{force:1})});log(p.i,`${sn}: ${q.i===HU&&!G.net?'you put':q.name+' puts'} ${C.length} card${C.length===1?'':'s'} on the bottom of the library and draw${q.i===HU&&!G.net?'':'s'} as many.`,'q');draw(q,C.length)}break;
+    case'shfl':shuffle(p.lib);log(p.i,`${sn}: ${vai(p)?p.name+' shuffles':'you shuffle'} the library.`,'q');break;
     case'bpt':{
       // A: each creature you control now that fits a[3]; a[4]=all: they gain all creature types.
       if(a[2]==='A'){

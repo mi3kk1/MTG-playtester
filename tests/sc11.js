@@ -344,7 +344,7 @@ T('overnight batch G: tapped triggers, battalion, attached and tribal pumps',()=
   A('Burning-Yard Trainer: another target Knight you control',!E.find('Burning-Yard Trainer').un&&E.find('Burning-Yard Trainer').fx.some(f=>f.op==='p'&&f.a[4]==='Knight.mine.oth'));
 },2);
 T('overnight batch H: more triggers',()=>{
-  A('Howling Mine: each draw step while untapped',E.find('Howling Mine').fx.some(f=>f.tr==='uA'&&f.cnd==='ut'&&f.op==='D'));
+  A('Howling Mine: each draw step while untapped',E.find('Howling Mine').fx.some(f=>f.tr==='drA'&&f.cnd==='ut'&&f.op==='D'));
   A('Stinkweed Imp destroys what it damages',E.find('Stinkweed Imp').fx.some(f=>f.tr==='hcr'&&f.op==='sj'));
   A('Mentor of the Meek: power 2 or less',E.find('Mentor of the Meek').fx.some(f=>f.tr==='n'&&/pl3/.test(f.flt||'')));
   A('Abyssal Nocturnus: opponent discards',E.find('Abyssal Nocturnus').fx.some(f=>f.tr==='wxO'));
@@ -1098,7 +1098,7 @@ T('whenever one or more tokens enter: once per event',()=>{
   const kt=()=>[...P.tr,...g.stack].filter(t=>(t.s??t.src?.id)===m.id).length;P.tr=[];g.stack=[];
   g.ev=5;for(const f of E.find('Raise the Alarm').fx.filter(f=>f.tr==='S'))E.apply(f,P,null,undefined,{});A('two Soldiers in one event: one trigger',kt()===1,kt());P.tr=[];g.stack=[];
   g.ev=6;for(const f of E.find('Raise the Alarm').fx.filter(f=>f.tr==='S'))E.apply(f,P,null,undefined,{});A('the next event triggers again',kt()===1,kt());P.tr=[];g.stack=[];
-  A('Woodland Champion still counts each token',E.find('Woodland Champion').fx.some(f=>f.tr==='n'&&!f.cnd));
+  A('Woodland Champion counts all tokens of one event at once',E.find('Woodland Champion').fx.some(f=>f.tr==='n'&&f.cnd==='ob'&&f.a[0]==='@'));
 });
 T('first spell each turn',()=>{
   P.sp=1;A('first spell',E.cond('sp1',P,null));P.sp=2;A('second spell: no',!E.cond('sp1',P,null));P.sp=0;

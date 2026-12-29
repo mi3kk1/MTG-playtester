@@ -32,7 +32,7 @@ function sources(p){
     let cc=m.c;if(x){const own=(m.f.match(/[WUBRGC]/g)||[]).join('');pl=[...new Set(own+add.map(t=>LC[t]).join(''))].join('');cc=m.f.includes('i')?m.c:c.mana?.c||m.c;if(own==='C')cc=cc.replace('C','')||'C';full=num(x[1],p,{id:i.id})||0;fee=+x[2];if(full+bon<=fee&&pl&&!(full+bon===fee&&[...cc].some(k=>!pl.includes(k))))fee=full=0;else if(full<1)continue;n=fee?full:1;if(!fee)cc=pl}else n=num(m.n,p,{id:i.id})??(p.ai?2:1);
     n+=bon;if(c.land)for(const a of atts(i))for(const f of card(a).fx)if(f.op==='xm'){n++;cc=[...new Set(cc+f.a[0])].join('')}
     if(n<1)continue;
-    if(p.ht&&c.land&&c.t.includes('Island')){n+=p.ht;cc=[...new Set(cc+'U')].join('')}if(m.f.includes('o')){const O=[...new Set(foes(p).flatMap(q=>q.bf.filter(x=>card(x).land)).flatMap(x=>[...(card(x).mana?.c||'')]))].join('');if(!O)continue;cc=O}r.push({i,c:cc,n,s:m.f.includes('s'),z:m.f.includes('z'),d:m.f.includes('d'),...(fee?{fee,pl,pn:1+bon}:{})})}
+    if(p.ht&&c.land&&c.t.includes('Island')){n+=p.ht;cc=[...new Set(cc+'U')].join('')}if(m.f.includes('o')){const O=[...new Set(foes(p).flatMap(q=>q.bf.filter(x=>card(x).land)).flatMap(x=>[...(card(x).mana?.c||'')]))].join('');if(!O)continue;cc=O}r.push({i,c:cc,n,s:m.f.includes('s'),z:m.f.includes('z'),d:m.f.includes('d'),safe:m.f.split('d')[1]||'',...(fee?{fee,pl,pn:1+bon}:{})})}
   return r.sort((a,b)=>a.s-b.s||(a.d||0)-(b.d||0)||a.c.length-b.c.length||a.n-b.n);
 }
 const avail=p=>{const S=sources(p);let a=S.reduce((a,s)=>a+(s.fee?0:s.n),0)+Object.keys(p.pool).filter(k=>manaUsable(p,k)).reduce((a,k)=>a+p.pool[k],0);for(const s of S.filter(s=>s.fee).sort((x,y)=>y.n-x.n))if(a>=s.fee&&s.n-s.fee>(s.pl?s.pn:0))a+=s.n-s.fee;else if(s.pl)a+=s.pn;return a};
@@ -158,7 +158,7 @@ function spendReceipt(p,pl,spell){
 const manaKey=k=>k.split('#')[0];
 function manaUsable(p,key){
   const only=key.split('#')[1];
-  return !only||!!PAYC&&fit(PAYC.ab||PAYC,only[0].toUpperCase()+only.slice(1),p);
+  return !only||!!PAYC&&fit(PAYC.ab||PAYC,only.replace(/(^|\/)([a-z])/g,(w,s,c)=>s+c.toUpperCase()),p);
 }
 function planP(p,pips0,g,src,act=[],prefer=null){
   const usable=k=>manaUsable(p,k);
@@ -168,7 +168,7 @@ function planP(p,pips0,g,src,act=[],prefer=null){
   const pips=[...pips0].sort((a,b)=>a.length-b.length);
   const pip1=pip=>{
     const pk=Object.keys(pool).filter(k=>pool[k]>0&&usable(k)&&[...pip].some(q=>k.includes(q))).sort((a,b)=>a.length-b.length)[0];if(pk){debit(pk,pip);pool[pk]--;return true}
-    for(let j=0;j<src.length;j++)if(left[j]>0&&[...pip].some(k=>src[j].c.includes(k))){debit(src[j].c,pip,src[j].i.id);left[j]--;if(!use.includes(j))use.push(j);if(src[j].d&&!/C/.test(pip))life++;if(src[j].z&&!/C/.test(pip))fz.push(src[j].i.id);return true}
+    for(let j=0;j<src.length;j++)if(left[j]>0&&[...pip].some(k=>src[j].c.includes(k))){debit(src[j].c,pip,src[j].i.id);left[j]--;if(!use.includes(j))use.push(j);if(src[j].d&&![...pip].some(k=>k==='C'||src[j].safe.includes(k)&&src[j].c.includes(k)))life++;if(src[j].z&&!/C/.test(pip))fz.push(src[j].i.id);return true}
     if(pip.includes('P')&&p.life>6&&!noLifeOrSacrifice()){life+=2;return true}return false};
   const gen=(g,fee=false)=>{
     for(const j of use)while(g>0&&left[j]>0){debit(src[j].c,null,src[j].i.id,fee);left[j]--;g--}

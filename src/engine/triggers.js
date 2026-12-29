@@ -158,12 +158,13 @@ function finishedSagas(){
 }
 // what an Aura can be put on, as the effect a person chooses for
 const auraTarget=c=>{const k=enchants(c);return{tr:'e',op:'at',a:[k?.a[0]==='L'||k?.a[0]==='l'?'l':k?.a[0]==='P'?'P':'','',k?.a[4]||'',k?.a[5]||'']}};
-function hostile(c){const k=c.fx.find(f=>f.op==='K'&&f.tr==='N');return k?.a[0]==='-'||c.fx.some(f=>f.op==='cta'||f.op==='lza')||c.fx.some(f=>f.op==='A'&&(/^-/.test(f.a[0])||/[ab]/.test(f.a[3]||'')))||c.fx.some(f=>/^x[ukz]/.test(f.tr)&&f.op==='L')}
+function hostile(c){const k=c.fx.find(f=>f.op==='K'&&f.tr==='N');return k?.a[0]==='-'||c.fx.some(f=>f.op==='cta'||f.op==='lza')||c.fx.some(f=>f.op==='A'&&(/^-/.test(f.a[0])||/[ab]/.test(f.a[3]||'')))||c.fx.some(f=>/^x(?:[ukz]|dr)/.test(f.tr)&&f.op==='L')}
 // the best host for a computer player's Aura, only among the permanents it may enchant
-function auraHost(p,i){
+// aimed: for an Aura spell, which targets its host (an Aura put onto the battlefield doesn't, so shroud is no obstacle)
+function auraHost(p,i,aimed){
   const c=card(i),kind=enchants(c)?.a[0],flt=enchants(c)?.a[4],has1=op=>c.fx.some(f=>f.op===op);
   if(kind==='P')return{pl:top(p).i};
-  const legal=x=>(x.c===p.i||!has(x,'X'))&&!repels(x,i)&&mayEnchant(p,i,x),best=(a,b)=>val(b)-val(a);
+  const legal=x=>(x.c===p.i||!has(x,'X'))&&!(aimed&&has(x,'9'))&&!repels(x,i)&&mayEnchant(p,i,x),best=(a,b)=>val(b)-val(a);
   const foesBf=()=>foes(p).flatMap(q=>q.bf).filter(legal),own=()=>p.bf.filter(x=>x.id!==i.id&&legal(x));
   if(kind==='l'||kind==='L'){
     const land=x=>card(x).land,basic=x=>card(x).t.includes('Basic')?0:1,forest=x=>card(x).t.includes('Forest')?1:0;

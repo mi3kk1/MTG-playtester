@@ -267,7 +267,7 @@ check('card review R1-R7: filters, protection and what asks',()=>{
   has('Doctor Spectrum','P,1,O,Hero');has('Lossarnach Captain','t,c,opp');has('Dauntless Aven','ut,Creature.mine');
   for(const k of ['Court Street Denizen','Frostfist Strider','Tranquilize','Lossarnach Captain'])assert(!E.find(k).fx.some(f=>f.op==='t'&&f.a.length===1),k);
   assert(E.find('Goblin Piledriver').fx.some(f=>f.op==='pr2'&&f.a[0]==='Blue'));assert(!E.find('Goblin Piledriver').un);
-  for(const k of ['Camellia, the Seedmiser','Smokestack'])assert(E.find(k).un,k);
+  for(const k of ['Camellia, the Seedmiser','Smokestack'])assert(!E.find(k).un,k+' has all its parts since request 152');
 });
 check('a card never copies itself on every entry (Jace, Mirror Mage looped)',()=>{
   const bad=E.NAMES.filter(n=>E.find(n).fx.some(f=>f.tr==='e'&&f.op==='cp'&&f.a[0]==='S'&&f.a[1]!=='kk'&&!f.cnd&&!f.pay));

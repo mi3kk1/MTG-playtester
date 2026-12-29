@@ -11,7 +11,8 @@ function parseCost(c){
   }
   return r;
 }
-function parseFx(s){const i=s.indexOf(':');let b=s.slice(i+1),m=0;if(b.startsWith('!!')){m=2;b=b.slice(2)}else if(b[0]==='!'){m=1;b=b.slice(1)}const [op,...a]=b.split(',');let t=s.slice(0,i);const o={tr:t,op,a,m};if(!/^[aLoyqG]/.test(t)&&!/^g[^l]/.test(t)||t==='y'){const q=t.match(/^([^=?~]*)(?:=([^?~]*))?(?:\?([^~]*))?(?:~(.*))?$/);o.tr=q[1];if(q[2]!=null)o.flt=q[2];if(q[3])o.cnd=q[3];if(q[4])o.pay=q[4]}else{const q=t.match(/^([^?~]*)(?:\?([^~]*))?(?:~(.*))?$/);o.tr=q[1];if(q[2])o.cnd=q[2];if(q[3])o.pay=q[3]}for(const k of[0,1])if((op==='O'||op==='ox')&&a[1]?.[0]==='{')a[1]=String(tokIx(a[1]));return o}
+// The player target To (target opponent) is kept as T with the mark foe; K with the letter F: "target opponent or planeswalker".
+function parseFx(s){const i=s.indexOf(':');let b=s.slice(i+1),m=0;if(b.startsWith('!!')){m=2;b=b.slice(2)}else if(b[0]==='!'){m=1;b=b.slice(1)}const [op,...a]=b.split(',');let t=s.slice(0,i);const o={tr:t,op,a,m};if(!/^[aLoyqG]/.test(t)&&!/^g[^l]/.test(t)||t==='y'){const q=t.match(/^([^=?~]*)(?:=([^?~]*))?(?:\?([^~]*))?(?:~(.*))?$/);o.tr=q[1];if(q[2]!=null)o.flt=q[2];if(q[3])o.cnd=q[3];if(q[4])o.pay=q[4]}else{const q=t.match(/^([^?~]*)(?:\?([^~]*))?(?:~(.*))?$/);o.tr=q[1];if(q[2])o.cnd=q[2];if(q[3])o.pay=q[3]}{const k=a.indexOf('To');if(k>=0){a[k]='T';o.foe=1}else if(op==='K'&&t!=='N'&&a[0].includes('F')){a[0]=a[0].replace('F','f');o.foe=1}}for(const k of[0,1])if((op==='O'||op==='ox')&&a[1]?.[0]==='{')a[1]=String(tokIx(a[1]));return o}
 // rules that only work while the card is in its owner's graveyard: condition inGY (Anger, Genesis)
 const fromGY=f=>!!f.cnd&&f.cnd.replace(/^>/,'').split('&').includes('inGY');
 const pfxC=new Map(),pfx=s=>{if(!pfxC.has(s))pfxC.set(s,parseFx(s));return pfxC.get(s)};
@@ -45,7 +46,7 @@ function mkCard(l){
   return c;
 }
 // find or create a token from its description '{Name~p/q~Colors~Abilities~Type'
-function tokIx(s){const[n,pt,col,kw,t]=s.slice(1).split('~'),S=x=>[...x].sort().join('');let k=TOK.findIndex(c=>pt?c.p+'/'+c.q===pt&&S(c.col)===S(col)&&S(c.kw)===S(kw)&&(c.n===n||c.t.endsWith('Creature '+n)):c.n===n);if(k<0){const c=mkCard([n,'',t||(pt?'Token Creature '+n:'Token Artifact '+n),pt,col,kw,'',TFX[n]||''].join('\t'));c.col=col;c.tok=true;k=TOK.push(c)-1}return k}
+function tokIx(s){const[n,pt,col,kw,t]=s.slice(1).split('~'),S=x=>[...x].sort().join('');let k=TOK.findIndex(c=>(!t?.includes('Enchantment')||c.t.includes('Enchantment'))&&(pt?c.p+'/'+c.q===pt&&S(c.col)===S(col)&&S(c.kw)===S(kw)&&(c.n===n||c.t.endsWith('Creature '+n)):c.n===n));if(k<0){const c=mkCard([n,'',t||(pt?'Token Creature '+n:'Token Artifact '+n),pt,col,kw,'',TFX[n]||''].join('\t'));c.col=col;c.tok=true;k=TOK.push(c)-1}return k}
 function loadDB(txt){
   const [a,b]=txt.split('\n===\n');let last=null;loadTok(b);
   for(const l of a.split('\n')){

@@ -229,3 +229,21 @@ Open:
 - E1: when one card has both "target creature" and "target creature you control", its counters stay limited to your own creatures.
 - E5: the spell is chosen when the copy spell resolves, not when it is cast.
 - `zs`, `zsa`, `zia` count each target of a spell or ability separately; a permanent chosen twice by the same spell triggers twice.
+
+## Check of version 24.22 (requests 152–157 and findings R13 to R56, PR 16)
+
+Checked at c9e3fe1. All 690 changed cards were compared with their texts. Tried in addition, with a person and a computer player: Equipment, Aura and pump on one's own creature with shroud, shroud gained in response, Arcane Lighthouse, all opponents with hexproof, a real turn with Howling Mine, Teferi's Puzzle Box and a tapped Mana Vault from three players, The Immortal Sun against another player's planeswalker, hidden cards with the Puzzle Box, the last turn of Haste Magic.
+
+Found and fixed (`sc-learning-152-engine.js`):
+
+| Defect | Now |
+|---|---|
+| A computer player still put Auras, Equipment and pump spells on its own creature with shroud | `canEquip`, `auraHost(p,i,aimed)`, `prot` in the target choice. An Aura put onto the battlefield doesn't target and may still go there |
+| Equipment that moves without a target (`aeq`) was stopped by shroud | only protection stops it (`repels`) |
+| "Hexproof from" of Sporeweb Weaver, General Ferrous Rokiric and Breaker of Creation wasn't marked as the keyword, so losing hexproof left it | `N:hxf,FILTER,h` |
+| Midnight Oil drew a card and then asked to draw it again; Wave of Terror asked twice | one card, the counters go by themselves; one prompt |
+
+Open:
+- Detection Tower uses the operation of Arcane Lighthouse (`nh`), which also lifts shroud. Its text only names hexproof.
+- `tc` takes any permanent as a target like `trpay` does, without the check that `tg` has. Only a tampered browser sends it.
+- "Target opponent" when every opponent has hexproof: a person has to dismiss the trigger by hand.

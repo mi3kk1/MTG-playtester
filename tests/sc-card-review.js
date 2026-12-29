@@ -66,8 +66,8 @@ T('untap a creature of your own', () => {
 });
 T('single cards', () => {
   A('Goblin Piledriver has protection from blue', fxOf('Goblin Piledriver').some(f => f.op === 'pr2' && f.a[0] === 'Blue'));
-  A('Smokestack asks for its optional counter', !auto('Smokestack'));
-  A('Camellia asks: one Squirrel for several Foods', !auto('Camellia, the Seedmiser'));
+  A('Smokestack: the counter is optional', auto('Smokestack') && fxOf('Smokestack').some(f => f.op === 'qc' && f.pay === '|'));
+  A('Camellia: one Squirrel for several Foods', auto('Camellia, the Seedmiser') && fxOf('Camellia, the Seedmiser').some(f => f.tr === 'X' && f.cnd === 'ob'));
 });
 T('the draw of "you may draw a card. If you do, discard a card" is a choice', () => {
   for (const n of ["Smuggler's Copter", 'Stadium Tidalmage', 'Jeskai Ascendancy']) {
