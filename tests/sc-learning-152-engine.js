@@ -56,6 +56,33 @@ check('153 shroud stops its own controller too; hexproof doesn\'t',()=>{
   assert(E.has(h,'X')&&!E.has(h,'9'));
   void elite;void spell;
 });
+check('153 shroud: a computer player does not aim at its own creature either',()=>{
+  // [card in hand or on the battlefield, zone, what is measured on a creature]
+  const got=(k,zone,read,hosts=['Blastoderm','Llanowar Elves'])=>{
+    for(const seat of g.players)Object.assign(seat,{bf:[],hand:[],gy:[],pool:{}});
+    const L=hosts.map(h=>put(h));put(k,p,zone);
+    for(let n=0;n<4;n++)put('Forest');
+    for(let n=0;n<4;n++)E.aiAct(p);
+    flush();return L.map(read);
+  };
+  const holds=k=>i=>p.bf.some(x=>x.k===k&&x.at===i.id);
+  assert.deepEqual(got('Rancor','hand',holds('Rancor')),[false,true]);
+  assert.deepEqual(got('Rancor','hand',holds('Rancor'),['Slippery Bogle']),[true]); // hexproof doesn't stop its controller
+  assert.deepEqual(got('Rancor','hand',holds('Rancor'),['Blastoderm']),[false]);
+  assert.equal(p.hand.length,1,'without a legal host the Aura stays in hand');
+  assert.deepEqual(got('Bonesplitter','bf',holds('Bonesplitter')),[false,true]);
+  assert.deepEqual(got('Giant Growth','hand',i=>i.mp||0,['Blastoderm']),[0]);
+  // an Aura put onto the battlefield doesn't target
+  assert.equal(E.auraHost(p,put('Rancor')).k,'Blastoderm');
+});
+check('review: "hexproof from" is a keyword that Arcane Lighthouse removes; Midnight Oil draws once',()=>{
+  for(const k of ['Sporeweb Weaver','General Ferrous Rokiric','Breaker of Creation'])assert(fx(k).some(f=>f.op==='hxf'&&f.a.at(-1)==='h'),k);
+  const oil=put('Midnight Oil',p,'bf',{qc:7}),n=p.hand.length;
+  drawStep(p);
+  assert.deepEqual([p.hand.length-n,oil.qc],[2,5]);
+  assert.equal(fx('Wave of Terror').filter(f=>f.tr==='dr').length,1);
+});
+
 check('154 draw step triggers come after the draw, not at upkeep',()=>{
   put('Howling Mine',q);const f=fx('Howling Mine')[0];
   assert.equal(f.tr,'drA');

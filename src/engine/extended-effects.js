@@ -181,7 +181,9 @@ function apply1(f,p,src,n,it){ // true = done
     case'fz':if(a[0]==='m'){const i=byId(src?.id);if(i){i.frz=1;log(p.i,`${card(i).n} doesn’t untap during the next untap step.`)}break}if(t||f.auto){if(a[0]!=='n')t.tap=1;t.frz=1;if(a[0]==='s')t.fzb=src.id;log(p.i,`${sn} taps ${card(t).n}, it doesn’t untap next turn.`,t.c?'':'bad')}break;
     case'pt':if(p.ai)for(let k=N(a[0]);k-->0&&p.hand.length;)move(worst(p),'top');else G.prompts.push({t:'top',h:p.i,n:Math.min(N(a[0]),p.hand.length),s:sn});break;
     case'rj':{const i=byId(it.subj?.id);if(i)move(i,'hand');break}
-    case'nh':G.nohx=p.i;log(p.i,`${sn}: opposing creatures lose hexproof until end of turn.`);break;
+    case'nh':{ // nh: hexproof, nh,s: hexproof and shroud
+      G.nohx=p.i;if(a[0]==='s')G.nosh=p.i;
+      log(p.i,`${sn}: opposing creatures lose hexproof${a[0]==='s'?' and shroud':''} until end of turn.`);break}
     case'slv':{const i=byId(src.id);if(i&&!i.slv){i.slv=1;log(p.i,`${sn} is solved.`)}break}
     case'ht':p.ht=(p.ht||0)+1;log(p.i,`${sn}: Islands give 1 extra blue mana this turn.`);break;
     case'nu':(G.nu??=[]).push({p:a[3]==='C'?it.ctl??p.i:p.i,f:{op:a[0],a:a.slice(1,3),tr:'S'},src:{...src}});break;

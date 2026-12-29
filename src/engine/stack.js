@@ -235,7 +235,7 @@ function finishCast(p,it){
 function aimAura(p,it){
   const c=card(it.c);
   if(!c.aura||c.fx.some(f=>f.op==='J'&&(f.a[3]||'').includes('a')))return;
-  const h=auraHost(p,it.c);
+  const h=auraHost(p,it.c,true);
   if(h)it.fx=[{...auraTarget(c),...(h.pl!=null?{tf:h.pl}:{tg:h.id})}];
 }
 // the answer x to one of these choices: {tg, tgs, tf, …}, {skip} or {modes}

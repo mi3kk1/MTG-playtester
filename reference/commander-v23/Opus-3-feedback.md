@@ -99,3 +99,11 @@ Hints for card data:
 Forge reports two differences that are none: its referee shows "hexproof from …" as hexproof (General Ferrous Rokiric, Sporeweb Weaver). Smokestack differs because Forge orders the two upkeep triggers differently, which the player may choose.
 
 Still open: the server doesn't check the target list sent with `trpay`. Only a changed browser can use it.
+
+## Review of engine package 7: merged as version 24.22
+
+Four small defects were fixed while merging, see [Quality control](Quality-control.md). For card data:
+
+- "Hexproof from …" is `N:hxf,FILTER,h`. Leave out `h` only for "can't be the target of … spells your opponents control".
+- Check cards whose old rule and new `dr` rule overlap: Midnight Oil drew once and then asked again.
+- Open for you: Detection Tower must not lift shroud (it shares `nh` with Arcane Lighthouse).

@@ -178,3 +178,9 @@ check('168 a computer aims Mirage Mirror when it activates it, not past hexproof
   const L=E.aim(p,E.find('Mirage Mirror').fx.map(f=>({...f})),{id:m.id});
   assert.equal(L[0].tg,t.id);
 });
+check('Detection Tower lifts hexproof only, Arcane Lighthouse shroud too',()=>{
+  const bogle=put('Slippery Bogle',q),shroud=put('Argothian Enchantress',q);
+  const use=k=>E.apply(E.find(k).fx.find(f=>f.op==='nh'),p,put(k),undefined,{});
+  use('Detection Tower');assert(!E.has(bogle,'X'));assert(E.has(shroud,'9'));
+  use('Arcane Lighthouse');assert(!E.has(shroud,'9'));
+});

@@ -69,7 +69,7 @@ function grantStatic(r,i,s,keys){
   for(const k of keys)if(survivesLoss(i,k,s.layerStamp))r.k+=k;
 }
 function has(i,k,partial){
-  if(G.los?.[k]?.some(o=>o!==i.c)||(k==='X'||k==='9')&&G.nohx!=null&&i.c!==G.nohx)return false;
+  if(G.los?.[k]?.some(o=>o!==i.c)||k==='X'&&G.nohx!=null&&i.c!==G.nohx||k==='9'&&G.nosh!=null&&i.c!==G.nosh)return false;
   if((i.kw||'').includes(k)&&survivesLoss(i,k,i.kwStamp?.[k]))return true;
   if(i.ct?.[k]>0&&survivesLoss(i,k,i.counterStamp?.[k]))return true;
   if(i.wtp?.some(e=>e.k?.includes(k)&&wtOn(e)&&survivesLoss(i,k,e.stamp)))return true;

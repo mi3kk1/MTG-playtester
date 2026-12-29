@@ -227,7 +227,7 @@ function lastingEffect(f,p,src,n,it){
         .filter(s=>s&&card(s).t.includes('Equipment')&&(host||s.at==null||s.at===it.subj.id)&&s.id!==i?.id);
       if(!i||!card(i).cr||!L.length)break;
       if(rulePick(p,['moveEquipment',src.id,it.g],`${sn} — attach ${group(L.map(s=>card(s).n))}?`,['Attach','Decline'],p.ai&&val(i)<.5?1:0,null,null,sn+' may take the Equipment'))break;
-      for(const s of L)if(!prot(i,s))attach(s,i);
+      for(const s of L)if(!repels(i,s))attach(s,i); // nothing is targeted here
       break;
     }
     // You may unattach an Equipment from a creature you control: that creature is tapped and gains the keywords.
