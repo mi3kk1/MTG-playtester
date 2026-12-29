@@ -12,6 +12,16 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.28 (2026-12-29)
+
+- "When that creature dies this turn" works, also when the same spell kills it (Searing Blood, Kelsien, Adarkar Valkyrie).
+- Protection from everything and other states of a player work and show as a marker at the seat: The One Ring, Teferi's Protection, Angel's Grace, Worship, Platinum Emperion. "Players can't gain life this turn" (Skullcrack) counts too.
+- Life totals that become a number or are exchanged (Sorin Markov, Magister Sphinx, Biorhythm, Mirror Universe).
+- Permanents become copies of others: Thespian's Stage, Mirrorweave, Cryptoplasm, Mirrorform, Renegade Doppelganger.
+- Lands or creatures that don't untap (Exhaustion, Rhonas's Last Stand, Frost Lynx).
+- "Activate only during your upkeep" is enforced, and Hammer of Bogardan, Eternal Dragon and others return from the graveyard.
+- 115 more cards run by themselves.
+
 ## 24.27 (2026-12-29)
 
 - Phasing works: Clever Concealment, Guardian of Faith, Slip Out the Back, Teferi, Master of Time and others. Phased-out cards wait behind a "Phased out" button at the player's board and come back in their controller's untap step, with everything attached to them.

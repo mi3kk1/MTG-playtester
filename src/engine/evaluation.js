@@ -1,6 +1,6 @@
 // ---------- Evaluation ----------
 const FXV={K:2.2,W:4,C:1,D:1.2,O:1.1,L:.8,E:1.6,J:2.5,U:1.8,S:3,N:1.6,R:1,Z:5,G:.8,Q:1,B:2,H:.3,P:.6};
-const val=i=>{const c=card(i);if(c.land)return .6+c.fx.length*.2;if(i.t!=null||i.cu)return c.cr?pow(i)*.5+.3:.5;
+const val=i=>{const c=card(i);if(c.land)return .6+c.fx.length*.2;if((i.t!=null||i.cu)&&!i.ck)return c.cr?pow(i)*.5+.3:.5;
   return c.cmc*.5+(c.cr?pow(i)*.55:c.cmc*.25)+c.fx.filter(f=>'uzcCdnNaLkhHmX'.includes(f.tr[0])).reduce((a,f)=>a+(FXV[f.op]||.4),0)*.7+(c.eq?.6:0)+(i.p1||0)*.3+(i.cmd?1.5:0)+(i.loy||0)*.4+((i.qc||0)+Object.entries(i.ct||{}).reduce((a,[k,n])=>a+(k==='stun'||k==='finality'||k==='defense'?-.6:.6)*n,0))*.3};
 const board=p=>pure(()=>p.bf.reduce((a,i)=>a+val(i),0));
 function threat(p){return board(p)+Math.max(0,p.life)*.08+p.hand.length*.4+(!p.ai?[-4,0,5][G.opts.lvl]:0)}
@@ -94,7 +94,7 @@ function fxScore(p,f,it){return pure(()=>fxScore0(p,f,it))}
 function fxScore0(p,f,it){
   const a=f.a,n=numAI(a[0],p,it);
   switch(f.op){
-    case'tgp':{const t=grantAim(p,f,it);return t?a[2]==='lock'?Math.min(4,val(t)*.6):a[2]==='type'?(p.bf.some(s=>card(s).fx.some(g=>g.tr[0]==='a'&&g.op==='S'))?2:.2):a[2]==='anim'&&t.c!==p.i?val(t):a[2]==='look'?.05:1.5:0}case'pho':case'lok':case'flg':return 0;case'xnm':return .6;
+    case'tgp':{const t=grantAim(p,f,it);return t?a[2]==='lock'?Math.min(4,val(t)*.6):a[2]==='type'?(p.bf.some(s=>card(s).fx.some(g=>g.tr[0]==='a'&&g.op==='S'))?2:.2):a[2]==='anim'&&t.c!==p.i?val(t):a[2]==='look'?.05:1.5:0}case'pho':case'lok':case'flg':return 0;case'dtd':return .4;case'rgy':return p.gy.filter(i=>fit(i,a[1],p)).length?Math.min(n||1,3)*(a[2]==='h'?1.3:3):0;case'frp':return a[1]==='Y'?-1.5:a[1]==='T'?2.5:.3;case'bcp':{if((a[4]||'')[0]==='J')return .8;const i=copyAim(p,f,it);return i?Math.min(6,copyGain(p,f,i,it?.id)):-1}case'gyx':return .5;case'pst':case'lse':case'lsx':return whoP(a[0],p,f.a[0]==='T'?{...f,tf:f.tf??lifeAim(p,f,it)?.i}:f,it).reduce((s,q)=>s+lifeWorth(p,f,q,it),0);case'xnm':return .6;
     case'apc':{const Q=/^T/.test(a[2])?[boardAim(p,f,it)]:whoP(a[2],p,f,it);return Q.reduce((s,q)=>s+(q?boardWorth(p,f,it,q):0),0)}
     case'nsr':return p.hand.some(h=>fit(h,a[0],p)&&card(h).cmc>lands(p)-2)&&num(a[1],p,it)>0?1.5:0;
     case'xup':return 1;

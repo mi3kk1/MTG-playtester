@@ -36,9 +36,10 @@ function apply0(f,p,src,n,it){
     case'C':if(it?.ctr!=null&&(it.mdc||f.tr!=='S'))counterIt(p,it.ctr,a[1]?N(a[1]):0,sn,f,it);break; // a modal spell's counter mode: the spell chosen when it was cast
     case'W':{
       const filter=dynF(a[3],p,it);
-      const L=all().filter(i=>matches(i,a[0])&&!(a[4]==='o'&&i.id===src?.id)&&!(a[2]==='O'&&i.c===p.i)&&!(a[2]==='Y'&&i.c!==p.i)&&!(a[2]==='X'&&i.c!==it?.xc)&&!(a[2]==='F'&&i.c!==it?.def)&&(!filter||fit(i,filter,p)));if(!L.length)break;log(p.i,`${sn} sweeps the board (${L.length} affected).`,'bad');
+      const L=all().filter(i=>matches(i,a[0])&&!(a[4]==='o'&&i.id===src?.id)&&!(a[2]==='O'&&i.c===p.i)&&!(a[2]==='Y'&&i.c!==p.i)&&!(a[2]==='X'&&i.c!==it?.xc)&&!(a[2]==='F'&&i.c!==it?.def)&&(!filter||fit(i,filter,p)));if(!L.length)break;
+      if(a[1]==='o'){log(p.i,`${sn}: ${L.length} permanent${L.length===1?' phases':'s phase'} out.`,L.some(i=>i.c===HU)&&p.i!==HU?'bad':'q');phaseOut(L);break}
+      log(p.i,`${sn} sweeps the board (${L.length} affected).`,'bad');
       if(G.net){for(const q of G.players)if(q.i!==p.i&&L.some(i=>i.c===q.i))stOf(q.i).wipe++}else if(p.i!==HU&&L.some(i=>i.c===HU))G.st.wipe++;
-      if(a[1]==='o'){phaseOut(L);break}
       X.wk=X.wkNontoken=0;X.wkBy={};
       together(()=>{for(const i of L)if(byId(i.id)===i){
         const owner=i.c,creature=card(i).cr;
@@ -208,7 +209,7 @@ function apply0(f,p,src,n,it){
     case'grf':{const m=byId(src?.id),i=byId(it?.subj?.id);if(!m||!i||i.id===m.id||!(m.p1>0)||!card(i).cr)break;if(p.ai&&i.c!==p.i)break;take(m,'p1',1);put(i,'p1',1);log(p.i,`${card(m).n}: a +1/+1 counter moves to ${card(i).n} (graft).`);break} // graft
     case'su':{const i=byId(src?.id);if(!i)break;const c=parseCost(a[0]);c.cmc??=c.g;if(p.ai){const pl=planPay(p,c);if(pl&&val(i)>=c.cmc*.4){doPay(p,pl);log(p.i,`${p.name} pays for ${card(i).n}.`,'q')}else{log(p.i,`${card(i).n} is not paid for and is sacrificed.`,'q');sacr(i)}}else G.prompts.push({t:'due',h:p.i,id:i.id,c,s:card(i).n,w:'Enters'});break} // "sacrifice it unless you pay …" when it enters
     case'fba':for(const i of p.gy)if(fit(i,a[0],p)&&!card(i).land)i.fbk=G.turns;log(p.i,`${sn}: ${a[0]||'cards'} in the graveyard have flashback this turn.`);break; // flashback for a turn, its cost the card's mana cost (i.fbk)
-    case'nec':{const k=n??(p.ai?Math.max(0,Math.min(7-p.hand.length,p.life-16)):1);p.life-=p.ai?Math.max(0,k-1):Math.max(0,k-1);p.nec=(p.nec||0)+k;log(p.i,`${sn}: ${k} card${k===1?'':'s'} at end of turn.`);break}
+    case'nec':{const k=n??(p.ai?Math.max(0,Math.min(7-p.hand.length,p.life-16)):1);if(k>1&&lifeFixed(p))break;p.life-=Math.max(0,k-1);p.nec=(p.nec||0)+k;log(p.i,`${sn}: ${k} card${k===1?'':'s'} at end of turn.`);break}
     case'qc':{const i=byId(src.id);if(i){put(i,'qc',a[0]?N(a[0]):1);log(p.i,`${sn}: ${i.qc} counters.`,'q')}break}
     case'tf':{const i=byId(src.id);if(i&&(card0(i).back||i.f)){i.f=i.f?0:1;if(card(i).loy!=null)i.loy=card(i).loy;log(p.i,`${sn} transforms into ${card(i).n}.`,p.i!==HU?'bad':'');queue(G.players[i.c],i,fl(i,'tfi'),{subj:info(i)})}break}
     case'px':{const L=p.ex.filter(i=>i.av===src.id);for(const i of L){if(card(i).cr){const x=move(i,'bf',{c:p.i});if(x)etb(x)}else move(i,'hand');log(p.i,`${sn} puts ${card(i).n}.`)}break}

@@ -83,6 +83,40 @@ function apply1(f,p,src,n,it){ // true = done
     case'cty':break;case'vt':voteRun(p,src,a,sn);break;case'vtp':vtpRun(p,src,a,sn);break;case'vtc':{const v=G.vt?.[a[0]];if(!v)break;const k=1+stat(p,'vx').length;if(t&&t.c!==v.p&&fit(t,v.F,G.players[v.p])){v.V[t.id]=(v.V[t.id]||0)+k;v.L.push(`${p.name}: ${card(t).n}${k>1?' ×'+k:''}`)}if(--v.n<=0){delete G.vt[a[0]];if(!Object.keys(G.vt).length)delete G.vt;vtpEnd(v)}break}
     case'gd':{const L=gdWho(f,p,src,t,X);for(const i of L)goad(i,p.i);if(L.length)log(p.i,`${sn} goads ${group(L.map(i=>card(i).n))}.`,'q');break}
     case'shc':{const i=t||p.bf.filter(i=>card(i).cr).sort((x,y)=>val(y)-val(x))[0];if(i){put(i,'shield',1);log(p.i,`${card(i).n} gets a shield counter.`,'q')}break}
+    case'dtd':{ // on the target chosen before
+      const i=X.tg&&!X.tgGone&&byId(X.tg.id);
+      const later={t:G.turns,m:a[0],p:p.i,s:{id:src.id,objectId:src.objectId,k:src.k,...(src.k0!=null&&{k0:src.k0}),...(src.f&&{f:1}),o:src.o,c:p.i},fx:a.slice(1)};
+      if(i&&(i.objectId??0)===(X.tg.objectId??i.objectId??0))(i.dtd??=[]).push(later);
+      // the damage or -N/-N of this same spell has finished it off already: the ability was there in time
+      else if(X.tg&&!X.tgGone&&where(X.tg.id)?.z!=='bf')laterDeath([later],G.players[X.tg.c]||p,{...X.tg},where(X.tg.id)?.z!=='ex');
+      break;
+    }
+    case'gyx':{ // J: exile the card of the creature that died; X: every card in its controller's graveyard
+      if(a[0]==='X'){const q=whoP('X',p,f,it)[0];if(!q)break;const L=[...q.gy];together(()=>{for(const i of L)move(i,'ex')});if(L.length)log(p.i,`${sn}: ${nm(q)==='you'?'your':q.name+'’s'} graveyard is exiled.`);break}
+      const w=it?.subj?.id!=null&&where(it.subj.id);
+      if(w&&w.z==='gy'){log(p.i,`${sn}: ${card(w.c).n} is exiled.`);move(w.c,'ex')}
+      break;
+    }
+    case'pst':for(const q of whoP(a[0],p,f,it)){
+      (q.pst??=[]).push({f:a[1],...(a[2]==='n'?{n:1}:a[2]==='r'?{}:{t:G.turns})});
+      const has=vai(q)||G.net?q.name+' has':'You have',can=vai(q)||G.net?q.name:'You';
+      const T={e:has+' protection from everything',h:has+' hexproof',l:(vai(q)||G.net?q.name+'’s':'Your')+' life total can’t change',n:can+' can’t lose life',z:can+' can’t gain life',g:can+' can’t lose the game',m:'Damage can’t bring '+(vai(q)||G.net?q.name:'you')+' below 1 life'};
+      log(p.i,`${sn}: ${[...a[1]].map(k=>T[k]).join(', ')}${a[2]==='n'?' until '+(vai(q)||G.net?'that player’s':'your')+' next turn':a[2]==='r'?' for the rest of the game':' this turn'}.`,'q');
+    }break;
+    case'lse':{ // life totals become a number; all numbers are known before the first one changes
+      const L=whoP(a[0],p,f,it).map(q=>[q,n??num(perPlayer(a[1])?a[1].slice(5):a[1],perPlayer(a[1])?q:p,it)??q.life]);
+      for(const[q,k]of L){setLife(q,k,sn,p.i);log(p.i,`${sn}: ${vai(q)||G.net?q.name+' is':'you are'} at ${q.life} life.`,q.i===HU&&p.i!==HU?'bad':'q')}
+      break;
+    }
+    case'lsx':{ // exchange life totals: nothing happens if one of them can't change that way (CR 701.12)
+      const q=whoP(a[0],p,f,it)[0];
+      if(!q||q===p||q.dead||q.life===p.life)break;
+      const [lo,hi]=q.life<p.life?[q,p]:[p,q],x=lo.life,y=hi.life;
+      if(noGain(lo)||lifeFixed(hi)||G.players.some(z=>stat(z,'ngl').some(({f:g})=>g.a[0]==='A'||z!==lo)))break;
+      setLife(lo,y,sn,p.i);setLife(hi,x,sn,p.i);
+      log(p.i,`${sn}: ${nm(p)} and ${nm(q)} exchange life totals (${p.life} and ${q.life}).`,q.i===HU?'bad':'q');
+      break;
+    }
     case'lk':p.lk=1;log(p.i,`${sn}: life totals can’t change this turn.`);break;
     // "Each player may …" / "each opponent may …" (request 103): epm,WHO,GROUP,OP,args… asks every living player of WHO
     // (A each player, O each opponent) in turn order from the active player (CR 101.4). A yes applies the inner
@@ -206,6 +240,33 @@ function apply1(f,p,src,n,it){ // true = done
     case'plt':case'fts':{const w=where(src.id),i=w?.c;if(!i||w.z==='bf'||w.z==='lib')break;if(w.z!=='ex')move(i,'ex',{force:1});const x=where(src.id);if(x){x.c.xp={p:p.i,t:null,nt:G.turns,fc:f.op==='plt'?'0':a[0],so:f.op==='plt'?1:0};if(f.op==='fts')x.c.fdx=p.i}log(p.i,f.op==='plt'?`${sn} is plotted: it can be cast for free on a later turn.`:`${vai(p)?p.name:'You'} foretell${vai(p)?'s':''} a card.`,'q');break}
     case'adf':{const i=t||byId(src.id);if(i){i.adf=G.turns;log(p.i,`${card(i).n} can attack this turn as though it didn't have defender.`,'q')}break}
     case'sus':{const w=where(src.id);const i=w?.c;if(i){move(i,'ex',{force:1});const x=where(src.id);if(x)x.c.sus=+a[0];log(p.i,`${sn} is in exile with ${a[0]} time counters.`)}break}
+    case'frp': // "Lands you control don't untap during your next untap step", those that come later too (CR 611.2c); A: these permanents now
+      if(a[1]==='A'){for(const i of all())if(fit(i,a[0],p))i.frz=1;log(p.i,`${sn}: ${a[0].includes('atkr')?'attacking creatures':'those permanents'} don’t untap next time.`,'q');break}
+      for(const q of whoP(a[1],p,f,it)){(q.fru??=[]).push(a[0]);log(p.i,`${sn}: ${nm(q)==='you'?'your':q.name+'’s'} ${a[0].toLowerCase().replaceAll('/','s and ')}s don’t untap during the next untap step.`,q.i===HU?'bad':'q')}
+      break;
+    case'rgy':{ // N cards at random from your graveyard: to the hand (h) or onto the battlefield (b, t tapped)
+      const L=p.gy.filter(i=>fit(i,a[1],p)&&(a[2]==='h'||card(i).perm));
+      for(let k=N(a[0]);k-->0&&L.length;){
+        const i=L.splice(Math.floor(rnd()*L.length),1)[0],n=card(i).n;
+        if(a[2]==='h'){move(i,'hand');log(p.i,`${sn}: ${n} returns to hand at random.`,'q')}
+        else{const r=move(i,'bf',{c:p.i,tap:a[2]==='t'?1:0});if(r){if(a[2]==='t')r.tap=1;etb(r);log(p.i,`${sn}: ${n} returns to the battlefield at random.`,'q')}}
+      }
+      break;
+    }
+    case'bcp':{ // bcp,FILTER,WHO,UNTIL,EXCEPT,MODE[,WHICH]: a permanent becomes a copy of the target
+      // UNTIL t: until end of turn. MODE J: a copy of the trigger's subject, no target. M: every other permanent that fits WHICH becomes the copy.
+      const mode=(a[4]||'')[0]||'',me=byId(src.id),w=mode==='J'&&it?.subj?.id!=null?where(it.subj.id):null;
+      const o=mode==='J'?w&&(w.z==='bf'||w.z==='gy')?w.c:null:t;
+      if(!o)break;
+      const L=mode==='M'?all().filter(i=>i!==o&&fit(i,a[5],p)):me?[me]:[];
+      // "you may have it become a copy of that creature"
+      if(a[4]==='Jm'&&me&&rulePick(p,['becomeCopy',src.id,o.id,G.an],`${sn} — become a copy of ${card(o).n}?`,['Yes','No'],val(o)>val(me)?0:1))break;
+      const target={...o,...(o.ct&&{ct:{...o.ct}})},n=card(o).n;let k=0;
+      for(const i of L){const was=card(i).n;if(becomeCopy(i,target,f,a[2]==='t',a[3],it)){k++;if(mode!=='M')log(p.i,`${was} becomes a copy of ${n}${a[2]==='t'?' until end of turn':''}.`,i.c===HU?'good':'q')}}
+      if(mode==='M')log(p.i,`${sn}: ${k} permanent${k===1?' becomes a copy':'s become copies'} of ${n}${a[2]==='t'?' until end of turn':''}.`,'q');
+      if(G.layers||L.some(i=>globalRules.has(i.k)))refreshLayers();
+      break;
+    }
     case'cln':{const i=byId(src.id),o=t||(p.ai?a[2]!=='t'&&all().filter(x=>x.id!==src.id&&fit(x,a[0],p)).sort((x,y)=>val(y)-val(x))[0]:null);if(!i||!o||i===o)break;
       copyInto(i,o,a[2]==='e'||a[2]==='t'); // e: until end of turn with haste, t: until end of turn
       if(a[2]==='e')i.copyKW=(i.copyKW||'')+'H';
@@ -299,7 +360,7 @@ function apply1(f,p,src,n,it){ // true = done
     case'ncO':for(const q of f.tf!=null?[G.players[f.tf]]:foes(p)){q.nco=G.turns;log(p.i,`${sn}: ${nm(q)} can’t cast spells this turn.`,'q')}break;
     case'cfd':if(rnd()<.5){log(p.i,`${sn}: coin flip lost.`,'q');dmgP(p,N(a[0]),p,src,sn)}else log(p.i,`${sn}: coin flip won.`,'q');break;
     case'tho':{const x=num('vU',p,it)||0;log(p.i,`${sn}: devotion to blue ${x}, ${p.lib.length} cards in the library.`,'q');if(x>=p.lib.length)apply({tr:f.tr,op:'win',a:[]},p,src,undefined,it);break}
-    case'win':if(foes(p).some(q=>stat(q,'ncl').length)){log(p.i,`${sn}: an opponent's permanent says ${vai(p)?p.name:'you'} can't win the game.`,'q');break}G.over={win:!p.ai,why:sn,w:p.i};log(p.i,`${sn}: ${vai(p)?p.name+' wins':'You win'} the game!`,vai(p)?'dead':'good');break;
+    case'win':if(cantWin(p)){log(p.i,`${sn}: ${vai(p)?p.name:'you'} can't win the game now.`,'q');break}G.over={win:!p.ai,why:sn,w:p.i};log(p.i,`${sn}: ${vai(p)?p.name+' wins':'You win'} the game!`,vai(p)?'dead':'good');break;
     case'gxt':{const L0=f.tgs?f.tgs.map(byId).filter(Boolean):t?[t]:p.bf.filter(i=>canAtk(i)).sort((x,y)=>pow(y)-pow(x)).slice(0,N(a[0]));for(const i of L0)(i.gx??=[]).push(sh2(a[1]));log(p.i,`${sn}: ${group(L0.map(i=>card(i).n))||'nobody'} ${L0.length>1?'gain':'gains'} an ability until end of turn.`);break}
     case'par':{let k=0;for(const q of alive())if(q.lib[0]&&!card(q.lib[0]).land)k++;log(p.i,`${sn}: ${k} nonland cards revealed.`);if(k)token(p,+a[0],k);for(const q of alive())draw(q,1);break}
     case'ringDelay':(G.ringDelays??=[]).push({seat:p.i,src:{...src},blocker:it.blocker,object:it.object});break;
@@ -339,7 +400,7 @@ function apply1(f,p,src,n,it){ // true = done
       if(a[0]==='p'){(t.wtp??=[]).push({...e,stamp:nextLayerStamp(),p:+a[1]||0,q:+a[2]||0,k:a[3]||''});log(p.i,`${sn}: ${card(t).n} gets ${a[1]||'+0'}/${a[2]||'+0'}${a[3]?' and '+a[3]:''} while ${card(x).n} stays tapped.`)}
       else if(a[0]==='f'){t.tap=1;t.fzt=e;log(p.i,`${sn} taps ${card(t).n}; it stays tapped while ${card(x).n} does.`,t.c===HU?'bad':'')}
       else if(a[0]==='s')gainControl(t,p.i,'c',x,e);break}
-    case'wgm':for(const q of alive())if(q!==p)lose(q,`${sn}: ${vai(p)?p.name+' wins':'you win'} the game`);break;
+    case'wgm':if(cantWin(p)){log(p.i,`${sn}: ${vai(p)?p.name:'you'} can't win the game now.`,'q');break}for(const q of alive())if(q!==p)lose(q,`${sn}: ${vai(p)?p.name+' wins':'you win'} the game`);break;
     case'lgm':lose(p,sn);break;
     case'xse':{const i=a[0]==='T'?t:byId(src.id);if(!i||where(i.id)?.z!=='bf')break;log(p.i,`${sn}: ${card(i).n} is exiled until the next end step.`,'q');move(i,'ex',{force:1});(G.blk??=[]).push({id:i.id,c:i.o});break} // exile it, return it at the beginning of the next end step
     case'lac':{const me=byId(src.id);if(!t||!me)break;strike(t,'#'+pow(me),p,it||src,sn);me.nby={t:G.turns,a:0};break} // "have it deal damage equal to its power to target creature. If you do, ~ assigns no combat damage this turn"

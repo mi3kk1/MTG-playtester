@@ -129,3 +129,7 @@ Requests 178 to 182 are in `main`. One fix while merging: `where(id)` doesn't fi
 
 - A value of 0 in `fxScore0` doesn't keep a computer player from using an ability: on normal strength chance is added in `kiAct`. An operation that is worth nothing to it also belongs into `idleAb` in `ai.js`. The comment "they don't use those abilities" was not true for `flg`. Watch a computer game with the new cards and look at the log.
 - To do for card work: Divine Smite and Galadriel's Dismissal phase the target out and ask about the rest afterwards. Either cover the exception or leave the whole sentence to the prompt.
+
+## Review of engine package 12: merged as version 24.28
+
+Requests 183 to 188 are in `main`. No rule defect was found. One small change: `W` with mode `o` no longer logs and counts a board wipe. The points of the last review were all taken up.

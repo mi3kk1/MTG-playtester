@@ -112,7 +112,7 @@ function go() {
   const hot = b =>
     KL &&
     G.log.some(
-      l => l.n > b && (l.k === 'bad' || l.k === 'dead' || (l.k === 'good' && l.p > 0) || / aktiviert /.test(l.s))
+      l => l.n > b && (l.k === 'bad' || l.k === 'dead' || (l.k === 'good' && l.p > 0) || / activates /.test(l.s))
     );
   for (let n = 0; n < 20000; n++) {
     if (G.fault) return halt('paused');

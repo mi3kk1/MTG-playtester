@@ -313,3 +313,11 @@ Also fixed (`tests/sc-learning-178-engine.js`): computer players on normal stren
 Open:
 - Divine Smite (a black permanent is exiled instead) and Galadriel's Dismissal (with kicker) phase the target out first and then ask about the rest. By then the target is out of reach for the tools by hand.
 - Computer players don't use "as though they had flash".
+
+## Check of version 24.28 (requests 183–188, PR 21)
+
+Checked at 5edffd2, which already contains 24.27. All 157 changed cards were compared with their texts. Tried in addition with a person: a copy of a face-down creature (its name stays hidden), Mirage Mirror used twice in a turn, Mirrorform on a planeswalker (the copies have no loyalty and leave), a promise on a creature that is flickered before it dies, Worship, Platinum Emperion with a shock land, Biorhythm with four players. 13 computer games with decks full of the new cards and a look at what computer players do with 14 of them.
+
+Changed while merging: "all permanents phase out" was reported as "sweeps the board" and counted as a board wipe in the statistics; it says "N permanents phase out" now.
+
+Open: nothing new beyond the cards named in the pull request.

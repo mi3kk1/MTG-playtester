@@ -72,6 +72,7 @@ const PHONE = (() => {
     if (p.pm?.energy) R.push(chip(`⚡ ${p.pm.energy}`, '', 'Energy'));
     if (p.pm?.experience) R.push(chip(`XP ${p.pm.experience}`, '', 'Experience'));
     if (p.ring) R.push(chip(`Ring ${p.ring}/4`));
+    for (const [x, y] of stateMarks(p)) R.push(chip(x, '', cap(y)));
     if (G.mon === p.i) R.push(chip('♛ Monarch'));
     if (G.ini === p.i) R.push(chip('Initiative'));
     if (p.dg) R.push(chip(esc(DGN[p.dg.d].R[p.dg.r][0])));

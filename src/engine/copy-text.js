@@ -1,6 +1,6 @@
 // Layer 1 (CR 707.2). Copy only the current face and explicit copy
 // exceptions. Never snapshot counters, text changes or derived views.
-const copyFields=['k','k0','f','t2','copyCustom','copyDown','copyKW','noc','copyVehicle','bp','bq','prt','copyNL','copyAddT'];
+const copyFields=['k','k0','f','t2','copyCustom','copyDown','copyKW','noc','copyVehicle','bp','bq','prt','copyNL','copyAddT','copyFx','copyName','copyLeg','ck'];
 const faceDownCopy=mkCard('\t\tCreature\t2/2');
 function copyInto(i,o,temporary=false){
   if(i===o)return;
@@ -10,14 +10,15 @@ function copyInto(i,o,temporary=false){
     if(o.copyColor!=null)i.copyColor=o.copyColor;
     if(o.copyType)i.copyType=o.copyType;
   }
-  const original=i.k0||i.k;
+  // ck: a token (with its own i.t or i.cu) that copies a card
+  const own=i.t!=null||i.cu,original=!own&&(i.k0||i.k);
   for(const k of copyFields)delete i[k];
   if(original){i.k0=original;i.k=original}
   if(o.vr==='fd'||o.copyDown)i.copyDown=true;
   else{
-    if(o.t!=null||o.t2!=null)i.t2=o.t??o.t2;
-    else if(o.cu||o.copyCustom)i.copyCustom={...(o.cu||o.copyCustom)};
-    else {i.k=o.k;if(o.f)i.f=1}
+    if(o.t2!=null||o.t!=null&&!o.ck)i.t2=o.t2??o.t;
+    else if(o.copyCustom||o.cu&&!o.ck)i.copyCustom={...(o.copyCustom||o.cu)};
+    else {i.k=o.k;if(o.f)i.f=1;if(own)i.ck=i.tk=1}
     if(o.prt){i.prt=1;i.bp=o.bp;i.bq=o.bq}
     if(o.noc)i.noc=1;
     if(o.copyVehicle)i.copyVehicle=true;
@@ -25,20 +26,43 @@ function copyInto(i,o,temporary=false){
     // exceptions of an earlier copy are part of the copiable values (CR 707.9b)
     if(o.copyNL)i.copyNL=1;
     if(o.copyAddT)i.copyAddT=o.copyAddT;
+    if(o.copyFx)i.copyFx=structuredClone(o.copyFx);
+    if(o.copyName)i.copyName=o.copyName;
+    if(o.copyLeg)i.copyLeg=1;
   }
 }
 // Copy exceptions written after a copy operation, joined by '+' (CR 707.9):
 // nl = it isn't legendary, t:Type Type = those types in addition, k:LETTERS = those keywords,
 // c:N = N additional +1/+1 counters (a loyalty counter instead if it's a planeswalker), c:X = X of the spell.
+// For a permanent that becomes a copy (bcp): self = it has this ability, nm = its name stays, leg = it's legendary in addition,
+// pt:N/N = that power and toughness, x:RULE = one more rule (@ for its commas).
 // The counters are placed as it enters; the rest stays part of the copy.
-function copyExcept(i,ex,it){
+function copyExcept(i,ex,it,own){
   if(!i||!ex)return;
   for(const e of ex.split('+')){
     if(e==='nl')i.copyNL=1;
+    else if(e==='self'){if(own?.fx.length)i.copyFx=[...(i.copyFx||[]),...own.fx]}
+    else if(e==='nm'){if(own)i.copyName=own.name}
+    else if(e==='leg')i.copyLeg=1;
+    else if(e.startsWith('pt:')){i.prt=1;[i.bp,i.bq]=e.slice(3).split('/').map(Number)}
+    else if(e.startsWith('x:'))i.copyFx=[...(i.copyFx||[]),plainFx(pfx(sh2(e.slice(2))))];
     else if(e.startsWith('t:'))i.copyAddT=[...new Set([...(i.copyAddT||'').split(' '),...e.slice(2).split(' ')].filter(Boolean))].join(' ');
     else if(e.startsWith('k:'))i.copyKW=(i.copyKW||'')+e.slice(2);
     else if(e.startsWith('c:')){const n=e[2]==='X'?+(it?.x||0):+e.slice(2);if(n>0){if(card(i).loy!=null&&!card(i).cr)i.loy=(i.loy??+card(i).loy)+n;else put(i,'p1',n)}}
   }
+}
+const plainFx=({tr,op,a,m,flt,cnd,pay,foe})=>({tr,op,a:[...a],m,...(flt!=null&&{flt}),...(cnd&&{cnd}),...(pay&&{pay}),...(foe&&{foe})});
+// i, which is on the battlefield already, becomes a copy of o (CR 707.2): counters, attachments and whether it is tapped
+// stay, and nothing enters. f is the effect that says so.
+function becomeCopy(i,o,f,temporary,ex,it){
+  if(!i||!o||i===o)return false;
+  const c=card(i),same=g=>g.tr===f.tr&&g.flt===f.flt&&(g.cnd||'')===(f.cnd||''),own={name:c.n,fx:c.fx.filter(same).map(plainFx)};
+  copyInto(i,o,temporary);
+  copyExcept(i,ex,it,own);
+  // a lasting copy made while another copy effect runs out at end of turn: the lasting one stays
+  if(!temporary&&i.copyRestore){i.copyRestore={};for(const k of copyFields)if(i[k]!=null)i.copyRestore[k]=i[k]}
+  if(card(i).loy!=null&&i.loy==null)i.loy=0;
+  return true;
 }
 function restoreCopy(i){
   if(!i.copyRestore)return;
@@ -47,8 +71,8 @@ function restoreCopy(i){
 }
 const copiedViews=new WeakMap();
 function copyView(i,c){
-  if(i.copyColor==null&&!i.copyType&&!i.copyKW&&!i.copyVehicle&&!i.prt&&!i.copyNL&&!i.copyAddT)return c;
-  const key=[i.copyKW,i.copyVehicle,i.bp,i.bq,i.copyColor??'-',i.copyType,i.copyNL?1:0,i.copyAddT||''].join('|');
+  if(i.copyColor==null&&!i.copyType&&!i.copyKW&&!i.copyVehicle&&!i.prt&&!i.copyNL&&!i.copyAddT&&!i.copyFx&&!i.copyName&&!i.copyLeg)return c;
+  const key=[i.copyKW,i.copyVehicle,i.bp,i.bq,i.copyColor??'-',i.copyType,i.copyNL?1:0,i.copyAddT||'',i.copyName||'',i.copyLeg?1:0,i.copyFx?JSON.stringify(i.copyFx):''].join('|');
   let views=copiedViews.get(c);
   if(!views)copiedViews.set(c,views=new Map());
   if(!views.has(key)){
@@ -57,6 +81,9 @@ function copyView(i,c){
     if(i.copyType&&!v.t.split(' ').includes(i.copyType))v.t+=' '+i.copyType;
     if(i.copyNL&&v.leg){v.t=v.t.split(' ').filter(w=>w!=='Legendary').join(' ');v.leg=false}
     if(i.copyAddT)for(const w of i.copyAddT.split(' '))if(!v.t.split(' ').includes(w)){v.t+=' '+w;if(w==='Creature')v.cr=true}
+    if(i.copyName)v.n=i.copyName;
+    if(i.copyLeg&&!v.leg){v.t='Legendary '+v.t;v.leg=true}
+    if(i.copyFx)v.fx=[...v.fx,...i.copyFx];
     if(i.prt){v.p=String(i.bp);v.q=String(i.bq)}
     if(i.copyVehicle)Object.assign(v,{cr:false,t:(c.leg?'Legendary ':'')+'Artifact Vehicle',fx:[...c.fx,parseFx('a|:cw,3')]});
     views.set(key,v);
@@ -67,7 +94,7 @@ function copyView(i,c){
 // a card's name, free-form hints, or words granted by subsequent layers.
 const wordGroups=[['White','Blue','Black','Red','Green'],['Plains','Island','Swamp','Mountain','Forest']];
 const textViews=new WeakMap();
-const filterSlots={N:[0],l:[0],pr2:[0],gm:[0],bs:[0],B:[3],p:[4],S:[2],K:[2],W:[3],t:[1],cp:[1],cln:[0]};
+const filterSlots={N:[0],l:[0],pr2:[0],gm:[0],bs:[0],B:[3],p:[4],S:[2],K:[2],W:[3],t:[1],cp:[1],cln:[0],bcp:[0]};
 function textView(c,from,to){
   let views=textViews.get(c);
   if(!views)textViews.set(c,views=new Map());
@@ -137,7 +164,7 @@ function resolveText(it,p,c){
 function card0(i){
   if(i.dgn)return dgCard(i.dgn);
   if(i.vr)return cardV(i);
-  const c=i.copyDown?faceDownCopy:i.copyCustom?CUSTOM({cu:i.copyCustom}):i.t2!=null?TOK[i.t2]:
+  const c=i.copyDown?faceDownCopy:i.copyCustom?CUSTOM({cu:i.copyCustom}):i.t2!=null?TOK[i.t2]:i.ck?(i.f&&dbk(i.k).back)||dbk(i.k):
     i.sl>0?dbk(i.k).z:i.t!=null?TOK[i.t]:i.cu?CUSTOM(i):(i.f&&dbk(i.k).back)||dbk(i.k);
   let v=copyView(i,c);
   if(i.textChanges)for(const e of i.textChanges)v=textView(v,e.from,e.to);

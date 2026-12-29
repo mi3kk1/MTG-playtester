@@ -186,7 +186,7 @@ function boardWorth(p,f,it,q){
   return sum;
 }
 function boardAim(p,f,it){
-  const Q=alive().filter(q=>q===p?!foeOnly(f):!pHx(q));
+  const Q=alive().filter(q=>mayAim(p,q)&&(q!==p||!foeOnly(f)));
   return Q.length?Q.reduce((a,b)=>boardWorth(p,f,it,b)>boardWorth(p,f,it,a)?b:a):null;
 }
 
