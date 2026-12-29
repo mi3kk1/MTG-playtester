@@ -335,3 +335,18 @@ Seen in one of about 95 computer games with the new cards: two copies of Omarthi
 Checked at 5ff608d, which already contains 24.29. All changed cards were compared with their texts. Tried in addition with a person: Gonti, Lord of Luxury (nobody else sees the four cards or the exiled one, not even its owner), Stolen Strategy with mana of another color, Fire Lord Ozai (after one card the others stay in exile), Unlucky Witness with a land, Villainous Wealth with several casts, Inside Information (life instead of mana, a land from the library of an opponent), The Key to the Vault, Ulamog against the third player of four, Intet leaving the battlefield.
 
 Open: the commands `cast` and `land` still don't check whether a card may be played from exile (only the interface does). That matters for a tampered browser only.
+
+## Version 24.31: engine findings E12, E13 and R62 of Opus 2
+
+| Finding | Fix |
+|---|---|
+| E12: loyalty abilities, equip and reconfigure at any time | `sorceryTimed` in `abil1` (`actions.js`) asks the condition `srs`. `N:ist,q` (equip) and `N:ist,L` (planeswalkers; `L,S` only this one) lift it: Leonin Shikari, Forge Anew (`N?my:`), Teferi, Master of Time, The Wandering Emperor (`N?entn:`, new condition "entered this turn") |
+| E12, R62: level up, outlast, station, craft, scavenge, encore | `textScopes` in `learn.js` adds `?srs` from the keyword line, for the card data and for newly learned cards |
+| E13: reconfigure stays a creature | `N:rcf`: while attached no creature and no creature types (`attachedView` in `copy-text.js`). `a…\|?srs&att:una` takes it off for the same cost |
+
+Tests: `tests/server/sorcery-speed.test.mjs` (a person, all fail with 24.30) and `tests/sc-sorcery-speed.js` (computer players). 80 cards have new data; Leonin Shikari is automatic now.
+
+Open:
+- The emblem of Teferi, Temporal Archmage and of Teferi's Talent and the spell Jace's Machinations (planeswalkers at any time) are text for the player only, so the engine refuses those abilities at instant speed. They need an emblem or effect that carries `ist,L`.
+- Forge Anew's free first equip each turn is still done by hand.
+- Computer players don't take a reconfigured card off again and don't use equip or loyalty abilities in the turn of an opponent, even where a card allows it.

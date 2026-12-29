@@ -2864,6 +2864,7 @@ module.exports={
 "Mark of Sakiko":`N:K,+;xh:M,G,@,k`,
 "Oblivion Stone":`a4|T:ct,fate,1,T,perm,A;a5|Ts:W,caep,d,A,nocn:fate;a5|Ts:rmall,fate`,
 "Thorin, King of Durin's Folk":`e:O,1,45,Y;n=Dwarf:O,1,45,Y;N:N,Dwarf,nArtifact.token,0,,o`,
+"Leonin Shikari":{fx:`N:ist,q`},
 "Ultron, Artificial Malevolence":{fx:`n=nontoken.Artifact~2|:cp,J;n=nontoken.Artifact~2|:?,if the token isn't a creature‚ it becomes a 2/2 Robot Villain creature in addition to its other types.`,un:1},
 "Krothuss, Lord of the Deep":{fx:`k:cp,A,atkr.Creature.oth,,,,,a;k:?,if that creature is a Kraken‚ Leviathan‚ Octopus‚ or Serpent‚ create a second tapped and attacking copy of it.`,un:1},
 };

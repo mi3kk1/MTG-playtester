@@ -162,12 +162,20 @@ function resolveText(it,p,c){
   const to=from==='White'?'Blue':from==='Island'?'Mountain':'Island';
   changeWord(i,from,to,temporary);
 }
+// N:rcf, reconfigure: while it is attached it isn't a creature and has no creature types (CR 702.151b)
+const attachedViews=new WeakMap();
+function attachedView(c){
+  let v=attachedViews.get(c);
+  if(!v)attachedViews.set(c,v={...c,cr:false,t:c.t.split(' ').filter(w=>/^(?:Legendary|Artifact|Enchantment|Equipment)$/.test(w)).join(' ')});
+  return v;
+}
 function card0(i){
   if(i.dgn)return dgCard(i.dgn);
   if(i.vr)return cardV(i);
   const c=i.copyDown?faceDownCopy:i.copyCustom?CUSTOM({cu:i.copyCustom}):i.t2!=null?TOK[i.t2]:i.ck?(i.f&&dbk(i.k).back)||dbk(i.k):
     i.sl>0?dbk(i.k).z:i.t!=null?TOK[i.t]:i.cu?CUSTOM(i):(i.f&&dbk(i.k).back)||dbk(i.k);
   let v=copyView(i,c);
+  if(i.at!=null&&v.cr&&v.fx.some(f=>f.tr==='N'&&f.op==='rcf'))v=attachedView(v);
   if(i.textChanges)for(const e of i.textChanges)v=textView(v,e.from,e.to);
   return v;
 }

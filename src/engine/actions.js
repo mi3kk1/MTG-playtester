@@ -77,7 +77,12 @@ function loyaltyX(p,i,f,o){
   }
   return best;
 }
+// Loyalty abilities, equip and reconfigure: only in your own main phase with an empty stack (CR 606.3, 702.6a). N:ist,q (equip) or
+// N:ist,L (planeswalkers; L,S: only this one) allows them at any time. Level up, outlast, scavenge and others carry ?srs in the data.
+const sorceryTimed=f=>f.tr[0]==='L'||f.tr[0]==='q';
+const instantUse=(p,i,f)=>stat(p,'ist').some(({s,f:g})=>g.a[0]===f.tr[0]&&(g.a[1]!=='S'||s.id===i.id));
 function abil1(p,i,f,o={}){
+  if(sorceryTimed(f)&&!cond('srs',p,i)&&!instantUse(p,i,f))return null;
   const limit=activationLimit(i,f),used=i.activationUses?.[f.tr];
   if(limit&&used&&(limit!=='twice'||used.turn===G.turns&&used.n>=2))return null;
   if(f.op==='divide'&&f.a[2]==='c'&&!all().some(t=>divideLegal(p,i,t,'c',sourceFilter(f.a[3],i.id))))return null;

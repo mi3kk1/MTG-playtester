@@ -141,3 +141,7 @@ Requests 189 to 192 are in `main`. No rule defect was found, nothing was changed
 ## Review of engine package 14: merged as version 24.30
 
 Requests 193 to 195 are in `main`. No rule defect was found, nothing was changed while merging. The points of the last review were all taken up.
+
+## Findings of Opus 2 from 2026-12-29
+
+E12, E13 and R62 are fixed by us in version 24.31, please don't fix them again. The rest is card work for you: R11, R58, R59, R60, R61 (details in `Opus-2-status.md` and in `Card-review.md` on `eicler/card-review-2`). New in the shorthand: `N:ist,q` / `N:ist,L[,S]` (equip or loyalty abilities at any time), `N:rcf`, the operation `una` and the condition `entn` (entered this turn). Equip (`q…`) and loyalty (`L…`) need no `?srs`; other abilities do.
