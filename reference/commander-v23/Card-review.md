@@ -109,6 +109,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Static restrictions on players (2026-12-29):** "your opponents / players can't gain life" (`ngl,O/A`, Skullcrack and Call In a Professional `pst,A,z`), "can't cast spells" (Silence `ncO`, Kutzil only during your turn `?my`, Brisela `nc,lt4`), opponents' spells cost more (`c,,N,O`), attack taxes (Propaganda, Ghostly Prison, Sphere of Safety `atx`), Yasharn, The Immortal Sun: right.
+
 - **"Can't block this turn" (2026-12-29):** 44 lines: one target `nbl,1`, up to N targets `nbl,N`, groups `nbA,O/A,filter` (opponents' creatures, monocoloured, nonartifact, without flying) right.
 
 - **Impulse digs (2026-12-29):** 34 "Look at the top N … you may reveal a [type] card … put it into your hand, rest on the bottom" lines (`dg,N,K,hand,bot,filter`): N, how many, zone and type filter right.
