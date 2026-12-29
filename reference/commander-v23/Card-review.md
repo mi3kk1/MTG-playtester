@@ -102,6 +102,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Played through the stack (2026-12-29):** Path to Exile (owner gets a tapped Plains), Beast Within (owner gets a 3/3 Beast), Generous Gift (owner gets a 3/3 Elephant), Chaos Warp (shuffled in, top card revealed and put onto the battlefield if it is a permanent), Swords to Plowshares (owner gains the life). "Unless that player pays" taxes on counterspells (43) right; Smothering Tithe and Esper Sentinel use `tx`; Rhystic Study is correctly not automatic.
+
 - **Cost modifiers (2026-12-29):** "… spells (you cast / your opponents cast) cost {N} less/more to cast" (104 lines, `N:c`): amount and side right (Thalia and Glowrider tax everyone).
 
 - **Mode counts of all automatic modal cards (2026-12-29):** choose one (249), one or both (34, `mx,2`), two (17), three (6, `mx,3,r`), one or more (7), entwine (17, `mx,e`, Tooth and Nail `mx,k`), escalate, "choose up to N" and Season of Gathering's pawprints: right, except R63 (Klauth's Will).
