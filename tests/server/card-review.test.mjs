@@ -59,3 +59,15 @@ test('Relentless Dead: the price is the mana value of the chosen Zombie', () => 
     if (back) expect(H.G.players[0].pool.B || 0).toBe(0);
   }
 });
+
+test('Survival of the Fittest: only a creature card from the own hand can be discarded', () => {
+  const H = table(), s = put(H, 0, 'Survival of the Fittest'), p = H.G.players[0];
+  const tr = 'aG|&D!1!Creature', bolt = put(H, 0, 'Shock', 'hand');
+  pool(H);
+  act(H, 0, 'abil', { id: s.id, tr, g: { D: [bolt.id] } });
+  expect(names(H, 0, 'hand')).toEqual(['Shock']); // no creature card: the ability can't be activated
+  const bear = put(H, 0, 'Grizzly Bears', 'hand');
+  act(H, 0, 'abil', { id: s.id, tr, g: { D: [bolt.id] } });
+  expect(names(H, 0, 'hand')).toEqual(['Shock']); // the instant that was sent can't pay, the creature card does
+  expect(p.gy.some(i => i.id === bear.id)).toBe(true);
+});

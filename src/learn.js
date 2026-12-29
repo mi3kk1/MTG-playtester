@@ -1525,6 +1525,8 @@ function learn(d){
   // N:targetLess prices one single-target K of the spell, nothing else (request 87)
   if(fx.some(x=>x.startsWith('N:targetLess,'))&&(fx.filter(x=>/^S/.test(x)&&/^S[^:]*:!*(?:[KptPJFCctdeh]|cp|ct|ut|sj)\b/.test(x)).length!==1||!fx.some(x=>/^S:K,[a-z]+,[^,]*,1(?:,|$)/.test(x))))un.push('costs less for some targets');
   /* "Artifacts, creatures and lands you control": the bare creatures in a list need their name (an empty filter part fits everything) */for(const L of[fx,...ab.map(x=>x.fx||[])])L.forEach((x,k)=>{if(/^N[^:]*:N,/.test(x)){const q=x.split(',');if(q[1].includes('/')&&q[1].split('/').includes('')){q[1]=q[1].split('/').map(y=>y||'Creature').join('/');L[k]=q.join(',')}}});
+  /* two abilities that each work "only once each turn" don't use up each other: the second one counts as o1!2 */{
+    const once=/([?&])o1(?=[&~:])/;let n=0;for(const x of ab)if(x.fx?.some(f=>once.test(f))){n++;if(n>1){const L=x.fx.map(f=>f.replace(once,'$1o1!'+n));x.fx.forEach((f,k)=>{const j=fx.lastIndexOf(f);if(j>=0)fx[j]=L[k]});x.fx=L}}}
   return{kw:[...new Set(kw)].join(''),fx:[...new Set(fx)],mana,un,ab}}
 // static effects
 // "as long as …" → condition code, or null

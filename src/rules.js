@@ -69,7 +69,9 @@ module.exports={
 "Ayara, Widow of the Realm":`a|T&S!Creature/Artifact!1!o:L,sm,T,d;a|T&S!Creature/Artifact!1!o:H,sm;a5(RP)|?srs:tf`,
 // back of Skycoach Conductor: "Exile target non-Pilot creature you control, then return that card"; the data had any creature you control
 "All Aboard":`S:e,1,,Creature.nonPilot`,
-"Marionette Apprentice":`e:!P,1,S;e:!O,1,{Servo~,Y;dY=Artifact/Creature:L,1,O`,
+"Klauth's Will":`S:!W,c,#x,A,Creature.nofly;S:!K,ae,d,x,,Artifact/Enchantment;N:mx,c`,
+"Elvish Archivist":`n=Artifact?ob&o1:P,2,S;n=Enchantment?ob&o1!2:D,1,Y`,
+"Marionette Apprentice":`e:!P,1,S;e:!O,1,{Servo~,Y;dY=Artifact/Creature?oth:L,1,O`,
 "Sorin of House Markov":{fx:`c=~(WB)|:L,1,O;c=~(WB)|:H,fo;M?g3:tf`},
 "Sorin, Ravenous Neonate":`L+2:O,1,{Food~,Y;L-1:K,cpf,#lg,1,;L-6:S,c,L`,
 "Battle Angels of Tyr":`h?dh:D,1,Y;h?dl:O,1,${T},Y;h?df:H,3`,
