@@ -101,6 +101,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Edicts (2026-12-29):** "each opponent / each player / target opponent sacrifices N …" (43 lines): side, number and card type right.
+
 - **Counterspells (2026-12-29):** "Counter target (noncreature / creature / instant or sorcery / artifact …) spell (unless its controller pays {N})" (271 lines): kind and tax right; the 16 not matched directly are taxes "for each …" (`g`, `domain`, `vU`, party), Siren Stormtamer's own `ctx` and granted or token abilities.
 
 - **Removal targets (2026-12-29):** "Destroy / Exile / Return to hand target … (nonland permanent, artifact or enchantment, creature an opponent controls, …)" (955 lines): card types, mode and side right; the 12 not matched directly are type lists with extra filters (Atraxa's Fall, Ray of Ruin, Vraska's Contempt), granted abilities and Firja's Retribution's own power check.
