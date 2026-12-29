@@ -20,6 +20,8 @@ function cond(c,p,s,it){
     case'party':return partySize(p)>=4; // a full party
     case'odm':return foes(p).some(q=>(q.dmgd||0)>=+a[1]); // an opponent was dealt N or more damage this turn
     case'died':return(G.died||0)>=+a[1]; // N or more creatures died this turn
+    case'hini':return G.ini===p.i;
+    case'dgn':return (Array.isArray(p.dgc)?p.dgc.length:p.dgc||0)>=+(a[1]||1); // completed dungeons
     case'crs':{ // the creature spell of this event is your Nth this turn; fixed when it was cast
       const n=it?.cspn??((p.sp||0)-(p.spn||0));if(it)it.cspn=n;
       return n===+a[1]}
