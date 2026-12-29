@@ -55,4 +55,8 @@ check('R66 Amarant Coral and Mogis\'s Warhound have to attack',()=>{
   for(const k of ['Amarant Coral','Mogis\'s Warhound'])assert(E.has(put(k),'A'),k);
   assert(!E.has(put('Grizzly Bears'),'A'));
 });
+check("R67 fear instead of intimidate, R68 proliferate twice",()=>{
+  for(const k of ["Jhessian Zombies","Painwracker Oni"])assert(E.has(put(k),"8")&&!E.has(put(k),"i"),k);
+  const b=put("Grizzly Bears",p,"bf",{p1:1});kill(put("Roalesk, Apex Hybrid"));assert.equal(b.p1,3);
+});
 console.log(tests+' tests');

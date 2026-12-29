@@ -71,3 +71,44 @@ test('Survival of the Fittest: only a creature card from the own hand can be dis
   expect(names(H, 0, 'hand')).toEqual(['Shock']); // the instant that was sent can't pay, the creature card does
   expect(p.gy.some(i => i.id === bear.id)).toBe(true);
 });
+
+// E15: "target creature gets/gains …" on an ability or a trigger may choose any creature
+const ability = (H, i, tr, target) => {
+  pool(H);
+  act(H, 0, 'abil', { id: i.id, tr });
+  const t = first(H) || (settle(H), first(H));
+  if (t) act(H, 0, 'tg', { t: t.id, id: target.id });
+  settle(H);
+};
+test('an ability "target creature gains" may choose an opponent\'s creature, but not one with hexproof', () => {
+  for (const [k, seat, ok] of [['Grizzly Bears', 1, true], ['Grizzly Bears', 0, true], ['Gladecover Scout', 1, false]]) {
+    const H = table(), g = put(H, 0, 'Rage Nimbus'), b = put(H, seat, k);
+    ability(H, g, 'a1R|', b);
+    expect([k, seat, (b.kw || '').includes('A')]).toEqual([k, seat, ok]);
+  }
+});
+test('"target creature you control" stays with your own creatures', () => {
+  for (const [seat, ok] of [[1, false], [0, true]]) {
+    const H = table(), z = put(H, 0, 'Zack Fair', 'bf', { p1: 1 }), b = put(H, seat, 'Grizzly Bears');
+    ability(H, z, 'a1|s', b);
+    expect([seat, (b.kw || '').includes('I'), b.p1 || 0]).toEqual([seat, ok, ok ? 1 : 0]);
+  }
+  const H = table(), d = put(H, 0, 'Departed Deckhand'), foe = put(H, 1, 'Grizzly Bears');
+  ability(H, d, 'a3U|', foe);
+  expect(foe.kw || '').not.toContain('y');
+});
+test('Relentless Dead does not return itself with its second ability', () => {
+  const H = table(), dead = put(H, 0, 'Relentless Dead');
+  H.G.op = 1;
+  act(H, 0, 'mv', { id: dead.id, z: 'gy' });
+  H.G.op = 0;
+  settle(H);
+  for (const t of [...H.G.players[0].tr]) {
+    if (t.f.op !== 'J') act(H, 0, 'trdrop', { t: t.id });
+  }
+  const t = H.G.players[0].tr.find(x => x.f.op === 'J');
+  H.G.players[0].pool = { B: 9 };
+  if (t) act(H, 0, 'trpay', { t: t.id, g: {}, tgs: [dead.id] });
+  settle(H);
+  expect(names(H, 0)).toEqual([]);
+});

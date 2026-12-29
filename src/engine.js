@@ -2065,7 +2065,7 @@ function mayEnchant(p,s,h){
 const canHold=(h,s,p=G.players[s.c])=>!repels(h,s)&&(!card(s).aura||mayEnchant(p,s,h));
 // a computer player's equip ability or Aura spell targets the host, so its own creature with shroud is no host
 // "gets -0/-X", "+1/-1", "-2/-0": people may aim it at any creature; what only weakens, a computer player aims at an opponent's
-const shrinks=a=>/^-/.test(a[0])||/^-/.test(a[1]||''),weakens=a=>/^-/.test(a[0])||a[0]==='0'&&/^-/.test(a[1]||'');
+const weakens=a=>/^-/.test(a[0])||a[0]==='0'&&/^-/.test(a[1]||'');
 const canEquip=(h,s)=>!has(h,'9')&&canHold(h,s);
 // 9: shroud. Nobody can target it, its controller neither (X beside it covers the opponents)
 const prot=(i,it)=>{if(has(i,'9'))return true;const L=protL(i),H=fl(i,'N').filter(f=>f.op==='hxf');if(!L.length&&!H.length)return false;const c=srcC(it);return!!c&&(L.some(f=>costHit(c,f.a[0]))||H.some(f=>hexFrom(i,f,c,it)))};
