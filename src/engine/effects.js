@@ -6,7 +6,7 @@ const PICKS=new Set(['p','P','F','shc','hi']);
 function apply0(f,p,src,n,it){
   if(f.tg===-1&&PICKS.has(f.op))return;
   it??={};if(it.id==null&&src)it.id=src.id;if(G.over)return;let a=f.a;const N=s=>n??(/^t[ng]\./.test(s)?num(s,p,{...it,tf:f.tf}):p.ai?numAI(s,p,it):num(s,p,it)??1),me=vai(p)?p.name:'You',sn=src?card(src).n:'';
-  const t=f.tg!=null?byId(f.tg):null,X=cxo(it);if(f.tf!=null)X.tp=f.tf;if(f.tg!=null&&f.op!=='rt'){const w=t?{c:t}:where(f.tg);if(w){X.tg={...info(w.c),o:w.c.o};it.targetController=w.c.c}}
+  const t=f.tg!=null?byId(f.tg):null,X=cxo(it);if(f.tf!=null)X.tp=f.tf;if(f.tg===-1)X.tgGone=1;if(f.tg!=null&&f.op!=='rt'){const w=t?{c:t}:where(f.tg);if(w){X.tg={...info(w.c),o:w.c.o};it.targetController=w.c.c}}
   if(it.ctr!=null&&!X.countered&&f.op!=='C'&&a?.some(v=>/^[#-]?[tT][mpt](?:$|[+*])/.test(v)))return;
   if(apply1(f,p,src,n,it)){sba();return}
   switch(f.op){

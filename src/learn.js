@@ -39,7 +39,7 @@ function lnp(s){
       if(/^permanents?$/.test(w)){noun=1;tk='caepl'}
       else if(w==='tokens'||w==='token'){mods.push('token');noun=1}
       else if(w==='nontoken')mods.push('nontoken');else if(w==='commander')mods.push('cmd');
-      else if(/^(attacking|tapped|untapped|blocking|chosen|chosentype|enchanted|equipped|modified|historic)$/.test(w)){if(w==='attacking')mods.push('atkr');else if(w==='blocking')mods.push('blkr');else if(w==='tapped')mods.push('tapped');else if(w==='untapped')mods.push('untapped');else if(w==='modified')mods.push('mod');else if(w==='chosentype')mods.push('@');else if(w==='historic')mods.push('hist');else return null}
+      else if(/^(attacking|tapped|untapped|blocking|unblocked|blocked|chosen|chosentype|enchanted|equipped|modified|historic)$/.test(w)){if(w==='unblocked')mods.push('ubk');else if(w==='blocked')mods.push('bkd');else if(w==='attacking')mods.push('atkr');else if(w==='blocking')mods.push('blkr');else if(w==='tapped')mods.push('tapped');else if(w==='untapped')mods.push('untapped');else if(w==='modified')mods.push('mod');else if(w==='chosentype')mods.push('@');else if(w==='historic')mods.push('hist');else return null}
       else if(w==='multicolored')mods.push('multi');else if(w==='monocolored')mods.push('mono');
       else if(lcol[w])mods.push(lcol[w]);
       else if(/^non/.test(w)&&(x=lcol[w.slice(3)]||sing(w.slice(3))))mods.push('non'+x);
@@ -49,7 +49,7 @@ function lnp(s){
     if(!noun&&i<parts.length-1&&mods.length){pre.push(mods);continue}
     if(!noun&&!mods.length)return null;
     let k=tk||'caepl';if(mods.includes('nonLand'))k=k.replace('l','');if(mods.includes('nonCreature'))k=k.replace('c','');
-    for(const p of[...pre,mods]){const q=p===mods?mods:[...p,...mods.filter(x=>!lcol[x.toLowerCase()]&&!/^(atkr|blkr|tapped)$/.test(x)&&!(x==='Artifact'&&mods.includes('Creature')&&p.every(y=>lcol[y.toLowerCase()])&&!mods.some(y=>lcol[y.toLowerCase()])))]; /* "black or artifact creature" *//* "artifact, enchantment, or creature with flying": flying, keywords, power and toughness qualify only the creature */out.push([...q,...ad.filter(x=>!(parts.length>1&&(tk!=='c'||q.includes('Battle'))&&/^(?:fly|nofly|n?kw.|pw|pl|tg|tq)/.test(x)))].join('.'))}pre=[];for(const x of k)ts.add(x)}
+    for(const p of[...pre,mods]){const q=p===mods?mods:[...p,...mods.filter(x=>!lcol[x.toLowerCase()]&&!/^(atkr|blkr|ubk|bkd|tapped)$/.test(x)&&!(x==='Artifact'&&mods.includes('Creature')&&p.every(y=>lcol[y.toLowerCase()])&&!mods.some(y=>lcol[y.toLowerCase()])))]; /* "black or artifact creature" *//* "artifact, enchantment, or creature with flying": flying, keywords, power and toughness qualify only the creature */out.push([...q,...ad.filter(x=>!(parts.length>1&&(tk!=='c'||q.includes('Battle'))&&/^(?:fly|nofly|n?kw.|pw|pl|tg|tq)/.test(x)))].join('.'))}pre=[];for(const x of k)ts.add(x)}
   if(!out.length)return null;
   return{flt:out.includes('')?'':[...new Set(out)].join('/'),ts:[...ts].join(''),who,other}}
 const lkw=s=>{let o='';for(const k of s.toLowerCase().split(/,? and |, /)){const c=LK[k.trim().replace(/ until end of turn$/,'')]||(k.trim()==='attacks each combat'?'A':null);if(!c)return null;o+=c}return o};
@@ -104,7 +104,130 @@ function lvote(wa,wb,rest){const q=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),E=
     if(at<s.length)return null}
   return P[wa].length||P[wb].length?`vt,d,${wa},${wb},${J(P[wa])},${J(P[wb])}`:null}
 /* a "where X is …" or "for each …" count that no rule below uses would be dropped silently: the sentence is then not understood */
-var LCL_CNT=0;function lcl(s,X){const sv=LCL_CNT;LCL_CNT=0;const r=lcl0(s,X);const bad=LCL_CNT;LCL_CNT=sv;return bad&&r?null:r}
+// ---- prevention (requests 174 and 175): psh for the rest of the turn, sd while a permanent is there, npv for damage that can't be prevented ----
+// a group of permanents as a filter seen from the controller: "creatures your opponents control" → Creature.opp
+function lpvGrp(w){
+  const q=lnp(w);if(!q||q.other||/[!:;,#@&]/.test(q.flt))return null;
+  const side=q.who==='Y'?'mine':q.who==='O'?'opp':'';
+  if(q.flt===''&&!side)return null;
+  return q.flt.split('/').map(x=>[x,side].filter(Boolean).join('.')).join('/');
+}
+// who or what the damage would be dealt to: {w: part of psh, t: a target}
+function lpvTo(w){
+  w=w.toLowerCase().trim();let m,g;
+  if(w==='you')return{w:'Y'};if(w==='players')return{w:'P'};if(w==='~'||w==='him'||w==='her')return{w:'S'};
+  if(/^(it|that creature|those creatures|that permanent(?: or player)?)$/.test(w))return w==='those creatures'?null:{w:'Z'};
+  if(/^(enchanted|equipped) creature$/.test(w))return{w:'H'};
+  if(m=w.match(/^you (?:and|and\/or) (.+)$/)){g=lpvGrp(m[1].replace(/^other /,''));return g?{w:'Y&'+g}:null}
+  if(w==='any target')return{t:'cpf',flt:''};if(w==='target player')return{t:'f',flt:''};if(w==='target player or planeswalker')return{t:'pf',flt:''};
+  if(/^target /.test(w)){const q=lnp(w);return q&&!q.other&&!/[!:;,#@&]/.test(q.flt)?{t:q.ts,flt:q.flt==='Creature'&&q.who==='A'?'':lpvGrp(w)||''}:null}
+  if(/\b(target|each|another|other)\b/.test(w))return null;
+  g=lpvGrp(w);return g?{w:g}:null;
+}
+// whose damage: {w}, {t} a target creature, {w:'?…'} a source of your choice
+function lpvFrom(w){
+  w=w.toLowerCase().trim();let m;
+  const colors=x=>x.split(/ and\/or | or | and |, /).map(y=>({white:'White',blue:'Blue',black:'Black',red:'Red',green:'Green',colorless:'Colorless',artifact:'Artifact',land:'Land'})[y.trim()]);
+  if(w==='~')return{w:'S'};if(/^(it|that creature)$/.test(w))return{w:'Z'};if(/^(enchanted|equipped) creature$/.test(w))return{w:'H'};
+  if(m=w.match(/^an? (?:(.+) )?source of your choice$/)){if(!m[1])return{w:'?any'};const c=colors(m[1]);return c.every(Boolean)?{w:'?'+c.join('/')}:null}
+  if(w==='a creature of your choice with shadow')return null;
+  if(m=w.match(/^(?:sources?|a source) (you don't control|an opponent controls|you control)$/))return{w:m[1]==='you control'?'mine':'opp'};
+  if(m=w.match(/^(?:an? )?(non-?\w+|[\w ,/]+?) sources?$/)){
+    if(/^non/.test(m[1])){const q=lnp(m[1]+' permanents');return q&&q.flt?{w:q.flt}:null}
+    const c=colors(m[1].replace(/ sources?\b/g,''));return c.every(Boolean)?{w:c.join('/')}:null}
+  if(w==='a source'||w==='sources')return{w:''};
+  if(w==='instant and sorcery spells')return{w:'Instant/Sorcery'};
+  if(/^target /.test(w)){const q=lnp(w);return q&&q.ts==='c'&&!q.other&&!/[!:;,#@&]/.test(q.flt)?{t:'c',flt:q.flt==='Creature'&&q.who==='A'?'':lpvGrp(w)}:null}
+  if(/\b(target|each|another|other|spells?)\b/.test(w))return null;
+  const g=lpvGrp(w.replace(/^creatures other than (\w+) and (\w+)$/,'non-$1 non-$2 creatures').replace(/^(attacking|target) (unblocked|blocked) /,'$2 '));return g?{w:g}:null;
+}
+// what follows for the damage prevented this way
+function lpvThen(x,to){
+  x=x.trim().replace(/\.$/,'');let m;
+  if(!x)return'';
+  if(/^you gain life equal to the damage prevented this way$/i.test(x)||/^you gain that much life$/i.test(x))return'H';
+  if(/^for each 1 damage prevented this way, put a \+1\/\+1 counter on (?:that creature|it)$/i.test(x)||/^put a \+1\/\+1 counter on (?:that creature|~) for each 1 damage prevented this way$/i.test(x)||/^put that many \+1\/\+1 counters on (?:it|that creature|~)$/i.test(x))return'P';
+  if(/^(?:the|that) source's controller draws cards equal to the damage prevented this way$/i.test(x))return'D';
+  if(/^each opponent mills that many cards$/i.test(x))return'M';
+  if((m=x.match(/^for each 1 damage prevented this way, (create an? .+ token(?: with .+)?)$/i))||(m=x.match(/^(create an? .+ token(?: with .+)?) for each 1 damage prevented this way$/i))){const r=lcl0(m[1],{});const t=r?.length===1&&r[0].match(/^O,1,([^,]+),Y$/);return t&&/^\d+$/.test(t[1])?'O'+t[1]:null}
+  return null;
+}
+// an instruction: "Prevent all combat damage that would be dealt this turn by …", "The next time … would deal damage to … this turn, prevent that damage"
+function lpvE(s0){
+  const s=s0.trim().replace(/\.$/,'');let m;
+  if(/^damage can't be prevented this turn$/i.test(s))return['npv'];
+  if(m=s.match(/^(~ deals [^.]+)\. the damage can't be prevented$/i)){const r=lcl0(m[1],{});return r&&r.every(x=>/^[KL],/.test(x))?['npv,S',...r]:null}
+  const cut=s.indexOf('. '),head=cut<0?s:s.slice(0,cut),rest=cut<0?'':s.slice(cut+2);
+  if(!/ this turn\b/i.test(head)||/ this turn .* this turn/i.test(head))return null;
+  const h=head.replace(/ this turn\b/i,'');let all='',amt='',kind='',to='',from='',both=false;
+  if(m=h.match(/^prevent (all|the next (\w+)) (combat |noncombat )?damage that would be dealt((?: to| by| and dealt).+)?$/i)){
+    amt=m[2]?String(ln(m[2])||''):'';if(m[2]&&!amt)return null;kind=(m[3]||'').trim();
+    const t=(m[4]||'').trim();let u;
+    if(u=t.match(/^to and dealt by (.+)$/i)){to=from=u[1];both=true}
+    else if(u=t.match(/^to (.+?) by (.+)$/i)){to=u[1];from=u[2]}
+    else if(u=t.match(/^to (.+)$/i))to=u[1];
+    else if(u=t.match(/^by (.+)$/i))from=u[1];
+    else if(t)return null;
+  }else if(m=h.match(/^prevent all (combat |noncombat )?damage (?:that )?(.+?) would deal(?: to (.+))?$/i)){kind=(m[1]||'').trim();from=m[2];to=m[3]||''}
+  else if(m=h.match(/^the next time (.+?) would deal (combat )?damage(?: to (.+))?, prevent that damage$/i)){from=m[1];kind=(m[2]||'').trim();to=m[3]||'';amt='1x'}
+  else return null;
+  const k=kind.toLowerCase()==='combat'?'c':kind?'n':'',T=to?lpvTo(to):{w:''},F=from?lpvFrom(from):{w:''};
+  if(!T||!F||T.flt==null&&T.t||F.t&&F.flt==null)return null;
+  if((T.t||F.t)&&/Instant|Sorcery/.test((T.flt||'')+(F.t?F.flt:'')))return null; // a spell as the target
+  const then=lpvThen(rest);if(then==null)return null;
+  const end=a=>a.join(',').replace(/,+$/,'');
+  if(both){
+    if(then||amt)return null;
+    if(T.t)return T.t==='c'&&k!=='n'?[end(['nby','c',T.flt,k?'':'a','b'])]:null;
+    return[end(['psh',T.w,'',k]),end(['psh','',T.w,k])]}
+  if(F.t){if(T.t||T.w)return null;if(!then&&!amt&&k!=='n')return[end(['nby','c',F.flt,k?'':'a'])];return null}
+  if(T.t)return[end(['pvn',T.t,amt||'*',T.flt,'',then,F.w,k])];
+  if(!T.w&&!F.w&&!amt)return k==='c'&&!then?['V']:[end(['psh','','',k,'',then])];
+  return[end(['psh',T.w,F.w,k,amt,then])];
+}
+// as long as the permanent is there: sd,AMOUNT,WHOSE SOURCE,TO WHOM,KIND,SOURCE FILTER,PERMANENT FILTER,not itself,THEN
+function lpvS(l){
+  let s=l.trim().replace(/\.$/,''),m,q;
+  if(/^damage can't be prevented$/i.test(s))return['N:npv'];if(/^combat damage can't be prevented$/i.test(s))return['N:npv,c'];
+  if(/^combat damage that would be dealt by creatures you control can't be prevented$/i.test(s))return['N:npv,c,Y'];
+  if(/^damage that would be dealt by ~ can't be prevented$/i.test(s))return['N:npv,,S'];
+  if(/ this turn\b| this combat\b/i.test(s))return null;
+  let amt='0',kind='',to='',from='',rest='';
+  if(m=s.match(/^prevent all (combat |noncombat )?damage that would be dealt((?: to| by).+)$/i)){
+    kind=m[1]||'';const t=m[2].trim();let u;
+    if(/\. /.test(t)||/to and dealt by/i.test(t))return null;
+    if(u=t.match(/^to (.+?) by (.+)$/i)){to=u[1];from=u[2]}else if(u=t.match(/^to (.+)$/i))to=u[1];else from=t.slice(3);
+  }else if(m=s.match(/^prevent all (combat |noncombat )?damage (?:that )?(.+?) would deal to (.+)$/i)){kind=m[1]||'';from=m[2];to=m[3]}
+  else if(m=s.match(/^if (.+?) would deal (combat |noncombat )?damage to (.+?), prevent (that damage|(\w+) of that damage|all but 1 of that damage)(?:, where X is ([^.]+))?( and [^.]+)?(?:\. (.+))?$/i)){
+    from=m[1];kind=m[2]||'';to=m[3];rest=m[8]||(m[7]||'').replace(/^ and /,'');
+    if(/^all but/i.test(m[4]))amt='m1';else if(m[5]){const n=/^x$/i.test(m[5])?m[6]&&lcount(m[6]):ln(m[5]);if(!n||/[,;:]/.test(n))return null;amt='-'+n}
+  }else if(m=s.match(/^if (combat |noncombat )?damage would be dealt to (.+?), prevent that damage( and [^.]+)?(?:\. (.+))?$/i)){kind=m[1]||'';to=m[2];rest=m[4]||(m[3]||'').replace(/^ and /,'')}
+  else return null;
+  const then=lpvThen(rest);if(then==null||then&&amt!=='0')return null;
+  const k=/^combat/i.test(kind)?'c':kind?'n':'';
+  // the source
+  let own='A',sf='';from=from.toLowerCase().trim();
+  if(from==='~')own='S';
+  else if(from&&from!=='a source'&&from!=='sources'){
+    if(m=from.match(/^(.+?) (you control|you don't control|an opponent controls|your opponents control)$/)){own=m[2]==='you control'?'Y':'O';from=m[1]}
+    if(from==='a spell'){sf='Instant/Sorcery';return null}
+    if(!/^(a source|sources|a spell)$/.test(from)){const F=lpvFrom(from.replace(/^an? (?=(?:non)?\w+(?: \w+)?$)(?!.*source)/,''));if(!F||F.t||/^[?SZH]$|^\?/.test(F.w))return null;sf=F.w}
+  }
+  // the recipients: several parts are several rules
+  const R=[];to=to.toLowerCase().trim();
+  const part=w=>{
+    if(w==='you')return['Y','-',''];if(w==='a player'||w==='players')return['A','-',''];if(w==='an opponent')return['O','-',''];
+    if(w==='~')return['A','@s',''];if(/^(equipped|enchanted) creature$/.test(w))return['A','@h',''];
+    let o='';w=w.replace(/^(other|another) /,()=>(o='o',''));q=lnp(w);
+    if(!q||q.other||/[!:;,#@&]/.test(q.flt)||/\btarget\b/.test(w))return null;
+    return[q.who==='Y'?'Y':q.who==='O'?'O':'A',q.flt||'perm',o]};
+  const two=to.match(/^(you) (?:and|or) (.+)$/);
+  if(to===''&&!sf&&own==='A')return null;
+  for(const w of to===''?['']:two?[two[1],two[2]]:[to]){const r=w===''?['A','','']:part(w);if(!r)return null;R.push(r)}
+  if(then&&R.length>1&&then!=='H')return null;
+  return R.map(([t,f,o])=>('N:'+['sd',amt,own,t,k,sf,f,o,then].join(',')).replace(/,+$/,''));
+}
+var LCL_CNT=0;function lcl(s,X){const sv=LCL_CNT;LCL_CNT=0;const r=lcl0(s,X)||lpvE(s);const bad=LCL_CNT;LCL_CNT=sv;return bad&&r?null:r}
 // the target of the one targeting effect in r may not be ~ itself: oth in its filter; null when no filter slot is known
 function othT(r){
   if(!r)return null;const SL={p:[4,'Creature'],P:[2,'Creature'],K:[4,''],t:[1,''],ut:[0,''],S:[2,''],h:[1,''],J:[2,''],ct:[3,'Creature']};let n=0;
@@ -847,7 +970,7 @@ function lgrant(s,d){
       if(/^x[uzkd]/.test(f)){const q=f.match(/^(x[uzkd][^:]*):(O,[^,]*,.+,Y|[DLQI],[^,]*,Y|H,[^,]*(?:,Y)?)$/);if(!q){if(/^x[kd]/.test(f)&&m[1]==='Equipped'){G.push(f);continue}return null}f=q[1]+':'+(/^H,[^,]*$/.test(q[2])?q[2]+',X':q[2].replace(/,Y$/,',X'))}
       G.push(f)}fx.push(...G)}
   return{fx}}
-function lstat(l,d){const r=lstat0(l,d)||lgrant(l.trim(),d);if(r)return r;let s=l.replace(/\.$/,'');
+function lstat(l,d){const r=lstat0(l,d)||lgrant(l.trim(),d);if(r)return r;{const p=lpvS(l);if(p)return{fx:p}}let s=l.replace(/\.$/,'');
   {const u=s.match(/^~ can't be blocked except by (.+)$/);if(u){const N=[];for(const w0 of u[1].split(/,? and\/or |,? or |, /)){const w=LK[w0]?'creature with '+w0:w0,q=lnp(w.replace(/^(?:creatures|a creature) (with)/,'creature $1'));if(!q||q.who!=='A'||q.flt.includes('/'))return null;const T=q.flt.split('.').filter(x=>x!=='Creature');if(T.length!==1)return null;const t=T[0];N.push(t==='fly'?'nofly':/^kw.$/.test(t)?'n'+t:/^[A-Z][a-z]+$/.test(t)?'non'+t:null)}return N.every(Boolean)?{fx:['N:ub,'+N.join('.')]}:null}}
   {const u=s.match(/^~ can't be blocked unless (.+)$/);if(u){const c=lasl(u[1]);return c&&!c.includes('&')?{fx:[`N?^${c}:B,0,0,0`]}:null}s=s.replace(/^(~ can't be blocked) if (.+)$/,'$1 as long as $2')}
   {const m=s.match(/^Prevent all (combat )?damage that would be dealt (to and dealt )?by (?:enchanted|equipped) creature$/);if(m)return{fx:['N:pdx,'+(m[1]?'c':'')+(m[2]?',b':'')]}}

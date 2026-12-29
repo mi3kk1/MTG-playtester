@@ -864,6 +864,7 @@ module.exports={
 "Elvish Champion":`N:N,Elf,1,1,K,o`,
 "Rest in Peace":`e:G,A;N:Y,A`,
 "Mogg Squad":`N:B,-aCreature+-1,-aCreature+-1,`,
+"Warpath":`S:W,c,#3,A,Creature.blkr/Creature.bkd`,
 "Serene Heart":`S:W,e,d,A,Aura`,
 "Yuriko, Hope from the Shadows":`e:!p,-g,0,;e:!v,2`,
 "Free from Flesh":`S:p,2,2,;S:ct,oil,2,Z`,

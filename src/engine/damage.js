@@ -3,32 +3,144 @@ let SRC=null;
 // the fetched land permanently becomes a 0/0 Fractal creature with one counter per land that entered this turn
 function fractal(i){const p=G.players[i.c],n=p.bf.filter(x=>card(x).land&&x.ent===G.turns).length;animatePermanent(i,i.anp='0~0~~Fractal~UG');i.anpStamp=i.anStamp;put(i,'p1',n);log(p.i,`${card(i).n} becomes a Fractal creature with ${n} counter${n===1?'':'s'}.`,'q')}
 function schad(P,s,q,t,n,cb,preview=false){
-  if(n<=0)return 0;if(s&&G.pds?.t===G.turns&&G.pds.L.includes(s.id))return 0;if(s&&t&&t.id!=null&&(s.k||s.t!=null)&&protL(t).some(f=>costHit(card(s),f.a[0])))return 0;if(cb&&t&&t.ndm===G.turns)return 0;if(s?.nby&&s.nby.t===G.turns&&(cb||s.nby.a))return 0;if(s?.id!=null&&G.at){const S=byId(s.id);if(S&&atts(S).some(z=>card(z).fx.some(f=>f.op==='pdx'&&f.tr==='N'&&(f.a[0]!=='c'||cb))))return 0} // an Aura: "prevent all damage that would be dealt by enchanted creature"
+  if(n<=0)return 0;let npm;const np=()=>npm??=unpreventable(P,s,cb);
+  if(damageStopped(s,t,cb)&&!np())return 0;
 const mods=[];
   for(const z of all()){if(!card(z).aD)continue;for(const f of card(z).fx)if(f.op==='sd'&&f.tr==='N'&&(!f.cnd||cond(f.cnd,G.players[z.c],z))){const a=f.a;
-    if(a[1]==='Y'&&z.c!==P.i||a[1]==='a'&&(z.c!==P.i||s?.id===z.id)||a[2]==='O'&&q.i===z.c||a[2]==='Y'&&q.i!==z.c||a[3]==='n'&&cb||a[4]&&!(s&&fit(s,a[4],P))||a[5]&&!(t&&fit(t,a[5],q))||a[6]&&t?.id===z.id)continue;
-    if(!['x','+','h'].includes(a[0][0]))return 0;
+    if(a[1]==='Y'&&z.c!==P.i||a[1]==='O'&&z.c===P.i||a[1]==='a'&&(z.c!==P.i||s?.id===z.id)||a[1]==='S'&&s?.id!==z.id||a[2]==='O'&&q.i===z.c||a[2]==='Y'&&q.i!==z.c||a[3]==='n'&&cb||a[3]==='c'&&!cb||a[4]&&!(s&&fit(s,a[4],P))||(a[5]==='-'?t:a[5]==='@s'?t?.id!==z.id:a[5]==='@h'?!t||t.id!==z.at:a[5]&&!(t&&fit(t,a[5],q)))||a[6]&&t?.id===z.id)continue;
+    if(!['x','+','h'].includes(a[0][0])){ // 0 prevents everything, -N that much, m1 all but 1
+      if(np())continue;
+      if(a[0]==='0'){if(!preview)prevented(a[7],z.c,n,s,t,P);return 0}
+      const op=a[0]==='m1'?'m1':'-'+(num(a[0].slice(1),G.players[z.c],z)||0);
+      if(op!=='-0')mods.push({id:z.id,name:card(z).n,op});
+      continue;
+    }
     mods.push(modifier(z,a[0]));
   }}
   const rank=e=>'x+h'.indexOf(e.op[0]);
   mods.sort((a,b)=>rank(a)-rank(b));
-  const shield=t||q;
-  if(!preview&&mods.length&&shield.pvn?.t===G.turns&&shield.pvn.n>0)
-    mods.push({id:'shield',op:'prevent',name:'Prevent up to '+shield.pvn.n,target:shield});
+  const shields=damageShields(P,s,q,t,cb).filter(()=>!np()),old=t||q;
+  if(preview){n=replaceAmount(q,'Damage',n,mods,true);for(const r of shields)n-=r.n==null||r.n==='1x'?n:Math.min(n,r.n);return n}
+  if(old.pvn?.t===G.turns&&old.pvn.n>0&&!np())shields.push({old,n:old.pvn.n});
+  const use=r=>r.old?m=>pvUse(r.old,m):m=>useShield(r,m,s,t,cb,P);
+  if(!mods.length){for(const r of shields)if(n>0)n=use(r)(n);return n}
+  shields.forEach((r,k)=>mods.push({id:'shield'+k,op:'prevent',name:r.n==null?'Prevent it':r.n==='1x'?'Prevent it once':'Prevent up to '+r.n,use:use(r)}));
   return replaceAmount(q,'Damage',n,mods,preview);
+}
+// ---- prevention (CR 615) ----
+// Damage that can't be prevented (CR 615.12): npv for the whole turn, npv,S for what one spell or ability deals, N:npv[,c combat only][,Y sources you control, S this one]
+function unpreventable(P,s,cb){
+  if(G.npv?.t===G.turns&&(G.npv.all||s&&G.npv.L.includes(s.id+':'+(s.objectId??0))))return true;
+  for(const z of all())for(const f of card(z).fx)if(f.op==='npv'&&f.tr==='N'&&(f.a[0]!=='c'||cb)&&(f.a[1]==='S'?z.id===s?.id:f.a[1]!=='Y'||z.c===P?.i)&&(!f.cnd||cond(f.cnd,G.players[z.c],z)))return true;
+  return false;
+}
+// Sources that deal no damage at all, and protection.
+function damageStopped(s,t,cb){
+  if(cb&&G.fog)return true;
+  if(cb&&t&&t.ndm===G.turns)return true;
+  if(!s)return false;
+  if(G.pds?.t===G.turns&&G.pds.L.includes(s.id))return true;
+  if(t&&t.id!=null&&(s.k||s.t!=null)&&protL(t).some(f=>costHit(card(s),f.a[0])))return true;
+  if(s.nby?.t===G.turns&&(cb||s.nby.a))return true;
+  if(s.id==null||!G.at)return false;
+  const S=byId(s.id); // an Aura: "prevent all damage that would be dealt by enchanted creature"
+  return !!S&&atts(S).some(z=>card(z).fx.some(f=>f.op==='pdx'&&f.tr==='N'&&(f.a[0]!=='c'||cb)));
+}
+/* psh,TO,FROM,KIND,AMOUNT,THEN: a shield for the rest of the turn.
+   TO and FROM: parts joined by &. '' everything, Y you, P each player, S this card, H what it is attached to, Z the earlier
+   target, else a filter (.mine and .opp are seen from the shield's controller, checked when the damage would be dealt).
+   FROM ?FILTER: a source of your choice, chosen on resolution. KIND: c combat damage, n other damage.
+   AMOUNT: '' all of it, 1x the next time, N the next N damage. THEN: see prevented. */
+function shieldPart(w,r,q,t,s){
+  const me=G.players[r.c];
+  return w.split('&').some(x=>x===''?true:x==='Y'?!t&&q?.i===r.c:x==='P'?!t&&!!q:x==='pl'?!t&&q?.i===r.seat
+    :x==='id'?!!(t||s)&&(t||s).id===r.id&&(s||(t.objectId??0)===r.obj):!!(t||s)&&fit(t||s,x,me));
+}
+const damageShields=(P,s0,q,t,cb)=>{const s=s0&&s0.c==null?{...s0,c:P?.i}:s0;return(G.psh||[]).filter(r=>r.t===G.turns&&(r.kind!=='c'||cb)&&(r.kind!=='n'||!cb)&&(r.n!=='1x'||r.used==null||r.used===damageEvent(cb))&&r.n!==0
+  &&shieldPart(r.to.w,{...r.to,c:r.c},q,t,null)&&(r.from.w===''||!!s&&shieldPart(r.from.w,{...r.from,c:r.c},null,null,s)))
+  .sort((a,b)=>(a.n==null?0:a.n==='1x'?2:1)-(b.n==null?0:b.n==='1x'?2:1))};
+// damage dealt at the same time is one event: "the next time" covers all of it
+const damageEvent=cb=>cb?'c'+(G.cb?.sh??'')+':'+G.step:'e'+(G.an||0);
+function useShield(r,n,s,t,cb,P){
+  const k=r.n==null||r.n==='1x'?n:Math.min(n,r.n);
+  if(cb&&G.cb)G.cb.sh??=G.nid++;
+  if(r.n==='1x')r.used=damageEvent(cb);else if(r.n!=null)r.n-=k;
+  log(r.c,`${r.sn}: ${k} damage prevented.`,'q');
+  prevented(r.then,r.c,k,s,t,P);
+  return n-k;
+}
+// What happens for prevented damage: H you gain that much life, P that many +1/+1 counters on the creature, D the source's
+// controller draws that many cards, M each opponent mills that many, O<token> you create that many tokens
+function prevented(then,seat,k,s,t,P){
+  if(!then||k<=0)return;const p=G.players[seat];
+  if(then==='H')gain(p,k);
+  else if(then==='P'){if(t&&byId(t.id))put(t,'p1',k)}
+  else if(then==='D'){if(P)draw(P,k)}
+  else if(then==='M'){for(const q of foes(p))for(let j=k;j-->0&&q.lib.length;)move(q.lib[0],'gy',{force:1})}
+  else if(then[0]==='O')token(p,+then.slice(1),k);
+}
+// the sources a player can name: spells and abilities on the stack, then permanents
+function damageSources(p,flt){
+  if(flt==='any')flt='';
+  const L=[],add=i=>{if(i&&i.id!=null&&!L.some(x=>x.id===i.id)&&(!flt||fit(i,flt,p)))L.push(i)};
+  for(const x of [...G.stack].reverse())add(x.trig?byId(x.c?.id)||x.c:x.c);
+  const hot=i=>G.cb?.atks.some(a=>a.id===i.id)||Object.values(G.cb?.bl||{}).some(b=>b.includes(i.id));
+  for(const i of all().filter(hot).sort((a,b)=>pow(b)-pow(a)))add(i);
+  for(const q of [...foes(p),p])for(const i of q.bf)add(i);
+  return L;
+}
+// how much a shield would save the player now: damage from the current combat and from spells that wait on the stack
+function shieldGain(p,r){
+  let mine=0,v=0;
+  const ok=(P,s,q,t,cb)=>(r.kind!=='c'||cb)&&(r.kind!=='n'||!cb)&&shieldPart(r.to.w,{...r.to,c:p.i},q,t,null)&&(r.from.w===''||shieldPart(r.from.w,{...r.from,c:p.i},null,null,s));
+  const most=n=>r.n==null||r.n==='1x'?n:Math.min(n,r.n);
+  for(const a of G.cb?.atks||[]){
+    const i=byId(a.id),q=G.players[a.def];if(!i||a.pw!=null)continue;
+    const B=(G.cb.bl[a.id]||[]).map(byId).filter(Boolean);
+    if(!isBlocked(G.cb,a)&&ok(G.players[i.c],i,q,null,1)){const n=most(schad(G.players[i.c],i,q,null,pow(i),1,true));if(q===p)mine+=n;else if(i.c===p.i)v-=n*.4}
+    for(const b of B){
+      if(pow(b)>=tou(i)&&ok(G.players[b.c],b,G.players[i.c],i,1))v+=val(i)*(i.c===p.i?.5:-.5);
+      if(pow(i)>=tou(b)&&ok(G.players[i.c],i,G.players[b.c],b,1))v+=val(b)*(b.c===p.i?.5:-.5);
+    }
+  }
+  for(const x of G.stack)if(x.p!==p.i)for(const f of x.fx||[])if(f.tf===p.i&&(f.op==='K'||f.op==='L'&&f.a[2]==='d')&&ok(G.players[x.p],x.c,p,null,0))mine+=most(num(String(f.a[f.op==='K'?1:0]).replace('#',''),G.players[x.p],x)||0);
+  return v+(mine>=p.life?9:mine*.4);
+}
+// the shield an effect makes; from: the chosen source, if the effect wants one
+function shieldOf(p,f,src,X,from){
+  const [to='',fr='',kind='',amt='',then='']=f.a,me=src&&(byId(src.id)||src);
+  const part=(w,x)=>x==='S'?{w:'id',id:me?.id,obj:me?.objectId??0}:x==='H'?{w:'id',id:me?.at,obj:byId(me?.at)?.objectId??0}
+    :x==='Z'?(X.tg&&X.tgl!=='p'?{w:'id',id:X.tg.id,obj:byId(X.tg.id)?.objectId??0}:X.tp!=null?{w:'pl',seat:X.tp}:{w:'id',id:me?.id,obj:me?.objectId??0}):{w:x}; // no target: "it" is the card itself (Goblin Snowman)
+  const T=part(to,to);
+  return {t:G.turns,c:p.i,to:T,from:fr[0]==='?'?{w:'id',id:from?.id}:part(fr,fr),kind,n:amt===''?null:amt==='1x'?'1x':amt,then};
+}
+function shieldEffect(f,p,src,X,N,sn){
+  const [to='',fr='',,amt='']=f.a;let from=null;
+  if((to==='Z'||fr==='Z')&&!X.tg&&X.tp==null&&(X.tgGone||!byId(src?.id)))return; // its target is gone
+  if(fr[0]==='?'){
+    const L=damageSources(p,fr.slice(1));if(!L.length)return;
+    let best=0;
+    if(p.ai){const S=L.map(i=>shieldGain(p,shieldOf(p,f,src,X,i)));best=S.indexOf(Math.max(...S))}
+    const k=rulePick(p,['source',src?.id,f.ax??0],sn+': choose a source',L.map(i=>card(i).n+(i.c!==p.i?' ('+G.players[i.c].name+')':'')),best,null,L.map(cardChoice));
+    from=L[k];
+  }
+  const r=shieldOf(p,f,src,X,from);r.sn=sn;
+  if(amt!==''&&amt!=='1x'){r.n=N(amt);if(!(r.n>0))return}
+  G.psh=(G.psh||[]).filter(x=>x.t===G.turns);G.psh.push(r);
+  log(p.i,`${sn}: ${from?'damage from '+card(from).n:r.n==null?'damage':r.n==='1x'?'the next damage':'the next '+r.n+' damage'} is prevented this turn.`,'q');
 }
 function dmgEv(P,s,q,n,cb){ // triggers "deals damage to a player"
   if(cb&&G.ini===q.i&&P.i!==q.i&&n>0)takeIni(P);
   const i=s&&byId(s.id);if(i)i.hy=q.i+'-'+G.turns;if(!s)return;const X={subj:info(s),xc:q.i,def:q.i,amt:n};if(i)queue(P,i,fl(i,'dpS'),X);
   for(const z of withEm(P)){queue(P,z,fl(z,'dp').filter(f=>fit(s,f.flt,P)),X);const L=fl(z,'dp1').filter(f=>fit(s,f.flt,P));if(L.length){const k='d'+z.id+':'+q.i+':'+(cb?'c'+cb:G.an);if(!(G.once??={})[k]){G.once[k]=1;queue(P,z,L,X)}}}}
 function dmgP(q,n,P,s,sn){
-  n=pvUse(q,schad(P,s,q,null,n,0));if(n<=0||q.dead)return 0;if(q.palm&&P!==q){q.palm=0;log(q.i,`Deflecting Palm prevents ${n} damage and throws it back.`,'good');dmgP(P,n,q,{k:'Deflecting Palm',id:-1,c:q.i,o:q.i},'Deflecting Palm');return 0}
+  n=schad(P,s,q,null,n,0);if(n<=0||q.dead)return 0;if(q.palm&&P!==q){q.palm=0;log(q.i,`Deflecting Palm prevents ${n} damage and throws it back.`,'good');dmgP(P,n,q,{k:'Deflecting Palm',id:-1,c:q.i,o:q.i},'Deflecting Palm');return 0}
   const i=s&&byId(s.id);if(isSource(i||s)&&has(i||s,'n'))putP(q,'poison',n);else hurt(q,n,sn,1,false,P.i);if(i&&has(i,'L'))gain(P,n);if(n>=5)evp('d5',P);dmgEv(P,s,q,n,0);return n}
 const shield=(t,n)=>n>1&&G.players[t.c].bf.some(s=>s.id!==t.id&&card(s).fx.some(f=>f.op==='pv'&&fit(t,f.a[0],G.players[t.c])))?1:n;
 // "prevent the next N damage" shields on a player or a permanent, valid this turn
 function pvUse(o,n){if(n>0&&o?.pvn&&o.pvn.t===G.turns&&o.pvn.n>0){const k=Math.min(n,o.pvn.n);o.pvn.n-=k;n-=k;log(o.lib?o.i:o.c,`${k} damage prevented.`,'q')}return n}
 // "If damage would be dealt to ~, prevent that damage. Remove a +1/+1 counter from it" and kin (N:phd,MODE[,c]): 1 one counter off, n that many off, g that many +1/+1 on, m that many -1/-1 on; c only while it has a +1/+1 counter
-function phdU(t,n){const f=card(t).fx.find(f=>f.op==='phd'&&f.tr==='N');if(!f||n<=0||f.a[1]==='c'&&!cnt(t,'p1'))return false;const m=f.a[0];if(m==='1')take(t,'p1',1);else if(m==='n')take(t,'p1',Math.min(n,cnt(t,'p1')));else if(m==='g')put(t,'p1',n);else if(m==='m')put(t,'m1',n);log(t.c,`Damage to ${card(t).n} is prevented.`,'q');return true}
+function phdU(t,n,np=()=>false){const f=card(t).fx.find(f=>f.op==='phd'&&f.tr==='N');if(!f||n<=0||f.a[1]==='c'&&!cnt(t,'p1'))return false;const m=f.a[0];if(m==='1')take(t,'p1',1);else if(m==='n')take(t,'p1',Math.min(n,cnt(t,'p1')));else if(m==='g')put(t,'p1',n);else if(m==='m'&&!np())put(t,'m1',n);if(!np())log(t.c,`Damage to ${card(t).n} is prevented.`,'q');return true}
 const pdTo=(t,cb)=>G.at&&atts(t).some(z=>card(z).fx.some(f=>f.op==='pdx'&&f.tr==='N'&&f.a[1]==='b'&&(f.a[0]!=='c'||cb))); // "… dealt to and dealt by enchanted creature"
 // "prevent all damage that would be dealt to creatures / to you and creatures you control this turn" (pva)
 const pvaHit=t=>t.pva===G.turns||(G.pva||[]).some(x=>x.t===G.turns&&(x.w==='c'||(x.w==='cy'||x.w==='ycy')&&x.p===t.c));
@@ -36,7 +148,24 @@ const pvaHit=t=>t.pva===G.turns||(G.pva||[]).some(x=>x.t===G.turns&&(x.w==='c'||
 const npdS=(f,t,s)=>!f.a[1]||!!s&&(f.a[1]==='@bd'?(G.cb?.bl?.[s.id]||[]).includes(t.id):f.a[1]==='@bg'?(G.cb?.bl?.[t.id]||[]).includes(s.id):fit(s,f.a[1],G.players[s.c]||G.players[0]));
 // a card or token, not a last-known snapshot (info), whose t is a type line
 function isSource(s){return !!s&&(s.k!=null||typeof s.t==='number')}
-function hurtCr(t,n,late,s){if(pdTo(t,!!late))return;if(pvaHit(t)){log(t.c,`Damage to ${card(t).n} is prevented.`,'q');return}if(phdU(t,n))return;if(card(t).fx.some(f=>f.op==='npd'&&f.tr==='N'&&(f.a[0]!=='c'||late)&&npdS(f,t,s))){log(t.c,`Damage to ${card(t).n} is prevented.`,'q');return}n=pvUse(t,n);if(n<=0)return;n=shield(t,n);if(cnt(t,'shield')){take(t,'shield',1);log(t.c,`The shield counter protects ${card(t).n}.`,'q');return}if(n>0)t.damageTurn=G.turns;if(isSource(s)&&has(s,'D'))t.deathHit=true;if(isSource(s)&&(has(s,'n')||has(s,'o')||card(s).fx.some(f=>f.tr==='N'&&f.op==='wither')))put(t,'m1',n);else t.dmg=(t.dmg||0)+n;if(s?.id!=null){if(t.dbt!==G.turns){t.dbt=G.turns;t.dby=[]}if(!t.dby.includes(s.id))t.dby.push(s.id)}if(t.dmg>tou(t)&&!(G.exd??=[]).includes(t.c))G.exd.push(t.c);if(late){late.push([t,n]);return}enrage(t,n)}
+// Marks damage on a creature; false when it was prevented. Shields that also do something else still do it when damage can't be prevented (CR 615.12).
+function hurtCr(t,n,late,s){
+  let npm;const np=()=>npm??=unpreventable(G.players[s?.c],s,!!late),stopped=()=>{log(t.c,`Damage to ${card(t).n} is prevented.`,'q');return false};
+  if(pdTo(t,!!late)&&!np())return false;
+  if(pvaHit(t)&&!np())return stopped();
+  if(phdU(t,n,np)&&!np())return false;
+  if(card(t).fx.some(f=>f.op==='npd'&&f.tr==='N'&&(f.a[0]!=='c'||late)&&npdS(f,t,s))&&!np())return stopped();
+  if(!np())n=shield(t,n);
+  if(cnt(t,'shield')){take(t,'shield',1);log(t.c,`The shield counter protects ${card(t).n}.`,'q');if(!np())return false}
+  if(n<=0)return false;
+  t.damageTurn=G.turns;
+  if(isSource(s)&&has(s,'D'))t.deathHit=true;
+  if(isSource(s)&&(has(s,'n')||has(s,'o')||card(s).fx.some(f=>f.tr==='N'&&f.op==='wither')))put(t,'m1',n);else t.dmg=(t.dmg||0)+n;
+  if(s?.id!=null){if(t.dbt!==G.turns){t.dbt=G.turns;t.dby=[]}if(!t.dby.includes(s.id))t.dby.push(s.id)}
+  if(t.dmg>tou(t)&&!(G.exd??=[]).includes(t.c))G.exd.push(t.c);
+  if(late){late.push([t,n]);return true}
+  enrage(t,n);return true;
+}
 // umbra armor: the aura is destroyed instead and the damage is removed
 function umbra(i){const a=atts(i).find(s=>card(s).aura&&card(s).fx.some(f=>f.op==='umb'&&f.tr==='N'));if(!a)return false;i.dmg=0;log(a.c,`${card(a).n} is destroyed instead of ${card(i).n} (umbra armor).`);move(a,'gy');return true}
 function enrage(t,n){const p=G.players[t.c],u=info(t),it={subj:u,amt:n};if((G.ed||0)>60)throw new Error('Event nesting exceeded');G.ed=(G.ed||0)+1;queue(p,t,fl(t,'dd').filter(f=>f.flt==null),it);for(const s of atts(t))queue(G.players[s.c],s,fl(s,'xdd'),{...it,xc:p.i});for(const s of withEm(p))if(onDuty(s))queue(p,s,fl(s,'dd').filter(f=>f.flt!=null&&fit(t,f.flt,p)),it);G.ed--}
