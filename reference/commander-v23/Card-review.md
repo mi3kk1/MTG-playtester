@@ -107,6 +107,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Kicker conditions (2026-12-29):** all 146 automatic kicker and multikicker cards that refer to being kicked have a condition (`?kik`, `?^kik`, `kk` amounts, `k12/6`), Sphinx of Lost Truths "wasn't kicked" and Chun-Li's own op included.
+
 - **Living weapon (16) and For Mirrodin! (9), played (2026-12-29):** Batterskull's Germ is 4/4 and equipped, Barbed Batterfist's Rebel 3/1, Glimmer Lens's Rebel 2/2: right.
 
 - **Aura targets (2026-12-29):** "Enchant creature / land / player / creature you control / permanent / Forest / creature with …" (about 690 Auras, `N:K,…`): target kind, filter and side right (Betrayal and Captured by the Consulate `O`, Threads of Disloyalty `lt3`, Runner's Bane `pl4`).
