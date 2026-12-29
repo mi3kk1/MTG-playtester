@@ -103,6 +103,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Additional casting costs (2026-12-29):** "As an additional cost to cast this spell, sacrifice / discard / exile / pay X life …" (164): right (`N:ac`, `N:xlf`).
+
 - **Typed costs (2026-12-29):** "Sacrifice …" (542), "Tap N untapped …" (131), "Exile … from your graveyard" (53), "Return … you control to its owner's hand" (23): type and count right; only discard costs are wrong (R64). Nit: Jarad, Golgari Lich Lord's "Sacrifice a Swamp and a Forest" is `&S!Swamp/Forest!2`, so two Swamps would also pay it.
 
 - **Board wipes played (2026-12-29):** Wrath of God, Damnation, Vanquish the Horde and Blasphemous Act leave the indestructible Darksteel Myr; Cyclonic Rift (one permanent you don't control), Austere Command (two modes), Merciless Eviction: right. AI note: with a small board the computer casts Farewell with only "exile all graveyards", because `evaluation.js` scores a wipe mode only above `d>7`; not a rules error.
