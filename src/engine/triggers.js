@@ -126,6 +126,9 @@ function etb(i,it={}){
       colors.map(k=>PCN[k]),colors.findIndex(k=>PCN[k]===preferred));
     i.chosenColor=colors[pick];
   }
+  // N:anchor,Khans,Dragons: "as it enters, choose Khans or Dragons"; the abilities ask with the condition chs!WORD
+  const anchor=c.fx.find(f=>f.tr==='N'&&f.op==='anchor');
+  if(anchor&&i.anchor==null)i.anchor=anchor.a[rulePick(p,['anchor',i.id,i.objectId],c.n+' — choose one',anchor.a)];
   if(c.mode==='Pre'&&c.fx.some(f=>f.tr==='N'&&f.op==='prepared'))preparePermanent(i);
   it={...it,g:null};
   recordEntry(p,i);

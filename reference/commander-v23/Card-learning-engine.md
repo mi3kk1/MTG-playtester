@@ -216,5 +216,16 @@ Test each encoding against the merged card with a positive and a negative case. 
 | 155 | `drA:phb,P`, `N:nolo`, `a3UU\|:shfl` |
 | 156 | mana column `WBG:1:dG`; `wx:im,1,,e` |
 | 157 | `bu~2G\|:O,1,{Centaur~3/3~G~~Enchantment Creature Centaur,Y` |
+| 158 | `N:anchor,Khans,Dragons;u?chs!Khans:im,1;lb=Creature?chs!Dragons:K,cpf,#1,1,` |
+| 159 | `e?>omore!Land:O,1,45,Y`, `e?>olife:H,4`, `e:D,fewer.Creature,Y`, `zO?xmore!Creature:O,1,14,Y` |
+| 160 | `h:L,@,E,d`, `S:K,caep,s,1,,nonLand;S:D,2,W` |
+| 161 | `S:W,c,d,A,Creature;S:L,each:wkMine,A` |
+| 162 | `e:rvt,Land,bf,hand`, `C=:rvt,Creature,bf,bot?` |
+| 163 | `aGU\|T:ct,dbl,1,T,Artifact/Creature/Land,A`, `e:ct,dbl,1,T,perm,A,99` |
+| 164 | `cth=12:hgl,Y;cth=12:D,7,Y;cth=12:xs;N:qn,hour` |
+| 166 | `S:E,c,1,O,,p` |
+| 167 | `S:I,x,A;S:O,ml.Creature,2,Y,t`, `dS:D,tg.Creature,T,Y;dS:L,tg.Creature,Y`, `e:I,3,Y;e:pk,ml,Creature,1,hand;e?>^did:P,1,S` |
+| 168 | `S:cp,A,Creature,,,,,,,k5/1`, `a2\|:cln,Artifact/Creature/Enchantment/Land,,t` |
+| 169 | `a\|T:M,each`, `S:hgl,A;S:D,7,A`, `u:hr,1,Instant/Sorcery`, `a5\|Ts:W,caep,d,A,nocn:fate;a5\|Ts:rmall,fate`, `a2\|T?sameLand!3:D,1,Y` |
 
 Build with `node tools/build.mjs`. Run `bun test tests/server/learning-27.test.mjs` from the root and `node ../tests/sc-learning-27.js` from src. These tests inject rules in isolated games. For a Forge data refresh run `node tools/face-colors.cjs <forge-checkout>` before rebuilding. Preserve the existing token order.

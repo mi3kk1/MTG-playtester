@@ -2,6 +2,15 @@
 function cond(c,p,s,it){
   if(c[0]==='>')c=c.slice(1);if(c.includes('&'))return c.split('&').every(x=>cond(x,p,s,it));if(c[0]==='^')return!cond(c.slice(1),p,s,it);const more=(f)=>{const d=G.players[it?.def??it?.xc??-1];return!!d&&alive().every(q=>q===d||f(d)>f(q))};
   const a=c.split('!');switch(a[0]){
+    case'chs':return !!s&&(byId(s.id)||s).anchor===a[1]; // the anchor word chosen as it entered
+    case'omore':return foes(p).some(q=>countOf(q,a[1])>countOf(p,a[1])); // an opponent controls more of these than you
+    case'olife':return foes(p).some(q=>q.life>p.life);
+    case'ohand':return foes(p).some(q=>q.hand.length>p.hand.length);
+    case'xmore':{const q=G.players[it?.xc??-1];return !!q&&!q.dead&&countOf(q,a[1])>countOf(p,a[1])} // that player controls more than you
+    case'sameLand':{ // N or more lands with the same name
+      const n={};
+      return p.bf.some(i=>card(i).land&&(n[card(i).n]=(n[card(i).n]||0)+1)>=+a[1]);
+    }
     case'surge':return !!(it?.surge??s?.surge);
     case'heq':return !!it?.subj?.eq?.length; // the creature of the event was equipped
     case'pwr':{const i=s&&(byId(s.id)||s);return !!i&&pow(i)>=+a[1]} // its own power is N or more

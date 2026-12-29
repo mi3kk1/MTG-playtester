@@ -1,4 +1,10 @@
-function token(p,t,n,tap,size){
+// N:manuf (Academy Manufactor): instead of a Clue, Food or Treasure token, one of each; every further one triples them
+const trinkets=['Clue','Food','Treasure'];
+function token(p,t,n,tap,size,made){
+  if(!made&&TOK[t]&&trinkets.includes(TOK[t].n)&&!TOK[t].cr){
+    const makers=p.bf.reduce((k,s)=>k+(card(s).fx.some(f=>f.tr==='N'&&f.op==='manuf')?1:0),0);
+    if(makers)return trinkets.flatMap(name=>token(p,TOK[t].n===name?t:TOK.findIndex(x=>x.n===name&&!x.cr),n*3**(Math.min(makers,5)-1),tap,size,true));
+  }
   const original=t;
   if(TOK[t]?.cr){const R=p.bf.find(s=>card(s).fx.some(f=>f.tr==='N'&&f.op==='trp'));if(R)t=+card(R).fx.find(f=>f.op==='trp').a[0]}
   const r=[];for(const _ of all().filter(s=>card(s).aT&&(s.c===p.i||card(s).fx.some(f=>f.op==='tdb'&&f.a[0]==='A'))))n*=2;
