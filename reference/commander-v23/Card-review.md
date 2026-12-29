@@ -105,6 +105,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **`tools/trigger-check.js` on `main` 24.30 (2026-12-29):** 20,008 automatic cards, one hit (Vaultborn Tyrant), a false positive: `dY=nontoken.Creature?^oth` is "this card only". Creatures with "Whenever a creature you control enters" (not "another"): only Sigil Captain, whose 1/1 condition never matches itself.
+
 - **Self in death and enter triggers (2026-12-29):** played Soul Warden (not for itself), Pitiless Plunderer (not for itself), Blood Artist, Zulaport Cutthroat and Midnight Reaper (for themselves, without double triggers); "Whenever another … dies" (84 lines) has `?oth` except R65.
 
 - **Random sample of 16 cards (seed 777123, 2026-12-29):** all match (Skyward Eye Prophets, Winter, Mikaeus the Unhallowed, Base Camp, Norn's Choirmaster, Blightwing Bandit, Champion's Helm, Fleecemane Lion, MACH-1, Sigil Tracer and others); the search for cards with two separate once-per-turn abilities found E14.
