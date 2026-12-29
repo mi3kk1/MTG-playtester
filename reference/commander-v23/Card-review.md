@@ -101,6 +101,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Damage amounts (2026-12-29):** "deals N damage to any target / target creature / each opponent / each creature / target opponent / you …" (about 1,120 lines): amounts right; the lines not matched directly are kicker amounts (`k4/2`), counts (`gCreature`, `nSwamp`), granted and token abilities, painlands and coin flips, all right.
+
 - **Amounts (2026-12-29, `main` 24.30):** scry N (262), surveil N (158), mill N (141), "you draw N" (1,559; the 55 not matched directly are delayed draws `nu`, granted abilities `@`, "instead" and reveal-then-draw rules, all right).
 
 - **Monstrosity (21) and adapt (18) (2026-12-29):** numbers and X right.
