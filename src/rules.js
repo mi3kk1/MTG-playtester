@@ -58,6 +58,7 @@ module.exports={
 "Kishla Skimmer":`lgE?my&o1:D,1,Y`,
 "Vow of Duty":`N:K,+;N:A,2,2,V,;N:nay`,
 "Vow of Flight":`N:K,+;N:A,2,2,F,;N:nay`,
+"Sleep with the Fishes":`N:K,+;e:tpx;e:O,1,763,Y;N:A,0,0,e`,
 "Vow of Lightning":`N:K,+;N:A,2,2,1,;N:nay`,
 "Vow of Malice":`N:K,+;N:A,2,2,i,;N:nay`,
 "Vow of Torment":`N:K,+;N:A,2,2,M,;N:nay`,

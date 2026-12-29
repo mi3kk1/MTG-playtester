@@ -12,6 +12,14 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.25 (2026-12-29)
+
+- Tokens have the abilities their card prints: the Construct of Urza, Chief Artificer grows with your artifacts, Mercenaries pump, Devils deal damage when they die, Equipment tokens can be attached.
+- Emblems work by themselves (Koth, Teferi, Hero of Dominaria, Vivien Reid, Elspeth, Knight-Errant and many more).
+- 114 more cards run by themselves.
+- "−X" of a planeswalker asks for X and costs that much loyalty.
+- Computer players put Auras that keep a creature tapped (Claustrophobia, Dehydration and about 35 others) on an opponent's creature, no longer on their own.
+
 ## 24.24 (2026-12-29)
 
 - 80 more cards run by themselves, among them the sieges (Outpost Siege, Palace Siege, Citadel Siege and others: you choose the word as they enter), Coiling Oracle, Lurking Predators, Thrasios, Triton Hero, Timetwister, Midnight Clock, Academy Manufactor, Rite of Replication, Vorel of the Hull Clade, Deepglow Skate and Oblivion Stone.

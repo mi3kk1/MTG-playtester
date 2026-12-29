@@ -274,3 +274,20 @@ Found and fixed: nobody could see which word a siege had (now in the log and in 
 Open:
 - A computer player always takes the first word of a siege.
 - The command `land` doesn't check on the server that the card may be played from its zone (hand, or graveyard with a permission). The page never offers it; only a tampered browser sends it, like `tc` and `trpay`. Older than this package.
+
+## Check of version 24.25 (requests 170–173, PR 18)
+
+Checked at c1c4a5b, merged with 24.24. All 203 changed cards and 116 new token lines were compared with their texts; the older token lines are unchanged. Tried in addition with a person: Culling Dais, Golden Urn, the Shrines, Blast Zone and Torch Song (counters of a sacrificed source, same as before), "−X" of Liliana and of Chandra with several X, the emblems of Venser, Rowan, Kaito and Tamiyo together, the X box of a planeswalker on the page. Computer games with random emblems for every seat.
+
+Found and fixed (`sc-learning-170-engine.js`, `u-x.py`):
+
+| Defect | Now |
+|---|---|
+| The emblem of Tezzeret, Artifice Master took any card: the reader wrote "a permanent card" as no filter | `perm` (`U,b,1,perm`) |
+| Sleep with the Fishes lost "tap enchanted creature", because it is now read without Forge and the database lacks that part | rule in `rules.js`, the card is automatic |
+| Older: a computer player put Claustrophobia, Dehydration and about 35 other Auras with "doesn't untap" on its own creature | `hostile` counts the keyword `e` |
+
+Open:
+- Chandra, Chill of Compliance puts the X stun counters on itself (`ct,stun,x,S`, "it" is the creature tapped before: `Z`). The card is marked as partly manual.
+- `tg` accepts a graveyard card that `cand` wouldn't offer; the page sends `tc`, which checks it. Only a tampered browser.
+- "It gains haste until end of turn" on a token is a keyword of the token for good (Burn Down the House).

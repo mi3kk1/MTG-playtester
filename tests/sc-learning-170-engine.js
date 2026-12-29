@@ -158,4 +158,16 @@ check('173 a planeswalker pays the X of "−X"',()=>{
   put('Hill Giant',q);
   assert.deepEqual([E.abil(p,c,f).x,E.abil(p,c,f).loy],[3,-3],'a computer player takes just enough');
 });
+check('170 "a permanent card" from the library is no instant, and the Fish comes with the tapping',()=>{
+  emblem('Tezzeret, Artifice Master');
+  p.lib=[];put('Cruel Ultimatum',p,'lib');put('Grizzly Bears',p,'lib');event('z',p);
+  assert.deepEqual([named(p,'Grizzly Bears').length,p.hand.length],[1,0]);
+  p.em=[];p.lib=[];put('Cruel Ultimatum',p,'lib');emblem('Tezzeret, Artifice Master');event('z',p);
+  assert.deepEqual([p.hand.length,p.lib.length],[0,1],'nothing to find');
+  const own=put('Craw Wurm'),b=put('Hill Giant',q);
+  assert(!E.find('Sleep with the Fishes').un);enter('Sleep with the Fishes');
+  assert(b.tap&&!own.tap,'an Aura that keeps a creature tapped goes on an opponent\'s');assert.equal(named(p,'Fish').length,1);
+  put('Island');put('Island');put('Island');const g2=put('Hill Giant',r);r.bf=[g2];q.bf=[];cast('Claustrophobia');
+  assert(g2.tap&&!own.tap);
+});
 console.log(tests+' checks passed');
