@@ -113,6 +113,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Sample seed 31337 and land searches (2026-12-29):** 12 multi-ability cards read in full (Liliana, Dreadhorde General, Ragavan, Battle of Hoover Dam, Island Fish Jasconius …), all right. 120 "search your library for N … land cards, put them onto the battlefield (tapped)" lines: number and tapped state right (`R,N,b,…,u` untapped); Gaea's Balance and Myriad Landscape through their own ops.
+
 - **Cost changes (2026-12-29):** 99 "… spells you cast / your opponents cast / spells cost {N} less / more" lines: amount, sign and side (`Y`, `O`, `A`) right.
 
 - **"Creatures your opponents control …" (2026-12-29):** 29 lines hit only opponents: Archetypes and Melira through `los` (read per controller in `characteristics.js`), "enter tapped" through `tto` (`foes`), Linvala through `nca`, sweep-pumps through `W,…,O`.
