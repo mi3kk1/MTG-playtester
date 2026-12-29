@@ -115,6 +115,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Player restrictions (2026-12-29):** "players / your opponents / each player can't gain life, cast more than one spell, cast spells …, activate loyalty abilities" use the right side (`ngl,O` / `ngl,A`, `one,,A`, `nc` for opponents by default, `nolo` for everyone).
+
 - **Dies and leaves (2026-12-29):** 470 "when ~ dies / is put into a graveyard from the battlefield" lines use `dS` (or `dA=` / `dY=` for "~ or another …"), 69 "leaves the battlefield" use `lv`, "put into a graveyard from anywhere" adds `pgs`.
 
 - **Damage trigger kinds (2026-12-29):** 229 "deals combat damage to a player / an opponent" use `h`, "deals damage to a player" uses `dpS`, "deals combat damage to a creature" `hcr`; the exception is R74.
