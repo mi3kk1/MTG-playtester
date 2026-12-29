@@ -43,7 +43,7 @@ The code is written very compactly, with many statements per line and short name
 | 9 | layout | `Dou`, `Mod`, `Spl`, `Adv` … | only for cards with two faces |
 | 10 | unfinished parts | `1` | number of parts that don't run automatically; empty = fully automatic |
 
-**Tokens**, one per line: name, color, type, power/toughness, keywords, mana ability. Rules refer to tokens by their zero-based position in this list, so the order must not change.
+**Tokens**, one per line: name, color, type, power/toughness, keywords, mana ability, and the token's own rules in the shorthand (emblems are in this list, too). Rules refer to tokens by their zero-based position in this list, so the order must not change.
 
 Commas inside names and quoted texts are stored as `‚` (U+201A) and semicolons as `;` (U+037E), because `,` and `;` are separators.
 

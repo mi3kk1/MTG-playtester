@@ -35,5 +35,10 @@ with sync_playwright() as p:
   table("TT.put('Blaze','hand');TT.L('Mountain',8)")
   pg.click('.hand [title="Blaze"]');write('4');pg.locator('button[data-a=cast]:not([disabled])').first.click();pg.wait_for_timeout(100)
   r=pg.evaluate("()=>[TT.G.players[0].hand.some(i=>i.k==='Blaze'),TT.G.players[0].bf.filter(i=>i.tap).length]");A('spell: the first click counts, X = 4 costs five mana',r==[False,5],r)
+  # "-X" of a planeswalker: the box starts with the whole loyalty, a smaller X is paid as typed
+  table("TT.put('Chandra, Awakened Inferno','bf',0,{loy:6});TT.put('Craw Wurm','bf',1)")
+  pg.click('.fld [title="Chandra, Awakened Inferno"]');r=pg.evaluate("()=>document.querySelector('#xv')?.value");A('planeswalker: X starts with its loyalty',r=='6',r)
+  write('4');pg.locator('button[data-a=abil]',has_text='X').first.click()
+  r=pg.evaluate("()=>[TT.G.players[0].tr.map(t=>t.x),TT.G.players[0].bf[0].loy]");A('planeswalker: X = 4 costs four loyalty',r==[[4],2],r)
   A('no page error',not er,er);b.close()
 print('ok',ok,'failed',bad);sys.exit(1 if bad else 0)

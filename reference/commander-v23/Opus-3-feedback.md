@@ -111,3 +111,10 @@ Four small defects were fixed while merging, see [Quality control](Quality-contr
 ## Review of engine package 8: merged as version 24.24
 
 Clean package. Two small additions while merging: the word chosen for a siege is in the log and in the card details, and `G,O` has a text. `tests/sc-cardtext.js` (since 24.23) words every card and fails on "undefined": run it after adding an operation or a new argument.
+
+## Review of engine package 9: merged as version 24.25
+
+Requests 170 to 173 are in `main`. Three things were fixed while merging: `lnp` turns "permanent card" into an empty filter, so a search needs `perm`; Sleep with the Fishes lost a part when the reader understood the whole text but the database didn't have it; a computer player's `hostile` now knows Auras with "doesn't untap".
+
+- When the reader starts to understand a card that Forge helped with before, compare the old and the new rules of that card: the way through `forge.json` is skipped then, and parts the database lacks can get lost.
+- To do for card work: Chandra, Chill of Compliance needs `ct,stun,x,Z` instead of `S`.

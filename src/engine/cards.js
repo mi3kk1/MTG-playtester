@@ -12,7 +12,7 @@ function parseCost(c){
   return r;
 }
 // The player target To (target opponent) is kept as T with the mark foe; K with the letter F: "target opponent or planeswalker".
-function parseFx(s){const i=s.indexOf(':');let b=s.slice(i+1),m=0;if(b.startsWith('!!')){m=2;b=b.slice(2)}else if(b[0]==='!'){m=1;b=b.slice(1)}const [op,...a]=b.split(',');let t=s.slice(0,i);const o={tr:t,op,a,m};if(!/^[aLoyqG]/.test(t)&&!/^g[^l]/.test(t)||t==='y'){const q=t.match(/^([^=?~]*)(?:=([^?~]*))?(?:\?([^~]*))?(?:~(.*))?$/);o.tr=q[1];if(q[2]!=null)o.flt=q[2];if(q[3])o.cnd=q[3];if(q[4])o.pay=q[4]}else{const q=t.match(/^([^?~]*)(?:\?([^~]*))?(?:~(.*))?$/);o.tr=q[1];if(q[2])o.cnd=q[2];if(q[3])o.pay=q[3]}{const k=a.indexOf('To');if(k>=0){a[k]='T';o.foe=1}else if(op==='K'&&t!=='N'&&a[0].includes('F')){a[0]=a[0].replace('F','f');o.foe=1}}for(const k of[0,1])if((op==='O'||op==='ox')&&a[1]?.[0]==='{')a[1]=String(tokIx(a[1]));return o}
+function parseFx(s){const i=s.indexOf(':');let b=s.slice(i+1),m=0;if(b.startsWith('!!')){m=2;b=b.slice(2)}else if(b[0]==='!'){m=1;b=b.slice(1)}const [op,...a]=b.split(',');let t=s.slice(0,i);const o={tr:t,op,a,m};if(!/^[aLoyqG]/.test(t)&&!/^g[^l]/.test(t)||t==='y'){const q=t.match(/^([^=?~]*)(?:=([^?~]*))?(?:\?([^~]*))?(?:~(.*))?$/);o.tr=q[1];if(q[2]!=null)o.flt=q[2];if(q[3])o.cnd=q[3];if(q[4])o.pay=q[4]}else{const q=t.match(/^([^?~]*)(?:\?([^~]*))?(?:~(.*))?$/);o.tr=q[1];if(q[2])o.cnd=q[2];if(q[3])o.pay=q[3]}{const k=a.indexOf('To');if(k>=0){a[k]='T';o.foe=1}else if(op==='K'&&t!=='N'&&a[0].includes('F')){a[0]=a[0].replace('F','f');o.foe=1}}for(const k of[0,1])if((op==='O'||op==='ox')&&a[1]?.[0]==='{')a[1]=String(tokIx(a[1]));if(op==='emb'&&a[0]?.[0]==='{')a[0]=String(tokIx(a[0]));return o}
 // rules that only work while the card is in its owner's graveyard: condition inGY (Anger, Genesis)
 const fromGY=f=>!!f.cnd&&f.cnd.replace(/^>/,'').split('&').includes('inGY');
 const pfxC=new Map(),pfx=s=>{if(!pfxC.has(s))pfxC.set(s,parseFx(s));return pfxC.get(s)};
@@ -45,8 +45,25 @@ function mkCard(l){
   c.col=indicator==='-'?'':indicator||[...'WUBRG'].filter(x=>cost.includes(x)).join('');
   return c;
 }
-// find or create a token from its description '{Name~p/q~Colors~Abilities~Type'
-function tokIx(s){const[n,pt,col,kw,t]=s.slice(1).split('~'),S=x=>[...x].sort().join('');let k=TOK.findIndex(c=>(!t?.includes('Enchantment')||c.t.includes('Enchantment'))&&(pt?c.p+'/'+c.q===pt&&S(c.col)===S(col)&&S(c.kw)===S(kw)&&(c.n===n||c.t.endsWith('Creature '+n)):c.n===n));if(k<0){const c=mkCard([n,'',t||(pt?'Token Creature '+n:'Token Artifact '+n),pt,col,kw,'',TFX[n]||''].join('\t'));c.col=col;c.tok=true;k=TOK.push(c)-1}return k}
+// find or create a token from its description '{Name~p/q~Colors~Abilities~Type~Rules'
+// Rules is the shorthand of the token's own abilities (a mana ability first, as mana=C:n:flags) with , ; @ : written as ‚ ¶ ¤ ¦,
+// so that it fits into one argument. A token inside those rules is written the same way.
+const RXE={',':'‚',';':'¶','@':'¤',':':'¦'},RXD={'‚':',','¶':';','¤':'@','¦':':'};
+const rxEnc=s=>s.replace(/[,;@:]/g,x=>RXE[x]),rxDec=s=>s.replace(/[‚¶¤¦]/g,x=>RXD[x]);
+function tokCard(n,t,pt,col,kw,mana,rx){
+  const R=rx||TFX[n]||'',L=R?R.split(';'):[],own=L[0]?.startsWith('mana=')?L.shift().slice(5):'';
+  const c=mkCard([n,'',t,pt||'',col,kw||'',mana||own,L.join(';')].join('\t'));
+  c.col=col||'';c.tok=true;c.rx=R;return c;
+}
+function tokIx(s){
+  const [n,pt,col,kw,t,...r]=s.slice(1).split('~'),S=x=>[...x||''].sort().join('');
+  const rx=rxDec(r.join('~')).replace(/(?<=[,@])\{[^,;@]*~[^,;@]*/g,x=>String(tokIx(x)));
+  let k=TOK.findIndex(c=>(rx?c.rx===rx&&(c.t===t||!!TFX[c.n]&&c.rx===TFX[c.n]):!c.rx||c.rx===TFX[c.n])&&
+    (!t?.includes('Enchantment')||c.t.includes('Enchantment'))&&
+    (pt?c.p+'/'+c.q===pt&&S(c.col)===S(col)&&S(c.kw)===S(kw)&&(c.n===n||c.t.endsWith('Creature '+n)):c.n===n));
+  if(k<0)k=TOK.push(tokCard(n,t||(pt?'Token Creature '+n:'Token Artifact '+n),pt,col,kw,'',rx))-1;
+  return k;
+}
 function loadDB(txt){
   const [a,b]=txt.split('\n===\n');let last=null;loadTok(b);
   for(const l of a.split('\n')){
@@ -65,7 +82,7 @@ const HIDK='Face-down card';
 const PIL='N:cwp,2',TFX={Pilot:PIL,'Phyrexian Mite':'N:tox,1;N:B,0,0,j',Pest:'dS:H,1',Lander:'a2|Ts:R,1,b',Mechtitan:'lv:rx','Emblem Elspeth':'N:N,,2,2,F,','Emblem Tyvar':'c=Elf:chs;c=Elf:D,2,Y',Blood:'a1|Ts&D!1:D,1,Y',Clue:'a2|s:D,1,Y',Food:'a2|Ts:H,3',Junk:'a|Ts:im,1',Map:'a1|Ts:ep'};
 function loadTok(b){
   for(const l of b.split('\n')){
-    const [n,col,t,pt,kw,mana]=l.split('\t'),c=mkCard([n,'',t,pt||'',col,kw||'',mana||'',TFX[n]||''].join('\t'));c.col=col;c.tok=true;TOK.push(c);
+    const [n,col,t,pt,kw,mana,rx]=l.split('\t');TOK.push(tokCard(n,t,pt,col,kw,mana,rx));
   }
 }
 const find=n=>DB.get(norm(n))||DB.get(norm(n.split('//')[0]))||DB.get(norm(n.split('/')[0]));
