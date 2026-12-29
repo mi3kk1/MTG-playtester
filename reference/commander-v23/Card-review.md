@@ -105,6 +105,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Death returns (2026-12-29):** creatures returning to hand on death (`i`, 7), God returns (`nes`), and Auras returning the enchanted creature (`xd:rbi`, 12): controller (`y` / `o`), tapped and counter options right.
+
 - **`tools/trigger-check.js` on `main` 24.30 (2026-12-29):** 20,008 automatic cards, one hit (Vaultborn Tyrant), a false positive: `dY=nontoken.Creature?^oth` is "this card only". Creatures with "Whenever a creature you control enters" (not "another"): only Sigil Captain, whose 1/1 condition never matches itself.
 
 - **Self in death and enter triggers (2026-12-29):** played Soul Warden (not for itself), Pitiless Plunderer (not for itself), Blood Artist, Zulaport Cutthroat and Midnight Reaper (for themselves, without double triggers); "Whenever another … dies" (84 lines) has `?oth` except R65.
