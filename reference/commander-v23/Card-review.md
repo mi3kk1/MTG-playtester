@@ -113,6 +113,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Defending player (2026-12-29):** about 25 "defending player loses / discards / mills / sacrifices / gets poison" lines all aim at the defending player (`F`).
+
 - **Mana colours (2026-12-29):** 973 "{T}: Add …" lines against the mana column: colours right, filter lands (`WUBRG:1-1:C`), desert lands with "pay 1 life" (`p`), Spire of Industry's artifact condition (`N:mq`) and "any combination of" sources included.
 
 - **+1/+1 against -1/-1 counters (2026-12-29):** 1,599 cards mentioning counters: no sign mix-ups (costs "put a -1/-1 counter on ~" are `&n!1`, persist-style returns carry `-`).
