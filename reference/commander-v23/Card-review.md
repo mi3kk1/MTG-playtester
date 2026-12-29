@@ -102,6 +102,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Cost modifiers (2026-12-29):** "… spells (you cast / your opponents cast) cost {N} less/more to cast" (104 lines, `N:c`): amount and side right (Thalia and Glowrider tax everyone).
+
 - **Mode counts of all automatic modal cards (2026-12-29):** choose one (249), one or both (34, `mx,2`), two (17), three (6, `mx,3,r`), one or more (7), entwine (17, `mx,e`, Tooth and Nail `mx,k`), escalate, "choose up to N" and Season of Gathering's pawprints: right, except R63 (Klauth's Will).
 
 - **Commander conditions (2026-12-29):** lieutenant (11, `?cmd`), "if you control a commander, you may cast this spell without paying its mana cost" (5, `N?cmd:aw,0|`), Biowaste Blob, and the Will cards (`N:mx,c`) except R63.
