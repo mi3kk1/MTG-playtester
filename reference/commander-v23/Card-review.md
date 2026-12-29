@@ -107,6 +107,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Reanimation (2026-12-29):** 157 "return target … card from your/a graveyard to the battlefield" lines (`J,N,Y/A,filter,t`): count, whose graveyard, type and mana-value filter, "tapped" right, modal cards included.
+
 - **Graveyard exile (2026-12-29):** 65 lines: one card `G,1` (with type filter for creature/artifact cards), target player's graveyard `G,P`, all graveyards `G,A`, each opponent's `G,O`: right, modal cards included.
 
 - **Fight and bite (2026-12-29):** 42 "deals damage equal to its power to target …" lines: one-sided bites against creatures you don't control are `F,C,,1` or carry `O`, "another target creature" has no side, right; Domri's Ambush is correctly not automatic.
