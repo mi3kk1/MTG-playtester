@@ -113,6 +113,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Long-text sample seed 2024 (2026-12-29):** 10 of the 50 automatic cards with the longest texts read in full (Last Stand, Jodah, the Unifier, Chandra, Awakened Inferno, Path to the World Tree, Valakut Exploration …), all right.
+
 - **Activation timing (2026-12-29):** every "Activate only during your turn / during your upkeep / before attackers are declared / once each turn" ability carries its condition (`?my`, `?uky`, `?beforeAttack`, `?o1`, combined with `&o1`).
 
 - **Returns from the graveyard by its own ability (2026-12-29):** all 75 "{cost}: Return ~ from your graveyard to your hand / the battlefield" abilities are activated from the graveyard (`g…|`).
