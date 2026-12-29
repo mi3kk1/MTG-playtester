@@ -12,6 +12,14 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.29 (2026-12-29)
+
+- Taking or giving away many permanents works: Insurrection, Reins of Power, Mob Rule, Karrthus, Homeward Path, Brooding Saurian, Donate, Zedruu, Humble Defector, Wishclaw Talisman.
+- Token copies follow the text: of the permanent that just entered (Flameshadow Conjuring, Minion Reflector, Miirym, Mirrorworks), of each of yours (Second Harvest, Rhys), several at once (Orthion, Devastating Onslaught), Splinter Twin.
+- "Exile cards until you exile a … card, you may cast it for free" works (Jodah, Chaos Wand, Stolen Goods, Wanda's Vision).
+- "The legend rule doesn't apply" counts (Mirror Gallery, Mirror Box, Sakashima of a Thousand Faces).
+- 69 more cards run by themselves.
+
 ## 24.28 (2026-12-29)
 
 - "When that creature dies this turn" works, also when the same spell kills it (Searing Blood, Kelsien, Adarkar Valkyrie).

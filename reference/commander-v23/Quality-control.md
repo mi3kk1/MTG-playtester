@@ -321,3 +321,11 @@ Checked at 5edffd2, which already contains 24.27. All 157 changed cards were com
 Changed while merging: "all permanents phase out" was reported as "sweeps the board" and counted as a board wipe in the statistics; it says "N permanents phase out" now.
 
 Open: nothing new beyond the cards named in the pull request.
+
+## Check of version 24.29 (requests 189–192, PR 22)
+
+Checked at d5238d0, which already contains 24.28. All 90 changed cards were compared with their texts. Tried in addition with a person: Insurrection and Reins of Power with tapped creatures in a four-player game, Donate with a permanent of somebody else as the target (refused), Homeward Path with cards of three owners, Chaos Wand with both answers, Stolen Goods (only its caster may cast the card), Jodah with a legendary spell of a lower and a higher cost, Mirror Box (its owner only), Miirym with a legend, Splinter Twin, Orthion with itself as the target (refused).
+
+Open: cards that stay partly manual and got one automatic part show the whole sentence in their prompt (Krothuss, Ultron). Whoever follows the prompt by hand has to leave out what already happened.
+
+Seen in one of about 95 computer games with the new cards: two copies of Omarthis, Ghostfire Initiate under one player (possible with a card like Mirror Box) trigger each other without end, because its "you may" is always taken. The guard in `advance.js` pauses the game after 1,000 steps. The card is older than this package. A computer player should stop such an optional loop.

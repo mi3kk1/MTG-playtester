@@ -160,4 +160,10 @@ check('195 many creatures: a pump in between changes who may block',()=>{
   E.sba();const c=p.bf[0],free=()=>q.bf.filter(b=>E.canBlock(b,p.bf[3])).length;
   assert.equal(free(),20);c.p1=1;assert.equal(free(),0);q.bf[0].p1=1;assert.equal(free(),1);
 });
+check('a computer player ends an optional loop: two copies of Omarthis under one player',()=>{
+  put('Mirror Gallery');const a=put('Omarthis, Ghostfire Initiate',p,'bf',{p1:1}),b=put('Omarthis, Ghostfire Initiate',p,'bf',{p1:1}),c=put('Memnite');
+  E.addC?E.addC(c,1):E.apply({tr:'S',op:'P',a:['1','T'],tg:c.id},p,a,undefined,{g:g.nid++,id:a.id,p:0});
+  for(let n=0;n<40&&!g.fault&&(n<2||g.stack.length||g.tr?.length);n++)E.advance(20);
+  assert(!g.fault,g.fault);assert(a.p1>1,'the option is used');assert(a.p1<200,'and it ends: '+a.p1);
+});
 console.log(tests+' tests ok');

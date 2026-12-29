@@ -3009,8 +3009,11 @@ function exilePlay(f,p,src,X,it,N,sn){
       if(down)i.fdx=p.i;
       if(got.includes(i))i.xp={p:p.i,s:src.id,...playWindow(p,until),...(has('a')&&{any:1}),...((has('f')||has('l'))&&{fc:'0'}),...(has('l')&&{pl:1}),...(flt&&{flt}),...(group1!=null&&{one:group1})};
     }
-    const names=down?`${there.length} card${there.length===1?'':'s'} face down`:group(there.map(i=>card(i).n)),free=got.filter(fits);
-    log(p.i,`${sn}: ${names} in exile${q===p?'':' from the library of '+(q.i===HU?'you':q.name)}${free.length?`, ${vai(p)?p.name:'you'} can ${flt?'cast':'play'} ${down?(free.length>1?'them':'it'):has('o')&&free.length>1?'one of them':free.length<there.length?group(free.map(i=>card(i).n)):free.length>1?'them':'it'} (${until==='0'?'this turn':WINDOW_T[until]})`:''}.`,q!==p&&q.i===HU?'bad':'');
+    // face down: the line may not tell the others whether it is a card that can be cast
+    const names=down?`${there.length} card${there.length===1?'':'s'} face down`:group(there.map(i=>card(i).n)),free=down?got:got.filter(fits),many=free.length>1;
+    const what=down?(many?'them':'it'):has('o')&&many?'one of them':free.length<there.length?group(free.map(i=>card(i).n)):many?'them':'it';
+    const may=free.length?`; ${vai(p)?p.name:'you'} may ${flt?'cast':'play'} ${what}${down&&flt?` if ${many?'they are':'it is a'} spell${many?'s':''}`:''} (${until==='0'?'this turn':WINDOW_T[until]})`:'';
+    log(p.i,`${sn}: ${names} in exile${q===p?'':` from ${q.i===HU?'your library':'the library of '+q.name}`}${may}.`,q!==p&&q.i===HU?'bad':'');
   }
 }
 /* xcn,WHO,N,FILTER,K,COND,REST (request 194): the top N cards of WHO's library go to exile; you may cast K of them that fit
@@ -3129,7 +3132,7 @@ function queue(p,src,fs,it={}){
       const o=p.tr.find(t=>t.s===src.id&&t.f.tr===f.tr&&t.f.op===f.op&&t.f.a.join()===f.a.join()&&!f.pay&&!f.cnd&&fs.length===1&&JSON.stringify(t.it.subj?.p)===JSON.stringify(it.subj?.p)&&t.it.amt===it.amt&&t.it.xc===it.xc);
       if(o&&'OLHDPIb'.includes(f.op)&&f.a[0]!=='@'&&!needT2(f)){o.k=(o.k||1)+1;continue}
       p.tr.push({id:G.nid++,s:src.id,n:card(src).n,src:{...src},f:{...f},it:{...it},x:it.x,ctl:it.ctl,g})}return}
-  if(fs[0].pay){const F=fs.filter(f=>f.pay===fs[0].pay),q=payAI(p,src,F,it);if(q){if(q.sac)it.sac=q.sac;Object.assign(cxo(it),{did:1,dc:q.dc});for(const f of F)if(F[0].tgs)f.tgs=F[0].tgs}else{fs=fs.filter(f=>f.pay!==F[0].pay);if(!fs.length)return}fs=fs.map(f=>f.pay===F[0].pay?{...f,pay:null}:f)}
+  if(fs[0].pay){/* an optional loop (two copies of Omarthis): the computer declines once the chain no longer shrinks */const F=fs.filter(f=>f.pay===fs[0].pay),q=G.chainSteps>60?null:payAI(p,src,F,it);if(q){if(q.sac)it.sac=q.sac;Object.assign(cxo(it),{did:1,dc:q.dc});for(const f of F)if(F[0].tgs)f.tgs=F[0].tgs}else{fs=fs.filter(f=>f.pay!==F[0].pay);if(!fs.length)return}fs=fs.map(f=>f.pay===F[0].pay?{...f,pay:null}:f)}
   const c0={...src,...it,id:src.id},tf=aim(p,fs,c0);if(G.fix?.id===src.id){const f=tf.find(f=>'KS'.includes(f.op));if(f){f.tg=G.fix.tg;f.tf=G.fix.tf;if(f.tgs)f.tgs=null}}for(const f of tf){if(f.tg!=null&&!wardPay(p,f.tg))f.tg=f.tgs=null;for(const id of f.tgs||(f.tg!=null?[f.tg]:[]))if(typeof id==='number')zielA(p,byId(id))}
   if(!tf.length)return;
   if(tf[1]?.needsTarget&&tf[0].tg==null)return;
@@ -5179,9 +5182,27 @@ function noBlockTurn(f,p,src,X,t,sn){
   (G.nbr??=[]).push({t:G.turns,c:p.i,s:src.id,b,a:on?'':a,...(bs&&{bs}),...(as&&!on&&{as}),...(on&&{on:on.id,obj:on.objectId})});
   log(p.i,`${sn}: ${noBlockT(on?[b,'S',bs]:f.a).replace('this creature',on?card(on).n:'this creature')} this turn.`,p.i!==HU?'bad':'good');
 }
+// a filter for creatures in words: "White.Creature.pw2" → "white creatures with power 2 or greater"
+function kindTxt(flt,side=''){
+  const plural=w=>w==='Dwarf'?'Dwarves':w==='Elf'?'Elves':w==='Wolf'?'Wolves':w==='Mercenary'?'Mercenaries':w+'s';
+  return flt.split('/').map(alt=>{
+    const front=[],back=[];let noun='creatures';
+    for(const w of alt.split('.')){
+      const m=w.match(/^(p[wl])(\d+)$/),k=w.match(/^(n?)kw(.)$/);
+      if(m)back.push(m[1]==='pw'?`with power ${m[2]} or greater`:`with power ${m[2]-1} or less`);
+      else if(k)back.push(`${k[1]?'without':'with'} ${KWN[k[2]]||k[2]}`);
+      else if(w==='fly'||w==='nofly')back.push(w==='fly'?'with flying':'without flying');
+      else if(w==='Creature')continue;
+      else if(/^(non)?(White|Blue|Black|Red|Green|Colorless|Artifact|Enchantment|Legendary|[Tt]oken)$/.test(w))front.push(w.toLowerCase());
+      else if(/^non[A-Z]/.test(w))front.push('non-'+w.slice(3));
+      else noun=plural(w);
+    }
+    return[...front,noun+side,back.join(' and ').replace(/ and with(out)? /g,(x,o)=>o?' and without ':' and ')].filter(Boolean).join(' ');
+  }).join(' or ');
+}
 function noBlockT(a){
   const [b='',t='',bs='',as='']=a,side=s=>s==='Y'?' you control':s==='O'?' your opponents control':'';
-  const who=(x,s)=>x==='S'?'this creature':x==='E'?'the attached creature':x==='T'?'target creature':x==='Z'?'that creature':/^[<>]/.test(x)?`creatures${side(s)} with ${x[0]==='<'?'less':'greater'} power than ${x[1]==='#'?'the number of '+flTxt(x.slice(2)):x[1]==='E'?'the attached creature':'this creature'}`:x[0]==='^'?`creatures${side(s)} other than ${flTxt(x.slice(1))}`:x?flTxt(x)+side(s):`creatures${side(s)}`;
+  const who=(x,s)=>x==='S'?'this creature':x==='E'?'the attached creature':x==='T'?'target creature':x==='Z'?'that creature':/^[<>]/.test(x)?`creatures${side(s)} with ${x[0]==='<'?'less':'greater'} power than ${x[1]==='#'?'the number of '+(x[2]==='n'?kindTxt(x.slice(3)):flTxt(x.slice(2))):x[1]==='E'?'the attached creature':'this creature'}`:x[0]==='^'?`creatures${side(s)} other than ${kindTxt(x.slice(1))}`:x?kindTxt(x,side(s)):`creatures${side(s)}`;
   return`${who(b,bs)} can’t block${t||as?' '+who(t,as):''}`;
 }
 // N:mb,K: this creature can block K additional creatures each combat
