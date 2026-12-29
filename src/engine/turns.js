@@ -56,7 +56,7 @@ function startTurn(p,x){delete G.cpass;
   emptyMana();
   if(G.dn&&G.active>=0){const n=G.players[G.active]?.sp||0;if(G.dn==='day'&&!n)dnSet('night');else if(G.dn==='night'&&n>=2)dnSet('day')}
   if(!x&&!G.turns)for(const q of G.players)for(const i of q.hand.filter(i=>card(i).fx.some(f=>f.op==='ley'&&f.tr==='N')))move(i,'bf',{c:q.i});
-  G.turns=(G.turns||0)+1;if(x)extraTurnWindows(p);else G.ord=p.i;if(G.grud)for(const k in G.grud)G.grud[k]*=.9;
+  G.turns=(G.turns||0)+1;G.xt=x?1:0;if(x)extraTurnWindows(p);else G.ord=p.i;if(G.grud)for(const k in G.grud)G.grud[k]*=.9;
   if(!x){const o=(p.i-G.start+G.players.length)%G.players.length;if(G.lo==null||o<=G.lo)G.round++;G.lo=o}
   G.active=p.i;for(const i of [...all(),...phasedOut()])if(i.gd){i.gd=i.gd.filter(k=>k!==p.i);if(!i.gd.length)delete i.gd}for(const i of [...all(),...phasedOut()])if(i.held){i.held=i.held.filter(k=>k!==p.i&&!G.players[k].dead);if(!i.held.length)delete i.held}G.xcu=0;p.land=0;p.hold=null;
   endStates(p,e=>e.n);
@@ -128,9 +128,13 @@ function nextTurn(){
   }
   return{t:'turn',p:nextP(G.ord??G.active)};
 }
+// The seat after which the normal order goes on: in an extra turn that is not the active player's.
+const orderSeat=()=>G.xt&&G.ord!=null?G.ord:G.active;
 // An extra turn starts: "until the end of your next turn" means this one for its player, everyone else keeps the full time.
 function extraTurnWindows(p){
+  if(G.ncp>=G.turns)G.ncp=G.ncpBy===p.i?G.turns:G.ncp+1; // Single Combat
   for(const q of G.players){
+    if(q.jc>=G.turns)q.jc=q===p?G.turns-1:q.jc+1; // Jace, Architect of Thought: until that player's next turn
     for(const i of [...q.ex,...q.gy]){
       const x=i.xp;
       if(typeof x?.t==='number'&&x.t>=G.turns){
@@ -145,7 +149,7 @@ function extraTurnWindows(p){
 function turnsToEnd(p){
   if(G.active===p.i&&!['end','cleanup'].includes(G.step))return 0;
   let n=1;
-  for(let s=nextP(G.active);s!==p.i&&n<=G.players.length;s=nextP(s))n++;
+  for(let s=nextP(orderSeat());s!==p.i&&n<=G.players.length;s=nextP(s))n++;
   return n;
 }
 function nextP(i){for(let k=1;k<=G.players.length;k++){const q=G.players[(i+k)%G.players.length];if(!q.dead)return q.i}return i}

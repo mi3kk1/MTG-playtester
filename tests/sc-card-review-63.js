@@ -1,4 +1,4 @@
-// Findings R63 to R65 and E14 of the card review: discard costs with a card type, "only once each turn" per ability. Run from src after the build.
+// Findings R63 to R66 and E14 of the card review: discard costs with a card type, "only once each turn" per ability. Run from src after the build.
 const E=require('../src/engine.js'),assert=require('node:assert/strict');
 const {preList}=require('./test-decks.js');
 E.loadDB(require('node:fs').readFileSync('cards.txt','utf8'));
@@ -50,5 +50,9 @@ check('R65 Marionette Apprentice does not see itself, but another creature or ar
 });
 check('R63 Klauth\'s Will offers both modes with a commander',()=>{
   assert.deepEqual(E.card({k:'Klauth\'s Will'}).fx.find(f=>f.op==='mx')?.a,['c']);
+});
+check('R66 Amarant Coral and Mogis\'s Warhound have to attack',()=>{
+  for(const k of ['Amarant Coral','Mogis\'s Warhound'])assert(E.has(put(k),'A'),k);
+  assert(!E.has(put('Grizzly Bears'),'A'));
 });
 console.log(tests+' tests');

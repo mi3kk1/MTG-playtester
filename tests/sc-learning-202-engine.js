@@ -208,4 +208,26 @@ check('205 Nexus of Fate goes from the stack into the library, an ordinary spell
 check('202 Storm pumps another attacker, never itself',()=>{
   const st=put('Storm, Queen of Wakanda'),n=E.pow(st);attack(p,[st,q]);assert.equal(E.pow(st),n);
 });
+check('205 in the extra turn of somebody else "your next turn" is counted from the normal order',()=>{
+  inMain(p);Z(p,'T','1',2);assert.equal(turns(1),'2');lib();
+  E.apply({tr:'S',op:'xpl',a:['Y','1','','','n']},q,{id:-1,k:'Island',o:1,c:1},undefined,{});
+  assert.equal(q.ex[0].xp.t,g.turns+1);assert.equal(turns(1),'1');
+});
+check('205 Single Combat and Jace, Architect of Thought last one turn longer when somebody else takes an extra turn',()=>{
+  inMain(p);const x=put('Island');
+  E.apply({tr:'S',op:'ncp',a:[]},p,x,undefined,{});E.apply({tr:'S',op:'jc1',a:[]},p,x,undefined,{});
+  Z(p,'T','1',2);turns(1);assert.equal(g.ncp,g.turns+4);assert.equal(p.jc,g.turns+3);
+  turns(3);assert.equal(p.jc,g.turns);turns(1);assert.equal(g.active,0);assert(p.jc<g.turns);assert.equal(g.ncp,g.turns);
+});
+check('205 Single Combat and Jace, Architect of Thought: your own extra turn is your next turn',()=>{
+  inMain(p);const x=put('Island');
+  E.apply({tr:'S',op:'ncp',a:[]},p,x,undefined,{});E.apply({tr:'S',op:'jc1',a:[]},p,x,undefined,{});
+  Z(p);turns(1);assert.equal(g.ncp,g.turns);assert(p.jc<g.turns);
+});
+check('204 Baeloth: only a goaded attacker or blocker gives a Treasure',()=>{
+  put('Baeloth Barrityl, Entertainer');const n=()=>p.bf.length;let k=n();
+  const fight=(gd,blk)=>{const a=bear(q),b=bear(r);(blk?b:a).gd=gd?[0]:undefined;
+    Object.assign(g,{active:1,step:'declareBlockers',cb:{p:1,atks:[{id:a.id,def:2}],bl:{[a.id]:[b.id]}}});kill(blk?b:a);const d=n()-k;k=n();return d};
+  assert.deepEqual([fight(1,0),fight(0,0),fight(1,1),fight(0,1)],[1,0,1,0]);
+});
 console.log(tests+' tests');

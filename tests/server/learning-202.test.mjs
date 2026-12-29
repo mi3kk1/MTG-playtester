@@ -101,3 +101,23 @@ test('204 a person: Thor asks whether to exile the cards', () => {
     expect(H.G.players[0].ex.filter(i => i.k === 'Forest').length).toBe(yes ? 3 : 0);
   }
 });
+
+test('204 a person: Asgardian Inspiration comes back from the graveyard for {2}, only after noncombat damage to an opponent', () => {
+  for (const [seat, back] of [[1, true], [0, false]]) {
+    const H = table();
+    const card = put(H, 0, 'Asgardian Inspiration', 'gy'), bolt = put(H, 0, 'Lightning Bolt', 'hand');
+    H.G.players[0].pool = { R: 1, C: 2 };
+    expect(act(H, 0, 'cast', { id: bolt.id, o: {} })).toBe('');
+    settle(H);
+    expect(act(H, 0, 'tp', { t: first(H).id, p: seat })).toBe('');
+    for (let n = 0; n < 8 && lives(H)[seat] === 40; n++) { H.drive(); for (const s of [...H.open()]) act(H, s, 'pass'); }
+    expect(lives(H)[seat]).toBe(37);
+    settle(H);
+    expect(!!first(H)).toBe(back);
+    if (!back) continue;
+    expect(act(H, 0, 'trpay', { t: first(H).id, g: {} })).toBe('');
+    for (let n = 0; n < 4 && !H.G.players[0].hand.length; n++) { H.drive(); for (const s of [...H.open()]) act(H, s, 'pass'); }
+    expect(H.G.players[0].hand.map(i => i.id)).toEqual([card.id]);
+    expect(H.G.players[0].pool.C || 0).toBe(0);
+  }
+});

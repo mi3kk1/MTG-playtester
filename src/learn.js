@@ -48,8 +48,9 @@ function lnp(s){
       else return null}
     if(!noun&&i<parts.length-1&&mods.length){pre.push(mods);continue}
     if(!noun&&!mods.length)return null;
+    /* "goaded attacking or blocking creature": what stands before "attacking" qualifies both */if(pre.length===1&&pre[0].length>1&&pre[0].at(-1)==='atkr'&&mods[0]==='blkr')mods.unshift(...pre[0].slice(0,-1));
     let k=tk||'caepl';if(mods.includes('nonLand'))k=k.replace('l','');if(mods.includes('nonCreature'))k=k.replace('c','');
-    for(const p of[...pre,mods]){const q=p===mods?mods:[...p,...mods.filter(x=>!lcol[x.toLowerCase()]&&!/^(atkr|blkr|ubk|bkd|tapped)$/.test(x)&&!(x==='Artifact'&&mods.includes('Creature')&&p.every(y=>lcol[y.toLowerCase()])&&!mods.some(y=>lcol[y.toLowerCase()])))]; /* "black or artifact creature" *//* "artifact, enchantment, or creature with flying": flying, keywords, power and toughness qualify only the creature */out.push([...q,...ad.filter(x=>!(parts.length>1&&(tk!=='c'||q.includes('Battle'))&&/^(?:fly|nofly|n?kw.|pw|pl|tg|tq)/.test(x)))].join('.'))}pre=[];for(const x of k)ts.add(x)}
+    for(const p of[...pre,mods]){const q=p===mods?mods:[...p,...mods.filter(x=>!lcol[x.toLowerCase()]&&!/^(atkr|blkr|ubk|bkd|tapped)$/.test(x)&&!(x==='Artifact'&&mods.includes('Creature')&&p.every(y=>lcol[y.toLowerCase()])&&!mods.some(y=>lcol[y.toLowerCase()])))]; /* "black or artifact creature" *//* "artifact, enchantment, or creature with flying": flying, keywords, power and toughness qualify only the creature */out.push([...new Set(q),...ad.filter(x=>!(parts.length>1&&(tk!=='c'||q.includes('Battle'))&&/^(?:fly|nofly|n?kw.|pw|pl|tg|tq)/.test(x)))].join('.'))}pre=[];for(const x of k)ts.add(x)}
   if(!out.length)return null;
   return{flt:out.includes('')?'':[...new Set(out)].join('/'),ts:[...ts].join(''),who,other}}
 const lkw=s=>{let o='';for(const k of s.toLowerCase().split(/,? and |, /)){const c=LK[k.trim().replace(/ until end of turn$/,'')]||(k.trim()==='attacks each combat'?'A':null);if(!c)return null;o+=c}return o};
