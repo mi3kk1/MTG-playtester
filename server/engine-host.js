@@ -385,10 +385,10 @@ const HOST = (() => {
       if (q.i === seat && pk === 'all') q.lib = byName(q.lib); // searching: every card, but not their order
       else if (open.length) q.lib = [...byName(open), ...q.lib.filter(i => !offered.has(i.id)).map(hid)];
       else q.lib = q.lib.map((i, j) => q.i === seat && j < top ? i : hid(i));
-      for (const i of q.bf) if (i.vr === 'fd' && (i.c ?? q.i) !== seat) i.k = HIDK;  // face-down creatures (morph, disguise)
+      for (const i of [...q.bf, ...(q.ph || [])]) if (i.vr === 'fd' && (i.c ?? q.i) !== seat) i.k = HIDK;  // face-down creatures (morph, disguise)
       if (q.etl && q.i !== seat) for (const i of q.etl.L) if (i.vr === 'fd') i.k = HIDK;
       for (const i of q.ex) if (i.fdx != null && i.fdx !== seat) i.k = HIDK;        // exiled face down: only who exiled it
-      for (const z of ['lib', 'hand', 'bf', 'gy', 'ex', 'cmd']) for (const i of q[z]) if (i.id > 0) shown.add(i.id);
+      for (const z of ['lib', 'hand', 'bf', 'gy', 'ex', 'cmd', 'ph']) for (const i of q[z] || []) if (i.id > 0) shown.add(i.id);
     }
     for (const s of g.stack) {
       if (s.c?.vr === 'fd' && s.p !== seat) s.c.k = HIDK;
@@ -408,7 +408,7 @@ const HOST = (() => {
     // looked-up cards this view shows (never a hidden one): the browser needs no lookup of its own before it can draw them
     if (LRN.size) {
       const L = [], seen = new Set(), add = i => { const n = i?.k && norm(i.k); if (n && !seen.has(n) && LRN.has(n)) { seen.add(n); L.push(...LRN.get(n)); } };
-      for (const q of g.players) for (const z of ['lib', 'hand', 'bf', 'gy', 'ex', 'cmd']) for (const i of q[z]) add(i);
+      for (const q of g.players) for (const z of ['lib', 'hand', 'bf', 'gy', 'ex', 'cmd', 'ph']) for (const i of q[z] || []) add(i);
       for (const s of g.stack) add(s.c);
       if (L.length) g.lrn = L;
     }

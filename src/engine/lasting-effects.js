@@ -6,6 +6,7 @@
 //      type,T,…: it has these types in addition, for good
 //      anim: it is also a creature with power and toughness equal to its mana value until end of turn
 //      lock: until your next turn it can't attack, block or have its activated abilities activated
+//      look,SPEC[,p]: it becomes a color or a basic land type until end of turn (p: for good), see becomeLook
 //      awaken,N,T,KEYWORDS: N +1/+1 counters, and it is a 0/0 T creature with those keywords that's still a land, for good
 function grantTarget(p,f,i,self){
   const [flt,who]=f.a;
@@ -23,6 +24,7 @@ function grantAim(p,f,it){
       return best(dies)||(mine?best(L.filter(i=>i.c===p.i&&!i.sick&&!i.tap&&!card(i).mana&&card(i).cmc>1),i=>card(i).cmc):null);
     }
     case'lock':return best(L.filter(i=>i.c!==p.i));
+    case'look':return best(L.filter(i=>i.c===p.i),i=>-val(i));
     case'awaken':return best(L.filter(i=>i.c===p.i),i=>(i.an?5+pow(i):0)-(i.tap?1:0));
   }
   return null;
@@ -38,12 +40,35 @@ function grantApply(f,p,src,i,sn){
     case'type':addTypes(i,x);log(p.i,`${sn}: ${name} is ${/^[AEIO]/.test(x[0])?'an':'a'} ${x.join(' ').toLowerCase()} in addition to its other types.`,'q');break;
     case'anim':{const n=card(i).cmc;animatePermanent(i,`${n}~${n}~~`);log(p.i,`${sn}: ${name} is a ${n}/${n} artifact creature until end of turn.`,'q');break}
     case'lock':(i.held??=[]).push(p.i);log(p.i,`${sn}: ${name} can’t attack, block or use activated abilities until ${vai(p)?p.name+'’s':'your'} next turn.`,i.c===HU?'bad':'q');break;
+    case'look':becomeLook(p,src,i,x[0],x[1]==='p',sn);break;
     case'awaken':{
       const n=put(i,'p1',+x[0]);
       animatePermanent(i,i.anp=`0~0~${x[2]||''}~${x[1]}`);i.anpStamp=i.anStamp;
       log(p.i,`${sn}: ${name} is a 0/0 ${x[1]} creature with ${n} more +1/+1 counters that’s still a land.`,'q');break;
     }
   }
+}
+// SPEC as in lookView: c + colors, c+ + colors, l + basic land type. c* one color of the player's choice, c** one or more, l* a basic land type.
+function becomeLook(p,src,i,spec,forGood,sn){
+  const names=Object.values(PCN);
+  if(spec==='c*'||spec==='c**'){
+    const usual='WUBRG'.indexOf(card(i).col?.[0]||'W');
+    const ask=(have=[])=>{
+      const L=Object.keys(PCN).filter(k=>!have.includes(k)),options=[...(have.length?['Done']:[]),...L.map(k=>PCN[k])];
+      const k=rulePick(p,['lookColor',src.id,i.id,G.an,have.join('')],sn+' — choose a color'+(have.length?' to add':''),options,have.length?0:usual);
+      return have.length?k?[...have,L[k-1]]:null:[L[k]];
+    };
+    let have=ask();
+    for(let next;spec==='c**'&&have.length<5&&(next=ask(have));)have=next;
+    spec='c'+have.join('');
+  }
+  if(spec==='l*'){
+    const L=wordGroups[1];
+    spec='l'+L[rulePick(p,['lookLand',src.id,i.id,G.an],sn+' — choose a basic land type',L,0)];
+  }
+  (i.lok??=[]).push({...(!forGood&&{t:G.turns}),s:spec});
+  const what=spec[0]==='l'?spec.slice(1):spec==='cC'?'colorless':[...spec.replace(/^c\+?/,'')].map(k=>PCN[k].toLowerCase()).join(' and ');
+  log(p.i,`${sn}: ${card(i).n} becomes ${what}${forGood?'':' until end of turn'}.`,'q');
 }
 // types a permanent has in addition, as long as it stays on the battlefield
 function addTypes(i,types){for(const t of types)if(!fit(i,t,G.players[i.c]))(i.armyTypes??=[]).push(t)}
@@ -183,6 +208,36 @@ function lastingEffect(f,p,src,n,it){
       if(i&&grantTarget(p,f,i,src.id)&&!prot(i,{...src,c:p.i}))grantApply(f,p,src,i,sn);
       break;
     }
+    // pho,WHO: ~ (S), the enchanted or equipped permanent (E), the permanent of the event (J) or the target chosen before (Z) phases out
+    // lok,WHO,SPEC[,p]: the same permanents, or everything that fits (A, then a filter), become a color or a land type
+    case'pho':case'lok':{
+      const same=x=>{const i=byId(x?.id);return i&&(x.objectId==null||(i.objectId??0)===x.objectId)?i:null};
+      const L=a[0]==='A'?all().filter(i=>fit(i,a[3],p)&&!(a[4]==='Y'&&i.c!==p.i)):[a[0]==='S'?here():a[0]==='E'?byId(byId(src?.id)?.at):a[0]==='J'?subject():same(X.tg)].filter(Boolean);
+      if(f.op==='pho'){for(const i of L)log(p.i,`${card(i).n} phases out.`,i.c===HU&&p.i!==HU?'bad':'q');phaseOut(L)}
+      else{
+        let spec=a[1];
+        for(const i of L){becomeLook(p,src,i,spec,a[2]==='p',sn);spec=i.lok.at(-1).s}
+      }
+      break;
+    }
+    // flg,FILTER[,1]: you may cast spells that fit this turn as though they had flash (1: only the next one)
+    case'flg':{
+      if(p.flg?.t!==G.turns)p.flg={t:G.turns,L:[]};
+      p.flg.L.push({f:a[0]||'',...(a[1]&&{one:1})});
+      log(p.i,`${sn}: ${vai(p)?p.name:'you'} can cast ${a[1]?'the next ':''}${a[0]?flTxt(a[0])+' ':''}spell${a[1]?'':'s'} this turn as though ${a[1]?'it':'they'} had flash.`,'q');break;
+    }
+    // xnm[,O][,d]: search the graveyard, hand and library of the controller (O: owner) of the card before for all cards with
+    // its name and exile them; d: that player draws a card for each one exiled from their hand
+    case'xnm':{
+      const x=X.tg,q=x&&G.players[a[0]==='O'?x.o??x.c:x.c];
+      if(!q||q.dead||!x.n||x.fd)break;
+      const L=['gy','hand','lib'].flatMap(z=>q[z].filter(i=>card(i).n===x.n)),hand=L.filter(i=>q.hand.includes(i)).length;
+      together(()=>{for(const i of L)move(i,'ex',{force:1})});
+      shuffle(q.lib);
+      log(p.i,`${sn}: ${L.length} more ${x.n} exiled from ${nm(q)==='you'?'your':q.name+'’s'} graveyard, hand and library.`,q.i===HU&&p.i!==HU?'bad':'q');
+      if(a[1]==='d'&&hand)draw(q,hand);
+      break;
+    }
     case'sty':{const i=subject();if(i)addTypes(i,a);break} // that creature has these types in addition
     case'skw':{const i=subject();if(i)grantUntilCleanup(i,a[0]);break} // that creature gains keywords until end of turn
     case'evs':{const i=subject();if(i)strike(i,a[0],p,it,sn);break} // the permanent of the event, whatever its type
@@ -219,7 +274,7 @@ function lastingEffect(f,p,src,n,it){
       for(const cmd of list?list.split('§'):[])apply(parseFx(f.tr.replace(/[=?~].*/,'')+':'+sh2(cmd)),p,src,undefined,it);
       break;
     }
-    case'amn':for(const k of a[0])floatMana(p,k,1,src);log(p.i,`${sn}: ${[...a[0]].map(k=>'{'+k+'}').join('')}.`,'q');break;
+    case'amn':for(const k of a[0])floatMana(p,k,1,src,a[1]==='k');log(p.i,`${sn}: ${[...a[0]].map(k=>'{'+k+'}').join('')}.`,'q');break;
     // Equipment on the creature of the event moves to ~.
     case'aeq':{
       const i=here(),host=subject(),dead=!host&&it.subj;

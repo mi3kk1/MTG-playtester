@@ -70,6 +70,23 @@ function globalView(i,c){
   }
   return c.cr&&rules.hum>=0?withoutAbilities(c):c;
 }
+// "becomes blue", "becomes an Island": c + colors (cC: colorless), c+ + colors (in addition to its other colors),
+// l + a basic land type, which replaces its land types and its rules text (CR 305.7)
+const lookViews=new WeakMap();
+function lookView(c,s){
+  if(!lookViews.has(c))lookViews.set(c,new Map());
+  const M=lookViews.get(c);
+  if(!M.has(s)){
+    let v=c;
+    if(s[0]==='c')v={...c,col:s[1]==='+'?[...new Set((c.col||'')+s.slice(2))].join(''):s==='cC'?'':s.slice(1)};
+    else if(c.land){
+      const type=s.slice(1),t=c.t.split(' ').filter(x=>!BLT.test(x)&&!landSubtypes.has(x)).join(' ');
+      v={...withoutAbilities(c),t:t+' '+type,mana:{c:{Plains:'W',Island:'U',Swamp:'B',Mountain:'R',Forest:'G'}[type],n:'1',f:''}};
+    }
+    M.set(s,v);
+  }
+  return M.get(s);
+}
 function card(i){
   const base=card0(i);
   const c=i.noc?nocv(base):i.an&&(i.vr!=='z'&&i.vr!=='m'||i.anStamp>i.auraStamp)?anv(base,i.an):i.ac&&i.vr!=='m'&&i.vr!=='z'?crv(base):base;
@@ -77,6 +94,7 @@ function card(i){
   if(i.ring&&!derived.leg)derived={...derived,leg:true,t:'Legendary '+derived.t};
   if(i.armyTypes)derived={...derived,t:derived.t+' '+i.armyTypes.join(' ')};
   if(i.colPlus)derived={...derived,col:[...new Set((derived.col||'')+i.colPlus)].join('')}; // "is black in addition to its other colors"
+  if(i.lok)for(const e of i.lok)if(e.t==null||e.t===G?.turns)derived=lookView(derived,e.s);
   if(i.kwPlus)derived={...derived,kw:[...new Set((derived.kw||'')+i.kwPlus)].join('')}; // "it gains haste" without an end
   if(i.allTypes!=null&&i.allTypes===G?.turns&&derived.cr&&!derived.chg)derived=allTypes(derived);
   return i.nul!=null&&i.nul===G?.turns?withoutAbilities(derived):derived;

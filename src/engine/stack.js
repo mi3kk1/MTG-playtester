@@ -104,7 +104,7 @@ function cast(p,i,o={}){
   if(o.pay?.pitch){const h=p.hand.find(x=>x.id===o.pay.pitch);if(h){move(h,'ex');p.life--}}
   const paidCasualty=victim&&byId(victim.id)===victim&&sacr(victim);
   const it={id:G.nid++,p:p.i,c:{id:i.id,objectId:nextObject(),k:i.k,o:i.o,c:p.i,cmd:i.cmd,t:i.t},x:o.x||0,from:w.z};if(i.vr==='fd'){it.c.vr='fd';delete i.vr}if(o.pay?.bw)it.c.vr='bw';if(ms!=null)it.ms=ms;if(o.pay?.pt)it.c.pt=o.pay.pt;if(o.pay?.ev)it.evk=1;if(o.pay?.warp){it.warp=1;G.wrp=G.turns}if(o.pay?.dash)it.dash=1;if(o.pay?.blz)it.blz=1;if(o.pay?.tp)it.cvo=o.pay.tp;if((c.inst||c.sorc)&&p.ovm){it.nc=1;p.ovm=0}it.g=it.id;if(spent&&!o.copy){it.spent=spent;manaRiders(p,i,c,it)}if(o.pay?.surge)it.surge=true;if(ep.sac)it.sac=ep.sac;if(o.kick||o.pay?.kick)it.kick=squadOf(c)?o.pay?.kick||0:o.kick||o.pay.kick;if(o.copy)it.copy=1;if(o.pay?.md)it.md=o.pay.md;if(o.ex)it.fb=1;if(o.pay?.gk==='sp')it.spx=stat(p,'sp').some(({f})=>f.a[1])?1:0;if(!c.cr)p.ns=(p.ns||0)+1;if(c.inst||c.sorc)p.isc=(p.isc||0)+1;
-  if(o.pay?.gk==='Fl'||o.pay?.gk==='Ha'||o.pay?.gk==='Js'||(w.z==='gy'&&!c.perm&&!i.gc&&o.pay?.gk!=='Es'&&o.pay?.gk!=='Rt')||i.xp?.ex||c.fx.some(f=>f.op==='fbx'))it.fb=1;if(o.em)it.em=1;p.sp=(p.sp||0)+1;if(!c.cr)p.spn=(p.spn||0)+1;
+  if(o.pay?.gk==='Fl'||o.pay?.gk==='Ha'||o.pay?.gk==='Js'||(w.z==='gy'&&!c.perm&&!i.gc&&o.pay?.gk!=='Es'&&o.pay?.gk!=='Rt')||i.xp?.ex||c.fx.some(f=>f.op==='fbx'))it.fb=1;if(o.em)it.em=1;p.sp=(p.sp||0)+1;if(p.flg)p.flg.L=p.flg.L.filter(e=>!(e.one&&(!e.f||fit(i,e.f,p))));if(!c.cr)p.spn=(p.spn||0)+1;
   if(prepared){delete prepared.prepared;it.c.f=1;it.copy=1;it.prepareCast=true}
   if(o.f)it.c.f=1;if(it.x)it.c.x=it.x;
   if(split){

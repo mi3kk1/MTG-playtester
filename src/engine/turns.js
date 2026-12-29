@@ -24,9 +24,15 @@ const dnB=i=>{if(i.t!=null||i.cu||!(i.k0||i.k))return false;const b=dbk(i.k0||i.
 function dnSet(v){if(G.dn===v)return;G.dn=v;log(-1,v==='night'?'It becomes night.':'It becomes day.','q');for(const i of all())if(dnB(i)){i.f=v==='night'?1:0;queue(G.players[i.c],i,fl(i,'tfi'),{subj:info(i)})}}
 function emptyMana(){
   for(const q of G.players){
-    const kept=Object.keys(q.pool||{}).filter(k=>q.pool[k]&&manaKey(k)==='R');
-    q.pool=kept.length&&stat(q,'krm').length?Object.fromEntries(kept.map(k=>[k,q.pool[k]])):{};
-    if(q.manaOrigins)q.manaOrigins=Object.fromEntries(Object.keys(q.pool).map(k=>[k,q.manaOrigins[k]||[]]));
+    const old=q.pool||{},red=Object.keys(old).some(k=>old[k]&&manaKey(k)==='R')&&stat(q,'krm').length>0,origins=q.manaOrigins||{},pool={},left={};
+    for(const k in old){
+      if(!old[k])continue;
+      const all=red&&manaKey(k)==='R',L=(origins[k]||[]).filter(o=>all||o.keep===G.turns&&o.n>0);
+      const n=all?old[k]:Math.min(old[k],L.reduce((a,o)=>a+o.n,0));
+      if(n){pool[k]=n;left[k]=L}
+    }
+    q.pool=pool;
+    if(q.manaOrigins)q.manaOrigins=left;
     for(const i of q.bf)if(i.pm)delete i.pm;
   }
 }
@@ -37,7 +43,8 @@ function startTurn(p,x){delete G.cpass;
   if(!x&&!G.turns)for(const q of G.players)for(const i of q.hand.filter(i=>card(i).fx.some(f=>f.op==='ley'&&f.tr==='N')))move(i,'bf',{c:q.i});
   if(!x){G.turns=(G.turns||0)+1}if(G.grud)for(const k in G.grud)G.grud[k]*=.9;
   if(!x){const o=(p.i-G.start+G.players.length)%G.players.length;if(G.lo==null||o<=G.lo)G.round++;G.lo=o}
-  G.active=p.i;if(!x)for(const i of all())if(i.gd){i.gd=i.gd.filter(k=>k!==p.i);if(!i.gd.length)delete i.gd}if(!x)for(const i of all())if(i.held){i.held=i.held.filter(k=>k!==p.i&&!G.players[k].dead);if(!i.held.length)delete i.held}G.xcu=0;p.land=0;p.hold=null;
+  G.active=p.i;if(!x)for(const i of [...all(),...phasedOut()])if(i.gd){i.gd=i.gd.filter(k=>k!==p.i);if(!i.gd.length)delete i.gd}if(!x)for(const i of [...all(),...phasedOut()])if(i.held){i.held=i.held.filter(k=>k!==p.i&&!G.players[k].dead);if(!i.held.length)delete i.held}G.xcu=0;p.land=0;p.hold=null;
+  phasingStep(p); // CR 502.1, also in an extra turn
   let un=0;const orb=all().some(s=>card(s).fx.some(f=>f.op==='o'&&f.tr==='N'));
   G.xc=0;G.nohx=G.nosh=null;G.exd=[];if(!G.stack.length&&!G.players.some(q=>q.tr.length))G.cx={};const wtH=new Set(p.bf.filter(i=>i.tap&&card(i).fx.some(f=>f.op==='nun')&&i.wtn!=null&&all().some(x=>wtOn(x.fzt)&&x.fzt.s===i.id||x.controlEffects?.some(e=>e.s===i.id&&e.n!=null&&wtOn(e))||x.wtp?.some(e=>e.s===i.id&&wtOn(e)))).map(i=>i.id)),wtF=new Set(p.bf.filter(i=>wtOn(i.fzt)).map(i=>i.id));for(const i of wtH)if(!p.ai){const x=byId(i);G.prompts.push({t:'nun',h:p.i,id:i,s:card(x).n})}
   /* N:dnu,FILTER: those permanents don't untap during their controllers' untap steps (Choke, Meekstone) */const DU=all().flatMap(s=>card(s).fx.filter(f=>f.tr==='N'&&f.op==='dnu'));
@@ -85,7 +92,8 @@ function finishCleanup(p){
   }else G.tasks.unshift({t:'turn',p:nextP(p.i)});
 }
 function cleanup(){ctlSync(true);delete G.epm;
-  for(const i of all()){restoreCopy(i);
+  // effects until end of turn also end for what is phased out (CR 702.26f)
+  for(const i of [...all(),...phasedOut()]){restoreCopy(i);if(i.controlEffects)i.controlEffects=i.controlEffects.filter(e=>!e.untilCleanup);if(i.lok){i.lok=i.lok.filter(e=>e.t==null);if(!i.lok.length)delete i.lok}
     if(i.textChanges){
       i.textChanges=i.textChanges.filter(e=>!e.temporary);
       if(!i.textChanges.length)delete i.textChanges;

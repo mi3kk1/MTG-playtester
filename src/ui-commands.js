@@ -195,7 +195,9 @@ const CM = {
       const spec = multi(t);
       if (
         spec?.z === 'bf' &&
-        (a.ids.length > spec.max || !a.ids.every(id => typeof id === 'string' || spec.L.some(i => i.id === id)))
+        (a.ids.length > spec.max ||
+          new Set(a.ids).size !== a.ids.length ||
+          !a.ids.every(id => typeof id === 'string' || spec.L.some(i => i.id === id)))
       )
         return;
     }

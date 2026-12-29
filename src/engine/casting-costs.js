@@ -48,6 +48,7 @@ function normalTiming(p){
 function hasFlash(p,i){
   const c=card(i);
   return c.kw.includes('f')||c.fx.some(f=>f.tr==='N'&&f.op==='B'&&f.cnd&&(f.a[2]||'').includes('f')&&cond(f.cnd,p,i))||
+    p.flg?.t===G.turns&&p.flg.L.some(e=>!e.f||fit(i,e.f,p))|| // this turn (op flg)
     stat(p,'fls').some(({f})=>fit(i,f.a[0],p));
 }
 function flashFee(p,i){

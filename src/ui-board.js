@@ -486,10 +486,12 @@ const mwBar=()=>{const tot=Math.max(1,U.mwTot||0),ms=Math.max(0,Math.min(tot,(U.
 const respond=i=>{const c=card(i),t=G.stack.at(-1);if(!(c.inst||c.fx.some(f=>f.op==='flashCost')||hasFlash(ME(),i)))return false;if(K(c,'C','S').length&&!modalCtr(c)&&!counterTargets(c).length)return false;return kann(i)};
 const pickOk=(i,P)=>i.id!==P.no&&matches(i,P.t==='bra'?P.ty:P.ts)&&(!P.flt||fit(i,P.flt,ME()));
 function mine(p=ME()){ // the board in the large area: yours, or the one you switched to (TABLE.shown)
+  if(!p.bf.length&&p.ph?.length)return`<div class="row"><button data-a="zone" data-p="${p.i}" data-z="ph">Phased out ${p.ph.length}</button></div>`;
   if(!p.bf.length&&!isMe(p.i))return`<p class="dim">${esc(p.name)}’s battlefield is still empty.</p>`;
   if(!p.bf.length)return'<p class="dim">Your battlefield is still empty. Drag a land or a spell from your hand here.</p>';
   const C=p.bf.filter(i=>card(i).cr),L=p.bf.filter(i=>card(i).land&&!card(i).cr),Z=[...(L.length?[{k:'l',n:'lands',s:'lands',L}]:[]),...zones(p)];
-  return`<div class="r1">${groups(C).map(bfCard).join('')}</div><div class="r2">${Z.map(z=>`<section class="zn z-${z.k}"><h3 title="${z.n}"><b>${z.n}</b><i>${z.s}</i></h3><div>${groups(z.L).map(bfCard).join('')}</div></section>`).join('')}</div>`}
+  if(p.ph?.length)Z.push({k:'ph',n:'phased out',s:'phased',L:[],h:`<button data-a="zone" data-p="${p.i}" data-z="ph">Phased out ${p.ph.length}</button>`});
+  return`<div class="r1">${groups(C).map(bfCard).join('')}</div><div class="r2">${Z.map(z=>`<section class="zn z-${z.k}"><h3 title="${z.n}"><b>${z.n}</b><i>${z.s}</i></h3><div>${z.h||groups(z.L).map(bfCard).join('')}</div></section>`).join('')}</div>`}
 const hOk=i=>{const f=U.mode.f,p=ME();return f.op==='pa'?fit(i,f.a[1],p)&&card(i).perm:f.op==='pl'&&card(i).land&&fit(i,f.a[1],p)};
 // what the player can still do this turn, as one short line under "Your turn"
 function nextHint(p){

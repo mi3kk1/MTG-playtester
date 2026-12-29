@@ -209,6 +209,7 @@ function lose(p,why,batch=false){
   // End control-changing effects before exiling objects still controlled by p.
   for(const q of G.players)q.bf=q.bf.filter(i=>i.o!==p.i);
   ctlSync();
+  phasedLeave(p);
   for(const i of [...p.bf]){
     const back=i.rb??i.wtc?.o??i.wts?.o??i.cto??i.originalController;
     const recipient=G.players[back??i.o];

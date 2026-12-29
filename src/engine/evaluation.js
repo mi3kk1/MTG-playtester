@@ -64,7 +64,7 @@ function bestTarget(p,f,it,only){
   for(const q of foes(p)){const w=isTop(q)?1.25:1;
     for(const i of q.bf){if(only&&!only(i))continue;if(!matches(i,ts)||!kills(i,m,p,it))continue;if(ex&&[...ex].some(x=>card(i).col.includes(x)))continue;if(fx2&&!fit(i,dynF(fx2,p,it),p))continue;if(locked(i,'a')&&locked(i,'b')&&m!=='d')continue;if(prot(i,it))continue;if(!wardPay(p,i.id,1,it?.k!=null&&!byId(it.id)))continue;if(f.a[5]==='Y')continue;if(f.no?.includes(i.id)||f.a[6]==='D'&&f.no?.some(x=>byId(x)?.c===i.c))continue;
       if(!(card(i).cr||card(i).loy!=null)&&/^[#-]/.test(m))continue;
-      const s=(val(i)+danger(i,p)+(q.ai?0:[-1.5,0,1][G.opts.lvl]))*w*(m==='h'?.75:1);if(s>bs){bs=s;b=i}}}
+      const s=(val(i)+danger(i,p)+(q.ai?0:[-1.5,0,1][G.opts.lvl]))*w*(m==='h'?.75:m==='o'?.3:1);if(s>bs){bs=s;b=i}}}
   return b?{i:b,s:bs}:null;
 }
 // Exile until the next end step: a token doesn't return, a card of yours enters again, a creature of an opponent is only away for a while.
@@ -81,8 +81,8 @@ function blinkTarget(p,f,it){
 function wipeDelta(p,f,it){
   const [ts,m,sc]=f.a,ft=dynF(f.a[3],p,it);let mine=0,th=0;
   for(const i of all()){if(!matches(i,ts)||(ft&&!fit(i,ft,p)))continue;const me=i.c===p.i;if(me&&sc==='O')continue;
-    const x={...i};if(m!=='q'&&m!=='x'&&m!=='h'&&m!=='s'&&!killsW(x,m,p,it))continue;
-    const v=val(i)*(m==='h'?.6:1);if(me)mine+=v;else th+=isTop(G.players[i.c])?v*1.1:v*.8}
+    const x={...i};if(!me&&sc==='Y')continue;if(m!=='q'&&m!=='x'&&m!=='h'&&m!=='s'&&!killsW(x,m,p,it))continue;
+    const v=val(i)*(m==='h'?.6:m==='o'?.15:1);if(me)mine+=v;else th+=isTop(G.players[i.c])?v*1.1:v*.8}
   return th-mine*1.4;
 }
 const killsW=(i,m,p,it)=>m==='d'?!has(i,'I'):m[0]==='#'?tou(i)-(i.dmg||0)<=numAI(m.slice(1),p,it)&&!has(i,'I'):m[0]==='-'?tou(i)<=numAI(m.slice(1),p,it):m[0]==='~'?tou(i)+ +m.split('/')[1]<=0:true;
@@ -94,7 +94,7 @@ function fxScore(p,f,it){return pure(()=>fxScore0(p,f,it))}
 function fxScore0(p,f,it){
   const a=f.a,n=numAI(a[0],p,it);
   switch(f.op){
-    case'tgp':{const t=grantAim(p,f,it);return t?a[2]==='lock'?Math.min(4,val(t)*.6):a[2]==='type'?(p.bf.some(s=>card(s).fx.some(g=>g.tr[0]==='a'&&g.op==='S'))?2:.2):a[2]==='anim'&&t.c!==p.i?val(t):1.5:0}
+    case'tgp':{const t=grantAim(p,f,it);return t?a[2]==='lock'?Math.min(4,val(t)*.6):a[2]==='type'?(p.bf.some(s=>card(s).fx.some(g=>g.tr[0]==='a'&&g.op==='S'))?2:.2):a[2]==='anim'&&t.c!==p.i?val(t):a[2]==='look'?.05:1.5:0}case'pho':case'lok':case'flg':return 0;case'xnm':return .6;
     case'apc':{const Q=/^T/.test(a[2])?[boardAim(p,f,it)]:whoP(a[2],p,f,it);return Q.reduce((s,q)=>s+(q?boardWorth(p,f,it,q):0),0)}
     case'nsr':return p.hand.some(h=>fit(h,a[0],p)&&card(h).cmc>lands(p)-2)&&num(a[1],p,it)>0?1.5:0;
     case'xup':return 1;
