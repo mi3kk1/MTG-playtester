@@ -240,7 +240,7 @@ Test each encoding against the merged card with a positive and a negative case. 
 | 181 | `k:amn,RRRGGG,k` (Savage Ventmaw), `k2:M,RG,@,k` (Grand Warlord Radha) |
 | 182 | `a\|T:tgp,Land,A,look,l*`, `S:tgp,,A,look,c**,p`, `a1\|:lok,S,c*`, `S:p,0,0,H;S:lok,Z,cR` (Crimson Wisps) |
 | 183 | `S:p,1,0,;S:dtd,d,O@1@184@Y` (Make Your Mark), `S:K,c,#6,1,,;S:dtd,d,gyx@X` (Burn Away) |
-| 184 | `S:pst,Y,le,n` (Teferi's Protection), `S:pst,A,z` (Skullcrack), `dpS:pst,X,z,r` (Stigma Lasher), `N:ltk`, `N?ctl!Creature!1:lflr` (Worship), `N:nwn;N:ncl,O` (Abyssal Persecutor), `N:pr2,` (Progenitus) |
+| 184 | `S:pst,Y,le,n` (Teferi's Protection), `S:pst,A,z` (Skullcrack), `dpS:pst,X,z,r` (Stigma Lasher), `N:lkt`, `N?ctl!Creature!1:lflr` (Worship), `N:nwn;N:ncl,O` (Abyssal Persecutor), `N:pr2,` (Progenitus) |
 | 185 | `e:lse,T,10`, `S:lse,A,each:nCreature` (Biorhythm), `S:lse,T,each:lifeTotal*2`, `S:lse,Y,lifeStart`, `a\|Ts?uky:lsx,To` |
 | 186 | `a2\|T:bcp,Land,A,,self`, `S:bcp,nonLegendary.Creature,A,t,,M,Creature` (Mirrorweave), `n=Creature:bcp,,,t,,Jm` (Renegade Doppelganger) |
 | 187 | `S:frp,Creature/Land,To`, `S:frp,atkr.Creature,A` (Tangle), `e:fz,n`, `k:fz,m`, `e:t,l,opp,1,freeze` |

@@ -185,3 +185,14 @@ test('198 a person: Dragon Breath comes back only when they say yes, attached wi
     if (yes) expect(get(H, a).at).toBe(H.G.players[0].bf.find(i => i.k === 'Shivan Dragon').id);
   }
 });
+
+test('review R58: a channel that works only as a sorcery', () => {
+  const H = table(), i = put(H, 0, 'Ghost-Lit Stalker', 'hand');
+  const channel = () => { pool(H); act(H, 0, 'cycle', { id: i.id, tr: 'y5BB|', o: {} }); };
+  H.G.active = 1; // somebody else's turn
+  channel();
+  expect(H.G.players[0].hand.length).toBe(1);
+  H.G.active = 0;
+  channel();
+  expect(H.G.players[0].hand.length).toBe(0);
+});

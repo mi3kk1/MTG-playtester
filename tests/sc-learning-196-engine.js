@@ -169,12 +169,39 @@ check('198 Retrofitted Transmogrant enters tapped with two counters',()=>{
   const a=put('Retrofitted Transmogrant',p,'gy'),f=E.card(a).fx.find(f=>f.op==='bre');
   E.apply(f,p,a,undefined,{g:g.nid++,id:a.id});assert(at(p.bf,a));assert(now(a).tap);assert.equal(counters(now(a)),2);
 });
-check('196 Orcish Captain: the same Orc gets +2/+0 or -0/-2; without an Orc nothing is flipped',()=>{
+check('196 Orcish Captain: only an Orc can be chosen; the same Orc gets +2/+0 or -0/-2; without an Orc nothing is flipped',()=>{
   const i=put('Orcish Captain'),x=put('Orcish Oriflamme'),o=put('Ironclaw Orcs');
   coins([1],()=>run('Orcish Captain',o.id,p,'a',i));assert.equal(E.pow(now(o)),4);
   coins([0],()=>run('Orcish Captain',o.id,p,'a',i));assert(!on(o));assert(on(x));
+  const v=put('Serra Angel');coins([1],()=>run('Orcish Captain',v.id,p,'a',i));assert.equal(E.pow(now(v)),4);coins([1],()=>run('Orcish Captain',null,p,'a',i));assert.equal(E.pow(now(v)),4);
 });
 check('196 Mana Crypt still deals 3 damage only after a lost flip, and it counts as a flip',()=>{
   const i=put('Mana Crypt');put('Tavern Scoundrel');
   coins([0],()=>run('Mana Crypt',null,p,'u',i));assert.equal(p.life,37);coins([1],()=>run('Mana Crypt',null,p,'u',i));assert.equal(p.life,37);assert.equal(tokens().length,2);
+});
+check('196 Entangling Trap keeps the creature tapped only after a won clash',()=>{
+  r.dead=s.dead=1;
+  for(const [a,b,won] of [['Hill Giant','Forest',1],['Forest','Hill Giant',0]]){
+    p.bf=[];q.bf=[];put('Entangling Trap');const x=put('Serra Angel',q);
+    lib(p,a,'Forest');lib(q,b,'Forest');run('Oaken Brawler',null,p,'e');
+    assert(now(x).tap);assert.equal(!!now(x).frz,!!won);
+  }
+});
+check('196 Goblin King also helps the Goblins of others, but not itself',()=>{
+  const k=put('Goblin King'),x=put('Raging Goblin',q),a=put('Serra Angel',q);
+  assert.equal(E.pow(x),2);assert.equal(E.pow(k),2);assert.equal(E.pow(a),4);
+});
+check('review R58: the channel of Ghost-Lit Stalker carries its sorcery timing',()=>{
+  const f=E.card(put('Ghost-Lit Stalker',p,'hand')).fx.find(f=>f.tr[0]==='y');assert.equal(f.cnd,'srs');
+});
+check('review R59: Wayspeaker Bodyguard returns only permanent cards',()=>{
+  const b=put('Lightning Bolt',p,'gy');run('Wayspeaker Bodyguard',null,p,'e');assert(!at(p.hand,b));
+  const i=put('Sol Ring',p,'gy');run('Wayspeaker Bodyguard',null,p,'e');assert(at(p.hand,i));assert(!at(p.hand,b));
+});
+check('review R60: the caster takes the best card that fits, not the opponent a land',()=>{
+  for(const [k,best] of [["Auntie's Sentence",'Serra Angel'],['Cerebral Confiscation','Serra Angel'],['Entomber Exarch','Day of Judgment'],['Poison the Waters','Serra Angel'],['Splitting Headache','Serra Angel']]){
+    q.hand=[];q.gy=[];r.dead=s.dead=1;for(const c of ['Forest','Serra Angel','Day of Judgment'])if(c===best||c!=='Day of Judgment'||k==='Entomber Exarch')put(c,q,'hand');
+    const i=put(k,p,'gy'),f=E.card(i).fx.filter(f=>f.op==='Q').at(-1);
+    E.apply({...f,m:0,tp:1,tf:1},p,i,undefined,{g:g.nid++,id:i.id,p:0});flush();assert.deepEqual(q.gy.map(name),[best],k);
+  }
 });
