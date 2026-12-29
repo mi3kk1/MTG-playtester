@@ -100,6 +100,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **"Target creature (you control) gains … until end of turn" (2026-12-29):** 65 lines, keywords and side right (shroud is `X9`).
+
 - **"Can't be countered" (2026-12-29):** all 46 automatic cards with the sentence have the keyword `U`.
 
 - **Restricted mana (2026-12-29):** all 56 automatic cards with "Spend this mana only …" carry the restriction (`N:mrs`, `N:cct` or `M,…#filter`).
