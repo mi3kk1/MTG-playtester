@@ -113,6 +113,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Copy spells and granted shroud (2026-12-29):** the 25 automatic "copy target / that spell or ability" cards use `cs` or their own ops (Strionic Resonator `sr`, Zada `spc`, Agrus Kos `spa`); 51 "gains / has shroud" grants carry `9` (Arcane Lighthouse through `nh`).
+
 - **Sample seed 777 (2026-12-29):** 14 cards read in full (Eradicate, Linvala, Shield of Sea Gate, Sigil Blessing, Dance of the Manse, Pit Imp …), all right. Adventure halves are rows of their own (`>Stomp`) and are part of every check above.
 
 - **Numeric filters (2026-12-29):** 335 "… with mana value / power / toughness N or less / or greater" lines carry exactly the right filter (`ltN+1`, `mvN`, `plN+1`, `pwN`, `tqN+1`, `tgN`, as read by `costHit`).
