@@ -6,7 +6,8 @@ const ctx=vm.createContext({console});vm.runInContext(code,ctx);const X=ctx.X;
 // the card's sentence that a prompt shows instead of a wrong sweep: for a loyalty ability its own line, otherwise the first sentence that matches
 const swS=(T,key,rx)=>{const L=T.replace(/\([^)]*\)/g,'').split(/\\n|\n/);const lv=key.match(/^L([+-]?)(\w+)/);let ls=L;if(lv){const w=lv[1]==='-'?'[−'+lv[2]+']':lv[1]==='+'?'[+'+lv[2]+']':'['+lv[2]+']';const h=L.filter(l=>l.startsWith(w)||l.startsWith(w.replace('−','-')));if(h.length)ls=h}ls=ls.map(l=>/[.)"]$/.test(l.trim())?l:l+'.');
   return((ls.join(' ').match(rx)||(lv?[ls.join(' ')]:null)||[''])[0]).trim().replace(/^\[[^\]]*\]: /,'').replace(/^.*— /,'').replace(/^(?:When|Whenever|At)[^,]*, /,'').replace(/^[^.:]*\}[^.:]*: /,'').replace(/,/g,'‚')};
-const raw=fs.readFileSync('raw.txt','utf8');X.loadDB(raw);const n0=X.TOK.length,ORA=JSON.parse(fs.readFileSync('ora.json','utf8')),[A,B]=raw.split('\n===\n');
+// "an opponent casts their second spell" is C2 in the data, which is also chapter 2 of a Saga
+const raw=fs.readFileSync('raw.txt','utf8').replace(/([\t;])C2=:/g,'$1cA2=opp:');X.loadDB(raw);const n0=X.TOK.length,ORA=JSON.parse(fs.readFileSync('ora.json','utf8')),[A,B]=raw.split('\n===\n');
 const TOKPT=B.split('\n').map(l=>l.split('\t')[3]); // size of each token in the data
 const REG=require('./rules.js');
 // sentences that tools/forge.js translated from Forge scripts for cards the text reader can't read completely

@@ -188,4 +188,24 @@ check('205 a computer player takes the extra turns itself',()=>{
   const src=put('Time Stretch',p,'gy'),f=E.card(src).fx.find(f=>f.op==='Z');
   inMain(p);assert.equal(E.aim(p,[f],{g:1,id:src.id})[0].tf,0);
 });
+const land=(n,k,seat)=>{for(let j=0;j<n;j++)put(k,seat)};
+const cast=(k,seat)=>{const i=put(k,seat,'hand'),y=E.canCast(seat,i);assert(y,k);E.cast(seat,i,{pay:y,x:y.x});flush()};
+check('204 the second spell of an opponent is not chapter 2: Trouble in Pairs draws once and has no counter',()=>{
+  const t=put('Trouble in Pairs',p,'hand');p.lib=[];for(let j=0;j<5;j++)put('Forest',p,'lib');
+  const i=E.move(t,'bf');E.etb(i);E.sba();flush();assert(!i.lo,'no lore counter');assert.equal(p.hand.length,0);
+  land(3,'Mountain',q);g.active=1;q.sp=0;
+  cast('Shock',q);assert.equal(p.hand.length,0,'first spell');cast('Shock',q);assert.equal(p.hand.length,1,'second');cast('Shock',q);assert.equal(p.hand.length,1,'third');
+});
+check('204 your own second spell does not count',()=>{
+  put('Trouble in Pairs');for(let j=0;j<5;j++)put('Forest',p,'lib');land(2,'Mountain',p);p.sp=0;p.hand=[];
+  cast('Shock',p);cast('Shock',p);assert.equal(p.hand.length,0);
+});
+check('205 Nexus of Fate goes from the stack into the library, an ordinary spell into the graveyard',()=>{
+  land(7,'Island',p);p.lib=[];const n=cast('Nexus of Fate',p);
+  assert.deepEqual(p.lib.map(i=>i.k),['Nexus of Fate']);assert.equal(p.gy.length,0);assert.deepEqual(g.xtra,[0]);
+  p.bf=[];land(1,'Mountain',p);cast('Shock',p);assert.deepEqual(p.gy.map(i=>i.k),['Shock']);
+});
+check('202 Storm pumps another attacker, never itself',()=>{
+  const st=put('Storm, Queen of Wakanda'),n=E.pow(st);attack(p,[st,q]);assert.equal(E.pow(st),n);
+});
 console.log(tests+' tests');

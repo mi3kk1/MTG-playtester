@@ -154,7 +154,7 @@ const floating=(k,color)=>{ // tapped for mana, then its source leaves
   const m=put(k);E.tapMana(p,m);p.pool={[color]:1};p.manaOrigins={[color]:Object.values(p.manaOrigins)[0]};E.move(m,'gy');return m;
 };
 check('Second Chance: only at 5 or less life, and it is sacrificed for the extra turn',()=>{
-  const upkeep=()=>{g.tasks=[];g.active=0;for(const f of E.card(c).fx)if(E.cond(f.cnd,p,c))E.apply(f,p,c);return g.tasks.filter(x=>x.t==='turn'&&x.x).length};
+  const upkeep=()=>{g.tasks=[];g.xtra=[];g.active=0;for(const f of E.card(c).fx)if(E.cond(f.cnd,p,c))E.apply(f,p,c);return g.xtra.length};
   let c=put('Second Chance');p.life=6;assert.equal(upkeep(),0);assert(p.bf.includes(c));
   p.life=5;assert.equal(upkeep(),1);assert(!p.bf.includes(c));
 });

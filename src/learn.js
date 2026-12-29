@@ -1249,6 +1249,7 @@ function ltrig0(s){
   if(/^a creature is put into your graveyard from (?:the )?battlefield$/i.test(s.trim()))return['dY=Creature'];
   if(/^~ enters from (?:a|your) graveyard$/i.test(s.trim()))return['e?fgy'];
   if(/^a player casts their second spell each turn$/i.test(s.trim()))return['cA2='];
+  if(/^an opponent casts their second spell each turn$/i.test(s.trim()))return['cA2=opp'];
   if(/^the beginning of each of your postcombat main phases$/i.test(s.trim()))return['M'];
   if(/^another creature you control leaves the battlefield$/i.test(s.trim()))return['lb=Creature?oth'];
   if(/^enchanted land becomes tapped$/i.test(s.trim()))return['xbt'];
