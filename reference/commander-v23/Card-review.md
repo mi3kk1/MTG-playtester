@@ -100,6 +100,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Restricted mana (2026-12-29):** all 56 automatic cards with "Spend this mana only …" carry the restriction (`N:mrs`, `N:cct` or `M,…#filter`).
+
 - **Vehicles and alternative costs (2026-12-29):** crew values (115), convoke (67), delve (17), improvise (14), affinity (53), madness (48), foretell (29), bestow (29), evoke (27), disguise (25), plot (23), dash (20), blitz (10), spectacle (8), surge (8): keyword present and cost right.
 
 - **Sagas (2026-12-29):** all 58 automatic Sagas have exactly the chapters of their text (`C1` … `C6`, also "III, IV —").
