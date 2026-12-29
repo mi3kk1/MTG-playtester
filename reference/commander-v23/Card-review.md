@@ -113,6 +113,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Spell-type cast triggers (2026-12-29):** about 190 "whenever you cast a noncreature / instant or sorcery spell" lines carry the right filter; the 20 magecraft cards ("cast or copy") use `mg`.
+
 - **Impulse draw (2026-12-29):** 85 "exile the top N cards of your library, you may play them …" lines: number and play window (this turn, until the end of your next turn `n`, until your next end step `e`) right; free casts (Golos, Narset) through `xpl`.
 
 - **Flicker (2026-12-29):** about 55 "exile target …, then return it" lines: immediate returns `e,N` / `rbi` (tapped `rbi,t`), returns at the beginning of the next end step `K,…,x,…,E`, filters (another, you control, non-Angel) right.
