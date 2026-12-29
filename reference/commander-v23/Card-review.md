@@ -100,6 +100,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Activation limits written in the rules text (2026-12-29, `main` 24.30):** "only once each turn" (64, `o1`), "only during your upkeep" (23, `uky`), "only during your turn" (52, `my` or `beforeAttack` with "before attackers are declared"), combined limits (Gutterbones, Licia, Snowslope Hunter): all present. Limits that only stand in reminder text are R62 and E12. Kicker costs (146), flashback (145), unearth (44), disturb (18), retrace (15), embalm (13), eternalize (7), escape (7): all costs right. "Enters with N +1/+1 counters" (105): right.
+
 - **"… you control get +N/+N and gain … until end of turn" (2026-12-29, `main` 24.30):** 161 lines (`B`): amount, keywords (also fear), type, "other" and attacking filters right.
 
 - **Static "… get +N/+N (and have …)" (2026-12-29, `main` 24.30):** 275 lines ("creatures you control", "other Elves you control", "all Merfolk", "creatures your opponents control get -N/-N", tokens, colors, type lists like Spider-Ham's): amount, keywords, "other" and side right except R61.
