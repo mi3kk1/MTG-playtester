@@ -2089,6 +2089,14 @@ document.addEventListener('keydown', e => {
     else if (U.dlg) H.dclose();
   }
 });
+// X counts while it is typed. Drawing the window only when the box loses the focus would replace the button under the
+// pointer, and the first click on it would be lost.
+app.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.c !== 'xv' || t.value === '') return;
+  U.x = wholeX(t.value);
+  render();
+});
 app.addEventListener('change', e => {
   const t = e.target,
     c = t.dataset.c,
@@ -2119,7 +2127,9 @@ app.addEventListener('change', e => {
     U.imp.c = t.value;
     return impUpd();
   } else if (c === 'xv') {
-    U.x = wholeX(t.value);
+    const x = wholeX(t.value);
+    if (x === U.x) return;
+    U.x = x;
     return render();
   } else if (c === 'name') {
     S.names = [...(S.names || ['', '', '', ''])];

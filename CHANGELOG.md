@@ -12,6 +12,13 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.23 (2026-12-29)
+
+- Fixed: the page stopped with an error when it had to show the text of Sleep, River's Rebuke, Nature's Will, Naya Charm and 14 other cards (since 24.19), and of Lich, Lich's Mastery, Nefarious Lich, Nine Lives and One with Death. Tilonalli's Crown now names its damage.
+- Fixed: abilities that give "+X/+0" also raised the toughness when a person used them ("+2/+0" became "+2/+2", "+1/-1" became "+1/+1"; about 650 cards, for example Drana, Kalastria Bloodchief).
+- Drana, Tormentor Exarch, Flowstone Overseer and other abilities that weaken a "target creature" can be aimed at opponents' creatures. Computer players use "-0/-X" against opponents instead of their own creatures.
+- After changing X, the first click on the button counts (it was lost before).
+
 ## 24.22 (2026-12-29)
 
 - "Target opponent" can no longer be yourself or a player with hexproof (about 250 cards, for example Ravenous Rats, Cruel Edict and Searing Flesh).

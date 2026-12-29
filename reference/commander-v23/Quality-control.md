@@ -247,3 +247,20 @@ Open:
 - Detection Tower uses the operation of Arcane Lighthouse (`nh`), which also lifts shroud. Its text only names hexproof.
 - `tc` takes any permanent as a target like `trpay` does, without the check that `tg` has. Only a tampered browser sends it.
 - "Target opponent" when every opponent has hexproof: a person has to dismiss the trigger by hand.
+
+## Version 24.23: card texts that stopped the page, "+X/+0"
+
+Reported from another project thread: `boardT` in `src/ui-cardtext.js` worked out the wording for counters for every part, so `ctN` failed on parts without a slash. 18 cards with `apc` stopped the page when their text was shown (since requests 145-151, version 24.19). `lgm` without a value (Lich and four others) failed the same way and is older. The checks of 24.19 and 24.22 missed it because the rule tests didn't run the wording code. `tests/sc-cardtext.js` now words every card and token of the database.
+
+Found while checking Drana, Kalastria Bloodchief after a report from play:
+
+| Defect | Now |
+|---|---|
+| Effects `b` and `p` used the number of the first value for the toughness too when a person's ability resolved (`n??` in `src/engine/effects.js`, since version 14) | the toughness is always read from its own value |
+| `okT` let a person aim an activated or triggered `p` only at their own creatures, also when it weakens | `shrinks`: with a negative value any creature without hexproof |
+| A computer player used "-0/-X" on its own creature | `weakens`: an opponent's creature |
+| After changing the X box the window was drawn again when the box lost the focus, and the first click was lost | X counts while it is typed; test `tests/u-x.py` |
+
+Tests: `tests/sc-weaken.js`, `tests/server/weaken.test.mjs`.
+
+Open: a person's ability that only strengthens "target creature" (Akki Drillmaster and about 400 others) still offers only their own creatures. The data doesn't tell "target creature" from "target creature you control", which 59 rules without a filter mean.

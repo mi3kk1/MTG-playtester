@@ -58,6 +58,7 @@ cd src && python3 ../tests/u-attack.py             # interface test for choosing
 cd src && python3 ../tests/u-combat.py             # interface test for "Pass for this combat" and the combat summary in solo play
 cd src && python3 ../tests/u-target.py             # interface test for choosing targets on the table
 cd src && python3 ../tests/u-hand.py               # interface test for looking at another player's hand
+cd src && python3 ../tests/u-x.py                  # the X box of abilities and spells
 cd src && python3 ../tests/u-images.py             # card pictures: Scryfall's answers (faked), request rate, direct links
 cd src && python3 ../tests/u-online.py             # interface test for watching others play online: details, arrows, menu, shortcuts, log
 cd src && python3 ../tests/u-priority.py           # turn, step, priority and the opponents' panels at every supported size

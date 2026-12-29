@@ -71,7 +71,7 @@ function aim(p,fs,it){ // the AI picks targets
     if(f.op==='K'&&/^[Ee]$/.test(f.a[6]||'')){const b=blinkTarget(p,f,it);if(b)f.tg=b.i.id}
     else if(f.op==='p'&&f.a[5]){
       // up to N targets
-      const n=numAI(f.a[5],p,it)||0,filter=dynF(f.a[4],p,it),away=/^-/.test(f.a[0]);
+      const n=numAI(f.a[5],p,it)||0,filter=dynF(f.a[4],p,it),away=weakens(f.a);
       f.tgs=(away?foes(p).flatMap(q=>q.bf):p.bf).filter(i=>card(i).cr&&(!filter||fit(i,filter,p))&&!prot(i,it)&&(!away||!has(i,'X')))
         .sort((x,y)=>val(y)-val(x)).slice(0,n).map(i=>i.id);
       f.tg=f.tgs[0]??-1;

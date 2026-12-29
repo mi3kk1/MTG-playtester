@@ -600,6 +600,12 @@ function render() {
     const x = $('#flt');
     x?.focus();
     x?.setSelectionRange(99, 99);
+  } else if (a === 'xv') {
+    const x = $('#xv'),
+      v = x?.value;
+    x?.focus({ preventScroll: true });
+    if (x) x.value = '';
+    if (x) x.value = v; // writing it again puts the cursor behind the number
   } else if (ad) pq(ad)?.focus({ preventScroll: true });
 }
 const foesAll = () => {
