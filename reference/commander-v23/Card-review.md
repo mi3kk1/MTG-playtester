@@ -113,6 +113,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Enters with counters (2026-12-29):** 196 "~ enters with N counters" lines carry the right number (`N:e,N`, kicker `N?kik:e,N`, converge, spent-colour conditions).
+
 - **Phase owners (2026-12-29):** about 800 "at the beginning of your / each / each player's / each opponent's / the upkeep / end step / draw step" lines use the matching key (`u`, `z`, `uA`, `zA`, `zO`, `dr`, `drA`); the 30 "sacrifice ~ unless you pay" cards carry the exact cost in `N:up`.
 
 - **Tap and untap (2026-12-29):** about 300 "tap / untap all / each / target …" lines: side (`tpo` opponents, `,A` everyone, `opp`, `mine`), "another" (`oth`), "up to N" and freeze right.
