@@ -107,6 +107,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **All keyword lines against the keyword letters (2026-12-29):** 30 keywords with a clear letter (flying 1,813, trample 531, vigilance 350, haste 331 …): every automatic card has its letter, except R67 and the level-up and station cards, which get their keywords per level (`N?lvl!…`, `stn,N,…`), right.
+
 - **Keywords with a number or a letter (2026-12-29):** bushido (26), toxic (23), soulshift (25), bloodthirst (19), modular (18), renown (13), rampage, afflict, graft, annihilator (9 each), exalted (30), dethrone, battle cry; letters for shadow (`5`), horsemanship (`6`), fear (`8`, except R67), infect (`n`), wither (`o`), flanking (`h`), intimidate (`i`), skulk: right.
 
 - **Hand costs with a type (2026-12-29):** "exile a [colour] card from your hand" (Force of Will and the other Forces, Fury, Snapback …, `&H!Colour!N`) and "reveal a [type] card from your hand" (creatures `&V!Type!1`, lands `N:t,h/Type`), 44 lines: type and count right.
