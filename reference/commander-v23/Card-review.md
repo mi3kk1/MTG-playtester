@@ -107,6 +107,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Fight and bite (2026-12-29):** 42 "deals damage equal to its power to target …" lines: one-sided bites against creatures you don't control are `F,C,,1` or carry `O`, "another target creature" has no side, right; Domri's Ambush is correctly not automatic.
+
 - **Looting and gaining control (2026-12-29):** "draw N, then discard M" and "discard N, then draw M" (149 lines) right. "Gain control of target …" (about 75): duration right everywhere (until end of turn `e`, for as long as you control ~ `c`, as long as ~ remains on the battlefield `b`, while ~ remains tapped `wt,s`, permanent), target kinds and filters right. Nit: Sorin, Ravenous Neonate's -6 does not make the creature a Vampire.
 
 - **Team bonuses "[Type/kind] creatures you control get +N/+N" (2026-12-29):** 104 lines, lords, "other creatures", attacking, untapped, multicoloured, commander creatures, level-up stages and one-shot team pumps (`S:B`, Battle Frenzy, Vampiric Fury, Run): amounts, filters and side right, Crescendo of War's attackers on both sides and own blockers included.
