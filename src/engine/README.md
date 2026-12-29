@@ -12,6 +12,7 @@ Edit the smallest relevant file here. The ordered list in [build.cjs](build.cjs)
 | Zone identity, commanders, SBA checkpoints, token creation | zones.js, checkpoints.js, tokens.js |
 | Target selection, votes, effect dispatch | targeting.js, effects.js (apply0), extended-effects.js (apply1), lasting-effects.js (effects on a chosen permanent, spell or permission that last; called by apply1) |
 | Damage, triggers, entry, death and attachments | damage.js, triggers.js |
+| Revealing from libraries | reveal.js |
 | Cast, counter, resolve, priority, APNAP | stack.js, priority.js |
 | Lands, activation, attacks and blocks | actions.js, combat.js |
 | Turn setup, cleanup, rollback, game loop | turns.js, advance.js |

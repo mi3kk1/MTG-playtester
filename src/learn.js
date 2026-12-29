@@ -69,6 +69,7 @@ function lcount(s){s=s.toLowerCase().trim().replace(/[.]$/,'');let m;
   if(/^(?:the number of )?colors? among permanents you control$/.test(s))return'colorCount';
   if(/^(?:the number of )?cards in all graveyards$/.test(s))return'allGY';
   if((m=s.match(/^(?:the number of )?(.+? cards?) in all graveyards$/))&&!/named|types?\b|name\b|mana value/.test(m[1])){const q=lnp(m[1]);return q&&!q.other&&q.flt&&!/[!:;#,+*]/.test(q.flt)?'allGY.'+q.flt.replace(/\.Card\b/g,''):null}
+  if(m=s.match(/^(?:the number of )?(.+?cards?) revealed this way$/)){const q=lnp(m[1]);return q&&!q.other&&q.flt&&!/[!:;,#+*]/.test(q.flt)?'rv.'+q.flt.replace(/\.Card\b/g,''):null}
   if(/^(?:the number of )?cards? discarded this way$/.test(s))return'discarded';
   if(/^(?:the number of )?(?:creatures?|permanents?|artifacts?|lands?|enchantments?) sacrificed this way$/.test(s))return'sacrificed';
   if(/^(?:the number of )?(?:creatures?|permanents?|artifacts?|lands?|enchantments?) destroyed this way$/.test(s))return'wk';
@@ -227,7 +228,60 @@ function lpvS(l){
   if(then&&R.length>1&&then!=='H')return null;
   return R.map(([t,f,o])=>('N:'+['sd',amt,own,t,k,sf,f,o,then].join(',')).replace(/,+$/,''));
 }
-var LCL_CNT=0;function lcl(s,X){const sv=LCL_CNT;LCL_CNT=0;const r=lcl0(s,X)||lpvE(s);const bad=LCL_CNT;LCL_CNT=sv;return bad&&r?null:r}
+// ---- revealing from libraries (requests 176 and 177) ----
+function lrvE(s0,X){
+  const s=s0.trim().replace(/\.$/,'').replace(/\. X can't be 0$/i,'');let m;
+  // "each player reveals the top card of their library. For each nonland card revealed this way, … Then each player draws a card"
+  if(m=s.match(/^each player reveals the top card of their library(, then draws a card)?\. (.+)$/i)){
+    const out=m[1]?['rva,A','D,1,A']:['rva,A']; // a drawn card still counts as revealed
+    for(let t of m[2].split(/\. /)){
+      t=t.replace(/^then /i,'');let q,add='';
+      if(/^each player draws a card$/i.test(t)){out.push('D,1,A');continue}
+      if(q=t.match(/^for each (.+? card) revealed this way, (.+)$/i)){t=q[2];add=' for each '+q[1]+' revealed this way'}else if(!/revealed this way/.test(t))return null;
+      for(let e of t.split(/ and (?=you gain)/i)){
+        e=e.replace(/^you (?=create|investigate)/i,'').replace(/^investigate$/i,'create a Clue token').replace(/^you gain 1 life$/i,'you gain 1 life');
+        const r=lcl(e+add,X);if(!r||r.length!==1||!/,rv\./.test(r[0]))return null;out.push(r[0])}
+    }
+    return out;
+  }
+  if(/^each player reveals the top card of their library, loses life equal to that card's mana value, then puts it into their hand$/i.test(s))return['rva,A,lh'];
+  // "…. Its controller reveals cards from the top of their library until they reveal …"
+  const at=s.search(/(?:^|\. |, then |\. Then )(?:(?:you may )?reveal|(?:target (?:player|opponent)|each opponent|that player|its controller|that creature's controller|defending player) reveals) cards from the top of /i);
+  if(at<0)return null;
+  if(at>0){
+    const head=s.slice(0,at),tail=s.slice(at).replace(/^(?:\. (?:then )?|, then )/i,''),r=lcl(head,X),z=r&&lrvE(tail,X);
+    if(!z||r.some(x=>/^\?/.test(x)))return null;
+    if(z.some(x=>/^ru,Z|~/.test(x))&&!r.some(x=>/^(K|t|F|p),/.test(x)))return null;
+    return[...r,...z.map(x=>x.replace(/^ru,X/,'ru,Z'))]; // "that player" is the target's controller
+  }
+  m=s.match(/^(you may )?(reveal|.+? reveals) cards from the top of (?:your|their) library until (?:(?:you|they) reveal |)(.+?)(?: (?:is|are) revealed)?((?:\.|,(?: then)?) .+)$/i);
+  if(!m)return null;
+  let tail=m[4],hn='';{const h=tail.match(/^, where X is (.+?)(\..+)$/i);if(h){hn=lcount(h[1]);if(!hn||/[!:;,]/.test(hn))return null;tail=h[2]}}
+  const S=m[2].toLowerCase(),who={'reveal':'Y','target player reveals':'T','target opponent reveals':'To','each opponent reveals':'O','that player reveals':'X','its controller reveals':'Z',"that creature's controller reveals":'Z','defending player reveals':'F'}[S];
+  if(!who)return null;
+  let w=m[3],n='',rel='',q;
+  if(q=w.match(/^(.+? card) that shares a (creature|card) type with (?:it|that (?:permanent|creature)|the sacrificed (?:creature|permanent))$/i)){w=q[1];rel=q[2]==='card'?'~card':'~ct'}
+  else if(q=w.match(/^(.+? card) with (higher|lesser) mana value$/i)){w=q[1];rel=q[2]==='higher'?'~gt':'~lt'}
+  if(q=w.match(/^(\w+) (.+? cards)$/i)){n=/^x$/i.test(q[1])?hn||'x':String(ln(q[1])||'');if(!n||n==='1')return null;w=q[2]}
+  else if(hn)return null;
+  else if(!/^an? /i.test(w))return null;
+  const F=/^an? card$/i.test(w)&&rel?{flt:''}:lnp(w.replace(/^an? /i,''));
+  if(!F||F.other||!F.flt&&!rel&&!/permanent card/.test(w)||/[!:;,#@~]|caepl/.test(F.flt))return null;
+  if(/\bpermanent cards?\b/i.test(w))F.flt=F.flt?F.flt.split('/').map(x=>'perm.'+x).join('/'):'perm';
+  const rest=tail.replace(/^(?:\.|,)(?: then)? /,'').replace(/^if (?:you|they) do, /i,'').replace(/^then /i,''),L='(?:your|their|its owner\'s) library';
+  const it="(?:that card|the (?:\\w+ )?card|(?:those|all) (?:\\w+ )?cards(?: revealed this way)?)",oth='(?:the rest(?: of the revealed cards)?|all other cards revealed this way)';
+  const away=x=>new RegExp(`^${oth} on the bottom of ${L}(?: in (?:a random|any) order)?$`,'i').test(x)?'b':new RegExp(`^${oth} into (?:your|their) graveyard$`,'i').test(x)?'g':new RegExp(`^${oth} into ${L}$`,'i').test(x)?'s':'';
+  const end=(d,r)=>[['ru',who,F.flt+rel,n,d,r,m[1]||X?.may?'may':''].join(',').replace(/,+$/,'')];
+  const say=rest.replace(/^(?:that player|the player|you|they) puts? /i,'put ').replace(/^puts /i,'put ');
+  if(q=say.match(new RegExp(`^put ${it} into (?:your|their) hand(?: and|, then) (?:puts? )?(.+)$`,'i'))){const r=away(q[1]);return r?end('h',r):null}
+  if(/^put (?:those cards|all cards revealed this way) into (?:your|their) graveyard$/i.test(say))return who==='Y'&&!/^those/.test(say.slice(4))?end('g','g'):end('g','g');
+  if(q=say.match(new RegExp(`^put ${it} onto the battlefield(?: (under your control))?( tapped)?( and attacking)?( under your control)?(?: and|, then|\\. (?:then )?)(?:that player )?(?: ?(puts?|shuffles?))?(?: (.+))?$`,'i'))){
+    const d=(q[1]||q[4]?'y':'b')+(q[3]?'ta':q[2]?'t':''),v=(q[5]||'').toLowerCase(),o=(q[6]||'').trim();
+    if(/^shuffle/.test(v)&&!o)return end(d,'s');
+    const r=away(o);return r&&(r==='s')===/^shuffle/.test(v)?end(d,r):null}
+  return null;
+}
+var LCL_CNT=0;function lcl(s,X){const sv=LCL_CNT;LCL_CNT=0;const r=lcl0(s,X)||lpvE(s)||lrvE(s,X);const bad=LCL_CNT;LCL_CNT=sv;return bad&&r?null:r}
 // the target of the one targeting effect in r may not be ~ itself: oth in its filter; null when no filter slot is known
 function othT(r){
   if(!r)return null;const SL={p:[4,'Creature'],P:[2,'Creature'],K:[4,''],t:[1,''],ut:[0,''],S:[2,''],h:[1,''],J:[2,''],ct:[3,'Creature']};let n=0;
@@ -550,7 +604,7 @@ function leff(t){
   else if((m=t.match(/^you may ([^.]+)\. (?:If|When) you do, (.+)$/is))&&(q=lpay(m[1]))){pay='~'+q;t=m[2]}
   if(!cnd&&!pay&&(m=t.match(/^if ([^,]+), ([^.]+\.?(?: If you do, [^.]+\.)?)$/is))&&(!/^(?:it|~|that|they|you do|you don't(?! control))\b/i.test(m[1])||/^it's (?:not )?your turn$/i.test(m[1]))){const c=lasl(m[1]);if(c){cnd='?'+c;t=m[2]}}
   const may0=/^you may /i.test(t);t=t.replace(/^you may /i,'').replace(/^draw (a|two) cards?\. If you do, discard (a|one) card\.?$/i,'draw $1 card, then discard a card.');t=t.replace(/^cast target (instant|sorcery|instant or sorcery) card(?: with mana value (\d+) or less)? from your graveyard without paying its mana cost\. If that spell would be put into (?:a|your) graveyard(?: this turn)?, exile it instead\.?$/i,(_,k,n)=>`castgy ${k.toLowerCase()}${n?' '+n:''}.`);let imf=null;{const q=t.match(/\s*If it's an? ([^,.]+?) card, you may (?:play|cast) (?:it|that card)(?: this turn| until (?:the )?end of (?:turn|your next turn))?\./i);if(q&&/exile the top card of your library/i.test(t)){const z=lnp(q[1]+' card');if(z&&z.who!=='O'&&!/[!:;#]/.test(z.flt)){imf=z.flt;t=t.replace(q[0],' You may cast that card'+(/next turn/i.test(q[0])?' until the end of your next turn':' this turn')+'.')}}}
-  const X={imf,imn:/(?:play|cast) (?:it|that card|those cards|them) until (?:the )?end of your next turn|until (?:the )?end of your next turn,? you may (?:play|cast)/i.test(t),imp:/you may (?:play|cast) (?:it|that card|those cards|them)(?: this turn| until| for)/i.test(t)||/until (?:the )?end of (?:turn|your next turn),? you may (?:play|cast)/i.test(t)};
+  const X={may:may0,imf,imn:/(?:play|cast) (?:it|that card|those cards|them) until (?:the )?end of your next turn|until (?:the )?end of your next turn,? you may (?:play|cast)/i.test(t),imp:/you may (?:play|cast) (?:it|that card|those cards|them)(?: this turn| until| for)/i.test(t)||/until (?:the )?end of (?:turn|your next turn),? you may (?:play|cast)/i.test(t)};
   const t0=t;  if(X.imp)t=t.replace(/\s*(?:You may (?:play|cast) (?:it|that card|those cards|them)[^.]*\.|Until (?:the )?end of (?:turn|your next turn),? you may (?:play|cast)[^.]*\.)/gi,'');if(X.imp&&!t.trim())return{fx:[QT(t0)],ok:0,pay,cnd};
   const out=[];let whole=lcl(t,X);/* a delayed second sentence belongs to the first one's object: read below, sentence by sentence */if(whole&&/\. (?!then )[^.]*\bat the beginning of the next end step|\. At the beginning of the next end step,/i.test(t)){const f1=lcl(t.split(/(?<=\.)\s+/)[0],X);if(f1&&JSON.stringify(f1)===JSON.stringify(whole))whole=null}/* a pattern that read only the first sentence and ignored the rest */if(whole){const S=t.split(/(?<=\.)\s+/).filter(x=>x.trim());if(S.length>1&&(S.slice(1).some(x=>{const q=x.match(/^If ([^,]+), /);return q&&!/\bwould\b|\binstead\b|^If you do|^If you don't/i.test(x)&&(/was kicked$/i.test(q[1])||!/^(?:it|that|they|its)\b/i.test(q[1])&&lasl(q[1]))})&&whole.length<S.length))whole=null;/* "If this spell was kicked, … instead", "Then if …", "Create …" or a cast permission that the match ignored */if(whole&&S.length>1&&S.slice(1).some(x=>/^If (?:~|this spell|it) was kicked, .*\binstead\b/i.test(x)||!/^(?:It's still a land|(?:It|They|That token|Those tokens) (?:has|have) ")/i.test(x))){const f1=lcl(S[0],X);if(f1&&JSON.stringify(f1)===JSON.stringify(whole)){const r2=leff(S.slice(1).join(' '));whole=r2.ok&&!r2.pay&&!r2.cnd&&!r2.fx.some(y=>/^\?/.test(y))?[...f1,...r2.fx]:null}}}if(whole)return{fx:whole,ok:1,pay,cnd};
   for(const s of t.split(/(?<=\.)\s+/)){if(!s.trim())continue;{const d=ldelay(s,out);if(d!=null){if(d)out.push(d);continue}}if(/^(if|unless|otherwise|for each|choose|each time|until|whenever|when|at the)\b/i.test(s))return may0?{fx:[QT(t)],ok:0,pay,cnd}:{fx:[...out,QT(t)],ok:0,part:out.length,pay,cnd};

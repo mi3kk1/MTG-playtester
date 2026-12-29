@@ -230,6 +230,12 @@ Test each encoding against the merged card with a positive and a negative case. 
 | 170 | `S:O,1,{Devil~1/1~R~~Token Creature Devil~dS¦K‚cpf‚#1‚1‚‚,Y`, `L-6:emb,{Emblem Koth~~~~Emblem~n=Mountain¦K‚cpf‚#4‚1‚‚` |
 | 171 | `e:O,1,{Treefolk Warrior~*/*~G~~Token Creature Treefolk Warrior~N¦p‚nForest,Y`, `N:p,qc*2` |
 | 172 | `N:p,sum!nForest!nTreefolk`, `S:H,sum!aCreature!aArtifact` |
+| 174 | `S:psh,Y&mine` (Endure), `a1\|:psh,Y,?Red,,1x` (Circle of Protection), `S:psh,,Creature.opp`, `a\|T:ut,atkr.Creature;a\|T:psh,Z,,c;a\|T:psh,,Z,c` (Maze of Ith), `S:pvn,c,3,,,P` (Test of Faith), `N:sd,-1,O,Y,,,-`, `N:sd,0,A,A,,,@h`, `N:sd,0,A,Y,,,Creature,o,P` (Vigor) |
+| 175 | `S:npv`, `S:npv,S;S:K,c,#4,1,,` (before the damage), `N:npv,c,Y` |
+| 176 | `S:K,c,x,1,,;S:ru,Z,Creature,,b,s`, `xd:ru,Y,Creature~ct,,h,b,may`, `e:ru,T,Land,,g,g`, `k:ru,Y,Creature,,bta,b` |
+| 177 | `S:rva,A;S:O,rv.nonLand,5,Y;S:D,1,A`, `u:rva,A,lh` |
+
+`psh`: TO and FROM are joined with `&`: empty everything, `Y` you, `P` players, `S` this card, `H` the attached creature, `Z` the earlier target (without a target: the card itself), else a filter where `.mine` and `.opp` are seen from the shield's controller; FROM `?FILTER` or `?any` is a source of your choice. KIND `c` combat, `n` noncombat. AMOUNT empty all, `1x` the next time, `N`. THEN `H` life, `P` +1/+1 counters, `D` the source's controller draws, `M` opponents mill, `O<token>` tokens. `sd`: AMOUNT, whose source (`A Y O a S`), to whom (`A Y O`), KIND, source filter, permanent filter (`-` players only, `@h` attached, `@s` this card), `o` not this card, THEN. All of this is read from the text; write it yourself only for the rest.
 
 In the rules part of a token description `,` `;` `@` `:` are written `‚` `¶` `¤` `¦`, and a mana ability comes first as `mana=C:n:flags`. `tokIx` treats two tokens as the same only when their rules are equal, too. Emblems have no activated abilities on the table: a card whose emblem has one keeps asking.
 
