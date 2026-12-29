@@ -109,6 +109,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **"Twice" effects (2026-12-29):** proliferate/investigate twice, twice that many, twice X and "no more than twice each turn" (about 40 lines) right, except R68. Angel of Suffering's "mill twice that many" is `N:S` in `zones.js`.
+
 - **Proliferate (2026-12-29):** all 68 automatic proliferate cards have the op once per mention, except R68.
 
 - **Counter-placed triggers (2026-12-29):** 21 "Whenever one or more +1/+1 counters are put on …" lines: self `pcs`, other `pco`, any of yours `pc=…`, type filters and "only once each turn" `?o1` right. Played: Fathom Mage draws one card per counter (two counters, two cards, `D,@`), Basking Broodscale makes one Spawn per event.
