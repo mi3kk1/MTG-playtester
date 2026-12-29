@@ -103,6 +103,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Spell-count keywords (2026-12-29):** cascade (27, `cs:dc,MV-1` matches each card's mana value), discover N (2), storm, prowess (67, Ruric Thar's double prowess +2/+2), "your second/third spell each turn" (30): right.
+
 - **Protection staples (2026-12-29):** Heroic Intervention, Teferi's Protection (`pst,Y,le,n`: life can't change and protection from everything until your next turn, all your permanents phase out), Boros Charm, Flawless Maneuver, Akroma's Will, Clever Concealment, Tamiyo's Safekeeping, Blossoming Defense, Swiftfoot Boots, Lightning Greaves, Darksteel Plate, Mother of Runes: right.
 
 - **Additional casting costs (2026-12-29):** "As an additional cost to cast this spell, sacrifice / discard / exile / pay X life …" (164): right (`N:ac`, `N:xlf`).
