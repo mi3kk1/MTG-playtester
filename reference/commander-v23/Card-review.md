@@ -100,6 +100,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Sagas (2026-12-29):** all 58 automatic Sagas have exactly the chapters of their text (`C1` … `C6`, also "III, IV —").
+
 - **Random sample of complex cards (2026-12-29, five or more rules each, 15 of 173):** Icatian Moneychanger, Primal Command, Cryptic Command, Sudden Demise, Profane Command, Galadriel, Light of Valinor, Coralhelm Commander, All Suns' Dawn, Elder Gargaroth, Sword of Sinew and Steel, Wistfulness, Austere Command, Sword of Fire and Ice, Lighthouse Chronologist, Gemcutter Buccaneer: all match. Gemcutter Buccaneer played: one Treasure for itself, two more when Brazen Freebooter enters (its own and Gemcutter's).
 
 - **End-step returns and sacrifices (2026-12-29):** "At the beginning of the end step, sacrifice / return ~" (Ball Lightning and 11 more `zA:ss`, Archwing Dragon and 6 more `zA:i`) and "your end step" (`z`): right.
