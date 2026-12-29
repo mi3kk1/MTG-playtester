@@ -109,6 +109,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **"Can't block this turn" (2026-12-29):** 44 lines: one target `nbl,1`, up to N targets `nbl,N`, groups `nbA,O/A,filter` (opponents' creatures, monocoloured, nonartifact, without flying) right.
+
 - **Impulse digs (2026-12-29):** 34 "Look at the top N … you may reveal a [type] card … put it into your hand, rest on the bottom" lines (`dg,N,K,hand,bot,filter`): N, how many, zone and type filter right.
 
 - **Player side of draw, discard, mill, life (2026-12-29):** 39 "each player / each opponent …" (`A`/`O`) and 203 "target player / target opponent …" (`T`/`To`) lines right; variable amounts (counters, domain, kicker, colours spent, creature counts) included.
