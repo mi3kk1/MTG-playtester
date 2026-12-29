@@ -329,3 +329,9 @@ Checked at d5238d0, which already contains 24.28. All 90 changed cards were comp
 Open: cards that stay partly manual and got one automatic part show the whole sentence in their prompt (Krothuss, Ultron). Whoever follows the prompt by hand has to leave out what already happened.
 
 Seen in one of about 95 computer games with the new cards: two copies of Omarthis, Ghostfire Initiate under one player (possible with a card like Mirror Box) trigger each other without end, because its "you may" is always taken. The guard in `advance.js` pauses the game after 1,000 steps. The card is older than this package. A computer player should stop such an optional loop.
+
+## Check of version 24.30 (requests 193–195, PR 23)
+
+Checked at 5ff608d, which already contains 24.29. All changed cards were compared with their texts. Tried in addition with a person: Gonti, Lord of Luxury (nobody else sees the four cards or the exiled one, not even its owner), Stolen Strategy with mana of another color, Fire Lord Ozai (after one card the others stay in exile), Unlucky Witness with a land, Villainous Wealth with several casts, Inside Information (life instead of mana, a land from the library of an opponent), The Key to the Vault, Ulamog against the third player of four, Intet leaving the battlefield.
+
+Open: the commands `cast` and `land` still don't check whether a card may be played from exile (only the interface does). That matters for a tampered browser only.

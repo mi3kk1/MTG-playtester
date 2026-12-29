@@ -82,6 +82,86 @@ function exileUntil(f,p,src,X,it,N,sn){
     if(rest==='s'){h.q.lib=shuffle([...h.q.lib]);log(h.q.i,`${vai(h.q)?h.q.name+' shuffles':'You shuffle'}.`,'q')}
   }
 }
+/* xpl,WHO,N,PICK,FILTER,UNTIL,OPTS (request 193): the top N cards of WHO's library go to exile and you may play them.
+   PICK: empty all of them; cK exile all, then choose K of them; kK and a letter: look at them, exile K that fit FILTER
+   (k0K: up to K), the others go to the bottom in a random order (b) or to the graveyard (g).
+   FILTER: only a spell of that kind may be cast, no land; empty: any card may be played.
+   UNTIL: 0 this turn, n end of your next turn, z your next end step, u your next turn begins, d only during your next turn,
+   w as long as you control the source, b as long as the source is on the battlefield, * as long as they stay in exile,
+   c only right now, without paying.
+   OPTS: a mana of any type, f without paying, l pay life equal to the mana value instead, d face down (only you may look at them), o only one of them, s shuffle first. */
+function playWindow(p,code){
+  let k=1;
+  for(let s=nextP(G.active);s!==p.i&&k<=G.players.length;s=nextP(s))k++;
+  const next=G.turns+k;
+  return code==='*'?{t:null}:code==='n'?{t:next}:code==='z'?{t:G.turns+turnsToEnd(p),ue:1}:code==='u'?{t:next-1}:code==='d'?{t:next,nt:next-1}:code==='w'?{t:null,ws:1}:code==='b'?{t:null,ws:2}:{t:G.turns};
+}
+// one of a group was played: the others stay in exile
+function clearOne(k){for(const q of G.players)for(const h of q.ex)if(h.xp?.one===k)delete h.xp}
+const WINDOW_T={n:'until the end of your next turn',z:'until your next end step',u:'until your next turn',d:'during your next turn',w:'as long as you control the source',b:'as long as the source stays on the battlefield','*':'as long as it stays in exile'};
+function exilePlay(f,p,src,X,it,N,sn){
+  const [who='Y',count='1',pick='',flt='',until='0',opts='']=f.a,want=N(count);
+  if(!(want>0))return;
+  const has=o=>opts.includes(o),group1=has('o')?G.nid++:null,down=has('d'),me=vai(p)?p.name:'You';
+  for(const q of whoP(who==='To'?'T':who,p,f,it)){
+    if(!q||q.dead)continue;
+    if(has('s'))q.lib=shuffle([...q.lib]);
+    const top=q.lib.slice(0,want),K1=pick?+pick.slice(1).replace(/\D+$/,''):0,look=pick[0]==='k',most=pick.startsWith('k0');
+    if(!top.length)continue;
+    const fits=i=>!flt||!card(i).land&&fit(i,flt,p),got=[],worth=i=>card(i).land?1:2+card(i).cmc;
+    const choose=L=>{
+      let left=[...L].sort((x,y)=>worth(y)-worth(x));
+      for(let n=0;n<K1&&left.length;n++){
+        const names=left.map(i=>card(i).n),may=look&&most,o=rulePick(p,['exilePlay',src?.id,it?.g,q.i,n],`${sn}: which card ${look?'do you exile':'may you play'}?`,may?[...names,'None']:names,0,null,may?[...left.map(cardChoice),null]:left.map(cardChoice),`${sn}: choose a card`);
+        if(o>=left.length)break;
+        got.push(left[o]);left.splice(o,1);
+      }
+    };
+    if(look)choose(flt==='nonLand'&&!most?top:top.filter(fits)); // "exile one of them … you may cast it": it can be a land
+    const out=(look?got:top).map(i=>i.id),rest=look?top.filter(i=>!got.includes(i)):[];
+    for(const id of out)move(where(id).c,'ex',{force:1});
+    if(pick.endsWith('g'))for(const i of rest)move(i,'gy',{force:1});
+    else if(rest.length){const L=new Set(rest);q.lib=[...q.lib.filter(i=>!L.has(i)),...shuffle(rest)]}
+    const there=out.map(id=>where(id)).filter(w=>w?.z==='ex').map(w=>w.c);
+    if(!there.length)continue;
+    if(until==='c'){for(const i of there){i.av=src.id;const c=card(i),good=!K(c,'C','S').length&&pure(()=>spellScore(p,i))>0;if(!c.land&&rulePick(p,['castFree',src?.id,it?.g,i.id],`${sn}: cast ${c.n} without paying its mana cost?`,['Yes','No'],good?0:1,null,[cardChoice(i),null])===0)freeCast(p,i)}continue}
+    got.length=0;if(!look&&K1)choose(there);else got.push(...there);
+    for(const i of there){
+      i.av=src.id;
+      if(down)i.fdx=p.i;
+      if(got.includes(i))i.xp={p:p.i,s:src.id,...playWindow(p,until),...(has('a')&&{any:1}),...((has('f')||has('l'))&&{fc:'0'}),...(has('l')&&{pl:1}),...(flt&&{flt}),...(group1!=null&&{one:group1})};
+    }
+    // face down: the line may not tell the others whether it is a card that can be cast
+    const names=down?`${there.length} card${there.length===1?'':'s'} face down`:group(there.map(i=>card(i).n)),free=down?got:got.filter(fits),many=free.length>1;
+    const what=down?(many?'them':'it'):has('o')&&many?'one of them':free.length<there.length?group(free.map(i=>card(i).n)):many?'them':'it';
+    const may=free.length?`; ${vai(p)?p.name:'you'} may ${flt?'cast':'play'} ${what}${down&&flt?` if ${many?'they are':'it is a'} spell${many?'s':''}`:''} (${until==='0'?'this turn':WINDOW_T[until]})`:'';
+    log(p.i,`${sn}: ${names} in exile${q===p?'':` from ${q.i===HU?'your library':'the library of '+q.name}`}${may}.`,q!==p&&q.i===HU?'bad':'');
+  }
+}
+/* xcn,WHO,N,FILTER,K,COND,REST (request 194): the top N cards of WHO's library go to exile; you may cast K of them that fit
+   (empty: any number) right away without paying. COND: mana value at most N (leN) or less (ltN). REST for what wasn't cast:
+   b bottom in a random order, g graveyard, h your hand; otherwise it stays in exile. s before WHO: shuffle first. */
+function exileCastNow(f,p,src,X,it,N,sn){
+  const [who0='Y',count='1',flt='',k='',cnd='',rest='']=f.a,mix=who0[0]==='s',who=mix?who0.slice(1)||'Y':who0,want=N(count),most=k===''?Infinity:+k,limit=cnd?N(cnd.slice(2)):0,ids=[],tried=new Set();
+  for(const q of whoP(who==='To'?'T':who,p,f,it)){
+    if(!q||q.dead)continue;
+    if(mix)q.lib=shuffle([...q.lib]);
+    const L=q.lib.slice(0,Math.max(0,want||0)).map(i=>i.id),names=L.map(id=>card(where(id).c).n);
+    if(L.length)log(q.i,`${sn}: ${group(names)} in exile.`,'q');
+    for(const id of L){move(where(id).c,'ex',{force:1});if(where(id)?.z==='ex')ids.push(id)}
+  }
+  const open=()=>ids.map(id=>where(id)).filter(w=>w?.z==='ex').map(w=>w.c),ok=i=>{const c=card(i);return!c.land&&!tried.has(i.id)&&(!flt||fit(i,flt,p))&&(!cnd||(cnd.startsWith('le')?c.cmc<=limit:c.cmc<limit))};
+  for(let n=0;n<most;n++){
+    const L=open().filter(ok).sort((x,y)=>card(y).cmc-card(x).cmc);
+    if(!L.length)break;
+    let auto=L.findIndex(i=>!K(card(i),'C','S').length&&pure(()=>spellScore(p,i))>0);if(auto<0)auto=L.length;
+    const o=rulePick(p,['castNow',src?.id,it?.g,n],`${sn}: cast a card without paying its mana cost?`,[...L.map(i=>card(i).n),'None'],auto,null,[...L.map(cardChoice),null]);
+    if(o>=L.length)break;
+    freeCast(p,L[o]);
+    tried.add(L[o].id);
+  }
+  if(rest)for(const i of shuffle(open()))move(i,rest==='g'?'gy':rest==='h'?'hand':'lib',{force:1});
+}
 /* rva,WHO,THEN: each of those players reveals the top card of their library; it stays there. rv.FILTER counts the
    revealed cards that fit. THEN l: the player loses life equal to its mana value; h: and puts it into their hand. */
 function revealTops(f,p,X,it,sn){

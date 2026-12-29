@@ -107,7 +107,7 @@ function finishCleanup(p){
     }
   }else G.tasks.unshift({t:'turn',p:nextP(p.i)});
 }
-function cleanup(){ctlSync(true);delete G.epm;
+function cleanup(){ctlSync(true);delete G.epm;delete G.nbr;
   // effects until end of turn also end for what is phased out (CR 702.26f)
   for(const i of [...all(),...phasedOut()]){restoreCopy(i);if(i.controlEffects)i.controlEffects=i.controlEffects.filter(e=>!e.untilCleanup);if(i.lok){i.lok=i.lok.filter(e=>e.t==null);if(!i.lok.length)delete i.lok}
     if(i.textChanges){

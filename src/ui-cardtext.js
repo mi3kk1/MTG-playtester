@@ -15,6 +15,18 @@ function exileUntilT(a){
   const then=m==='t'?'you may cast it without paying this turn':m==='p'?'you may cast it this turn':`${m==='w'?'its owner':'you'} may cast it without paying${c?` if its mana value is ${c.startsWith('le')?'at most':'less than'} ${nn(c.slice(2))}`:''}`;
   return `${who}exile${who?'s':''} cards from the library until a ${flT(flt)||''} card${rel==='lt'?' with lesser mana value':''}: ${then}${{b:', the rest on the bottom',h:', otherwise it goes to hand',s:', then the library is shuffled'}[r]||''}`;
 }
+const libOf=w=>({Y:'your library',T:'target player’s library',To:'target opponent’s library',O:'each opponent’s library',A:'each player’s library',F:'defending player’s library'})[w]??'that player’s library';
+function exilePlayT(a){
+  const [w='Y',n='1',k='',f='',u='0',o='']=a,one=n==='1',many=!one&&(k===''||+k.slice(1).replace(/\D+$/,'')>1),look=k[0]==='k';
+  const time=u==='c'?'right now':u==='0'?'this turn':WINDOW_T[u],verb=f?`cast ${o.includes('o')?'one of them':many?'them':'it'}${f==='nonLand'?'':` (${flT(f)})`}`:`play ${o.includes('o')?'one of them':many?'them':'it'}`;
+  const how=o.includes('l')?', paying life instead of mana':o.includes('f')||u==='c'?' without paying':o.includes('a')?' with mana of any type':'';
+  const pickT=look?`look at the top ${nn(n)} cards of ${libOf(w)}, exile ${k.startsWith('k0')?'up to ':''}${nn(''+ +k.slice(1).replace(/\D+$/,''))}${o.includes('d')?' face down':''}, the rest ${k.endsWith('g')?'into the graveyard':'on the bottom'}`:`exile the top ${one?'card':nn(n)+' cards'} of ${libOf(w)}${o.includes('d')?' face down':''}${k?', choose one':''}`;
+  return `${o.includes('s')?'shuffle, then ':''}${pickT}: you may ${verb}${how} ${time}`;
+}
+function exileCastT(a){
+  const [w0='Y',n='1',f='',k='',c='',r='']=a,mix=w0[0]==='s',w=mix?w0.slice(1)||'Y':w0;
+  return `${mix?'shuffle, then ':''}exile the top ${n==='1'?'card':nn(n)+' cards'} of ${libOf(w)}: you may cast ${k===''?'any number':k==='1'?'one':'up to '+nn(k)} of them${f&&f!=='nonLand'?` (${flT(f)})`:''}${c?` with mana value ${c.startsWith('le')?'at most':'less than'} ${nn(c.slice(2))}`:''} without paying${{b:', the rest on the bottom',g:', the rest into the graveyard',h:', the rest to hand'}[r]||''}`;
+}
 function revealT(a){
   const [w='Y',f='',n='',d='h',r='b',m='']=a,[flt,rel]=f.split('~'),own=w==='Y',k=n===''?'a':nn(n);
   const who={Y:'',T:'target player ',To:'target opponent ',O:'each opponent ',A:'each player ',Z:'its controller ',X:'that player ',P:'that player ',F:'defending player '}[w]??'that player ';
@@ -83,7 +95,7 @@ const FX2={
   nlr:a=>`the “legend rule” doesn’t apply${a[1]==='A'?'':` to ${a[0]?flP(a[0]):'permanents'} you control`}`,
   own:a=>`each player gains control of the ${a[0]?flP(a[0])||'permanents':'permanents'} they own`,ply:()=>'choose the player',
   dnt:a=>`${{T:'target player',X:'that player',o:'an opponent of your choice',V:'the chosen player'}[a[1]]} gains control of ${a[0]==='S'?'this card':a[0]==='J'?'it':`target ${flT(a[2])||'permanent'} you control`}`,
-  xfc:a=>exileUntilT(a),
+  xfc:a=>exileUntilT(a),xpl:a=>exilePlayT(a),xcn:a=>exileCastT(a),nbk:(a,z)=>noBlockT(a),
   bcp:a=>{const w=(flT(a[0])||'permanent')+(a[1]==='Y'?' you control':a[1]==='O'?' an opponent controls':''),X=(a[3]||'').split('+').filter(Boolean).map(copyXT).join(', ');
     return`${a[4]==='M'?`each other ${flT(a[5]).replace(/^permanent /,'')||'permanent'} becomes a copy of target ${w}`:a[4]?`${a[4]==='Jm'?'you may have this become':'becomes'} a copy of that permanent`:`becomes a copy of target ${w}`}${a[2]==='t'?' until end of turn':''}${X?` (${X})`:''}`},
   frp:a=>a[1]==='A'?`${flP(a[0])||'permanents'} don’t untap during their controllers’ next untap steps`:`${wn(a[1])}: ${a[0]?a[0].split('/').map(flP).join(' and '):'permanents'} don’t untap during the next untap step`,
@@ -216,6 +228,7 @@ function payFor1(i,alt,f,o={}){
   if(i.preparedBy!=null&&!canCast(p,i))return{n:c.cmc,ok:false,x:0};
   if(o.kick&&(!Number.isSafeInteger(o.kick)||o.kick<1||!kickOf(c)||squadOf(c)&&o.kick>avail(p)))return{n:c.cmc,ok:false,x:0};
   if(targetMissing(p,i))return{n:c.cmc,ok:false,x:0,why:'It needs all of its targets, and one of them is missing.'};
+  if(i.xp?.pl&&!alt&&c.cmc&&!canPayLife(p,c.cmc))return{n:c.cmc,ok:false,x:0,why:`It costs ${c.cmc} life, and you don’t have that.`};
   const rq=c.fx.find(f=>f.op==='rq');if(rq&&(num(rq.a[0],p,i)||0)<+rq.a[1])return{n:c.cmc,ok:false,x:0,why:`You need ${rq.a[1]} matching cards in the graveyard for that.`};
   if(f){const pl=planPay(p,c.c,U.adj||0);return{n:total({cost:c.c,extra:U.adj||0}),ok:!!pl,pay:pl&&{pl},x:0}}
   if(o.aw!=null){const g=altOf(c,p,i)[o.aw];if(!g)return{ok:false,n:c.cmc,x:0};const [m,e]=g.a[0].split('|'),x=extras(e),k=parseCost(m),pl=planPay(p,k);const ok=!!pl&&(!g.cnd||cond(g.cnd,p,i))&&exOk(p,x,i.id);return{n:k.cmc,ok,pay:ok?{pl,ex:x,...altX(g)}:null,x:0,cost:k,ex:x}}
