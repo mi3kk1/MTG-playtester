@@ -291,3 +291,13 @@ Open:
 - Chandra, Chill of Compliance puts the X stun counters on itself (`ct,stun,x,S`, "it" is the creature tapped before: `Z`). The card is marked as partly manual.
 - `tg` accepts a graveyard card that `cand` wouldn't offer; the page sends `tc`, which checks it. Only a tampered browser.
 - "It gains haste until end of turn" on a token is a keyword of the token for good (Burn Down the House).
+
+## Check of version 24.26 (requests 174–177, PR 19)
+
+Checked at 87ca3b7, merged with 24.25. All 209 changed cards were compared with their texts. Tried in addition with a person: a source of your choice with an opponent's face-down creature (its name stays hidden, other players only see that somebody chooses), two Urza's Armor and a Sphere of Law together, prevention after untapping a creature that was already untapped, a shield for an opponent's creature. Computer games with decks full of the new cards.
+
+Found and fixed (`tests/server/learning-174.test.mjs`): with a shield against all damage (Endure) and another prevention (Urza's Armor) the player had to choose an order for every single hit, although nothing depended on it. A shield that stops everything and does nothing else now goes first without a question.
+
+Open:
+- The manual Fog tool (`G.fog=2`) stays until the end of the turn when a creature in that combat deals damage that can't be prevented.
+- Cards put on the bottom "in any order" (Proteus Staff) go there in a random order.

@@ -427,6 +427,16 @@ for(const l of A.split('\n')){
   /* the target is chosen before the source is sacrificed as a cost, so it can't be the source itself (Doomed Necromancer returned itself) */f[7]=f[7].replace(/(^|;)(a[^:;|]*\|[^?:;]*s(?:\?[^:;]*)?:)(h,(?!9)\w+,|J,(?!9)\w+,Y,)([^,;]*)/g,(w,b,h,c,q)=>{if(/[!&~]/.test(h.replace(/\?.*/,''))||/oth|^all/.test(q))return w;
     const TW=f[2].split(' '),TYPES=/^(Creature|Artifact|Enchantment|Land|Instant|Sorcery|Planeswalker|Battle|Vehicle|Aura|Equipment|Arcane|Saga|[A-Z][a-z]+)$/,COL=/^(White|Blue|Black|Red|Green|Colorless|Legendary|Basic|Card)$/;
     const n=q?q.split('/').map(x=>x.split('.').some(t=>TYPES.test(t)&&!COL.test(t)&&!TW.includes(t))?x:x+'.oth').join('/'):'oth';if(n!==q)gs['not itself, it was the cost']=(gs['not itself, it was the cost']||0)+1;return b+h+c+n});
+  /* a sentence about prevented damage that the data leaves out: the reader's version of that ability; a prompt that repeats the whole sentence replaces the part already read */
+  if(r&&!(r.un||[]).length&&REG[name]==null){const hd=x=>x.slice(0,x.indexOf(':')),nk=x=>hd(x).replace(/[A-Za-z0-9#]+(?:\.[A-Za-z0-9#]+)+/g,w=>w.split('.').sort().join('.')),op=x=>(x.match(/^[^:]*:!*([A-Za-z0-9]+)/)||[])[1],is=x=>/^(psh|npv|nby|pvn|ru|rva)$/.test(op(x)||'');
+    let F=f[7].split(';').filter(Boolean),ch=0;
+    for(const h of new Set(r.fx.filter(is).map(nk))){const want=r.fx.filter(x=>nk(x)===h),have=F.filter(x=>nk(x)===h);
+      if(!have.length||want.filter(is).every(x=>have.some(y=>op(y)===op(x))))continue;
+      const at=F.findIndex(x=>nk(x)===h);F=F.filter(x=>nk(x)!==h);F.splice(at,0,...want);ch=1}
+    if(ch){f[7]=F.join(';');gs['prevention from text']=(gs['prevention from text']||0)+1}
+    /* the data now says exactly what the fully read text says, with the prevention: the earlier doubts were about the missing sentence */
+    F=f[7].split(';').filter(Boolean);if(un&&F.length===r.fx.length&&F.some(x=>/:!*(?:psh|npv|nby|sd|ru|rva|pvn,[^,]*,[^,]*,)/.test(x))&&!F.some(x=>/:!*\?/.test(x))&&F.every(x=>r.fx.includes(x))){un=0;gs['prevention read completely']=(gs['prevention read completely']||0)+1}}
+  if(/:!*(psh|npv|nby|pvn)/.test(f[7])&&/:!*\?,/.test(f[7])){const F=f[7].split(';'),hd=x=>x.slice(0,x.indexOf(':'));f[7]=F.filter(x=>!/^[^:]*:!*(?:psh|npv|nby|pvn,[^,]*,[^,]*,)/.test(x)||!F.some(y=>hd(y)===hd(x)&&/:!*\?,(prevent|the next time|damage can't)/i.test(y))).join(';')}
   /* a second part of a divided trigger or ability that needs a choice resolves separately, so a creature can die before it; counters, pumps, life and cards for you are part of the same resolution */if(!un&&(f[7].match(/(^|;)((?!S)[^:;]+):divide,[^;]*;\2:[^;]*/g)||[]).some(x=>!/;[^:;]+:(?:P,[^,;]*,S|b,[^;]*|H,[^,;]*|D,[^,;]*(?:,Y)?)$/.test(x))){un=1;gs['divide with a second part']=(gs['divide with a second part']||0)+1}
   /* riot: a counter or haste, the player's choice; the data always took the counter */if(/(^|\n)Riot \(This creature/.test(o?.[0]||'')&&/(^|;)e:P,1,S(;|$)/.test(f[7])&&!/:!/.test(f[7])){f[7]=f[7].replace(/(^|;)e:P,1,S(?=;|$)/,'$1e:!P,1,S;e:!b,0,0,H');gs['riot is a choice']=(gs['riot is a choice']||0)+1}
   if(!un&&[f[7],...(r?.fx||[])].some(x=>/(^|;)[^:;]*:!+divide,/.test(x))){un=1;gs['divide in a mode']=(gs['divide in a mode']||0)+1}

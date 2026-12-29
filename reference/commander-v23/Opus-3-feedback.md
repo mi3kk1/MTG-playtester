@@ -118,3 +118,7 @@ Requests 170 to 173 are in `main`. Three things were fixed while merging: `lnp` 
 
 - When the reader starts to understand a card that Forge helped with before, compare the old and the new rules of that card: the way through `forge.json` is skipped then, and parts the database lacks can get lost.
 - To do for card work: Chandra, Chill of Compliance needs `ct,stun,x,Z` instead of `S`.
+
+## Review of engine package 10: merged as version 24.26
+
+Requests 174 to 177 are in `main`. One fix while merging: `replaceAmount` asks for an order as soon as two kinds of operations meet. An effect that prevents everything must be used before that, otherwise a person gets a question for every hit in combat. Test two effects of the same family together with a person, not only one at a time.

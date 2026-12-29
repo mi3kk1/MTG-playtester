@@ -425,7 +425,7 @@ const CM = {
     G.prompts.shift();
   },
   fog() {
-    G.fog = 1;
+    G.fog = 2; // this combat only
     G.prompts.shift();
   },
   keep() {

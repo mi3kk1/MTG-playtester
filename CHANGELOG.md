@@ -12,6 +12,14 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.26 (2026-12-29)
+
+- Preventing damage works by itself: the Circles and Runes of Protection (you choose the source), Maze of Ith, Kor Haven, Urza's Armor, Mark of Asylum, Vigor, Purity, Swans of Bryn Argoll and many more.
+- "Damage can't be prevented" counts (Questing Beast, Leyline of Punishment, Stomp).
+- Cards that reveal until they find something work (Polymorph, Hermit Druid, Balustrade Spy, Mind Grind), and so do the parley cards around Selvala.
+- 180 more cards run by themselves.
+- A Fog now also stops the regular damage after first strike.
+
 ## 24.25 (2026-12-29)
 
 - Tokens have the abilities their card prints: the Construct of Urza, Chief Artificer grows with your artifacts, Mercenaries pump, Devils deal damage when they die, Equipment tokens can be attached.
