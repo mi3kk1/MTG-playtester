@@ -1754,6 +1754,18 @@ function textScopes(text,fx){
   // "This effect doesn't remove this Aura" / "… doesn't remove Auras"
   const stays=plain.match(/This effect doesn't remove (Auras)?/);
   if(stays)edit((h,a)=>h==='N'&&a[0]==='xp',(h,a)=>put(a,2,stays[1]?'auras':'self'));
+  // keyword abilities that only work as a sorcery say so in their reminder text only
+  {const srs=h=>/[?&]srs\b/.test(h)?h:/\?/.test(h)?h.replace('?','?srs&'):h+'?srs',line=k=>new RegExp('(?:^|\\n|, )'+k+'(?: |—)','i').test(plain);
+    const L=[['enc|crf|stn',/^[ag]/,()=>true],['P',/^g/,()=>line('scavenge')],['qc',/^a[^T]*$/,()=>line('level up')]];
+    for(const [op,head,has] of L)if(has())edit((h,a)=>op.split('|').includes(a[0])&&head.test(h),h=>({head:srs(h)}));
+    if(line('outlast'))edit((h,a)=>/^a[^|]*\|T$/.test(h)&&a[0]==='P'&&a[1]==='1'&&a[2]==='S',h=>({head:srs(h)}));
+    // reconfigure: equip, and the way back; while attached it isn't a creature
+    if(line('reconfigure')&&!fx.includes('N:rcf')){const q=fx.find(f=>/^q[^:]*:at/.test(f));if(q)fx=[...fx,'N:rcf','a'+q.slice(1,q.indexOf('|'))+'|?srs&att:una']}
+    // "you may activate equip / loyalty abilities any time you could cast an instant"
+    const add=f=>{if(!fx.includes(f))fx=[...fx,f]};let m;
+    if(m=plain.match(/(?:^|\n)(During your turn, y|Y)ou may activate equip abilities any time you could cast an instant/))add(m[1]==='Y'?'N:ist,q':'N?my:ist,q');
+    if(/(?:^|\n)You may activate loyalty abilities of [^"\n]* on any player's turn any time you could cast an instant/.test(plain))add('N:ist,L,S');
+    if(/(?:^|\n)As long as [^"\n]* entered this turn, you may activate (?:her|his|its|their) loyalty abilities any time you could cast an instant/.test(plain))add('N?entn:ist,L,S')}
   // "whenever you sacrifice another permanent": the card's own sacrifice doesn't count
   if(/^(?:[^"—\n]* — )?When(?:ever)? [^,\n]*\bsacrifices? (?:another|one or more other)\b/m.test(plain))
     edit(h=>/^XA?(?=[=?~]|$)/.test(h)&&!/\?(?:[^~]*&)?oth/.test(h),h=>({head:h.replace(/^(XA?(?:=[^?~]*)?)(\??)/,(w,x,q)=>x+'?oth'+(q?'&':''))}));

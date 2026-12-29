@@ -12,6 +12,11 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.31 (2026-12-29)
+
+- Fixed: planeswalker abilities, equip, level up, outlast, scavenge, encore and station could be used at any time, also in the turn of an opponent. They work only in your own main phase with an empty stack now. Cards that allow more still do: Leonin Shikari, Forge Anew, The Wandering Emperor, Teferi, Master of Time.
+- Fixed: a creature with reconfigure (Komainu Battle Armor, Lizard Blades, The Reality Chip) stayed a creature while attached and could even attack. It is only an Equipment then, and its cost also takes it off again.
+
 ## 24.30 (2026-12-29)
 
 - Cards that exile the top of a library and let you play what lies there follow their text: whose library, how long, face down, with any mana, for free or for life. For example Ragavan, both Gontis, Fallen Shinobi, Thief of Sanity, Stolen Strategy, Nashi, Outrageous Robbery.

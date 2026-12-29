@@ -92,6 +92,8 @@ const FX2={
   pst:a=>`${wn(a[0])}: ${[...a[1]].map(k=>PST[k]).join(', ')} ${a[2]==='n'?'until the next turn':a[2]==='r'?'for the rest of the game':'this turn'}`,
   lse:a=>`${wn(a[0])}: life total becomes ${lifeT(a[1])}`,lsx:()=>'exchange life totals with target opponent',
   gcm:a=>`${a[2]==='x'?'swap':'gain'} control of ${a[1]?flP(a[1])||'permanents':'permanents'}${{O:' your opponents control',T:' target player controls',X:' that player controls',Y:' you own'}[a[0]]||''}${a[2]==='x'?' with the target opponent’s':''}${a[2]==='e'||a[2]==='x'?' until end of turn; they untap and gain haste':a[2]==='u'?' until end of turn':a[2]==='h'?' and untap them':''}`,
+  ist:a=>a[0]==='q'?'you may equip any time you could cast an instant':`loyalty abilities${a[1]==='S'?' of this planeswalker':''} work any time you could cast an instant`,
+  rcf:()=>'isn’t a creature while it is attached',una:()=>'unattach it',
   nlr:a=>`the “legend rule” doesn’t apply${a[1]==='A'?'':` to ${a[0]?flP(a[0]):'permanents'} you control`}`,
   own:a=>`each player gains control of the ${a[0]?flP(a[0])||'permanents':'permanents'} they own`,ply:()=>'choose the player',
   dnt:a=>`${{T:'target player',X:'that player',o:'an opponent of your choice',V:'the chosen player'}[a[1]]} gains control of ${a[0]==='S'?'this card':a[0]==='J'?'it':`target ${flT(a[2])||'permanent'} you control`}`,
