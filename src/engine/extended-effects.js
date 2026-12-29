@@ -374,7 +374,17 @@ function apply1(f,p,src,n,it){ // true = done
     case'cfd':flipCoins({a:[]},p,src,X,it,N,sn);if(X.won===0)dmgP(p,N(a[0]),p,src,sn);break;
     case'tho':{const x=num('vU',p,it)||0;log(p.i,`${sn}: devotion to blue ${x}, ${p.lib.length} cards in the library.`,'q');if(x>=p.lib.length)apply({tr:f.tr,op:'win',a:[]},p,src,undefined,it);break}
     case'win':if(cantWin(p)){log(p.i,`${sn}: ${vai(p)?p.name:'you'} can't win the game now.`,'q');break}G.over={win:!p.ai,why:sn,w:p.i};log(p.i,`${sn}: ${vai(p)?p.name+' wins':'You win'} the game!`,vai(p)?'dead':'good');break;
-    case'gxt':{const L0=f.tgs?f.tgs.map(byId).filter(Boolean):t?[t]:p.bf.filter(i=>canAtk(i)).sort((x,y)=>pow(y)-pow(x)).slice(0,N(a[0]));for(const i of L0)(i.gx??=[]).push(sh2(a[1]));log(p.i,`${sn}: ${group(L0.map(i=>card(i).n))||'nobody'} ${L0.length>1?'gain':'gains'} an ability until end of turn.`);break}
+    // gxt,N,TRIGGER: up to N target creatures; gxt,WHO,TRIGGER,FILTER: S itself, Z that target, J the creature of the trigger,
+    // Y your creatures or permanents that match, A everyone's. They have the trigger until end of turn.
+    case'gxt':{
+      const w=a[0],one=x=>[x&&byId(x.id)].filter(Boolean),F=a[2]||'Creature';
+      const L0=f.tgs?f.tgs.map(byId).filter(Boolean):t?[t]:w==='S'?one(src):w==='Z'?one(X.tg):w==='J'?one(it.subj):
+        w==='Y'?p.bf.filter(i=>fit(i,F,p)):w==='A'?all().filter(i=>fit(i,F,p)):
+        p.bf.filter(i=>canAtk(i)).sort((x,y)=>pow(y)-pow(x)).slice(0,N(w));
+      for(const i of L0)(i.gx??=[]).push(sh2(a[1]).replace('o1!9','o1!g'+src.id));
+      log(p.i,`${sn}: ${group(L0.map(i=>card(i).n))||'nobody'} ${L0.length>1?'gain':'gains'} an ability until end of turn.`);
+      break;
+    }
     case'par':{let k=0;for(const q of alive())if(q.lib[0]&&!card(q.lib[0]).land)k++;log(p.i,`${sn}: ${k} nonland cards revealed.`);if(k)token(p,+a[0],k);for(const q of alive())draw(q,1);break}
     case'ringDelay':(G.ringDelays??=[]).push({seat:p.i,src:{...src},blocker:it.blocker,object:it.object});break;
     case'ringSac':{const b=byId(it.blocker);if(b&&b.objectId===it.object)sacr(b);break}
