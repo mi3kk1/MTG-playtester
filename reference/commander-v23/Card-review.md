@@ -101,6 +101,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Token counts (2026-12-29):** "create N … tokens" (1,574 lines): count right; the 44 not matched directly are "a number of … equal to" / "for each" counts (`vB`, `tc`, `fo`, `domain`, …) and emblems.
+
 - **+1/+1 counter amounts (2026-12-29):** "put N +1/+1 counters on ~ / it / target creature (you control) / each (other) creature you control" (about 900 lines): amount and side right; the lines not matched directly are counted amounts ("for each Elf", domain, power, votes), "each other" (`O`), the entering creature (`J`) and Emergent Sequence's own `fractal`.
 
 - **Life amounts (2026-12-29):** "you gain N life" (861), "you / each opponent / target player / its controller … lose N life" (about 430) and the other sides: amounts and sides right; the lines not matched directly are token abilities (Pest, Banana), granted abilities and counted amounts.
