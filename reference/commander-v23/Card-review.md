@@ -101,6 +101,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Removal targets (2026-12-29):** "Destroy / Exile / Return to hand target … (nonland permanent, artifact or enchantment, creature an opponent controls, …)" (955 lines): card types, mode and side right; the 12 not matched directly are type lists with extra filters (Atraxa's Fall, Ray of Ruin, Vraska's Contempt), granted abilities and Firja's Retribution's own power check.
+
 - **Token counts (2026-12-29):** "create N … tokens" (1,574 lines): count right; the 44 not matched directly are "a number of … equal to" / "for each" counts (`vB`, `tc`, `fo`, `domain`, …) and emblems.
 
 - **+1/+1 counter amounts (2026-12-29):** "put N +1/+1 counters on ~ / it / target creature (you control) / each (other) creature you control" (about 900 lines): amount and side right; the lines not matched directly are counted amounts ("for each Elf", domain, power, votes), "each other" (`O`), the entering creature (`J`) and Emergent Sequence's own `fractal`.
