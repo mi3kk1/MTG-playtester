@@ -101,6 +101,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Heroic and "spell that targets a creature (you control)" (2026-12-29):** heroic (46, `hr`) and the 20 cast triggers with a target filter (`stg!Creature`, `!Y` for "you control"): right.
+
 - **Activation restrictions (2026-12-29):** "Activate only once each turn" (63, `o1`), "only during your turn" (23, `my`), boast (13, `?atd&o1`), exhaust (14, `N:limit,…,exhaust`), "only if you control …" (55, incl. the ten Verge lands: `N:mq,…,B` gives only the fallback colour without the land type).
 
 - **Ward and upkeep mechanics (2026-12-29):** ward costs (70), echo (45), cumulative upkeep (25), vanishing (13), fading (10), suspend count and cost (34): right.
