@@ -88,9 +88,9 @@ function advance(max=1e5){
     }
     if(G.mine)return'main';
     const t=G.tasks.shift();G.ev=(G.ev||0)+1;
-    if(!t){G.tasks.push({t:'turn',p:nextP(G.active)});continue}
+    if(!t){G.tasks.push(nextTurn());continue}
     const p=G.players[t.p??G.active];
-    if(p.dead&&t.t!=='next'){if(t.t==='turn')G.tasks.unshift({t:'turn',p:nextP(t.p)});continue}
+    if(p.dead&&t.t!=='next'){if(t.t==='turn'){if(!t.x)G.ord=t.p;G.tasks.unshift(nextTurn())}continue}
     switch(t.t){
       case'turn':startTurn(p,t.x);if(p.dead)break;G.tasks.unshift(...(p.ai?[{t:'upk',p:p.i,n:0}]:[]),{t:'stp',k:1,p:p.i},{t:'t2',p:p.i});break;
       case'upk':if(t.n<4&&aiUpkeep(p))G.tasks.unshift({t:'upk',p:p.i,n:t.n+1});break;

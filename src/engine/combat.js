@@ -144,16 +144,63 @@ function declare(p,atks){
     queue(p,s,fl(s,'kaP'),{xc:d});
     for(const a of on){const i=byId(a.id);if(i)queue(own,s,fl(s,'kaC').filter(f=>fit(i,f.flt,own)),{subj:info(i)})} // X is the creature's controller
   }
+  const declared=[...atks]; // without the creatures that enter attacking below
   for(const a of[...atks]){const i=byId(a.id);if(!i)continue;i.atk=G.turns;const u=info(i);queue(p,i,trigs(i,'k').filter(f=>f.flt==null||fit(i,f.flt,p)),{def:a.def,subj:u});
     for(const s of withEm(p))queue(p,s,fl(s,'k').length&&s.id===i.id?[]:card(s).fx.filter(f=>f.tr==='k'&&f.flt!=null&&fit(i,f.flt,p)),{subj:u,def:a.def});
     for(const s of atts(i))queue(G.players[s.c],s,fl(s,'xk'),{subj:u,xc:p.i,def:a.def});
     if(has(i,'&'))for(let my=card(i).fx.some(f=>f.op==='my2')?2:1;my-->0;)for(const q of foes(p))if(q.i!==a.def&&G.cb){const n={id:G.nid++,k:i.k,o:p.i,c:p.i,tk:1,tap:1,my:1};if(i.t!=null)n.t=i.t;p.bf.push(n);G.cb.atks.push({id:n.id,def:q.i})}}
   {const nk=f=>f.flt==null?atks.length:atks.filter(a=>{const x=byId(a.id);return!!x&&fit(x,f.flt,p)}).length;for(const i of[...withEm(p),...p.gy.filter(z=>card(z).gR)]){const F=(p.gy.includes(i)?fl(i,'k2').filter(f=>f.op==='bre'||fromGY(f)):trigs(i,'k2')).filter(f=>nk(f)>0);if(F.length)queue(p,i,F,{def:atks[0].def,amt:nk(F[0])})}} // k2=filter: one or more matching creatures attack; amt: how many
-  // kp=FILTER: "whenever you attack a player with one or more …", once for each attacked player
-  for(const d of new Set(atks.filter(a=>a.pw==null).map(a=>a.def)))for(const s of[...p.bf])
-    queue(p,s,fl(s,'kp').filter(f=>atks.some(a=>a.def===d&&a.pw==null&&byId(a.id)&&fit(byId(a.id),f.flt,p))),{def:d,xc:d});
+  whoAttacksWhom(p,declared);
   for(const q of alive())for(const s of withEm(q))queue(q,s,fl(s,'kA'),{xc:p.i,def:atks[0].def,amt:atks.length});
   G.tasks.unshift({t:'stp',k:4,p:p.i,beforeBlocks:true,cs:1},{t:'atkwin'},{t:'block'},{t:'nj'},{t:'dmg'});
+}
+// Triggers that ask who is attacked. xc is always the attacking player, def the attacked one, amt how many creatures matched.
+//   kE=F  any matching creature attacks                  kp=F   you attack a player with one or more F (once for each player)
+//   kY=F  a matching creature attacks you                kpY=F  you are attacked by one or more F (once)
+//   kO=F  a matching creature attacks one of your opponents   kpO=F  the same for one or more F, once for each opponent
+//   kqO=F one or more of your opponents are attacked (once for all of them)
+// w at the end (kYw, kOw, kpYw, kpOw): planeswalkers that player controls count as well.
+//   kpW   an opponent attacks one or more planeswalkers you control; kW: the same, once for each planeswalker
+const ATTACK_TRIGGER=/^k(?:E|p|W|pW|[pq]?[YO]w?)$/;
+function whoAttacksWhom(p,declared){
+  const walker=a=>{const w=a.pw!=null&&byId(a.pw);return!!w&&card(w).loy!=null};
+  for(const q of alive())for(const s of[...withEm(q)]){
+    const own=(s.ring||s.gx?[...card(s).fx,...(s.gx||[]).map(pfx)]:card(s).fx).filter(f=>ATTACK_TRIGGER.test(f.tr));
+    const kinds={}; // the effects of one ability stay together
+    for(const f of own)(kinds[f.tr+'='+(f.flt||'')]??=[]).push(f);
+    for(const F of Object.values(kinds)){
+      const f=F[0];
+      const wide=f.tr.endsWith('w'),kind=f.tr.replace(/w$/,'');
+      if(kind==='kp'&&q!==p)continue;
+      const L=declared.filter(a=>{
+        const i=byId(a.id);
+        if(!i||!fit(i,f.flt,q))return false;
+        if(kind==='kE')return true;
+        if(kind.endsWith('W'))return a.def===q.i&&walker(a);
+        if(a.pw!=null&&!(wide&&walker(a)))return false;
+        return kind.endsWith('Y')?a.def===q.i:a.def!==q.i;
+      });
+      if(!L.length)continue;
+      if(/^k[EYO]$/.test(kind))for(const a of L)queue(q,s,F,{subj:info(byId(a.id)),xc:p.i,def:a.def});
+      else if(kind==='kW')for(const w of new Set(L.map(a=>a.pw)))queue(q,s,F,{xc:p.i,def:q.i,amt:L.filter(a=>a.pw===w).length});
+      else if(kind==='kqO'||kind==='kpY'||kind==='kpW')queue(q,s,F,{xc:p.i,def:L[0].def,amt:L.length});
+      else for(const d of new Set(L.map(a=>a.def)))queue(q,s,F,{xc:kind==='kp'?d:p.i,def:d,amt:L.filter(a=>a.def===d).length});
+    }
+  }
+}
+// Combat damage to a player, seen from the other side of the table. xc is the creature's controller, def the damaged player.
+//   HO=F a matching creature (anyone's) damages one of your opponents; hY=F damages you; hpY=F one or more of them damage you
+//   (once for each of the two damage steps and attacking player)
+function combatHit(watch,s,t,n,pass){
+  for(const[q,z]of watch){
+    const X={subj:info(s),xc:s.c,def:t.i,amt:n};
+    if(t!==q)queue(q,z,fl(z,'HO').filter(f=>fit(s,f.flt,q)),X);
+    else{
+      queue(q,z,fl(z,'hY').filter(f=>fit(s,f.flt,q)),X);
+      const L=fl(z,'hpY').filter(f=>fit(s,f.flt,q)),k='hpY'+z.id+':'+s.c+':'+pass;
+      if(L.length&&!(G.once??={})[k]){G.once[k]=1;queue(q,z,L,X)}
+    }
+  }
 }
 const group=L=>{const m={};for(const n of L)m[n]=(m[n]||0)+1;return Object.entries(m).map(([n,q])=>q>1?`${q}× ${n}`:n).join(', ')};
 // "all creatures able to block it do so" (kw Y) and "must be blocked if able" (kw k): applied to the declared blocks of every defender
@@ -282,6 +329,7 @@ function combatDmg(ps=[1,2],deferEnd=false){ // ps: the damage steps to run now 
       for(const b of B)if(act(b)&&!MB.has(b.id))hit.push([b,i,combatPower(b)]);
     }
     for(const [bid,L] of MB){const b=byId(bid);if(!b||!act(b))continue;let n=combatPower(b);const A=L.map(byId).filter(Boolean);for(const a of A){const k=a===A.at(-1)?n:Math.min(n,has(b,'D')?1:Math.max(0,tou(a)-(a.dmg||0)));if(k>0)hit.push([b,a,k]);n-=k}}
+    const watch=alive().flatMap(q=>[...withEm(q)].filter(z=>z.gx||card(z).aO).map(z=>[q,z]));
     const late=[];for(const [s,t,n0,tr,wq] of hit){const iP=t.life!==undefined&&!!t.lib,n=schad(G.players[s.c],s,iP?t:G.players[t.c],iP?null:t,n0,1);if(n<=0)continue;
       if(wq){if(!byId(t.id))continue;const r=KS?.find(r=>r.id===s.id);if(r){r.p+=n;if(tr){r.t+=n;r.t1=(r.t1||0)+n}r.j=1}const k=sumW[t.id]??={n:card(t).n,d:0,t:0,c:t.c};k.d+=n;if(tr)k.t+=n;if(has(s,'L'))gain(G.players[s.c],n);dmgW(t,n,s,late);continue}if(iP&&t.palm){t.palm=0;log(t.i,`Deflecting Palm prevents ${n} damage from ${card(s).n}.`,'good');dmgP(G.players[s.c],n,t,{k:'Deflecting Palm',id:-1,c:t.i,o:t.i},'Deflecting Palm');continue}
       if(iP && preventPlayerHit(t,n,'combat damage'))continue;
@@ -289,7 +337,7 @@ function combatDmg(ps=[1,2],deferEnd=false){ // ps: the damage steps to run now 
       if(has(s,'L'))gain(G.players[s.c],n);
       if(t.life!==undefined&&t.lib){sum[t.i]=(sum[t.i]||0)+n;if(s.cmd){t.cd[s.id]=(t.cd[s.id]||0)+n}
         {const tx=toxic(s);if(has(s,'n'))putP(t,'poison',n+tx);else{hurt(t,n,'combat damage',1,true,s.c);if(tx&&!t.dead)putP(t,'poison',tx)}}const P=G.players[s.c];if(card(s).t.includes('Pirate')){if(t.pdn?.t!==G.turns)t.pdn={t:G.turns,L:[]};if(!t.pdn.L.includes(s.id))t.pdn.L.push(s.id)}if(!G.sim){const k=t.i+'-'+P.i;(G.grud??={})[k]=Math.min(6,(G.grud[k]||0)+n*.15)}if(n>=5)evp('d5',P);if(card(s).t.includes('Human')&&stat(t,'mik').length&&byId(s.id))strike(s,'d',t,s,'Mikaeus, the Unhallowed');if(G.mon===t.i){G.mon=P.i;log(P.i,vai(P)?`${P.name} becomes the monarch.`:'You become the monarch.')}if(card(s).t.includes('Zombie'))P.zh=1;
-        if(G.over)break;const X={subj:info(s),xc:t.i,def:t.i,amt:n};queue(P,s,trigs(s,'h'),X);noteHit(s,t);for(const z of all())if(z.atp===t.i)queue(G.players[z.c],z,fl(z,'hpE').filter(f=>fit(s,f.flt,G.players[z.c])),X);for(const z of atts(s))queue(G.players[z.c],z,fl(z,'xh'),X);dmgEv(P,s,t,n,pass);const HG=P.gy.filter(z=>card(z).gR&&card(z).aH),HB=[...withEm(P).filter(z=>z.gx||z.ring||card(z).aH),...HG],hf=(z,tr)=>HG.includes(z)?fl(z,tr).filter(f=>f.op==='bre'||fromGY(f)):fl(z,tr);for(const z of HB)queue(P,z,hf(z,'Hc').filter(f=>fit(s,f.flt,P)),X);for(const z of HB)for(const f of hf(z,'H')){const key=z.id+':'+t.i;if((G.once??={})[key])continue;if(fit(s,f.flt,P)){G.once[key]=1;queue(P,z,hf(z,'H').filter(g=>fit(s,g.flt,P)),X)}}}
+        if(G.over)break;const X={subj:info(s),xc:t.i,def:t.i,amt:n};queue(P,s,trigs(s,'h'),X);noteHit(s,t);for(const z of all())if(z.atp===t.i)queue(G.players[z.c],z,fl(z,'hpE').filter(f=>fit(s,f.flt,G.players[z.c])),X);for(const z of atts(s))queue(G.players[z.c],z,fl(z,'xh'),X);if(watch.length)combatHit(watch,s,t,n,pass);dmgEv(P,s,t,n,pass);const HG=P.gy.filter(z=>card(z).gR&&card(z).aH),HB=[...withEm(P).filter(z=>z.gx||z.ring||card(z).aH),...HG],hf=(z,tr)=>HG.includes(z)?fl(z,tr).filter(f=>f.op==='bre'||fromGY(f)):fl(z,tr);for(const z of HB)queue(P,z,hf(z,'Hc').filter(f=>fit(s,f.flt,P)),X);for(const z of HB)for(const f of hf(z,'H')){const key=z.id+':'+t.i;if((G.once??={})[key])continue;if(fit(s,f.flt,P)){G.once[key]=1;queue(P,z,hf(z,'H').filter(g=>fit(s,g.flt,P)),X)}}}
       else if(hurtCr(t,n,late,s)&&has(s,'D')&&!has(t,'I'))t.dmg=999}
     if(G.over)break;for(const t of new Set(late.map(x=>x[0])))enrage(t,late.filter(x=>x[0]===t).reduce((a,x)=>a+x[1],0));zeile(pass);if(G.over)break;sba();
   }

@@ -54,11 +54,11 @@ function emptyMana(){
 function startTurn(p,x){delete G.cpass;
   G.step='untap';
   emptyMana();
-  if(!x&&G.dn&&G.active>=0){const n=G.players[G.active]?.sp||0;if(G.dn==='day'&&!n)dnSet('night');else if(G.dn==='night'&&n>=2)dnSet('day')}
+  if(G.dn&&G.active>=0){const n=G.players[G.active]?.sp||0;if(G.dn==='day'&&!n)dnSet('night');else if(G.dn==='night'&&n>=2)dnSet('day')}
   if(!x&&!G.turns)for(const q of G.players)for(const i of q.hand.filter(i=>card(i).fx.some(f=>f.op==='ley'&&f.tr==='N')))move(i,'bf',{c:q.i});
-  if(!x){G.turns=(G.turns||0)+1}if(G.grud)for(const k in G.grud)G.grud[k]*=.9;
+  G.turns=(G.turns||0)+1;if(x)extraTurnWindows(p);else G.ord=p.i;if(G.grud)for(const k in G.grud)G.grud[k]*=.9;
   if(!x){const o=(p.i-G.start+G.players.length)%G.players.length;if(G.lo==null||o<=G.lo)G.round++;G.lo=o}
-  G.active=p.i;if(!x)for(const i of [...all(),...phasedOut()])if(i.gd){i.gd=i.gd.filter(k=>k!==p.i);if(!i.gd.length)delete i.gd}if(!x)for(const i of [...all(),...phasedOut()])if(i.held){i.held=i.held.filter(k=>k!==p.i&&!G.players[k].dead);if(!i.held.length)delete i.held}G.xcu=0;p.land=0;p.hold=null;
+  G.active=p.i;for(const i of [...all(),...phasedOut()])if(i.gd){i.gd=i.gd.filter(k=>k!==p.i);if(!i.gd.length)delete i.gd}for(const i of [...all(),...phasedOut()])if(i.held){i.held=i.held.filter(k=>k!==p.i&&!G.players[k].dead);if(!i.held.length)delete i.held}G.xcu=0;p.land=0;p.hold=null;
   endStates(p,e=>e.n);
   phasingStep(p); // CR 502.1, also in an extra turn
   let un=0;const orb=all().some(s=>card(s).fx.some(f=>f.op==='o'&&f.tr==='N'));
@@ -105,7 +105,7 @@ function finishCleanup(p){
       const w=apnapSeats().filter(k=>!G.players[k].ai&&(G.fullPriority?.[k]||canAnswer(G.players[k])));
       if(w.length)G.tasks.unshift({t:'stp',k:6,p:p.i,w});
     }
-  }else G.tasks.unshift({t:'turn',p:nextP(p.i)});
+  }else G.tasks.unshift(nextTurn());
 }
 function cleanup(){ctlSync(true);delete G.epm;delete G.nbr;
   // effects until end of turn also end for what is phased out (CR 702.26f)
@@ -116,6 +116,31 @@ function cleanup(){ctlSync(true);delete G.epm;delete G.nbr;
     }
     for(const k of ['bt','swp','lkw','nul','nulStamp'])if(i[k]!=null)delete i[k];
     i.dmg=0;i.mp=0;i.mq=0;i.rg=0;if(i.an){if(i.anp){i.an=i.anp;i.anStamp=i.anpStamp}else{delete i.an;delete i.anStamp}}if(i.gx)delete i.gx;if(i.dtd)delete i.dtd;if(i.ac&&!i.acp)i.ac=0;if(i.kw)i.kw='';delete i.kwStamp}for(const q of G.players){q.lk=0;endStates(q,e=>e.t!=null&&e.t<=G.turns)}G.fog=0;refreshLayers()}
+// CR 500.7: extra turns come directly after the turn in which they were created, the newest first. After them the
+// normal order goes on from the player whose regular turn it was (G.ord).
+function nextTurn(){
+  while(G.xtra?.length){
+    const k=G.xtra.pop(),q=G.players[k];
+    if(q.dead)continue;
+    const no=alive().flatMap(z=>stat(z,'nxt').map(({s,f})=>[z,s,f])).find(([z,,f])=>f.a[0]==='A'||z!==q); // N:nxt,O / N:nxt,A
+    if(no){log(k,`${card(no[1]).n}: ${vai(q)?q.name+' skips the':'You skip your'} extra turn.`,'q');continue}
+    return{t:'turn',p:k,x:1};
+  }
+  return{t:'turn',p:nextP(G.ord??G.active)};
+}
+// An extra turn starts: "until the end of your next turn" means this one for its player, everyone else keeps the full time.
+function extraTurnWindows(p){
+  for(const q of G.players){
+    for(const i of [...q.ex,...q.gy]){
+      const x=i.xp;
+      if(typeof x?.t==='number'&&x.t>=G.turns){
+        if(x.p!==p.i){x.t++;if(x.nt!=null)x.nt++}
+        else{x.t=G.turns-(x.u?1:0);if(x.nt!=null)x.nt=G.turns-1}
+      }
+      if(i.imE>=G.turns)i.imE=q===p?G.turns:i.imE+1;
+    }
+  }
+}
 // turns until this player's next end step: 0 during their own turn before it
 function turnsToEnd(p){
   if(G.active===p.i&&!['end','cleanup'].includes(G.step))return 0;
