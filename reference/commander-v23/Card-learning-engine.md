@@ -249,6 +249,9 @@ Test each encoding against the merged card with a positive and a negative case. 
 | 190 | `n=nontoken.Artifact~2\|:cp,J`, `S:cp,F,token.mine` (Second Harvest), `k:cp,T,Villain.oth,s,,,,a,nl+t:Illusion` (Loki), `S:cp,T,Artifact/Creature,s,,,,,u:H,x` (Devastating Onslaught) |
 | 191 | `a4\|T:xfc,To,Instant/Sorcery,b` (Chaos Wand), `e:xfc,Y,nonLand,h,le8`, `k:xfc,Y,nonLand,b,leop` (Ryan Sinclair), `S:xfc,To,nonLand,,,t` (Stolen Goods), `n=Land:xfc,Y,nonLand,,,p` |
 | 192 | `N:nlr,,A` (Mirror Gallery), `N:nlr,token` (Cadric) |
+| 193 | `h:xpl,X,1,,nonLand,0` (Ragavan), `e:xpl,To,4,k1b,nonLand,*,ad` (Gonti), `h:xpl,X,2,,,0,f` (Fallen Shinobi), `dS:xpl,Y,2,,,z,o` (Unlucky Witness), `S:xpl,Y,1,,,d` (Galvanic Relay), `h:xpl,A,1,,,0,lo` (Nashi), `k:I,20,F,x` (Ulamog) |
+| 194 | `S:xcn,To,x,,,lex` (Villainous Wealth), `S:xcn,Y,6,Sorcery,2,le3,b` (Collected Conjuring), `S:xcn,sY,4,,,le5` (Hazoret's Undying Fury) |
+| 195 | `N:nbk,<S,,,Y` (Champion of Lambholt), `N:nbk,Red.Creature,E` (Red Scarab), `N:nbk,^Wall,E` (Invisibility), `N:nbk,S,Creature.pl3` (Sunweb), `a\|T:nbk,Wall,T` (Tower of Coireall), `S:nbk,Creature.pw3,Z` (Squeak By) |
 
 `psh`: TO and FROM are joined with `&`: empty everything, `Y` you, `P` players, `S` this card, `H` the attached creature, `Z` the earlier target (without a target: the card itself), else a filter where `.mine` and `.opp` are seen from the shield's controller; FROM `?FILTER` or `?any` is a source of your choice. KIND `c` combat, `n` noncombat. AMOUNT empty all, `1x` the next time, `N`. THEN `H` life, `P` +1/+1 counters, `D` the source's controller draws, `M` opponents mill, `O<token>` tokens. `sd`: AMOUNT, whose source (`A Y O a S`), to whom (`A Y O`), KIND, source filter, permanent filter (`-` players only, `@h` attached, `@s` this card), `o` not this card, THEN. All of this is read from the text; write it yourself only for the rest.
 

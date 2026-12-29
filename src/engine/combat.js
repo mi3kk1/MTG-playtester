@@ -12,9 +12,63 @@ const nayAll=i=>{const F=foes(G.players[i.c]);return F.length>0&&F.every(q=>nay(
 const canAtk=i=>card(i).cr&&!nayAll(i)&&!i.tap&&!has(i,'7')&&atuOk(i)&&!(G.players[i.c].sp>0&&all().some(s=>s.c!==i.c&&card(s).fx.some(f=>f.tr==='N'&&f.op==='arb')))&&(!i.sick||has(i,'H'))&&!(has(i,'d')&&i.adf!==G.turns&&!card(i).fx.some(f=>f.tr==='N'&&f.op==='adq'&&(!f.cnd||cond(f.cnd,G.players[i.c],i))))&&!locked(i,'a')&&!(!has(i,'F')&&!has(i,'w')&&all().some(s=>card(s).fx.some(f=>f.op==='St')));
 // N:ub,FILTER — "can't be blocked by FILTER" ('>' = creatures with greater power)
 const ubBy=(a,b)=>fl(a,'N').some(f=>f.op==='ub'&&(!f.cnd||cond(f.cnd,G.players[a.c],a))&&(f.a[0]==='>'?pow(b)>pow(a):f.a[0]==='<'?pow(b)<pow(a):costHit(card(b),f.a[0],null,b)));
+/* nbk,BLOCKER,ATTACKER,BLOCKER SIDE,ATTACKER SIDE (request 195): "BLOCKER can't block ATTACKER". Each of the two is empty (any
+   creature), S the source, E what it is attached to, or a filter; ^filter everything else; <X and >X less or more power than X (S or
+   E; #N a number). Sides: Y the controller of the rule, O the opponents. As a static, or as an effect for this turn (G.nbr), where
+   ATTACKER may be T, the target (f.a[4] its filter, f.a[5] its side), or Z, the earlier target. */
+let NBKc=null;
+const nbkAll=()=>{const k=bfKey();if(NBKc?.g!==G||NBKc.k!==k)NBKc={g:G,k,L:all().filter(s=>card(s).fx.some(f=>f.tr==='N'&&f.op==='nbk'))};return NBKc.L};
+function nbkFits(i,spec,side,c,s,at){
+  if(side&&(side==='Y')!==(i.c===c))return false;
+  if(!spec)return true;
+  if(spec==='S')return i.id===s;
+  if(spec==='E')return at!=null&&i.id===at;
+  const P=G.players[c];
+  if(/^[<>]/.test(spec)){
+    const ref=spec.slice(1),x=ref[0]==='#'?null:byId(ref==='E'?at:s),n=ref[0]==='#'?num(ref.slice(1),P,byId(s)):x?pow(x):null;
+    return n!=null&&(spec[0]==='<'?pow(i)<n:pow(i)>n);
+  }
+  return spec[0]==='^'?!fit(i,spec.slice(1),P):fit(i,spec,P);
+}
+function noBlockRule(b,a){
+  for(const s of nbkAll())for(const f of card(s).fx)if(f.tr==='N'&&f.op==='nbk'&&(!f.cnd||cond(f.cnd,G.players[s.c],s))&&nbkFits(b,f.a[0],f.a[2],s.c,s.id,s.at)&&nbkFits(a,f.a[1],f.a[3],s.c,s.id,s.at))return true;
+  return!!G.nbr&&G.nbr.some(r=>r.t===G.turns&&nbkFits(b,r.b,r.bs,r.c,r.s)&&nbkFits(a,r.a,r.as,r.c,r.s)&&(r.on==null||a.id===r.on&&a.objectId===r.obj));
+}
+function noBlockTurn(f,p,src,X,t,sn){
+  const [b='',a='',bs='',as='']=f.a,aim=a==='T'?t:a==='Z'?byId(X.tg?.id):null;
+  if((a==='T'||a==='Z')&&!aim)return;
+  if(a==='T')X.tg=info(t);
+  if(a==='S'&&!byId(src.id))return;
+  const on=aim||(a==='S'?byId(src.id):null);
+  (G.nbr??=[]).push({t:G.turns,c:p.i,s:src.id,b,a:on?'':a,...(bs&&{bs}),...(as&&!on&&{as}),...(on&&{on:on.id,obj:on.objectId})});
+  log(p.i,`${sn}: ${noBlockT(on?[b,'S',bs]:f.a).replace('this creature',on?card(on).n:'this creature')} this turn.`,p.i!==HU?'bad':'good');
+}
+// a filter for creatures in words: "White.Creature.pw2" → "white creatures with power 2 or greater"
+function kindTxt(flt,side=''){
+  const plural=w=>w==='Dwarf'?'Dwarves':w==='Elf'?'Elves':w==='Wolf'?'Wolves':w==='Mercenary'?'Mercenaries':w+'s';
+  return flt.split('/').map(alt=>{
+    const front=[],back=[];let noun='creatures';
+    for(const w of alt.split('.')){
+      const m=w.match(/^(p[wl])(\d+)$/),k=w.match(/^(n?)kw(.)$/);
+      if(m)back.push(m[1]==='pw'?`with power ${m[2]} or greater`:`with power ${m[2]-1} or less`);
+      else if(k)back.push(`${k[1]?'without':'with'} ${KWN[k[2]]||k[2]}`);
+      else if(w==='fly'||w==='nofly')back.push(w==='fly'?'with flying':'without flying');
+      else if(w==='Creature')continue;
+      else if(/^(non)?(White|Blue|Black|Red|Green|Colorless|Artifact|Enchantment|Legendary|[Tt]oken)$/.test(w))front.push(w.toLowerCase());
+      else if(/^non[A-Z]/.test(w))front.push('non-'+w.slice(3));
+      else noun=plural(w);
+    }
+    return[...front,noun+side,back.join(' and ').replace(/ and with(out)? /g,(x,o)=>o?' and without ':' and ')].filter(Boolean).join(' ');
+  }).join(' or ');
+}
+function noBlockT(a){
+  const [b='',t='',bs='',as='']=a,side=s=>s==='Y'?' you control':s==='O'?' your opponents control':'';
+  const who=(x,s)=>x==='S'?'this creature':x==='E'?'the attached creature':x==='T'?'target creature':x==='Z'?'that creature':/^[<>]/.test(x)?`creatures${side(s)} with ${x[0]==='<'?'less':'greater'} power than ${x[1]==='#'?'the number of '+(x[2]==='n'?kindTxt(x.slice(3)):flTxt(x.slice(2))):x[1]==='E'?'the attached creature':'this creature'}`:x[0]==='^'?`creatures${side(s)} other than ${kindTxt(x.slice(1))}`:x?kindTxt(x,side(s)):`creatures${side(s)}`;
+  return`${who(b,bs)} can’t block${t||as?' '+who(t,as):''}`;
+}
 // N:mb,K: this creature can block K additional creatures each combat
 const mbN=i=>card(i).fx.reduce((a,f)=>f.tr==='N'&&f.op==='mb'?a+(+f.a[0]||0):a,0)+(i.mbt?.t===G.turns?i.mbt.n:0);
-const canBlock=(b,a)=>!card(b).fx.some(f=>f.tr==='N'&&f.op==='blockBelow'&&pow(a)>=+f.a[0])&&!(G.nob===G.turns)&&!(b.nbs&&b.nbs.t===G.turns&&b.nbs.id===a.id)&&!((has(a,'5')||has(b,'5'))&&has(a,'5')!==has(b,'5'))&&!(has(a,'6')&&!has(b,'6'))&&!(card(b).unl&&b.p1>0)&&!ubBy(a,b)&&!(has(a,'q')&&isTok(b))&&!(has(a,'y')&&!card(b).t.includes('Spirit'))&&!(has(a,'x')&&tou(b)>=3)&&!(has(a,'g')&&G.mon===b.c)&&!(a.ring&&pow(b)>pow(a))&&!b.tap&&card(b).cr&&!(has(a,'w')&&(G.players[b.c].bf.some(i=>card(i).t.includes('Island'))||all().some(s=>card(s).fx.some(f=>f.tr==='N'&&f.op==='l'&&f.a[0]==='Island'&&f.a[1]==='A'))))&&!(has(a,'S')&&!costHit(card(b),SEA4))&&!protL(a).some(f=>costHit(card(b),f.a[0],null,b))&&!has(b,'j')&&!locked(b,'b')&&!has(a,'0')&&!(has(a,'s')&&swampy(G.players[b.c]))&&!(has(b,'E')&&!has(a,'F'))&&!Object.keys(LWK).some(k=>has(a,k)&&walkT(G.players[b.c],LWK[k]))&&!(has(a,'i')&&!card(b).t.includes('Artifact')&&![...card(a).col].some(x=>card(b).col.includes(x)))&&!(has(a,'8')&&!card(b).t.includes('Artifact')&&!card(b).col.includes('B'))&&!(has(a,'F')&&!has(b,'F')&&!has(b,'R'));
+const canBlock=(b,a)=>!noBlockRule(b,a)&&!card(b).fx.some(f=>f.tr==='N'&&f.op==='blockBelow'&&pow(a)>=+f.a[0])&&!(G.nob===G.turns)&&!(b.nbs&&b.nbs.t===G.turns&&b.nbs.id===a.id)&&!((has(a,'5')||has(b,'5'))&&has(a,'5')!==has(b,'5'))&&!(has(a,'6')&&!has(b,'6'))&&!(card(b).unl&&b.p1>0)&&!ubBy(a,b)&&!(has(a,'q')&&isTok(b))&&!(has(a,'y')&&!card(b).t.includes('Spirit'))&&!(has(a,'x')&&tou(b)>=3)&&!(has(a,'g')&&G.mon===b.c)&&!(a.ring&&pow(b)>pow(a))&&!b.tap&&card(b).cr&&!(has(a,'w')&&(G.players[b.c].bf.some(i=>card(i).t.includes('Island'))||all().some(s=>card(s).fx.some(f=>f.tr==='N'&&f.op==='l'&&f.a[0]==='Island'&&f.a[1]==='A'))))&&!(has(a,'S')&&!costHit(card(b),SEA4))&&!protL(a).some(f=>costHit(card(b),f.a[0],null,b))&&!has(b,'j')&&!locked(b,'b')&&!has(a,'0')&&!(has(a,'s')&&swampy(G.players[b.c]))&&!(has(b,'E')&&!has(a,'F'))&&!Object.keys(LWK).some(k=>has(a,k)&&walkT(G.players[b.c],LWK[k]))&&!(has(a,'i')&&!card(b).t.includes('Artifact')&&![...card(a).col].some(x=>card(b).col.includes(x)))&&!(has(a,'8')&&!card(b).t.includes('Artifact')&&!card(b).col.includes('B'))&&!(has(a,'F')&&!has(b,'F')&&!has(b,'R'));
 function kiCrew(p){for(const i of[...p.bf])for(const f of card(i).fx)if(f.op==='cw'&&!i.ac&&!i.tap&&!i.sick){const C=crew(p,i,+f.a[0]);if(C&&C.reduce((a,id)=>{const x=byId(id);return a+(x.sick?0:pow(x))},0)<numAI(card(i).p,p,i)){for(const id of C)byId(id).tap=1;i.cwl=C;apply(f,p,i,undefined,{})}}}
 function aiAttack(p){
   if(smart(p))return kiAttack(p);kiCrew(p);const L=pure(()=>pickAtk(p));if(!L)return false;declare(p,L);return true}

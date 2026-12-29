@@ -105,8 +105,10 @@ T('two events in one trigger', () => {
 A('Fires of Victory: the damage does not depend on the kicker', auto('Fires of Victory') && E.find('Fires of Victory').fx.some(f => f.op === 'K' && !f.cnd));
 A('Metallurgic Summonings: exiles itself and returns every instant and sorcery', auto('Metallurgic Summonings') && E.find('Metallurgic Summonings').fx.some(f => f.op === 'h' && f.a[0] === 'all' && /\|E/.test(f.tr + '|' + (f.pay || '') + (f.x || ''))));
 A('Addendum: only in the main phase', E.find("Sentinel's Mark").fx.some(f => f.op === 'b' && f.cnd === 'mp'));
+A('Sneaky Homunculus: both directions', auto('Sneaky Homunculus') && ['Creature.pw2,S', 'S,Creature.pw2'].every(a => E.find('Sneaky Homunculus').fx.some(f => f.op === 'nbk' && f.a.join() === a)));
+A('Pyrophobia: only Cowards', auto('Pyrophobia') && E.find('Pyrophobia').fx.some(f => f.op === 'nbA' && f.a[1] === 'Coward'));
 // sentences of which the engine or the translator covers only a part
-for (const n of ['Tymna the Weaver', 'Charismatic Conqueror', 'Catacomb Dragon', 'Thryx, the Sudden Storm', 'Sneaky Homunculus', 'Lo and Li, Twin Tutors', 'Sea Gate Restoration', 'Pyrophobia', 'Giggling Skitterspike', 'Simic Manipulator', 'Whiplash, Vengeful Engineer']) A(n + ' still asks', !auto(n));
+for (const n of ['Tymna the Weaver', 'Charismatic Conqueror', 'Catacomb Dragon', 'Thryx, the Sudden Storm', 'Lo and Li, Twin Tutors', 'Sea Gate Restoration', 'Giggling Skitterspike', 'Simic Manipulator', 'Whiplash, Vengeful Engineer']) A(n + ' still asks', !auto(n));
 // "Exile ~" as an activation cost is read since the white-blue creature lane
 T('Metallurgic Summonings: Construct as big as the spell, return from the graveyard for six artifacts', () => {
   const src = put('Metallurgic Summonings', 0);
