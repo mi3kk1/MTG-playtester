@@ -101,6 +101,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Activation restrictions (2026-12-29):** "Activate only once each turn" (63, `o1`), "only during your turn" (23, `my`), boast (13, `?atd&o1`), exhaust (14, `N:limit,…,exhaust`), "only if you control …" (55, incl. the ten Verge lands: `N:mq,…,B` gives only the fallback colour without the land type).
+
 - **Ward and upkeep mechanics (2026-12-29):** ward costs (70), echo (45), cumulative upkeep (25), vanishing (13), fading (10), suspend count and cost (34): right.
 
 - **Sample of 14 long cards (four or more sentences, 2026-12-29):** all match, among them The Needs of the Many, Constable Odo, Lupinflower Village (restricted {W} turns into {C}), Akki Battle Squad, Fallaji Archaeologist, The Key to the Vault. Nit: Enthralling Victor's control effect does not say "an opponent controls" (`S,c,e,Creature.pl3`), so a human may pick their own creature, which changes nothing.
