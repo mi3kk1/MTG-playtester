@@ -843,10 +843,16 @@ function identityOf(p){
 function producible(p,seats,colorless){
   const C=new Set(),basic={Plains:'W',Island:'U',Swamp:'B',Mountain:'R',Forest:'G'};
   for(const q of seats){
-    const granted=landGrants(q.i);
+    const granted=landGrants(q.i),lantern=q.bf.some(s=>card(s).fx.some(f=>f.op==='ln'));
     for(const i of q.bf){
       const c=card(i);if(!c.land)continue;
       for(const t of granted(c))C.add(basic[t]);
+      if(lantern)for(const k of 'WUBRG')C.add(k); // Chromatic Lantern
+      const held=atts(i).flatMap(s=>card(s).fx),swamp=held.find(f=>f.op==='isw');
+      if(swamp){C.add(swamp.a[0]||'B');continue} // "Enchanted land is a Swamp"
+      for(const f of held)if(f.op==='lm')for(const k of f.a[0])C.add(k); // "Enchanted land has "{T}: Add …""
+      // mana abilities with a cost of their own (Gemstone Mine, the storage lands, Nykthos)
+      for(const f of c.fx)if(f.op==='M'&&f.tr[0]==='a')for(const k of f.a[0].split('#')[0])if('WUBRGC'.includes(k))C.add(k);
       const flags=c.mana?.f||'',chosen=i.chosenColor&&c.fx.find(f=>f.tr==='N'&&f.op==='chosenMana');
       if(chosen){for(const k of (chosen.a[1]||'')+i.chosenColor)C.add(k);continue}
       if(!c.mana||/[ol]/i.test(flags))continue;

@@ -41,6 +41,12 @@ check('206 Reflecting Pool adds only what your lands add, {C} too, and nothing a
   put('Island');assert.equal(makes(r),'1U');assert.equal(makes(r2),'1U');
   put('Wastes');assert.equal(makes(r),'1CU');put('Llanowar Elves');assert.equal(makes(r),'1CU','only lands count');
 });
+check('206 Reflecting Pool knows mana abilities with a cost of their own, Auras and Chromatic Lantern',()=>{
+  const r=put('Reflecting Pool'),m=put('Gemstone Mine');assert.equal(makes(r),'1BGRUW');p.bf.splice(p.bf.indexOf(m),1);
+  const h=put('Peat Bog');assert.equal(makes(r),'1B');p.bf.splice(p.bf.indexOf(h),1);
+  const i=put('Island');assert.equal(makes(r),'1U');const a=put('Evil Presence',p,'bf',{at:i.id});assert.equal(makes(r),'1B');p.bf.splice(p.bf.indexOf(a),1);
+  put('Wastes');put('Chromatic Lantern');assert(E.sources(p).find(x=>x.i===r).c.length>=5);
+});
 check('206 Harvester Druid adds a color, so never {C}',()=>{
   const d=put('Harvester Druid');put('Wastes');assert.equal(makes(d),'');put('Swamp');assert.equal(makes(d),'1B');
 });

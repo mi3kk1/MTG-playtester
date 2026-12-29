@@ -372,3 +372,14 @@ Changed while merging, each with a test in `learning-202` or `sc-learning-202-en
 - Baeloth: "goaded attacking or blocking creature" was read as "goaded attacking, or any blocking creature" (`learn.js`), and a creature that dies while blocking was not recognized as a blocker (`wb` in `move`).
 
 Open: E14 ("only once each turn" counted per card) and R63 to R65 are taken by Opus 3. R66 is not assigned yet.
+
+## Check of version 24.34 (requests 206–208, E14, E15, R63–R66, PR 26)
+
+Checked at 7324dbe. All changed cards were compared with their texts.
+
+Changed while merging:
+- `producible` (Reflecting Pool) looked only at the printed mana of a land. It also knows mana abilities with a cost of their own (Gemstone Mine, the storage lands, Nykthos), Auras like Evil Presence and Chromatic Lantern (`sc-learning-206-engine.js`).
+- **E15** (interface, our part): `okT` lets a person choose any creature for `p`. About 60 cards say "target creature you control", which the data did not carry; `merge.js` adds the filter `mine` (or `mine.oth`) from the text, a few hand rules were completed (`tests/server/pump-targets.test.mjs`). One assertion of `weaken.test.mjs` had pinned the old limit (Alaborn Veteran only on own creatures, against its text); it now checks the opponent's creature.
+- Blood Tribute gained the life also without its kicker. It is only counted when kicked; the kicker itself (tapping a Vampire) stays by hand.
+
+Open: "another target permanent gains indestructible" (Aegis Angel, Kyodai) offers creatures only.

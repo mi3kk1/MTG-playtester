@@ -69,6 +69,7 @@ module.exports={
 "Ayara, Widow of the Realm":`a|T&S!Creature/Artifact!1!o:L,sm,T,d;a|T&S!Creature/Artifact!1!o:H,sm;a5(RP)|?srs:tf`,
 // back of Skycoach Conductor: "Exile target non-Pilot creature you control, then return that card"; the data had any creature you control
 "All Aboard":`S:e,1,,Creature.nonPilot`,
+"Blood Tribute":`S:L,each:lifeTotal+1*.5,To;S?kik:H,a`,
 "Klauth's Will":`S:!W,c,#x,A,Creature.nofly;S:!K,ae,d,x,,Artifact/Enchantment;N:mx,c`,
 "Elvish Archivist":`n=Artifact?ob&o1:P,2,S;n=Enchantment?ob&o1!2:D,1,Y`,
 "Marionette Apprentice":`e:!P,1,S;e:!O,1,{Servo~,Y;dY=Artifact/Creature?oth:L,1,O`,
@@ -693,7 +694,7 @@ module.exports={
 "Captivating Crew":`a3R|?srs:S,c,e`,
 "Coercive Recruiter":`e:S,c,e;n=Pirate:S,c,e`,
 "Daring Saboteur":`a2U|:b,0,0,0;h~|:D,1,Y;h~|:Q,1,Y`,
-"Departed Deckhand":{fx:`zs:ss;a3U|:p,0,0,y,,Creature.mine.oth`,kw:'y'},
+"Departed Deckhand":{fx:`zs:ss;a3U|:p,0,0,y,,mine.oth`,kw:'y'},
 "Dire Fleet Daredevil":`e:xgy,Instant/Sorcery`,
 "Dire Fleet Ravager":`e:thl`,
 "Don Andres, the Renegade":`N:N,nown,2,2,MD,;c=nonCreature.nown:O,2,${T},Y,t`,

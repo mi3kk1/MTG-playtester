@@ -85,4 +85,9 @@ check('R69 Arcbound Slasher: riot is a choice',()=>{
   assert.deepEqual(E.card({k:'Arcbound Slasher'}).fx.filter(f=>f.tr==='e').map(f=>f.op),['P','b']);
   const a=etb('Arcbound Slasher');assert(!!E.has(a,'H')!==(a.p1===5),'one of the two');
 });
+check('E15 the restriction of the text stays: power 2 or less, a token',()=>{
+  const f=k=>E.card({k}).fx.find(f=>f.op==='p').a;
+  assert(/pl3/.test(f('Apocalypse Runner')[4])&&f('Apocalypse Runner')[2].includes('0'));
+  assert(/token/.test(f('Temmet, Vizier of Naktamun')[4]));
+});
 console.log(tests+' tests');

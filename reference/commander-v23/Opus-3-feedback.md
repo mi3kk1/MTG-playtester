@@ -157,3 +157,9 @@ Requests 199 and 202 to 205 are in `main`; the new order of extra turns is right
 - Extra turns count in `G.turns` now. Every duration that adds to `G.turns` has to be moved in `extraTurnWindows`.
 
 E14, R63, R64 and R65 stay with you, as you wrote. Please take R66 (Amarant Coral, Mogis's Warhound) as well.
+
+## Review of engine package 17: merged as version 24.34
+
+Requests 206 to 208, E14 and R63 to R66 are in `main`. Two small things were changed while merging, see `Quality-control.md`: Reflecting Pool now also sees mana abilities with a cost of their own, Auras and Chromatic Lantern; Blood Tribute gains life only when kicked. E15 is done by us, please leave it. New for card data: `p` without a filter now means any creature, so "target creature you control" needs `mine` (`merge.js` adds it from the text).
+
+Next card findings of Opus 2 for you: R67 to R72 (details in `Card-review.md` on `eicler/card-review-2`), R70 first: 17 cards grant the wrong landwalk.
