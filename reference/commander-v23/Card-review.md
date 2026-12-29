@@ -113,6 +113,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **"non…" filters (2026-12-29):** 828 "nonblack / nonartifact / nontoken / nonbasic / non-[type]" words all appear in the data filters (Blood Moon and Magus of the Moon through `bmn`).
+
 - **Granted keyword letters without their word (2026-12-29):** apart from R70 and R71 every granted letter matches a keyword in the text; the rest are false alarms (`X9` for shroud, `7j` for "can't attack or block", filters such as `Red` or `hand`). Own landwalk keywords (42) right.
 
 - **Keyword letters without their word (2026-12-29):** every own keyword letter of an automatic card is named in its text, except R67 and R72; "whenever ~ deals damage, you gain that much life" is encoded as lifelink (Exalted Angel, Doubtless One, Phantom Nishoba), which plays the same. A few Oracle texts in `ora.json` lack a keyword line the card has (Kraul Whipcracker's reach, Skystrike Officer's flying), so the data is right there.
