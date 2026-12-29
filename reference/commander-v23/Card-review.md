@@ -107,6 +107,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Looting and gaining control (2026-12-29):** "draw N, then discard M" and "discard N, then draw M" (149 lines) right. "Gain control of target …" (about 75): duration right everywhere (until end of turn `e`, for as long as you control ~ `c`, as long as ~ remains on the battlefield `b`, while ~ remains tapped `wt,s`, permanent), target kinds and filters right. Nit: Sorin, Ravenous Neonate's -6 does not make the creature a Vampire.
+
 - **Team bonuses "[Type/kind] creatures you control get +N/+N" (2026-12-29):** 104 lines, lords, "other creatures", attacking, untapped, multicoloured, commander creatures, level-up stages and one-shot team pumps (`S:B`, Battle Frenzy, Vampiric Fury, Run): amounts, filters and side right, Crescendo of War's attackers on both sides and own blockers included.
 
 - **Ability words with a condition (2026-12-29):** threshold 75, delirium 57, raid 35, metalcraft 29, morbid 25, revolt 17, ferocious 17, coven 15, hellbent 14, corrupted 12, spell mastery 11, descend 13, formidable 10, max speed 8, celebration 8, valiant 8, fateful hour 6, survival 6: each carries its condition (`?gy7`, `?del`, `?rd`, `?ctl`, `?die`, `?rvt`, `?cov`, `?h0`, `?opz`, `?gyc`, `?tpw`, cost `m` …); triggers such as landfall, constellation and alliance need none.
