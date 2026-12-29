@@ -173,6 +173,7 @@ function umbra(i){const a=atts(i).find(s=>card(s).aura&&card(s).fx.some(f=>f.op=
 function enrage(t,n){const p=G.players[t.c],u=info(t),it={subj:u,amt:n};if((G.ed||0)>60)throw new Error('Event nesting exceeded');G.ed=(G.ed||0)+1;queue(p,t,fl(t,'dd').filter(f=>f.flt==null),it);for(const s of atts(t))queue(G.players[s.c],s,fl(s,'xdd'),{...it,xc:p.i});for(const s of withEm(p))if(onDuty(s))queue(p,s,fl(s,'dd').filter(f=>f.flt!=null&&fit(t,f.flt,p)),it);G.ed--}
 function strike(i,m,p,it,sn,n){
   const c=card(i),me=i.c===HU&&p.i!==HU;
+  if(m==='o'){if(sn)log(p.i,`${c.n} phases out.`,me?'bad':'');phaseOut([i]);return}
   if(m==='d'&&has(i,'I')){if(sn)log(p.i,`${c.n} is indestructible.`);return}
   if(m[0]==='#'){const z=SRC&&byId(SRC.id),d=schad(p,SRC,G.players[i.c],i,n??numAI(m.slice(1),p,it),0);if(sn)log(p.i,`${sn}: ${d} damage to ${c.n}.`,me?'bad':'');if(d<=0)return 0;i.dmt=G.turns;if(c.loy!=null)i.loy-=d;else if(c.bat)take(i,'defense',d);else{hurtCr(i,d,undefined,z||SRC)}if(z&&has(z,'L'))gain(p,d);return d}
   if(m[0]==='~'){const[x,y]=m.slice(1).split('/').map(Number);i.mp=(i.mp||0)+x;i.mq=(i.mq||0)+y;if(sn)log(p.i,`${sn}: ${c.n} gets ${x<0?'−'+-x:'+'+x}/${y<0?'−'+-y:'+'+y}.`,me?'bad':'');return}

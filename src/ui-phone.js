@@ -105,7 +105,7 @@ const PHONE = (() => {
       fc.querySelector('.ti[data-a="lands"]')?.remove();
       hd.insertAdjacentHTML(
         'afterend',
-        `<div class="pfc">${markers(p)}${chip(`Mana <b>${avail(p)}</b>`, 'pm', 'Mana this player can still produce')}${landChip(p)}${pileChip(p, 'gy', 'Grave')}${pileChip(p, 'ex', 'Exile')}</div>`
+        `<div class="pfc">${markers(p)}${chip(`Mana <b>${avail(p)}</b>`, 'pm', 'Mana this player can still produce')}${landChip(p)}${pileChip(p, 'gy', 'Grave')}${pileChip(p, 'ex', 'Exile')}${p.ph?.length ? pileChip(p, 'ph', 'Phased out') : ''}</div>`
       );
       for (const b of cmd.reverse()) {
         b.classList.add('pch');

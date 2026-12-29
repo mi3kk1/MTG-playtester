@@ -281,7 +281,83 @@ function lrvE(s0,X){
     const r=away(o);return r&&(r==='s')===/^shuffle/.test(v)?end(d,r):null}
   return null;
 }
-var LCL_CNT=0;function lcl(s,X){const sv=LCL_CNT;LCL_CNT=0;const r=lcl0(s,X)||lpvE(s)||lrvE(s,X);const bad=LCL_CNT;LCL_CNT=sv;return bad&&r?null:r}
+// requests 178 to 182: phasing out, all others with the same name, spells as though they had flash this turn, mana that
+// stays until end of turn, colors and land types until end of turn
+function lphE(s0,X){
+  const s=s0.trim().replace(/\.$/,'').replace(/^then /i,'');let m,q;
+  const flat=q=>/^(Creature|Artifact|Enchantment|Planeswalker|Land|\/)*$/.test(q.flt)?'':q.flt,ok=q=>q&&!/[!:;,?@~#]/.test(q.flt),one=(t,re)=>{const r=lcl0(t,X);return r?.length===1&&re.test(r[0])?r:null};
+  // "add {R}{R}{G}. Until end of turn, you don't lose this mana as steps and phases end": the k flag on the mana
+  if(m=s.match(/^(add .+?)\. until end of turn, you don't lose this mana as steps and phases end$/i)){
+    let r;
+    if(q=m[1].match(/^add ((?:\{[WUBRGC]\})+)$/i))r=['amn,'+q[1].replace(/[{}]/g,'')];
+    else if(q=m[1].match(/^add \{([WUBRGC])\} or \{([WUBRGC])\}$/i))r=[`M,${q[1]}${q[2]},1`];
+    else if(q=m[1].match(/^add that much (?:\{([WUBRGC])\}|mana in any combination of \{([WUBRGC])\} and\/or \{([WUBRGC])\})$/i))r=[`M,${q[1]||q[2]+q[3]},@`];
+    else r=/^add [^.]+$/i.test(m[1])?lcl(m[1],X):null;
+    if(!r||!r.some(x=>/^(?:amn|M),/.test(x)))return null;
+    return r.map(x=>/^(?:amn,[^,]+|M,[^,]+,[^,]+)$/.test(x)?x+',k':x);
+  }
+  if(m=s.match(/^cast (?:(.+?) )?spells this turn as though they had flash$/i)){if(!m[1])return['flg'];q=lnp(m[1]+' spell');return ok(q)&&!q.other&&q.who==='A'?['flg,'+q.flt]:null}
+  if(m=s.match(/^the next (?:(.+?) )?spell (of the chosen type )?you cast this turn can be cast as though it had flash$/i)){if(m[2])return m[1]?null:['flg,@,1'];if(!m[1])return['flg,,1'];q=lnp(m[1]+' spell');return ok(q)&&!q.other&&q.who==='A'?[`flg,${q.flt},1`]:null}
+  // "…. Search its controller's graveyard, hand, and library for all cards with the same name as that card and exile them. Then that player shuffles"
+  if(m=s.match(/^((?:exile|counter|destroy) target [^.]+|choose target card in a graveyard other than a basic land card)\. search its (controller|owner)'s graveyard, hand, and library for (?:all|any number of) cards with the same name as that \w+ and exile them\. (?:then that player shuffles|that player shuffles(, then draws a card for each card exiled from their hand this way))$/i)){
+    const r=/^choose/i.test(m[1])?['G,1,nonBasic/nonLand']:one(m[1],/^(?:K,[^,]*,[xd],1|C,)/);
+    return r&&[...r,/owner/i.test(m[2])?'xnm,O':m[3]?'xnm,,d':'xnm'].map((x,k)=>k&&m[3]&&x==='xnm,O'?'xnm,O,d':x)}
+  // the target and everything else with its name
+  if(/ with the same name as that \w+/i.test(s)){
+    const u=s.match(/^(.+?)( target .+?) and (?:all|each) (?:(other) )?([a-z ]+?)( (?:that player|its controller) controls)? with the same name as that \w+( until ~ leaves the battlefield| to their owners' hands)?$/i)
+      ||s.match(/^()(target creature) and all (other) (creatures)() with the same name as that creature get ([+-]\d+\/[+-]\d+) until end of turn$/i);
+    if(!u)return null;
+    const tok=/^tokens$/i.test(u[4]);if(!tok&&!u[3])return null;
+    q=tok?{ts:'',flt:''}:lnp(u[4]);if(!q||q.who&&q.who!=='A'||!tok&&!/^(?:nonLand\.?|Creature|Artifact|Enchantment|Land|)$/.test(q.flt))return null;
+    let r,flag='N'+(tok?'t':u[5]?'c':''),t=lnp(u[2]);if(!t||!ok(t)||t.other||t.who==='Y')return null;
+    if(!u[1])r=[`K,c,~${u[6].replace(/\+/g,'').replace('/','/')},1,,`];
+    else{
+      const v=u[1].trim(),dm=v.match(/^~ deals (\d+) damage to$/i),mode=/^destroy$/i.test(v)?'d':/^exile$/i.test(v)?'x':/^return$/i.test(v)?'h':dm?'#'+dm[1]:null;
+      if(!mode||(mode==='h')!==/hands$/.test(u[6]||''))return null;
+      if(/until/.test(u[6]||'')){if(mode!=='x')return null;flag+='U'}
+      // the others may only be of the types that the target can have
+      if(!tok&&[...q.ts].sort().join('')!==[...t.ts].sort().join('')&&!/permanents$/i.test(u[4]))return null;
+      r=[`K,${t.ts},${mode},1,,${flat(t)}`];
+    }
+    return[`${r[0]},${t.who==='O'?'O':''},${flag}`];
+  }
+  // phasing out
+  if(/ phases? out$/i.test(s)){
+    if(/^~ phases out$/i.test(s))return['pho,S'];
+    if(/^(?:enchanted|equipped) (?:creature|permanent) phases out$/i.test(s))return['pho,E'];
+    if(m=s.match(/^([^.]*\btarget (?:creature|permanent|artifact)[^.]*)\. (?:it|that (?:creature|permanent|artifact)) phases out$/i)){const r=one(m[1],/^(?:K|ct|p|P|t|ut),/);return r&&!/^K,[^,]*,[dxhst]/.test(r[0])?[...r,'pho,Z']:null}
+    if(m=s.match(/^(up to (?:one|two|three|x) |any number of )?(other |another )?target (.+?) phases? out$/i)){
+      if(/\bwith\b|that |attack|block/i.test(m[3])&&!/with (?:out )?flying$/.test(m[3]))return null;
+      q=lnp('target '+m[3].replace(/\b(creatures|permanents|artifacts|lands|planeswalkers)\b/gi,x=>x.slice(0,-1)));if(!ok(q)||q.other)return null;
+      const f=flat(q),n=!m[1]?'1':/any/i.test(m[1])?'20':/\bx /i.test(m[1])?'x':ln(m[1].match(/to (\w+)/)[1]),o=m[2]?f?f.split('/').map(x=>x+'.oth').join('/'):'oth':f;
+      return[`K,${q.ts},o,${n},,${o}${q.who==='A'?'':','+q.who}`]}
+    if(m=s.match(/^(?:all|each) (.+?) phases? out$/i)){q=lnp(m[1]);return ok(q)&&!q.other&&!/with|that|target/i.test(m[1])?[`W,${q.ts},o,${q.who==='A'?'A':q.who},${flat(q)}`.replace(/,$/,'')]:null}
+    return null;
+  }
+  // "becomes blue", "becomes the basic land type of your choice"
+  const look=w=>{const L=w.toLowerCase(),c={white:'W',blue:'U',black:'B',red:'R',green:'G'};let y;
+    if(L==='colorless')return'cC';if(L==='all colors')return'cWUBRG';if(L==='the color of your choice')return'c*';if(L==='the color or colors of your choice')return'c**';if(c[L])return'c'+c[L];
+    if(y=L.match(/^(white|blue|black|red|green) in addition to its other colors$/))return'c+'+c[y[1]];
+    if(L==='the basic land type of your choice')return'l*';if(y=w.match(/^an? (Plains|Island|Swamp|Mountain|Forest)$/))return'l'+y[1];return null};
+  if(m=s.match(/^(~|target [^.]+?) (gets [^. ]+|gains \w+)(?:,? and|,) becomes ([^.,]+?)(?:, and (gains \w+))? until end of turn$/i)){
+    const S=look(m[3]),r=S&&one(`${m[1]} ${m[2]}${m[4]?' and '+m[4]:''} until end of turn`,/^(?:p|b),/);return r&&[...r,`lok,${m[1]==='~'?'S':'Z'},${S}`]}
+  if(m=s.match(/^(~|enchanted (?:creature|permanent)|target [^.]+?) becomes? ([^.]+?)( until end of turn)?$/i)){
+    const S=look(m[2]),d=m[3]?'':',p';
+    if(S){
+      if(m[1]==='~')return[`lok,S,${S}${d}`];
+      if(/^enchanted/i.test(m[1]))return[`lok,E,${S}${d}`];
+      q=lnp(m[1]);if(!ok(q)||q.other||/\bspell|\bwith\b|\band\b/i.test(m[1]))return null;
+      if((S[0]==='l')!==(q.ts==='l'))return null;
+      return[`tgp,${q.flt||(q.ts==='l'?'Land':'')},${q.who},look,${S}${d}`]}
+    // "becomes black and gains fear until end of turn", "gets +1/+1 and becomes the color of your choice until end of turn"
+    if(!m[3])return null;
+    if(q=m[2].match(/^(.+?) and ((?:gains|gets) .+)$/i)){const S2=look(q[1]),r=S2&&one(m[1]+' '+q[2]+' until end of turn',/^(?:p|b),/);return r&&[...r,`lok,${/^target/i.test(m[1])?'Z':m[1]==='~'?'S':'E'},${S2}`]}
+    return null}
+  if(m=s.match(/^(target creature) becomes (\w+) until end of turn\. (untap|tap) that creature$/i)){const S=look(m[2]),r=S&&lcl0(`${m[3]} target creature`,X);return r&&[...r,`lok,Z,${S}`]}
+  if(m=s.match(/^(~ deals \d+ damage to target creature)\. that creature becomes (\w+) until end of turn$/i)){const S=look(m[2]),r=S&&one(m[1],/^K,/);return r&&[...r,`lok,Z,${S}`]}
+  return null;
+}
+var LCL_CNT=0;function lcl(s,X){const sv=LCL_CNT;LCL_CNT=0;const r=lphE(s,X)||lcl0(s,X)||lpvE(s)||lrvE(s,X);const bad=LCL_CNT;LCL_CNT=sv;return bad&&r?null:r}
 // the target of the one targeting effect in r may not be ~ itself: oth in its filter; null when no filter slot is known
 function othT(r){
   if(!r)return null;const SL={p:[4,'Creature'],P:[2,'Creature'],K:[4,''],t:[1,''],ut:[0,''],S:[2,''],h:[1,''],J:[2,''],ct:[3,'Creature']};let n=0;
@@ -846,6 +922,7 @@ function learn(d){
   /* once per game (exhaust, power-up) and twice each turn: N:limit,ACTIVATION,KIND, added when the ability itself is read (requests 32, 41) */
   const LIM=[];lines.forEach((l,i)=>{const m=l.match(/^(?:(Exhaust|Power-up) — )?(.+?)(?: Activate no more than (twice) each turn\.)?$/i);if(m&&(m[1]||m[3])){lines[i]=m[2];LIM.push([m[2],m[3]?'twice':m[1][0].toUpperCase()==='E'?'exhaust':'power'])}});let kw='',un=[],mana='';const spell=SPL.test(d.t);
   /* "This ability costs {1} less to activate for each …": N:abr counts for every ability of the card, so only when it has no second one */{const k=lines.findIndex(l=>/ This ability costs \{1\} less to activate for each [^.]+\./.test(l)),A=lines.filter(l=>/^(?:[^"“]*?\}|[^"“:]*~): (?!Add )/.test(l)||/^(?:Equip|Crew|Cycling|Reconfigure|Level up)\b/.test(l));if(k>=0&&A.length===1&&A[0]===lines[k]){const q=lines[k].match(/ This ability costs \{1\} less to activate for each ([^.]+)\./),c=lcount(q[1].replace(/^other /,''));const o=/^other /.test(q[1]);if(c&&(!o||/^n[A-Z][A-Za-z]*$/.test(c)&&d.t.includes(c.slice(1)))){lines[k]=lines[k].replace(q[0],'').replace(/^(Equip [^.]+)\.?$/,'$1').trim();fx.push('N:abr,'+c+(o?'+-1':''));ab.push({tr:['N'],fx:[fx.at(-1)],ok:1,txt:q[0].trim()})}}}
+  {const k=lines.findIndex(l=>/^Phasing$/.test(l));if(k>=0){lines.splice(k,1);fx.push('N:phs');ab.push({tr:['N'],fx:['N:phs'],ok:1,txt:'Phasing'})}} // request 178
   // backup N: an enters trigger with N +1/+1 counters on a target creature; another creature also gains the abilities below it until end of turn (bku)
   {const k=lines.findIndex(l=>/^Graft \d+$/.test(l));if(k>=0){const n=+lines[k].split(' ')[1];lines.splice(k,1);fx.push(`N:e,${n}`,'nA=Creature:grf');ab.push({tr:['N','nA'],fx:[`N:e,${n}`,'nA=Creature:grf'],ok:1,txt:'Graft '+n})}} // graft N: enters with N counters, may move one onto each creature that enters
   const BK=lines.findIndex(l=>/^Backup \d+$/.test(l)),BKN=BK>=0?+lines[BK].split(' ')[1]:0,BKL=BK>=0?lines.splice(BK).slice(1):null;if(BKL)lines.push(...BKL);

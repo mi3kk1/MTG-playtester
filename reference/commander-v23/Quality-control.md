@@ -301,3 +301,15 @@ Found and fixed (`tests/server/learning-174.test.mjs`): with a shield against al
 Open:
 - The manual Fog tool (`G.fog=2`) stays until the end of the turn when a creature in that combat deals damage that can't be prevented.
 - Cards put on the bottom "in any order" (Proteus Staff) go there in a random order.
+
+## Check of version 24.27 (requests 178–182, PR 20)
+
+Checked at 7bb84df, merged with 24.26. All 132 changed cards were compared with their texts. Tried in addition with a person: a creature with an Aura and an Equipment of different players phases out, the same-name effects with their own and other players' copies, both searches for a nonbasic land (a basic land is refused as the target), a land that becomes an Island, colors by an Aura. Computer games with decks full of the new cards.
+
+Found and fixed (`tests/server/learning-178.test.mjs`): the source of an "exile until ~ leaves" that phased out in response counted as gone, so the exiled cards came back at once. Phasing out is not leaving, they stay exiled now.
+
+Also fixed (`tests/sc-learning-178-engine.js`): computer players on normal strength add chance to their choices and used abilities that give them nothing, for example they sacrificed Emergence Zone, paid for Distorting Lens every turn and phased out their own creatures before attacking. `idleAb` in `ai.js` leaves out such abilities and, in the own main phase, instants that phase out own permanents. As a response they stay possible.
+
+Open:
+- Divine Smite (a black permanent is exiled instead) and Galadriel's Dismissal (with kicker) phase the target out first and then ask about the rest. By then the target is out of reach for the tools by hand.
+- Computer players don't use "as though they had flash".

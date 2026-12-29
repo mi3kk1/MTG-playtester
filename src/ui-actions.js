@@ -503,7 +503,7 @@ function dlg() {
     return `<div class="dlg"><div class="in"><div class="row"><h2 style="flex:1">${esc(U.mode.n)}: choose a card</h2>${B('cancel', 'Continue without target')}</div><p>${esc(cap(fxT(U.mode.f)))}</p><div class="g">${L.map(i => cardEl(i, { ok: 1 })).join('')}</div></div></div>`;
   }
   const p = G.players[d.p];
-  let L = [...p[d.z]];
+  let L = [...(p[d.z] || [])];
   if (d.top) L = L.slice(0, d.top);
   else if (d.z === 'lib') {
     L.sort((a, b) => card(a).n.localeCompare(card(b).n));
@@ -515,7 +515,7 @@ function dlg() {
     if (d.f)
       L = L.filter(i => (card(i).n + ' ' + card(i).t + ' ' + typ(card(i).t)).toLowerCase().includes(d.f.toLowerCase()));
   }
-  const N = { lib: 'Library', gy: 'Graveyard', ex: 'Exile', hand: 'Hand' }[d.z];
+  const N = { lib: 'Library', gy: 'Graveyard', ex: 'Exile', hand: 'Hand', ph: 'Phased out' }[d.z];
   return `<div class="dlg"><div class="in"><div class="row"><h2 style="flex:1">${d.fx ? `${esc(d.n)}: search for ${d.fx.op === 'R' ? flT(d.fx.a[2]) || 'basic land' : flT(d.fx.a[2]) || 'card'}${d.q > 1 ? ` (${d.q} left)` : ''}` : (d.p != null && d.p !== HU ? esc(p.name) + ': ' : '') + (d.sv ? (d.sv === 'o' ? 'Put them back in any order: the card you move to the top last ends up on top' : d.sv === 'v' ? 'What goes to the graveyard?' : 'What goes to the bottom of the library?') : d.top ? `Top ${d.top}` : `${N} (${L.length})`)}</h2>${d.top && !d.sv && libFree(ME()) ? B('scry', 'One more') : ''}${B('dclose', d.sv === 'o' ? 'Keep this order' : d.sv ? 'Keep the rest' : d.fx ? 'Done' : d.z === 'lib' && !d.top ? 'Shuffle and close' : 'Close', '', !d.fx)}</div>${d.z === 'lib' && !d.top ? `<input id="flt" data-c="flt" placeholder="Filter by name or type" aria-label="Filter" value="${esc(d.f || '')}">` : ''}<div class="g">${L.map(i => cardEl(i, {})).join('') || '<p class="dim">Empty.</p>'}</div></div></div>`;
 }
 function render() {

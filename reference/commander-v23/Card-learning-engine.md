@@ -234,8 +234,17 @@ Test each encoding against the merged card with a positive and a negative case. 
 | 175 | `S:npv`, `S:npv,S;S:K,c,#4,1,,` (before the damage), `N:npv,c,Y` |
 | 176 | `S:K,c,x,1,,;S:ru,Z,Creature,,b,s`, `xd:ru,Y,Creature~ct,,h,b,may`, `e:ru,T,Land,,g,g`, `k:ru,Y,Creature,,bta,b` |
 | 177 | `S:rva,A;S:O,rv.nonLand,5,Y;S:D,1,A`, `u:rva,A,lh` |
+| 178 | `N:phs` (Phasing), `a2\|T:K,c,o,1,,,Y` (Haystack), `S:K,caep,o,20,,nonLand,Y` (any number), `u:W,l,o,Y` (Taniwha), `aUU\|:pho,S`, `a1W\|:pho,E`, `S:P,1,T;S:pho,Z` |
+| 179 | `S:K,caep,d,1,,nonLand,,N` (Maelstrom Pulse), `S:K,c,~-2/-2,1,,,,N`, `e:K,caep,x,1,,nonLand,O,NcU` (Deputy of Detention), `S:K,caep,x,1,,nonLand,O,Nt`, `S:C,i,;S:xnm,,d` (Test of Talents), `S:G,1,nonBasic/nonLand;S:xnm,O` (Extirpate) |
+| 180 | `S:flg`, `a2\|T:flg,Creature` (Winding Canyons), `S:flg,Sorcery,1` (Quicken), `a\|T:flg,@,1` |
+| 181 | `k:amn,RRRGGG,k` (Savage Ventmaw), `k2:M,RG,@,k` (Grand Warlord Radha) |
+| 182 | `a\|T:tgp,Land,A,look,l*`, `S:tgp,,A,look,c**,p`, `a1\|:lok,S,c*`, `S:p,0,0,H;S:lok,Z,cR` (Crimson Wisps) |
 
 `psh`: TO and FROM are joined with `&`: empty everything, `Y` you, `P` players, `S` this card, `H` the attached creature, `Z` the earlier target (without a target: the card itself), else a filter where `.mine` and `.opp` are seen from the shield's controller; FROM `?FILTER` or `?any` is a source of your choice. KIND `c` combat, `n` noncombat. AMOUNT empty all, `1x` the next time, `N`. THEN `H` life, `P` +1/+1 counters, `D` the source's controller draws, `M` opponents mill, `O<token>` tokens. `sd`: AMOUNT, whose source (`A Y O a S`), to whom (`A Y O`), KIND, source filter, permanent filter (`-` players only, `@h` attached, `@s` this card), `o` not this card, THEN. All of this is read from the text; write it yourself only for the rest.
+
+Phasing (`src/engine/phasing.js`): phased-out permanents wait in `p.ph` of the player who controls them (read it as `p.ph||[]`). `byId`, `where` and `all` don't find them on purpose, so no rule sees them and a target that phased out is illegal. Code that has to reach them, such as end-of-turn cleanup and a leaving player, uses `phasedOut()`. `i.phb` is the permanent an attachment left with. "Can't phase in or out", "phases out until …", and triggers on phasing in or out are not supported: those cards ask.
+
+The K flag `N` applies the same effect to all others with the target's name (`Nc` of the same player, `Nt` only that player's tokens, a `U` behind it: until ~ leaves). With an illegal target nothing happens to the others. SPEC of `look` and `lok`: `cW` color, `cC` colorless, `c+U` in addition, `c*` one color of your choice, `c**` one or more, `lIsland` land type, `l*` land type of your choice; a `p` behind it means for good. `lok` WHO: `S` this card, `E` the attached permanent, `J` the event's, `Z` the earlier target, `A` everything that fits.
 
 In the rules part of a token description `,` `;` `@` `:` are written `‚` `¶` `¤` `¦`, and a mana ability comes first as `mana=C:n:flags`. `tokIx` treats two tokens as the same only when their rules are equal, too. Emblems have no activated abilities on the table: a card whose emblem has one keeps asking.
 

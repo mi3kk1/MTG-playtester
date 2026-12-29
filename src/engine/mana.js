@@ -1,6 +1,6 @@
 // ---------- Mana ----------
 // p's commanders wherever they are, the stack included
-const commandersOf=p=>[...G.players.flatMap(q=>['cmd','bf','gy','ex','hand','lib'].flatMap(z=>q[z].filter(i=>i.cmd&&i.o===p.i))),
+const commandersOf=p=>[...G.players.flatMap(q=>['cmd','bf','gy','ex','hand','lib','ph'].flatMap(z=>(q[z]||[]).filter(i=>i.cmd&&i.o===p.i))),
   ...G.stack.filter(s=>!s.trig&&!s.copy&&s.c?.cmd&&s.c.o===p.i).map(s=>s.c)];
 // the colors in the identity of p's commanders ('' = colorless), null without a commander
 function identityOf(p){
@@ -126,10 +126,18 @@ function manaOrigin(i,n){
   }
   return o;
 }
-function floatMana(p,key,n,i){
+// keep: "until end of turn, you don't lose this mana as steps and phases end"
+function floatMana(p,key,n,i,keep){
   if(!(n>0))return;
   p.pool[key]=(p.pool[key]||0)+n;
-  ((p.manaOrigins??={})[key]??=[]).push(manaOrigin(i,n));
+  const list=(p.manaOrigins??={})[key]??=[];
+  if(keep)list.push({...manaOrigin(i,n),keep:G.turns});
+  else pushOrigin(list,manaOrigin(i,n));
+}
+// mana that stays until end of turn is spent last
+function pushOrigin(list,origin){
+  const k=list.findIndex(o=>o.keep!=null);
+  if(k<0)list.push(origin);else list.splice(k,0,origin);
 }
 function spendReceipt(p,pl,spell){
   const colors={},sources=[];
@@ -144,7 +152,7 @@ function spendReceipt(p,pl,spell){
     sources.push({...origin,color,n});
   }
   for(const d of pl.debits||[]){
-    if(d.add){((p.manaOrigins??={})[d.key]??=[]).push(manaOrigin(byId(d.id),d.add));continue}
+    if(d.add){pushOrigin((p.manaOrigins??={})[d.key]??=[],manaOrigin(byId(d.id),d.add));continue}
     if(d.id!=null){if(!d.fee)record(manaOrigin(byId(d.id),1),d.key,d.pip,1);continue}
     const list=p.manaOrigins?.[d.key],origin=list?.[0];
     if(!d.fee)record(origin||{type:''},d.key,d.pip,1);

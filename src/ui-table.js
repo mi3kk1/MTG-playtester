@@ -40,7 +40,7 @@ const TABLE=(()=>{
     const key=G.lc+'|'+G.players.map(p=>p.bf.length+'.'+p.gy.length+'.'+p.ex.length+'.'+p.hand.length).join(',')+'|'+G.stack.length;
     if(key===nmKey&&nm)return nm;nmKey=key;const M=new Map();
     const add=i=>{if(!i||i.id==null||i.id<0||i.k===HIDK)return;const c=card(i);if(!c?.n||c.n.length<3)return;for(const n of[c.n,c.n.split(',')[0]])if(n.length>=3&&!M.has(n))M.set(n,i)};
-    for(const p of G.players){for(const z of['bf','gy','ex','cmd'])for(const i of p[z]||[])add(i);if(p.i===HU)for(const i of p.hand)add(i)}
+    for(const p of G.players){for(const z of['bf','gy','ex','cmd','ph'])for(const i of p[z]||[])add(i);if(p.i===HU)for(const i of p.hand)add(i)}
     for(const s of G.stack)add(s.c);
     nm=[...M.entries()].sort((a,b)=>b[0].length-a[0].length);return nm}
   // player names are blanked first, so "Mishra attacks" does not point at the card "Mishra, Eminent One"
@@ -171,7 +171,7 @@ const TABLE=(()=>{
   // header: name and seat symbol large, life large; below it chips for hand, mana, library, graveyard, exile and markers;
   // the lands as a short list right of the cards: one small icon per land, turned when tapped
   function foeChips(p){const cd=cdOf(p),tcd=cdBy(p),R=[ch(`Hand ${p.hand.length}`),ch(`Mana ${avail(p)}`,'','Mana this player can still produce'),ch(`Library ${p.lib.length}`),
-      TB('zone',`Grave ${p.gy.length}`,`data-p="${p.i}" data-z="gy"`),TB('zone',`Exile ${p.ex.length}`,`data-p="${p.i}" data-z="ex"`)];
+      TB('zone',`Grave ${p.gy.length}`,`data-p="${p.i}" data-z="gy"`),TB('zone',`Exile ${p.ex.length}`,`data-p="${p.i}" data-z="ex"`),...(p.ph?.length?[TB('zone',`Phased out ${p.ph.length}`,`data-p="${p.i}" data-z="ph"`)]:[])];
     if(G.mon===p.i)R.push(ch('♛ Monarch'));if(G.ini===p.i)R.push(ch('Initiative'));if(p.dg)R.push(ch(esc(DGN[p.dg.d].R[p.dg.r][0])));
     if(p.pm?.poison)R.push(ch(`☠ ${p.pm.poison}/10`,'bad','Poison counters'));if(p.pm?.energy)R.push(ch(`⚡ ${p.pm.energy}`,'','Energy'));if(p.pm?.experience)R.push(ch(`XP ${p.pm.experience}`,'','Experience'));
     if(cd)R.push(ch(`Cmdr. ${cd}/21`,'','Commander damage taken. '+cdTip(p)));if(tcd)R.push(ch(`${tcd}/21 to you`,'bad','Commander damage this player dealt to you'));

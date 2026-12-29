@@ -24,7 +24,7 @@ function sval(i){const c=card(i);let v;
   if(i.eot)v*=i.eot==='h'?.5:.12;return v}
 const manaCap=q=>{let m=0;for(const i of q.bf){const c=card(i);if(c.land)m+=/^\d+$/.test(c.mana?.n||'')?+c.mana.n:1;else if(c.mana&&!/token/i.test(c.t))m+=parseInt(c.mana.n)||1;else if(c.mana)m+=.35}return m};
 function strength(q,me){
-  if(q.dead)return 0;let b=0;for(const i of q.bf)b+=sval(i);if(b>26)b=26+(b-26)*KQ().big;let s=b+lifeV(q.life)+KQ().land*Math.log(1+manaCap(q));
+  if(q.dead)return 0;let b=0;for(const i of q.bf)b+=sval(i);for(const i of q.ph||[])b+=val(i)*.85;if(b>26)b=26+(b-26)*KQ().big;let s=b+lifeV(q.life)+KQ().land*Math.log(1+manaCap(q));
   if(me){let h=0,n=0;const l=lands(q);for(const i of q.hand){n++;const c=card(i);h+=(i.tu?3.4:!i.kn?2:c.land?(l<6?1.7:.6):c.cmc>l+4?KQ().hand*.7:KQ().hand)*(n>6?.45:1)}s+=h}else s+=2*Math.min(q.hand.length,7);
   if(G.mon===q.i)s+=3;if(q.rea&&q.gy.length){let a=0,c=0;for(const i of q.gy)if(card(i).cr){const v=card(i).cmc;if(v>a){c=a;a=v}else if(v>c)c=v}s+=(a+c*.5)*q.rea}
   for(const k in q.cd){const d=q.cd[k];s-=10*(d/21)**2}return s}
@@ -48,15 +48,17 @@ const isM=f=>f.op==='M';
 function targetsFor(p,f,it,n){const L=[];if(!'KS'.includes(f.op)||f.a[5]==='Y')return L;const no=[];for(let k=0;k<n;k++){const t=bestTarget(p,f.op==='S'?{a:[f.a[0],'x'],no}:{...f,no},it);if(!t)break;L.push({tg:t.i.id});no.push(t.i.id)}
   if(f.a[0].includes('f')&&f.a[1]?.[0]==='#')for(const q of foes(p))L.push({tf:q.i});return L}
 const moves=(p,inst)=>pure(()=>moves0(p,inst));
+// effects a computer player gains nothing from: flash for this turn, a color or land type, and, in its own main phase, phasing out its own permanents
+const idleAb=(f,own)=>f.op==='flg'||f.op==='lok'||f.op==='tgp'&&f.a[2]==='look'||own&&(f.op==='pho'||f.op==='K'&&f.a[1]==='o'&&f.a[5]==='Y');
 function moves0(p,inst){
   const R=[],own=G.active===p.i&&!inst;
   for(const h of[...p.hand,...p.cmd,...p.gy.filter(h=>gyInfo(p,h)),...(p.lib[0]&&topOk(p,p.lib[0])?[p.lib[0]]:[])]){
-    const ig=p.gy.includes(h),gk=ig&&gyInfo(p,h).k,c=card(castFace(h,gk));if(c.land||K(c,'C','S').length||c.fx.some(f=>f.op==='V'))continue;if(!own&&!c.inst&&!hasFlash(p,h))continue;if(c.leg&&c.perm&&p.bf.some(b=>b.k===h.k))continue;
+    const ig=p.gy.includes(h),gk=ig&&gyInfo(p,h).k,c=card(castFace(h,gk));if(c.land||K(c,'C','S').length||c.fx.some(f=>f.op==='V'))continue;if(!own&&!c.inst&&!hasFlash(p,h))continue;if(own&&c.inst&&c.fx.some(f=>f.tr==='S'&&'pho K'.includes(f.op)&&idleAb(f,own)))continue;if(c.leg&&c.perm&&p.bf.some(b=>b.k===h.k))continue;
     if(ig&&!['Fl','Ha','gc','Di','Un','sp'].includes(gk))continue;if(gk==='Un'&&!own)continue;
     for(const alt of[null,...(ig?[]:new Set(c.fx.filter(f=>f.tr[0]==='o').map(f=>f.tr.slice(1))))]){
       const pay=ig?gyCast(p,h):canCast(p,h,alt);if(!pay||pay.pitch)continue;const f=alt||c.perm?null:c.fx.find(f=>f.tr==='S'&&'KS'.includes(f.op)&&!f.m&&!f.pay);
       const T=f?targetsFor(p,f,{x:pay.x,self:h},inst?3:4):[];if(T.length)for(const t of T)R.push({k:'c',id:h.id,alt,t});else R.push({k:'c',id:h.id,alt})}}
-  for(const i of[...p.bf,...p.gy.filter(i=>card(i).fx.some(f=>f.tr[0]==='g'&&f.tr!=='gl'))]){const on=p.bf.includes(i),seen=new Set();for(const f of on?abils(i):gyAb(i)){if(seen.has(f.tr)||['cw','?','et','sr','cs'].includes(f.op))continue;seen.add(f.tr);
+  for(const i of[...p.bf,...p.gy.filter(i=>card(i).fx.some(f=>f.tr[0]==='g'&&f.tr!=='gl'))]){const on=p.bf.includes(i),seen=new Set();const A=on?abils(i):gyAb(i);for(const f of A){if(seen.has(f.tr)||['cw','?','et','sr','cs'].includes(f.op))continue;seen.add(f.tr);if(A.every(g=>g.tr!==f.tr||idleAb(g,own)))continue;
     if(!own&&(f.tr[0]!=='a'||card(i).fx.some(f=>f.op==='sor')))continue;if(!abil(p,i,f))continue;
     if(f.op==='at'){if(i.used)continue;for(const x of p.bf.filter(x=>card(x).cr&&x.id!==i.at&&x.id!==i.id&&(f.a[0]!=='leg'||card(x).leg)&&canEquip(x,i)).sort((x,y)=>val(y)-val(x)).slice(0,3))R.push({k:'a',id:i.id,tr:f.tr,h:x.id});continue}
     const T=!f.m&&'KS'.includes(f.op)?targetsFor(p,f,{...i},3):[];if(T.length)for(const t of T)R.push({k:'a',id:i.id,tr:f.tr,t});else R.push({k:'a',id:i.id,tr:f.tr})}}

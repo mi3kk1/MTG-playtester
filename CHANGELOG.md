@@ -12,6 +12,15 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.27 (2026-12-29)
+
+- Phasing works: Clever Concealment, Guardian of Faith, Slip Out the Back, Teferi, Master of Time and others. Phased-out cards wait behind a "Phased out" button at the player's board and come back in their controller's untap step, with everything attached to them.
+- "And all others with the same name" follows the text: Maelstrom Pulse, Echoing Truth, Bile Blight, Deputy of Detention no longer sweep the whole table. Eradicate, Surgical Extraction and Test of Talents exile every copy from graveyard, hand and library.
+- Spells as though they had flash this turn (Borne Upon a Wind, Emergence Zone, Quicken, Winding Canyons).
+- Mana that stays until end of turn (Savage Ventmaw, Grand Warlord Radha).
+- Cards that change a color or a basic land type (Wild Mongrel, Scuttlemutt, Tideshaper Mystic, the Wisps).
+- 111 more cards run by themselves.
+
 ## 24.26 (2026-12-29)
 
 - Preventing damage works by itself: the Circles and Runes of Protection (you choose the source), Maze of Ith, Kor Haven, Urza's Armor, Mark of Asylum, Vigor, Purity, Swans of Bryn Argoll and many more.
