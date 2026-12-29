@@ -113,6 +113,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Cost changes (2026-12-29):** 99 "… spells you cast / your opponents cast / spells cost {N} less / more" lines: amount, sign and side (`Y`, `O`, `A`) right.
+
 - **"Creatures your opponents control …" (2026-12-29):** 29 lines hit only opponents: Archetypes and Melira through `los` (read per controller in `characteristics.js`), "enter tapped" through `tto` (`foes`), Linvala through `nca`, sweep-pumps through `W,…,O`.
 
 - **"Unless … pays" and lords (2026-12-29):** 97 "unless its controller / that player pays" lines all carry the payment (`C,…,N`, `tx`, `atx`). 580 "[Type]s get / have" lines: every lord without "you control" has the side `A` except R61 (Goblin King, Elvish Champion); every `A` lord names all players in its text.
