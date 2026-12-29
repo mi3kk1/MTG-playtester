@@ -1823,7 +1823,7 @@ function textScopes(text,fx){
   if(stays)edit((h,a)=>h==='N'&&a[0]==='xp',(h,a)=>put(a,2,stays[1]?'auras':'self'));
   // keyword abilities that only work as a sorcery say so in their reminder text only
   {const srs=h=>/[?&]srs\b/.test(h)?h:/\?/.test(h)?h.replace('?','?srs&'):h+'?srs',line=k=>new RegExp('(?:^|\\n|, )'+k+'(?: |—)','i').test(plain);
-    const L=[['enc|crf|stn',/^[ag]/,()=>true],['P',/^g/,()=>line('scavenge')],['qc',/^a[^T]*$/,()=>line('level up')],['sdl',/^a/,()=>true],['U',/^y/,()=>line('transmute')]];
+    const L=[['enc|crf|stn',/^[ag]/,()=>true],['P',/^g/,()=>line('scavenge')],['qc',/^a[^T]*$/,()=>line('level up')],['sdl',/^a/,()=>true],['U',/^y./,()=>line('transmute')]];
     for(const [op,head,has] of L)if(has())edit((h,a)=>op.split('|').includes(a[0])&&head.test(h),h=>({head:srs(h)}));
     if(line('outlast'))edit((h,a)=>/^a[^|]*\|T$/.test(h)&&a[0]==='P'&&a[1]==='1'&&a[2]==='S',h=>({head:srs(h)}));
     // reconfigure: equip, and the way back; while attached it isn't a creature

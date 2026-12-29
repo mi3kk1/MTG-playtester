@@ -3691,7 +3691,7 @@ function lateGate(p,it,src,h){
   else{
     const x=extras(f.price.split('|')[1]),plan=planPay(p,parseCost(payStr(p,{...f,pay:f.price})));
     if(!plan||!exOk(p,x,src.id))return false;
-    if(rulePick(p,['latePay',src.id,it.id],card(src).n+' — pay '+symbols(f.price.split('|')[0]).map(x=>'{'+x+'}').join('')+'?',['Pay','Decline'])===1)return false;
+    if(rulePick(p,['latePay',src.id,it.id],f.price==='|'?card(src).n+' — use its ability?':card(src).n+' — pay '+symbols(f.price.split('|')[0]).map(x=>'{'+x+'}').join('')+'?',[f.price==='|'?'Yes':'Pay','Decline'])===1)return false;
     doPay(p,plan);paid=exPay(p,x,src.id);
   }
   if(!paid)return false;

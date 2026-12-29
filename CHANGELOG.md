@@ -12,6 +12,14 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.32 (2026-12-29)
+
+- Coin flips and clashes work with everything that reads their outcome: Krark's Thumb, Okaun and Zndrsplt, Goblin Archaeologist, Stitch in Time, Lash Out, Release the Ants, Sylvan Echoes. In a clash both players choose where their card goes.
+- "Look at the top cards of a library" shows them to you alone and lets you order, bury or exile them: Portent, Natural Selection, Risen Reef, Delver of Secrets, Mishra's Bauble, Jace, the Mind Sculptor.
+- Cards that come back from the graveyard by themselves: Vengevine, Dragon Breath and its cycle, Darklight Phoenix, Persistent Marshstalker.
+- Fixed: on Entomber Exarch, Auntie's Sentence, Cerebral Confiscation, Poison the Waters and Splitting Headache you choose the discarded card, not your opponent. Goblin King helps every other Goblin.
+- Fixed: transmute and the channel of Ghost-Lit Stalker work only in your own main phase.
+
 ## 24.31 (2026-12-29)
 
 - Fixed: planeswalker abilities, equip, level up, outlast, scavenge, encore and station could be used at any time, also in the turn of an opponent. They work only in your own main phase with an empty stack now. Cards that allow more still do: Leonin Shikari, Forge Anew, The Wandering Emperor, Teferi, Master of Time.

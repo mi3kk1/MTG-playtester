@@ -915,7 +915,7 @@ module.exports={
 "Entangling Trap":`clh?lost:t,c,opp;clh?won:fz`,
 "Rebellion of the Flamekin":`clh~1|:O,1,384,Y;clh?won:?,if you paid‚ the token gains haste until end of turn.`,
 "The Wandering Emperor":`N?entn:ist,L,S;L+1:P,1,T,,,,A;L+1:b,0,0,1,Z;L-1:O,1,102,Y;L-2:K,c,x,1,,tapped.Creature;L-2:H,2`,
-/* requests 202 to 206: who attacks whom, extra turns */
+/* requests 202 to 205: who attacks whom, extra turns */
 "Breena, the Demagogue":`kpO=?dmo:D,1,X;kpO=?dmo:P,2,T,Creature.mine`,
 "Edric, Spymaster of Trest":`HO=Creature:D,1,X`,
 "Combat Calligrapher":`N:ncat,Inkling,p;kpO=:O,1,{Inkling~2/1~WB~F,X,a`,
