@@ -108,6 +108,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **{X} in activation and cycling costs (2026-12-29):** 55 abilities with {X} use x in their effect; X-cycling passes X to the cycle trigger. Played: Shark Typhoon cycled for X=3 makes a 3/3 Shark, Rampaging War Mammoth for X=2 destroys two of three artifacts.
+
 - **Draw and discard triggers (2026-12-29):** 125 lines: second card each turn `w2` (55), you draw `wd`, an opponent draws `wO`, any player `drA`, you discard `wx`, an opponent discards `wxO`; Necropotence's "exile that card" is `N:dx`. Right.
 
 - **Sacrifice triggers (2026-12-29):** 67 "Whenever you / a player sacrifices a … " lines: side (`X` you, `XA` any player), type (Clue, Food, Blood, Treasure, land, artifact, token, coloured creature) and "another/other" (`?oth`) right.
