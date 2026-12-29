@@ -108,6 +108,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Counter-placed triggers (2026-12-29):** 21 "Whenever one or more +1/+1 counters are put on …" lines: self `pcs`, other `pco`, any of yours `pc=…`, type filters and "only once each turn" `?o1` right. Played: Fathom Mage draws one card per counter (two counters, two cards, `D,@`), Basking Broodscale makes one Spawn per event.
+
 - **{X} in activation and cycling costs (2026-12-29):** 55 abilities with {X} use x in their effect; X-cycling passes X to the cycle trigger. Played: Shark Typhoon cycled for X=3 makes a 3/3 Shark, Rampaging War Mammoth for X=2 destroys two of three artifacts.
 
 - **Draw and discard triggers (2026-12-29):** 125 lines: second card each turn `w2` (55), you draw `wd`, an opponent draws `wO`, any player `drA`, you discard `wx`, an opponent discards `wxO`; Necropotence's "exile that card" is `N:dx`. Right.
