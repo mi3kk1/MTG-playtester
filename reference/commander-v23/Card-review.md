@@ -114,6 +114,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **"That player" in opponent triggers (2026-12-29):** "whenever an opponent / a player casts, draws, discards …, that player …" effects use the acting player (`P`, `X`).
+
 - **Damaged player (2026-12-29):** the other "deals combat damage to a player, that player …" effects (about 45) use `X`, the damaged player; R73 lists the eight that do not.
 
 - **Own attack and block triggers (2026-12-29):** about 620 "whenever ~ attacks / blocks / becomes blocked (by a creature) / attacks and isn't blocked / attacks alone" lines use the matching key (`k`, `bk`, `bl`, `bb=`, `ubk`, `?al`).
