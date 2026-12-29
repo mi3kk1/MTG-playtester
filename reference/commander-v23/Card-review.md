@@ -98,6 +98,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **"… you control get +N/+N and gain … until end of turn" (2026-12-29, `main` 24.30):** 161 lines (`B`): amount, keywords (also fear), type, "other" and attacking filters right.
+
 - **Static "… get +N/+N (and have …)" (2026-12-29, `main` 24.30):** 275 lines ("creatures you control", "other Elves you control", "all Merfolk", "creatures your opponents control get -N/-N", tokens, colors, type lists like Spider-Ham's): amount, keywords, "other" and side right except R61.
 
 - **Discard and weakening (2026-12-29, `main` 24.30):** "target player / target opponent / each opponent / each player discards N" (about 120 lines): side and amount right, also "for each Swamp", domain and kicker amounts. "Target creature gets -N/-N until end of turn" (241 lines, 203 matched directly, the other 38 read): amounts and X (devotion, party, cards in graveyard or hand, life gained, sacrificed creature's power) right; Raffine's Silencer's `tp` takes the dying creature's power (applied with power 3: Craw Wurm 3/1). -1/-1 counters on a target (33): right.
