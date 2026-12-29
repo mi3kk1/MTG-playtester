@@ -92,9 +92,9 @@ function abil1(p,i,f,o={}){
     if(k==='-X'){const x=loyaltyX(p,i,f,o);return Number.isInteger(x)&&x>=0&&x<=(i.loy||0)?{loy:0-x,x}:null}
     if(i.loy+d<0)return null;return{loy:d}}
   if(!/^[aqg]/.test(f.tr))return null;if(locked(i,'x'))return null;
-  if(f.cnd&&f.cnd[0]!=='>'&&!f.cnd.split('&').every(x=>x==='o1'?i.oc!==G.turns:cond(x,p,i)))return null; // o1 is only looked at here; it is used up when the ability is put on the stack
+  if(f.cnd&&f.cnd[0]!=='>'&&!f.cnd.split('&').every(x=>/^o1(!|$)/.test(x)?i[onceKey(x.split('!')[1])]!==G.turns:cond(x,p,i)))return null; // o1 is only looked at here; it is used up when the ability is put on the stack
   const [cs,e0]=f.tr.slice(1).split('|'),e=(e0||'').replace('pC','p'+ncol(p)),x=extras(e),fl=x.fl;if(fl.includes('x')&&p.ai)return null;if(fl.includes('b')&&(i.atk!==G.turns||i.used))return null;if(fl.includes('m')&&!(p.spd>=4))return null;{const v=fl.match(/v(\d)/);if(v&&(i.lv||1)!==+v[1])return null}
-  if(fl.includes('T')&&(i.tap||(card(i).cr&&i.sick&&!has(i,'H'))))return null;
+  if(fl.includes('T')&&(i.tap||(card(i).cr&&i.sick&&!tapReady(i))))return null;
   {const q=fl.match(/[qQ](\d+)/);if(q&&!((i.qc||0)>=+q[1]))return null}if(f.op==='sdl'&&(i.sad===G.turns||G.active!==p.i))return null;if(f.op==='cw'||f.op==='sdl'){if(i.ac&&f.op==='cw')return null;const C=crew(p,i,+f.a[0]);if(!C)return null;return{pl:planPay(p,parseCost(cs)),cw:C}}
   if(p.ai&&!limit&&(i.used||0)>=(x.sac?3:1))return null;
   const was=i.tap;if(fl.includes('T'))i.tap=1;const ok=exOk(p,x,i.id);let C=parseCost(cs),X=0;if(limit==='power'&&i.ent===G.turns)C=powerCost(C,card(i).c);for(const q of card(i).fx)if(q.op==='abr'&&q.tr==='N'){const n=Math.min(C.g,num(q.a[0],p,i)||0);C={...C,g:C.g-n,cmc:C.cmc-n}}if(C.cmc>1&&C.g&&stat(p,'acl').some(({f})=>fit(i,f.a[0],p)))C={...C,g:C.g-1,cmc:C.cmc-1};if(f.op==='et'&&f.a[0]==='y'&&G.active!==p.i)return null;if(f.op==='at'&&f.a[0]==='leg'&&!p.bf.some(x=>card(x).cr&&card(x).leg))return null;if(C.x){X=o.x??(p.ai&&f.op==='W'&&f.a[3]?.includes('#x')?sweepX(p,i,f,avail(p)-C.cmc):Math.max(0,avail(p)-C.cmc))}if(x.ctr?.n==='X'){

@@ -260,6 +260,9 @@ Test each encoding against the merged card with a positive and a negative case. 
 | 203 | `kpO=?dmo:D,1,X;kpO=?dmo:P,2,T,Creature.mine` (Breena), `kpYw=?amt!2:D,1,Y` (Mangara), `kpO=:O,1,{Inkling…,X,a` (Combat Calligrapher), `kW=:L,2,X,d` (Oath of Kaya) |
 | 204 | `HO=Creature:D,1,X` (Edric), `hY=Creature:sj,d` (Teysa), `dn=:D,@,Y` (Niv-Mizzet, Visionary), `wO2:D,1,Y` (Faerie Mastermind) |
 | 205 | `S:Z,T,2` (Time Stretch), `N:nxt,O` (Trouble in Pairs) |
+| 206 | `N:mif,^lp0&my,B,1` with mana `U:1:` (River of Tears), mana `WUBRG:1:l` (Reflecting Pool) |
+| 207 | `S:I,each:lsz*.5,T` (Traumatize), `h:L,each:lifeTotal+1*.5,X` (Virtus the Veiled) |
+| 208 | `N:hab` (Thousand-Year Elixir) |
 
 `psh`: TO and FROM are joined with `&`: empty everything, `Y` you, `P` players, `S` this card, `H` the attached creature, `Z` the earlier target (without a target: the card itself), else a filter where `.mine` and `.opp` are seen from the shield's controller; FROM `?FILTER` or `?any` is a source of your choice. KIND `c` combat, `n` noncombat. AMOUNT empty all, `1x` the next time, `N`. THEN `H` life, `P` +1/+1 counters, `D` the source's controller draws, `M` opponents mill, `O<token>` tokens. `sd`: AMOUNT, whose source (`A Y O a S`), to whom (`A Y O`), KIND, source filter, permanent filter (`-` players only, `@h` attached, `@s` this card), `o` not this card, THEN. All of this is read from the text; write it yourself only for the rest.
 

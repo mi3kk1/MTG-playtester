@@ -12,6 +12,15 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.34 (2026-12-30)
+
+- Fixed: abilities like "target creature gains haste" (Boros Guildmage, Bant Battlemage) offered only your own creatures. You can choose any creature now; where the card says "you control", only yours.
+- Fixed: costs like "Discard a creature card" took any card: Survival of the Fittest, Fauna Shaman, Seismic Assault, Tortured Existence and nine more.
+- Fixed: Reflecting Pool, Naga Vitalist, Harvester Druid and similar cards add only what your lands could produce, not every color.
+- "Half their life", "half their library" and "half their hand" are counted for each player: Peer into the Abyss, Traumatize, Pox Plague, Quietus Spike, Havoc Festival, Heartless Hidetsugu, Virtus the Veiled.
+- "Add … instead" works: Urza's lands, River of Tears, Leafkin Druid, Ilysian Caryatid, Incubation Druid. With Thousand-Year Elixir or Tyvar, Jubilant Brawler new creatures can use {T} at once.
+- Fixed: both abilities of Elvish Archivist work in the same turn, Klauth's Will offers both modes with a commander, Marionette Apprentice no longer sees its own death.
+
 ## 24.33 (2026-12-29)
 
 - Fixed: an extra turn began in the middle of the current turn, and the rest of that turn was lost. It comes after the turn now, the newest first, and counts as a turn of its own. Time Warp, Time Stretch and Beacon of Tomorrows can give it to another player; Trouble in Pairs makes opponents skip it.
