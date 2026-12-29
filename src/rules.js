@@ -914,6 +914,8 @@ module.exports={
 "Ghost-Lit Stalker":`a4B|T?srs:Q,2,T;y5BB|?srs:Q,4,T`,
 "Entangling Trap":`clh?lost:t,c,opp;clh?won:fz`,
 "Rebellion of the Flamekin":`clh~1|:O,1,384,Y;clh?won:?,if you paid‚ the token gains haste until end of turn.`,
+"The Wandering Emperor":`N?entn:ist,L,S;L+1:P,1,T,,,,A;L+1:b,0,0,1,Z;L-1:O,1,102,Y;L-2:K,c,x,1,,tapped.Creature;L-2:H,2`,
+"Teferi, Master of Time":`N:ist,L,S;L+1:D,1,Y;L+1:Q,1,Y;L-3:K,c,o,1,,,O;L-10:Z;L-10:Z`,
 "Weed Strangle":`S:K,c,d,1,,;S:cla,O;S?>won:H,Tt`,
 "Woodland Guidance":`S:h,1,,h;S:cla,O;S?>won:n,Forest;S:xs`,
 "Spring Cleaning":`S:K,e,d,1,,;S:cla,O;S?>won:W,e,d,O,`,

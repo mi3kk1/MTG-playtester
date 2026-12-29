@@ -1595,6 +1595,7 @@ if((m=s.match(/^As long as ([^,]+), (~|it) ((?:gets|has) .+)$/))&&(m[2]==='~'||!
   if(/^~ can't be blocked by more than one creature$/i.test(s))return{kw:'O'};
   if(/^You may look at the top (?:card )?of your library any time$/i.test(s))return{fx:['N:ltop']};
   if(/^You have hexproof$/i.test(s))return{fx:['N:phx']};
+  if(/^you may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant$/i.test(s))return{fx:['N:ist,L']}; // an emblem
   if(/^Your life total can't change$/i.test(s))return{fx:['N:lkt']};
   if(m=s.match(/^(If you control a creature, )?damage that would reduce your life total to less than 1 reduces it to 1 instead$/i))return{fx:[m[1]?'N?ctl!Creature!1:lflr':'N:lflr']};
   if(/^You can't win the game and your opponents can't lose the game$/i.test(s))return{fx:['N:nwn','N:ncl,O']};
@@ -1756,7 +1757,7 @@ function textScopes(text,fx){
   if(stays)edit((h,a)=>h==='N'&&a[0]==='xp',(h,a)=>put(a,2,stays[1]?'auras':'self'));
   // keyword abilities that only work as a sorcery say so in their reminder text only
   {const srs=h=>/[?&]srs\b/.test(h)?h:/\?/.test(h)?h.replace('?','?srs&'):h+'?srs',line=k=>new RegExp('(?:^|\\n|, )'+k+'(?: |—)','i').test(plain);
-    const L=[['enc|crf|stn',/^[ag]/,()=>true],['P',/^g/,()=>line('scavenge')],['qc',/^a[^T]*$/,()=>line('level up')]];
+    const L=[['enc|crf|stn',/^[ag]/,()=>true],['P',/^g/,()=>line('scavenge')],['qc',/^a[^T]*$/,()=>line('level up')],['sdl',/^a/,()=>true],['U',/^y/,()=>line('transmute')]];
     for(const [op,head,has] of L)if(has())edit((h,a)=>op.split('|').includes(a[0])&&head.test(h),h=>({head:srs(h)}));
     if(line('outlast'))edit((h,a)=>/^a[^|]*\|T$/.test(h)&&a[0]==='P'&&a[1]==='1'&&a[2]==='S',h=>({head:srs(h)}));
     // reconfigure: equip, and the way back; while attached it isn't a creature
@@ -1764,7 +1765,7 @@ function textScopes(text,fx){
     // "you may activate equip / loyalty abilities any time you could cast an instant"
     const add=f=>{if(!fx.includes(f))fx=[...fx,f]};let m;
     if(m=plain.match(/(?:^|\n)(During your turn, y|Y)ou may activate equip abilities any time you could cast an instant/))add(m[1]==='Y'?'N:ist,q':'N?my:ist,q');
-    if(/(?:^|\n)You may activate loyalty abilities of [^"\n]* on any player's turn any time you could cast an instant/.test(plain))add('N:ist,L,S');
+    if(/(?:^|\n)You may activate loyalty abilities of (?!planeswalkers)[^"\n]* on any player's turn any time you could cast an instant/.test(plain))add('N:ist,L,S');
     if(/(?:^|\n)As long as [^"\n]* entered this turn, you may activate (?:her|his|its|their) loyalty abilities any time you could cast an instant/.test(plain))add('N?entn:ist,L,S')}
   // "whenever you sacrifice another permanent": the card's own sacrifice doesn't count
   if(/^(?:[^"—\n]* — )?When(?:ever)? [^,\n]*\bsacrifices? (?:another|one or more other)\b/m.test(plain))
