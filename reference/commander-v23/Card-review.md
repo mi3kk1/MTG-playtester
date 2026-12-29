@@ -101,6 +101,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Sample of 14 long cards (four or more sentences, 2026-12-29):** all match, among them The Needs of the Many, Constable Odo, Lupinflower Village (restricted {W} turns into {C}), Akki Battle Squad, Fallaji Archaeologist, The Key to the Vault. Nit: Enthralling Victor's control effect does not say "an opponent controls" (`S,c,e,Creature.pl3`), so a human may pick their own creature, which changes nothing.
+
 - **Edicts (2026-12-29):** "each opponent / each player / target opponent sacrifices N …" (43 lines): side, number and card type right.
 
 - **Counterspells (2026-12-29):** "Counter target (noncreature / creature / instant or sorcery / artifact …) spell (unless its controller pays {N})" (271 lines): kind and tax right; the 16 not matched directly are taxes "for each …" (`g`, `domain`, `vU`, party), Siren Stormtamer's own `ctx` and granted or token abilities.
