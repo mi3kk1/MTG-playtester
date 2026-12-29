@@ -107,6 +107,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Living weapon (16) and For Mirrodin! (9), played (2026-12-29):** Batterskull's Germ is 4/4 and equipped, Barbed Batterfist's Rebel 3/1, Glimmer Lens's Rebel 2/2: right.
+
 - **Aura targets (2026-12-29):** "Enchant creature / land / player / creature you control / permanent / Forest / creature with …" (about 690 Auras, `N:K,…`): target kind, filter and side right (Betrayal and Captured by the Consulate `O`, Threads of Disloyalty `lt3`, Runner's Bane `pl4`).
 
 - **All keyword lines against the keyword letters (2026-12-29):** 30 keywords with a clear letter (flying 1,813, trample 531, vigilance 350, haste 331 …): every automatic card has its letter, except R67 and the level-up and station cards, which get their keywords per level (`N?lvl!…`, `stn,N,…`), right.
