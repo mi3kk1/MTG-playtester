@@ -113,6 +113,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Returns from the graveyard by its own ability (2026-12-29):** all 75 "{cost}: Return ~ from your graveyard to your hand / the battlefield" abilities are activated from the graveyard (`g…|`).
+
 - **Copy spells and granted shroud (2026-12-29):** the 25 automatic "copy target / that spell or ability" cards use `cs` or their own ops (Strionic Resonator `sr`, Zada `spc`, Agrus Kos `spa`); 51 "gains / has shroud" grants carry `9` (Arcane Lighthouse through `nh`).
 
 - **Sample seed 777 (2026-12-29):** 14 cards read in full (Eradicate, Linvala, Shield of Sea Gate, Sigil Blessing, Dance of the Manse, Pit Imp …), all right. Adventure halves are rows of their own (`>Stomp`) and are part of every check above.
