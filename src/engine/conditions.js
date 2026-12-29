@@ -16,6 +16,15 @@ function cond(c,p,s,it){
     case'pwr':{const i=s&&(byId(s.id)||s);return !!i&&pow(i)>=+a[1]} // its own power is N or more
     case'stgOnly':return !!it?.tgs?.length&&it.tgs.every(id=>id===s?.id); // the spell targets only ~
     case'party':return partySize(p)>=4; // a full party
+    case'odm':return foes(p).some(q=>(q.dmgd||0)>=+a[1]); // an opponent was dealt N or more damage this turn
+    case'died':return(G.died||0)>=+a[1]; // N or more creatures died this turn
+    case'crs':{ // the creature spell of this event is your Nth this turn; fixed when it was cast
+      const n=it?.cspn??((p.sp||0)-(p.spn||0));if(it)it.cspn=n;
+      return n===+a[1]}
+    case'flip':case'clash':{const w=cxo(it).won;return w===undefined||w===1} // decided by flipBefore (chance.js)
+    case'won':return(it?.clw??cxo(it).won)===1; // the coin flip or clash of this ability (chance.js)
+    case'lost':return(it?.clw??cxo(it).won)===0;
+    case'fwn':return(cxo(it).fw||0)>=+(a[1]||1);
     case'untapped':return!!s&&!(byId(s.id)||s).tap;
     case'spent':return ((it?.spent??s?.spent)?.colors[a[1]]||0)>=+(a[2]||1);
     case'inGY':return!!s&&G.players[s.o]?.gy.some(i=>i.id===s.id);

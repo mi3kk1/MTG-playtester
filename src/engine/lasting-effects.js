@@ -317,7 +317,7 @@ function lastingEffect(f,p,src,n,it){
     }
     // Flip a coin for each permanent that fits; those with tails are destroyed.
     case'cfw':{
-      const L=all().filter(i=>fit(i,a[0],p)),tails=L.filter(()=>rnd()<.5);
+      const L=all().filter(i=>fit(i,a[0],p)),sure=p.flT!==G.turns&&stat(p,'flh').length>0,tails=L.filter((i,k)=>!flipCoin(p,src,it,sn,k,sure));if(L.length)p.flT=G.turns;
       log(p.i,`${sn}: ${L.length} coin flip${L.length===1?'':'s'}, tails for ${group(tails.map(i=>card(i).n))||'nobody'}.`,'q');
       together(()=>{for(const i of tails)if(byId(i.id))strike(i,'d',p,{},null)});
       break;
