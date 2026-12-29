@@ -55,7 +55,7 @@ function startTurn(p,x){delete G.cpass;
 }
 function drawStep(p){
   emptyMana();
-  if(p.bf.some(i=>card(i).fx.some(f=>f.tr==='N'&&f.op==='skd')))log(p.i,'Draw step skipped.','q');else { G.step='draw';draw(p,1);return true }
+  if(p.bf.some(i=>card(i).fx.some(f=>f.tr==='N'&&f.op==='skd')))log(p.i,'Draw step skipped.','q');else { G.step='draw';draw(p,1);phase('dr',p);return true }
   return false;
 }
 function firstMain(p){
@@ -92,4 +92,11 @@ function cleanup(){ctlSync(true);delete G.epm;
     }
     for(const k of ['bt','swp','lkw','nul','nulStamp'])if(i[k]!=null)delete i[k];
     i.dmg=0;i.mp=0;i.mq=0;i.rg=0;if(i.an){if(i.anp){i.an=i.anp;i.anStamp=i.anpStamp}else{delete i.an;delete i.anStamp}}if(i.gx)delete i.gx;if(i.ac&&!i.acp)i.ac=0;if(i.kw)i.kw='';delete i.kwStamp}for(const q of G.players)q.lk=0;G.fog=0;refreshLayers()}
+// turns until this player's next end step: 0 during their own turn before it
+function turnsToEnd(p){
+  if(G.active===p.i&&!['end','cleanup'].includes(G.step))return 0;
+  let n=1;
+  for(let s=nextP(G.active);s!==p.i&&n<=G.players.length;s=nextP(s))n++;
+  return n;
+}
 function nextP(i){for(let k=1;k<=G.players.length;k++){const q=G.players[(i+k)%G.players.length];if(!q.dead)return q.i}return i}

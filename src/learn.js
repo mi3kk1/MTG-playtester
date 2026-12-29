@@ -554,7 +554,7 @@ function ltrig0(s){
   if(R('you gain life'))return['lg'+o];if(R('you lose life'))return['ll'+o];if(R('you sacrifice (?:a|an|another|one or more) (.+)')){q=lnp(m[1]);return q&&['X='+q.flt+o]}
   if(R('you draw a card'))return['wd'+o];if(R('you draw your second card each turn'))return['w2'];if(R('an opponent draws a card(?: except.*)?'))return['wO'];if(R('you discard (?:a|one or more) cards?'))return['wx'+o];if(R('an opponent discards a card'))return['wxO'+o];if(R('you cast a spell during an opponent\'s turn'))return['c=?^my'];if(R(`${me} enters or leaves`))return['e','lv'];
   if(R('(equipped|enchanted) creature attacks'))return['xk'];if(R('(equipped|enchanted) creature dies'))return['xd'];if(R('(equipped|enchanted) creature deals combat damage to a player'))return['xh'];
-  if(R("the beginning of (?:your|each of your) upkeeps?")||R("the beginning of your draw step"))return['u'];/* the first main phase has its own event: mana added at upkeep would empty before it */if(R("the beginning of your (?:precombat main phase|first main phase)"))return['f1'];if(R('the beginning of each (?:player\'s )?upkeep'))return['uA'];if(R("the beginning of each opponent's upkeep"))return['uO'];
+  if(R("the beginning of (?:your|each of your) upkeeps?"))return['u'];if(R("the beginning of your draw step"))return['dr'];if(R("the beginning of each (?:player's )?draw step"))return['drA'];if(R("the beginning of each (?:opponent's|other player's) draw step"))return['drO'];if(R("the beginning of enchanted player's draw step"))return['xdr'];/* the first main phase has its own event: mana added at upkeep would empty before it */if(R("the beginning of your (?:precombat main phase|first main phase)"))return['f1'];if(R('the beginning of each (?:player\'s )?upkeep'))return['uA'];if(R("the beginning of each opponent's upkeep"))return['uO'];
   if(R('the beginning of your end step'))return['z'];if(R('the beginning of (?:the upkeep of enchanted creature\'s controller|enchanted player\'s upkeep)'))return['xu'];if(R('you cycle (?:a|another) card'))return['cy'+o];if(R('a player cycles a card'))return['cyA'];if(R('you cycle or discard (?:a|another) card'))return['wx'];if(R('the beginning of (?:each|the) (?:player\'s )?end step'))return['zA'];if(R("the beginning of each opponent's end step"))return['zO'];if(R('the beginning of combat on your turn'))return['bc'];if(R('the beginning of your (?:postcombat|second) main phase'))return['M'];
   return null}
 const SPL=/\b(Instant|Sorcery)\b/;
@@ -952,6 +952,17 @@ function enchantScope(phrase){
   if(last.length>1)for(const x of parts.slice(0,-1))if(x.length===1&&/^(White|Blue|Black|Red|Green)$/.test(x[0]))x.push(...last.slice(1));
   return[parts.map(x=>x.reverse().join('.')+tail).join('/'),side];
 }
+// Fear is not intimidate (artifact and black creatures block it), shroud is hexproof that also stops the controller (X9).
+const FEAR=/(?:^|[\n,“"] ?|\bha(?:s|ve) |\bgains? |\band )fear\b/im,NOTARGET=/\bshroud\b|\bcan't be the target of spells or abilities(?! (?:your opponents|an opponent))/i;
+function textKeywords(text,kw){
+  const t=text.replace(/\([^)]*\)/g,'').replace(/\\n/g,'\n');
+  if(kw.includes('i')&&FEAR.test(t)&&!/\bintimidate\b/i.test(t))kw=kw.replace('i','8');
+  if(kw.includes('X')&&!kw.includes('9')&&NOTARGET.test(t)&&!/\bhexproof\b/i.test(t))kw+='9';
+  return kw;
+}
+const KEYWORDS_AT={p:3,b:3,B:3,A:3,N:4,wt:4};
+// who a player target is: position of T in each operation
+const PLAYER_AT={L:2,E:3,Q:2,I:2,D:2,H:2,O:3,xp:2,apc:3,lookHand:1,shuffleGY:1,spm:3,ncO:1};
 function textScopes(text,fx){
   const full=text.replace(/\\n/g,'\n'),plain=full.replace(/\([^)]*\)/g,'');
   const edit=(test,change)=>{fx=fx.map(f=>{
@@ -965,6 +976,18 @@ function textScopes(text,fx){
     return m[1]+':'+m[2]+r.a.join(',');
   })};
   const put=(a,n,v)=>{const r=[...a];while(r.length<=n)r.push('');r[n]=v;return{a:r}};
+  // keywords that only look alike
+  edit((h,a)=>KEYWORDS_AT[a[0]]&&a[KEYWORDS_AT[a[0]]],(h,a)=>{const n=KEYWORDS_AT[a[0]],k=textKeywords(text,a[n]);return k===a[n]?null:put(a,n,k)});
+  // "target opponent" is never the player themselves
+  if(/\btarget opponent\b/i.test(plain)&&!/\btarget player\b/i.test(plain)){
+    edit((h,a)=>PLAYER_AT[a[0]]&&a[PLAYER_AT[a[0]]]==='T',(h,a)=>put(a,PLAYER_AT[a[0]],'To'));
+    edit((h,a)=>h!=='N'&&a[0]==='K'&&/^f?p?f?$/.test(a[1])&&a[1].includes('f'),(h,a)=>put(a,1,a[1].replace('f','F')));
+  }
+  // the draw step has its own triggers
+  if(/\bbeginning of [^.,]* draw step\b/i.test(plain)&&!/\bbeginning of [^.,]* upkeep\b/i.test(plain))
+    edit(h=>/^x?u[AO]?(?=[=?~]|$)/.test(h),h=>({head:h.replace('u','dr')}));
+  // the database had it as an upkeep trigger and the text reader added its own
+  fx=fx.filter((f,k)=>!/^x?dr[AO]?[=?~:]/.test(f)||fx.indexOf(f)===k);
   // what an Aura can enchant: N:K,KIND,CLASS,,,FILTER,SIDE
   const e=plain.match(/(?:^|\n)Enchant ([^\n]+)/),scope=e&&enchantScope(e[1]);
   if(scope)edit((h,a)=>h==='N'&&a[0]==='K'&&'+-lLP'.includes(a[1]||' '),(h,a)=>({a:['K',a[1],a[2]||'','','',scope[0],scope[1]]}));
@@ -995,4 +1018,4 @@ function textScopes(text,fx){
 const textRules=(text,fx)=>textScopes(text,scopeTargets(text,fx));
 // translate a card from Scryfall into a database line
 function learnLine(j,f){const t=f.type_line||j.type_line||'',T=t.replace(/—/g,'').replace(/\s+/g,' ').trim(),cost=lcost(f.mana_cost||''),pt=f.loyalty||(f.power!=null?f.power+'/'+f.toughness:''),r=learn({n:f.name,cost,t:T,pt,o:f.oracle_text||''});
-  return{l:[f.name,cost,T,pt,(j.color_identity||[]).join(''),r.kw,r.mana,textRules(f.oracle_text||'',r.fx).join(';'),'',r.un.length||''].join('\t'),un:r.un}}
+  return{l:[f.name,cost,T,pt,(j.color_identity||[]).join(''),textKeywords(f.oracle_text||'',r.kw),r.mana,textRules(f.oracle_text||'',r.fx).join(';'),'',r.un.length||''].join('\t'),un:r.un}}

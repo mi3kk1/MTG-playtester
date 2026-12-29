@@ -210,5 +210,11 @@ Test each encoding against the merged card with a positive and a negative case. 
 | 149 | `a1\|&C!X:M,BR,x`, `a\|T&C!X:M,B,x` |
 | 150 | `S:J,1,A,Creature,z`, `e:J,1,O,Creature,H;e:nes,Z,x,y` |
 | 151 | `uA:L,each:nSwamp,P,d` (Karma) |
+| 152 | `e:Q,1,To`, `S:E,c,1,To,Creature`, `S:K,Fp,#7,1`. Automatic from the text; write it yourself only when the card also says "target player" or "any target". |
+| 153 | `N:A,0,0,8` (fear), `N:B,0,0,X9` (shroud). Automatic from the text. |
+| 154 | `drA?ut:D,1,P` (Howling Mine), `dr?^ut:L,1,Y,d` (Mana Vault), `drO:D,1,P`, `xdr:D,2,P` for the enchanted player |
+| 155 | `drA:phb,P`, `N:nolo`, `a3UU\|:shfl` |
+| 156 | mana column `WBG:1:dG`; `wx:im,1,,e` |
+| 157 | `bu~2G\|:O,1,{Centaur~3/3~G~~Enchantment Creature Centaur,Y` |
 
 Build with `node tools/build.mjs`. Run `bun test tests/server/learning-27.test.mjs` from the root and `node ../tests/sc-learning-27.js` from src. These tests inject rules in isolated games. For a Forge data refresh run `node tools/face-colors.cjs <forge-checkout>` before rebuilding. Preserve the existing token order.
