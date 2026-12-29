@@ -71,6 +71,7 @@ check('184 Teferi\'s Protection: no damage, no life change, no targets, until th
   const bear=put('Grizzly Bears');
   run("Teferi's Protection");
   assert(!on(bear)&&p.ph.includes(bear));
+  assert(g.log.some(l=>/1 permanent phases out/.test(l.s||''))&&!g.log.some(l=>/sweeps the board/.test(l.s||'')),'not reported as a board wipe');
   E.hurt(p,5,'x',1);E.gain(p,5);E.hurt(p,3,'x');assert.equal(p.life,40);
   E.cleanup();turn(q);E.hurt(p,5,'x');assert.equal(p.life,40,'lasts through the turns of the others');
   turn(p);assert(on(bear));E.hurt(p,5,'x');assert.equal(p.life,35);
