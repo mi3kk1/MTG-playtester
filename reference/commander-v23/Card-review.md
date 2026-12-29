@@ -101,6 +101,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Keywords with a number (2026-12-29):** afterlife (9), fabricate (15), bloodthirst (19), backup (19, `bku,N`), amass (14, number and type), mobilize (9), training, exploit, myriad (`&`): right.
+
 - **Played (2026-12-29, `main` 24.30):** persist (Kitchen Finks comes back 2/1 and gains life again, not a second time) and undying (Young Wolf 2/2, not a second time); bestow (Boon Satyr makes Grizzly Bears 6/4, after the Bears die it is a 4/2 creature).
 
 - **Second random sample of medium cards (2026-12-29, 18 of 8,857 with two to four rules):** Esper Sojourners, Circle of the Land Druid, Castle Vantress, Riftwing Cloudskate, Malevolent Whispers, Skyknight Squire, Nightblade Brigade, Take Flight, Ponyback Brigade, See the Unwritten, Longtusk Cub, Sicarian Infiltrator, Warrior's Stand, Daring Escape, Twisted Experiment, Komainu Battle Armor, Migrating Ketradon, Chronomancer: all match (Komainu's reconfigure is equip, see E12 for its timing).
