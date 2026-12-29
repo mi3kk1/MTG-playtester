@@ -106,6 +106,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Hand costs with a type (2026-12-29):** "exile a [colour] card from your hand" (Force of Will and the other Forces, Fury, Snapback …, `&H!Colour!N`) and "reveal a [type] card from your hand" (creatures `&V!Type!1`, lands `N:t,h/Type`), 44 lines: type and count right.
+
 - **Tap and self-sacrifice in costs (2026-12-29):** "Sacrifice ~" in an activation cost (608) and {T} (1,880): right; the lines not in the rules column are mana abilities, whose mana column taps by default and has `s` for "Sacrifice ~" (Lotus Bloom, Chromatic Sphere, Generator Servant, Treasure-like artifacts).
 
 - **"Remove a counter" costs (2026-12-29):** Scholar of New Horizons uses `&c!1` (any counter on a permanent you control), right. Nit for nine cards: "Remove a counter / two counters from this creature" is narrowed to one kind: -1/-1 for Brambleback Brute, Burdened Stoneback, Gnarlbark Elm, Hovel Hurler, Loch Mare, Moonlit Lamenter, Reaping Willow (`&C!N!m1`), +1/+1 for Hexavus and The Duke (`&C!1!p1`). It only matters when another kind of counter is on them, e.g. after proliferate.
