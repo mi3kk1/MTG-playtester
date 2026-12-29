@@ -101,6 +101,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Monstrosity (21) and adapt (18) (2026-12-29):** numbers and X right.
+
 - **Hand abilities (2026-12-29):** ninjutsu and commander ninjutsu (26, `N:nj`), channel (29), landcycling and typecycling (52), transmute (10): costs right.
 
 - **Keywords with a number (2026-12-29):** afterlife (9), fabricate (15), bloodthirst (19), backup (19, `bku,N`), amass (14, number and type), mobilize (9), training, exploit, myriad (`&`): right.
