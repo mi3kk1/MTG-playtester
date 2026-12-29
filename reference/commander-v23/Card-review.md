@@ -107,6 +107,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Random sample of 14 cards with three or more ability lines (seed 90210, 2026-12-29):** all match (Sarkhan Unbroken, The Earth Crystal, Ajani Wise Counselor, The Shattered States Era, Darigaaz's Charm, Trigon of Mending, Selesnya Charm, Domri Rade, Surge Mare, Utopia Mycon, Conspicuous Snoop, Goblin Sharpshooter, Founding of Omashu, Baleful Beholder).
+
 - **Intervening-if triggers (2026-12-29):** 490 "At the beginning of … / When… , if …," lines: all carry their condition (`?…`), or the condition is built into the effect (Damia's difference, Ingenious Prodigy's counter cost, Sigil Captain's and Samut's filters, Narcolepsy tapping an untapped creature). "Until your next turn" (4 cards, `pst,…,n`) right.
 
 - **Reanimation (2026-12-29):** 157 "return target … card from your/a graveyard to the battlefield" lines (`J,N,Y/A,filter,t`): count, whose graveyard, type and mana-value filter, "tapped" right, modal cards included.
