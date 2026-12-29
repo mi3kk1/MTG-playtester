@@ -113,6 +113,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **+1/+1 against -1/-1 counters (2026-12-29):** 1,599 cards mentioning counters: no sign mix-ups (costs "put a -1/-1 counter on ~" are `&n!1`, persist-style returns carry `-`).
+
 - **"non…" filters (2026-12-29):** 828 "nonblack / nonartifact / nontoken / nonbasic / non-[type]" words all appear in the data filters (Blood Moon and Magus of the Moon through `bmn`).
 
 - **Granted keyword letters without their word (2026-12-29):** apart from R70 and R71 every granted letter matches a keyword in the text; the rest are false alarms (`X9` for shroud, `7j` for "can't attack or block", filters such as `Red` or `hand`). Own landwalk keywords (42) right.
