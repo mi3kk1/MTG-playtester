@@ -67,7 +67,7 @@ test('Drana, Kalastria Bloodchief: an opponent’s creature gets -0/-X, Drana ge
   expect(body(H, d)).toEqual([6, -1]);
 });
 
-test('Tormentor Exarch, Flowstone Overseer: any creature; a pump stays with your own', () => {
+test('Tormentor Exarch, Flowstone Overseer, Alaborn Veteran: any creature, for a pump, too (E15)', () => {
   const H = table(), over = put(H, 0, 'Flowstone Overseer'), bear = put(H, 1, 'Grizzly Bears'), vet = put(H, 0, 'Alaborn Veteran');
   pool(H);
   abil(H, over, 'aRR|');
@@ -75,11 +75,14 @@ test('Tormentor Exarch, Flowstone Overseer: any creature; a pump stays with your
   settle(H);
   expect(body(H, bear)).toEqual([1, -1]);
   abil(H, vet, 'a|T');
-  aims(H, { id: bear.id });
-  expect(body(H, bear)).toEqual([1, -1]);
   aims(H, { id: over.id });
   settle(H);
   expect(body(H, over)).toEqual([2, 2]);
+  const vet2 = put(H, 0, 'Alaborn Veteran'), bear2 = put(H, 1, 'Grizzly Bears'); // "Target creature gets +2/+2"
+  abil(H, vet2, 'a|T');
+  aims(H, { id: bear2.id });
+  settle(H);
+  expect(body(H, bear2)).toEqual([2, 2]);
 });
 
 test('+2/+0 leaves the toughness alone: activated and triggered abilities of a person', () => {

@@ -96,7 +96,8 @@ T('granted cost: other creatures', w => {
 });
 T('granted upkeep and end step triggers', () => {
   A("Cathar's Call has its trigger once", fx("Cathar's Call").filter(x => x.startsWith('xz:')).length === 1, fx("Cathar's Call"));
-  for (const n of ['Nurturing Presence', 'Psychic Overload']) A(n + ' keeps asking', !auto(n));
+  A('Psychic Overload keeps asking', !auto('Psychic Overload'));
+  A('Nurturing Presence grants its trigger (request 209)', auto('Nurturing Presence') && fx('Nurturing Presence').includes('N:gt,X,n=Creature:b@1@1@'), fx('Nurturing Presence'));
 }, [true]);
 T('a cost reduction that counts', w => {
   const b = put('Diary of Dreams');

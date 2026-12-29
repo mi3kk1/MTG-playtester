@@ -1869,13 +1869,16 @@ function enchantScope(phrase){
   return[parts.map(x=>x.reverse().join('.')+tail).join('/'),side];
 }
 // Fear is not intimidate (artifact and black creatures block it), shroud is hexproof that also stops the controller (X9).
-const FEAR=/(?:^|[\n,“"] ?|\bha(?:s|ve) |\bgains? |\band )fear\b/im,NOTARGET=/\bshroud\b|\bcan't be the target of spells or abilities(?! (?:your opponents|an opponent))/i;
+const FEAR=/(?:^|[\n,;“"] ?|\bha(?:s|ve) |\bgains? |\band )fear\b/im,NOTARGET=/\bshroud\b|\bcan't be the target of spells or abilities(?! (?:your opponents|an opponent))/i;
 function textKeywords(text,kw){
   const t=text.replace(/\([^)]*\)/g,'').replace(/\\n/g,'\n');
   if(kw.includes('i')&&FEAR.test(t)&&!/\bintimidate\b/i.test(t))kw=kw.replace('i','8');
   if(kw.includes('X')&&!kw.includes('9')&&NOTARGET.test(t)&&!/\bhexproof\b/i.test(t))kw+='9';
+  // swampwalk stands for every landwalk in parts of the data
+  if(kw.includes('s')&&!/\bswampwalk\b/i.test(t)){const w=[...new Set([...t.matchAll(/\b(island|mountain|forest|plains)walk\b/gi)].map(m=>LANDWALK[m[1].toLowerCase()]))];if(w.length===1)kw=kw.replace('s',w[0])}
   return kw;
 }
+const LANDWALK={island:'w',mountain:'Q',forest:'K',plains:'P'};
 const KEYWORDS_AT={p:3,b:3,B:3,A:3,N:4,wt:4};
 // who a player target is: position of T in each operation
 const PLAYER_AT={L:2,E:3,Q:2,I:2,D:2,H:2,O:3,xp:2,apc:3,lookHand:1,shuffleGY:1,spm:3,ncO:1};
@@ -1899,6 +1902,14 @@ function textScopes(text,fx){
     edit((h,a)=>PLAYER_AT[a[0]]&&a[PLAYER_AT[a[0]]]==='T',(h,a)=>put(a,PLAYER_AT[a[0]],'To'));
     edit((h,a)=>h!=='N'&&a[0]==='K'&&/^f?p?f?$/.test(a[1])&&a[1].includes('f'),(h,a)=>put(a,1,a[1].replace('f','F')));
   }
+  // "whenever ~ deals damage to an opponent" is any damage, not only combat damage
+  if(!/combat damage to/.test(plain)){
+    const d=plain.match(/(?:^|[\n"“])When(?:ever)? (?!an? |another |one |two |equipped |enchanted )[^.\n"]*?\bdeals damage to (a player|an opponent)\b/i);
+    if(d)edit(h=>/^h(?=[?~]|$)/.test(h),h=>({head:'dpS'+(d[1]==='a player'?h.slice(1):h[1]==='?'?'?xo&'+h.slice(2):'?xo'+h.slice(1))}));
+  }
+  // "… deals combat damage to a player, that player discards a card": the damaged player, not a chosen one
+  if(/\bdamage to (?:a player|an opponent)\b[^.\n]*,[^.\n]*\bthat player (?:mills?|sacrifices?|discards?)\b/.test(plain)&&!/\btarget (?:player|opponent)/i.test(plain))
+    edit((h,a)=>/^(?:h|dpS)(?=[?~]|$)/.test(h)&&PLAYER_AT[a[0]]&&/^To?$/.test(a[PLAYER_AT[a[0]]]),(h,a)=>put(a,PLAYER_AT[a[0]],'X'));
   // the draw step has its own triggers
   if(/\bbeginning of [^.,]* draw step\b/i.test(plain)&&!/\bbeginning of [^.,]* upkeep\b/i.test(plain))
     edit(h=>/^x?u[AO]?(?=[=?~]|$)/.test(h),h=>({head:h.replace('u','dr')}));

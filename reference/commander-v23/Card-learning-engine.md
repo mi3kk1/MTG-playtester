@@ -263,6 +263,7 @@ Test each encoding against the merged card with a positive and a negative case. 
 | 206 | `N:mif,^lp0&my,B,1` with mana `U:1:` (River of Tears), mana `WUBRG:1:l` (Reflecting Pool) |
 | 207 | `S:I,each:lsz*.5,T` (Traumatize), `h:L,each:lifeTotal+1*.5,X` (Virtus the Veiled) |
 | 208 | `N:hab` (Thousand-Year Elixir) |
+| 209 | `N:gt,,e:D@1@Y,,C` (Candlekeep Sage; `@` for the commas of the inner rule), `N:gt,Sliver,e:D@1@Y,,A` (Dormant Sliver), `N:gt,X,dpS?xo:D@1@Y` (Snake Umbra: `X` = what it is attached to), `S:p,2,0,;S:gxt,Z,dS:rbi@t@@o` (Supernatural Stamina) |
 
 `psh`: TO and FROM are joined with `&`: empty everything, `Y` you, `P` players, `S` this card, `H` the attached creature, `Z` the earlier target (without a target: the card itself), else a filter where `.mine` and `.opp` are seen from the shield's controller; FROM `?FILTER` or `?any` is a source of your choice. KIND `c` combat, `n` noncombat. AMOUNT empty all, `1x` the next time, `N`. THEN `H` life, `P` +1/+1 counters, `D` the source's controller draws, `M` opponents mill, `O<token>` tokens. `sd`: AMOUNT, whose source (`A Y O a S`), to whom (`A Y O`), KIND, source filter, permanent filter (`-` players only, `@h` attached, `@s` this card), `o` not this card, THEN. All of this is read from the text; write it yourself only for the rest.
 

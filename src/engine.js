@@ -3282,10 +3282,16 @@ const RNG=[[],['k:D,1,Y','k:Q,1,Y'],['k:D,1,Y','k:Q,1,Y'],['k:D,1,Y','k:Q,1,Y','
 // SCOPE: empty = what the source's controller controls, A = every player's, C = commander creatures its controller owns.
 // The list of sources is kept until something enters or leaves or the next effect starts.
 let GTS=null;
+// quick test on the printed card; anything transformed, copied or renamed is looked at in full
+const mayGrant=s=>s.f||s.vr||s.ck||s.copyFx||s.sl>0||s.t==null&&(s.k==null||!dbk(s.k)||dbk(s.k).gT);
 function triggerGrantors(){
   const P=G.players;let c=GTS;
-  if(c&&c.g===G&&c.an===G.an&&c.n.length===P.length&&P.every((q,k)=>c.n[k]===q.bf.length&&c.l[k]===q.bf.at(-1)?.id))return c.L;
-  GTS={g:G,an:G.an,n:P.map(q=>q.bf.length),l:P.map(q=>q.bf.at(-1)?.id),L:all().filter(s=>card(s).gT)};
+  if(c&&c.g===G&&c.an===G.an&&c.n.length===P.length){
+    let k=P.length;
+    while(k--){const b=P[k].bf;if(c.n[k]!==b.length||c.l[k]!==b[b.length-1]?.id)break}
+    if(k<0)return c.L;
+  }
+  GTS={g:G,an:G.an,n:P.map(q=>q.bf.length),l:P.map(q=>q.bf.at(-1)?.id),L:all().filter(s=>mayGrant(s)&&card(s).gT)};
   return GTS.L;
 }
 // The triggers a permanent has from others, as rules. gtL: fixed as it leaves the battlefield (last known information).
