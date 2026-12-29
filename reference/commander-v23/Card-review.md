@@ -97,6 +97,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Discard and weakening (2026-12-29, `main` 24.30):** "target player / target opponent / each opponent / each player discards N" (about 120 lines): side and amount right, also "for each Swamp", domain and kicker amounts. "Target creature gets -N/-N until end of turn" (241 lines, 203 matched directly, the other 38 read): amounts and X (devotion, party, cards in graveyard or hand, life gained, sacrificed creature's power) right; Raffine's Silencer's `tp` takes the dying creature's power (applied with power 3: Craw Wurm 3/1). -1/-1 counters on a target (33): right.
+
 - **"Return target … card from your graveyard to your hand" (2026-12-29, `main` 24.30):** 303 lines, the type filter of `h` matches the text (also modal `!h`, "and up to one target …", historic, multicolored, Ugin planeswalker, "mana value 4 or greater" played with Damage Control Crew), except R59. "You choose a … card from it": 34 of 39 right, the rest is R60.
 
 - **Damage prevention (2026-12-29, `main` 24.30):** standing prevention (`N:sd`: "prevent all / N / combat / noncombat damage", 25 lines) has the right amount; fogs ("prevent all combat damage that would be dealt this turn", 13 cards with `V`) and the restricted fogs (Fog of War, Vine Snare, Tanglesap, Harmless Assault, Galadhrim Ambush with `psh`, Songstitcher with `nby`) carry the text's filter.
