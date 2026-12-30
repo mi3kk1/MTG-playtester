@@ -118,6 +118,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **"Equipped / enchanted creature gets +N/+N for each …" (2026-12-30):** 38 lines: counted thing (artifacts, lands of a type, counters, Auras attached, "other" enchantments) and per-item value (`*2`, `0` for +N/+0) right.
+
 - **Keyword actions with numbers (2026-12-30):** 158 "investigate (twice) / amass N / bolster N / adapt N" lines carry the right count (Clue token `33`, Tivit through its vote).
 
 - **Lands that enter tapped unless … (2026-12-30):** 106 conditions right: check lands and castles (land types), fast lands (`f2`, two or fewer other lands) against slow lands (`s2`, two or more), battle lands (`b2`), bond lands (`o2`), `l13`, `ol8`, planeswalker and legendary-creature lands. Soulshift values (25) right.
