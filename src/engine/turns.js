@@ -58,6 +58,7 @@ function startTurn(p,x){delete G.cpass;
   if(!x&&!G.turns)for(const q of G.players)for(const i of q.hand.filter(i=>card(i).fx.some(f=>f.op==='ley'&&f.tr==='N')))move(i,'bf',{c:q.i});
   G.turns=(G.turns||0)+1;G.xt=x?1:0;if(x)extraTurnWindows(p);else G.ord=p.i;if(G.grud)for(const k in G.grud)G.grud[k]*=.9;
   if(!x){const o=(p.i-G.start+G.players.length)%G.players.length;if(G.lo==null||o<=G.lo)G.round++;G.lo=o}
+  for(const q of G.players)if(q.nat){q.nat=q.nat.filter(k=>k!==p.i);if(!q.nat.length)delete q.nat}
   G.active=p.i;for(const i of [...all(),...phasedOut()])if(i.gd){i.gd=i.gd.filter(k=>k!==p.i);if(!i.gd.length)delete i.gd}for(const i of [...all(),...phasedOut()])if(i.held){i.held=i.held.filter(k=>k!==p.i&&!G.players[k].dead);if(!i.held.length)delete i.held}G.xcu=0;p.land=0;p.hold=null;
   endStates(p,e=>e.n);
   phasingStep(p); // CR 502.1, also in an extra turn

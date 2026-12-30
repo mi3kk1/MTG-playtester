@@ -3,6 +3,66 @@
 // draw, discard (the discard asks the person as usual), gain life, mill. Anything else stays a manual prompt.
 const EPM_T={D:a=>`draw ${a[0]==='1'?'a card':a[0]+' cards'}`,Q:a=>a[0]==='9'?'discard your hand':`discard ${a[0]==='1'?'a card':a[0]+' cards'}`,
   H:a=>`gain ${a[0]} life`,I:a=>`mill ${a[0]}`};
+// Request 224, epl: the instruction of one player ("each player …", "that player …") as a list of effects with that player as
+// "you". Only operations that are complete without a choice, or whose choice epl asks the player for, are allowed.
+const EPL_ZONE={J:'graveyard',h:'graveyard',pl:'hand',pa:'hand',k:'battlefield',nto:'battlefield',pch:'battlefield',E:'battlefield',Q:'hand'};
+const eplFx=s=>s.split('&&').map(x=>{const[op,...a]=x.split('@');return{tr:'S',op,a}});
+// the objects among which that player chooses: J, h, pl, pa (a card from the hand onto the battlefield), k (return a permanent), nto (untap
+// one), pch,N[,g] (N +1/+1 counters on a creature, which is then goaded), E and Q (a person's sacrifice or discard, chosen at once)
+function eplPool(q,e,it){
+  if(e.op==='pch')return q.bf.filter(i=>card(i).cr);
+  if(e.op==='E')return sacrificeBanned(q)?[]:q.bf.filter(i=>matches(i,e.a[0])&&(!e.a[3]||fit(i,dynF(e.a[3],q,it),q)));
+  if(e.op==='Q')return q.hand;
+  const F=dynF(e.a[e.op==='J'?2:e.op==='nto'?0:1]||'',q,it);
+  if(e.op==='pa')return q.hand.filter(i=>card(i).perm&&(!F||fit(i,F,q)));
+  if(e.op==='J')return q.gy.filter(i=>card(i).perm&&(F?fit(i,F,q):card(i).cr));
+  if(e.op==='h')return q.gy.filter(i=>!F||fit(i,F,q));
+  if(e.op==='pl')return q.hand.filter(i=>card(i).land&&(!F||fit(i,F,q)));
+  return q.bf.filter(i=>(!F||fit(i,F,q))&&(e.op!=='nto'||i.tap));
+}
+// what such an effect is worth to the player who follows it
+const eplWorth=(q,e,it)=>e.op==='pch'?(q.bf.some(i=>card(i).cr)?.9*(num(e.a[0],q,it)??1)*(e.a[1]&&q.i!==it?.p?.6:1):0):e.op==='nat'?-.6:e.op==='nto'?.5:
+  e.op==='Q'&&!eplAll(e)?-1*Math.min(q.hand.length,num(e.a[0],q,it)??1):e.op==='E'?-Math.min(...eplPool(q,e,it).map(val),9):e.op==='k'?-.5:
+  e.op==='pa'||e.op==='J'?(eplPool(q,e,it).length?2:0):fxScore0(q,e,it);
+const eplAll=e=>e.a[0]==='9'||e.a[0]==='all';
+// can that player do it at all ("each opponent who can't …")?
+const eplCan=(q,e,it)=>EPL_ZONE[e.op]&&(!eplAll(e)||e.op==='Q')?eplPool(q,e,it).length>0:true;
+function eplText(q,e,it){
+  const a=e.a,n=e.op==='nto'?1:eplAll(e)?9:num(a[0],q,it)??1,F=x=>x?x.split(/[./]/).filter(w=>/^[A-Z]/.test(w)).join(' ').toLowerCase():'';
+  switch(e.op){
+    case'O':return`create ${n===1?'a':n} ${TOK[+a[1]].n} token${n===1?'':'s'}`;
+    case'L':return`lose ${n} life`;
+    case'E':return`sacrifice ${n===1?'a':n} ${F(a[3])||({c:'creature',a:'artifact',e:'enchantment',l:'land'})[a[0]]||'permanent'}`;
+    case'J':return`return ${eplAll(e)?'all':n===1?'a':n} ${F(a[2])||'creature'} card${n===1?'':'s'} from your graveyard to the battlefield`;
+    case'h':return`return ${eplAll(e)?'all':n===1?'a':n} ${F(a[1])} card${n===1?'':'s'} from your graveyard to your hand`.replace('  ',' ');
+    case'R':return`search your library for ${n===1?'a':'up to '+n} ${a[2]?F(a[2]):'basic land'} card${n===1?'':'s'}`;
+    case'pl':return`put ${n===1?'a':n} land card${n===1?'':'s'} from your hand onto the battlefield`;
+    case'pa':return`put ${n===1?'a':n} ${F(a[1])||'permanent'} card${n===1?'':'s'} from your hand onto the battlefield`;
+    case'pch':return`put ${n} +1/+1 counter${n===1?'':'s'} on a creature you control`;
+    case'cp':return'create a token that’s a copy of it';
+    case'P':return'put counters on each creature you control';
+    default:return EPM_T[e.op]?.([String(n===9&&eplAll(e)?'9':n),...a.slice(1)])||'do that';
+  }
+}
+function eplRun(L,q,src,it,sn,by){
+  for(const e of L){
+    if(e.op==='nat'){if(q!==by&&!(q.nat??=[]).includes(by.i))q.nat.push(by.i);continue}
+    if(!EPL_ZONE[e.op]||eplAll(e)||q.ai&&(e.op==='E'||e.op==='Q')||e.op==='Q'&&e.a[2]){apply0(e,q,src,undefined,it);continue}
+    for(let k=num(e.op==='nto'||e.op==='pch'?'1':e.a[e.op==='E'?1:0],q,it)??1;k-->0;){
+      const pool=eplPool(q,e,it);if(!pool.length)break;
+      const kinds=new Map();for(const i of pool){const t=EPL_ZONE[e.op]==='battlefield'?permKey(i):card(i).n;if(!kinds.has(t))kinds.set(t,i)}
+      const D=[...kinds.values()].sort((x,y)=>e.op==='k'||e.op==='E'?val(x)-val(y):e.op==='Q'?hv(q,x)-hv(q,y):val(y)-val(x));
+      const w={J:'to put onto the battlefield',h:'to return to your hand',pl:'to put onto the battlefield',k:'to return to its owner’s hand',nto:'to untap',pa:'to put onto the battlefield',pch:'to put the counters on',E:'to sacrifice',Q:'to discard'}[e.op];
+      const i=D[rulePick(q,['eplc',src.id,q.i,e.op,k],`${sn}: choose ${EPL_ZONE[e.op]==='battlefield'?'one of your permanents':'a card'} ${w}.`,D.map(x=>card(x).n+(EPL_ZONE[e.op]==='battlefield'&&allC(x)>0?' (with counters)':'')),0)];
+      if(e.op==='nto')unt(i);
+      else if(e.op==='E'){log(q.i,`${q.name} sacrifices ${card(i).n}.`);effectSacrifice(i,it.g)}
+      else if(e.op==='Q'){log(q.i,`${sn}: ${q.name} discards ${card(i).n}.`,'q');recordDiscard(cxo(it),i);move(i,'gy')}
+      else if(e.op==='pch'){put(i,'p1',num(e.a[0],q,it)??1);if(e.a[1])goad(i,by.i);log(q.i,`${sn}: counters on ${card(i).n}.`,'q')}
+      else if(e.op==='k'){log(q.i,`${sn}: ${card(i).n} returns to its owner’s hand.`,'q');move(i,'hand')}
+      else apply0({...e,a:['1',...e.a.slice(1)],tg:i.id},q,src,undefined,it);
+    }
+  }
+}
 // "an opponent …": the controller chooses which opponent (CR 800.4 as for "an opponent"); with one opponent no question
 function chooseFoe(p,src,it,sn,what,pub=null){
   const fo=apnapSeats(p.i).filter(k=>k!==p.i).map(k=>G.players[k]);
@@ -150,6 +210,33 @@ function apply1(f,p,src,n,it){ // true = done
           memo[k]=rulePick(q,['epm',src.id,grp,k],`${sn}: you may ${what}.`,['Yes','No'],fb)===0?1:0;
           log(q.i,`${q.name} ${memo[k]?'does':'doesn’t'}: ${what}.`,'q')}
         if(memo[k])apply0(e,q,src,undefined,{...it,epmSeat:k})}
+      break}
+    // Request 224: epl,WHO,COND,MODE,FX,YES,NO. Every player of WHO for whom COND is true ("who controls …", seen by that player)
+    // follows FX as "you", in turn order from the active player (CR 101.4). MODE m: each of them may; everyone answers before
+    // anything happens. YES runs for each player who did, NO for each who didn't (mode m) or couldn't. A ^ before
+    // YES or NO: the controller of the ability follows it, once per such player; a ~ before NO: only opponents count.
+    // Further WHO: T a target player, c an opponent you choose, Z the controller of the target, G the controller of each permanent that
+    // this effect destroyed or exiled (once per permanent). MODE b: you and that player, n: every player other than that one. FX: effects with @ for commas, joined by &&.
+    case'epl':{const[who,C,mode='',F,Y,Z]=a,L=eplFx(F),I={...it,epl:1};
+      const foe=who==='c'?[chooseFoe(p,src,it,sn,'do you choose')].filter(Boolean):null;
+      const W0=who==='G'?cxo(it).gone?.map(k=>G.players[k])||[]:foe||whoP(who,p,f,it),W=(mode.includes('n')?alive().filter(q=>!W0.includes(q)):mode.includes('b')?[p,...W0]:W0).filter(q=>!q.dead);
+      const S=apnapSeats().map(k=>G.players[k]).flatMap(q=>W.filter(x=>x===q)).filter(q=>!C||cond(C,q,src,it));
+      const did=[],not=[];
+      const good=(q,L)=>L.reduce((s,e)=>s+eplWorth(q,e,{...it,id:src.id}),0);
+      const each=(s,q)=>{if(!s)return;const mine=s[0]==='^';eplRun(eplFx(mine?s.slice(1):s),mine?p:q,src,I,sn,p)};
+      for(const q of S){
+        const can=L.some(e=>eplCan(q,e,it));let yes=can;const may=mode.includes('m');
+        if(may&&can){
+          // a computer weighs its own gain, what a refusal costs it and what a yes gives to an opponent
+          const v=good(q,L)-(Z&&!/^~?\^/.test(Z)?good(q,eplFx(Z.replace('~',''))):0)-(Y&&Y[0]==='^'&&q!==p?good(p,eplFx(Y.slice(1)))/Math.max(1,alive().length-1):0)+(Y&&Y[0]!=='^'?good(q,eplFx(Y)):0);
+          yes=rulePick(q,['epl',src.id,it.g??0,q.i],`${sn}: you may ${L.map(e=>eplText(q,e,it)).join(' and ')}.`,['Yes','No'],v>.3?0:1)===0;
+        }
+        if(may)log(q.i,`${sn}: ${q.name} ${yes?'accepts':'declines'}.`,'q');
+        (yes?did:not).push(q);
+      }
+      for(const q of did)eplRun(L,q,src,I,sn,p);
+      for(const q of did)each(Y,q);
+      for(const q of not)if(Z?.[0]!=='~')each(Z,q);else if(q!==p)each(Z.slice(1),q);
       break}
     // "Reveal the top N cards of your library. An opponent chooses K of them. Put those cards into ZA and the rest into ZB"
     // (request 104): ocr,N,K,ZA,ZB with zones h hand, g graveyard, e exile, t top of the library (stay), b bottom.
