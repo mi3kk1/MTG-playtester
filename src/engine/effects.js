@@ -8,6 +8,7 @@ function apply0(f,p,src,n,it){
   it??={};if(it.id==null&&src)it.id=src.id;if(G.over)return;let a=f.a;const N=s=>n??(/^t[ng]\./.test(s)?num(s,p,{...it,tf:f.tf}):p.ai?numAI(s,p,it):num(s,p,it)??1),NQ=(s,q)=>n==null&&perPlayer(s)?num(s,q,it)||0:N(s),me=vai(p)?p.name:'You',sn=src?card(src).n:'';
   const t=f.tg!=null?byId(f.tg):null,X=cxo(it);if(f.tf!=null)X.tp=f.tf;if(f.tg===-1)X.tgGone=1;if(f.tg!=null&&f.op!=='rt'){const w=t?{c:t}:where(f.tg);if(w){X.tg={...info(w.c),o:w.c.o};it.targetController=w.c.c}}
   if(it.ctr!=null&&!X.countered&&f.op!=='C'&&a?.some(v=>/^[#-]?[tT][mpt](?:$|[+*])/.test(v)))return;
+  if(f.op==='K'&&t&&ifMiss(a[4],t)){log(p.i,`${sn}: ${card(t).n} doesn’t match, so nothing happens.`,'q');return}
   if(apply1(f,p,src,n,it)){sba();return}
   switch(f.op){
     case'K':
@@ -152,14 +153,14 @@ function apply0(f,p,src,n,it){
           apply0({tr:f.tr,op:'cp',a:['=','',a[5]||'',a[6]||'','','',a[7]||'',a[8]||'',...(a[9]?[a[9]]:[])],of:o},p,src,undefined,it);
           if(own)break;continue;
         }
-        const x=move(i,'bf',{c:q.i,tap:(a[3]||'').includes('t')?1:0});if(x){got.push(x);const z=a[3]||'';if(z.includes('f'))rawC(x,'finality',1);if(z.includes('-'))rawC(x,'m1',1);if(z.includes('+'))put(x,'p1',1);if(z.includes('h'))x.kw='H';if(z.includes('H'))x.kwPlus='H';if(z.includes('4')){x.bp=x.bq=4;if(!card(x).cr)x.ac=x.acp=1}if(z.includes('z')){addTypes(x,['Zombie']);x.colPlus='B'}if(z.includes('v')&&card(x).t.includes('Vehicle'))x.ac=x.acp=1;if(z.includes('e'))x.eot='x';if(z.includes('a')){const s=byId(src.id);if(s){s.at=x.id;s.ra=1;G.at=1;if(z.includes('n')&&(G.active!==p.i||G.cb))x.eot='s'}}}if(own)break}}
+        const x=move(i,'bf',{c:(a[3]||'').includes('O')?i.o:q.i,tap:(a[3]||'').includes('t')?1:0});if(x){got.push(x);const z=a[3]||'';if(z.includes('f'))rawC(x,'finality',1);if(z.includes('-'))rawC(x,'m1',1);if(z.includes('+'))put(x,'p1',1);if(z.includes('h'))x.kw='H';if(z.includes('H'))x.kwPlus='H';if(z.includes('4')){x.bp=x.bq=4;if(!card(x).cr)x.ac=x.acp=1}if(z.includes('z')){addTypes(x,['Zombie']);x.colPlus='B'}if(z.includes('v')&&card(x).t.includes('Vehicle'))x.ac=x.acp=1;if(z.includes('e'))x.eot='x';if(z.includes('a')){const s=byId(src.id);if(s){s.at=x.id;s.ra=1;G.at=1;if(z.includes('n')&&(G.active!==p.i||G.cb))x.eot='s'}}}if(own)break}}
       if((a[3]||'').includes('a')&&!got.length){const s=byId(src.id);if(s)move(s,'gy')}
       if(got.length){if(!it.subj)it.subj=info(got[0]);X.tg??=info(got[0]);log(p.i,`${sn}: ${group(got.map(x=>card(x).n))} ${got.length>1?'enter':'enters'} the battlefield from the graveyard.`,p.i!==HU?'bad':'');for(const x of got)if(byId(x.id))etb(x)}break}
-    case'h':{if(a[0]==='all'){for(const i of [...p.gy])if(fit(i,dynF(a[1],p,it),p))move(i,'hand');break}if(a[2]==='bottom'){
+    case'h':{if(a[0]==='all'){for(const i of [...p.gy])if(fit(i,dynF(a[1],p,it),p))move(i,'hand');break}if(a[2]==='bottom'||a[2]==='ontop'){
       const valid=i=>fit(i,dynF(a[1],p,it),p)&&(a[3]!=='Y'||i.o===p.i);
       const w=f.tg!=null?where(f.tg):null;
-      const i=f.tg!=null?(w?.z==='gy'&&valid(w.c)?w.c:null):p.ai?alive().flatMap(q=>q.gy).filter(valid).sort((a,b)=>hv(p,b)-hv(p,a))[0]:null;
-      if(i)move(i,'lib');break}
+      const i=f.tg!=null?(w?.z==='gy'&&valid(w.c)?w.c:null):p.ai?alive().flatMap(q=>q.gy).filter(i=>valid(i)&&(a[2]!=='ontop'||i.o===p.i)).sort((a,b)=>hv(p,b)-hv(p,a))[0]:null;
+      if(i)move(i,a[2]==='ontop'?'top':'lib');break}
       if(f.tg!=null&&where(f.tg)?.z!=='gy')break;
       if(a[1]){
         a=[...a];a[1]=dynF(a[1],p,it);
@@ -322,7 +323,7 @@ function apply0(f,p,src,n,it){
       const otherSpell=a[4]==='o'&&f.tr==='S',exclude=a[4]==='j'?it?.subj?.id:otherSpell?X.tg?.id:src?.id; // j: all but the creature of the trigger
       if(otherSpell&&exclude==null)break;
       const x=N(a[0]),y=n??numAI(a[1],p,it);for(const i of a[5]==='A'?all():p.bf)if((a[4]==='o'||a[4]==='j')&&i.id===exclude)continue;else if(a[3]==='P*'||card(i).cr&&fit(i,a[3],p)){i.mp=(i.mp||0)+x;i.mq=(i.mq||0)+y;grantUntilCleanup(i,a[2])}log(p.i,`${sn}: ${a[3]&&a[3]!=='P*'?'Matching creatures':'Team'} gets ${x||y?`+${x}/+${y}`:'abilities'} until end of turn.`.replace('Matching creatures gets','Matching creatures get'));break}
-    case'sj':{/* that creature: the trigger's subject, else the target chosen earlier in this ability (f, h use it) */const sb=it?.subj?.id!=null&&it.subj.id!==src?.id?byId(it.subj.id):null,i=sb||(X.tg?byId(X.tg.id):null)||(!sb&&it?.subj?.id===src?.id&&!'fh'.includes(a[0])?byId(it.subj.id):null);if(!i||!card(i).cr)break;if(a[0]==='z'||a[0]==='t'){if(!i.tap){i.tap=1;btEv(G.players[i.c],i)}if(a[0]==='z')i.frz=1;log(p.i,`${sn}: ${card(i).n} is tapped${a[0]==='z'?' and doesn’t untap next time':''}.`);break}if(a[0]==='f'){i.frz=1;log(p.i,`${sn}: ${card(i).n} doesn’t untap during its controller’s next untap step.`);break}if(a[1]==='e'&&a[0]==='h'){i.eoc={t:G.turns,k:'h'};log(p.i,`${sn}: ${card(i).n} returns to its owner’s hand at end of combat.`,i.c===HU&&p.i!==HU?'bad':'');break}if(a[1]==='e'){i.dec=G.turns;log(p.i,`${sn}: ${card(i).n} will be destroyed at end of combat.`,i.c===HU&&p.i!==HU?'bad':'');break}strike(i,a[0],p,it,sn);break}
+    case'sj':{/* that creature: the trigger's subject, else the target chosen earlier in this ability (f, h use it) */const sb=it?.subj?.id!=null&&it.subj.id!==src?.id?byId(it.subj.id):null,i=sb||(X.tg?byId(X.tg.id):null)||(!sb&&it?.subj?.id===src?.id&&!'fh'.includes(a[0])?byId(it.subj.id):null);if(!i||!card(i).cr&&f.tr!=='pds')break;if(a[0]==='z'||a[0]==='t'){if(!i.tap){i.tap=1;btEv(G.players[i.c],i)}if(a[0]==='z')i.frz=1;log(p.i,`${sn}: ${card(i).n} is tapped${a[0]==='z'?' and doesn’t untap next time':''}.`);break}if(a[0]==='f'){i.frz=1;log(p.i,`${sn}: ${card(i).n} doesn’t untap during its controller’s next untap step.`);break}if(a[1]==='e'&&a[0]==='h'){i.eoc={t:G.turns,k:'h'};log(p.i,`${sn}: ${card(i).n} returns to its owner’s hand at end of combat.`,i.c===HU&&p.i!==HU?'bad':'');break}if(a[1]==='e'){i.dec=G.turns;log(p.i,`${sn}: ${card(i).n} will be destroyed at end of combat.`,i.c===HU&&p.i!==HU?'bad':'');break}strike(i,a[0],p,it,sn);break}
     case'P':case'ct':case'dbc':{const ng=f.op==='P'&&a[0][0]==='-',K0=f.op==='ct'?a[0]:ng?'m1':'p1',w=f.op==='dbc'?a[0]:f.op==='ct'?a[2]:a[1],ft=f.op==='dbc'?a[1]:f.op==='ct'?a[3]:a[2],nv=f.op==='ct'?a[1]:a[0],own=p.bf.filter(x=>ctOn(x,ft)&&fit(x,dynF(ft,p,it),p)),hst=ng||K0==='stun';
       const L=w==='A'?own:w==='O'?own.filter(x=>x.id!==src.id):w==='X'?[byId((byId(src.id)||src).at)]:w==='J'?[byId(it.subj?.id)]:w==='Z'?[byId(X.tg?.id)]:w==='N'?[byId(X.tok)]:w==='G'?(f.tf!=null?G.players[f.tf]:p).bf.filter(x=>card(x).cr):w==='Q'?foes(p).flatMap(q=>q.bf).filter(x=>card(x).cr&&fit(x,ft,p)):w==='T'?[t||(p.ai||f.auto?ctAim(p,f,it)[0]:null)]:[byId(src.id)];
       if(K0==='dbl'){for(const j of L)if(j&&byId(j.id))doubleCounters(p,j,sn);break}
@@ -345,7 +346,7 @@ function apply0(f,p,src,n,it){
     case'M':if(a[0]==='each'){ // one mana for each color among your permanents
       if(!p.ai||G.sim||smart(p))for(const k of 'WUBRG')if(p.bf.some(i=>card(i).col.includes(k)&&fit(i,a[1],p)))floatMana(p,k,1,src);
       break}
-      {const dv=a[1]==='dv'&&[...'WUBRG'].sort((x,y)=>(num('v'+y,p,it)||0)-(num('v'+x,p,it)||0))[0],k=dv?num('v'+dv,p,it)||0:N(a[1]),ky=dv||a[0];if(!p.ai||G.sim||smart(p)){floatMana(p,ky,k,src,a[2]==='k');log(p.i,`${sn}: ${k} mana${vai(p)?'':' in the pool'}.`,'q')}break}
+      {const dv=a[1]==='dv'&&[...'WUBRG'].sort((x,y)=>(num('v'+y,p,it)||0)-(num('v'+x,p,it)||0))[0],k=(dv?num('v'+dv,p,it)||0:N(a[1]))*(/^[ag][^|]*\|[A-Za-z0-9]*T/.test(f.tr)?manaTimes(p):1),ky=dv||a[0];if(!p.ai||G.sim||smart(p)){floatMana(p,ky,k,src,a[2]==='k');log(p.i,`${sn}: ${k} mana${vai(p)?'':' in the pool'}.`,'q')}break}
     case'I':if(p.ai&&a[1]==='Y'&&p.lib.length<25)break;for(const q of whoP(a[1],p,f,it)){const L=[];for(let k=NQ(a[0],q);k-->0&&q.lib.length;){L.push(q.lib[0]);move(q.lib[0],a[2]==='x'?'ex':'gy',{force:1})}(X.ml??=[]).push(...L.map(i=>i.id));if(L.length)log(p.i,`${sn}: ${vai(q)?q.name+(a[2]==='x'?' exiles':' mills'):a[2]==='x'?'you exile':'you mill'} ${q.ai&&L.length>4?L.length:group(L.map(i=>card(i).n))}.`,q.i===HU&&p.i!==HU?'bad':'q')}break;
     case'Z':for(const q of whoP(a[0]||'Y',p,f,it)){ // Z,WHO,N
       const k=a[1]?N(a[1]):1;

@@ -71,6 +71,7 @@ const divideWorth=(p,t,n)=>!t?0:t.c===p.i?-val(t):card(t).cr&&tou(t)-(t.dmg||0)>
 const quietAfter=f=>!f.m&&!f.pay&&(f.op==='P'&&f.a[1]==='S'||f.op==='b'||f.op==='H'&&!f.a[1]||f.op==='D'&&(!f.a[1]||f.a[1]==='Y'));
 function cast(p,i,o={}){
   if(splitSecondActive())return null;
+  if(!o.copy&&zoneBan(p,i))return null; // free spells of an effect, too (cascade under Drannith Magistrate)
   // disturb: the back face is cast from the graveyard
   if(o.pay?.gk==='Di'&&card(i).back)o={...o,f:1};
   if(o.f&&card(i).mode==='Pre')return null;
@@ -142,7 +143,7 @@ function cast(p,i,o={}){
   }
   if(c.fx.some(f=>f.tr==='S'&&f.op==='cty')){it.ty=p.ai&&c.fx.some(f=>f.a.includes('non@'))?sparedType(p):p.typ||'';if(!p.ai)G.prompts.unshift({t:'cty',h:p.i,s:c.n,st:it.id})} // "choose a creature type" on a spell: kept on the spell (it.ty)
   log(p.i,`${vai(p)?p.name+' casts':'You cast'} ${c.n}${it.x?` (X=${it.x})`:''}.`);
-  const u={id:i.id,c:p.i,n:c.n,p:+c.p||0,q:+c.q||0,mv:c.cmc+it.x*(c.c.x||0),t:c.t,paid:paidMana(it.spent),cols:c.col.length},X={subj:u,xc:p.i,fz:w.z,tgs:(it.fx||[]).flatMap(f=>f.tgs||(f.tg!=null?[f.tg]:[]))},S0=G.stack.length;
+  const u={id:i.id,c:p.i,n:c.n,p:+c.p||0,q:+c.q||0,mv:c.cmc+it.x*(c.c.x||0),t:c.t,paid:paidMana(it.spent),cols:c.col.length},X={subj:u,xc:p.i,sid:it.id,fz:w.z,tgs:(it.fx||[]).flatMap(f=>f.tgs||(f.tg!=null?[f.tg]:[]))},S0=G.stack.length;
   queue(p,{...it.c,bf:0},c.fx.filter(f=>f.tr==='cs'),X);
   for(const m of riderSources(it.spent))if(m.when)queue(p,byId(m.id)?.objectId===m.when.objectId?byId(m.id):m.when,m.rules.map(parseFx).filter(f=>f.tr==='msp'&&costHit(c,f.flt,p,i)),X);
   if(!p.ai)for(const t of[...p.tr])if(t.f.op==='cq'&&t.s===i.id&&!t.f.pay){p.tr=p.tr.filter(y=>y!==t);apply(t.f,p,{...it.c},undefined,{...t.it})}
@@ -309,8 +310,18 @@ const zielA=(p,i)=>{
   const P=G.players[i.c];
   queue(P,i,fl(i,'zsa'),{subj:info(i),xc:p.i});
   if(i.c!==p.i)for(const s of [...P.bf])queue(P,s,fl(s,'zia').filter(f=>fit(i,f.flt,P)),{subj:info(i),xc:p.i});
+  targeted('zta',p,i);
 };
-const zielt=(p,i)=>{queue(G.players[i.c],i,fl(i,'zs'),{subj:info(i),xc:p.i});zielA(p,i);if(i.c===p.i)return;const P=G.players[i.c];for(const s of[...P.bf])queue(P,s,fl(s,'zi').filter(f=>fit(i,f.flt,P)),{subj:info(i),xc:p.i})};
+// zta=FILTER: any permanent becomes the target of a spell or ability, zts=FILTER: of a spell. Who controls the source: condition tby!Y, tby!O
+function targeted(tr,p,i){
+  for(const q of alive())for(const s of [...q.bf]){
+    const L=fl(s,tr).filter(f=>fit(i,f.flt,q));
+    if(L.length)queue(q,s,L,{subj:info(i),xc:p.i});
+  }
+}
+// zi=FILTER: a permanent you control becomes the target of an opponent's spell
+function foeSpellAims(p,i){const P=G.players[i.c];for(const s of [...P.bf])queue(P,s,fl(s,'zi').filter(f=>fit(i,f.flt,P)),{subj:info(i),xc:p.i})}
+const zielt=(p,i)=>{queue(G.players[i.c],i,fl(i,'zs'),{subj:info(i),xc:p.i});targeted('zts',p,i);zielA(p,i);if(i.c!==p.i)foeSpellAims(p,i)};
 /* a counter effect can hit this spell: its kind (a[0]) and an optional filter (a[2], "spell with mana value 2") */
 const ctrOk=(f,it)=>{if(!it||it.trig||it.ab)return false;const c=card(it.c),k=f.a[0];return(k==='A'||(k==='c'&&c.cr)||(k==='n'&&!c.cr)||(k==='i'&&(c.inst||c.sorc))||(k==='s'&&!c.cr&&!c.land))&&(!f.a[2]||costHit(c.c?.x&&it.x?{...c,cmc:c.cmc+it.x*c.c.x}:c,f.a[2],G.players[it.p],it.c))}; /* on the stack an X spell's mana value includes X */
 // a non-modal counter spell's instruction with a target of its own ("Return target permanent to its owner's hand")
@@ -410,6 +421,13 @@ function abilityLog(p,it){
     log(p.i,`${name}: ${L.join(', ')||'ability resolves'}.`,'q');
   };
 }
+// a computer player's spell or ability whose targets are all gone does nothing (CR 608.2b). One that never had a target
+// ("up to two target creatures", nobody there) carries out the rest.
+function targetsGone({fx,targetObjects}){
+  if(!Object.keys(targetObjects||{}).length)return false;
+  const aimed=(fx||[]).filter(f=>f.tg!=null||f.tf!=null||f.tgs);
+  return aimed.length>0&&aimed.every(f=>f.tf==null&&(f.tgs?!f.tgs.length:f.tg===-1));
+}
 function resolve1(){
   G.ev=(G.ev||0)+1; // event number: what happens while one spell or ability resolves counts as one event ("whenever one or more …")
   for(const s of G.stack)if(s.hb)delete s.hb;
@@ -423,6 +441,7 @@ function resolve1(){
       if(it.counterPaid)it.fx=it.fx.filter(f=>f!==counter);
     }
     if(!lateGate(p,it,src,h))return;
+    if(p.ai&&targetsGone(it)){log(p.i,`${card(it.c).n}: its target is no longer legal, it does nothing.`,'q');return}
     const quiet=abilityLog(p,it);
     if(it.hum){for(let k=it.k||1;k-->0;)for(const f of it.fx)apply(f,p,src,it.v,h);if(it.fx[0]?.op==='L')G.drain=h.drain??it.v;
       if(it.rest){for(const t of it.rest)t.it={...t.it,g:h.g,targetController:h.targetController};if(p.ai){for(const t of it.rest)for(let k=t.k||1;k-->0;)apply({...t.f,pay:null},p,byId(t.s)||t.src,undefined,{...t.it,id:t.s})}else p.tr.unshift(...it.rest)}}else runFx(p,src,it.fx,h);quiet();return}
@@ -473,7 +492,8 @@ function resolve1(){
   }
   const chosen=!p.ai&&announcedChoices(p,it);
   const host=p.ai&&c.aura&&it.fx?.find(f=>f.op==='at');
-  if(chosen?.fizzles||host&&(host.tf!=null?G.players[host.tf].dead:!byId(host.tg)||!canHold(byId(host.tg),it.c,p))){
+  const gone=p.ai&&!c.perm&&targetsGone(it);
+  if(chosen?.fizzles||gone||host&&(host.tf!=null?G.players[host.tf].dead:!byId(host.tg)||!canHold(byId(host.tg),it.c,p))){
     log(p.i,`${c.n}: its target is no longer legal, it does nothing.`,'q');
     if(!it.copy){if(c.perm)toZone(it.c,'gy');else spDone(it,c)}
     return;

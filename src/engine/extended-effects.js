@@ -20,18 +20,21 @@ function eplPool(q,e,it){
   if(e.op==='pl')return q.hand.filter(i=>card(i).land&&(!F||fit(i,F,q)));
   return q.bf.filter(i=>(!F||fit(i,F,q))&&(e.op!=='nto'||i.tap));
 }
+// a computer's view of losing N life
+const lifeLossWorth=(q,n)=>{const k=num(n,q)||+n||1;return k*(q.life-k<8?1:.35)};
 // what such an effect is worth to the player who follows it
-const eplWorth=(q,e,it)=>e.op==='pch'?(q.bf.some(i=>card(i).cr)?.9*(num(e.a[0],q,it)??1)*(e.a[1]&&q.i!==it?.p?.6:1):0):e.op==='nat'?-.6:e.op==='nto'?.5:
+const eplWorth=(q,e,it)=>e.op==='lp'?-(+e.a[0])*(q.life-e.a[0]<8?1:.35):e.op==='pm'?-.4*e.a[0]:e.op==='pch'?(q.bf.some(i=>card(i).cr)?.9*(num(e.a[0],q,it)??1)*(e.a[1]&&q.i!==it?.p?.6:1):0):e.op==='nat'?-.6:e.op==='nto'?.5:
   e.op==='Q'&&!eplAll(e)?-1*Math.min(q.hand.length,num(e.a[0],q,it)??1):e.op==='E'?-Math.min(...eplPool(q,e,it).map(val),9):e.op==='k'?-.5:
   e.op==='pa'||e.op==='J'?(eplPool(q,e,it).length?2:0):fxScore0(q,e,it);
 const eplAll=e=>e.a[0]==='9'||e.a[0]==='all';
 // can that player do it at all ("each opponent who can't …")?
-const eplCan=(q,e,it)=>EPL_ZONE[e.op]&&(!eplAll(e)||e.op==='Q')?eplPool(q,e,it).length>0:true;
+const eplCan=(q,e,it)=>e.op==='lp'?q.life>=+e.a[0]&&!noLifeOrSacrifice():e.op==='pm'?!!planPay(q,{g:+e.a[0],pips:[],x:0}):EPL_ZONE[e.op]&&(!eplAll(e)||e.op==='Q')?eplPool(q,e,it).length>0:true;
 function eplText(q,e,it){
   const a=e.a,n=e.op==='nto'?1:eplAll(e)?9:num(a[0],q,it)??1,// "Land.Plains/Land.Island": Plains or Island
     F=x=>(x||'').split('/').map(y=>{const W=y.split('.').filter(w=>/^[A-Z]/.test(w)),B=W.filter(w=>/^(Plains|Island|Swamp|Mountain|Forest)$/.test(w));return B.length?B.join(' '):W.join(' ').toLowerCase()}).filter(Boolean).join(' or ');
   switch(e.op){
     case'O':return`create ${n===1?'a':n} ${TOK[+a[1]].n} token${n===1?'':'s'}`;
+    case'lp':return`pay ${n} life`;case'pm':return`pay {${n}}`;
     case'L':return`lose ${n} life`;
     case'E':return`sacrifice ${n===1?'a':n} ${F(a[3])||({c:'creature',a:'artifact',e:'enchantment',l:'land'})[a[0]]||'permanent'}`;
     case'J':return`return ${eplAll(e)?'all':n===1?'a':n} ${F(a[2])||'creature'} card${n===1?'':'s'} from your graveyard to the battlefield`;
@@ -48,6 +51,8 @@ function eplText(q,e,it){
 function eplRun(L,q,src,it,sn,by){
   for(const e of L){
     if(e.op==='nat'){if(q!==by&&!(q.nat??=[]).includes(by.i))q.nat.push(by.i);continue}
+    if(e.op==='lp'){hurt(q,+e.a[0],sn);log(q.i,`${sn}: ${q.name} pays ${e.a[0]} life.`,'q');continue}
+    if(e.op==='pm'){const pl=planPay(q,{g:+e.a[0],pips:[],x:0});if(pl){doPay(q,pl);log(q.i,`${sn}: ${q.name} pays {${e.a[0]}}.`,'q')}continue}
     if(!EPL_ZONE[e.op]||eplAll(e)||q.ai&&(e.op==='E'||e.op==='Q')||e.op==='Q'&&e.a[2]){apply0(e,q,src,undefined,it);continue}
     for(let k=num(e.op==='nto'||e.op==='pch'?'1':e.a[e.op==='E'?1:0],q,it)??1;k-->0;){
       const pool=eplPool(q,e,it);if(!pool.length)break;
@@ -218,14 +223,22 @@ function apply1(f,p,src,n,it){ // true = done
     // YES or NO: the controller of the ability follows it, once per such player; a ~ before NO: only opponents count.
     // Further WHO: T a target player, c an opponent you choose, Z the controller of the target, G the controller of each permanent that
     // this effect destroyed or exiled (once per permanent). MODE b: you and that player, n: every player other than that one. FX: effects with @ for commas, joined by &&.
-    case'epl':{const[who,C,mode='',F,Y,Z]=a,L=eplFx(F),I={...it,epl:1};
+    case'epl':{const[who,C,mode='',F,Y,Z]=a,ALT=F.split('||').map(eplFx),L=ALT[0],how=new Map(),I={...it,epl:1};
       const foe=who==='c'?[chooseFoe(p,src,it,sn,'do you choose')].filter(Boolean):null;
       const W0=who==='G'?cxo(it).gone?.map(k=>G.players[k])||[]:foe||whoP(who,p,f,it),W=(mode.includes('n')?alive().filter(q=>!W0.includes(q)):mode.includes('b')?[p,...W0]:W0).filter(q=>!q.dead);
       const S=apnapSeats().map(k=>G.players[k]).flatMap(q=>W.filter(x=>x===q)).filter(q=>!C||cond(C,q,src,it));
       const did=[],not=[];
       const good=(q,L)=>L.reduce((s,e)=>s+eplWorth(q,e,{...it,id:src.id}),0);
-      const each=(s,q)=>{if(!s)return;const mine=s[0]==='^';eplRun(eplFx(mine?s.slice(1):s),mine?p:q,src,I,sn,p)};
+      const each=(s,q)=>{if(!s)return;const mine=s[0]==='^';eplRun(eplFx(mine?s.slice(1):s),mine?p:q,src,mine&&ALT.length&&mode.includes('u')?{...I,xc:q.i}:I,sn,p)};
       for(const q of S){
+        // MODE u, "… unless that player A or B": the ways to pay are separated by ||, whoever pays none of them gets NO
+        if(mode.includes('u')){
+          const O=ALT.filter(A=>A.every(e=>eplCan(q,e,it)&&(!/^[EQk]$/.test(e.op)||eplAll(e)||eplPool(q,e,it).length>=(+e.a[0]||1)))),no=eplFx(Z.replace(/^\^/,'')),worst=Z[0]==='^'?-lifeLossWorth(q,no[0].a[0]):good(q,no);
+          let best=O.length;O.forEach((A,k)=>{const v=good(q,A);if(v>(best<O.length?good(q,O[best]):worst))best=k});
+          const T=O.map(A=>A.map(e=>eplText(q,e,it)).join(' and ')),k=O.length?rulePick(q,['epl',src.id,it.g??0,q.i],`${sn}: you may ${T.join(' or ')}.`,[...T.map(t=>t[0].toUpperCase()+t.slice(1)),'No'],best):0;
+          if(O[k]){how.set(q,O[k]);did.push(q)}else not.push(q);
+          continue;
+        }
         const can=L.some(e=>eplCan(q,e,it));let yes=can;const may=mode.includes('m');
         if(may&&can){
           // a computer weighs its own gain, what a refusal costs it and what a yes gives to an opponent
@@ -235,7 +248,7 @@ function apply1(f,p,src,n,it){ // true = done
         if(may)log(q.i,`${sn}: ${q.name} ${yes?'accepts':'declines'}.`,'q');
         (yes?did:not).push(q);
       }
-      for(const q of did)eplRun(L,q,src,I,sn,p);
+      for(const q of did)eplRun(how.get(q)||L,q,src,I,sn,p);
       for(const q of did)each(Y,q);
       for(const q of not)if(Z?.[0]!=='~')each(Z,q);else if(q!==p)each(Z.slice(1),q);
       break}
@@ -313,6 +326,12 @@ function apply1(f,p,src,n,it){ // true = done
     case'slv':{const i=byId(src.id);if(i&&!i.slv){i.slv=1;log(p.i,`${sn} is solved.`)}break}
     case'ht':p.ht=(p.ht||0)+1;log(p.i,`${sn}: Islands give 1 extra blue mana this turn.`);break;
     case'nu':(G.nu??=[]).push({p:a[3]==='C'?it.ctl??p.i:p.i,f:{op:a[0],a:a.slice(1,3),tr:'S'},src:{...src}});break;
+    // delayed until your next upkeep (u) or your next main phase (m); an amount from the countered spell is fixed now (request 230)
+    case'dly':{const b=a.slice(2).map(x=>/^T[mpt]$/.test(x)?''+(num(x,p,it)||0):x);(G.dly??=[]).push({p:p.i,w:a[0],f:{op:a[1],a:b,tr:'S'},src:{...src}});break}
+    // pay or lose the game (the Pacts)
+    case'pct':{const c=parseCost(a[0]);c.cmc??=c.g+c.pips.length;
+      if(p.ai){const pl=planPay(p,c);if(pl){doPay(p,pl);log(p.i,`${p.name} pays for ${sn}.`,'q')}else lose(p,sn)}
+      else G.prompts.push({t:'due',h:p.i,id:src?.id??-1,c,s:sn,w:'Upkeep',lose:1});break}
     case'vz':p.vz=(p.vz||0)+1;log(p.i,`${sn}: when you gain life this turn, opponents lose that much.`);break;
     case'lvu':{const i=byId(src.id);if(i){i.lv=(i.lv||1)+1;log(p.i,`${sn} is now level ${i.lv}.`)}break}
     case'wl3':for(const q of foes(p))if(q.lost)hurt(q,q.lost,sn,0,false,p.i);break;
@@ -459,7 +478,14 @@ function apply1(f,p,src,n,it){ // true = done
     case'lgi':{const C=p.bf.filter(i=>card(i).cr);for(const i of C){const id=i.id;move(i,'ex',{force:1});if(where(id)?.z==='ex')(G.bk2??=[]).push({id})}log(p.i,`${sn}: ${C.length} creatures are in exile until the next combat.`);break}
     case'emb':for(const q of whoP(a[1]||'Y',p,f,it)){(q.em??=[]).push({id:G.nid++,t:+a[0],o:q.i,c:q.i});log(q.i,`${sn}: ${vai(q)?q.name+' gets':'You get'} an emblem.`,(q===p)!==(p.i===HU)?'bad':'good')}break;
     case'jc1':p.jc=G.turns+alive().length-1;log(p.i,`${sn}: attackers against ${vai(p)?p.name:'you'} have −1/−0 until the next turn.`,'q');break;
-    case'ncO':for(const q of f.tf!=null?[G.players[f.tf]]:foes(p)){q.nco=G.turns;log(p.i,`${sn}: ${nm(q)} can’t cast spells this turn.`,'q')}break;
+    // mayd,OP,…: "you may …" asked while the effect resolves. The computer does it unless its library runs out.
+    case'mayd':{
+      const e={...f,op:a[0],a:a.slice(1),cnd:null};
+      const go=p.ai?a[0]!=='D'||p.lib.length>8:rulePick(p,['mayd',src?.id,it.sid??it.g??0,a.join()],sn+' — '+eplText(p,e,it)+'?',['Yes','No'],0)===0;
+      if(go)apply(e,p,src,undefined,it);
+      break;
+    }
+    case'ncO':for(const q of f.tf!=null?[G.players[f.tf]]:foes(p)){if(a[0]&&a[0]!=='T')q.ncof={t:G.turns,f:a[0]};else q.nco=G.turns;log(p.i,`${sn}: ${nm(q)} can’t cast ${a[0]&&a[0]!=='T'?'some ':''}spells this turn.`,'q')}break;
     case'cfd':flipCoins({a:[]},p,src,X,it,N,sn);if(X.won===0)dmgP(p,N(a[0]),p,src,sn);break;
     case'tho':{const x=num('vU',p,it)||0;log(p.i,`${sn}: devotion to blue ${x}, ${p.lib.length} cards in the library.`,'q');if(x>=p.lib.length)apply({tr:f.tr,op:'win',a:[]},p,src,undefined,it);break}
     case'win':if(cantWin(p)){log(p.i,`${sn}: ${vai(p)?p.name:'you'} can't win the game now.`,'q');break}G.over={win:!p.ai,why:sn,w:p.i};log(p.i,`${sn}: ${vai(p)?p.name+' wins':'You win'} the game!`,vai(p)?'dead':'good');break;

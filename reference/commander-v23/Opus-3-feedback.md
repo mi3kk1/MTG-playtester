@@ -205,3 +205,12 @@ For you, small: emerge has one entry per card name. With two creatures of the sa
 Requests 224 and 225 are in `main`; `epl` and its order (all answers first, then the actions in turn order) are right, and nothing hidden reaches the other players. Changed while merging: `eplText` writes several land types as "Plains or Island …".
 
 For you, small: "that player creates" of an upkeep trigger still ends as `C` for Rite of the Raging Storm, so nobody gets the token. `X` is right.
+
+## Review of engine package 24: merged as version 24.41
+
+Requests 226 to 230 are in `main`. `targetsGone` is right in principle, but it also hit spells that never had a target; see `Quality-control.md` for this and the five other fixes. What to take from them:
+
+- A new trigger for "becomes the target of a spell" has two places: `zielt` for the computer, `aimAt` in `ui-flow.js` for a person. Test both.
+- An operation with a player target has to be in `isPl` (`ui-board.js`) and in `aim` (`targeting.js`), otherwise it does nothing without a message. `spm` was missing in both.
+- If a sentence is followed by "If …, instead …", the first part must not run by itself while the whole text is asked too (Court of Ambition).
+- Rules of a higher Class level must not count from level 1 (`N:sd` on Artist's Talent, taken out again; its cost reduction still does).

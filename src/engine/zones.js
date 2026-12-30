@@ -77,9 +77,18 @@ function exiledInstead(i,c){
     for(const f of card(s).fx)if(f.tr==='N'&&f.op==='dxc'&&(!f.a[0]||costHit(c,f.a[0],G.players[s.c],i)))L.push({s,f});
   return L.find(x=>!x.f.a[1])||L[0];
 }
+/* N:enb,ZONES,FILTER: matching cards in those zones can't enter the battlefield (Grafdigger's Cage). N:enb,,FILTER,ex: they are
+   exiled instead (Containment Priest). A resolving permanent spell doesn't come through move, so everything here wasn't cast. */
+function enterBan(i,from){
+  if(isTok(i))return null;
+  for(const s of all())if(card(s).ban)for(const f of card(s).fx)
+    if(f.op==='enb'&&f.tr==='N'&&(!f.a[0]||f.a[0].split('/').includes(from))&&fit(i,f.a[1],G.players[s.c]))return f.a[2]==='ex'?'ex':'stay';
+  return null;
+}
 function move(i,z,o={}){
   const w=where(i.id);if(!w)return;i=w.c;
   if(i.tmpc)return;
+  if(z==='bf'&&w.z!=='bf'){const ban=enterBan(i,w.z);if(ban==='stay')return;if(ban)z='ex'}
   if(i.prepared!=null){const h=where(i.prepared);if(h?.z==='ex')h.p.ex.splice(h.i,1);delete i.prepared}
   if(i.preparedBy!=null){const s=preparedSource(i);if(s)delete s.prepared;w.p.ex.splice(w.i,1);return}
   if(i.cmd)G.prompts=G.prompts.filter(t=>t.t!=='cmz'||t.id!==i.id);
@@ -191,8 +200,42 @@ function replaceDraw(p){
   log(p.i,`Dredge: ${card(i).n}, ${count} milled.`);
   return true;
 }
-function draw(p,n){
-  for(let k=0;k<n;k++){if(!p.lib.length){if(!p.dead&&stat(p,'lmw').length){apply({tr:'N',op:'win',a:[]},p,stat(p,'lmw')[0].s,undefined,{});return}if(!p.dead)p.failedDraw=1;return}if(replaceDraw(p))continue;
+/* "If … would draw a card, instead …": N:dwr,WHO,WHEN,WHAT. WHO: Y you, O an opponent, A any player. WHEN: '' every card,
+   nfd not the first one of that player's draw step, two an instruction to draw two or more cards. WHAT: a number (that many
+   cards instead), you (its controller draws instead), each (that player and its controller draw one card each), else an effect
+   of its controller with @ for commas. N:mxd,WHO,N: no more than N cards each turn.
+   Every rule replaces the same draw only once (CR 614.5); the drawing player chooses the order (CR 616.1). */
+function drawBan(p){
+  for(const s of all())if(card(s).dwr)for(const f of card(s).fx)
+    if(f.op==='mxd'&&f.tr==='N'&&(f.a[0]==='A'||(f.a[0]==='Y')===(s.c===p.i))&&(p.dw||0)>=+f.a[1])return s;
+  return null;
+}
+function drawRules(p,used,many){
+  const L=[],first=G.step==='draw'&&G.active===p.i&&p.dst!==G.turns;
+  for(const s of all())if(card(s).dwr&&!used.includes(s.id))for(const f of card(s).fx){
+    if(f.op!=='dwr'||f.tr!=='N'||f.a[0]==='Y'&&s.c!==p.i||f.a[0]==='O'&&s.c===p.i)continue;
+    if((f.a[1]==='two')!==!!many||f.a[1]==='nfd'&&first)continue;
+    if(f.cnd&&!cond(f.cnd,G.players[s.c],s))continue;
+    L.push({s,f});
+  }
+  return L;
+}
+function drawInstead(p,used,many){
+  if(p.dead||G.active<0)return false;
+  const L=drawRules(p,used,many);
+  if(!L.length)return false;
+  const names=[...new Set(L.map(x=>card(x.s).n))];
+  const k=names.length>1?rulePick(p,['drawRule',p.dw||0,used,L.map(x=>x.s.id)],'You would draw: apply first',L.map(x=>card(x.s).n),0,null,L.map(x=>cardChoice(x.s))):0;
+  const {s,f}=L[k],q=G.players[s.c],what=f.a[2],U=[...used,s.id];
+  if(/^\d+$/.test(what))draw(p,+what,U);
+  else if(what==='you'){log(q.i,`${card(s).n}: ${vai(q)?q.name+' draws':'you draw'} instead of ${vai(p)?p.name:'you'}.`,'q');draw(q,1,U)}
+  else if(what==='each'){draw(q,1,U);draw(p,1,U)}
+  else{const e=parseFx('N:'+what.replace(/@/g,','));apply(e,q,s,undefined,{g:G.nid++,xc:p.i})}
+  return true;
+}
+function draw(p,n,used=[]){
+  if(n>1&&drawInstead(p,used,true))return;
+  for(let k=0;k<n;k++){if(drawBan(p))return;if(drawInstead(p,used))continue;if(!p.lib.length){if(!p.dead&&stat(p,'lmw').length){apply({tr:'N',op:'win',a:[]},p,stat(p,'lmw')[0].s,undefined,{});return}if(!p.dead)p.failedDraw=1;return}if(replaceDraw(p))continue;
     const dh=p.lib.shift();dh.objectId=nextObject();p.hand.push(dh);if(G.active>=0&&!p.dead){p.dw=(p.dw||0)+1;if(p.dw===1&&!G.sim){const mr=card(dh).fx.find(f=>f.op==='mir'&&f.tr==='N');if(mr)miracle(p,dh,mr.a[0])}const fd=G.step==='draw'&&G.active===p.i&&p.dst!==G.turns?1:0;if(fd)p.dst=G.turns;evp('wd',p,{fd});if(p.dw===2){evp('w2',p);for(const q of foes(p))evp('wO2',q,{xc:p.i})}for(const q of foes(p))evp('wO',q,{xc:p.i,fd})}}
 }
 // N:ncl: you can't lose and your opponents can't win; N:ncl,O: your opponents can't lose; N:nwn: you can't win
@@ -272,7 +315,19 @@ function hurt(p,n,src,dmg,checked=false,by){
     // "Whenever an opponent loses life" (olz)
     for(const q of G.players)if(q!==p&&!q.dead&&q.bf.some(s=>fl(s,'olz').length))evp('olz',q,{amt:k,xc:p.i});
   }
-  if(dmg)evp('pdd',p,{amt:n});
+  if(dmg){
+    evp('pdd',p,{amt:n});
+    if(src!=='combat damage'&&SRC)hitBySource(p,SRC,n);
+  }
+}
+// pds=FILTER: "whenever a creature (a permanent) deals damage to you". Combat damage comes from combatHit.
+function hitBySource(p,s,n){
+  const i=s.id!=null&&byId(s.id);
+  if(!i||(i.objectId??0)!==(s.objectId??i.objectId??0))return;
+  for(const z of withEm(p)){
+    const L=fl(z,'pds').filter(f=>fit(i,f.flt,p));
+    if(L.length)queue(p,z,L,{subj:info(i),xc:i.c,def:p.i,amt:n});
+  }
 }
 // cards exiled "until ~ leaves the battlefield" (xu) or returned by a leave trigger (rx) come back
 function xBack(id,m,sn){for(const q of G.players)for(const x of[...q.ex]){if(m==='u'?!(x.xu&&x.xw===id):x.xw!==id&&x.av!==id)continue;delete x.xw;delete x.xu;const n=card(x).n;if(m==='h'){move(x,'hand');log(x.o,`${n} returns to its owner's hand.`,'q')}else{const r=move(x,'bf',{c:x.o});if(r){log(x.o,`${n} returns to the battlefield.`,'q');etb(r)}}}}

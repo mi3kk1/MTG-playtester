@@ -12,6 +12,14 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.41 (2026-12-30)
+
+- About 140 more cards run by themselves, many of them often played: Rhystic Study, Orcish Bowmasters, Notion Thief, Hullbreacher, Narset, Drannith Magistrate, Grafdigger's Cage, Mana Drain, the Pacts, Kenrith, Kinnan, Mox Opal, Show and Tell, Court of Ambition.
+- "Start your engines!" and "Max speed" work, and each player's speed is shown next to the life total.
+- Cards that react when one of your creatures becomes the target of a spell (Venerated Rotpriest, Gargos) also see your own spells.
+- If the only target of a computer player's spell or ability is gone, all of it does nothing, not only the part with the target.
+- Paying a tax or upkeep cost without enough mana is no longer accepted.
+
 ## 24.40 (2026-12-30)
 
 - Effects that several players follow work by themselves, and every player decides for themselves: the "Tempt with …" cards, the "… Offering" cards, Field of Ruin, Boseiju, Who Endures, From the Ashes, Veteran Explorer, Twilight's Call, Curfew, Orzhov Advokist, Agitator Ant.

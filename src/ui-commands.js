@@ -329,25 +329,26 @@ const CM = {
     const P = G.prompts.shift();
     apply(a.b ? P.B : P.A, G.players[P.p], P.src, undefined, { g: G.nid++ });
   },
+  // without the mana the question stays open: only "no" is left
   taxyes() {
-    const P = G.prompts.shift(),
+    const P = G.prompts[0],
       pl = planPay(ME(), { g: P.n, pips: [], x: 0 });
-    if (pl) {
-      doPay(ME(), pl);
-      log(HU, `You pay ${P.n} for ${P.s}.`, 'q');
-    }
+    if (!pl) return;
+    G.prompts.shift();
+    doPay(ME(), pl);
+    log(HU, `You pay ${P.n} for ${P.s}.`, 'q');
   },
   taxno() {
     const P = G.prompts.shift();
     apply(P.f, G.players[P.p], P.src, undefined, P.it);
   },
   dueyes() {
-    const P = G.prompts.shift(),
+    const P = G.prompts[0],
       pl = planPay(ME(), P.c);
-    if (pl) {
-      doPay(ME(), pl);
-      log(HU, `You pay for ${P.s}.`, 'q');
-    }
+    if (!pl) return;
+    G.prompts.shift();
+    doPay(ME(), pl);
+    log(HU, `You pay for ${P.s}.`, 'q');
   },
   // a commander with undying or persist died: return it, or put it into the command zone
   cmzret(a) {
@@ -408,6 +409,10 @@ const CM = {
   dueno() {
     const P = G.prompts.shift(),
       i = byId(P.id);
+    if (P.lose) {
+      lose(ME(), P.s);
+      return;
+    }
     if (i && P.t === 'due') {
       log(HU, `${P.s} is sacrificed.`, 'q');
       sacr(i);

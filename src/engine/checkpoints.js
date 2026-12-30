@@ -104,10 +104,12 @@ function syncAuras(i){
 }
 function sbaRound(){refreshLayers();ctlSync();protChk();
   if(G.xq?.length){const L=G.xq;G.xq=[];for(const id of L)xBack(id,'u')}
-  {let L=null;for(const i of all()){const c=i.k?dbk(i.k):null;
+  {let L=null,AL=null;for(const i of all()){if(i.alk)delete i.alk;const c=i.k?dbk(i.k):null;
       if(i.vr==='m'||i.vr==='z')syncAuras(i);
       if(c?.gd&&i.vr!=='m'&&i.vr!=='z'){const q=G.players[i.c],g=(num('v'+c.gd[0],q,i)||0)<+c.gd[1];if(g!==(i.vr==='g'))i.vr=g?'g':null}
-      const l=card(i).aL;if(l)((L??={})[l]??=[]).push(i.c)}G.los=L}
+      const l=card(i).aL;if(l)((L??={})[l]??=[]).push(i.c);if(i.at!=null&&card(i).alo)(AL??=[]).push(i)}G.los=L;
+    // N:alo,KEYWORDS: the enchanted or equipped creature loses them (Colossus Hammer, request 230)
+    if(AL)for(const s of AL){const t=byId(s.at);if(t)for(const k of card(s).alo)(t.alk??={})[k]=Math.max(t.alk[k]??0,s.layerStamp||0)}}
   for(const i of all()){const n=card(i).nos;if(n&&!i.tk){const P=G.players[i.c];if(!P.bf.some(x=>x!==i&&fit(x,n,P))){log(i.c,`${card(i).n} is sacrificed (no ${n} under your control).`,'q');sacr(i)}}}
   {
     let detached=false;

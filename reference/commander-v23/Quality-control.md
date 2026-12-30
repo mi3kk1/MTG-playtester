@@ -438,3 +438,18 @@ Checked at be283e5. All changed cards were compared with their texts, `eplRun` w
 Changed while merging: the question of Boseiju listed its filter ("a land plains land island …"); `eplText` names the types now (test in `learning-224.test.mjs`).
 
 Open: Rite of the Raging Storm (not automatic) gives its Lightning Rager to nobody: `uA:O,1,927,C` should name the player of the upkeep (`X`).
+
+## Check of version 24.41 (requests 226 to 230, PR 33)
+
+Checked at 3890406. All changed cards were compared with their texts. Tried in addition, with people at the table: Grafdigger's Cage and Containment Priest against Reanimate, Chord of Calling and Cloudshift; Drannith Magistrate and a commander; Lavinia with X spells; Vexing Bauble, Void Mirror, Notion Thief together with Alms Collector, Thought Reflection with Narset, Kinnan, Mana Reflection with Mirari's Wake, Horobi, Tectonic Giant, Tyrannize, two Slaughter Pacts, Rishadan Cutpurse, Aether Barrier, Ormos with an empty library, Crawlspace, Silent Arbiter.
+
+Fixed while merging (tests in `sc-learning-226-engine.js` and `learning-226.test.mjs`):
+
+- `targetsGone` (`stack.js`) also stopped spells of a computer player that never had a target: Repel the Darkness ("up to two target creatures") with no creature there drew no card. It needs at least one recorded target now.
+- `zts` and the older `zi` never fired for a person's spell: `aimAt` in `ui-flow.js` only knew `zs`. Gargos, Venerated Rotpriest and Swarm Shambler were affected.
+- `spm,…,T` had no target: Venerated Rotpriest and Persuasive Interrogators (automatic before) gave their poison counters to nobody. A person chooses now, a computer player takes the opponent with the most poison.
+- Lavinia ignored X. The mana value counts the chosen X, `maxX` in `casting-costs.js` limits it.
+- Court of Ambition lost 3 life by itself and asked for the whole text as well. It has a checked rule now and is automatic; a cost of two cards in `epl` with mode `u` needs two cards.
+- Artist's Talent dealt 2 extra damage from level 1. It asks for that again.
+
+Open: "No more than N creatures can block" (Silent Arbiter and others still ask); delayed effects (`dly`) don't use the stack; rules of higher Class levels count from the start on cards that ask (Artist's Talent, cost reduction).

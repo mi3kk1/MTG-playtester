@@ -526,6 +526,8 @@ function aimAt(t, x) {
     if (spell && !t.it.zsd?.includes(i.id)) {
       for (const o of p.tr) if (o.s === t.s) o.it.zsd = [...(o.it.zsd || []), i.id];
       queue(G.players[i.c], i, fl(i, 'zs'), { subj: info(i), xc: p.i });
+      targeted('zts', p, i);
+      if (i.c !== p.i) foeSpellAims(p, i);
     }
     if (cast && !t.it.stgd) {
       for (const o of p.tr) if (o.s === t.s) o.it.stgd = 1;

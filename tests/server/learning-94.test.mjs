@@ -75,7 +75,7 @@ test('101 Decimate needs four targets and all of them are chosen while casting',
   expect(H.G.players[0].pool.R).toBe(9); // nothing paid
   expect(H.G.players[0].hand.map(x => x.id)).toEqual([i.id]);
   H = table();
-  const T = { a: put(H, 1, 'Sol Ring'), c: put(H, 1, 'Grizzly Bears'), l: put(H, 1, 'Forest'), e: put(H, 1, 'Rhystic Study') };
+  const T = { a: put(H, 1, 'Sol Ring'), c: put(H, 1, 'Grizzly Bears'), l: put(H, 1, 'Forest'), e: put(H, 1, 'Propaganda') };
   put(H, 2, 'Sol Ring');
   expect(cast(H, 'Decimate')[0]).toBe('');
   for (let n = 0; n < 4; n++) expect(act(H, 0, 'tg', { t: first(H).id, id: T[first(H).f.a[0]].id })).toBe('');
@@ -84,7 +84,7 @@ test('101 Decimate needs four targets and all of them are chosen while casting',
   H.G.players[1].bf = H.G.players[1].bf.filter(i => i.id !== T.c.id);
   settle(H);
   expect(names(H, 1)).toEqual([]);
-  expect(names(H, 1, 'gy')).toEqual(['Forest', 'Rhystic Study', 'Sol Ring']);
+  expect(names(H, 1, 'gy')).toEqual(['Forest', 'Propaganda', 'Sol Ring']);
   expect(names(H, 2)).toEqual(['Sol Ring']);
 });
 
@@ -210,7 +210,7 @@ for (const yes of [true, false]) test(`94 Curse of Shallow Graves asks the attac
 
 test('101 no target of Decimate can be skipped', () => {
   const H = table();
-  for (const k of ['Sol Ring', 'Grizzly Bears', 'Rhystic Study', 'Forest']) put(H, 1, k);
+  for (const k of ['Sol Ring', 'Grizzly Bears', 'Propaganda', 'Forest']) put(H, 1, k);
   cast(H, 'Decimate');
   act(H, 0, 'trdrop', { t: first(H).id });
   expect(H.G.players[0].tr.length).toBe(4);

@@ -73,6 +73,7 @@ function startTurn(p,x){delete G.cpass;
   G.step='upkeep';
   dues(p);if(G.ini===p.i&&!x)venture(p,1);phase('u',p);
   for(const d of(G.nu||[]).splice(0)){const q=G.players[d.p];if(!q.dead)apply(d.f,q,d.src,undefined,{g:G.nid++})}
+  delayed(p,'u');if(p.dead)return;
   returnAtUpkeep(p);
   for(const i of[...p.ex])if(i.rbd){delete i.rbd;log(p.i,`${card(i).n} rebounds.`,'q');freeCast(p,i)}
   for(const i of[...p.ex])if(i.sus){i.sus--;log(p.i,`${card(i).n}: ${i.sus} time counters left.`,'q');if(!i.sus){delete i.sus;freeCast(p,i)}}
@@ -82,10 +83,18 @@ function drawStep(p){
   if(p.bf.some(i=>card(i).fx.some(f=>f.tr==='N'&&f.op==='skd')))log(p.i,'Draw step skipped.','q');else { G.step='draw';draw(p,1);phase('dr',p);return true }
   return false;
 }
+// effects that wait for this player's next upkeep (u) or main phase (m)
+function delayed(p,w){
+  const due=(G.dly||[]).filter(d=>d.p===p.i&&d.w===w);
+  if(!due.length)return;
+  G.dly=G.dly.filter(d=>!due.includes(d));
+  for(const d of due)if(!p.dead)apply(d.f,p,d.src,undefined,{g:G.nid++});
+}
 function firstMain(p){
   G.step='precombatMain';
   emptyMana();
   for(const i of[...p.bf])if(lastChapter(card(i)))put(i,'lo',1);
+  delayed(p,'m');
   evp('f1',p);
 }
 function phase(k,p){ // upkeep and end step with everyone involved
