@@ -74,10 +74,19 @@ function costOf(p,i,alt){
   if(i.xp?.fc!=null&&(p.ex.includes(i)||where(i.id)?.z==='ex'))return{cost:parseCost(i.xp.fc||'0'),extra:0};
   let extra=i.cmd&&p.cmd.includes(i)?(p.tax[i.id]||0):0,cost=c.c;
   for(const s of all())for(const f of card(s).fx)if(f.op==='c'&&(f.a[2]==='A'||(f.a[2]==='Y')===(s.c===p.i))&&(f.a[0]==='chosen'?s.chosenColor&&c.col.includes(s.chosenColor):costHit(c,f.a[0],G.players[s.c],i))&&(!f.cnd||cond(f.cnd,G.players[s.c],s))){const x=f.a[1];extra+=x[0]==='-'?-(num(x.slice(1),G.players[s.c],s)||0):num(x,G.players[s.c],s)||0}
-  if(p.nx)extra-=Math.min(cost.g,p.bf.filter(i=>card(i).t.includes('Artifact')).length);if(stat(p,'kl').length&&((c.aura&&!/^[PlL]/.test(c.fx.find(f=>f.op==='K'&&f.tr==='N')?.a[0]||''))||c.fx.some(f=>f.tr==='S'&&(f.op==='p'||f.op==='K'&&f.a[0].includes('c')))))extra-=Math.min(cost.g,2);
-  for(const f of c.fx)if(f.tr==='N'&&f.op==='r'&&(!f.cnd||cond(f.cnd,p,i)))extra-=Math.min(cost.g,num(f.a[0],p,i)||0);
-  if(i.xp?.af)extra-=Math.min(cost.g,p.bf.filter(x=>fit(x,'Artifact',p)).length);
-  if(p.nsr&&p.nsr.t===G.turns)for(const r of p.nsr.L)if(fit(i,r.flt,p))extra-=Math.min(cost.g,r.n);
+  // a reduction takes generic mana, the commander tax included, but never more than there is (CR 601.2f, 118.7)
+  const cut=n=>{extra-=Math.max(0,Math.min(cost.g+extra,n))};
+  if(p.nx)cut(p.bf.filter(i=>card(i).t.includes('Artifact')).length);if(stat(p,'kl').length&&((c.aura&&!/^[PlL]/.test(c.fx.find(f=>f.op==='K'&&f.tr==='N')?.a[0]||''))||c.fx.some(f=>f.tr==='S'&&(f.op==='p'||f.op==='K'&&f.a[0].includes('c')))))cut(2);
+  for(const f of c.fx)if(f.tr==='N'&&f.op==='r'&&(!f.cnd||cond(f.cnd,p,i))){
+    let n=num(f.a[0],p,i)||0;
+    if(!f.a[1]){cut(n);continue}
+    // N:r,N,PIPS: colored mana less per count; what the cost lacks in that color comes off the generic part (CR 118.7c)
+    const pips=[...cost.pips];
+    for(;n>0;n--)for(const k of f.a[1]){const at=pips.indexOf(k);if(at>=0)pips.splice(at,1);else cut(1)}
+    cost={...cost,pips};
+  }
+  if(i.xp?.af)cut(p.bf.filter(x=>fit(x,'Artifact',p)).length);
+  if(p.nsr&&p.nsr.t===G.turns)for(const r of p.nsr.L)if(fit(i,r.flt,p))cut(r.n);
   extra+=flashFee(p,i);
   if(i.xp?.any)cost={...cost,g:cost.g+cost.pips.length,pips:[]};return{cost,extra};
 }

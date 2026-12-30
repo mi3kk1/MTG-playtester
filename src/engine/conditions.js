@@ -5,7 +5,18 @@ function cond(c,p,s,it){
   if(c[0]==='>')c=c.slice(1);if(c.includes('&'))return c.split('&').every(x=>cond(x,p,s,it));if(c.startsWith('^roll!')&&(cxo(it).roll??it?.roll)==null)return false;/* "otherwise" needs a roll */if(c[0]==='^')return!cond(c.slice(1),p,s,it);const more=(f)=>{const d=G.players[it?.def??it?.xc??-1];return!!d&&alive().every(q=>q===d||f(d)>f(q))};
   const a=c.split('!');switch(a[0]){
     case'chs':return !!s&&(byId(s.id)||s).anchor===a[1]; // the anchor word chosen as it entered
-    case'omore':return foes(p).some(q=>countOf(q,a[1])>countOf(p,a[1])); // an opponent controls more of these than you
+    case'omore':return foes(p).some(q=>countOf(q,a[1])>=countOf(p,a[1])+ +(a[2]||1)); // an opponent controls more of these than you (at least N more)
+    // request 212: num!AMOUNT!N an amount is N or more; foe!FILTER!N one opponent controls N or more; ocast / odrew!N one opponent cast / drew N this turn
+    case'num':return(num(a.slice(1,-1).join('!'),p,s)||0)>=+a.at(-1);
+    case'foe':return foes(p).some(q=>q.bf.filter(i=>fit(i,a[1],q)).length>=+(a[2]||1));
+    case'foeNo':return foes(p).some(q=>!q.bf.some(i=>fit(i,a[1],q)));
+    case'ocast':return foes(p).some(q=>(q.sp||0)>=+a[1]);
+    case'odrew':return foes(p).some(q=>(q.dw||0)>=+a[1]);
+    case'anylife':return alive().some(q=>q.life<=+a[1]); // a player has N or less life
+    case'endY':return G.active===p.i&&G.step==='end';
+    case'night':return G.dn==='night';
+    case'ttou':return p.bf.filter(i=>card(i).cr).reduce((n,i)=>n+Math.max(0,tou(i)),0)>=+a[1]; // total toughness
+    case'firstCombat':return!(G.cbn?.t===G.turns&&G.cbn.n>1); // the first combat phase of the turn
     case'olife':return foes(p).some(q=>q.life>p.life);
     case'ohand':return foes(p).some(q=>q.hand.length>p.hand.length);
     case'xmore':{const q=G.players[it?.xc??-1];return !!q&&!q.dead&&countOf(q,a[1])>countOf(p,a[1])} // that player controls more than you
