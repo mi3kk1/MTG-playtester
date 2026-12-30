@@ -120,6 +120,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **X spells (2026-12-30):** all 252 automatic cards with X in their cost and in their text use X in their effect.
+
 - **"For each opponent" (2026-12-30):** 18 automatic lines scale with the opponents: `eo` (one target / token per opponent), `fo`, `fewer.Creature`, `o2d`, `lifeLosers`, and `dp1` fires once per opponent dealt damage (Malcolm).
 
 - **Long-text sample seed 4242 (2026-12-30):** 14 cards read in full (Starfall Invocation, Echo Storm, Decree of Pain, Varina, Oathsworn Knight, Exuberant Fuseling …), all right.
