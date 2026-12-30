@@ -122,6 +122,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Clones and copy tokens (2026-12-30):** 93 "enter as a copy of / create a token that's a copy of / becomes a copy of" lines carry the right side and filter (`cp,T` = yours, `cp,A` = any, `.opp`, `nonLegendary`, `oth`). Played: Cackling Counterpart and Kiki-Jiki copy only your Grizzly Bears even with a Craw Wurm and a Serra Angel across the table; Heat Shimmer takes the Craw Wurm.
+
 - **"*" power and toughness (2026-12-30):** 126 automatic creatures count the right thing (lands, creatures, hand, graveyard, all graveyards, party, life total, differently named lands …), including sums like Abomination of Llanowar (`N:p,nElf` plus `N:B,gElf,gElf`) and "1+*" bases.
 
 - **Enters with X counters (2026-12-30):** 43 "enters with X / a number of +1/+1 counters" use the matching amount (`x`, `ms`, `gCreature`, `allGY.…`, `dn`, `gp`); played: Stag Beetle with two other creatures enters with two counters (it does not count itself).
