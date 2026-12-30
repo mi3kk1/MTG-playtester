@@ -90,4 +90,12 @@ check('E15 the restriction of the text stays: power 2 or less, a token',()=>{
   assert(/pl3/.test(f('Apocalypse Runner')[4])&&f('Apocalypse Runner')[2].includes('0'));
   assert(/token/.test(f('Temmet, Vizier of Naktamun')[4]));
 });
+check('R75, R76 support on a creature and "another target creature": never the card itself',()=>{
+  const r=etb('Expedition Raptor');assert(!r.p1);p.bf=[];
+  const b=put('Grizzly Bears'),x=etb('Relief Captain');assert(!x.p1);assert.equal(b.p1,1);p.bf=[];
+  const e=put('Ezuri, Claw of Progress');(p.ct??={}).experience=3;p.experience=3;E.evp('bc',p,{});E.sba();flush();assert(!e.p1);
+  for(const c of [E.card({k:'Ezuri, Claw of Progress'}),E.find('Venat, Heart of Hydaelyn').back])assert.equal(c.fx.find(f=>f.op==='P').a[2],'Creature.oth');
+  assert.equal(E.card({k:'Lead by Example'}).fx[0].a[2],'','an instant has no "other"');
+});
+check('R77 Necromancy asks for its cleanup sentence',()=>assert(E.find('Necromancy').un));
 console.log(tests+' tests');
