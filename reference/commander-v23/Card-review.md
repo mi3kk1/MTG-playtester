@@ -120,6 +120,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Long-text sample seed 4242 (2026-12-30):** 14 cards read in full (Starfall Invocation, Echo Storm, Decree of Pain, Varina, Oathsworn Knight, Exuberant Fuseling …), all right.
+
 - **Blocking restrictions (2026-12-30):** about 110 "can't be blocked by … / except by …" lines: power thresholds (37 exact), colours, types, flying / reach, Walls, tokens, "more than one creature", "three or more creatures", toughness 3 or greater (keyword `x`) right.
 
 - **"… that creature" combat triggers and returns (2026-12-30):** 25 "destroy / return that creature" block and damage triggers carry "at end of combat" exactly when the text says it (`sj,d,e`); 34 "return it to the battlefield (tapped) (under your / its owner's control) (with a counter)" match (`rbi`). Other "that player" triggers without a target use `X` / `P`, except R79.
