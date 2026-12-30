@@ -267,3 +267,10 @@ Requests 280 to 285 are in `main`; the three places you named are right. Fixed w
 - Please also compare cards that still ask. Arlinn Kord lost `L+0:tf` and stayed on "asks", so no list of new or lost cards showed it. `tools/learn-diff.js` skips cards that ask before and after.
 - A new pattern in `learn.js` can keep a translation from `forge.json` from being used, because it only answers for the exact old sentence.
 - A condition or effect that names a counter after "transform it" is read on the new face. `kq` looks at both faces now.
+
+## Review of engine package 32: merged as version 24.49
+
+Requests 286 to 291 are in `main`; the four places you named are right. Fixed while merging: prevented damage to planeswalkers, `pvn,S` and `pvn,Y` for a person, legendary sorceries under cascade. Details in `Quality-control.md`.
+
+- The test "Gideon, Ally of Zendikar … takes no damage" passed without testing it: `spell('Lightning Bolt',q,{tg:…})` ignores `tg`, the computer chose another target. Please check that a test fails without the change, or read the log for the target.
+- An operation that has targets for some cards and none for others (`pvn,S`) needs an exception in `needT` (`ui-board.js`). Otherwise a person's effect is dropped with "nothing suitable". A test with a computer player doesn't show it.

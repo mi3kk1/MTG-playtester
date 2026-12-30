@@ -48,6 +48,7 @@ function num(s,p,it){if(it?.ty!=null&&p&&p.typ!==it.ty){const o=p.typ;p.typ=it.t
   if(s==='fwn')return cxo(it).fw||0; // coin flips won and lost by this ability
   if(s==='fln')return cxo(it).fl||0;
   if(s==='roll'||s==='roll2'||s==='rollDiff'){const v=cxo(it)[s]??(s==='roll'?it?.roll:null);return v!=null?Math.max(0,v):p.ai?3:null} // before the roll the computer reckons with 3
+  if(s==='mvShown')return cxo(it).shownMV??0; // the card rvt revealed (request 289)
   if(s==='mvExiled')return cxo(it).exiledMV??0;
   if(s==='discarded'||s==='sacrificed')return cxo(it)[s]||0;
   if(s==='wkNontoken')return cxo(it).wkNontoken||0;
@@ -139,11 +140,12 @@ function num(s,p,it){if(it?.ty!=null&&p&&p.typ!==it.ty){const o=p.typ;p.typ=it.t
     if(s.startsWith('fewer.'))return foes(p).filter(q=>countOf(q,F)<countOf(p,F)).length; // opponents who control fewer than you
     if(s.startsWith('more.'))return foes(p).filter(q=>countOf(q,F)>countOf(p,F)).length;
     if(s.startsWith('ml.'))return (cxo(it).ml||[]).map(id=>where(id)).filter(w=>w?.z==='gy'&&fit(w.c,F,p)).length; // cards milled this way
+    if(s.startsWith('xl.')||s.startsWith('dl.'))return seenThisWay(cxo(it)[s[0]==='x'?'xl':'dc'],F,p); // cards exiled / discarded this way (request 286)
     if(s.startsWith('rv.'))return (cxo(it).rv||[]).map(id=>where(id)).filter(w=>w&&fit(w.c,F,p)).length; // cards revealed by rva
     if(s.startsWith('tg.'))return G.players[it?.tf??cxo(it).tp]?.gy.filter(i=>fit(i,F,p)).length??null; // in the target player's graveyard
     if(s.startsWith('gx.'))return [...p.gy,...p.ex.filter(i=>i.o===p.i&&i.fdx==null)].filter(i=>fit(i,F,p)).length; // yours in exile and in your graveyard
   }
-  if(typeof s==='string'&&s.startsWith('tn.'))return G.players[it?.tf??p.i].bf.filter(i=>fit(i,s.slice(3),p)).length;
+  if(typeof s==='string'&&s.startsWith('tn.')&&!/[+*]/.test(s))return G.players[it?.tf??cxo(it).tp??p.i].bf.filter(i=>fit(i,s.slice(3),p)).length;
   if(s==null||s==='')return 1;if(/^\d+$/.test(s))return +s;if(s==='pty')return partySize(p);
   const m=s.match(/^(.*?)([*+])(-?[\d.]+)$/);if(m){const b=num(m[1],p,it);return b==null?null:m[2]==='*'?Math.floor(b*m[3]):Math.max(0,b+ +m[3])}
   if(s[0]==='k'&&/^k\d+\/\d+$/.test(s)){const[a,b]=s.slice(1).split('/');return it?.kick?+a:+b}

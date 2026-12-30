@@ -293,7 +293,8 @@ function timeBan(p,free){
   return null;
 }
 // "Cast this spell only if …": N?^CONDITION:nocast. It also holds for an effect that casts the spell (cascade).
-const noCastNow=(p,c,i)=>c.fx.some(f=>f.tr==='N'&&f.op==='nocast'&&cond(f.cnd,p,i));
+// So does "only if you control a legendary creature or planeswalker" (N:rq,AMOUNT,N).
+const noCastNow=(p,c,i)=>c.fx.some(f=>f.tr==='N'&&(f.op==='nocast'&&cond(f.cnd,p,i)||f.op==='rq'&&(num(f.a[0],p,i)||0)<+f.a[1]));
 function forbid(p,c,i){
   if(i&&!c.land){const s=zoneBan(p,i)||timeBan(p);if(s)return s}
   if(i&&noCastNow(p,c,i))return i;

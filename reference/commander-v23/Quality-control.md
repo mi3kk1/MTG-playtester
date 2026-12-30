@@ -541,3 +541,17 @@ Fixed while merging (tests in `sc-learning-280-engine.js`):
 - Arlinn Kord didn't transform any more after making the Wolf. The new reading of "Until end of turn, up to one target creature …" kept Forge's translation from being used. She has a rule by hand now; her back still asks.
 
 Open: Nissa, Nature's Artisan says "put all land cards", but a person may choose fewer.
+
+## Check of version 24.49 (requests 286 to 291, PR 41)
+
+Checked at 251880d. All changed cards were compared with their texts. Tried in addition, with people at the table: Collapsing Borders on both sides, Culmination of Studies with X = 5, Kroxa and Kunoros and Master Skald with the cost and the target, Gerrard's Verdict, Seasoned Pyromancer, Vohar and Lord Windgrace with and without the right card, Titania's Command, Sins of the Father, Bonfire of the Damned, Flame Wave at a planeswalker, Oath of Gideon with Doubling Season, Arwen with counters, Tayam, Zefram Cochrane, Frost Titan with hexproof, Yuriko from the command zone.
+
+The four places to look at are right: `entC`, `followWorth`, `payAI` and `njZone`.
+
+Fixed while merging (tests in `tests/server/learning-286.test.mjs`):
+
+- Older: a planeswalker lost loyalty although the damage to it was prevented, in combat and from spells. `placeHit` in `damage.js` checks the shield of this turn, shield counters and "damage can't be prevented". A planeswalker that is a creature is also marked with damage (CR 120.3).
+- Older: `pvn,S` and `pvn,Y` ("prevent … dealt to this creature / to you") were skipped for a person, because the table looked for a target (`needT` in `ui-board.js`). Revered Elder, Trained Pronghorn, Conservator and the new Gideons did nothing.
+- A legendary sorcery could be cast by cascade without a legendary creature. `noCastNow` checks `N:rq` too.
+
+Open: a creature with lifelink still gains life in combat when the damage to a creature or planeswalker was prevented by a shield on it. Master Skald chooses its target after paying, although "if you do" means it is chosen before. The command `pk` on "exile target card from a graveyard" stops the game with an error (only a tampered browser sends it).

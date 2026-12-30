@@ -113,7 +113,7 @@ for(const o of[0,1])for(const n of['Merchant of Many Hats','Kraul Swarm','Salvag
   E.apply({...L[0],pay:null},p,i,undefined,{g:4});A('…it returns to its owner\'s hand, the one on the battlefield stays',where0(i)==='hand'&&where0(b)==='bf',where0(i)+' '+where0(b))}
 auto('Salvage Titan','Gutterbones','World Breaker');
 A('Two counters from among creatures can come from one creature: Novijen Sages still ask',!!E.find('Novijen Sages').un&&!!E.find('Hopeful Initiate').un);
-A('A target that the graveyard cost could exile: still asks',['Kroxa and Kunoros','Young Necromancer','Master Skald'].every(n=>E.find(n).un));
+A('The graveyard cost is paid first and leaves a target (sc-learning-286-engine.js): automatic',['Kroxa and Kunoros','Young Necromancer','Master Skald'].every(n=>!E.find(n).un));
 A('Gate to the Afterlife asks: the optional draw is missing in the data',!!E.find('Gate to the Afterlife').un);
 
 // ---- package 3: creatures with one unread sentence, checked by hand ----

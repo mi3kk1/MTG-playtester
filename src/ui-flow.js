@@ -582,6 +582,7 @@ function exileFromGy(t, id) {
   const w = where(id);
   if (!w) return;
   setCx(t.it, { tg: info(w.c) });
+  recordExile(cxo(t.it), w.c);
   log(HU, `${card(w.c).n} is exiled from the graveyard.`, 'q');
   move(w.c, 'ex');
 }

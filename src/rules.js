@@ -464,7 +464,7 @@ module.exports={
 "Beseech the Queen":`S:U,h,1,lt#nLand+1`
 ,// ---------- Counters deck (Hamza) ----------
 "Canopy Gargantuan":`N:wd,2;u:P,its,O`,
-"Communal Brewing":`N:qn,ingredient;e:brw;N:xe,Creature,qc,c`,
+"Communal Brewing":`N:qn,ingredient;e:brw;N:xe,Creature,qc,,c`,
 "Gyre Sage":{fx:`n=Creature?evo:P,1,S`,mana:'G:c1:'},
 "Iron Apprentice":`N:e,1;dS?hc:P,tca,T`,
 "Loyal Guardian":`bc?cmd:P,1,A`,
@@ -928,7 +928,7 @@ module.exports={
 "Perception Bobblehead":`a3|T:dg,nBobblehead,1,cast,bot,nonLand.lt4`,
 "Vivien's Arkbow":`aX|T&D!1:dg,x,1,bf,bot,Creature.lt#x+1`,
 "Industrial Advancement":`z~|&S!Creature!1:dg,sm,1,bf,bot,Creature`,
-"Kamahl's Druidic Vow":`S:dg,x,x,bf,gy,Land.lt#x+1/Legendary.perm.lt#x+1`,
+"Kamahl's Druidic Vow":`N:rq,nLegendary.Creature/Legendary.Planeswalker,1;S:dg,x,x,bf,gy,Land.lt#x+1/Legendary.perm.lt#x+1`,
 "Ancestral Knowledge":`N:cu,1;e:ltk,Y,10,x*;lv:shfl`,
 "Dragon Breath":`N:K,+;N:A,0,0,H,;aR|:b,1,0,,X;nA=Creature.mv6~|:bre,0,,,J`,
 "Dragon Fangs":`N:K,+;N:A,1,1,T,;nA=Creature.mv6~|:bre,0,,,J`,
@@ -3162,5 +3162,7 @@ module.exports={
 "Liliana Vess":`L+1:Q,1,T;L-2:U,t,1,;L-8:J,9,A,Creature`,
 "Tezzeret, Artifice Master":`L+1:O,1,{Thopter~1/1~~F~Token Artifact Creature Thopter,Y;L+0?>^ctl!Artifact!3:D,1,Y;L+0?>ctl!Artifact!3:D,2,Y;L-9:emb,{Emblem Tezzeret~~~~Emblem~z¦U‚b‚1‚perm`,
 "Huatli, Radiant Champion":`L+1:ct,loy,nCreature,S;L-1:p,nCreature,nCreature,;L-8:emb,{Emblem Huatli~~~~Emblem~n=Creature¦D‚1‚Y`,
+"Rathi Assassin":`a1BB|T:K,c,d,1,,tapped.nonBlack.Creature;a3|T:U,b,1,Mercenary.perm.lt4`,
+"Riding Red Hare":`S:p,3,3,6`,
 "Nissa, Nature's Artisan":`L+3:H,3;L-4:dg,2,2,bf,hand,Land;L-12:B,5,5,T`,
 };

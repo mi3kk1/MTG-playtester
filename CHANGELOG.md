@@ -12,6 +12,16 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.49 (2026-12-30)
+
+- About 95 more cards run by themselves, among them Yuriko, the Tiger's Shadow, Arwen, Weaver of Hope, Lord Windgrace, Frost Titan, Dark Confidant, Twilight Prophet, Bonehoard Dracosaur, Seasoned Pyromancer, Chandra Nalaar and Gideon, Ally of Zendikar.
+- Commander ninjutsu works, from the hand and from the command zone, without commander tax.
+- "If a land card was milled this way" and the like are checked: Old Rutstein, Deathgorge Scavenger and Lord Windgrace no longer do everything at once.
+- "Exile each opponent's graveyard" leaves your own graveyard alone.
+- Legendary sorceries need a legendary creature or planeswalker, also when cascade casts them.
+- Prevented damage no longer takes loyalty from a planeswalker, and a planeswalker that is a creature is damaged as well. "Prevent the next damage to this creature" works for your own cards (Revered Elder, Trained Pronghorn).
+- Junk and Map tokens can be used only as a sorcery.
+
 ## 24.48 (2026-12-30)
 
 - About 145 more cards run by themselves, among them the Zendikons, Ensoul Artifact, Tezzeret the Seeker, Tezzeret, Agent of Bolas, Liliana, the Last Hope, Liliana Vess, Vraska, Golgari Queen and Phage the Untouchable.
