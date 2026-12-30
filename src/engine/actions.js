@@ -94,7 +94,7 @@ function abil1(p,i,f,o={}){
   if(f.tr[0]==='L'){if(i.lu===G.turns&&(i.lun||1)>=loyaltyUses(p,i)||alive().some(q=>stat(q,'nolo').length))return null;const k=f.tr.slice(1).replace(/[a-z]$/,''),d=k[1]==='X'?0:+k;
     if(k==='-X'){const x=loyaltyX(p,i,f,o);return Number.isInteger(x)&&x>=0&&x<=(i.loy||0)?{loy:0-x,x}:null}
     if(i.loy+d<0)return null;return{loy:d}}
-  if(!/^[aqg]/.test(f.tr))return null;if(locked(i,'x'))return null;
+  if(!/^[aqg]/.test(f.tr))return null;if(locked(i,'x')||f.op!=='M'&&locked(i,'m'))return null;
   if(f.cnd&&f.cnd[0]!=='>'&&!f.cnd.split('&').every(x=>/^o1(!|$)/.test(x)?i[onceKey(x.split('!')[1])]!==G.turns:cond(x,p,i)))return null; // o1 is only looked at here; it is used up when the ability is put on the stack
   const [cs,e0]=f.tr.slice(1).split('|'),e=(e0||'').replace('pC','p'+ncol(p)),x=extras(e),fl=x.fl;if(fl.includes('x')&&p.ai)return null;if(fl.includes('b')&&(i.atk!==G.turns||i.used))return null;if(fl.includes('m')&&!(p.spd>=4))return null;{const v=fl.match(/v(\d)/);if(v&&(i.lv||1)!==+v[1])return null}
   if(fl.includes('T')&&(i.tap||(card(i).cr&&i.sick&&!tapReady(i))))return null;
@@ -115,7 +115,7 @@ function abil1(p,i,f,o={}){
 function aiSaddle(p){for(const i of p.bf)for(const f of card(i).fx)if(f.op==='sdl'&&i.sad!==G.turns&&canAtk(i)){const C=crew(p,i,+f.a[0]);if(C&&C.every(id=>!canAtk(byId(id))||pow(byId(id))<2)){tapAll(C.map(byId));i.sad=G.turns;log(p.i,`${card(i).n} is being saddled.`,'q')}}}
 // who crews a Vehicle: weak creatures or ones that just entered go first
 const cwP=x=>pow(x)+card(x).fx.reduce((a,f)=>a+(f.op==='cwp'?+f.a[0]:0),0);
-function crew(p,i,n){if(card(i).t.includes('Vehicle')){const k=stat(p,'cwn')[0];if(k)n=Math.min(n,+k.f.a[0])}const L=p.bf.filter(x=>x.id!==i.id&&card(x).cr&&!x.tap).sort((a,b)=>(b.sick||0)-(a.sick||0)||cwP(a)-cwP(b)),R=[];let s=0;for(const x of L){if(s>=n)break;s+=cwP(x);R.push(x.id)}return s>=n?R:null}
+function crew(p,i,n){if(card(i).t.includes('Vehicle')){const k=stat(p,'cwn')[0];if(k)n=Math.min(n,+k.f.a[0])}const L=p.bf.filter(x=>x.id!==i.id&&card(x).cr&&!x.tap&&!(card(i).t.includes('Vehicle')&&locked(x,'c'))).sort((a,b)=>(b.sick||0)-(a.sick||0)||cwP(a)-cwP(b)),R=[];let s=0;for(const x of L){if(s>=n)break;s+=cwP(x);R.push(x.id)}return s>=n?R:null}
 // what a computer player gives up with the costs of plainCosts
 const plainWorth=(p,x,i)=>(x.hand?p.hand.length*1.2:0)+(x.home?val(i)*.4:0)+(x.m1?tou(i)<=x.m1?val(i):x.m1*1.5:0)+(x.mill||x.topx?p.lib.length<15?9:.2:0);
 function payAbil(p,i,a,S,D){ // returns info about what was sacrificed
@@ -156,7 +156,7 @@ const ulkF=i=>{if(i.vr||i.t!=null)return[];const c=card0(i),o=c.back||c.front;re
 const ncaOn=c=>G.players.some(q=>q.i!==c&&q.bf.some(s=>card(s).fx.some(f=>f.tr==='N'&&f.op==='nca'&&!f.a[0])));
 /* N:nca,FLT,A (Null Rod: artifacts, Cursed Totem: creatures; A = every player's): those activated abilities, mana abilities too, can't be activated */
 let NCc=null;const ncaL=()=>{const k=bfKey();if(NCc?.g!==G||NCc.k!==k)NCc={g:G,k,L:all().flatMap(s=>card(s).fx.filter(f=>f.tr==='N'&&f.op==='nca'&&f.a[0]).map(f=>({s,f})))};return NCc.L};
-/* 2: none of its activated abilities, 1: only its mana abilities (a[2]=n, Damping Matrix), 0: all */const noAct=i=>{const L=ncaL();let r=0;if(L.length)for(const{s,f}of L)if((f.a[1]==='A'||s.c!==i.c)&&(f.a[3]!=='t'||G.active===s.c)&&fit(i,f.a[0],G.players[i.c])){if(f.a[2]!=='n')return 2;r=1}return r};
+/* 2: none of its activated abilities, 1: only its mana abilities (a[2]=n, Damping Matrix), 0: all */const noAct=i=>{if(locked(i,'x'))return 2;const L=ncaL();let r=locked(i,'m')?1:0;if(L.length)for(const{s,f}of L)if((f.a[1]==='A'||s.c!==i.c)&&(f.a[3]!=='t'||G.active===s.c)&&fit(i,f.a[0],G.players[i.c])){if(f.a[2]!=='n')return 2;r=1}return r};
 // Conspicuous Snoop (N:snp,FILTER): has the activated abilities of the top library card while it matches
 const snpF=i=>{const f=card(i).fx.find(f=>f.tr==='N'&&f.op==='snp'),p=f&&G.players[i.c],t=p?.lib[0];return t&&t.k!==HIDK&&fit(t,f.a[0],p)?card(t).fx.filter(g=>g.tr[0]==='a'):[]};
 // Activated abilities on the card and those other cards give it. An ability is known by its tr (all its effects share it), so a

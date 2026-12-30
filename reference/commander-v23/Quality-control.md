@@ -595,3 +595,15 @@ Fixed while merging:
 - Kai Winn asks again: mana abilities of the named card count too, and `xaO` leaves them out.
 
 Open: "any number of cards" (Memoricide and the like) always takes all of them. "Up to four" takes them from the graveyard first, then hand, then library.
+
+## Check of version 24.53 (requests 313 to 316, PR 45)
+
+Checked at 7b90f8a. All changed cards were compared with their texts. Tried in addition, with people at the table: Chain of Vapor, Lightning, Silence, Acid and Smog against others and against oneself, Sevinne's Reclamation with flashback, Memory Plunder, Impulsivity, Dreadhorde Arcanist with a card that is too big, Anger of the Gods with a creature that dies later in the turn and with a commander, Flaying Tendrils with undying, Malicious Malfunction on the next turn, Frostwielder leaving together with its victim, Kumano's Blessing, Red Sun's Zenith, Samurai of the Pale Curtain with sacrificed lands, Void Maw, Whip of Erebos and Can't Stay Away with a bounce, locks on planeswalkers, Equipment, crew members and mana creatures, Geosurge, Dance of the Dead and Paralyze.
+
+Fixed while merging:
+
+- Older, but it matters more with the new cards: when a source of restricted mana gave more than was needed, the rest went into a person's pool without the restriction. The {U} left from Omen Hawker ("only to activate abilities") paid for a creature spell. `sources` now names the restriction (`only`), and the rest is kept as `CU##a`, `WUBRG#Artifact#=` and so on. New third parts of a pool key: `=` (spells and abilities of the same kind) and `+FILTER` (abilities of another kind). Test in `tests/server/learning-313.test.mjs`.
+- With a third part the filter in a pool key is read as it stands. Capitalizing its first letter would have broken filters such as `nonCreature`.
+- Restricted mana in the pool pays colored costs before free mana does.
+
+Open: Karn's first ability holds until your next turn, but its line in the log says "until end of turn".

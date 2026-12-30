@@ -355,6 +355,10 @@ Test each encoding against the merged card with a positive and a negative case. 
 | 310 | `N:p,typesAll` (Tarmogoyf), `N:B,-lifeTotal,-lifeTotal` (Death's Shadow), `N:p,rest!20!lifeMax` (Scourge of the Skyclaves) |
 | 311 | `S?ocst!Blue/Black:D,1,Y;S:uct,;S:hxc,Blue/Black` (Veil of Summer), `S:uct,Creature,n` (Insist), `N?x!5:ucs` (Banefire), `N:sfl` (Necromancy) |
 | 312 | `L-12:xlb,T;L-12:hlb,U` (Jace), `S:K,c,x,1,,Creature,O;S:rgn` (Winds of Abandon), `L+1:bcr,T,0/0,VH,Elemental,,pU,Land.nonCreature,Y,,3` (Nissa) |
+| 313 | `S:W,c,#3,A,,,X` (Anger of the Gods), `S:xdt,O;S:W,c,-2,A,` (Malicious Eclipse), `N:dxb` (Kumano), `N:dxc,,,P` (Samurai of the Pale Curtain), `a2BB\|T?srs:J,1,Y,Creature,hex` (Whip of Erebos) |
+| 314 | `S:fg,O,Instant/Sorcery,1,k` (Memory Plunder), `k:fg,Y,Instant.lt#op+1/Sorcery.lt#op+1,1` (Dreadhorde Arcanist) |
+| 315 | `N:A,0,0,,abm` (Faith's Fetters), `N:A,0,0,e,x` (Encrust), `S:M,R#Artifact/Creature#s,7` (Geosurge), `N:mrs,-,*` (Omen Hawker) |
+| 316 | `S:K,caep,h,1,,nonLand;S:epl,V,,m,E@l@1@Y,cpy` (Chain of Vapor), `S?>cfg:epl,Y,,m,cpy` (Sevinne's Reclamation), `xu:epl,X,,m,pm@4,^enx@u` (Paralyze) |
 
 `psh`: TO and FROM are joined with `&`: empty everything, `Y` you, `P` players, `S` this card, `H` the attached creature, `Z` the earlier target (without a target: the card itself), else a filter where `.mine` and `.opp` are seen from the shield's controller; FROM `?FILTER` or `?any` is a source of your choice. KIND `c` combat, `n` noncombat. AMOUNT empty all, `1x` the next time, `N`. THEN `H` life, `P` +1/+1 counters, `D` the source's controller draws, `M` opponents mill, `O<token>` tokens. `sd`: AMOUNT, whose source (`A Y O a S`), to whom (`A Y O`), KIND, source filter, permanent filter (`-` players only, `@h` attached, `@s` this card), `o` not this card, THEN. All of this is read from the text; write it yourself only for the rest.
 
@@ -383,3 +387,7 @@ Build with `node tools/build.mjs`. Run `bun test tests/server/learning-27.test.m
 `N:bea,P/Q,TYPES,COLORS,HOW,FILTER` on an Aura or Equipment. P/Q is a base value and may be empty. TYPES are added, a leading `=` replaces the creature types. COLORS replace the colors (`C` colorless), a leading `+` adds them. HOW `w`: it isn't a planeswalker. FILTER: only while the permanent itself fits.
 
 "This way": an ability keeps lists of what it exiled (`xl`), discarded (`dc`) and milled (`ml`) in its record. An effect that exiles cards has to call `recordExile(X,i)` before the move, so that a token or a card with changed characteristics is still counted as what it was. Conditions about these lists start with `>` and use `evn!`, not `num!`: `num!` doesn't see the record of the ability.
+
+`cpy` copies the spell that is resolving. It has left the stack by then, so `resolveEntry` keeps it in `G.rsp`, only for cards with `cpy` (flag `c.cpy`). Whoever follows the `epl` controls the copy and chooses its targets; the copy wasn't cast, so `cfg` is false for it.
+
+`N:A` on an Aura: the untap lock `e` is a keyword (fourth argument), the others are flags (fifth argument): `a` attack, `b` block, `c` crew, `x` all activated abilities, `m` all but mana abilities.

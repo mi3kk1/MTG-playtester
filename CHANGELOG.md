@@ -12,6 +12,13 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.53 (2026-12-30)
+
+- 66 more cards run by themselves, among them Chain of Vapor, Chain Lightning, Memory Plunder, Sevinne's Reclamation, Anger of the Gods, Whip of Erebos, Faith's Fetters, Paralyze, Dance of the Dead and Samurai of the Pale Curtain.
+- "If it would die this turn, exile it instead" works for sweepers, for single sources and as a rule for the whole turn.
+- Arrest and similar Auras also stop mana abilities, crewing and loyalty abilities, just as their text says.
+- Mana that may be spent only on certain spells or abilities keeps that limit when some of it is left over.
+
 ## 24.52 (2026-12-30)
 
 - About 85 more cards run by themselves, among them Tarmogoyf, Death's Shadow, Jace, the Mind Sculptor, Nissa, Who Shakes the World, Wrenn and Seven, Veil of Summer, Meddling Mage, Pithing Needle, Cabal Therapy, Necromancy and Winds of Abandon.

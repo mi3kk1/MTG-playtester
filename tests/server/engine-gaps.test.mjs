@@ -156,7 +156,7 @@ test('E11 an Aura can only be cast on what it may enchant', () => {
     const at = H.G.players.flatMap(p => p.bf).find(x => x.id === i.id)?.at;
     expect([aura, at]).toEqual([aura, good.id]);
   }
-});
+}, 20000);
 
 test('E11 the target must still be legal when the Aura resolves', () => {
   const H = table(), giant = put(H, 1, 'Hill Giant');

@@ -294,3 +294,9 @@ Requests 309 to 312 are in `main`. The five places you named are right. Fixed wh
 
 - **Token order:** after merging `main` into your branch, take `src/cards.gz` from `main` (`git checkout origin/main -- src/cards.gz`) and build again. Otherwise your own new tokens keep the numbers that `main` has given to others in the meantime.
 - "As ~ enters, choose …" must also work for a Clone (`cln`): the choice happens in `etb`, and that runs before the copy is made.
+
+## Review of engine package 36: merged as version 24.53
+
+Requests 313 to 316 are in `main`. The five places you named are right. Fixed while merging: mana left over from a restricted source keeps its restriction. Details in `Quality-control.md`.
+
+- A pool key with a third part now takes the filter as it stands in the card data (`#nonCreature#s`). New are `#FILTER#=` (spells and abilities of the same kind) and `#FILTER#+FILTER2`. `restriction` in `mana.js` makes the key from `N:mrs`, so a new form of `N:mrs` has to be added there.

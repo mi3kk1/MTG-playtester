@@ -18,9 +18,9 @@ function pop() {
           ]
             .map(k => {
               const n = q.pool[k] || 0,
-                only = k.split('#')[1],
-                t = only ? `${k[0]}, only for ${only}s` : k.length > 1 ? 'color of choice' : k;
-              return `<span>${B('pool', '−', `data-k="${k}" data-n="-1" aria-label="decrease ${t} in the pool by 1"${n ? '' : ' disabled'}`)}<span class="mz">${only ? `${pips(k)}<small>${only}s only</small>` : k.length > 1 ? `<small>${pips(k)}</small>` : pips(k)}<b>${n}</b></span>${B('pool', '+', `data-k="${k}" data-n="1" aria-label="increase ${t} in the pool by 1"`)}</span>`;
+                only = manaOnly(k),
+                t = only ? `${k[0]}, only for ${only}` : k.length > 1 ? 'color of choice' : k;
+              return `<span>${B('pool', '−', `data-k="${k}" data-n="-1" aria-label="decrease ${t} in the pool by 1"${n ? '' : ' disabled'}`)}<span class="mz">${only ? `${pips(k)}<small>${only} only</small>` : k.length > 1 ? `<small>${pips(k)}</small>` : pips(k)}<b>${n}</b></span>${B('pool', '+', `data-k="${k}" data-n="1" aria-label="increase ${t} in the pool by 1"`)}</span>`;
             })
             .join(
               ''
