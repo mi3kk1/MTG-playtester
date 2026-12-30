@@ -122,6 +122,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **"*" power and toughness (2026-12-30):** 126 automatic creatures count the right thing (lands, creatures, hand, graveyard, all graveyards, party, life total, differently named lands …), including sums like Abomination of Llanowar (`N:p,nElf` plus `N:B,gElf,gElf`) and "1+*" bases.
+
 - **Enters with X counters (2026-12-30):** 43 "enters with X / a number of +1/+1 counters" use the matching amount (`x`, `ms`, `gCreature`, `allGY.…`, `dn`, `gp`); played: Stag Beetle with two other creatures enters with two counters (it does not count itself).
 
 - **Reanimation sources (2026-12-30):** 166 "put / return target … card from your graveyard / a graveyard / an opponent's graveyard onto the battlefield" use the matching graveyard (`J,…,Y` / `A` / `O` or `.opp`).
