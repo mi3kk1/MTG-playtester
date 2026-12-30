@@ -1,5 +1,6 @@
 const tl=c=>(c.cr?'c':'')+(c.t.includes('Artifact')?'a':'')+(c.t.includes('Enchantment')?'e':'')+(c.loy!=null?'p':'')+(c.land?'l':'');
-const matches=(i,ts)=>[...tl(card(i))].some(x=>ts.includes(x))&&!(card(i).land&&!ts.includes('l'));
+const NONLAND=/^(?=.*a)(?=.*e)(?=.*p)[^l]*$/;
+const matches=(i,ts)=>[...tl(card(i))].some(x=>ts.includes(x))&&!(card(i).land&&NONLAND.test(ts)); // an animated land is a creature, an artifact land an artifact; only "nonland permanent" leaves lands out
 // Party: up to one each of Cleric, Rogue, Warrior and Wizard; a creature with several of these types fills the role that makes the party largest.
 function partySize(p){
   const roles=['Cleric','Rogue','Warrior','Wizard'];let sets=new Set([0]);
@@ -143,7 +144,7 @@ function num(s,p,it){if(it?.ty!=null&&p&&p.typ!==it.ty){const o=p.typ;p.typ=it.t
   const m=s.match(/^(.*?)([*+])(-?[\d.]+)$/);if(m){const b=num(m[1],p,it);return b==null?null:m[2]==='*'?Math.floor(b*m[3]):Math.max(0,b+ +m[3])}
   if(s[0]==='k'&&/^k\d+\/\d+$/.test(s)){const[a,b]=s.slice(1).split('/');return it?.kick?+a:+b}
   const u=it?.subj;
-  switch(s){case'x':return it?.x??null;case'ms':return it?.ms??null;case'@':return it?.amt??null;case'tp':case'tt':case'tm':{
+  switch(s){case'x':return it?.x??null;case'ms':return it?.ms??null;case'@':case'evamt':return it?.amt??null;case'tp':case'tt':case'tm':{
     // A counter effect binds the stack object. Otherwise lowercase prefers the event.
     const ref=cxo(it).countered??u??cxo(it).tg;
     if(ref&&ref===u&&s!=='tm'){const now=powerNow(u.id,u.objectId,s==='tp'?'p':'q');if(now!=null)return now}

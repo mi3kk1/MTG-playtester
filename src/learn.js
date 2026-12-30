@@ -16,9 +16,9 @@ function lput(n,k,w,X){ // "put N K counters on W"
   k=lck(k);if(!k||!n)return null;w=w.toLowerCase().trim();let W=null,flt='',mx='',q;
   if(/^(~|it|this \w+|itself|him|her|them)$/.test(w))W=w==='them'?null:w==='it'?'I':'S';else if(/^that (creature|permanent|token|artifact)$/.test(w))W='J';else if(/^(equipped|enchanted) creature$/.test(w))W='X';
   else if(/^each other creature you control$/.test(w))W='O';else if(q=w.match(/^each (?:of up to|of) (\w+)(?: other)? (target .+)$/)){mx=ln(q[1]);if(!mx)return null;const z=lnp(q[2]);if(!z)return null;W='T';flt=z.flt==='Creature'?'':z.flt}
-  else if(q=lnp(w)){if(!/c/.test(q.ts))return k!=='p1'&&/target/.test(w)?null:null;flt=q.flt==='Creature'?'':q.flt;if(/target/.test(w))W='T';else if(/^each /.test(w))W=q.who==='Y'?q.other?'O':'A':q.who==='O'?'Q':null;if(W==='T'&&/^up to (two|three)/.test(w))mx=ln(w.match(/^up to (two|three)/)[1])}
-  if(!W)return null;const neg=k==='m1';if(k==='p1'||neg){if(neg&&!/^\d+$|^x$/.test(n))return null;return['P,'+(neg?'-':'')+n+','+W+(flt||mx?','+flt:'')+(mx?','+mx:'')]}
-  if(k==='loy')return null;if((W==='S'||W==='I')&&!CTG.test(k)){X&&(X.qn=k);return['qc,'+n]}if(mx)return null;return[`ct,${k},${n},${W}${flt?','+flt:''}`]}
+  else if(q=lnp(w)){if(!/c/.test(q.ts)&&(k==='loy'?!/p/.test(q.ts)||q.who==='O':k!=='p1'||!/target/.test(w)||q.who==='O'||/[/,]/.test(q.flt)))return null;flt=q.flt==='Creature'?'':q.flt;if(/target/.test(w))W='T';else if(/^each /.test(w))W=q.who==='Y'?q.other?'O':'A':q.who==='O'?'Q':null;if(W==='T'&&/^up to (two|three)/.test(w))mx=ln(w.match(/^up to (two|three)/)[1])}
+  if(!W)return null;const neg=k==='m1';if(k==='p1'||neg){if(neg&&!/^\d+$|^x$/.test(n))return null;if(q?.ts&&W==='T'&&!/c/.test(q.ts)&&q.who==='A')return[`P,${n},T,${flt},,,A`];return['P,'+(neg?'-':'')+n+','+W+(flt||mx?','+flt:'')+(mx?','+mx:'')]}
+  if(k==='loy'){if(!/\bPlaneswalker\b/.test(flt)||!'AOT'.includes(W)||mx||/[/,]/.test(flt))return null}else if((W==='S'||W==='I')&&!CTG.test(k)){X&&(X.qn=k);return['qc,'+n]}if(mx)return null;return[`ct,${k},${n},${W}${flt?','+flt:''}`]}
 const flickOne=(flt,s)=>`e,1,,${flt||'Permanent'}${/under your control/i.test(s)?',,y':''}`; // the text says whose control the card returns under
 // "a card named X (or Y)" stands as "a namedspecKEY card" in the text, the filter itself is kept with the quotations (QSPEC)
 function lnamed(s){
@@ -1334,10 +1334,13 @@ function lcl0(s,X){if(/gtspec/.test(s))return lgrantE(s,X);
   if(R("(?:enchanted|equipped) creature gains (.+?) until end of turn")){let k='';for(const w of m[1].toLowerCase().split(/,? and |, /)){if(!LK[w]||w==='flash'||w==='shroud')return null;k+=LK[w]}return[`b,0,0,${k},X`]}
   if(R("put an? (\\+1/\\+1|\\w+) counter on ~ and untap it"))return[`P,1,S${m[1]==='+1/+1'?'':','+m[1]}`,'us'];
   if(R("(.+?) gains? protection from (the color of your choice|white|blue|black|red|green) until end of turn")){const w=m[1].toLowerCase(),c=m[2]==='the color of your choice'?'*':m[2][0].toUpperCase()+m[2].slice(1);if(/^(~|this creature)$/.test(w))return[`pc,${c},S`];if(w==='target creature you control')return[`pc,${c}`];return null}
-  if(R("target creature can't attack or block this turn"))return['nbl,1,a'];
+  if(R("(?:up to one )?target creature( an opponent controls)? can't attack or block this turn"))return['nbl,1,a'+(m[1]?',O':'')];
   if(R("target creature can't attack this turn"))return['nbl,1,t'];if(R('you win the game'))return['wgm'];if(R("(creatures without flying|creatures your opponents control|monocolored creatures|creatures with power (?:\\w+) or less) can't block this turn")){q=lnp(m[1]);if(q&&q.ts==='c'&&q.who!=='Y'&&!q.other){const F=q.flt==='Creature'?'':q.flt;return[`nbA,${q.who==='O'?'O':'A'},${F}`]}}if(R('you lose the game'))return['lgm'];if(R("put ~ on top of its owner's library"))return['tlb'];if(R("return (?:it|that card) to the battlefield (tapped )?under (its owner's|your) control( tapped)?(?: with an? (\\+1/\\+1|flying|finality) counter on it)?")){const K=m[4]?{'+1/+1':'p1',flying:'F',finality:'finality'}[m[4]]:'';return[`rbi,${m[1]||m[3]?'t':''},${K},${m[2]==='your'?'y':'o'}`]}if(R("exile ~\\. return (?:it|~) to the battlefield under (?:its owner's|your) control at the beginning of the next end step"))return['xse,S'];if(R("exile target creature you control\\. return (?:it|that card) to the battlefield under (?:its owner's|your) control at the beginning of the next end step"))return['xse,T'];if(R("put its counters on target creature you control"))return['zfk,T'];if(R("target creature attacks this turn if able"))return['p,0,0,A'];if(R("sacrifice (?:it|~) at end of combat"))return['eoc,q'];if(R("destroy (?:it|~) at end of combat"))return['eoc,d'];if(R("return (?:it|~) to its owner's hand at end of combat"))return['eoc,h'];if(R("remove a \\+1/\\+1 counter from (?:it|~) at end of combat"))return['eoc,r'];if(R("untap (?:it|~) and remove it from combat"))return['rfc,S'];if(R("target creature can't be regenerated this turn"))return['nrt'];if(R("sacrifice (?:~|it) unless you return (an?|another) ([a-z ]+?) you control to (?:its|their) owner's hand")){q=lnp(m[2]+' you control');if(q&&q.who==='Y'&&!q.other&&!/[!:;,/]/.test(q.flt)&&!/untapped|tapped/.test(q.flt))return[`k,1,${q.flt},!${m[1]==='another'?',o':''}`]}if(R("sacrifice (?:~|it) unless you (tap|exile) (an untapped|an?) ([a-z ]+?) you control(?: other than ~)?")){q=lnp(m[3]+' you control');if(q&&q.who==='Y'&&!q.other&&!/[!:;,]/.test(q.flt))return[`sux,${(q.flt||'Permanent').split('/').map(x=>m[1]==='tap'?x+'.untapped':x).join('/')},,${m[1]==='tap'?'p':'x'}`];return null}if(R("(sacrifice|tap) (?:~|it) unless you sacrifice (?:a|an|another) (.+?)")){q=lnp(m[2]);if(q&&q.who==='A'&&!/[!:;,]/.test(q.flt))return[`sux,${q.flt||'Permanent'},${m[1]==='tap'?'t':''}`];return null}if(R("return ~ from your graveyard to the battlefield( tapped)?( with a finality counter on it)?"))return['bre,0,'+(m[1]?'t':'')+(m[2]?',f':'')];if(R("(~|target creature) has base power and toughness (\\d+)/(\\d+) until end of turn"))return[`bpt,${m[2]},${m[3]},${m[1]==='~'?'S':'T'}`];if(R("untap up to (two|three|four|five|six|seven|\\d+) lands")){const k=ln(m[1]);return k?['utl,'+k]:null}if(R("prevent all (combat )?damage that would be dealt by target creature this turn"))return['nby,'+(m[1]?'c':'a')];{const u=s.match(/^until end of turn, ((?:~|target [a-z ]+?) becomes an? .+?)(\. It's still an? \w+)?$/i);if(u)s=u[1]+' until end of turn'+(u[2]||'')}if(R("(~|target [a-z ]+?) becomes an? (\\d+)\\/(\\d+) ((?:(?:white|blue|black|red|green|colorless)(?:,? and |, | ))*)((?:(?!artifact |creature )[A-Z][a-z'-]+ )*)(artifact )?creature(?: with ([a-z ,]+?))? until end of turn(?:\\. It's still an? (?:land|artifact|enchantment))?")){const all=/^all creature types$/i.test(m[7]||'');const K=m[7]&&!all?m[7].split(/,? and |, /).map(x=>LK[x.trim()]):[];if(all&&m[5].trim())return null;if(K.some(x=>!x))return null;const T=[...(m[6]?['Artifact']:[]),...m[5].trim().split(' ').filter(Boolean)];if(T.some(x=>!/^[A-Z][A-Za-z'-]+$/.test(x)))return null;const C=m[4].trim()?m[4].toLowerCase().split(/,? and |, | /).filter(Boolean).map(x=>({white:'W',blue:'U',black:'B',red:'R',green:'G',colorless:'C'})[x]).join(''):'';const PT=`${m[2]}/${m[3]}`,TY=all?'*':T.join(' ');if(m[1]==='~')return[`an,${PT},${K.join('')},${TY}${C?','+C:''}`];const q=lnp(m[1].replace(/^target /,''));if(!q||q.other||q.ts==='c'||!/^(l|a)$/.test(q.ts)||q.who==='O')return null;return[`ana,T,${q.flt},${PT},${K.join('')},${TY},${C},${q.who==='Y'?'':'a'}`]}if(R("shuffle ~ into its owner's library"))return['shs'];if(R("~ can block an additional creature this turn"))return['mbt,1'];if(R("~ loses defender until end of turn"))return['lkw,d,S'];if(R("~ gets ([+-]\\d+)/([+-]\\d+) until end of turn and can't be blocked this turn"))return[`b,${m[1].replace('+','')},${m[2].replace('+','')},0`];
   if(R("target creature can't block ~ this turn"))return['nbs'];
   if(R("target creature blocks ~ this turn if able"))return['mbk'];
+  if(R("((?:up to one )?(?:other )?target creature(?: an opponent controls| defending player controls)?) gets ([+-]\\d+/[+-]\\d+) and loses ([a-z ,]+?) until end of turn")){
+    const x=lcl(m[1]+' gets '+m[2]+' until end of turn',X),y=lcl('target creature loses '+m[3]+' until end of turn',X);
+    return x?.length===1&&y&&/^p,/.test(x[0])?[...x,y[0]+',Z']:null}
   if(R("target creature loses ([a-z ,]+?) until end of turn")){let k='';for(const w of m[1].split(/,? and |, /)){const x=LK[w];if(!x||!'FRTDL12IXMVH'.includes(x)||w==='shroud')return null;k+=x}return k?['lkw,'+k]:null}
   if(R("(.+?) can't (be blocked|block) this turn")){const k=m[2]==='block'?'j':'0',w=m[1].toLowerCase();if(/^(~|this creature)$/.test(w))return[`b,0,0,${k}`];q=lnp(w);if(!q||!/^c$/.test(q.ts))return null;/* the target filter goes in a[4] with "you control" (mine), like other pumps */if(/^target /.test(w)&&q.flt==='Creature')return k==='0'?['p,0,0,0'+pF(q)]:q.who!=='Y'?['nbl,1']:null;if(/^target /.test(w)&&k==='0'&&q.who!=='O'&&!/[!:;,]/.test(q.flt))return['p,0,0,0'+pF(q)];if(/^creatures you control$/.test(w)&&k==='0')return['B,0,0,0'];return null}
   // "Target opponent reveals their hand. You choose a … card from it. That player discards that card." → Q,1,T,c,FILTER
@@ -1389,7 +1392,8 @@ function lcl0(s,X){if(/gtspec/.test(s))return lgrantE(s,X);
     if(/^attacking creatures(?: you control)?$/.test(w))return[`B,${c(a)},${c(b)},${k},atkr`];
     if(!/target/.test(w)&&!/[!:;]/.test(q.flt)&&(q.who==='Y'||/^(attacking|blocking) /.test(w))&&/creature|s$|s you control$|^each \w+ you control$/.test(w)){const ot=/^(other|each other|all other) /.test(w);const F=q.flt.split('/').map(x=>x==='Creature'?'':x.replace('Creature.','').replace('.Creature','')).join('/'),z=/^attacking /.test(w)?'atkr':/^blocking /.test(w)?'blkr':'';const G2=[...new Set([z,...F.split('.')].filter(Boolean))].join('.');if(!/\//.test(F)||!z)return[`B,${c(a)},${c(b)},${k}${G2||ot?','+G2:''}${ot?',o':''}`]}
     return all?(q.who==='Y'&&q.flt==='Creature'?[`B,${c(a)},${c(b)},${k}${/^other /.test(w)?',,o':''}`]:null):/target/.test(w)?(pF(q)==null?null:[`p,${c(a)},${c(b)},${k}${pF(q)}`]):null}
-  if(R('(.+?) gains? (.+?) until end of turn')){const k=lkw(m[2]);if(!k)return null;const w=m[1].toLowerCase();if(/^(~|it|this creature|that creature)$/.test(w))return[`b,0,0,${k}${w==='it'?',I':w==='that creature'?',C':''}`];if(w==='all creatures')return[`B,0,0,${k},,,A`];q=lnp(w)||lnp(m[1]);return!q?null:/target/.test(w)?(pF(q)==null?null:[`p,0,0,${k}${pF(q)}`]):q.who==='Y'&&q.flt==='Creature'?[`B,0,0,${k}${/^other /.test(w)?',,o':''}`]:q.who==='Y'&&/^(other )?\w+s you control$/.test(w)&&/^[A-Z][a-z]+(\.Creature)?$/.test(q.flt)&&!/^(Artifact|Enchantment|Land|Planeswalker|Permanent|Battle)$/.test(q.flt)?[`B,0,0,${k},${q.flt.replace('.Creature','')}${/^other /.test(w)?',o':''}`]:null}
+  if(R('(.+?) gains? (.+?) until end of turn')){const k=lkw(m[2]);if(!k)return null;const w=m[1].toLowerCase();if(/^(~|it|this creature|that creature)$/.test(w))return[`b,0,0,${k}${w==='it'?',I':w==='that creature'?',C':''}`];if(w==='all creatures')return[`B,0,0,${k},,,A`];q=lnp(w)||lnp(m[1]);return!q?null:/target/.test(w)?(pF(q)==null?null:[`p,0,0,${k}${pF(q)}`]):q.who==='Y'&&q.flt==='Creature'?[`B,0,0,${k}${/^other /.test(w)?',,o':''}`]:q.who==='Y'&&/^(other )?\w+s you control$/.test(w)&&/^[A-Z][a-z]+(\.Creature)?$/.test(q.flt)&&!/^(Artifact|Enchantment|Land|Planeswalker|Permanent|Battle)$/.test(q.flt)?[`B,0,0,${k},${q.flt.replace('.Creature','')}${/^other /.test(w)?',o':''}`]:q.who==='Y'&&/^(?:other )?(?:non-?\w+ creatures|tokens|creature tokens) you control$/i.test(w)&&!/[/,!:;@]/.test(q.flt)?[`B,0,0,${k},${/^(?:other )?tokens/.test(w)?'P*.token':q.flt}${/^other /.test(w)?',o':''}`]:null}
+  if(m=s.match(/^(put \w+ \+1\/\+1 counters? on each creature you control) and (\w+ loyalty counters? on each (?:other )?planeswalker you control)$/i)){const x=lcl0(m[1],X),y=lcl0('put '+m[2],X);return x&&y&&[...x,...y]}
   if(m=s.match(new RegExp('^put '+LNR+' '+LKI+' counters? on (.+)$','i'))){/* the count is the number of targets: "… on each of up to X target creatures, where X is …" */if(cnt&&ln(m[1])!=='x'&&/^each of up to x /i.test(m[3])){const r=lput(ln(m[1]),m[2],m[3],X);if(!r||r.length!==1||!/,x$/.test(r[0]))return null;LCL_CNT=0;return[r[0].replace(/,x$/,','+cnt)]}const r=lput(N(m[1]),m[2],m[3],X);if(r)return r;return null}
   if(m=s.match(/^distribute (two|three|four|five) \+1\/\+1 counters among (?:one, two, or three|one or two|any number of) target (.+)$/i)){q=lnp(m[2]);return q?[`P,${ln(m[1])},T,${q.flt==='Creature'?'':q.flt},${/one or two/i.test(s)?2:ln(m[1])},d`]:null}
   if(m=s.match(/^double the number of \+1\/\+1 counters on (.+)$/i)){const w=m[1].toLowerCase();if(/^(~|this creature)$/.test(w))return['dbc,S'];if(w==='it')return['dbc,I'];if(/^that creature$/.test(w))return['dbc,J'];q=lnp(w);return q?[`dbc,${/target/.test(w)?'T':/^each/.test(w)?'A':'S'}${q.flt!=='Creature'?','+q.flt:''}`]:null}
@@ -1467,7 +1471,153 @@ function llater(t){
     while(a.length<=k)a.push('');a[k]=(a[k]?a[k]+'.':'')+'if'+m[2][0].toUpperCase()+m[2].slice(1);
     return{fx:[[op,...a].join(','),...e.slice(1)],ok:1,cnd:''}}
   return null}
+/* request 271: effects on creatures "until your next turn". The sentence is read as if it ended this turn, then its effects get the
+   mark yn. "Detain" and "can't attack or block, and its activated abilities can't be activated" are tgp,FILTER,SIDE,lock. */
+function lnext(t){
+  const count={'up to two ':2,'up to three ':3,'two ':2};
+  t=t.replace(/(^|\. )Choose (target [^.]+)\. Until your next turn, it can't attack or block,? and its activated abilities can't be activated(?=\.|$)/g,(w,a,x)=>a+'Detain '+x)
+    .replace(/(^|\. )Until your next turn, (target [^.,]+?) can't attack or block,? and its activated abilities can't be activated(?=\.|$)/g,(w,a,x)=>a+'Detain '+x)
+    .replace(/(^|\. )Until your next turn, ([^.]+?)(?=\.|$)/g,(w,a,x)=>a+x[0].toUpperCase()+x.slice(1)+' until your next turn');
+  if((t.match(/until your next turn/g)||[]).length>4)return null;
+  const parts=t.match(/[^.]+\.?\s*/g)||[],fx=[];let before='',cnd='',pay;
+  for(const part of parts){
+    const one=part.trim().replace(/\.$/,'');let m;
+    if(/^(?:it's|they're) still (?:a land|lands)$/i.test(one))continue;
+    if(m=one.match(/^(?:it |you )?detains? (up to two |up to three |two |each )?(?:target )?(.+)$/i)){
+      const q=lnp(m[2]);
+      if(!q||q.who==='Y'||q.other||/[,!:;@]/.test(q.flt)||m[1]!=='each '&&!/ target |^detain target /i.test(' '+one))return null;
+      const flt=q.flt==='caepl'?'':q.flt;
+      if(m[1]==='each ')fx.push(`dtn,${flt},${q.who}`);
+      else fx.push(`tgp,${flt},${q.who},lock${count[m[1]?.toLowerCase()]?','+count[m[1].toLowerCase()]:''}`);
+    }else if(/ until your next turn(?:, where X is .+)?$/.test(one)){
+      const now=one.replace(/ until your next turn/,/ can't /.test(one)?' this turn':' until end of turn');
+      let L=null;
+      if(!/\b(?:it|they|that|those|them)\b/i.test(now)||/^it gains? /i.test(now)&&!before){const e=leff(now+'.');if(!e.ok||e.cnd||e.pay)return null;L=e.fx}
+      else if(m=now.match(/^It gains (.+) until end of turn$/)){const k=lkw(m[1]);if(!k||!/^(?:!*)(?:J|p|P|pk),/.test(fx.at(-1)||''))return null;L=[`b,0,0,${k},Z`]}
+      else{
+        const e=leff(before+now+'.');
+        if(!e.ok||e.cnd||e.pay||e.fx.length<=fx.length||fx.some((x,k)=>x!==e.fx[k]))return null;
+        L=e.fx.slice(fx.length);
+      }
+      if(!L.length||!L.every(x=>/^!{0,2}(?:p|b|B|nbl|lkw|an|ana|bcr),/.test(x)||/^!{0,2}W,c,~/.test(x)))return null;
+      fx.push(...L.map(x=>x+',yn'));
+    }else{
+      if(/until your next turn|\bdetains? /i.test(one))return null;
+      if(/until your next turn|\bdetains? /i.test(before)){
+        const e=/\b(?:it|its|they|their|that|those|them)\b/i.test(one)?null:leff(part.trim());
+        if(!e?.ok||e.cnd||e.pay)return null;
+        fx.push(...e.fx);before+=part.trim()+' ';continue;
+      }
+      const e=leff(before+part.trim());
+      if(!e.ok||before&&(e.cnd||e.pay)||fx.some((x,k)=>x!==e.fx[k]))return null;
+      fx.push(...e.fx.slice(fx.length));if(!before){cnd=e.cnd;pay=e.pay}
+    }
+    before+=part.trim()+' ';
+  }
+  // "Put a +1/+1 counter on it" after a card came back: that creature
+  if(/^J,/.test(fx[0]))for(let k=1;k<fx.length;k++)fx[k]=fx[k].replace(/^(P,[^,]+),I$/,'$1,Z');
+  return{fx,ok:1,cnd,pay};
+}
+/* request 272: "becomes a 3/3 Elemental creature with haste": bcr, for what the older patterns (an, ana) don't read */
+function lbec(t){
+  if(!/\bbecomes? /.test(t)||/["\u201c][^"]*["\u201c]/.test(t)&&!/creatures? with [^."]*"[^"]+"/.test(t)||/\u27e6|\u2022/.test(t))return null;
+  const COL={white:'W',blue:'U',black:'B',red:'R',green:'G',colorless:'C'};
+  const still=/ still (?:a |lands)/.test(t);let zero='';
+  t=t.replace(/ X can't be 0\./,()=>{zero='z';return''});
+  let quote='';
+  t=t.replace(/ (?:with|and) "([^"]+)"/,(w,q)=>{quote=q;return''}).replace(/ (?:It's|That's|They're) still (?:a (?:[A-Z]\w+ )?land|lands|a planeswalker)\./g,'').trim();
+  let may='';
+  t=t.replace(/\. Then you may have it become /,()=>{may='m';return'. It becomes '});
+  const m=t.match(/^((?:[^.]+\. )*)([^.]*?\bbecomes? [^.]+)\.?((?: [^.]+\.)*)$/s);
+  if(!m)return null;
+  let s=m[2],how='p';
+  s=s.replace(/^Until end of turn, /,()=>{how='';return''}).replace(/^./,x=>x.toUpperCase());
+  let count='';
+  s=s.replace(/, where X is (.+)$/,(w,c)=>{count=c;return''}).replace(/ until end of turn$/,()=>{how='';return''});
+  let extra=false;
+  s=s.replace(/ (?:in addition to (?:its|their) other types|that(?:'s| is| are) still (?:a land|lands|a planeswalker))/,()=>{extra=true;return''}).replace(/ until end of turn$/,()=>{how='';return''});
+  const q=s.match(/^(.+?) (?:each )?becomes? (?:an? )?(.*?)(\d+|X)\/(\d+|X) (.*?)creatures?(?: with (.+))?$/);
+  if(!q)return null;
+  let who='',flt='',side='',lead=m[1].trim();
+  const w=q[1].replace(/^If (?:it|~) isn't a creature, (?=it )/,()=>{how+='n';return''}).toLowerCase();
+  if(/^(?:~|this (?:creature|land|artifact|enchantment))$/.test(w))who='S';
+  else if(/^enchanted (?:land|artifact|forest|island|mountain|plains|swamp)$/.test(w)&&!lead)who='E';
+  else if(/^(?:it|that (?:land|artifact|permanent|creature|food))$/.test(w))who=lead?'Z':'S';
+  else{
+    const c=w.match(/^(?:up to (one|two|three|four) )?target (.+)$/),x=lnp((c?c[2]:w.replace(/^all /,'')).replace(/\bnon-creature\b/,'noncreature'));
+    if(!x||x.other||x.who==='O'||/[,!:;@]/.test(x.flt)||lead)return null;
+    if(!c&&(!/s(?: you control)?$/.test(w)||/\btargets?\b/.test(w)))return null;
+    who=c?'T'+({two:2,three:3,four:4}[c[1]]||''):'A';flt=x.flt==='caepl'?'':x.flt;side=x.who==='Y'?'Y':'';
+    if(c&&/^target /.test(c[2]))return null;
+  }
+  // "Untap target land you control. It becomes …", "Put three +1/+1 counters on target land you control. It becomes …"
+  let L=[];
+  if(who==='Z'){
+    const e=leff(lead);
+    if(!e.ok||e.cnd||e.pay||!e.fx.length)return null;
+    L=e.fx;
+    if(e.fx.length===1&&/^P,[^,]+,[SI]$/.test(e.fx[0]))who='S';
+    else if(e.fx.length!==1||!/\btarget /.test(lead)||/\btargets\b|up to (?:two|three)|two target|another target/.test(lead)||!/^(?:P|ut|p),/.test(e.fx[0]))return null;
+    if(/^P,/.test(e.fx[0])&&/,\d+$/.test(e.fx[0].replace(/^P,[^,]*,T,[^,]*/,'')))return null;
+  }else if(lead)return null;
+  let col='',types=[];
+  for(const x of (q[2]+' '+q[5]).trim().split(/[ ,]+/).filter(Boolean)){
+    if(x==='and')continue;
+    if(COL[x])col+=COL[x];
+    else if(/^(?:artifact|enchantment|legendary)$/.test(x))types.unshift(x[0].toUpperCase()+x.slice(1));
+    else if(/^[A-Z][\w-]+$/.test(x))types.push(x);
+    else return null;
+  }
+  let kw='',words=q[6]||'';
+  if(/(?:^| and )all creature types$/.test(words)){if(types.length)return null;types=['*'];words=words.replace(/(?:^|,? and )all creature types$/,'')}
+  let rule='';
+  words=words.replace(/(?:^|,? and )ward \{(\d+)\}$/,(w,n)=>{rule='N:wd@'+n;return''});
+  if(rule&&how)return null;
+  if(words){kw=lkw(words.replace(/,$/,''));if(!kw)return null}
+  let P=q[3],Q=q[4];
+  if(P==='X'||Q==='X'){
+    if(P!==Q)return null;
+    const c=count?lcount(count):'x';
+    if(!c||/[,/!:;]/.test(c))return null;
+    P=Q=c;
+  }else if(count)return null;
+  if(/n/.test(how)&&who!=='Z'&&who!=='S')return null;
+  // an enchantment or artifact that "becomes a 4/4 Beast creature" loses its other types; "becomes an artifact creature" keeps them (rule 205.1b)
+  const keeps=extra||still||who!=='S'||types.includes('Artifact');
+  if(quote){
+    if(rule)return null;
+    if(how!==''||!/^[STE]$/.test(who))return null;
+    const d=learn({n:'~~',cost:'',t:'Creature',pt:'1/1',o:quote.replace(/^./,x=>x.toUpperCase())});
+    if(d.un.length||d.kw||d.mana||d.fx.length!==1||/[{;]/.test(d.fx[0]))return null;
+    rule=d.fx[0].replace(/,@(?=,|$)/g,',evamt').replace(/,/g,'@');if(/@@?X$/.test(rule))rule=rule.replace(/^(hda:H@evamt)@X$/,'$1@Y');
+  }
+  how+=may+zero;
+  const plain=who==='S'&&!how&&!rule&&/^\d+$/.test(P+Q)&&keeps&&types[0]!=='*';
+  const tail=m[3].trim();let R=[];
+  if(tail){const e=/\b(?:it|that|they|those)\b/i.test(tail)?null:leff(tail);if(!e?.ok||e.cnd||e.pay)return null;R=e.fx}
+  const T=(keeps?'':'=')+types.join(' ');
+  if(plain)return{fx:[...L,`an,${P}/${Q},${kw},${types.join(' ')},${col}`.replace(/,+$/,''),...R],ok:1,cnd:''};
+  return{fx:[...L,['bcr',who,P+'/'+Q,kw,T,col,how,flt,side,rule].join(',').replace(/,+$/,''),...R],ok:1,cnd:''};
+}
 function leff(t){
+  const r=leffAll(t);
+  if(r.ok)return r;
+  const e=lbec(t);if(e)return e;
+  const joined=t.replace(/(\bbecomes? [^.]+)\. (?:It's|They're) (still (?:a (?:[A-Z]\w+ )?land|lands))\./,(w,x,y)=>x+' that '+(/^still lands/.test(y)?'are ':'is ')+y+'.');
+  if(joined!==t){const j=leff(joined);if(j.ok)return j}
+  // "you may have target land become …", "you may put counters on target land. If you do, that land becomes …"
+  if(/^you may (?:have|put) /i.test(t)&&/\bbecomes? /.test(t)){
+    const b=lbec(t.replace(/^you may (?:have (.+?) become )?/i,(w,x)=>x?x+' becomes ':'').replace(/\. If you do, (that|it)\b/,(w,y)=>'. '+y[0].toUpperCase()+y.slice(1)).replace(/^./,x=>x.toUpperCase()));
+    if(b)return{...b,pay:'~|'};
+  }
+  if(r.fx?.length===1&&r.fx[0].startsWith('?,')&&(r.cnd||r.pay)){
+    const x=r.fx[0].slice(2).replace(/\u201a/g,',').replace(/^have (.+?) become /,'$1 becomes ').replace(/\. If you do, (that|it)\b/,(w,y)=>'. '+y[0].toUpperCase()+y.slice(1)).replace(/^./,x=>x.toUpperCase()),b=lbec(x);
+    if(b)return{...b,cnd:r.cnd,pay:r.pay};
+  }
+  return r;
+}
+function leffAll(t){
+  if(/until your next turn|\bdetains? /i.test(t)&&!/["\u27e6\u2022]/.test(t)){const r=lnext(t);if(r)return r}
   if(/beginning of (?:your next (?:upkeep|main phase)|the next end step), | if it's (?:white|blue|black|red|green)\./.test(t)){const r=llater(t);if(r)return r}
   t=t.replace(/(^|\. )Choose an opponent\. You and that player each /g,'$1You and a chosen opponent each ').replace(/(^|\. )Choose an opponent\. That player /g,'$1A chosen opponent ').replace(/, then choose an opponent\. That player /g,'. A chosen opponent ');
   if(/\broll (?:a|an|two|three|four|x) (?:d\d|\S+-sided)/i.test(t)){const r=lroll(t);if(r)return{fx:r.fx,ok:1,cnd:'',pay:r.pay||undefined}}
@@ -1731,7 +1881,7 @@ function ltrig0(s){
   const me='(?:~|this \\w+)';if(R('(?:a|an|another) (.+?) you control with (power|toughness) (\\d+) or (less|greater) enters')){q=lnp(m[1]+' with '+m[2]+' '+m[3]+' or '+m[4]);return q&&q.who!=='O'&&!/[!:;]/.test(q.flt)?['n='+q.flt+o]:null}
   if(R(`${me} enters`))return['e'];if(R(`${me} enters or attacks`)||R(`${me} enters and whenever it attacks`))return['e','k'];if(R(`${me} enters or dies`))return['e','dS'];if(R(`${me} dies or is put into exile(?: from)?`))return['dS','exS'];if(R(`${me} is put into exile from`))return['exS'];if(R(`${me} dies`)||R(`${me} is put into a graveyard from`))return['dS'];
   if(R(`one or more \\+1/\\+1 counters are put on ${me}`))return['pcs'+o];if(R('one or more \\+1/\\+1 counters are put on (another )?(.+? you control)')){q=lnp(m[2]);if(q&&q.who!=='O'&&!/[!:;,]/.test(q.flt))return[(m[1]?'pco':'pc')+'='+(q.flt||'Permanent')]}
-  if(R(`you cast ${me}`))return['cs'];if(R(`${me} is put into a graveyard from anywhere`))return['pgs'];if(R(`you cast a spell that targets ${me}`))return['hr'];if(R(`${me} enters, if (?:it|~) was kicked`))return['e?kik'];if(R(`${me} blocks or becomes blocked by (?:a|an) (.+?)`)){q=lnp(m[1]);return q&&q.who==='A'&&/Creature/.test(q.flt)&&!/[!:;]/.test(q.flt)?['bk='+(q.flt==='Creature'?'':q.flt),'bb='+(q.flt==='Creature'?'':q.flt)]:null}if(R(`${me} blocks (?:a|an) (.+?)`)){q=lnp(m[1]);return q&&q.who==='A'&&/Creature/.test(q.flt)&&!/[!:;]/.test(q.flt)?['bk='+(q.flt==='Creature'?'':q.flt)]:null}if(R(`${me} becomes blocked by (?:a|an) (.+?)`)){q=lnp(m[1]);return q&&q.who==='A'&&/Creature/.test(q.flt)&&!/[!:;]/.test(q.flt)?['bb='+(q.flt==='Creature'?'':q.flt)]:null}if(R(`${me} blocks or becomes blocked`))return['bk','bl'];if(R(`${me} becomes tapped`))return['bt'];if(R(`${me} attacks while saddled`))return['k?sdl'];if(R(`${me} becomes the target of a spell`))return['zs'+o];if(R(`${me} becomes untapped`))return['bu'+o];if(R('you scry or surveil'))return['scr','svl'];if(R('you scry'))return['scr'];if(R('you surveil'))return['svl'+o];if(R('enchanted creature is dealt damage'))return['xdd'];if(R('enchanted land is tapped for mana'))return['xt'];if(R('you\'re dealt damage'))return['pdd'];if(R('enchanted creature becomes tapped'))return['xbt'];if(R('(?:a|an) (.+?) you control becomes blocked')){q=lnp(m[1]);return q&&q.who!=='O'&&/Creature|^[A-Z][a-z]+$/.test(q.flt)&&!/[!:;]/.test(q.flt)?['bl='+q.flt+o]:null}if(R('one or more cards leave your graveyard'))return['gl'];if(R('one or more (creature|artifact|land|enchantment) cards leave your graveyard'))return['gl='+cap1(m[1])];if(R(`a creature dealt damage by ${me} this turn dies`))return['dbd'+o];if(R(`${me} becomes the target of a spell or ability`))return['zsa'+o];if(R(`${me} becomes the target of a spell or ability an opponent controls`))return['zsa?xo'];if(R('an opponent loses life'))return['olz'];if(R(`${me} becomes the target of a spell or ability you control`))return['zsa?xy'+(o?'&o1':'')];if(R(`${me} becomes the target of a spell you control`))return['zs?xy'+(o?'&o1':'')];if(R(`${me} becomes the target of a spell an opponent controls`))return['zs?xo'];if(R(`${me} deals combat damage to a creature`))return['hcr'];if(R("the beginning of each player's draw step"))return['uA'];if(R(`${me} and at least (one|two|three|four) other creatures? attack`))return['k?na!'+(+ln(m[1])+1)];if(R(`${me} blocks`))return['bk'];if(R(`${me} becomes blocked`))return['bl'];if(R(`you cycle ${me}`)||R(`you cycle or discard ${me}`))return['y'];if(R(`${me} leaves`))return['lv'];if(R('you cast or copy an instant or sorcery spell'))return['mg'];if(R('the beginning of each combat'))return['bc'];
+  if(R(`you cast ${me}`))return['cs'];if(R(`${me} is put into a graveyard from anywhere`))return['pgs'];if(R(`you cast a spell that targets ${me}`))return['hr'];if(R(`${me} enters, if (?:it|~) was kicked`))return['e?kik'];if(R(`${me} blocks or becomes blocked by (?:a|an) (.+?)`)){q=lnp(m[1]);return q&&q.who==='A'&&/Creature/.test(q.flt)&&!/[!:;]/.test(q.flt)?['bk='+(q.flt==='Creature'?'':q.flt),'bb='+(q.flt==='Creature'?'':q.flt)]:null}if(R(`${me} blocks (?:a|an) (.+?)`)){q=lnp(m[1]);return q&&q.who==='A'&&/Creature/.test(q.flt)&&!/[!:;]/.test(q.flt)?['bk='+(q.flt==='Creature'?'':q.flt)]:null}if(R(`${me} becomes blocked by (?:a|an) (.+?)`)){q=lnp(m[1]);return q&&q.who==='A'&&/Creature/.test(q.flt)&&!/[!:;]/.test(q.flt)?['bb='+(q.flt==='Creature'?'':q.flt)]:null}if(R(`${me} blocks or becomes blocked`))return['bk','bl'];if(R(`${me} becomes tapped`))return['bt'];if(R(`${me} attacks while saddled`))return['k?sdl'];if(R(`${me} becomes the target of a spell`))return['zs'+o];if(R(`${me} becomes untapped`))return['bu'+o];if(R('you scry or surveil'))return['scr','svl'];if(R('you scry'))return['scr'];if(R('you surveil'))return['svl'+o];if(R('enchanted creature is dealt damage'))return['xdd'];if(R('enchanted land is tapped for mana'))return['xt'];if(R('you\'re dealt damage'))return['pdd'];if(R('enchanted creature becomes tapped'))return['xbt'];if(R('(?:a|an) (.+?) you control becomes blocked')){q=lnp(m[1]);return q&&q.who!=='O'&&/Creature|^[A-Z][a-z]+$/.test(q.flt)&&!/[!:;]/.test(q.flt)?['bl='+q.flt+o]:null}if(R('one or more cards leave your graveyard'))return['gl'];if(R('one or more (creature|artifact|land|enchantment) cards leave your graveyard'))return['gl='+cap1(m[1])];if(R(`a creature dealt damage by ${me} this turn dies`))return['dbd'+o];if(R(`${me} becomes the target of a spell or ability`))return['zsa'+o];if(R(`${me} becomes the target of a spell or ability an opponent controls`))return['zsa?xo'];if(R('an opponent loses life'))return['olz'];if(R(`${me} becomes the target of a spell or ability you control`))return['zsa?xy'+(o?'&o1':'')];if(R(`${me} becomes the target of a spell you control`))return['zs?xy'+(o?'&o1':'')];if(R(`${me} becomes the target of a spell an opponent controls`))return['zs?xo'];if(R(`${me} deals combat damage to a creature`))return['hcr'];if(R("the beginning of each player's draw step"))return['uA'];if(R(`${me} and at least (one|two|three|four) other creatures? attack`))return['k?na!'+(+ln(m[1])+1)];if(R(`${me} blocks`))return['bk'];if(R(`${me} becomes blocked`))return['bl'];if(R(`you cycle ${me}`)||R(`you cycle or discard ${me}`))return['y'];if(R(`${me} leaves`))return['lv'];if(R('you cast or copy an instant or sorcery spell'))return['mg'];if(R('the beginning of each combat'))return['bc','bcO'];
   if(R(`${me} attacks`))return['k'+o];if(R('a spell or ability you control counters a spell'))return['ctr'];if(R(`${me} attacks or blocks`))return['k'+o,'bk'+o];if(R(`${me} attacks and isn't blocked`))return['ubk'];if(R(`${me} attacks alone`))return['k?al'];if(R(`${me} enters and at the beginning of your upkeep`))return['e','u'];if(R(`${me} enters or deals combat damage to (?:a player|an opponent)`))return['e','h'];if(R(`${me} deals combat damage to (?:a player|an opponent) or battle`))return['h'];if(R(`${me} deals (?:combat )?damage to (?:a player|an opponent|one or more players)(?: or planeswalker)?`))return['h'];if(R(`${me} is dealt damage`))return['dd'+o];if(R(`${me} is turned face up`))return['tu'];if(R(`${me} enters or transforms into ~`))return['e','tfi'];if(R(`${me} transforms into ~`))return['tfi'];
   if(R(`${me} or another (.+?) you control enters`)){q=lnp(m[1]);return q&&['e','n='+q.flt]}if(R(`${me} or another (.+?) you control dies`)){q=lnp(m[1]);return q&&['dS','dY='+(q.flt||'Creature')]}if(R(`${me} or another creature dies`))return['dS','dA=Creature'];
   if(R('(?:a|an|another|one or more|one or more other) (.+?) (?:enters? under your control|you control enters?)'))return f('n',m[1]);
@@ -1754,7 +1904,7 @@ function ltrig0(s){
   if(R('you win a coin flip'))return['fw'+o];if(R('you lose a coin flip'))return['fl'+o];if(R('a player wins a coin flip'))return['fwA'+o];if(R('a player loses a coin flip'))return['flA'+o];if(R('you clash and win|you win a clash'))return['cw'+o];if(R('you clash'))return['clh'+o];
   if(R('you gain life'))return['lg'+o];if(R('you lose life'))return['ll'+o];if(R('you sacrifice (?:a|an|another|one or more) (.+)')){q=lnp(m[1]);return q&&['X='+q.flt+o]}
   if(R('you draw a card'))return['wd'+o];if(R('you draw your second card each turn'))return['w2'];if(R('an opponent draws a card( except the first one they draw in each of their draw steps)?'))return[m[1]?'wO?nfd':'wO'];if(R('you draw a card except the first one you draw in each of your draw steps'))return['wd?nfd'];if(R('you discard (?:a|one or more) cards?'))return['wx'+o];if(R('an opponent discards a card'))return['wxO'+o];if(R('(you|an opponent) discards? an? (.+?) card')&&(q=lnp(m[2].replace(/^noncreature, nonland$/i,'noncreature nonland')+' card'))&&!q.other&&!/[!:;,?@~#&]/.test(q.flt))return[(/^you/i.test(m[1])?'wx=':'wxO=')+(q.flt.replace(/\.?\bCard\b/g,'').replace(/^\./,'')||'Card')+o];if(R('you cast a spell during an opponent\'s turn'))return['c=?^my'];if(R(`${me} enters or leaves`))return['e','lv'];
-  if(R('(equipped|enchanted) creature attacks'))return['xk'];if(R('(equipped|enchanted) creature dies'))return['xd'];if(R('(equipped|enchanted) creature deals combat damage to (?:a player|(an opponent))'))return['xh'+(m[2]?'?xo':'')];if(R('(?:equipped|enchanted) creature deals damage to (?:a player|(an opponent))'))return['xhp'+(m[1]?'?xo':'')];/* no matter what is damaged (request 263) */if(R('(?:equipped|enchanted) creature deals (combat )?damage'))return[m[1]?'xhc':'xha'];if(R(`${me} deals (combat )?damage`))return[m[1]?'hdc':'hda'];
+  if(R('(equipped|enchanted) creature attacks'))return['xk'];if(R('(equipped|enchanted) creature dies'))return['xd'];if(R('enchanted (?:land|forest|island|mountain|plains|swamp) is put into a graveyard'))return['xd'];if(R('(equipped|enchanted) creature deals combat damage to (?:a player|(an opponent))'))return['xh'+(m[2]?'?xo':'')];if(R('(?:equipped|enchanted) creature deals damage to (?:a player|(an opponent))'))return['xhp'+(m[1]?'?xo':'')];/* no matter what is damaged (request 263) */if(R('(?:equipped|enchanted) creature deals (combat )?damage'))return[m[1]?'xhc':'xha'];if(R(`${me} deals (combat )?damage`))return[m[1]?'hdc':'hda'];
   if(R("the beginning of (?:your|each of your) upkeeps?"))return['u'];if(R("the beginning of your draw step"))return['dr'];if(R("the beginning of each (?:player's )?draw step"))return['drA'];if(R("the beginning of each (?:opponent's|other player's) draw step"))return['drO'];if(R("the beginning of enchanted player's draw step"))return['xdr'];/* the first main phase has its own event: mana added at upkeep would empty before it */if(R("the beginning of your (?:precombat main phase|first main phase)"))return['f1'];if(R('the beginning of each (?:player\'s )?upkeep'))return['uA'];if(R("the beginning of each opponent's upkeep"))return['uO'];
   if(R('the beginning of your end step'))return['z'];if(R('the beginning of (?:the upkeep of enchanted creature\'s controller|enchanted player\'s upkeep)'))return['xu'];if(R('you cycle (?:a|another) card'))return['cy'+o];if(R('a player cycles a card'))return['cyA'];if(R('you cycle or discard (?:a|another) card'))return['wx'];if(R('the beginning of (?:each|the) (?:player\'s )?end step'))return['zA'];if(R("the beginning of each opponent's end step"))return['zO'];if(R('the beginning of combat on your turn'))return['bc'];if(R('the beginning of your (?:postcombat|second) main phase'))return['M'];
   return null}
@@ -1852,7 +2002,7 @@ function passingQuotes(o,nm,d){
     .replace(new RegExp('(^|[.\\n:,\u2014] ?|, and )('+PASSRULE+') (until your next turn|for the rest of the game)(?=\\.)','gm'),(w,a,r,u)=>rule(a,r,u.replace('until ',''))??w);
   function rule(a,r,u){
     const T=r[0].toUpperCase()+r.slice(1)+'.',q=quoteRules('Emblem '+nm.split(',')[0].replace(/ (?:of|the) .*$/,''),'Emblem','','',[T]);
-    if(!q||q.kw||!q.rx||!/^N:(?:fls,[^;]*|M|ncat,Creature(?:,p)?|atx,\d+)$/.test(rxDec(q.rx)))return null;
+    if(!q||q.kw||!q.rx||!/^N:(?:fls,[^;]*|M|ncat,Creature(?:,p)?|atx,\d+(?:,,w)?)$/.test(rxDec(q.rx)))return null;
     hit=1;
     return a+(!a||/[.\n:\u2014] ?$/.test(a)?'You':'you')+' get an emblem emblspec'+quoteKey('{'+['Effect of '+nm.split(',')[0].replace(/[~{};@:]/g,''),'','','','Emblem',q.rx].join('~'))+(/rest/.test(u)?'':' for '+(u==='end of turn'?'now':'long'));
   }
@@ -2067,7 +2217,13 @@ function learn(d){
     const other=trs.every(t=>/^(?:n|nA|m|k|H|h|pc|pco|tc|d[A-Z]?|k[EYO]w?|HO|hY|wx|btA|ddA|bkA)=/.test(t)),mine=trs.every(t=>/^(?:e|dS|dc|k|h|z|u|bc|a|L|g|xk)(?:[?~|+\-\d]|$)/.test(t)||/^[aL]|^C\d/.test(t));
     /* "exile a creature card from your graveyard. If you do, … a copy of that card": what the cost exiled */if((/&G!/.test(e0.pay||'')||trs.every(t=>/&G!/.test(t)))&&!other)e0={...e0,fx:e0.fx.map(x=>x.replace(/^(!{0,2}cp,)(?:I|That)\b/,'$1E'))};
     e0=e0.fx.some(x=>/^!{0,2}cp,That\b/.test(x))&&!other||!other&&!mine?{...e0,fx:[QT(txt.replace(/^.*?, /,''))],ok:0}:{...e0,fx:e0.fx.map(x=>x.replace(/^(!{0,2}cp,)(?:I|That)\b/,'$1'+(other?'J':'S')))};
-  }const k=trs.map(tr=>{const itW=/^x/.test(tr)?'X':/^(n|nA|m|k|H|dd|pc|pco|tc|bl|k[EYO]w?|HO|hY|btA|ddA|bkA)=/.test(tr)?'J':'S',e={...e0,fx:e0.fx.map(x=>/^!{0,2}(P,|ct,|dbc)/.test(x)?x.replace(/^(!{0,2}(?:P,[^,]+|ct,[^,]+,[^,]+|dbc)),I(?=,|$)/,'$1,'+itW):/^!{0,2}(?:b,[^,]*,[^,]*,[^,]*|us),[IC]$/.test(x)?x.replace(/,[IC]$/,itW==='J'?',J':''):/^!{0,2}tlb,.,I$/.test(x)?x.replace(/,I$/,itW==='J'?',J':''):/^!{0,2}eqa,/.test(x)?x.replace(/^(!{0,2}eqa,)I(?=,)/,'$1'+(itW==='X'?'?':itW)).replace(/^(!{0,2}eqa,[^,]*,)I(?=,|$)/,'$1'+(itW==='X'?'E':itW)):/^!{0,2}ckw,[^,]*,I/.test(x)?x.replace(/,I(?=,|$)/,','+itW):x)};const base=tr.replace(/\?.*$/,''),c0=(tr.match(/\?.*$/)||[''])[0],ec=e.cnd&&!/^[aL]/.test(tr)?e.cnd:'',c=c0&&ec?c0+'&'+ec.slice(1):c0||ec;return e.fx.map(x=>{const key=/^[aL]/.test(tr)?tr:base+c+(e.pay||''),late=x.replace(/^(!{1,2})(\?>[^:]+:)/,'$2$1').match(/^\?(>[^:]+):(.+)$/);if(!late)return key+':'+x;const i=key.search(/~/),h=i<0?key:key.slice(0,i),r=i<0?'':key.slice(i),j=h.indexOf('?');return(j<0?h+'?'+late[1]:h.slice(0,j)+'?>'+h.slice(j+1)+'&'+late[1].slice(1))+r+':'+late[2]})}).flat();fx.push(...k);ab.push({tr:trs.map(t=>t.replace(/[=?~].*$/,'')),fx:k,ok:e0.ok,txt});if(!e0.ok)un.push(txt)};
+  }
+    // "{2}: If ~ isn't a creature, …": an activated or loyalty ability looks at the condition while it resolves
+    if(e0.ok&&e0.cnd&&trs.some(t=>/^[aL]/.test(t))){
+      const plainPart=x=>/^!{0,2}[a-zA-Z]+(?:,|$)/.test(x)&&!/^\?/.test(x);
+      e0=trs.every(t=>/^[aL][^?~]*$/.test(t))&&!e0.pay&&!e0.cnd.includes('>')&&e0.fx.every(plainPart)&&!e0.fx.some(x=>x[0]==='!')?{...e0,cnd:'',fx:e0.fx.map(x=>'?>'+e0.cnd.slice(1)+':'+x)}:{fx:[QT(txt)],ok:0};
+    }
+    const k=trs.map(tr=>{const itW=/^x/.test(tr)?'X':/^(n|nA|m|k|H|dd|pc|pco|tc|bl|k[EYO]w?|HO|hY|btA|ddA|bkA)=/.test(tr)?'J':'S',e={...e0,fx:e0.fx.map(x=>/^!{0,2}(P,|ct,|dbc)/.test(x)?x.replace(/^(!{0,2}(?:P,[^,]+|ct,[^,]+,[^,]+|dbc)),I(?=,|$)/,'$1,'+itW):/^!{0,2}(?:b,[^,]*,[^,]*,[^,]*|us),[IC](?:,yn)?$/.test(x)?x.replace(/,[IC](?=(?:,yn)?$)/,itW==='J'?',J':''):/^!{0,2}tlb,.,I$/.test(x)?x.replace(/,I$/,itW==='J'?',J':''):/^!{0,2}eqa,/.test(x)?x.replace(/^(!{0,2}eqa,)I(?=,)/,'$1'+(itW==='X'?'?':itW)).replace(/^(!{0,2}eqa,[^,]*,)I(?=,|$)/,'$1'+(itW==='X'?'E':itW)):/^!{0,2}ckw,[^,]*,I/.test(x)?x.replace(/,I(?=,|$)/,','+itW):x)};const base=tr.replace(/\?.*$/,''),c0=(tr.match(/\?.*$/)||[''])[0],ec=e.cnd&&!/^[aL]/.test(tr)?e.cnd:'',c=c0&&ec?c0+'&'+ec.slice(1):c0||ec;return e.fx.map(x=>{const key=/^[aL]/.test(tr)?tr:base+c+(e.pay||''),late=x.replace(/^(!{1,2})(\?>[^:]+:)/,'$2$1').match(/^\?(>[^:]+):(.+)$/);if(!late)return key+':'+x;const i=key.search(/~/),h=i<0?key:key.slice(0,i),r=i<0?'':key.slice(i),j=h.indexOf('?');return(j<0?h+'?'+late[1]:h.slice(0,j)+'?>'+h.slice(j+1)+'&'+late[1].slice(1))+r+':'+late[2]})}).flat();fx.push(...k);ab.push({tr:trs.map(t=>t.replace(/[=?~].*$/,'')),fx:k,ok:e0.ok,txt});if(!e0.ok)un.push(txt)};
   for(let i=0;i<lines.length;i++){let l=lines[i],m,lim='';
     /* "Exhaust — COST: …" once per game, "Power-up — COST: …" once per game and cheaper the turn ~ entered: N:limit,<activation>,exhaust|power (request 41) */{const q0=l.match(/^(Exhaust|Power-up) — (?=[^:]+: )/);if(q0){lim=q0[1]==='Exhaust'?'exhaust':'power';l=l.slice(q0[0].length)}}
     /* boast: the restriction is only in reminder text, which is gone by now */if(/^Boast — [^:]+: /.test(l))l=l.replace(/^Boast — /,'').replace(/\s*$/,' Activate only if ~ attacked this turn and only once each turn.');
@@ -2099,7 +2255,7 @@ function learn(d){
         else if(w==='prowess')f2.push('c=nonCreature:b,1,1,');/* requests 23, 25: enlist, casualty N, squad {cost} (one token copy per payment) */else if(w==='enlist')f2.push('N:enlist');else if(q=w.match(/^casualty (\d+)$/))f2.push('N:casualty,'+q[1]);else if(q=w.match(/^emerge(?: from (artifact|enchantment|land))?[ —]*((?:\{[0-9wubrgc]+\})+)$/))f2.push(`N:emg,${lcost(q[2].toUpperCase())},${q[1]?q[1][0].toUpperCase()+q[1].slice(1):'Creature'}`);else if(q=w.match(/^squad[ —]*((?:\{[0-9wubrgc]\})+)$/))f2.push('N:kk,'+lcost(q[1].toUpperCase())+',m','e:cp,S,kk');else if(q=w.match(/^(multi)?kicker[ —]*((?:\{[^}]+\})+)$/))f2.push(`N:kk,${lcost(q[2].toUpperCase())},${q[1]?'m':''}`);else if(w==='exalted')f2.push('k=Creature?al:p,1,1,,J');else if(w==='skulk')f2.push('N:ub,>');else if(q=w.match(/^suspend (\d+)\s*[—-]\s*((?:\{[0-9wubrgc]\})+)$/))f2.push(`y${lcost(q[2].toUpperCase())}|:sus,${q[1]}`);else if(w==='rebound')f2.push('N:rbd');else if(q=w.match(/^evoke ((?:\{[^}]+\})+)$/))f2.push(`N:aw,${lcost(q[1].toUpperCase())}|,ev`,'e?ev:ss');else if(q=w.match(/^soulshift (\d+)$/))f2.push(`dS:h,1,Spirit.lt${+q[1]+1},h`);else if(q=w.match(/^bloodthirst (\d+)$/))f2.push(`N?odd:e,${q[1]}`);else if(w==='living weapon')f2.push('e:lw');else if(q=w.match(/^overload[ —]*((?:\{[^}]+\})+)$/)){/* overload: the spell's text with "target" changed to "each" */const c=lcost(q[1].toUpperCase()),B=lines.filter(x=>x!==l&&!/^Overload/i.test(x));const e=spell&&B.length?leff(B.join(' ').replace(/\btarget\b/g,'each').replace(/\bTarget\b/g,'Each')):null;if(!e?.ok||e.pay||/X/.test(c)){ok=0;break}f2.push(...e.fx.map(x=>'o'+c+':'+x))}else if(w==='for mirrodin!')f2.push('e:lw,{Rebel~2/2~R~~Token Creature Rebel');else if(q=w.match(/^buyback[ —]*((?:\{[^}]+\})+)$/))f2.push(`N:kk,${lcost(q[1].toUpperCase())},b`);else if(q=w.match(/^entwine[ —]*((?:\{[^}]+\})+)$/))f2.push(`N:kk,${lcost(q[1].toUpperCase())},e`,'N:mx,e');else if(q=w.match(/^dash[ —]*((?:\{[^}]+\})+)$/))f2.push(`N:aw,${lcost(q[1].toUpperCase())}|,dash`);else if(w==='daybound')f2.push('N:dbd');else if(w==='nightbound')f2.push('N:nbd');else if(q=w.match(/^(morph|megamorph|disguise)[ —]*((?:\{[^}]+\})+)$/))f2.push(`N:mph,${lcost(q[2].toUpperCase())},${q[1]==='megamorph'?'m':q[1]==='disguise'?'d':''}`);else if(q=w.match(/^cumulative upkeep ((?:\{[0-9wubrg]\})+)$/))f2.push('N:cu,'+lcost(q[1].toUpperCase()));else if(q=w.match(/^bushido (\d+)$/))f2.push(`bk:b,${q[1]},${q[1]},`,`bl:b,${q[1]},${q[1]},`);else if(q=w.match(/^echo[ —]*((?:\{[^}]+\})+)$/))f2.push('N:ec,'+lcost(q[1].toUpperCase()));else if(w==='extort')f2.push('c=~(WB)|:L,1,O','c=~(WB)|:H,fo');else if(w==='evolve')f2.push('n=Creature?evo:P,1,S');else if(w==='exploit')f2.push('e~|&S!Creature!1:?');
         else if(w==='cascade')f2.push('cs:dc,'+Math.max(0,parseCost(d.cost||'').cmc-1));else if(q=w.match(/^affinity for (.+)$/)){const n=lnp(q[1]);n?f2.push('N:r,n'+n.flt):bad=1}
         else if(q=w.match(/^annihilator (\d+)$/))f2.push(`k:E,caepl,${q[1]},F`);else if(q=w.match(/^afterlife (\d+)$/))f2.push(`dS:O,${q[1]},${tokSpec('Spirit','1/1','WB','F','Token Creature Spirit')},Y`);else if(q=w.match(/^fabricate (\d+)$/))f2.push(`e:O,${q[1]},${tokSpec('Servo','1/1','','','Token Artifact Creature Servo')},Y`);
-        else if(q=w.match(/^afflict (\d+)$/))f2.push(`k:L,${q[1]},F`);else if(w==='battle cry')f2.push('k:B,1,0,');else if(w==='assist');else if(w==='melee')f2.push('k:p,mel,mel,,J');else if(w==='dethrone')f2.push('k?dth:P,1,S');else if(w==='riot')f2.push('e:P,1,S');else if(/^enchant (creature|permanent)/.test(w))f2.push('N:K,+');else if(/^enchant land/.test(w))f2.push('N:K,l');else if(/^enchant (player|opponent)/.test(w))f2.push('N:K,P');else{ok=0;break}}
+        else if(q=w.match(/^afflict (\d+)$/))f2.push(`k:L,${q[1]},F`);else if(w==='battle cry')f2.push('k:B,1,0,');else if(w==='assist');else if(w==='melee')f2.push('k:p,mel,mel,,J');else if(w==='dethrone')f2.push('k?dth:P,1,S');else if(w==='riot')f2.push('e:P,1,S');else if(/^enchant (creature|permanent)/.test(w))f2.push('N:K,+');else if(/^enchant (?:forest|island|mountain|plains|swamp)$/.test(w))f2.push('N:K,l,,,,'+w[8].toUpperCase()+w.slice(9));else if(/^enchant land/.test(w))f2.push('N:K,l');else if(/^enchant (player|opponent)/.test(w))f2.push('N:K,P');else{ok=0;break}}
       if(ok){kw+=k2;if(f2.length){fx.push(...f2);ab.push({tr:f2.map(x=>x.split(':')[0].replace(/[=?~].*$/,'')),fx:f2,ok:1,txt:l})}if(bad)un.push(l);continue}
       if(l.split(' ').length<6&&!/\.$/.test(l)){un.push(l);continue}}
     // chapters and loyalty
@@ -2203,7 +2359,7 @@ function lactr(t){const m=t.match(/^(.*?)\s*Activate (?:this ability )?only ([^.
   for(let x of m[2].split(/,? and only /)){x=x.trim();if(bA.test(x)){C.push('beforeAttack');continue}if(x==='as an instant')continue;const k={'as a sorcery':'srs','once each turn':'o1','during your turn':'my','during your upkeep':'uky','as a sorcery and only once each turn':'srs&o1'}[x];if(k){C.push(k);continue}
     const q=x.match(/^if (.+)$/),c=q&&lasl(q[1]);if(c&&!/^(o1|>)/.test(c)){C.push(c);continue}return null}
   return{t:m[1],c:[...new Set(C)].join('&')}}
-function lasl(w){w=w.toLowerCase().trim().replace(/^your team controls /,'you control ');if(w==='your library has no cards in it')return'nolib';{const n=LXC&&w.match(/^x is (\d+) or (?:more|greater)$/);if(n)return'x!'+n[1]}
+function lasl(w){w=w.toLowerCase().trim().replace(/^your team controls /,'you control ');if(/^(?:~|this spell|it) was cast from a graveyard$/.test(w))return'cfg';if(w==='your library has no cards in it')return'nolib';{const n=w.match(/^(?:~|it) (is|isn't) an? (enchantment|creature|artifact)$/);if(n)return(n[1]==='is'?'':'^')+'slf!'+n[2][0].toUpperCase()+n[2].slice(1)}{const n=LXC&&w.match(/^x is (\d+) or (?:more|greater)$/);if(n)return'x!'+n[1]}
   // lane: white-blue creatures
   // lane: black-red creatures
   // lane: green, multicolor and colorless creatures
@@ -2433,7 +2589,17 @@ if((m=s.match(/^As long as ([^,]+), (~|it) ((?:gets|has) .+)$/))&&(m[2]==='~'||!
   if(m=s.match(/^As long as your devotion to (white|blue|black|red|green)(?: and (white|blue|black|red|green))? is less than (\w+), ~ isn't a creature$/i)){const C={white:'W',blue:'U',black:'B',red:'R',green:'G'},n=ln(m[3]);return n?{fx:[`N:god,${C[m[1].toLowerCase()]}${m[2]?C[m[2].toLowerCase()]:''},${n}`]}:null}
   if(m=s.match(/^(Other )?(.+?) you control attack each combat if able$/)){const q=lnp(m[2]);if(!q||q.who==='O'||/[!:;]/.test(q.flt))return null;const F=q.flt.split('/').map(x=>x==='Creature'?'':x.replace('Creature.','').replace('.Creature','')).join('/');return{fx:[`N:N,${F},0,0,A,${m[1]?'o':''}`]}}
   // attack taxes: Ghostly Prison, Propaganda, Sphere of Safety; Auras like Brainwash and Cowed by Wisdom
-  if(m=s.match(/^Creatures can't attack you(?: or planeswalkers you control)? unless their controller pays \{(\d+|X)\} for each (?:creature they control that's attacking you|of those creatures)(?:, where X is the number of (.+?))?$/)){let a=m[1];if(a==='X'){const q=m[2]&&lnp(m[2]);if(!q||q.who!=='Y'||/[!:;]/.test(q.flt))return null;a='n'+q.flt}else if(m[2])return null;return{fx:['N:atx,'+a]}}
+  if(m=s.match(/^((?:[A-Z][a-z]+ )?)[Cc]reatures can't attack (you|you or planeswalkers you control|planeswalkers you control) unless their controller pays \{(\d+|X|W\/P)\} for each (?:creature they control that's attacking (?:you|a planeswalker you control)|of those creatures)(?:, where X is (?:the number of )?(.+?))?$/)){
+    let a=m[3]==='W/P'?'wp':m[3];
+    if(a==='X'){
+      if(m[4]==='basic land types among lands you control')a='domain';
+      else{const q=m[4]&&lnp(m[4]);if(!q||q.who!=='Y'||/[!:;]/.test(q.flt))return null;a='n'+q.flt}
+    }else if(m[4])return null;
+    const q=m[1]&&lnp(m[1].toLowerCase()+'creatures');
+    if(m[1]&&(!q||/[,!:;@]/.test(q.flt)))return null;
+    const scope=m[2]==='you'?'':m[2][0]==='y'?'w':'W';
+    return{fx:['N:atx,'+a+(q||scope?','+(q?q.flt:''):'')+(scope?','+scope:'')]};
+  }
   if(m=s.match(/^Enchanted creature can't attack( or block)? unless its controller pays \{(\d+)\}( for each card in your hand)?$/))return{fx:[`N:atxe,${m[3]?(m[2]==='1'?'hn':null):m[2]}${m[1]?',b':''}`].filter(x=>!x.includes('null'))};
   if(/^As ~ enters, choose a creature type$/.test(s))return{fx:['N:cct']};
   if(/^Skip your draw step$/.test(s))return{fx:['N:skd']};if(m=s.match(/^(Players|Your opponents) can't gain life$/))return{fx:['N:ngl,'+(m[1]==='Players'?'A':'O')]};
@@ -2499,6 +2665,8 @@ if((m=s.match(/^As long as ([^,]+), (~|it) ((?:gets|has) .+)$/))&&(m[2]==='~'||!
   if(/^You control enchanted (?:creature|permanent|land|artifact|planeswalker)$/i.test(s))return{fx:['N:cta']};  if(m=s.match(/^~ can't (attack or block|attack|block) alone$/i))return{kw:{'attack or block':'JN',attack:'J',block:'N'}[m[1].toLowerCase()]};  if(m=s.match(/^~ can block (any number of creatures|an additional creature each combat|an additional (two|three|four|five|six|seven|eight|nine|ten|ninety-nine) creatures each combat)$/i))return{fx:['N:mb,'+(m[2]?{two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,'ninety-nine':99}[m[2].toLowerCase()]:/any/i.test(m[1])?99:1)]};if(/^All creatures able to block ~ do so$/i.test(s))return{kw:'Y'};if(/^~ must be blocked if able$/i.test(s))return{kw:'k'};if(m=s.match(/^All creatures able to block (?:enchanted|equipped) creature do so$/i))return{fx:['N:A,0,0,Y,']};if(/^(?:enchanted|equipped) creature must be blocked if able$/i.test(s))return{fx:['N:A,0,0,k,']};if(/^(?:enchanted|equipped) creature doesn't untap during its controller's untap step$/i.test(s))return{fx:['N:A,0,0,e,']}; // lure: blockers are moved when blocks are declared (blReq)
   if(/^~ can't be blocked$/.test(s))return{kw:'0'};if(/^~ can't block$/.test(s))return{kw:'j'};if(/^~ can't be countered$/.test(s))return{kw:'U'};if(/^~ can be your commander$/.test(s))return{kw:'!'};if(/^You have no maximum hand size$/.test(s))return{fx:['N:M']};
   if(m=s.match(new RegExp('^(If ~ was kicked, )?(?:~|it) enters(?: tapped(?: and)?)? with '+LNR+' (additional )?'+LKI+' counters? on it(?: (for each .+|if .+|equal to .+))?(?: and with ([a-z ,]+))?$','i'))){k=ln(m[2]);const c=lck(m[4]);if(!k||!c||c==='loy')return null;const ek=m[6]?lkw(m[6]):'';if(ek==null||m[6]&&m[5])return null;let cd=m[1]?'?kik':'';if(m[5]){if(/^if you cast it from your hand/i.test(m[5]))cd='?fh';else if(/^if /i.test(m[5])){if(m[1])return null;const z=lasl(m[5].slice(3));if(!z)return null;cd='?'+z}else{const z=/time it was kicked$/.test(m[5])?'kk':lcount(m[5].replace(/^for each /i,''));/* colors of mana spent: N:e,spentColors counts the payment on entry since request 27 */if(!z||/^equal/.test(m[5]))return null;k=k==='1'?z:z+'*'+k}}const g=CTG.test(c)?c:'qc';return{fx:[`N${cd}:e,${k}${g==='p1'?'':','+g}`,...(ek?[`N${cd}:ek,${ek}`]:[])],kw:/enters tapped/.test(s)?'t':''}}
+  if(/^~ is the chosen type in addition to its other types$/i.test(s))return{fx:['N:itc']};
+  if(m=s.match(/^Each other creature you control of the chosen type enters with (an|two) additional \+1\/\+1 counters? on it$/i))return{fx:['N:xe,Creature.@,'+(m[1]==='an'?1:2)]};
   if(m=s.match(/^Each other (.+?) you control enters with (an|two) additional \+1\/\+1 counters? on it$/i)){q=lnp(m[1]);return q?{fx:[`N:xe,${q.flt},${ln(m[2])}`]}:null}
   if(m=s.match(/^If one or more (?:(\+1\/\+1) )?counters would be put on (.+? you control), (that many plus one|twice that many) (?:of each of those kinds of |\+1\/\+1 |of those )?counters are put on (?:it|that creature|that permanent|them) instead$/i)){q=lnp(m[2]);return q?{fx:[`N:cm,${q.flt},${/plus/.test(m[3])?1:'x2'}${m[1]?'':',*'}`]}:null}
   if(m=s.match(/^As long as ~ has (\w+|an?) (?:or more )?(\+1\/\+1|[a-z]+)? ?counters? on it, (?:it|~) (?:has (.+?)|gets ([+]\d+)\/([+]\d+)(?: and has (.+?))?)$/i)){const n=m[1]==='no'?null:ln(m[1])||1,c=m[2]?lck(m[2]):null;k=m[3]||m[6]?lkw(m[3]||m[6]):'';if(!n||k==null)return null;return{fx:[`N?${!c?'cs!'+n:c==='p1'?'c1!'+n:CTG.test(c)?`cn!${c}!${n}`:'qc!'+n}:B,${(m[4]||'0').replace('+','')},${(m[5]||'0').replace('+','')},${k}`]}}

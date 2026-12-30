@@ -13,7 +13,7 @@ function withoutAbilities(c){
     aT:false,aP:false,aM:false,aH:false,aD:false,gR:false,aG:false,gE:false,nos:null,unl:0,qn:null});
   return blankViews.get(c);
 }
-const animationViews=new WeakMap(),anv=(c,s)=>{if(!animationViews.has(c))animationViews.set(c,new Map());const anC=animationViews.get(c),k=s;if(!anC.has(k)){const[p,q,kw,t,col]=s.split('~');anC.set(k,Object.assign({},c,{cr:true,p,q,kw:c.kw+kw,t:c.t+(c.cr?'':' Creature')+(t&&t!=='*'?' '+t:'')},col?{col:col==='C'?'':col}:{},t==='*'?{chg:true}:{}))}return anC.get(k)}; // P~Q~keywords~types~colors
+const animationViews=new WeakMap(),anv=(c,s)=>{if(!animationViews.has(c))animationViews.set(c,new Map());const anC=animationViews.get(c),k=s;if(!anC.has(k)){const[p,q,kw,t,col]=s.split('~');anC.set(k,Object.assign({},c,{cr:true,p,q,kw:c.kw+kw,t:t?.[0]==='='?[...c.t.split(' ').filter(x=>['Legendary','Snow','World'].includes(x)),'Creature',t.slice(1)].join(' ').trim():c.t+(c.cr?'':' Creature')+(t&&t!=='*'?' '+t:'')},col?{col:col==='C'?'':col}:{},t==='*'?{chg:true}:{}))}return anC.get(k)}; // P~Q~keywords~types~colors; types with = in front replace the old ones
 const noC=new Map(),nocv=c=>{if(!noC.has(c))noC.set(c,Object.assign({},c,{cr:false,p:null,q:null,t:(c.leg?'Legendary ':'')+'Artifact',mana:{c:'U',n:'1',f:''}}));return noC.get(c)};
 // CR 613.5: an effect begun in layer 4 still sets base P/T in 7b,
 // even if its source loses abilities in layer 6.
@@ -75,6 +75,15 @@ function globalView(i,c){
 // bTYPE/COLORS: it loses all abilities and becomes a creature of that type and color; it keeps its other card types and their
 // subtypes, only creature types are replaced (request 267)
 const thingSubtypes=new Set('Equipment Vehicle Food Treasure Clue Blood Map Gold Powerstone Fortification Spacecraft Book Contraption Junk Lander Mutagen Aura Saga Shrine Curse Role Rune Cartouche Case Class Room Background'.split(' '));
+// N:itc: "~ is the chosen type in addition to its other types" (request 273)
+const chosenViews=new WeakMap();
+function chosenTypeView(c,type){
+  if(!type||c.chg||c.t.split(' ').includes(type))return c;
+  if(!chosenViews.has(c))chosenViews.set(c,new Map());
+  const M=chosenViews.get(c);
+  if(!M.has(type))M.set(type,{...c,t:c.t+' '+type});
+  return M.get(type);
+}
 const lookViews=new WeakMap();
 function lookView(c,s){
   if(!lookViews.has(c))lookViews.set(c,new Map());
@@ -102,6 +111,7 @@ function card(i){
   if(i.ring&&!derived.leg)derived={...derived,leg:true,t:'Legendary '+derived.t};
   if(i.armyTypes)derived={...derived,t:derived.t+' '+i.armyTypes.join(' ')};
   if(i.colPlus)derived={...derived,col:[...new Set((derived.col||'')+i.colPlus)].join('')}; // "is black in addition to its other colors"
+  if(base?.itc&&derived.cr&&derived.fx.length)derived=chosenTypeView(derived,G?.players[i.c]?.typ);
   if(i.lok)for(const e of i.lok)if(e.t==null||e.t===G?.turns)derived=lookView(derived,e.s);
   if(i.kwPlus)derived={...derived,kw:[...new Set((derived.kw||'')+i.kwPlus)].join('')}; // "it gains haste" without an end
   if(i.eotTypes&&i.eotTypes.t===G?.turns&&derived.cr)derived={...derived,t:derived.t+' '+i.eotTypes.L.join(' ')}; // bpt,P,Q,A,FILTER,TYPE until end of turn
