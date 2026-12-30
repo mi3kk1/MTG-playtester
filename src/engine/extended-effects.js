@@ -94,7 +94,9 @@ function apply1(f,p,src,n,it){ // true = done
       break}
     case'landPair':{ // up to two basic land cards that share a land type, onto the battlefield tapped (Myriad Landscape)
       const types=i=>card(i).t.split(' ').filter(t=>BLT.test(t)),got=[];
-      const basics=()=>p.lib.filter(i=>/\bBasic\b/.test(card(i).t)&&card(i).land&&!got.includes(i));
+      const V=startSearch(p,sn);if(!V){shuffle(p.lib);break}
+      if(V.by){for(let k=0,first=null;k<2;k++){const L=V.look().filter(i=>/\bBasic\b/.test(card(i).t)&&card(i).land&&(!first||types(i).some(t=>first.includes(t)))),names=new Map(L.map(i=>[i.id,types(i)])),at=new Set(p.lib.map(i=>i.id));if(!findCard(p,V,L,sn,[src.id,k]))break;first=names.get([...at].find(id=>!p.lib.some(i=>i.id===id)))||[]}shuffle(p.lib);break}
+      const basics=()=>V.look().filter(i=>/\bBasic\b/.test(card(i).t)&&card(i).land&&!got.includes(i));
       const mates=(i,L)=>L.filter(x=>x!==i&&types(x).some(t=>types(i).includes(t)));
       while(got.length<2){
         const all0=basics(),L=got.length?mates(got[0],all0):all0,kinds=[...new Map(L.map(i=>[i.k,i])).values()];
@@ -424,6 +426,9 @@ function apply1(f,p,src,n,it){ // true = done
     case'nbk':noBlockTurn(f,p,src,X,t,sn);break;
     case'nbs':if(t){t.nbs={t:G.turns,id:src.id};log(p.i,`${card(t).n} can’t block ${sn} this turn.`,'q')}break;
     case'mbt':{const i=byId(src.id);if(i){i.mbt={t:G.turns,n:(i.mbt?.t===G.turns?i.mbt.n:0)+N(a[0]||'1')};log(p.i,`${sn} can block ${i.mbt.n} additional creature${i.mbt.n>1?'s':''} this turn.`,'q')}break}
+    case'sno':G.sno=G.turns;log(p.i,`${sn}: players can’t search libraries this turn.`,'q');break;
+    // lka,KEYS,FLT,WHO: all matching permanents of your opponents (O) or of everyone (A) lose the abilities until end of turn
+    case'lka':for(const i of a[2]==='A'?all():foes(p).flatMap(q=>q.bf))if(!a[1]||fit(i,a[1],p))loseKeywords(i,a[0]);log(p.i,`${sn}: ${a[1]?a[1].split('/')[0].toLowerCase()+'s':'permanents'} ${a[2]==='A'?'':'of the opponents '}lose ${[...a[0]].map(k=>KWN[k]||k).join(' and ')} until end of turn.`,'q');break;
     case'lkw':{const t2=a[1]==='S'?byId(src.id):t;if(t2){loseKeywords(t2,a[0]);log(p.i,`${card(t2).n} loses ${[...a[0]].map(k=>KWN[k]||k).join(' and ')} until end of turn.`,'q')}break}
     case'nbA':{let k=0;for(const i of all())if(card(i).cr&&(a[0]!=='O'||i.c!==p.i)&&(!a[1]||fit(i,a[1],p))){i.kw=(i.kw||'')+'j';k++}if(k)log(p.i,`${sn}: ${a[0]==='O'?'creatures your opponents control':'those creatures'} can’t block this turn.`,'q');break}
     case'nbl':for(const i of(f.tgs?f.tgs.map(byId):[t]).filter(Boolean)){i.kw=(i.kw||'')+(f.a[1]==='a'?'7j':f.a[1]==='t'?'7':'j');log(p.i,`${card(i).n} can’t ${f.a[1]==='a'?'attack or block':f.a[1]==='t'?'attack':'block'} this turn.`,'q')}break;
@@ -563,8 +568,11 @@ function apply1(f,p,src,n,it){ // true = done
   return true}
 // echo and cumulative upkeep
 const cuCost=(a,n)=>{const q=parseCost(/^\d+$/.test(a)?'':a);return{g:(/^\d+$/.test(a)?+a:q.g)*n,pips:Array.from({length:n},()=>q.pips).flat(),x:0}}; // cumulative upkeep: the cost once per age counter
-const dueOf=(i,U)=>{const c=card(i),e=c.fx.find(f=>f.op==='ec'&&f.tr==='N');if(e&&!i.ecd)return{c:e.a[0],e:1};const u=c.fx.find(f=>f.op==='cu'&&f.tr==='N');if(u)return{c:u.a[0].repeat((i.age||0)+1),u:1};const k=c.fx.find(f=>f.op==='up'&&f.tr==='N');if(k)return{c:k.a[0],k:1};/* N:upA,FLT,N (Kataki): every FLT permanent has that upkeep; several add up */if(U?.length){let n=0;for(const f of U)if(fit(i,f.a[0],G.players[i.c]))n+=+f.a[1]||0;if(n)return{c:String(n),k:1}}return null};
-function dues(p){const U=all().flatMap(s=>card(s).fx.filter(f=>f.op==='upA'&&f.tr==='N'));for(const i of[...p.bf]){const d=dueOf(i,U);if(!d)continue;const c=d.u?cuCost(card(i).fx.find(f=>f.op==='cu').a[0],(i.age||0)+1):parseCost(d.c);c.cmc??=c.g;if(d.e)i.ecd=1;else if(d.u)i.age=(i.age||0)+1;
-  if(p.ai){const pl=planPay(p,c);if(pl&&(d.e?val(i)>3&&G.round>4:d.k?val(i)>=c.cmc*.5:i.age<4)){doPay(p,pl);log(p.i,`${p.name} pays for ${card(i).n}.`,'q')}else{log(p.i,`${card(i).n} is not paid for and is sacrificed.`,'q');sacr(i)}}
-  else G.prompts.push({t:'due',h:p.i,id:i.id,c,s:card(i).n,w:d.e?'Echo':d.k?'Upkeep':'Cumulative upkeep'})}}
+// the part of an upkeep cost that isn't mana, N times over
+const timesExtra=(e,n)=>(e||'').replace(/^p(\d+)|(&[DtmE]!|&[SGHRT]![^!&]*!)(\d+)/g,(_,l,h,k)=>l?'p'+l*n:h+k*n);
+const dueOf=(i,U)=>{const c=card(i),e=c.fx.find(f=>f.op==='ec'&&f.tr==='N');if(e&&!i.ecd)return{c:e.a[0],e:1};const u=c.fx.find(f=>f.op==='cu'&&f.tr==='N');if(u)return{c:u.a[0],u:1};const k=c.fx.find(f=>f.op==='up'&&f.tr==='N');if(k)return{c:k.a[0],k:1};/* N:upA,FLT,N (Kataki): every FLT permanent has that upkeep; several add up */if(U?.length){let n=0;for(const f of U)if(fit(i,f.a[0],G.players[i.c]))n+=+f.a[1]||0;if(n)return{c:String(n),k:1}}return null};
+const dueWorth=(p,x,self)=>(x.life||0)*(p.life<15?1:.35)+(x.disc||0)*1.5+(x.sac?sacPool(p,x.sac).filter(i=>i!==self).sort((a,b)=>val(a)-val(b)).slice(0,x.sac.n).reduce((s,i)=>s+(card(i).land?4:val(i)),0):0)+(x.topx||0)*.2;
+function dues(p){const U=all().flatMap(s=>card(s).fx.filter(f=>f.op==='upA'&&f.tr==='N'));for(const i of[...p.bf]){const d=dueOf(i,U);if(!d)continue;const[dm,de]=d.c.split('|'),n=d.u?(i.age||0)+1:1,c=d.u?dm?cuCost(dm,n):{g:0,pips:[],x:0}:parseCost(dm||'0'),e=timesExtra(de,n),x=e?extras(e):null;c.cmc??=c.g+c.pips.length;if(d.e)i.ecd=1;else if(d.u)i.age=(i.age||0)+1;
+  if(p.ai){const pl=planPay(p,c);if(pl&&(!x||exOk(p,x,i.id)&&val(i)>dueWorth(p,x,i))&&(d.e?val(i)>3&&G.round>4:d.k?val(i)>=c.cmc*.5:i.age<4)){doPay(p,pl);if(x)exPay(p,x,i.id);log(p.i,`${p.name} pays for ${card(i).n}.`,'q')}else{log(p.i,`${card(i).n} is not paid for and is sacrificed.`,'q');sacr(i)}}
+  else G.prompts.push({t:'due',h:p.i,id:i.id,c,...(e&&{e}),s:card(i).n,w:d.e?'Echo':d.k?'Upkeep':'Cumulative upkeep'})}}
 

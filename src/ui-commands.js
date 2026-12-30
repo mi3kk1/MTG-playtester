@@ -131,6 +131,11 @@ const CM = {
   },
   trdrop(a) {
     const t0 = trOf(a.t);
+    // a rule about searching: the engine leads through the search (engine/search.js)
+    if (a.peek != null && t0 && 'RU'.includes(t0.f.op)) {
+      if (searchRule(ME())) return CM.tr(a);
+      ME().sqv = 1;
+    }
     if (a.peek != null && t0 && 'vw'.includes(t0.f.op) && t0.f.a[1] !== 'n' && t0.f.a[1] !== 'o')
       evp(t0.f.op === 'w' ? 'scr' : 'svl', ME());
     if (t0?.f.op === '?') ME().manT = G.turns;
@@ -205,7 +210,12 @@ const CM = {
     if (isGy(t.f) && a.ids.length) {
       const spec = multi(t),
         L = spec?.L || cand(t.f, t);
-      if (a.ids.length > (spec?.max ?? 1) || new Set(a.ids).size !== a.ids.length || !a.ids.every(id => L.some(i => i.id === id))) return;
+      if (
+        a.ids.length > (spec?.max ?? 1) ||
+        new Set(a.ids).size !== a.ids.length ||
+        !a.ids.every(id => L.some(i => i.id === id))
+      )
+        return;
     }
     const n = a.ids.length;
     if (!n && !['dg', 'pk', 'eva', 'brw', 'kpa', 'dar'].includes(t.f.op)) return dropTr(t);
@@ -342,12 +352,14 @@ const CM = {
     const P = G.prompts.shift();
     apply(P.f, G.players[P.p], P.src, undefined, P.it);
   },
-  dueyes() {
+  dueyes(a) {
     const P = G.prompts[0],
+      x = P.e ? extras(P.e) : null,
       pl = planPay(ME(), P.c);
-    if (!pl) return;
+    if (!pl || (x && !exOk(ME(), x, P.id))) return;
     G.prompts.shift();
     doPay(ME(), pl);
+    if (x) exPay(ME(), x, P.id, a?.ch || {});
     log(HU, `You pay for ${P.s}.`, 'q');
   },
   // a commander with undying or persist died: return it, or put it into the command zone
@@ -852,6 +864,7 @@ const CM = {
     if (f.op === 'U' && f.a[2]?.startsWith('name:') && !fit(i, f.a[2], p)) return;
     if (f.a[0] === 't') {
       CM.unpeek();
+      endSearch();
       shuffle(p.lib);
       move(i, 'top', { force: 1 });
       log(HU, `${a.n}: ${card(i).n} is on top of the library.`, undefined, `${a.n}: a card is on top of the library.`);
@@ -875,6 +888,7 @@ const CM = {
     if (fr) fractal(r);
     if (a.last) {
       CM.unpeek();
+      endSearch();
       shuffle(p.lib);
     }
   },
@@ -925,6 +939,7 @@ const CM = {
   shuf(a) {
     if (!a?.q && !libFree(ME())) return;
     CM.unpeek();
+    endSearch();
     shuffle(ME().lib);
     if (!a?.q) log(HU, 'Library shuffled.', 'q');
   },
@@ -953,6 +968,12 @@ const CM = {
   }
 };
 // blocks sent by a defender: only their own creatures change, the other defenders' blocks stay
+// a person's search is over: "whenever an opponent searches their library"
+function endSearch() {
+  if (!ME().sqv) return;
+  ME().sqv = 0;
+  searched(ME());
+}
 function blkMerge(bl) {
   const R = {};
   for (const [k, L] of Object.entries(G.cb.bl)) R[k] = L.filter(id => byId(id)?.c !== HU);
@@ -1216,7 +1237,9 @@ const H = {
     act('taxno');
   },
   dueyes() {
-    act('dueyes');
+    const P = G.prompts[0];
+    if (!P?.e) return act('dueyes');
+    askCost(extras(P.e), P.id, `${P.w}: ${P.s}`, ch => act('dueyes', { ch }));
   },
   cmzret() {
     act('cmzret', { objectId: G.prompts[0]?.objectId });
@@ -1400,6 +1423,11 @@ const H = {
     const cur = Object.keys(G.cb.bl).filter(k => G.cb.bl[k].includes(b.id));
     if (mbN(b) && cur.includes(String(a.id))) G.cb.bl[a.id] = G.cb.bl[a.id].filter(x => x !== b.id);
     else {
+      if (!cur.length && blockersLeft() < 1) {
+        U.blk = null;
+        U.note = `No more than ${blockMax()} creature${blockMax() === 1 ? '' : 's'} can block each combat.`;
+        return render();
+      }
       if (cur.length > mbN(b)) for (const k in G.cb.bl) G.cb.bl[k] = G.cb.bl[k].filter(x => x !== b.id);
       (G.cb.bl[a.id] ??= []).push(b.id);
     }
@@ -1758,13 +1786,14 @@ const H = {
       cmd('trdrop', { t: t.id, peek: n });
       return render();
     }
+    if ('RU'.includes(t.f.op) && searchRule(ME())) return act('tr', { t: t.id });
     if ('RU'.includes(t.f.op)) {
       const q = num(t.f.a[t.f.op === 'R' ? 0 : 1] || '1', ME(), { ...t.it, id: t.s }) || 1;
       U.dlg = { p: HU, z: 'lib', fx: t.f, n: t.n, s: t.s, it: { ...t.it, id: t.s }, q, q0: q };
       cmd('trdrop', { t: t.id, peek: 'all' });
       return render();
     }
-    if (t.f.op === 'Q' && t.f.a[1] === 'Y') return act('trq', { t: t.id });
+    if (t.f.op === 'Q' && t.f.a[1] === 'Y' && !t.f.a[2]) return act('trq', { t: t.id });
     if (needT(t.f)) {
       U.mode = { k: 'tgt', t, f: t.f, n: t.n };
       U.sel = null;

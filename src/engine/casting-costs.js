@@ -75,7 +75,7 @@ const FDSPELL={n:'',t:'Creature',cr:true,perm:true,col:'',ci:'',kw:'',cmc:0,fx:[
 function costOf(p,i,alt,fd){
   const c=fd?FDSPELL:card(i);
   let extra=i.cmd&&p.cmd.includes(i)?(p.tax[i.id]||0):0,cost=alt?parseCost(alt):i.xp?.fc!=null&&(p.ex.includes(i)||where(i.id)?.z==='ex')?parseCost(i.xp.fc||'0'):c.c;
-  for(const s of all())for(const f of card(s).fx)if(f.op==='c'&&(f.a[2]==='A'||(f.a[2]==='Y')===(s.c===p.i))&&(f.a[0]==='chosen'?s.chosenColor&&c.col.includes(s.chosenColor):costHit(c,f.a[0],G.players[s.c],i))&&(!f.cnd||cond(f.cnd,G.players[s.c],s))){const x=f.a[1];extra+=x[0]==='-'?-(num(x.slice(1),G.players[s.c],s)||0):num(x,G.players[s.c],s)||0}
+  for(const s of all())for(const f of card(s).fx)if(f.op==='c'&&(f.a[2]==='A'||(f.a[2]==='N'?G.active!==p.i:(f.a[2]==='Y')===(s.c===p.i)))&&(f.a[0]==='chosen'?s.chosenColor&&c.col.includes(s.chosenColor):costHit(c,f.a[0],G.players[s.c],i))&&(!f.cnd||cond(f.cnd,G.players[s.c],s))){const x=f.a[1];extra+=x[0]==='-'?-(num(x.slice(1),G.players[s.c],s)||0):num(x,G.players[s.c],s)||0}
   // A reduction takes generic mana: the tax, X, kicker and other additional costs included. `total` and `planPay`
   // stop at zero once everything is added up (CR 601.2f, 118.7), so extra may be lower than the printed generic mana here.
   const cut=n=>{extra-=Math.max(0,n)};
@@ -130,6 +130,8 @@ const addL=c=>{const f=c.fx.find(f=>f.op==='ac');if(!f)return null;const L=f.a[0
 const addc=(c,k)=>{const L=addL(c);return L?L[k||0]:null};
 const addCost=(a,b,n=1)=>{const r={g:a.g,pips:[...a.pips],x:a.x,cmc:a.cmc};for(let k=0;k<n;k++){r.g+=b.g;r.pips.push(...b.pips);r.cmc+=b.cmc}return r};
 const squadOf=c=>c.fx.some(f=>f.tr==='e'&&f.op==='cp'&&f.a[0]==='S'&&f.a[1]==='kk');
+// N:kk,MANA|EXTRA,KIND: EXTRA is a cost that isn't mana (Kicker—Sacrifice a land)
+const kickCost=kk=>{const [m,e]=kk.a[0].split('|');return{mana:parseCost(m||'0'),ex:e?extras(e):null}};
 const kickOf=c=>c.fx.find(f=>f.tr==='N'&&f.op==='kk');
 // spree and tiered: additional cost per chosen mode
 const spr=c=>{const f=c.fx.find(f=>f.op==='spr');if(!f)return null;const t=f.a.at(-1)==='t';return{t,L:(t?f.a.slice(0,-1):f.a).map(parseCost)}};
@@ -165,9 +167,27 @@ function sprPay(p,i,c,s,co,md){const M=mdL(c),go=K=>{let C=co.cost;for(const k o
   if(!p.ai){for(let k=0;k<M.length;k++){const r=go([k]);if(r)return r}return null}
   const v=M.map(F=>F.reduce((a,f)=>a+fxScore(p,{...f,m:0},{self:i}),0)),O=M.map((_,k)=>k).filter(k=>v[k]>.2).sort((a,b)=>v[b]-v[a]);if(!O.length)return null;if(s.t){for(const k of O){const r=go([k]);if(r)return r}return null}
   let R=[],b=null;for(const k of O){const r=go([...R,k].sort());if(r){R=r.md;b=r}}return b}
-const altX=f=>f.a[1]==='surge'?{surge:true}:f.a[1]==='bw'?{bw:1}:f.a[1]==='fd'?{fd:1}:f.a[1]==='dash'?{dash:1}:f.a[1]==='ev'?{ev:1}:f.a[1]==='warp'?{warp:1}:f.a[1]==='blitz'?{blz:1}:f.a[1]==='off'||f.a[1]==='emg'?{}:{pt:f.a[1]};
+const altX=f=>f.fcs?{fcs:f.fcs}:f.a[1]==='surge'?{surge:true}:f.a[1]==='bw'?{bw:1}:f.a[1]==='fd'?{fd:1}:f.a[1]==='dash'?{dash:1}:f.a[1]==='ev'?{ev:1}:f.a[1]==='warp'?{warp:1}:f.a[1]==='blitz'?{blz:1}:f.a[1]==='off'||f.a[1]==='emg'?{}:{pt:f.a[1]};
+// N:fcs,COST,FLT,FLAGS: you may pay COST (empty: nothing) rather than the mana cost of spells that fit FLT.
+// Flags: h only from your hand, x only from exile, 1 once each turn, m only during your turn, A for every player.
+// @c in COST: the colors of the spell ("discard a card that shares a color with that spell").
+function freeCosts(c,p,i){
+  const L=[],z=where(i.id)?.z;
+  if(c.land)return L;
+  for(const s of all())if(card(s).fcs)for(const f of card(s).fx){
+    if(f.op!=='fcs'||f.tr!=='N')continue;
+    const [C,flt='',w='']=f.a;
+    if(s.c!==p.i&&!w.includes('A')||w.includes('h')&&z!=='hand'||w.includes('x')&&z!=='ex'||w.includes('m')&&G.active!==p.i||w.includes('1')&&s.fct===G.turns)continue;
+    if(f.cnd&&!cond(f.cnd,G.players[s.c],s)||flt&&!fit(i,dynF(flt,p,s),p))continue;
+    if(C.includes('@c')&&!c.col)continue;
+    const cost=C.replace('@c',[...c.col].map(k=>Object.keys(CW).find(w=>CW[w]===k)).join('/'));
+    L.push({tr:'N',op:'aw',a:[cost.includes('|')?cost:cost+'|','fcs'],fcs:s.id,from:card(s).n});
+  }
+  return L;
+}
 const altOf=(c,p,i)=>{const L=c.fx.filter(f=>f.tr==='N'&&f.op==='aw');if(morphOf(c))L.push({tr:'N',op:'aw',a:['3|','fd']});if(!p||!i)return L;for(let k=L.length;k--;)if(L[k].cnd&&!cond(L[k].cnd,p,i)||L[k].a[1]==='warp'&&!p.hand.includes(i))L.splice(k,1);
   if(p.hand.includes(i))for(const{f}of stat(p,'warp'))if(fit(i,f.a[0],p)){L.push({tr:'N',op:'aw',a:[f.a[1]+'|','warp']});break}
+  L.push(...freeCosts(c,p,i));
   const o=c.fx.find(f=>f.op==='off');if(o){const C=c.c,seen=new Set();for(const s of p.bf.filter(x=>fit(x,o.a[0],p)).sort((a,b)=>card(b).cmc-card(a).cmc)){const k=p.ai?card(s).n:permKey(s);if(seen.has(k)||seen.size>5)continue;seen.add(k);const g=Math.max(0,C.g-card(s).cmc);L.push({tr:'N',op:'aw',a:[(g?'('+g+')':'')+C.pips.map(x=>x.length>1?`(${x})`:x).join('')+`|&S!id:${s.id}!1`,'off']})}}
   // Emerge (CR 702.119): N:emg,COST,FLT on the card, N:gemg,FLT gives it to spells for their mana cost. One entry per creature that can be sacrificed;
   // its mana value comes off the generic part of the emerge cost. A computer gives up the cheapest one that pays for it, nothing worth more than the spell.
@@ -233,6 +253,8 @@ function canCast1(p,i,alt,o={}){
   if(c.fx.some(f=>f.op==='txt')&&!all().some(t=>textTarget(p,i,t)))return null;{const w=c.fx.find(f=>f.op==='cco'&&f.tr==='N');if(w&&!ccoOk(p,w.a[0]))return null}if(p.ai&&csNur(c)&&!c.perm&&!csZiel(p,'a'))return null;const rq=c.fx.find(f=>f.op==='rq');if(rq&&(num(rq.a[0],p,i)||0)<+rq.a[1])return null;
   if(targetMissing(p,i))return null;
   const L=addL(c);let r=null,ex=null;if(L){for(const x of(o.ac!=null?[L[o.ac]]:L))if(x&&exOk(p,x,i.id)){ex=x;if(!x.m)break;r=canCast0(p,i,alt,{...o,exm:x.m});if(r)break}if(!ex)return null}
+  // a computer player takes "without paying its mana cost" first, unless X would be 0
+  if(p.ai&&!alt&&!ex&&!c.c.x)for(const f of freeCosts(c,p,i))if(f.a[0]==='|'){const co=costOf(p,i,'0'),pl=planPay(p,co.cost,co.extra);if(pl)return {pl,x:0,ex:extras(''),fcs:f.fcs}}
   if(!ex?.m)r=canCast0(p,i,alt,o);
   if(!r&&!alt&&(p.ai||o.checkAlternatives))for(const f of altOf(c,p,i)){const[m,e]=f.a[0].split('|'),x=extras(e);if(f.cnd&&!cond(f.cnd,p,i))continue;if(!exOk(p,x,i.id))continue;const co=costOf(p,i,m||'0',f.a[1]==='fd'),pl=planPay(p,co.cost,co.extra);if(pl){r={pl,x:0,ex:x,...altX(f)};break}}
   if(r&&c.fx.some(f=>f.op==='xlf')){if(noLifeOrSacrifice()||lifeFixed(p))return null;let b=0,bs=0;const f=c.fx.find(f=>f.op==='W');if(!f&&p.ai)b=Math.max(0,Math.min(8,Math.floor(p.life/3)));if(f)for(let x=1;x<=Math.min(15,p.life-5);x++){const s=wipeDelta(p,f,{x})-x*.35;if(s>bs){bs=s;b=x}}if(p.ai&&!b)return null;r={...r,x:b||1,xl:1}}
@@ -263,12 +285,18 @@ function pricedTargets(p,i,adjust=0){
   }
   return list.sort((a,b)=>a.n-b.n);
 }
+// what a kicker that isn't mana may cost a computer player: a little life, a token or a weak creature, a land only with plenty of them
+function kickWorth(p,x){
+  if(x.ret)return p.bf.filter(i=>fit(i,x.ret.flt,p)).some(i=>card(i).land&&i.tap||card(i).cr&&val(i)<2);
+  if(x.sac){const L=sacPool(p,x.sac).sort((a,b)=>val(a)-val(b)).slice(0,x.sac.n);return L.every(i=>card(i).land?lands(p)>6+x.sac.n:val(i)<1.6)}
+  return (x.life||0)<=p.life/5&&(!x.disc||p.hand.length>x.disc+2);
+}
 function canCast0(p,i,alt,o={}){
   const choices=!alt&&pricedTargets(p,i);
   if(choices)return choices.find(x=>o.target!=null?x.target===o.target:!p.ai||byId(x.target).c!==p.i)||null;
   const c=card(i);
   if(!alt&&c.kw.includes('z')&&hasCmd(p))return{free:1};
-  let {cost,extra}=costOf(p,i,alt),x=0;if(o.exm)cost=addCost(cost,parseCost(o.exm));const sp0=!alt&&spr(c);if(sp0)return sprPay(p,i,c,sp0,{cost,extra},o.md);const kk=!alt&&kickOf(c);if(kk&&(p.ai||o.kick)){const kc=parseCost(kk.a[0]);for(let n=o.kick||(kk.a[1]==='m'?6:1);n>0;n--){const pl=planPay(p,addCost(cost,kc,n),extra);if(pl)return{pl,x:0,kick:n};if(o.kick)return null}}
+  let {cost,extra}=costOf(p,i,alt),x=0;if(o.exm)cost=addCost(cost,parseCost(o.exm));const sp0=!alt&&spr(c);if(sp0)return sprPay(p,i,c,sp0,{cost,extra},o.md);const kk=!alt&&kickOf(c);if(kk&&(p.ai||o.kick)){const{mana:kc,ex:ke}=kickCost(kk);if(ke){if(exOk(p,ke,i.id)&&(o.kick||kickWorth(p,ke))){const pl=planPay(p,addCost(cost,kc,1),extra);if(pl)return{pl,x:0,kick:1,ex:ke}}if(o.kick)return null}else for(let n=o.kick||(kk.a[1]==='m'?6:1);n>0;n--){const pl=planPay(p,addCost(cost,kc,n),extra);if(pl)return{pl,x:0,kick:n};if(o.kick)return null}}
   if(cost.x){x=Math.max(0,Math.floor((avail(p)-cost.pips.length-cost.g-extra)/cost.x));x=Math.min(x,maxX(p,c));if(!x)return null}
   const pl=planPay(p,cost,extra,x);
   if(pl)return{pl,x};

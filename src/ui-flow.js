@@ -30,16 +30,21 @@ const FLOWT = { cast: 2200, answer: 3000, fight: 3000, combat: 1200, line: 900, 
 const FLOW = () => S.tempo === 'f' && !!G && !G.net;
 // the player is looking at a card, choosing or reading: the time stands still
 const flowBusy = () =>
-  U.hold || U.sel != null || !!U.mode || !!U.dlg || U.pl != null || !!U.more || U.tpin != null || U.pbd != null || !!U.tlog || !!U.tstops || document.body.classList.contains('dragging');
+  U.hold ||
+  U.sel != null ||
+  !!U.mode ||
+  !!U.dlg ||
+  U.pl != null ||
+  !!U.more ||
+  U.tpin != null ||
+  U.pbd != null ||
+  !!U.tlog ||
+  !!U.tstops ||
+  document.body.classList.contains('dragging');
 // does this stop concern you: your own stop, Manual priority, your attack or an attack on you
 const flowStop = () => {
   const t = stopNow();
-  return (
-    !t ||
-    !!G.fullPriority?.[HU] ||
-    held(HU, t) ||
-    !!((G.stops?.[HU]?.[t.p] | 0) & STPB[t.k])
-  );
+  return !t || !!G.fullPriority?.[HU] || held(HU, t) || !!((G.stops?.[HU]?.[t.p] | 0) & STPB[t.k]);
 };
 const flowFight = () => !!G.cb && (G.cb.p === HU || G.cb.atks.some(a => a.def === HU));
 function snap() {
@@ -125,7 +130,15 @@ function go() {
     }
     if (!G.cb) U.strike = 0;
     // damage after first strike is a step of its own: first only the arrows of those who strike now, on show before it happens
-    else if (T && G.tasks[0]?.t === 'dmg' && G.tasks[0].f && !G.stack.length && !G.prompts.length && !G.players.some(q => q.tr.length) && U.strike !== 2) {
+    else if (
+      T &&
+      G.tasks[0]?.t === 'dmg' &&
+      G.tasks[0].f &&
+      !G.stack.length &&
+      !G.prompts.length &&
+      !G.players.some(q => q.tr.length) &&
+      U.strike !== 2
+    ) {
       U.strike = 2;
       return show(F ? FLOWT.strike : T);
     }
@@ -184,7 +197,7 @@ function go() {
         return show(T);
       }
       U.done = null;
-      if (t.f.op === 'Q' && t.f.a[1] === 'Y' && t.f.a[2] !== 'r') {
+      if (t.f.op === 'Q' && t.f.a[1] === 'Y' && !t.f.a[2]) {
         p.tr.shift();
         G.prompts.push({ t: 'disc', n: Math.min(p.hand.length, tnum(t) || 1), s: t.n, discardGroup: t.it?.g });
       } else {
@@ -303,7 +316,15 @@ function go() {
       if (!on0 && (hot(b) || (G.cb && G.cb !== cb && G.cb.p))) return halt('step');
     }
     if (T && G.lc !== b && !G.mine && !(G.stack.at(-1) && !G.stack.at(-1).sh))
-      return show(F ? (G.log.at(-1)?.k === 'q' ? FLOWT.small : G.cb ? FLOWT.combat : FLOWT.line) : T * (G.log.at(-1)?.k === 'q' ? 0.12 : G.cb ? 0.5 : 0.3));
+      return show(
+        F
+          ? G.log.at(-1)?.k === 'q'
+            ? FLOWT.small
+            : G.cb
+              ? FLOWT.combat
+              : FLOWT.line
+          : T * (G.log.at(-1)?.k === 'q' ? 0.12 : G.cb ? 0.5 : 0.3)
+      );
   }
   render();
 }
@@ -514,6 +535,23 @@ function aimAt(t, x) {
   const p = ME(),
     spell = t.ann != null || t.f.tr === 'S',
     cast = spell && !G.stack.find(s => s.id === t.ann)?.copy; // a copy is not cast
+  // players: once per spell or ability and player
+  const seats = [x.tf, ...(x.tgs || []).filter(k => typeof k === 'string').map(k => +k.slice(1))].filter(
+    k => k != null && !t.it.pAim?.includes(k)
+  );
+  if (seats.length) {
+    for (const o of [t, ...p.tr])
+      if (o === t || (o.s === t.s && o.it?.g === t.it?.g)) o.it.pAim = [...(o.it.pAim || []), ...seats];
+    if (
+      !aimPlayers(
+        p,
+        seats.map(tf => ({ tf }))
+      )
+    ) {
+      log(HU, 'You can’t pay the cost for targeting that player.', 'q');
+      return false;
+    }
+  }
   for (const id of x.tgs || [x.tg]) {
     const i = typeof id === 'number' && byId(id);
     if (!i) continue;

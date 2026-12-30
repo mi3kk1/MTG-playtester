@@ -115,7 +115,7 @@ function pop() {
           m.push(
             B(
               'cast',
-              `${squad ? 'Squad ×' + n : kk.a[1] === 's' ? `Strive, ${n + 1} targets` : kk.a[1] === 'm' ? 'kicked ' + n + '×' : c.n === 'Tooth and Nail' || kk.a[1] === 'e' ? 'With entwine' : kk.a[1] === 'g' ? 'With gift' : kk.a[1] === 'f' ? 'Both halves (fuse)' : kk.a[1] === 'o' ? 'With offspring' : 'With kicker'}, ${z.n} mana`,
+              `${squad ? 'Squad ×' + n : kk.a[1] === 's' ? `Strive, ${n + 1} targets` : kk.a[1] === 'm' ? 'kicked ' + n + '×' : c.n === 'Tooth and Nail' || kk.a[1] === 'e' ? 'With entwine' : kk.a[1] === 'g' ? 'With gift' : kk.a[1] === 'f' ? 'Both halves (fuse)' : kk.a[1] === 'o' ? 'With offspring' : kk.a[1] === 'b' ? 'With buyback' : 'With kicker'}, ${z.n} mana${kickCost(kk).ex ? ', ' + costT('', '|' + kk.a[0].split('|')[1]).replace(/^free/, '') : ''}`,
               `${id} data-kick="${n}"${z.ok ? '' : ' disabled'}`
             )
           );
@@ -165,9 +165,11 @@ function pop() {
                             ? 'Offering: '
                             : f.a[1] === 'emg'
                               ? 'Emerge: '
-                              : f.a[1]
-                                ? `As ${f.a[1]}: `
-                                : 'Instead: ') + costT(...f.a[0].split('|')),
+                              : f.a[1] === 'fcs'
+                                ? `${esc(f.from)}: `
+                                : f.a[1]
+                                  ? `As ${f.a[1]}: `
+                                  : 'Instead: ') + costT(...f.a[0].split('|')),
               `${id} data-aw="${n}"${z.ok ? '' : ' disabled'}`
             )
           );

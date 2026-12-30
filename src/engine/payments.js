@@ -31,6 +31,16 @@ function wardPay(p,id,dry,cast){
   }
   return true;
 }
+function wardPlayer(p,P,dry){
+  for(const{s,f}of stat(P,'wdp')){
+    const [m,e]=f.a[0].split('|'),x=extras(e),pl=planPay(p,parseCost(m||'0'));
+    if(!pl||!exOk(p,x,null))return false;
+    if(dry)continue;
+    doPay(p,pl);exPay(p,x,null);
+    log(p.i,`${vai(p)?p.name+' pays':'You pay'} for targeting ${P.i===HU&&!G.net?'you':P.name} (${card(s).n}).`,'q');
+  }
+  return true;
+}
 // check and pay additional costs
 const tapPool=(p,t)=>p.bf.filter(i=>fit(i,t.flt,p)&&!i.tap).sort((a,b)=>val(a)-val(b));
 const eachPick=p=>p.bf.filter(i=>card(i).cr&&i.p1>0).sort((a,b)=>(tou(a)<2)-(tou(b)<2)||b.p1-a.p1);
