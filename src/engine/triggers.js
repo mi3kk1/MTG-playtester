@@ -240,7 +240,10 @@ function etb(i,it={}){
   // N:anchor,Khans,Dragons: "as it enters, choose Khans or Dragons"; the abilities ask with the condition chs!WORD
   const anchor=c.fx.find(f=>f.tr==='N'&&f.op==='anchor');
   if(anchor&&i.anchor==null){
-    i.anchor=anchor.a[rulePick(p,['anchor',i.id,i.objectId],c.n+' — choose one',anchor.a)];
+    // among card types a computer player takes the one it has the most of
+    const have=t=>[...p.lib,...p.hand].filter(x=>isT(card(x),t)).length,types=p.ai&&anchor.a.every(t=>nonCreatureTypes.has(t)||/^(Creature|Instant|Sorcery)$/.test(t));
+    const best=types?anchor.a.map(have).reduce((b,n,j,L)=>n>L[b]?j:b,0):0;
+    i.anchor=anchor.a[rulePick(p,['anchor',i.id,i.objectId],c.n+' — choose one',anchor.a,best)];
     log(p.i,`${c.n}: ${vai(p)?p.name+' chooses':'you choose'} ${i.anchor}.`);
   }
   if(c.mode==='Pre'&&c.fx.some(f=>f.tr==='N'&&f.op==='prepared'))preparePermanent(i);

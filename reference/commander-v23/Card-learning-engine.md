@@ -320,6 +320,11 @@ Test each encoding against the merged card with a positive and a negative case. 
 | 267 | `S:tgp,Creature,A,shape,Snake/1/1/G` (Snakeform) |
 | 268 | `S:K,c,yT,1,,` (Misleading Motes), `dS~\|:tlb,3;exS~\|:tlb,3` (God-Eternal Oketra) |
 | 269 | `N:eqd,1,oth` (Bladehold War-Whip), `L+1:ez,utl,2` (Teferi, Hero of Dominaria) |
+| 275 | `S:M,C,spentSnow,k` (Tundra Fumarole), `aSSS\|:bcr,S,4/3,V,*` (Faceless Haven) |
+| 276 | `N:c,@,-1,Y,WUBRG!` (Morophon), `N:c,Dragon,-1,Y,,em` (The Ur-Dragon), `N:anchor,Artifact,…;N:c,anchor,-1,Y` (Cloud Key), `N:counterLess,Blue,2` (Mystical Dispute) |
+| 277 | `N:acl,Creature,2` (Training Grounds), `N:acl,@x,2` (Power Artifact), `N:acl,,2,,0y` (Fluctuator), `N:abr,landNames` (Astute Terraformer) |
+| 278 | `a\|T?srs:nsr,Black/Red,lostMine,t` (Rowan, Scion of War), `N?^olost!1:nocast` (Rakdos, Lord of Riots) |
+| 279 | `swi:P,1,S` (Vadrik), `c=Instant/Sorcery?emvgt!pex:spm,experience,1,Y` (Mizzix) |
 
 `psh`: TO and FROM are joined with `&`: empty everything, `Y` you, `P` players, `S` this card, `H` the attached creature, `Z` the earlier target (without a target: the card itself), else a filter where `.mine` and `.opp` are seen from the shield's controller; FROM `?FILTER` or `?any` is a source of your choice. KIND `c` combat, `n` noncombat. AMOUNT empty all, `1x` the next time, `N`. THEN `H` life, `P` +1/+1 counters, `D` the source's controller draws, `M` opponents mill, `O<token>` tokens. `sd`: AMOUNT, whose source (`A Y O a S`), to whom (`A Y O`), KIND, source filter, permanent filter (`-` players only, `@h` attached, `@s` this card), `o` not this card, THEN. All of this is read from the text; write it yourself only for the rest.
 
@@ -342,3 +347,5 @@ Build with `node tools/build.mjs`. Run `bun test tests/server/learning-27.test.m
 `bcr,WHO,P/T,KEYWORDS,TYPES,COLOR,HOW,FILTER,SIDE,RULE`: WHO `S` this, `E` the enchanted permanent, `Z` the one named before, `T` a target (`T3` up to three), `A` all that fit FILTER and SIDE (`Y` yours). TYPES `*` every creature type, a leading `=` replaces the other types. HOW joins `p` for good, `n` only if it isn't a creature, `m` you may, `z` nothing for X = 0. RULE is one quoted ability (`@` for commas, `evamt` instead of the amount `@`), only until end of turn. Example: `a2RG|:bcr,S,3/3,,Elemental,RG,,,,k:P@1@S`.
 
 `yn` as the last argument of an effect: until your next turn instead of until end of turn. `L+1:B,1,0,L,yn` is "until your next turn, creatures you control get +1/+0 and gain lifelink". The entries are kept in `i.ynt` with the seat whose turn ends them.
+
+`N:acl`: FILTER empty every ability you activate, `@x` the permanent it is attached to, `gy` creature cards in your graveyard. WHO `A` everybody's. FLAGS: `0` may drop below one mana, `m` not for mana abilities, `y` cycling only, `*` cycling as well. COST in `N:abr` is the printed cost of the ability it belongs to, for a card with several. Ask `abilityCost(p,i,f,cost,x)` for what an ability costs, never `parseCost` alone.

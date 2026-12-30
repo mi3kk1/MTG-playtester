@@ -28,6 +28,10 @@ const costHit=(c,flt,p,i,partial)=>!flt||flt.split('/').some(a=>!a||a.split('.')
   if(/^if[A-Z]/.test(m))return !p?.ai||costHit(c,m.slice(2),p,i); // "counter target spell if it's blue": any target is legal for a person, the effect checks it (request 230)
   if(m==='goaded')return !!i&&i.id!=null&&goaders(i).length>0;
   if(m==='nhand')return !!i&&i.id!=null&&where(i.id)?.z!=='hand'; // a spell cast from anywhere other than the hand
+  if(m==='fromGY'||m==='fromEX')return !!i&&i.id!=null&&where(i.id)?.z===(m==='fromGY'?'gy':'ex'); // a spell cast from there
+  if(m==='faceDown')return c===FDSPELL||!!i&&i.vr==='fd'; // a spell cast face down
+  if(m==='tough')return c.cr&&(i&&G&&byId(i.id)===i?tou(i)>pow(i):(+c.q||0)>(+c.p||0)); // toughness greater than power
+  if(m==='xcost')return !!c.c?.x; // {X} in its mana cost
   if(m==='fresh')return !!i&&i.ent===G.turns; // it entered this turn
   if(m==='enchanted'||m==='unenchanted')return (!!i&&atts(i).some(x=>card(x).aura))===(m==='enchanted');
   if(m==='non@')return !(p&&isT(c,p.typ)); // not of the chosen type
@@ -78,26 +82,88 @@ function preparePermanent(i){
 // An alternative cost (alt: overload, evoke, flashback, madness …) takes the place of the mana cost only: the commander tax,
 // increases and reductions still apply (CR 118.9d). fd: cast face down, a colorless creature spell without a name.
 const FDSPELL={n:'',t:'Creature',cr:true,perm:true,col:'',ci:'',kw:'',cmc:0,fx:[],c:{g:0,pips:[],x:0,cmc:0}};
+// the spell a counterspell is being cast at, for costOf
+let COUNTERED=null;const withCountered=(it,fn)=>{const o=COUNTERED;COUNTERED=it||null;try{return fn()}finally{COUNTERED=o}};
+const cardTypesShared=(c,L)=>new Set(L.flatMap(x=>'Artifact Battle Creature Enchantment Instant Kindred Land Planeswalker Sorcery'.split(' ').filter(t=>isT(c,t)&&isT(card(x),t)))).size;
+// What activating costs: "This ability costs {N} less" (N:abr,COUNT[,COLORS][,COST of the ability it belongs to]) and
+// "Activated abilities of FILTER cost {N} less" (N:acl,FILTER,N[,WHO][,FLAGS]). WHO: empty = yours, A = everybody's.
+// FLAGS: 0 = may drop below one mana, m = not for mana abilities, y = cycling only. FILTER @x = the permanent it is
+// attached to, gy = cards in your graveyard. chosenX: the X that was chosen, if there is one.
+function abilityCost(p,i,f,cost,chosenX){
+  const key=f.tr.slice(1).split('|')[0],pips=[...cost.pips];
+  let cut=0,keep=0;
+  for(const q of card(i).fx)if(q.op==='abr'&&q.tr==='N'&&(!q.a[2]||q.a[2]===key)&&(!q.cnd||cond(q.cnd,p,i))){
+    const n=num(q.a[0],p,i)||0;
+    if(!q.a[1]){cut+=n;continue}
+    for(let k=0;k<n;k++)for(const x of q.a[1]){const at=pips.indexOf(x);if(at>=0)pips.splice(at,1);else cut++}
+  }
+  const inGY=p.gy.includes(i),onBf=byId(i.id)===i,cycling=f.tr[0]==='y';
+  for(const q of G.players)for(const{s,f:r}of stat(q,'acl')){
+    const [flt,n,who='',flags='']=r.a;
+    if(q!==p&&who!=='A'||flags.includes('m')&&f.op==='M'||flags.includes('y')!==cycling&&!flags.includes('*'))continue;
+    if(!(flt==='@x'?s.at===i.id:flt==='gy'?inGY&&card(i).cr:flags.includes('*')||flags.includes('y')||onBf&&fit(i,flt,q)))continue;
+    const k=num(n||'1',q,s)||0;
+    if(flags.includes('0'))cut+=k;else keep+=k;
+  }
+  if(f.op==='at'&&f.tr[0]==='q'&&!card(i).fx.some(q=>q.op==='rcf')) // "Equip abilities you activate cost {N} less": eqd,N or, for other Equipment only, eqd,N,oth
+    cut+=stat(p,'eqd').reduce((k,{s,f:q})=>k+(q.a[1]==='oth'&&s.id===i.id?0:+q.a[0]),0);
+  if(!cut&&!keep&&pips.length===cost.pips.length)return cost;
+  // generic mana: with {X} all of it can be reduced, however large X is
+  const xs=cost.x?cost.x*(chosenX??99):0;
+  cut=Math.min(cut,cost.g+xs);
+  if(keep)cut+=Math.max(0,Math.min(keep,cost.g+xs-cut,cost.g+xs-cut+pips.length-1));
+  const g=cost.g-cut;
+  return{...cost,g,pips,cmc:g+pips.length};
+}
 function costOf(p,i,alt,fd){
   const c=fd?FDSPELL:card(i);
   let extra=i.cmd&&p.cmd.includes(i)?(p.tax[i.id]||0):0,cost=alt?parseCost(alt):i.xp?.fc!=null&&(p.ex.includes(i)||where(i.id)?.z==='ex')?parseCost(i.xp.fc||'0'):c.c;
-  for(const s of all())for(const f of card(s).fx)if(f.op==='c'&&(f.a[2]==='A'||(f.a[2]==='N'?G.active!==p.i:(f.a[2]==='Y')===(s.c===p.i)))&&(f.a[0]==='chosen'?s.chosenColor&&c.col.includes(s.chosenColor):costHit(c,f.a[0],G.players[s.c],i))&&(!f.cnd||cond(f.cnd,G.players[s.c],s))){const x=f.a[1];extra+=x[0]==='-'?-(num(x.slice(1),G.players[s.c],s)||0):num(x,G.players[s.c],s)||0}
+  // "costs {W}{B} less": one of each of these per count. What the cost lacks in that color comes off the generic part
+  // (CR 118.7c), unless the text says "reduces only the amount of colored mana you pay".
+  const cutPips=(n,colors,only)=>{
+    const pips=[...cost.pips];
+    for(;n>0;n--)for(const k of colors){
+      let at=pips.indexOf(k);
+      if(at<0)at=pips.findIndex(q=>q.length>1&&q.includes(k));
+      if(at>=0)pips.splice(at,1);else if(!only)cut(1);
+    }
+    cost={...cost,pips};
+  };
+  const cut=n=>{extra-=Math.max(0,n)};
+  // N:c,FILTER,[-]COUNT,WHO[,COLORS[!]][,em]: em (eminence) also works from the command zone, for its owner's other spells
+  const price=(s,f)=>{
+    const q=G.players[s.c??s.o];
+    if(!(f.a[2]==='A'||(f.a[2]==='N'?G.active!==p.i:(f.a[2]==='Y')===(q.i===p.i))))return;
+    if(f.a[4]==='em'&&s.id===i.id)return;
+    if(!(f.a[0]==='chosen'?s.chosenColor&&c.col.includes(s.chosenColor):f.a[0]==='anchor'?s.anchor&&isT(c,s.anchor):f.a[0]==='imprint'?cardTypesShared(c,imprinted(s))>0:costHit(c,f.a[0],q,i)))return;
+    if(f.cnd&&!cond(f.cnd,q,s))return;
+    const less=f.a[1][0]==='-',x=less?f.a[1].slice(1):f.a[1];
+    const n=(x==='sameName'?c.n&&q.gy.filter(h=>h.id!==i.id&&card(h).n===c.n).length:x==='sharedTypes'?cardTypesShared(c,imprinted(s)):num(x,q,s))||0;
+    if(f.a[3]&&less)cutPips(n,f.a[3].replace('!',''),f.a[3].endsWith('!'));
+    else if(less)cut(n);else extra+=n;
+  };
+  for(const s of all())for(const f of card(s).fx)if(f.op==='c'&&f.tr==='N')price(s,f);
+  for(const s of p.cmd)for(const f of card(s).fx)if(f.op==='c'&&f.a[4]==='em')price(s,f);
   // A reduction takes generic mana: the tax, X, kicker and other additional costs included. `total` and `planPay`
   // stop at zero once everything is added up (CR 601.2f, 118.7), so extra may be lower than the printed generic mana here.
-  const cut=n=>{extra-=Math.max(0,n)};
   if(p.nx)cut(p.bf.filter(i=>card(i).t.includes('Artifact')).length);if(stat(p,'kl').length&&((c.aura&&!/^[PlL]/.test(c.fx.find(f=>f.op==='K'&&f.tr==='N')?.a[0]||''))||c.fx.some(f=>f.tr==='S'&&(f.op==='p'||f.op==='K'&&f.a[0].includes('c')))))cut(2);
   for(const f of c.fx)if(f.tr==='N'&&f.op==='r'&&(!f.cnd||cond(f.cnd,p,i))){
-    let n=num(f.a[0],p,i)||0;
+    const n=num(f.a[0],p,i)||0;
     if(!f.a[1]){cut(n);continue}
-    // N:r,N,PIPS: colored mana less per count; what the cost lacks in that color comes off the generic part (CR 118.7c)
-    const pips=[...cost.pips];
-    for(;n>0;n--)for(const k of f.a[1]){const at=pips.indexOf(k);if(at>=0)pips.splice(at,1);else cut(1)}
-    cost={...cost,pips};
+    cutPips(n,f.a[1]); // N:r,N,PIPS: colored mana less per count
+  }
+  // N:counterLess,FILTER,N[,COLORS]: "costs {N} less if it targets a blue spell" (Mystical Dispute). The spell it is
+  // cast at is known while it is paid for; before that, any spell it could counter counts.
+  for(const f of c.fx)if(f.tr==='N'&&f.op==='counterLess'){
+    const counter=c.fx.find(g=>g.tr==='S'&&g.op==='C'),L=COUNTERED?[COUNTERED]:G.stack.filter(t=>ctrOk(counter,t));
+    if(!L.some(t=>costHit(card(t.c),f.a[0],G.players[t.p],t.c)))continue;
+    if(+f.a[1])cut(+f.a[1]);
+    if(f.a[2])cutPips(1,f.a[2]);
   }
   if(i.xp?.af)cut(p.bf.filter(x=>fit(x,'Artifact',p)).length);
-  if(p.nsr&&p.nsr.t===G.turns)for(const r of p.nsr.L)if(fit(i,r.flt,p))cut(r.n);
+  if(p.nsr)for(const r of p.nsr.L)if((r.go||p.nsr.t===G.turns)&&costHit(c,r.flt,p,i))cut(r.n);
   if(!fd)extra+=flashFee(p,i);
-  if(i.xp?.any)cost={...cost,g:cost.g+cost.pips.length,pips:[]};return{cost,extra};
+  if(i.xp?.any){const snow=cost.pips.filter(q=>q==='S');cost={...cost,g:cost.g+cost.pips.length-snow.length,pips:snow}};return{cost,extra};
 }
 // one cost with everything added, for a price that is offered later (madness, miracle)
 const flat=o=>{const g=Math.max(o.cost.x?-99:0,o.cost.g+o.extra);return{...o.cost,g,cmc:g+o.cost.pips.length}};
@@ -113,7 +179,7 @@ function tapMana(p,i,o={}){
     G.priority = null;
     G.priorityStart = p.i;
   }
-  tapForMana(p,i);if(s){floatMana(p,c,n,i);i.pm={k:c,n};if(card(i).mana?.f.includes('p')&&!c.includes('C')){i.pm.l=1;hurt(p,1,card(i).n)}if(card(i).mana?.f.includes('z')&&!c.includes('C'))i.frz=1;if(s.s)sacr(i)}
+  tapForMana(p,i);if(s){const sn=Math.min(s.sn||0,n);if(sn)floatMana(p,c,sn,i,false,true);if(n>sn)floatMana(p,c,n-sn,i,false,false);i.pm={k:c,n};if(card(i).mana?.f.includes('p')&&!c.includes('C')){i.pm.l=1;hurt(p,1,card(i).n)}if(card(i).mana?.f.includes('z')&&!c.includes('C'))i.frz=1;if(s.s)sacr(i)}
 }
 const hasCmd=p=>p.bf.some(i=>i.cmd);
 const dvv=i=>card(i).cr?5+val(i):card(i).gy?4:card(i).land?0:1;
@@ -227,6 +293,7 @@ function timeBan(p,free){
 }
 function forbid(p,c,i){
   if(i&&!c.land){const s=zoneBan(p,i)||timeBan(p);if(s)return s}
+  if(i&&c.fx.some(f=>f.tr==='N'&&f.op==='nocast'&&cond(f.cnd,p,i)))return i; // "Cast this spell only if …": N?^CONDITION:nocast
   if(p.ncof&&p.ncof.t===G.turns&&costHit(c,p.ncof.f))return G;
   if(!c.land)for(const s of all())if(card(s).ban)for(const f of card(s).fx)if(f.op==='ncv'&&f.tr==='N'&&s.c!==p.i&&costHit(c,f.a[1])&&c.cmc>lands(p))return s;
   if(p.rd===G.turns){const s=all().find(s=>s.c!==p.i&&card(s).fx.some(f=>f.tr==='N'&&f.op==='arb'));if(s)return s}if(p.nco!=null&&p.nco===G.turns)return G;if(p.ncs===G.turns&&p.sp>0)return p.bf.find(i=>card(i).fx.some(f=>f.op==='ncs'))||p.bf[0];if(G.ncp>=G.turns&&(c.cr||c.loy!=null))return G;/* N:ycs: opponents can't cast spells during your turn (Grand Abolisher) */if(G.active!==p.i&&G.active>=0){const s=G.players[G.active]?.bf.find(s=>card(s).fx.some(f=>f.op==='ycs'&&f.tr==='N'&&(!f.cnd||cond(f.cnd,G.players[s.c],s))));if(s)return s}/* N:one,[n],A|Y: can't cast more than one (noncreature) spell each turn */if(p.sp>0)for(const s of all())for(const f of card(s).fx)if(f.op==='one'&&f.tr==='N'&&(f.a[1]==='A'||s.c===p.i)&&(f.a[0]==='n'?!c.cr&&p.spn>0:1))return s;/* N:nc,FLT: opponents can't cast FLT; N:nc,FLT,Y: you can't */for(const s of all())for(const f of card(s).fx)if(f.op==='nc'&&f.tr==='N'&&(f.a[1]==='A'||(f.a[1]==='Y'?s.c===p.i:s.c!==p.i))&&costHit(c,f.a[0])&&(!f.cnd||cond(f.cnd,G.players[s.c],s)))return s;return null}

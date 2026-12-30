@@ -7,7 +7,7 @@ function parseCost(c){
   for(const s of symbols(c)){
     if(/^\d+$/.test(s)){r.g+=+s;r.cmc+=+s}
     else if(s==='X')r.x++;
-    else{r.pips.push(s.replace(/[^WUBRGCP2]/g,'')||'C');r.cmc+=1}
+    else{r.pips.push(s.replace(/[^WUBRGCP2S]/g,'')||'C');r.cmc+=1}
   }
   return r;
 }

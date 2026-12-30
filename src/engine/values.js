@@ -76,6 +76,7 @@ function num(s,p,it){if(it?.ty!=null&&p&&p.typ!==it.ty){const o=p.typ;p.typ=it.t
   }
   // request 210: more amounts
   if(s==='foesHit')return p.atkd?.t===G.turns?(p.atkd.foes||[]).length:0; // opponents you attacked this turn
+  if(s==='spentSnow')return ((it?.spent??byId(it?.id)?.spent)?.sources||[]).reduce((n,x)=>n+(x.sn?x.n:0),0); // the amount of {S} spent to cast this spell
   if(s==='manaIt')return it?.paid??paidMana(it?.spent??byId(it?.id)?.spent); // mana spent to cast this spell or permanent
   if(s==='manaEv')return it?.subj?.paid??null; // mana spent to cast the spell of the trigger
   if(s==='diedMine')return p.cdd||0; // creatures that died under your control this turn
@@ -106,6 +107,9 @@ function num(s,p,it){if(it?.ty!=null&&p&&p.typ!==it.ty){const o=p.typ;p.typ=it.t
       const q=s[0]==='d'?defender(it):eventPlayer(it);
       return q?F==='Card'?q.gy.length:q.gy.filter(i=>fit(i,F,q)).length:null;
     }
+    if(s==='myTurns')return p.tno||0; // turns of the game you have had, this one included
+    if(s==='lostMine')return p.lost||0; // life you lost this turn
+    if(s.startsWith('mvGY.'))return new Set(p.gy.filter(i=>F==='Card'||fit(i,F,p)).map(i=>card(i).cmc)).size; // different mana values among cards in your graveyard
     if(s.startsWith('foesHand.'))return foes(p).filter(q=>q.hand.length>=+F).length; // opponents with N or more cards in hand
     if(s.startsWith('gpw.'))return Math.max(0,...p.bf.filter(i=>card(i).cr&&fit(i,F,p)).map(pow)); // greatest power among your …
     if(s==='ocd')return foes(p).filter(q=>q.cdt===G.turns).length; // opponents dealt combat damage this turn

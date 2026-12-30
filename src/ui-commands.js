@@ -829,8 +829,9 @@ const CM = {
     const f = card(w.c).fx.find(f => f.tr === a.tr);
     if (!f || (f.cnd && !cond(f.cnd, p, w.c))) return;
     const [m] = f.tr.slice(1).split('|'),
-      C = parseCost(m),
-      x = C.x ? (wholeX(a.x) ?? Math.max(0, avail(p) - C.cmc)) : 0,
+      C0 = parseCost(m),
+      x = C0.x ? (wholeX(a.x) ?? Math.max(0, avail(p) - abilityCost(p, w.c, f, C0).cmc)) : 0,
+      C = abilityCost(p, w.c, f, C0, x),
       ex = extras(f.tr.slice(1).split('|')[1]),
       S = a.g?.S || [],
       pl = withPay({ ab: w.c }, () => exOk(p, ex, a.id) && planPay(p, C, 0, x));

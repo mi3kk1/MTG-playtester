@@ -65,9 +65,9 @@ function sources(p){
     if(m.f.includes('h'))m={...m,c:p.mcol};if(c.t.includes('Treasure')&&stat(p,'gsp').length)m={...m,n:'2'};
     for(const f of ex)if(f.a[0]==='nonLand'?!c.land:f.a[0]==='Creature'?c.cr:c.land&&(!f.a[0]||c.t.includes(f.a[0])||add.includes(f.a[0])))bon++;
     let cc=m.c;if(x){const own=(m.f.match(/[WUBRGC]/g)||[]).join('');pl=[...new Set(own+add.map(t=>LC[t]).join(''))].join('');cc=m.f.includes('i')?m.c:c.mana?.c||m.c;if(own==='C')cc=cc.replace('C','')||'C';full=(num(x[1],p,{id:i.id})||0)*mul;fee=+x[2];if(full+bon<=fee&&pl&&!(full+bon===fee&&[...cc].some(k=>!pl.includes(k))))fee=full=0;else if(full<1)continue;n=fee?full:1;if(!fee)cc=pl}else n=(num(m.n,p,{id:i.id})??(p.ai?2:1))*mul;
-    n+=bon;if(c.land)for(const a of atts(i))for(const f of card(a).fx)if(f.op==='xm'){n++;cc=[...new Set(cc+f.a[0])].join('')}
+    const own=/\bSnow\b/.test(c.t)?n:0;n+=bon;if(c.land)for(const a of atts(i))for(const f of card(a).fx)if(f.op==='xm'){n++;cc=[...new Set(cc+f.a[0])].join('')}
     if(n<1)continue;
-    if(p.ht&&c.land&&c.t.includes('Island')){n+=p.ht;cc=[...new Set(cc+'U')].join('')}if(m.f.includes('o')){const O=producible(p,foes(p),false);if(!O)continue;cc=O}if(/l/i.test(m.f)){const O=producible(p,[p],m.f.includes('l'));if(!O)continue;cc=O}r.push({i,c:cc,n,s:m.f.includes('s'),z:m.f.includes('z'),d:m.f.includes('d'),safe:m.f.split('d')[1]||'',...(fee?{fee,pl,pn:1+bon}:{})})}
+    if(p.ht&&c.land&&c.t.includes('Island')){n+=p.ht;cc=[...new Set(cc+'U')].join('')}if(m.f.includes('o')){const O=producible(p,foes(p),false);if(!O)continue;cc=O}if(/l/i.test(m.f)){const O=producible(p,[p],m.f.includes('l'));if(!O)continue;cc=O}r.push({i,c:cc,n,...(own&&{sn:own}),s:m.f.includes('s'),z:m.f.includes('z'),d:m.f.includes('d'),safe:m.f.split('d')[1]||'',...(fee?{fee,pl,pn:1+bon}:{})})}
   return r.sort((a,b)=>a.s-b.s||(a.d||0)-(b.d||0)||a.c.length-b.c.length||a.n-b.n);
 }
 const avail=p=>{const S=sources(p);let a=S.reduce((a,s)=>a+(s.fee?0:s.n),0)+Object.keys(p.pool).filter(k=>manaUsable(p,k)).reduce((a,k)=>a+p.pool[k],0);for(const s of S.filter(s=>s.fee).sort((x,y)=>y.n-x.n))if(a>=s.fee&&s.n-s.fee>(s.pl?s.pn:0))a+=s.n-s.fee;else if(s.pl)a+=s.pn;return a};
@@ -88,13 +88,13 @@ function filterPlan(p,pips,g,src,filters,act=[]){
   const [f,...rest]=filters,tried=new Set();
   for(let j=0;j<pips.length;j++){
     const pip=pips[j];
-    if(tried.has(pip)||![...pip].some(k=>f.c.includes(k)))continue;
+    if(tried.has(pip)||!(pip==='S'?f.sn:[...pip].some(k=>f.c.includes(k))))continue;
     tried.add(pip);
     const r=filterPlan(p,pips.filter((_,k)=>k!==j),g+1,src,rest,act);
     if(!r)continue;
     // One generic mana paid the filter, not the spell.
     for(let k=r.debits.length;k--;){const d=r.debits[k];if(!d.add&&!d.pip&&!d.fee){r.debits[k]={...d,fee:true};break}}
-    r.debits.push({key:f.c,pip,id:f.i.id,fee:false});
+    r.debits.push({key:f.c,pip,id:f.i.id,fee:false,sn:!!f.sn});
     return {...r,tap:[...r.tap,f.i.id]};
   }
   return filterPlan(p,pips,g,[...src,...plain([f])],rest,act);
@@ -152,8 +152,11 @@ function smartManaPlan(p,pips,g,S,base){
 }
 // Mana provenance stays with the pool when the source has left play.
 // Plans contain debits only. Evaluating a preview must not consume mana.
-function manaOrigin(i,n){
-  const o={id:i?.id,type:i?card(i).t:'',n},rules=i?card(i).fx.filter(isRider):[];
+// sn: mana from a snow source, the only mana that pays for {S}. Extra mana that something else adds
+// (Wild Growth on a snow land) isn't snow mana.
+const isSnow=i=>!!i&&/\bSnow\b/.test(card(i).t);
+function manaOrigin(i,n,sn=isSnow(i)){
+  const o={id:i?.id,type:i?card(i).t:'',n,...(sn&&{sn:1})},rules=i?card(i).fx.filter(isRider):[];
   if(rules.length){
     o.rules=rules.map(riderText);
     // a trigger still needs its source when that has left the battlefield
@@ -162,12 +165,12 @@ function manaOrigin(i,n){
   return o;
 }
 // keep: "until end of turn, you don't lose this mana as steps and phases end"
-function floatMana(p,key,n,i,keep){
+function floatMana(p,key,n,i,keep,sn){
   if(!(n>0))return;
   p.pool[key]=(p.pool[key]||0)+n;
   const list=(p.manaOrigins??={})[key]??=[];
-  if(keep)list.push({...manaOrigin(i,n),keep:G.turns});
-  else pushOrigin(list,manaOrigin(i,n));
+  if(keep)list.push({...manaOrigin(i,n,sn),keep:G.turns});
+  else pushOrigin(list,manaOrigin(i,n,sn));
 }
 // mana that stays until end of turn is spent last
 function pushOrigin(list,origin){
@@ -178,7 +181,7 @@ function spendReceipt(p,pl,spell){
   const colors={},sources=[];
   function record(origin,key,pip,n){
     if(!spell||!n)return;
-    const available=[...manaKey(key)].filter(c=>'WUBRGC'.includes(c)&&(!pip||pip.includes(c)));
+    const available=[...manaKey(key)].filter(c=>'WUBRGC'.includes(c)&&(!pip||pip==='S'||pip.includes(c)));
     if(!available.length)return;
     const choice=available.length>1&&card(spell).fx.some(f=>f.cnd?.includes('spent!'))?
       rulePick(p,['mana',spell.id,origin.id,sources.length],'Choose mana for '+card(spell).n,available):0;
@@ -188,10 +191,13 @@ function spendReceipt(p,pl,spell){
   }
   for(const d of pl.debits||[]){
     if(d.add){pushOrigin((p.manaOrigins??={})[d.key]??=[],manaOrigin(byId(d.id),d.add));continue}
-    if(d.id!=null){if(!d.fee)record(manaOrigin(byId(d.id),1),d.key,d.pip,1);continue}
-    const list=p.manaOrigins?.[d.key],origin=list?.[0];
+    if(d.id!=null){if(!d.fee)record(manaOrigin(byId(d.id),1,d.sn),d.key,d.pip,1);continue}
+    const list=p.manaOrigins?.[d.key];
+    let at=d.sn==null?0:list?.findIndex(o=>!!o.sn===d.sn)??0;
+    if(at<0)at=0;
+    const origin=list?.[at];
     if(!d.fee)record(origin||{type:''},d.key,d.pip,1);
-    if(origin&&!--origin.n)list.shift();
+    if(origin&&!--origin.n)list.splice(at,1);
   }
   return {colors,sources};
 }
@@ -203,27 +209,52 @@ function manaUsable(p,key){
   const only=key.split('#')[1];
   return !only||!!PAYC&&fit(PAYC.ab||PAYC,only.replace(/(^|\/)([a-z])/g,(w,s,c)=>s+c.toUpperCase()),p);
 }
+// {S} is paid with mana from a snow source, whatever its color. The other pips take other mana first; if that
+// doesn't work out, {S} takes its mana first.
 function planP(p,pips0,g,src,act=[],prefer=null){
+  const snow=pips0.filter(q=>q==='S');
+  if(!snow.length)return planQ(p,pips0,g,src,act,prefer);
+  const rest=pips0.filter(q=>q!=='S').sort((a,b)=>a.length-b.length);
+  const own=()=>prefer&&{...prefer,spare:{...prefer.spare}};
+  return planQ(p,[...rest,...snow],g,src,act,own(),true)||planQ(p,[...snow,...rest],g,src,act,own(),true);
+}
+const snowMana=(p,k)=>Math.min(p.pool[k]||0,(p.manaOrigins?.[k]||[]).reduce((n,o)=>n+(o.sn?o.n:0),0));
+function planQ(p,pips0,g,src,act,prefer,snowy=false){
   const usable=k=>manaUsable(p,k);
-  const pool={...p.pool},use=[],fz=[];let life=0;const left=src.map(s=>s.n);
+  // a land that pays for its own ability (Faceless Haven, Mutavault) is tapped last
+  const own=s=>!!PAYC?.ab&&s.i.id===PAYC.ab.id;if(src.some(own))src=[...src.filter(s=>!own(s)),...src.filter(own)];
+  const pool={...p.pool},use=[],fz=[];let life=0;const left=src.map(s=>s.n),leftS=src.map(s=>Math.min(s.sn||0,s.n));
+  const poolS={};if(snowy)for(const k in pool)poolS[k]=snowMana(p,k);
   const debits=[];
-  const debit=(key,pip,id,fee=false)=>{if(p.hand)debits.push({key,pip,id,fee})};
-  const pips=[...pips0].sort((a,b)=>a.length-b.length);
+  const debit=(key,pip,id,fee=false,sn)=>{if(p.hand)debits.push({key,pip,id,fee,...(sn!=null&&{sn})})};
+  // one mana of a source: next to {S} its other mana goes first (only extra mana of a snow land isn't snow mana)
+  const take=(j,pip,fee)=>{
+    const sn=leftS[j]>0&&(pip==='S'||!snowy||left[j]<=leftS[j]);
+    debit(src[j].c,pip,src[j].i.id,fee,sn);left[j]--;if(sn)leftS[j]--;
+  };
+  const takePool=(k,pip,fee)=>{
+    if(!snowy){debit(k,pip,undefined,fee);pool[k]--;return}
+    const sn=poolS[k]>0&&(pip==='S'||pool[k]<=poolS[k]);
+    debit(k,pip,undefined,fee,sn);pool[k]--;if(sn)poolS[k]--;
+  };
+  const pips=snowy?pips0:[...pips0].sort((a,b)=>a.length-b.length);
+  const plain=(have,snow)=>snowy&&have<=snow?1:0;
   const pip1=pip=>{
-    const pk=Object.keys(pool).filter(k=>pool[k]>0&&usable(k)&&[...pip].some(q=>k.includes(q))).sort((a,b)=>a.length-b.length)[0];if(pk){debit(pk,pip);pool[pk]--;return true}
-    for(let j=0;j<src.length;j++)if(left[j]>0&&[...pip].some(k=>src[j].c.includes(k))){debit(src[j].c,pip,src[j].i.id);left[j]--;if(!use.includes(j))use.push(j);if(src[j].d&&![...pip].some(k=>k==='C'||src[j].safe.includes(k)&&src[j].c.includes(k)))life++;if(src[j].z&&!/C/.test(pip))fz.push(src[j].i.id);return true}
+    const pk=Object.keys(pool).filter(k=>pool[k]>0&&usable(k)&&(pip==='S'?poolS[k]>0:[...pip].some(q=>manaKey(k).includes(q)))).sort((a,b)=>plain(pool[a],poolS[a])-plain(pool[b],poolS[b])||a.length-b.length)[0];if(pk){takePool(pk,pip);return true}
+    const order=src.map((s,j)=>j);if(snowy)order.sort((a,b)=>plain(left[a],leftS[a])-plain(left[b],leftS[b]));
+    for(const j of order)if(left[j]>0&&(pip==='S'?leftS[j]>0:[...pip].some(k=>src[j].c.includes(k)))){take(j,pip);if(!use.includes(j))use.push(j);if(src[j].d&&!(pip==='S'&&src[j].c.includes('C'))&&![...pip].some(k=>k==='C'||src[j].safe.includes(k)&&src[j].c.includes(k)))life++;if(src[j].z&&!/C/.test(pip==='S'?src[j].c:pip))fz.push(src[j].i.id);return true}
     if(pip.includes('P')&&p.life>6&&!lifeFixed(p)&&!noLifeOrSacrifice()){life+=2;return true}return false};
   const gen=(g,fee=false)=>{
-    for(const j of use)while(g>0&&left[j]>0){debit(src[j].c,null,src[j].i.id,fee);left[j]--;g--}
-    if(prefer)for(const k of Object.keys(pool).filter(usable))while(g>0&&pool[k]>0&&prefer.spare[k]>0){debit(k,null,null,fee);pool[k]--;prefer.spare[k]--;g--}
-    for(const k of Object.keys(pool).filter(usable).sort((a,b)=>b.includes('#')-a.includes('#')||(prefer?prefer.weight(a)-prefer.weight(b):0)||(a!=='C')-(b!=='C')||a.length-b.length))while(g>0&&pool[k]>0){debit(k,null,null,fee);pool[k]--;g--}
-    const rest=src.map((s,j)=>j).filter(j=>!use.includes(j)).sort((a,b)=>src[a].s-src[b].s||(prefer?prefer.rank(src[a])-prefer.rank(src[b]):0)||(src[a].c!=='C')-(src[b].c!=='C')||src[a].c.length-src[b].c.length);
+    for(const j of use)while(g>0&&left[j]>0){take(j,null,fee);g--}
+    if(prefer)for(const k of Object.keys(pool).filter(usable))while(g>0&&pool[k]>0&&prefer.spare[k]>0){takePool(k,null,fee);prefer.spare[k]--;g--}
+    for(const k of Object.keys(pool).filter(usable).sort((a,b)=>b.includes('#')-a.includes('#')||(prefer?prefer.weight(a)-prefer.weight(b):0)||(a!=='C')-(b!=='C')||a.length-b.length))while(g>0&&pool[k]>0){takePool(k,null,fee);g--}
+    const rest=src.map((s,j)=>j).filter(j=>!use.includes(j)).sort((a,b)=>own(src[a])-own(src[b])||src[a].s-src[b].s||(prefer?prefer.rank(src[a])-prefer.rank(src[b]):0)||(src[a].c!=='C')-(src[b].c!=='C')||src[a].c.length-src[b].c.length);
     while(g>0){
       if(!rest.length)return false;
       const fit=rest.filter(j=>left[j]<=g&&!src[j].s),pool1=fit.length?fit:rest.filter(j=>!src[j].s).length?rest.filter(j=>!src[j].s):rest;
       let j=prefer&&fit.length?fit.find(j=>!prefer.rank(src[j])):undefined;
       j??=fit.length?fit.reduce((a,b)=>left[b]>left[a]?b:a):pool1.reduce((a,b)=>left[b]<left[a]?b:a);
-      rest.splice(rest.indexOf(j),1);use.push(j);while(g>0&&left[j]>0){debit(src[j].c,null,src[j].i.id,fee);left[j]--;g--}}
+      rest.splice(rest.indexOf(j),1);use.push(j);while(g>0&&left[j]>0){take(j,null,fee);g--}}
     return true};
   const ac=act.map(s=>s.c).join(''),late=act.length?pips.filter(q=>[...q].some(k=>ac.includes(k))):[];
   for(const q of pips)if(!late.includes(q)&&!pip1(q))return null;
@@ -234,7 +265,8 @@ function planP(p,pips0,g,src,act=[],prefer=null){
   for(const j of use)if(left[j]>0){
     const key=src[j].c;
     over[key]=(over[key]||0)+left[j];
-    surplus.push({key,id:src[j].i.id,n:left[j]});
+    if(leftS[j])surplus.push({key,id:src[j].i.id,n:leftS[j],sn:true});
+    if(left[j]>leftS[j])surplus.push({key,id:src[j].i.id,n:left[j]-leftS[j],sn:false});
   }
   return{debits,surplus,tap:[...use.map(j=>src[j].i.id),...act.map(s=>s.i.id)],pool,life,over,...(fz.length?{fz}:{})};
 }
@@ -266,7 +298,7 @@ function doPay(p,pl,spell){
   const spent=spendReceipt(p,pl,spell);
   p.pool={...pl.pool};
   if(!p.ai){
-    if(pl.surplus)for(const x of pl.surplus)floatMana(p,x.key,x.n,byId(x.id));
+    if(pl.surplus)for(const x of pl.surplus)floatMana(p,x.key,x.n,byId(x.id),false,x.sn);
     else for(const k in pl.over)floatMana(p,k,pl.over[k]);
   }
   if(pl.life)hurt(p,pl.life,'pain land');/* mana flag z: tapped for colored mana, it doesn't untap during the next untap step (Cinder Marsh) */for(const id of pl.fz||[]){const i=byId(id);if(i)i.frz=1}
