@@ -118,6 +118,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Lands that enter tapped unless … (2026-12-30):** 106 conditions right: check lands and castles (land types), fast lands (`f2`, two or fewer other lands) against slow lands (`s2`, two or more), battle lands (`b2`), bond lands (`o2`), `l13`, `ol8`, planeswalker and legendary-creature lands. Soulshift values (25) right.
+
 - **Sample seed 99 (2026-12-30):** 16 cards read in full (Sarkhan Vol, Rhonas the Indomitable, Warping Wail, Kirtar's Desire, Feisty Spikeling …), all right; played: Feisty Spikeling's "during your turn, this creature has first strike" (`N?my:B`) gives first strike only to itself and only on your turn.
 
 - **Drains (2026-12-30):** 10 "each opponent loses N life, you gain life equal to the life lost this way" use `L,N,O;H,a`. Played with four players: Gray Merchant (devotion 2) gains 6, Blood Tithe gains 9.
