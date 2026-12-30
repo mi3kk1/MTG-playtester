@@ -120,6 +120,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **"Its controller …" (2026-12-30):** about 95 "its controller gains / draws / creates / loses / may search / mills" lines point to the controller of the affected permanent or spell (`Z`, `C`, `X` for Auras), not to you.
+
 - **"Exile … until ~ leaves the battlefield" (2026-12-30):** 66 cards return the card (`U`, or `L` with `lv:rx`, Deputy of Detention `NcU`); the five without `U` are different abilities on the same card (Angel of Condemnation, Touch the Spirit Realm channel) and right.
 
 - **Other players' actions (2026-12-30):** about 200 "whenever a player / an opponent casts, draws, discards, attacks, cycles, sacrifices, loses life" triggers use the right side (`C` vs `cA`, `cA2=opp` vs `cA2=`, `wO`, `wxO`, `kpY`, `cyA`, `XA`, `olz`).
