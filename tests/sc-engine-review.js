@@ -55,10 +55,11 @@ check('85 an activated counter needs a legal target before anything is paid',()=
   E.cast(q,put('Grizzly Bears',q,'hand'));assert(E.abil(p,i,f));
 });
 check('85 "counter that spell" with open clauses stays manual',()=>{
-  put('Counterbalance');put('Nether Void');
+  put('Counterbalance'); // Nether Void, the other example here, counters by itself since request 226
   const t=E.cast(q,put('Opt',q,'hand'));
   while(g.stack.length&&g.stack.at(-1)!==t)E.resolve();
   assert(g.stack.includes(t));
+  put('Nether Void');E.cast(q,put('Opt',q,'hand'));q.pool={};flush();assert.equal(q.gy.filter(i=>i.k==='Opt').length,2);
 });
 check('81, 71 deathtouch and infect of a token count outside combat',()=>{
   const s=E.token(p,2,1)[0],b=put('Colossal Dreadmaw',q),c=put('Colossal Dreadmaw',q);

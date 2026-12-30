@@ -51,6 +51,7 @@ function num(s,p,it){if(it?.ty!=null&&p&&p.typ!==it.ty){const o=p.typ;p.typ=it.t
   if(s==='discarded'||s==='sacrificed')return cxo(it)[s]||0;
   if(s==='wkNontoken')return cxo(it).wkNontoken||0;
   if(s==='lifeTotal')return p.life;
+  if(s==='speed')return p.spd||0;
   if(s==='lifeStart')return 40;
   if(s==='lifeMax'||s==='lifeMin')return Math[s==='lifeMax'?'max':'min'](...alive().map(q=>q.life));
   if(s==='lifeLosers')return G.players.filter(q=>q.lost>0).length; // players who lost life this turn

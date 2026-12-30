@@ -50,6 +50,7 @@ function survivesLoss(i,k,stamp=0){
   if(G.layers&&stamp<=G.layers.hum&&byId(i.id)===i&&card(i).cr)return false;
   if(i.nul===G.turns&&k!=='j'&&stamp<=(i.nulStamp||0))return false;
   if((i.vr==='z'||i.vr==='m')&&stamp<(i.auraStamp||0))return false;
+  if(i.alk?.[k]!=null&&stamp<=i.alk[k])return false;
   return !(i.lkw?.t===G.turns&&i.lkw.k.includes(k)&&stamp<=(i.lkw.at?.[k]||0));
 }
 function grantUntilCleanup(i,keys){

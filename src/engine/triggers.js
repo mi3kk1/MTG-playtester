@@ -151,6 +151,7 @@ function queue(p,src,fs,it={}){
   if(!it.db&&(p.bf.some(s=>card(s).xtr)||DYING||LBK?.rules))for(let n=extraTriggers(p,src,fs[0],it);n>0;n--)queue(p,src,fs,{...it,db:1,repeated:1,g:null});
   it={...it,g:it.g??G.nid++,sourceName:card(src).n};
   // "Counter that spell" on a cast trigger names no target, and its open clauses are handled by hand.
+  if(/^[cC]/.test(fs[0].tr)&&it.sid!=null&&it.ctr==null&&!card(src).un&&fs.some(f=>f.op==='C'||f.op==='tx'&&f.a.includes('C')))it.ctr=it.sid; // "counter that spell"
   if(fs[0].tr!=='S'&&fs[0].op==='C'&&!fs[0].m&&it.ctr==null&&!(/^[cC]/.test(fs[0].tr)&&card(src).un)){
     const targets=G.stack.filter(s=>ctrOk(fs[0],s)).reverse();
     if(!targets.length)return;
@@ -202,7 +203,7 @@ function arrive(i){ // other cards react to something entering
   for(const s of all())if(s.id!==i.id)queue(G.players[s.c],s,fl(s,'nA').filter(f=>fit(i,f.flt,G.players[s.c])),{subj:u});
   for(const s of[...p.gy])if(card(s).gR)queue(p,s,fl(s,'n').filter(f=>f.op==='bre'&&fit(i,f.flt,p)),{subj:u}); // "return ~ from your graveyard" triggers work from the graveyard
   for(const q of alive())for(const s of[...q.gy])if(card(s).gR)queue(q,s,fl(s,'nA').filter(f=>f.op==='bre'&&fit(i,f.flt,q)),{subj:u});
-  for(const q of foes(p)){ev('m',q,i,u);if(!G.plg)ev('mq',q,i,u)}
+  for(const q of foes(p)){ev('m',q,i,u);ev(G.plg?'mp':'mq',q,i,u)}
 }
 // prompt if part of your card doesn't run automatically and there is no stop of its own for it
 function hint(p,i,c){if(!p.ai&&c.un&&!i.tk&&!c.fx.some(f=>f.op==='?'))p.tr.push({id:G.nid++,s:i.id,n:c.n,src:{...i},f:{tr:'S',op:'?',a:[]},it:{}})}

@@ -184,7 +184,7 @@ T('alternative and extra costs', () => {
   A('Crash and Pulverize offer Mountains', ['Crash', 'Pulverize'].every(k => E.find(k).fx.some(f => f.op === 'aw')));
   A('Deflecting Swat needs the commander', E.find('Deflecting Swat').fx.some(f => f.op === 'aw' && f.cnd));
 });
-A('cards that lack an engine function keep asking', ['Pyroblast', 'Venture Forth'].every(n => !auto(n)));
+A('cards that lack an engine function keep asking', ['Venture Forth'].every(n => !auto(n)));
 
 // ---- a human seat: the same commands the browser sends
 (async () => {

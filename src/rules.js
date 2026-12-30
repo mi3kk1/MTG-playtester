@@ -382,6 +382,12 @@ module.exports={
 "Skyline Despot":`e:m;u?mon:O,1,${DR},Y`,
 "Teeka's Dragon":`bl:ramp,4`,
 // until request 59: "its power" on a targeted effect reads the target, so these ask
+"Orcish Bowmasters":`e:K,cpf,#1,1,;e:amass,1,Orc;wO?nfd:K,cpf,#1,1,;wO?nfd:amass,1,Orc`,
+"Time Spiral":`S:xs;S:hgl,A;S:D,7,A;S:ut,Land,6`,
+"Xenagos, God of Revels":`bc:p,tp,tp,H,,mine.oth;N:god,RG,7`,
+"Jace, Wielder of Mysteries":`L+1:I,2,T;L+1:D,1,Y;L-8:D,7,Y;L-8?>nolib:wgm;N:lmw`,
+"Muraganda Raceway":`N:spd;N:mif,mxs,C,2`,
+"Rite of the Raging Storm":{fx:`uA:O,1,927,X`,un:1},
 "Terror of the Peaks":`n=Creature:K,cpf,#tp,1,;n=Creature:?,check the damage: it equals the entering creature's power.;N:wd,|p3`,
 "Tyrant's Familiar":`N?cmd:B,2,2,;k?cmd:K,c,#7,1,,defp,O`,
 "Verix Bladewing":`N:kk,3;e?kik:O,1,{Karox Bladewing~4/4~R~F~Token Legendary Creature Dragon,Y`,

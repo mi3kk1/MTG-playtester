@@ -27,7 +27,7 @@ const first = H => H.G.players[0].tr[0];
 
 test('the target is chosen before the spell can be answered, and the others see it', () => {
   const H = table(), g = H.G;
-  const study = put(H, 1, 'Rhystic Study'), other = put(H, 2, 'Rhystic Study');
+  const study = put(H, 1, 'Propaganda'), other = put(H, 2, 'Propaganda');
   cast(H, 'Demystify');
   H.drive();
   expect(g.stack.length).toBe(1);
@@ -35,10 +35,10 @@ test('the target is chosen before the spell can be answered, and the others see 
   expect(act(H, 0, 'tg', { t: first(H).id, id: study.id })).toBe('');
   expect(g.stack.length).toBe(1);
   for (const seat of [1, 2]) expect(H.view(seat).stack[0].fx[0].tg).toBe(study.id);
-  expect(g.log.some(l => l.s.includes('Demystify targets Rhystic Study'))).toBe(true);
+  expect(g.log.some(l => l.s.includes('Demystify targets Propaganda'))).toBe(true);
   H.drive();
   expect(g.players[0].tr).toEqual([]); // not asked again
-  expect(g.players[1].gy.map(i => i.k)).toEqual(['Rhystic Study']);
+  expect(g.players[1].gy.map(i => i.k)).toEqual(['Propaganda']);
   expect(g.players[2].bf.map(i => i.id)).toEqual([other.id]);
 });
 
@@ -98,13 +98,13 @@ test('what is chosen on resolution stays a choice on resolution', () => {
 
 test('a seat that runs out of time while choosing leaves no half-cast spell', () => {
   const H = table(), g = H.G;
-  put(H, 1, 'Rhystic Study');
+  put(H, 1, 'Propaganda');
   cast(H, 'Demystify');
   H.away(0, 'time');
   H.drive();
   expect(g.stack).toEqual([]);
   expect(g.players[0].tr).toEqual([]);
-  expect(g.players[1].gy.map(i => i.k)).toEqual(['Rhystic Study']);
+  expect(g.players[1].gy.map(i => i.k)).toEqual(['Propaganda']);
 });
 
 test('a copy keeps the target or gets a new one, and is shown with it', () => {
@@ -134,13 +134,13 @@ test('a copy keeps the target or gets a new one, and is shown with it', () => {
 
 test('a seat that leaves after choosing keeps its target', () => {
   const H = table(), g = H.G;
-  const study = put(H, 1, 'Rhystic Study');
-  put(H, 2, 'Rhystic Study');
+  const study = put(H, 1, 'Propaganda');
+  put(H, 2, 'Propaganda');
   cast(H, 'Demystify');
   act(H, 0, 'tg', { t: first(H).id, id: study.id });
   H.away(0, 'time');
   H.drive();
-  expect(g.players[1].gy.map(i => i.k)).toEqual(['Rhystic Study']);
+  expect(g.players[1].gy.map(i => i.k)).toEqual(['Propaganda']);
   expect(g.players[2].bf.length).toBe(1);
 });
 
