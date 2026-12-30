@@ -1158,7 +1158,13 @@ const H = {
     const n = M.ids.length,
       sp = M.sp,
       t = M.t;
-    if (n < sp.min || n > sp.max || (sp.two && !swapOrder(ME(), swapFor(t.f, t.s), M.ids.map(byId))) || (sp.go && !sp.go(M.ids))) return;
+    if (
+      n < sp.min ||
+      n > sp.max ||
+      (sp.two && !swapOrder(ME(), swapFor(t.f, t.s), M.ids.map(byId))) ||
+      (sp.go && !sp.go(M.ids))
+    )
+      return;
     U.mode = null;
     U.dlg = null;
     U.sel = null;

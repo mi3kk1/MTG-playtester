@@ -1458,6 +1458,9 @@ function llater(t){
   if(m=t.match(/^At the beginning of your next (upkeep|main phase), ([^.]+\.)$/)){
     const e=whole(m[2][0].toUpperCase()+m[2].slice(1));
     return e&&e.every(x=>/^(?:[DH],\d+(?:,Y)?|L,\d+,Y|Q,\d+,Y(?:,r)?|M,[WUBRGC],\d+)$/.test(x))?{fx:e.map(x=>'dly,'+(m[1]==='upkeep'?'u,':'m,')+x),ok:1,cnd:''}:null}
+  if(m=t.match(/^(.*?)\s*At the beginning of the next end step, ([^.]+\.)$/s)){
+    const head=m[1]?whole(m[1]):[],e=head&&whole(m[2][0].toUpperCase()+m[2].slice(1));
+    if(e&&e.every(x=>/^(?:[DH],\d+(?:,Y)?|L,\d+,Y|Q,\d+,Y|utl,\d+)$/.test(x)))return{fx:[...head,...e.map(x=>'ez,'+x)],ok:1,cnd:''}}
   if(m=t.match(/^((?:Counter|Destroy) target [^.]+?) if it's (white|blue|black|red|green)\.(.*)$/s)){
     const e=whole(m[1]+'.'+m[3]);if(!e)return null;
     const [op,...a]=e[0].split(','),k=op==='C'?2:op==='K'?4:0;if(!k||(a[k]||'').includes('/'))return null;
@@ -1465,7 +1468,7 @@ function llater(t){
     return{fx:[[op,...a].join(','),...e.slice(1)],ok:1,cnd:''}}
   return null}
 function leff(t){
-  if(/beginning of your next (?:upkeep|main phase), | if it's (?:white|blue|black|red|green)\./.test(t)){const r=llater(t);if(r)return r}
+  if(/beginning of (?:your next (?:upkeep|main phase)|the next end step), | if it's (?:white|blue|black|red|green)\./.test(t)){const r=llater(t);if(r)return r}
   t=t.replace(/(^|\. )Choose an opponent\. You and that player each /g,'$1You and a chosen opponent each ').replace(/(^|\. )Choose an opponent\. That player /g,'$1A chosen opponent ').replace(/, then choose an opponent\. That player /g,'. A chosen opponent ');
   if(/\broll (?:a|an|two|three|four|x) (?:d\d|\S+-sided)/i.test(t)){const r=lroll(t);if(r)return{fx:r.fx,ok:1,cnd:'',pay:r.pay||undefined}}
   /* request 217: "E if C." and "E if C. Otherwise, E2." / "If C, E. Otherwise, E2.": decided once while it resolves */{
@@ -2055,6 +2058,9 @@ function learn(d){
       if(r.kw)LP(`N?${B.c}:B,0,0,${r.kw}`,B.L.join(' '));for(const f of r.fx){const i=f.indexOf(':'),t=f.slice(0,i);const T=/^[aLoyqG]/.test(t)?t.replace(/^([^?~]*)(\?([^~]*))?(~.*)?$/,(_,a,_c,c,k)=>a+'?'+B.c+(c?'&'+c:'')+(k||'')):t.replace(/^([^=?~]*)(=[^?~]*)?(\?([^~]*))?(~.*)?$/,(_,a,fl,_c,c,k)=>a+(fl||'')+'?'+B.c+(c?'&'+c:'')+(k||''));LP(T+f.slice(i),B.L.join(' '))}}}
   /* two abilities with the same cost ("{U}: … flying" and "{U}: … hexproof") must stay two abilities: the later one gets '#' in its cost key */const usedA=new Set(),akey=t=>t.replace(/\?.*$/,'');
   const add=(trs0,e0,txt)=>{
+    // "you may attach": choosing no target declines; "you may put it on top of its owner's library": asked first
+    if(/\byou may attach /i.test(txt))e0={...e0,fx:e0.fx.map(x=>{const y=x.split(',');return /^!{0,2}eqa$/.test(y[0])&&y[3]!=='*'&&!(y[4]||'').includes('o')?[y[0],y[1],y[2],y[3]||'',(y[4]||'')+'o'].join(','):x})};
+    if(!e0.pay&&/\byou may put (?:it|~) (?:into|on) (?:the |its )/i.test(txt)&&e0.fx.every(x=>/^tlb,/.test(x)))e0={...e0,pay:'~|'};
     // coin flips and clashes: "If you win the flip, …" is a condition on later effects of the same ability
     if(!e0.ok&&/\bflips? |\bclash\b/i.test(txt)&&/^\?,/.test(e0.fx.at(-1)||'')&&!trs0.some(t=>/^[aLqg].*\?|^[cC]/.test(t))){const r=lcoin(e0.fx.at(-1).slice(2).replace(/‚/g,','));if(r&&!/^S/.test(trs0[0]||'')&&/^(?:coin|cla,O)$/.test(r.fx[0])&&/^\?>won:(?:K|p|t|J|h|S|ut),/.test(r.fx[1]||''))/* the target is chosen before the flip */r.fx=[r.fx[1].replace('>won',r.fx[0]==='coin'?'>flip':'>clash'),...r.fx.slice(2)];if(r&&!(r.pay&&e0.pay))e0={...e0,fx:r.fx,pay:e0.pay||r.pay||(/\byou may (?:flip|clash)\b/i.test(txt)?'~|':''),ok:1,part:undefined}}
     /* "if you cast it" is only known to the card's own enter trigger */if(e0.cnd&&/(?:^\?|&)(?:cst|fh)(?:&|$)/.test(e0.cnd)&&trs0.some(t=>!/^e(?:$|[~?])/.test(t)))e0={fx:[QT(txt)],ok:0};const trs=trs0.map(tr=>{if(!/^[aq]/.test(tr))return tr;let t=tr;while(usedA.has(akey(t)))t=t.replace(/^([^|]*\|[^&?]*)/,'$1#');return t});for(const t of trs)if(/^[aq]/.test(t))usedA.add(akey(t));if(trs.length&&trs.every(t=>/^c(=|\?|$)/.test(t))&&/^(?:When|Whenever) you cast [^,]+, it gains haste until end of turn/i.test(txt))e0={...e0,fx:e0.fx.map(x=>/^b,0,0,H(,I)?$/.test(x)?'chs':x)};{const isB=x=>/^!{0,2}(?:b,[^,]*,[^,]*,[^,]*|us),[IC]$/.test(x);if(e0.fx.some(isB)){const itJ=trs.every(tr=>/^(n|nA|m|k|H|dd|pc|pco|tc|bl|k[EYO]w?|HO|hY|btA|ddA|bkA)=/.test(tr))||trs.length>1&&trs.includes('e')&&trs.every(tr=>tr==='e'||/^(n|nA)=/.test(tr));const modal=e0.fx.some(x=>x[0]==='!'),body=(/^(When|Whenever|At) /.test(txt)?txt.replace(/^[^,]*, /,''):txt.replace(/^[^:"]*: /,'')).replace(/\b(?:it|that creature)\b[\s\S]*$/i,'');let hasT=!modal&&/\btarget\b/i.test(body),bad=false;const F=e0.fx.map(x=>{if(x[0]==='!'&&x[1]!=='!')hasT=false;if(isB(x)){if(hasT)return x.replace(/,[IC]$/,',Z');if(!itJ&&/,C$/.test(x))bad=true;return x}if(/(^|,)T(,|$)|^!{0,2}p,/.test(x))hasT=true;return x});e0=bad?{...e0,fx:[QT(txt.replace(/^.*?, /,''))],ok:0}:{...e0,fx:F}}}/* a token copy of "it" / "that creature": the event's permanent (J), or this card (S) for its own triggers */if(e0.fx.some(x=>/^!{0,2}cp,(?:I|That)\b/.test(x))){
@@ -2312,6 +2318,7 @@ function lrule24(s,d){let m,q;const W={'an opponent':'O','you':'Y','a player':'A
   // request 266: when spells may be cast at all
   if(/^Creature cards you own that aren't on the battlefield have flash$/.test(s))return one('N:fls,Creature');
   if(/^Each opponent can cast spells only any time they could cast a sorcery$/.test(s))return one('N:cst,s,O');
+  {const m=s.match(/^Equip (?:abilities you activate( of other Equipment)?|costs you pay) cost \{(\d)\} less(?: to activate)?$/);if(m)return one(`N:eqd,${m[2]}${m[1]?',oth':''}`)}
   if(/^Your opponents can't cast spells during combat$/.test(s))return one('N:cst,c,O');
   if(/^(?:Players can cast spells only during their own turns|You can cast spells only during your turn)$/.test(s))return one('N:cst,m,'+(s[0]==='P'?'A':'Y'));
   if(m=s.match(/^Players can't cast spells from (graveyards|libraries|exile)(?: or (graveyards|libraries|exile))?$/i))return one('N:ncz,A,'+m.slice(1).filter(Boolean).map(x=>({graveyards:'gy',libraries:'lib',exile:'ex'})[x]).join('/'));
@@ -2514,7 +2521,7 @@ if((m=s.match(/^As long as ([^,]+), (~|it) ((?:gets|has) .+)$/))&&(m[2]==='~'||!
   return null}
 // "target creature that player controls" and "… defending player controls": the effects of that trigger get the filter defp,
 // so in a game with several opponents only that player's permanents are legal. A trigger that also targets anything else stays as it is.
-const SCOPES=[[/attacks and isn't blocked/,/^ubk$/],[/becomes? blocked/,/^bl$/],[/\battacks?\b/,/^(?:xk|k2?|kA|kE|k[pq]?[YO]?w?)$/],[/\bdeals? (?:combat |noncombat )?damage to\b/,/^(?:xh|Hc|H|h|dpS|HO|hp?Y|dn)$/],[/becomes the target of\b/,/^z(?:sa?|ia?|t[as])$/]];
+const SCOPES=[[/attacks and isn't blocked/,/^ubk$/],[/becomes? blocked/,/^bl$/],[/\battacks?\b/,/^(?:xk|k2?|kA|kE|k[pq]?[YO]?w?)$/],[/\bdeals? (?:combat |noncombat )?damage to\b/,/^(?:xhp?|Hc|H|h|dpS|HO|hp?Y|dn)$/],[/becomes the target of\b/,/^z(?:sa?|ia?|t[as])$/]];
 const SCOPED={K:4,S:2,t:1,gd:1,p:4,cp:1};
 function scopeTargets(text,fx){
   const groups=new Map();
