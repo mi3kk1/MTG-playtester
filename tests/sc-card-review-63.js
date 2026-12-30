@@ -97,5 +97,5 @@ check('R75, R76 support on a creature and "another target creature": never the c
   for(const c of [E.card({k:'Ezuri, Claw of Progress'}),E.find('Venat, Heart of Hydaelyn').back])assert.equal(c.fx.find(f=>f.op==='P').a[2],'Creature.oth');
   assert.equal(E.card({k:'Lead by Example'}).fx[0].a[2],'','an instant has no "other"');
 });
-check('R77 Necromancy asks for its cleanup sentence',()=>assert(E.find('Necromancy').un));
+check('R77 Necromancy knows its cleanup sentence',()=>{const c=E.find('Necromancy');assert(!c.un);assert(c.fx.some(f=>f.op==='sfl'))});
 console.log(tests+' tests');

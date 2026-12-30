@@ -211,7 +211,7 @@ function boardWorth(p,f,it,q){
 }
 // rest: the other effects of the instruction, which may go on with the same player
 function boardAim(p,f,it,rest=[]){
-  const Q=alive().filter(q=>mayAim(p,q)&&(q!==p||!foeOnly(f)));
+  const Q=alive().filter(q=>mayAim(p,q,it)&&(q!==p||!foeOnly(f)));
   const worth=q=>boardWorth(p,f,it,q)+followWorth(p,rest,it,q);
   return Q.length?Q.reduce((a,b)=>worth(b)>worth(a)?b:a):null;
 }
@@ -242,6 +242,7 @@ function lastingEffect(f,p,src,n,it){
         animatePermanent(i,[P,Q,a[2]||'',a[3]||'',...(a[4]?[a[4]]:[])].join('~'));
         if(how.includes('p')&&LASTING==null){i.anp=i.an;i.anpStamp=i.anStamp;delete i.anu}
         if(a[8])(i.gx??=[]).push(sh2(a[8]));
+        if(how.includes('U'))unt(i);
         if(a[9]){const n=Math.max(0,num(a[9],p,it)||0);if(n)put(i,'p1',n)}
         // k, earthbend: "When it dies or is exiled, return it to the battlefield tapped under your control."
         if(how.includes('k'))(i.ebk??=[]).push({p:p.i,s:{id:src.id,k:src.k,c:p.i,o:src.o??p.i,...(src.t!=null&&{t:src.t})}});

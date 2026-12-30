@@ -581,3 +581,17 @@ Fixed while merging (tests in `tests/server/learning-300.test.mjs` and `tests/sc
 - Scientist Supreme and Kirol could copy waiting effects any number of times each turn, because `o1` is only used up on the way to the stack.
 
 Open: a person's copy of a waiting effect can't be answered by opponents (named in the PR). "If ~ would enter, sacrifice …" is always paid when possible, there is no question whether to let the land go.
+
+## Check of version 24.52 (requests 309 to 312, PR 44)
+
+Checked at a01bf94. All changed cards were compared with their texts. Tried in addition, with people at the table: Pithing Needle with a name that does not exist and against an opponent's Rod of Ruin, Memoricide with cards in all three zones, Sorcerous Spyglass and what the other players see, Meddling Mage with a land name, Clone of Meddling Mage, Demonic Consultation, Cursed Scroll, Nissa and Jace with their last abilities, Veil of Summer against Murder, Necromancy with Disenchant, Winds of Abandon with overload, Tarmogoyf, Death's Shadow and Scourge of the Skyclaves at high and low life, Banefire with X = 5.
+
+Hidden information is right: the prompt and the hand that was looked at reach only the player who chooses, and the suggestions hold no card from a hand or library.
+
+Fixed while merging:
+
+- The token order had changed: number 1011 was the emblem of Wrenn and Six in `main` and that of Nissa in the pull request. A saved game would have shown the wrong emblem. Rebuilt from the `cards.gz` of `main`; the new tokens follow at the end.
+- A Clone that becomes Meddling Mage, Pithing Needle and so on chose no name and did nothing. It asks now (test in `tests/server/learning-309.test.mjs`).
+- Kai Winn asks again: mana abilities of the named card count too, and `xaO` leaves them out.
+
+Open: "any number of cards" (Memoricide and the like) always takes all of them. "Up to four" takes them from the graveyard first, then hand, then library.

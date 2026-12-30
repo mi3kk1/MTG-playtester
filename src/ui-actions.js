@@ -600,8 +600,8 @@ function render() {
   if (e) e.scrollTop = 0; // newest first
   place();
   arrows();
-  if (a === 'flt') {
-    const x = $('#flt');
+  if (a === 'flt' || a === 'nmq') {
+    const x = $('#' + a);
     x?.focus();
     x?.setSelectionRange(99, 99);
   } else if (a === 'xv') {

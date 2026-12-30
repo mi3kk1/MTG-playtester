@@ -159,7 +159,7 @@
 .det .sone>div{gap:.5em;font-size:calc(15px*var(--sf));line-height:1.3}
 .det .sone h2{hyphens:none;font-size:1.4em;line-height:1.08}.sone p{margin:0}.det .sone .big{font-size:1.1em}
 /* options of a rule choice (ruleOpts in ui-board.js) */
-.rps{display:grid;gap:6px}.rps .b{display:flex;gap:6px;align-items:center;justify-content:center;min-width:0;line-height:1.2;overflow-wrap:anywhere}.rps .b>span{min-width:0}
+.nmb{display:grid;gap:4px;margin-bottom:8px}.nmb input{width:100%;box-sizing:border-box}.rps{display:grid;gap:6px}.rps .b{display:flex;gap:6px;align-items:center;justify-content:center;min-width:0;line-height:1.2;overflow-wrap:anywhere}.rps .b>span{min-width:0}
 .rps.col{grid-template-columns:repeat(auto-fit,minmax(80px,1fr))}.rps.num{grid-template-columns:repeat(auto-fill,minmax(52px,1fr))}.rps:is(.col,.num) .b{padding:4px}.rps.many{grid-template-columns:repeat(2,minmax(0,1fr))}.rps.many .b{padding:4px 8px;font-size:.94em}
 .rps.dense{gap:4px}@media(min-width:900px){.rps.dense{grid-template-columns:repeat(3,minmax(0,1fr))}.rps.dense .b{min-height:32px;padding:2px 5px;font-size:13px;line-height:1.1}}
 @media(max-width:899px){.det:has(.rps,.pvh){max-height:none;flex:0 1 auto;min-height:0}.mid:has(.rps,.pvh)>.fld{flex:1 1 90px;min-height:90px}.det .rps.many .b{min-height:40px}.det .rps.num{grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:5px}.det .rps.num .b{min-height:38px;padding:2px}}

@@ -141,6 +141,7 @@ function advance(max=1e5){
       case'end2':{
         G.step='cleanup';
         emptyMana();
+        cleanupSacrifices();
         const L=hsMax(p);
         if(p.hand.length>L){
           if(!p.ai){

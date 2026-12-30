@@ -263,7 +263,7 @@ const CM = {
     if (foeOnly(t.f) && !foes(ME()).some(q => q.i === a.p && !pHx(q))) return;
     if (t.f.op !== 'at' || t.ann) {
       const q = G.players[a.p];
-      if (playerOps.has(t.f.op) ? !mayAim(ME(), q) : q === ME() && pState(q, 'e')) return;
+      if (playerOps.has(t.f.op) ? !mayAim(ME(), q, t) : q === ME() && pState(q, 'e')) return;
     }
     if (t.f.op === 'at' && !t.ann) {
       dropTr(t);
@@ -840,7 +840,7 @@ const CM = {
       w = where(a.id);
     if (!w) return;
     const f = card(w.c).fx.find(f => f.tr === a.tr);
-    if (!f || (f.cnd && !cond(f.cnd, p, w.c))) return;
+    if (!f || (f.cnd && !cond(f.cnd, p, w.c)) || nameBanned(w.c)) return;
     const [m] = f.tr.slice(1).split('|'),
       C0 = parseCost(m),
       x = C0.x ? (wholeX(a.x) ?? Math.max(0, avail(p) - abilityCost(p, w.c, f, C0).cmc)) : 0,
@@ -1028,6 +1028,9 @@ function blkMerge(bl) {
 const H = {
   rulePick(d) {
     act('rulePick', { seq: +d.seq, pick: +d.pick });
+  },
+  ruleName(d) {
+    act('rulePick', { seq: +d.seq, pick: d.name });
   },
   textChoice(d) {
     act('textChoice', { seq: +d.seq, value: d.word || +d.id });
@@ -2148,6 +2151,10 @@ document.addEventListener('keydown', e => {
     !e.altKey
   ) {
     const t = e.target;
+    if (t.id === 'nmq' && e.key === 'Enter') {
+      e.preventDefault();
+      return U.nmq ? $('#nmr button')?.click() : undefined; // the first card found
+    }
     if (t.matches('input,select,textarea,summary,a') || t.matches('button:focus-visible:not(.mb)')) return;
     const b = $('.mb');
     if (
@@ -2176,6 +2183,11 @@ document.addEventListener('keydown', e => {
 // pointer, and the first click on it would be lost.
 app.addEventListener('input', e => {
   const t = e.target;
+  if (t.dataset.c === 'nmq') {
+    U.nmq = t.value;
+    if (G.prompts[0]?.names != null) $('#nmr').innerHTML = nameHits(G.prompts[0], U.nmq);
+    return;
+  }
   if (t.dataset.c !== 'xv' || t.value === '') return;
   U.x = wholeX(t.value);
   render();

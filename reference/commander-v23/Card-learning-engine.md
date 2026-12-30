@@ -351,6 +351,10 @@ Test each encoding against the merged card with a positive and a negative case. 
 | 306 | `a1|T:scr`, `dr:syl`, `N:tp,,pl` |
 | 307 | `e:imp,Instant.lt3;a2|T:cci` (Isochron Scepter) |
 | 308 | `N?my:rtr,nonLand.perm` (Six), `N:ucn,Creature/Enchantment` (Destiny Spinner) |
+| 309 | `N:cnm;N:nca,nmd,A,n` (Pithing Needle), `N:cnm,nonLand;N:nc,nmd,A` (Meddling Mage), `S:nmc;S:xnn,To,4,d` (Unmoored Ego), `S:nmc;S:cns,6` (Demonic Consultation), `S:nmc,nonLand;S:dnn,T` (Cabal Therapy), `a3|T:nmc;a3|T:nrv,R;a3|T?>nmt:K,cpf,#2,1,,` (Cursed Scroll) |
+| 310 | `N:p,typesAll` (Tarmogoyf), `N:B,-lifeTotal,-lifeTotal` (Death's Shadow), `N:p,rest!20!lifeMax` (Scourge of the Skyclaves) |
+| 311 | `S?ocst!Blue/Black:D,1,Y;S:uct,;S:hxc,Blue/Black` (Veil of Summer), `S:uct,Creature,n` (Insist), `N?x!5:ucs` (Banefire), `N:sfl` (Necromancy) |
+| 312 | `L-12:xlb,T;L-12:hlb,U` (Jace), `S:K,c,x,1,,Creature,O;S:rgn` (Winds of Abandon), `L+1:bcr,T,0/0,VH,Elemental,,pU,Land.nonCreature,Y,,3` (Nissa) |
 
 `psh`: TO and FROM are joined with `&`: empty everything, `Y` you, `P` players, `S` this card, `H` the attached creature, `Z` the earlier target (without a target: the card itself), else a filter where `.mine` and `.opp` are seen from the shield's controller; FROM `?FILTER` or `?any` is a source of your choice. KIND `c` combat, `n` noncombat. AMOUNT empty all, `1x` the next time, `N`. THEN `H` life, `P` +1/+1 counters, `D` the source's controller draws, `M` opponents mill, `O<token>` tokens. `sd`: AMOUNT, whose source (`A Y O a S`), to whom (`A Y O`), KIND, source filter, permanent filter (`-` players only, `@h` attached, `@s` this card), `o` not this card, THEN. All of this is read from the text; write it yourself only for the rest.
 

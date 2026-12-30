@@ -287,3 +287,10 @@ Requests 300 to 308 are in `main`, all four places you named are right. Fixed wh
 
 - Commands and the AI find an ability by `tr`. With `N:ga` check what happens when the permanent already has an ability with the same cost; a planeswalker nearly always has a `L+1`. `abils` marks the second one now.
 - The command `abil` has its own path for equip (`op 'at'`) and for effects that happen at once. A new event for "an ability is activated" and conditions like `o1` have to be handled there too. A test with a computer player doesn't show it.
+
+## Review of engine package 35: merged as version 24.52
+
+Requests 309 to 312 are in `main`. The five places you named are right. Fixed while merging: token order, Clone of a card that chooses a name, Kai Winn (asks again because of mana abilities). Details in `Quality-control.md`.
+
+- **Token order:** after merging `main` into your branch, take `src/cards.gz` from `main` (`git checkout origin/main -- src/cards.gz`) and build again. Otherwise your own new tokens keep the numbers that `main` has given to others in the meantime.
+- "As ~ enters, choose …" must also work for a Clone (`cln`): the choice happens in `etb`, and that runs before the copy is made.

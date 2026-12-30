@@ -12,6 +12,14 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.52 (2026-12-30)
+
+- About 85 more cards run by themselves, among them Tarmogoyf, Death's Shadow, Jace, the Mind Sculptor, Nissa, Who Shakes the World, Wrenn and Seven, Veil of Summer, Meddling Mage, Pithing Needle, Cabal Therapy, Necromancy and Winds of Abandon.
+- "Choose a card name" works: type the name into a search box. The suggestions show only cards everybody can see.
+- Creatures whose size counts something have the right size.
+- Banefire, Demonfire and Exquisite Firecraft can't be countered only when their condition is met.
+- "Spells you control can't be countered this turn" and hexproof from single colors for a player work.
+
 ## 24.51 (2026-12-30)
 
 - 77 more cards run by themselves, among them Mox Diamond, Sylvan Library, Scroll Rack, Bolas's Citadel, Isochron Scepter, Rings of Brighthearth, Lotus Vale, Deadeye Navigator, Ugin, the Spirit Dragon, Wrenn and Six and Ghalta, Stampede Tyrant.

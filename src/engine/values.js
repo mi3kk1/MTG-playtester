@@ -31,6 +31,7 @@ function num(s,p,it){if(it?.ty!=null&&p&&p.typ!==it.ty){const o=p.typ;p.typ=it.t
     return owner?atts(owner).filter(x=>card(x).t.split(' ').includes(s.split('.')[0].slice(1))).length:0;
   }
   if(typeof s==='string'&&s.startsWith('each:'))return num(s.slice(5),p,it); // counted for each player on their own (perPlayer)
+  if(s==='nmt')return cxo(it).nmh||0; // cards with the chosen name found by the effect before
   if(s==='domain'){
     const lands=p.bf.filter(i=>card(i).land);
     return ['Plains','Island','Swamp','Mountain','Forest'].filter(t=>lands.some(i=>hatT(card(i),t,i))).length;
@@ -120,6 +121,24 @@ function num(s,p,it){if(it?.ty!=null&&p&&p.typ!==it.ty){const o=p.typ;p.typ=it.t
     if(s==='diedNt')return G.players.reduce((n,q)=>n+(q.cdn||0),0); // nontoken creatures that died this turn
     if(s==='diedMineNt')return p.cdn||0; // nontoken creatures of yours put into your graveyard from the battlefield this turn
     if(s==='mvMilled')return (cxo(it).ml||[]).reduce((n,id)=>{const w=where(id);return n+(w?card(w.c).cmc:0)},0);
+  }
+  // amounts for creatures whose size counts something (request 310)
+  if(s==='exMine')return p.ex.length; // cards you own in exile
+  if(s==='foeLifeMax')return Math.max(0,...foes(p).map(q=>q.life));
+  if(typeof s==='string'&&s.startsWith('rest!')){ // rest!20!lifeMax: 20 minus the highest life total, below 0 too
+    const [,a,b]=s.split('!'),x=num(a,p,it),y=num(b,p,it);
+    return x==null||y==null?null:x-y;
+  }
+  if(typeof s==='string'&&/^(gyHi|gyPw|allPw|hx|Mx|p1on|gsym)\./.test(s)&&!/[+*]/.test(s)){
+    const [kind]=s.split('.'),F=s.slice(kind.length+1),mv=L=>L.map(i=>card(i).cmc);
+    const others=()=>p.bf.filter(i=>i.id!==it?.id&&fit(i,F,p)),powers=L=>L.filter(i=>fit(i,F,p)).map(i=>parseInt(card(i).p)||0);
+    if(kind==='gyHi')return Math.max(0,...mv(p.gy.filter(i=>F==='Card'||fit(i,F,p)))); // greatest mana value in your graveyard
+    if(kind==='gyPw')return Math.max(0,...powers(p.gy)); // greatest power among cards in your graveyard, in all graveyards
+    if(kind==='allPw')return Math.max(0,...powers(alive().flatMap(q=>q.gy)));
+    if(kind==='hx')return Math.max(0,...mv(others())); // greatest mana value among your other …
+    if(kind==='Mx')return mv(others()).reduce((x,y)=>x+y,0); // their total mana value
+    if(kind==='p1on')return p.bf.filter(i=>fit(i,F,p)).reduce((n,i)=>n+cnt(i,'p1'),0); // +1/+1 counters on your …
+    if(kind==='gsym')return p.gy.reduce((n,i)=>n+symbols(card(i).cost).filter(x=>x.includes(F)).length,0); // mana symbols of a color in your graveyard
   }
   if(s==='mvDiscarded')return cxo(it).dc?.at(-1)?.mv??0;
   if(s==='targetHand')return G.players[it?.tf??cxo(it).tp]?.hand.length??null;

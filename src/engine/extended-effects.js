@@ -414,6 +414,7 @@ function apply1(f,p,src,n,it){ // true = done
       if(globalRules.has(i.k)||G.layers)refreshLayers();
       if(card(i).loy!=null&&i.loy==null)i.loy=+card(i).loy;
       log(p.i,`${sn} becomes a copy of ${card(i).n}.`);
+      if(!a[1])chooseEntryName(p,i,card(i)); // it entered as that copy: a Clone of Meddling Mage names a card, too
       if(!a[1])queue(p,i,fl(i,'e').filter(f=>f.op!=='C'&&f.op!=='cln'),{subj:info(i)});break}
     case'rt':{const y=[...G.stack].reverse().find(s=>s.p!==p.i&&(s.fx||[]).filter(g=>g.tg!=null||g.tf!=null).length===1);if(!y||f.tg==null&&f.tf==null)break;X.tg={mv:card(y.c).cmc,c:y.p};const g=y.fx.find(g=>g.tg!=null||g.tf!=null);g.tg=f.tg;g.tf=f.tf;y.ok=0;log(p.i,`${sn}: ${card(y.c).n} now hits ${f.tg!=null?card(byId(f.tg)).n:nm(G.players[f.tf])}.`,'good');break}
     case'rs':{const k=G.stack.findLastIndex(s=>s.p!==p.i&&!s.trig);if(k>=0){const y=G.stack.splice(k,1)[0];log(p.i,`${sn} returns ${card(y.c).n} to hand.`);if(!y.copy)toZone(y.c,'hand')}break}
@@ -656,6 +657,8 @@ function apply1(f,p,src,n,it){ // true = done
       refreshLayers();break;
     }
     case'sbp':pairUp(f,p,src,it,sn);break;
+    case'uct':case'hxc':case'xlb':case'hlb':case'rgn':playerTurnEffect(f,p,src,it,sn);break;
+    case'nmc':case'xnn':case'dnn':case'nrv':case'cns':case'tnn':case'tnv':nameEffect(f,p,src,it,sn,X,N);break;
     case'cab':copyAbility(f,p,src,it,sn,N);break;
     // ecr: encore. For each opponent a copy of the exiled card that has to attack that opponent this turn
     case'ecr':for(const q of foes(p)){
