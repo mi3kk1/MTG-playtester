@@ -120,6 +120,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Compactness check (2026-12-30):** the 30 automatic cards with the most text sentences per data entry (manlands, Orthion, Mob Rule, Mana Vault with keyword `e` …) use single compound operations; nothing is dropped. Tokens created "tapped and attacking" (`a`, 22) or "tapped" (`t`) right.
+
 - **Legendary creature sample seed 1313 (2026-12-30):** 14 of 1,479 automatic legendary creatures read in full (Damia, Yawgmoth, Kefnet, Nefarox, Galadriel, Clive, Shocker …), all right.
 
 - **Extra mana (2026-12-30):** Wild Growth, Fertile Ground, Trace of Abundance, Buried in the Garden (`N:xm`), Crypt Ghast and Nirkana Revenant (`N:g,Swamp,B`), Mirari's Wake right; 141 "whenever a (nontoken) … dies" sides again right on 24.35.
