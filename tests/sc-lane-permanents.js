@@ -738,10 +738,10 @@ T('counting bonuses of Auras and Equipment', w => {
   A('Corrupted: one more and first strike' + w, E.pow(z) === 4 && E.tou(z) === 3 && E.has(z, '1'));
 });
 T('abilities that are locked', w => {
-  const c = put('Prodigal Sorcerer', q);
-  A('the Sorcerer can act' + w, !!E.abil(q, c, abilityOf(c, 'K')));
+  const c = put('Prodigal Sorcerer', q), ping = abilityOf(c, 'K');
+  A('the Sorcerer can act' + w, !!E.abil(q, c, ping));
   on('Stupefying Touch', c);
-  A('Stupefying Touch: no activated abilities' + w, !E.abil(q, c, abilityOf(c, 'K')));
+  A('Stupefying Touch: no activated abilities' + w, !E.abil(q, c, ping));
   const d = put('Grizzly Bears', q);
   on("Viper's Kiss", d);
   A("Viper's Kiss: -1/-1" + w, E.pow(d) === 1 && E.tou(d) === 1);

@@ -189,7 +189,7 @@ const reanL=(p,f,it)=>{const z=reanZone(p,f.a[1]),F=dynF(f.a[2],p,it);return z.f
 function pool(f,p,it){const X=cxo(it);switch(f.op){
   case'pk':if(f.a[0]==='ex')return p.ex.filter(i=>i.av===it?.id&&fit(i,f.a[1],p));return(X.ml||[]).map(id=>where(id)).filter(w=>w?.z==='gy'&&fit(w.c,dynF(f.a[1],p,it),p)).map(w=>w.c);
   case'dg':{const F=dynF(f.a[4],p,it);return p.lib.slice(0,num(f.a[0],p,it)||0).filter(i=>!F||fit(i,F,p))}
-  case'fg':return(f.a[0]==='X'?[G.players[it?.xc??it?.subj?.c??-1]].filter(Boolean):f.a[0]==='Y'?[p]:foes(p)).flatMap(q=>q.gy).filter(i=>!card(i).land&&fit(i,dynF(f.a[1],p,it),p));
+  case'fg':return(f.a[0]==='X'?[G.players[it?.xc??it?.subj?.c??-1]].filter(Boolean):f.a[0]==='Y'?[p]:f.a[0]==='A'?alive():foes(p)).flatMap(q=>q.gy).filter(i=>!card(i).land&&fit(i,dynF(f.a[1],p,it),p));
   case'fc':return p.hand.filter(i=>!card(i).land&&!K(card(i),'C','S').length&&fit(i,dynF(f.a[0],p,it),p));
   case'crf':return[...p.gy.filter(i=>fit(i,f.a[0],p)),...p.bf.filter(i=>fit(i,f.a[0],p)&&i.id!==it?.id)];case'eva':return p.hand.filter(i=>card(i).aura&&card(i).cmc<=(it?.x||0));
   case'zx':return p.gy.filter(i=>card(i).inst);

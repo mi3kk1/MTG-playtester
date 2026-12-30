@@ -221,7 +221,7 @@ const CM = {
       if (!r) return;
       t.f.eh = r.host.id;
     }
-    if (isGy(t.f) && a.ids.length) {
+    if ((isGy(t.f) || t.f.op === 'fg') && a.ids.length) {
       const spec = multi(t),
         L = spec?.L || cand(t.f, t);
       if (

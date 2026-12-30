@@ -1140,6 +1140,20 @@ function lepl(s0,X){
   }
   return null;
 }
+// "Spend this mana only to cast Vampire, Cleric, and/or Demon spells", "… to cast an Elemental spell or a Chandra planeswalker spell",
+// "… to activate abilities of artifacts": {add, F (filter for spells, - for none), AB (filter for the source of an ability, * for any)}
+function lonly(t,loose){
+  const m=t.match(/^(Add [^.]+?)\. Spend this mana only to (?:cast (.+?) spells?)?(?:,? (?:or|and) (?:to )?)?(?:activate (?:an ability|abilities)(?: (?:of|from) (?:an? )?(.+?)(?: sources?)?)?)?\.?$/i);
+  if(!m||!m[2]&&!/activate/.test(t)||!loose&&/for each|equal|where|\bX\b/i.test(m[1]))return null;
+  const kinds=w=>{
+    const L=w.split(/,? (?:and\/or|and|or) |, /).map(x=>x.replace(/^(?:an? )/,'').replace(/ spells?$/,'').trim()),R=[];
+    for(const x of L){
+      if(!/^(?:[A-Z][a-z]+(?: planeswalker)?|(?:legendary )?(?:artifact|creature|enchantment|planeswalker|instant|sorcery)s?|noncreature|legendary|colorless|multicolored)$/.test(x))return null;
+      const q=lnp(x.replace(/s$/,'')+' card');if(!q||!q.flt||q.flt==='caepl'||/[!:;,/]/.test(q.flt))return null;R.push(q.flt)}
+    return R.join('/')};
+  const F=m[2]?kinds(m[2]):'-',AB=/activate/.test(t)?m[3]?kinds(m[3]):'*':'';
+  return F==null||AB==null?null:{add:m[1],F,AB};
+}
 var LCL_CNT=0,LEPL=0;function lcl(s,X){const r=lclA(s,X);if(r||LEPL||!/\b(?:each (?:other )?(?:player|opponent)|that player|its controller|target (?:player|opponent) may|unless (?:that player|they)|(?:target|chosen) (?:player|opponent) each|a chosen opponent)\b/i.test(s))return r;LEPL=1;try{return lepl(s,X)}finally{LEPL=0}}
 function lclA(s,X){/* request 219 */{const m=s.match(/^(each player|each opponent) sacrifices (a|an) (.+?)(?: of their choice)?\. Each (?:player|opponent) who can't discards a card\.?$/i);if(m){const q=lcl0(m[1]+' sacrifices '+m[2]+' '+m[3],{});return q&&q.length===1&&/^E,[a-z]+,1,[AO],[^,]*$/.test(q[0])?[q[0]+',d']:null}}/* request 218: "target player …, equal to the number of cards in that player's hand" */if(/\btarget (?:player|opponent)\b/i.test(s)&&!/\btarget [^.]*\btarget /i.test(s))s=s.replace(/((?:number of|for each) (?:nonbasic |basic )?(?:lands?|creatures?|artifacts?|cards?)) (?:that player controls|they control|(in) (?:that player's|their) (hand))\b/i,(w,c,i)=>c.replace(/card$/,'cards')+(i?" in target player's hand":' target player controls'));/* "that player mills X cards, where X is the number of cards in their hand": the player of the trigger */if(/\b(?:that player|defending player)\b/i.test(s)&&!/\btarget|\beach (?:player|opponent)/i.test(s)&&/\b(?:number of|for each) /i.test(s)){const DP=!/\bthat player\b/i.test(s);s=s.replace(/((?:number of|for each) (?:[a-z-]+ )*?cards?) in (?:their|that player's) hand\b/i,(_,c)=>/(?:number of|for each) cards?$/i.test(c)?c.replace(/card$/,'cards')+(DP?" in defending player's hand":" in event player's hand"):_).replace(/((?:number of|for each) [^.,]+?) (?:that player controls|they control)\b/i,DP?'$1 defending player controls':'$1 event player controls')}const sv=LCL_CNT;LCL_CNT=0;const r=lphE(s,X)||lcl0(s,X)||lpvE(s)||lrvE(s,X);const bad=LCL_CNT;LCL_CNT=sv;if(bad&&r)return null;
   /* an amount of the target player needs an effect that targets that player */if(r&&r.some(x=>/[,#](?:targetHand|tn\.)/.test(x))){for(let k=0;k<r.length;k++)if(/[,#](?:targetHand|tn\.)/.test(r[k])){if(/[+*]/.test(r[k]))return null;r[k]=r[k].replace(/^((?:L|D|H|Q|I),[^,]+),X(?=,|$)/,'$1,T');if(!/^(?:L|D|H|Q|I),[^,]+,T(?=,|$)/.test(r[k]))return null}}return r}
@@ -1387,8 +1401,41 @@ function lcl0(s,X){if(/gtspec/.test(s))return lgrantE(s,X);{const b=lboard(s,X)|
   if(m=s.match(/^reveal the top (\w+) cards of your library\. put all (.+?) cards?(?: with mana value (\d+) or less)? (?:revealed this way|from among them) (into your hand|onto the battlefield(?: tapped)?) and the rest (on the bottom of your library in (?:any|a random) order|into your graveyard)$/i)){const n=ln(m[1]);q=lnp(m[2]+' card');if(!n||!/^\d+$/.test(n)||!q||/[!:;,]/.test(q.flt)||q.flt==='caepl')return null;let F=q.flt;if(m[3])F+='.lt'+(+m[3]+1);const bf=/battlefield/i.test(m[4]);return[`dg,${n},99,${bf?'bf':'hand'},${/graveyard/i.test(m[5])?'gy':'bot'},${F}${bf&&/tapped/i.test(m[4])?',t':''}`]}
   // damage, then "if ~ was kicked, it deals M damage instead": amount kM/N (Burst Lightning, Cinderclasm)
   if(m=s.match(/^(.+? deals (\d+) damage (to [^.]+?))\. if (?:it|~) was kicked, (?:it|~) deals (\d+) damage( to [^.]+?)? instead$/is)){if(m[5]&&m[5].trim().toLowerCase()!==m[3].toLowerCase())return null;const r=lcl(m[1],X);if(!r||!r.length)return null;const K=`k${m[4]}/${m[2]}`;let hit=0;const o=r.map(x=>{const z=x.split(',');for(let j=1;j<z.length;j++){if(z[j]==='#'+m[2]){z[j]='#'+K;hit++}else if(j===1&&z[0]==='L'&&z[1]===m[2]){z[1]=K;hit++}}return z.join(',')});return hit===r.length?o:null}
+  // the same for effects on many creatures or with a sentence after it: every damage effect in the first part gets the mark (W …,,X)
+  if(m=s.match(/^(.+? deals? .+? damage to .+?)\. if (?:that creature(?: or planeswalker)?|that permanent|(?:a|the) (?:creature|permanent) dealt damage this way) would die this turn, exile it instead(?:\. (.+))?$/is)){
+    const r=lcl(m[1],X),r2=m[2]?lcl(m[2],X):[];if(r?.length&&r2){
+    let hit=0;const o=r.map(x=>{const z=x.split(',');
+      if(/^K,[^,]*c/.test(x)&&/^#/.test(z[2])){while(z.length<8)z.push('');if(!z[7]){z[7]='X';hit++;return z.join(',')}}
+      if(z[0]==='W'&&/^#/.test(z[2])){while(z.length<7)z.push('');if(!z[6]){z[6]='X';hit++;return z.join(',')}}
+      return x});
+    if(hit===r.filter(x=>/^[KW],/.test(x)).length&&hit)return[...o,...r2]}}
   // damage, then "if that creature would die this turn, exile it instead" (K flag X)
   if(m=s.match(/^(.+? deals \S+ damage to [^.]+?|target creature gets -\d+\/-\d+ until end of turn)\. if (?:that creature(?: or planeswalker)?|a creature dealt damage this way|a permanent dealt damage this way|that permanent|it's a creature, it can't be regenerated this turn, and if it) would die this turn, exile it instead$/is)){const r=lcl(m[1],X);if(!r||r.length!==1||!/^K,[^,]*c/.test(r[0]))return null;const z=r[0].split(',');while(z.length<8)z.push('');if(z[7])return null;z[7]='X';return[z.join(',')]}
+  if(m=s.match(/^(.+)\. if a creature( an opponent controls)? would die this turn, exile it instead$/is)){const r=lcl(m[1],X);return r?.length?['xdt'+(m[2]?',O':''),...r]:null}
+  // "… to the battlefield. If it would leave the battlefield, exile it instead": J flag x, "would die" flag y
+  if(m=s.match(/^(return (?:target )?.+? to the battlefield.*?)\. (?:if (?:it|that creature|that permanent|the creature) would leave the battlefield, exile it instead(?: of putting it anywhere else)?|(?:it|that creature) gains "if ~ would (leave the battlefield|die), exile it instead(?: of putting it anywhere else)?\.?")$/is)){
+    const r=lcl(m[1],X);if(r?.length!==1||!/^J,/.test(r[0]))return null;
+    const z=r[0].split(',');while(z.length<5)z.push('');if(z.length>5||/[CX]/.test(z[4]))return null;z[4]+=m[2]?.toLowerCase()==='die'?'y':'x';return[z.join(',')]}
+  if((m=s.match(/^(until your next turn, up to one )?target (noncreature artifact|nontoken noncreature artifact)( you control)? becomes an artifact creature with (?:base )?power and toughness each equal to its mana value( until end of turn)?$/i))&&!m[1]!==!m[4])
+    return[`tgp,Artifact.nonCreature${/nontoken/i.test(m[2])?'.nontoken':''},${m[3]?'Y':'A'},anim${m[1]?',yn':''}`];
+  // "Add {R}{R}{R}. Spend this mana only to cast Dragon spells": the mana goes to the pool with its restriction (M,R#Dragon#s,3)
+  if(/^add .+\. spend this mana only to /i.test(s)){const o=lonly('A'+s.slice(1),1);if(!o)return null;
+    const r=lcl(o.add,X);if(!r?.length||r.some(x=>!/^M,[WUBRGC]+,/.test(x)))return null;
+    const K=o.F==='-'?`#${o.AB==='*'?'':o.AB}#a`:o.AB?o.AB==='*'?`#${o.F}#*`:o.AB===o.F?'#'+o.F:null:`#${o.F}#s`;
+    return K&&r.map(x=>x.replace(/^M,([WUBRGC]+)/,'M,$1'+K))}
+  // "… Then that permanent's controller may sacrifice a land. If the player does, they may copy ~ and may choose a new target for that copy"
+  if(m=s.match(/^(.+?)\. (?:then )?(?:that player|that player or that permanent's controller|that (?:permanent|creature)'s controller) may (?:(?:pay ((?:\{\w\})+)|(sacrifice a land)|(discard a card))\. if the player does, they may )?copy ~ and may choose a new target for that copy$/i)){
+    const r=lcl(m[1],X),pay=m[2]?'pm@'+m[2].replace(/[{}]/g,''):m[3]?'E@l@1@Y':m[4]?'Q@1':'';if(!r?.length)return null;
+    return[...r,pay?`epl,V,,m,${pay},cpy`:'epl,V,,m,cpy']}
+  if(m=s.match(/^(.+?)\. if ~ was cast from a graveyard, you may copy ~ and may choose a new target for the copy$/i)){const r=lcl(m[1],X);return r?.length?[...r,'?>cfg:epl,Y,,m,cpy']:null}
+  // "cast target instant card from a graveyard without paying its mana cost. If that spell would be put into a graveyard, exile it instead"
+  if(m=s.match(/^cast (?:up to one )?target (.+?) card(?: with mana value (.+?))? from (your|an opponent's|a|that player's) graveyard(?: with mana value (.+?))? without paying its mana cost(\. if (?:that spell|a spell cast this way|an instant or sorcery spell cast this way) would be put into (?:a|your|their|its owner's) graveyard(?: this turn)?, exile it instead)?$/i)){
+    const q=lnp(m[1].replace(/, or |, /g,' or ')+' card'),v=m[2]||m[4];if(!q||!q.flt||/[!:;,]/.test(q.flt)||q.flt==='caepl')return null;
+    const Z={your:'Y',"an opponent's":'O',a:'A',"that player's":'X'}[m[3].toLowerCase()];let c='';
+    if(v){let w;if(w=v.match(/^(\d+) or less$/))c='.lt'+(+w[1]+1);else if(/^X or less$/.test(v))c='.lt#x+1';else if(w=v.match(/^less than or equal to (.+)$/i)){const k=/^(?:~'s|its) power$/i.test(w[1])?'op':lcount(w[1]);if(!k||!/^\w+$/.test(k))return null;c=`.lt#${k}+1`}else return null}
+    return[`fg,${Z},${q.flt.split('/').map(x=>x+c).join('/')},1${m[5]?'':',k'}`]}
+  // "cast target instant or sorcery card from your graveyard this turn. If that spell would be put into your graveyard, exile it instead": as if it had flashback
+  if(m=s.match(/^cast target (instant or sorcery|instant|sorcery) card from your graveyard this turn\. if that spell would be put into (?:a|your) graveyard(?: this turn)?, exile it instead$/i))return[`zg,${/or/i.test(m[1])&&/instant/i.test(m[1])?'Instant/Sorcery':m[1][0].toUpperCase()+m[1].slice(1).toLowerCase()},fb`];
   // threaten: gain control until end of turn, untap, haste
   if(m=s.match(/^gain control of target (creature|artifact or creature|creature or artifact)(?: an opponent controls| you don't control)? until end of turn\. untap (?:that creature|it|that permanent)\. (?:it|that creature|that permanent) gains haste until end of turn(?:\. (.+))?$/i)){const S0=`S,${/artifact/i.test(m[1])?'ca':'c'},e`;if(!m[2])return[S0];const r=lcl(m[2],X);return r&&[S0,...r]}
   // voting (will of the council, council's dilemma)
@@ -2593,11 +2640,13 @@ function learn(d){
     if((m=l.match(/^([^".]+?): (.+)$/))){let c=lac(m[1]);if(c){
       if(/^a/.test(c)&&/ Activate only if ~ is in your graveyard\.$/.test(m[2])){c='g'+c.slice(1);m[2]=m[2].replace(/ Activate only if ~ is in your graveyard\.$/,'')}
       // "Spend this mana only to cast X spells": restriction N:mrs,FILTER (only when it is the card's one mana ability)
-      if(/Spend this mana only/i.test(m[2])){const rx=m[2].match(/^(Add .+?)\. Spend this mana only to cast (?:an? )?(.+?) spells?(?:,? or (?:to )?activate (?:an ability|abilities)(?: (?:of|from) (?:an? )?(.+?))?)?\.?$/i);{let F=null,AB='';const AL=lines.filter(x=>/^[^".]+: Add /.test(x)),CC=AL.length===2&&AL.some(x=>x!==l&&/^\{T\}: Add \{C\}\.$/.test(x))&&/^\{T\}: Add (one mana of any color|\{[WUBRG]\})\./.test(l);if(rx?.[3]){const y=rx[3].match(/^(\w+) or (chosentype )?\1 card$/);if(y)rx[3]=(y[2]||'')+y[1]} // "a creature or creature card of the chosen type": the same kind, on the battlefield or not
+      if(/Spend this mana only/i.test(m[2])){const rx=m[2].match(/^(Add .+?)\. Spend this mana only to cast (?:an? )?(.+?) spells?(?:,? or (?:to )?activate (?:an ability|abilities)(?: (?:of|from) (?:an? )?(.+?))?)?\.?$/i);{let F=null,AB='',rx2='';const AL=lines.filter(x=>/^[^".]+: Add /.test(x)),CC=AL.length===2&&AL.some(x=>x!==l&&/^\{T\}: Add \{C\}\.$/.test(x))&&/^\{T\}: Add (one mana of any color|\{[WUBRG]\})\./.test(l);if(rx?.[3]){const y=rx[3].match(/^(\w+) or (chosentype )?\1 card$/);if(y)rx[3]=(y[2]||'')+y[1]} // "a creature or creature card of the chosen type": the same kind, on the battlefield or not
       if(rx&&(AL.length===1||CC)&&/T/.test(c.split('|')[1]||'')&&!/[&xQs]/.test(c)&&!/for each|equal|where|\bX\b/i.test(rx[1]))if(!/chosen|commander|kicked| with | from |\bspell\b|equip/i.test(rx[2].replace(/^chosentype /,''))&&!/chosen|equip|card/i.test((rx[3]||'').replace(/^chosentype /,''))){const q=lnp(rx[2].replace(/ and /,' or ')+' card');if(q&&!/[!:;,]/.test(q.flt)&&q.flt!=='Card')F=q.flt}
         // "… or activate abilities (of the same kind)": activations may use it too (* any ability, or the same filter for the source)
         if(F!=null&&/ or (?:to )?activate /.test(rx[0])){const st=x=>x.toLowerCase().replace(/ sources?$/,'').replace(/s$/,'');if(!rx[3])AB='*';else if(st(rx[3])===st(rx[2]))AB=F;else F=null}
-        if(F==null){un.push(l);continue}const MR='N:mrs,'+F+(AB||CC?','+AB:'')+(CC?',C':'');fx.push(MR);ab.push({tr:['N'],fx:[MR],ok:1,txt:l+' '});m[2]=rx[1]}}
+        // lists of types and "only to activate abilities [of KIND]" ("-" = no spell at all)
+        if(F==null&&(AL.length===1||CC)&&/T/.test(c.split('|')[1]||'')&&!/[&xQs]/.test(c)){const r2=lonly(m[2]);if(r2){F=r2.F;AB=r2.AB;rx2=r2.add}}
+        if(F==null){un.push(l);continue}const MR='N:mrs,'+F+(AB||CC?','+AB:'')+(CC?',C':'');fx.push(MR);ab.push({tr:['N'],fx:[MR],ok:1,txt:l+' '});m[2]=rx2||rx[1]}}
       /* a rider after the mana ("Add {B}. You gain 1 life.") runs when it is tapped for mana (tm), or stays a prompt */let rd=null,m2=m[2];{const z=m2.match(/^(Add [^.]+?)\. (.+?)\.?$/);if(z&&!/^(Spend this mana|\()/.test(z[2])){rd=z[2];m2=z[1]}}const MRD=()=>{if(!rd)return;const ins=rd.match(/^If (.+?), add ((?:\{[WUBRGC]\})+|(?:one|two|three|four|five|six) (?:\{[WUBRGC]\}|mana of any one color|mana of that type)) instead$/);if(ins){ // N:mif,CONDITION,COLORS,AMOUNT
         const urza=ins[1].match(/^you control an Urza's (Mine|Power-Plant|Tower) and an Urza's (Mine|Power-Plant|Tower)$/),q=urza?`ctl!${urza[1]}!1&ctl!${urza[2]}!1`:/^you played a land this turn$/.test(ins[1])?'^lp0&my':/^you have the initiative$/.test(ins[1])?'hini':/^you've completed a dungeon$/.test(ins[1])?'dgn':lasl(ins[1]);
         const pips=[...ins[2].matchAll(/\{(.)\}/g)].map(x=>x[1]),n=/^\{/.test(ins[2])?pips.length:ln(ins[2].split(' ')[0]),cols=/any one color/.test(ins[2])?'WUBRG':[...new Set(pips)].join('');
@@ -3080,7 +3129,18 @@ if((m=s.match(/^As long as ([^,]+), (~|it) ((?:gets|has) .+)$/))&&(m[2]==='~'||!
   if(m=s.match(/^(.+?) spells (you cast|your opponents cast) cost \{(\d)\} (less|more) to cast$/i)){q=lnp(m[1]+' card');return q?{fx:[`N:c,${q.flt},${m[4]==='less'?'-':''}${m[3]},${/opp/.test(m[2])?'O':'Y'}`]}:null}
   if(m=s.match(/^Spells your opponents cast cost \{(\d)\} more to cast$/i))return{fx:[`N:c,,${m[1]},O`]};
   if(m=s.match(/^~ costs \{([1-9])\} less to cast for each (.+)$/i)){k=lcount(m[2]);return k?{fx:['N:r,'+k+(m[1]==='1'?'':'*'+m[1])]}:null}if(m=s.match(/^~ costs \{X\} less to cast, where X is (.+)$/i)){k=lcount(m[1]);return k?{fx:['N:r,'+k]}:null}
-  if(m=s.match(/^(?:Enchanted|Equipped) creature can't (attack or block|attack|block)(?:, and its activated abilities can't be activated)?$/))return{fx:[`N:A,0,0,,${/attack/.test(m[1])?'a':''}${/block/.test(m[1])?'b':''}`]};
+  if(m=s.match(/^(?:Enchanted|Equipped) creature can't (attack or block|attack|block)$/))return{fx:[`N:A,0,0,,${/attack/.test(m[1])?'a':''}${/block/.test(m[1])?'b':''}`]};
+  // "Enchanted permanent can't attack, block, or crew Vehicles. Its activated abilities can't be activated unless they're mana abilities": x all abilities, m all but mana abilities, c crewing
+  if(m=s.match(/^Enchanted (?:creature|permanent|artifact|planeswalker|land)(?: doesn't untap during its controller's untap step| can't (attack or block|attack, block, or crew Vehicles|attack|block))(?:(?:,? and its|\. Its) activated abilities can't be activated( unless they're mana abilities)?)?$/i)){
+    const x=/activated abilities/i.test(s)?m[2]?'m':'x':'',l=m[1]||'';if(!l&&!x)return null;
+    return{fx:[`N:A,0,0,${l?'':'e'},${/attack/.test(l)?'a':''}${/block/.test(l)?'b':''}${/crew/.test(l)?'c':''}${x}`]}}
+  if(m=s.match(/^Enchanted (?:creature|permanent|artifact|planeswalker|land)'s activated abilities can't be activated( unless they're mana abilities)?$/i))return{fx:['N:A,0,0,,'+(m[1]?'m':'x')]};
+  if(m=s.match(/^Activated abilities of (.+?) your opponents control can't be activated( unless they're mana abilities)?$/i)){q=lnp(m[1]);return q&&q.flt&&!/[!:;,]/.test(q.flt)?{fx:[`N:nca,${q.flt},${m[2]?',n':''}`]}:null}
+  // "If a creature an opponent controls would die, exile it instead" and its relatives
+  if(m=s.match(/^If (a|another) (nontoken )?(?:([A-Z][a-z]+) you control|(creature)(?: (an opponent|you) controls?)?|(permanent)) would (?:die|be put into a graveyard), exile it instead$/)){
+    const w=m[6]?'P':m[3]||m[5]==='you'?'Y':m[5]?'':'A';if(m[6]?!/put into/.test(s):/put into/.test(s)||w==='A'&&m[1]!=='another')return null;
+    const F=[m[2]?'nontoken':'',m[3]||''].filter(Boolean).join('.');return{fx:[`N:dxc,${F}${w?',,'+w:''}`]}}
+  if(/^If a creature dealt damage by (?:~|enchanted creature|equipped creature) this turn would die, exile it instead$/i.test(s))return{fx:['N:dxb']};
   return null}
 // "target creature that player controls" and "… defending player controls": the effects of that trigger get the filter defp,
 // so in a game with several opponents only that player's permanents are legal. A trigger that also targets anything else stays as it is.

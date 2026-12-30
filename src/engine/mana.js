@@ -56,7 +56,7 @@ function sources(p){
     if(add.length)m={c:[...new Set((m?.c||'')+add.map(t=>LC[t]).join(''))].join(''),n:m?.n||'1',f:m?.f||''};
     {const im=c.fx.some(f=>f.op==='imc')&&imprinted(i);if(im!==false){if(!im)continue;const C=[...new Set(im.flatMap(x=>[...card(x).col]))].join('');if(!C)continue;m={c:C,n:'1',f:''}}}
     if(!m||i.tap||i.held?.length||(c.cr&&i.sick&&!tapReady(i)))continue;
-    {const rs=c.fx.find(f=>f.tr==='N'&&f.op==='mrs');if(rs&&!(PAYC&&(PAYC.ab?rs.a[1]&&(rs.a[1]==='*'||fit(PAYC.ab,rs.a[1],p)):fit(PAYC,rs.a[0],p)))){if(!rs.a[2])continue;m={...m,c:rs.a[2],n:rs.a[3]||m.n}}} // mana that may only be spent on some spells (a[2]: what it adds for anything else) // mana that may only be spent on some spells
+    {const rs=c.fx.find(f=>f.tr==='N'&&f.op==='mrs');if(rs&&!(PAYC&&(PAYC.ab?rs.a[1]&&(rs.a[1]==='*'||fit(PAYC.ab,rs.a[1],p)):rs.a[0]!=='-'&&fit(PAYC,rs.a[0],p)))){if(!rs.a[2])continue;m={...m,c:rs.a[2],n:rs.a[3]||m.n}}} // mana that may only be spent on some spells (a[2]: what it adds for anything else) // mana that may only be spent on some spells
     const mq=c.fx.find(f=>f.op==='mq');if(mq&&!cond(mq.a[0],p,i)){if(!mq.a[1])continue;m={...m,c:mq.a[1]}}
     // "If CONDITION, add … instead": N:mif,CONDITION,COLORS,AMOUNT
     for(const f of c.fx)if(f.op==='mif'&&cond(f.a[0],p,i))m={...m,c:f.a[1]||m.c,n:f.a[2]};
@@ -203,11 +203,14 @@ function spendReceipt(p,pl,spell){
 }
 // act = lands such as Cabal Coffers whose cost is paid beforehand
 // A pool key such as R#artifact is mana that may only be spent on spells that fit the filter behind # and on
-// activated abilities of permanents that fit it.
+// activated abilities of permanents that fit it. A third part narrows that: #s only spells, #a only abilities, #* such
+// spells and any ability (C##a: only to activate abilities).
 const manaKey=k=>k.split('#')[0];
 function manaUsable(p,key){
-  const only=key.split('#')[1];
-  return !only||!!PAYC&&fit(PAYC.ab||PAYC,only.replace(/(^|\/)([a-z])/g,(w,s,c)=>s+c.toUpperCase()),p);
+  const [,only,mode]=key.split('#'),ab=PAYC?.ab;
+  if(only==null)return true;
+  if(!PAYC||mode==='s'&&ab||mode==='a'&&!ab)return false;
+  return !only||mode==='*'&&!!ab||fit(ab||PAYC,only.replace(/(^|\/)([a-z])/g,(w,s,c)=>s+c.toUpperCase()),p);
 }
 // {S} is paid with mana from a snow source, whatever its color. The other pips take other mana first; if that
 // doesn't work out, {S} takes its mana first.

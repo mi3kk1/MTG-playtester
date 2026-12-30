@@ -68,13 +68,22 @@ function commanderCheckpoint(){
     else G.prompts.push(entry);
   }
 }
-// N:dxc,FILTER[,TOKEN]: "if a creature an opponent controls would die, exile it instead" (and create the token).
+// N:dxc,FILTER[,TOKEN[,WHO]]: "if a creature an opponent controls would die, exile it instead" (and create the token).
+// WHO: Y a creature you control, A any other creature, P any permanent, this one too (Samurai of the Pale Curtain).
 // Sources that die in the same event still count. With several, the creature's controller chooses (CR 616.1): one that
 // gives the opponent no token.
+const dxcFor=(who,s,i,c)=>who==='P'||c.cr&&s.id!==i.id&&(who==='A'||(who==='Y'?s.c===i.c:s.c!==i.c));
+// xdt[,O]: "if a creature (an opponent controls) would die this turn, exile it instead", a rule for the rest of the turn
+const dieExiled=(i,c)=>!!c.cr&&!!G.xdt?.some(e=>e.t===G.turns&&(e.w!=='O'||e.p!==i.c));
+// N:dxb: "if a creature dealt damage by ~ (or, on an Aura, by enchanted creature) this turn would die, exile it instead". The source has to be there still, or to leave in the same event.
+const hitExiled=(i,c)=>!!c.cr&&i.dbt===G.turns&&(i.dby||[]).some(id=>{
+  const s=byId(id)||(LBK||[]).find(x=>x.s.id===id)?.s;
+  return !!s&&(card(s).dxb||!!G.at&&atts(s).some(a=>card(a).dxb));
+});
 function exiledInstead(i,c){
   const L=[];
-  for(const s of [...all(),...(LBK||[]).map(x=>({...x.s,c:x.c}))])if(s.c!==i.c&&s.id!==i.id)
-    for(const f of card(s).fx)if(f.tr==='N'&&f.op==='dxc'&&(!f.a[0]||costHit(c,f.a[0],G.players[s.c],i)))L.push({s,f});
+  for(const s of [...all(),i,...(LBK||[]).map(x=>({...x.s,c:x.c}))])if(card(s).dxc) // i itself is no longer in all()
+    for(const f of card(s).fx)if(f.tr==='N'&&f.op==='dxc'&&dxcFor(f.a[2],s,i,c)&&(!f.a[0]||costHit(c,f.a[0],G.players[s.c],i)))L.push({s,f});
   return L.find(x=>!x.f.a[1])||L[0];
 }
 /* N:enb,ZONES,FILTER: matching cards in those zones can't enter the battlefield (Grafdigger's Cage). N:enb,,FILTER,ex: they are
@@ -99,7 +108,7 @@ function move(i,z,o={}){
   if(u&&c.cr)(G.lk??={})[i.id]={o:i.objectId,p:u.p,q:u.q}; // last power and toughness, for effects that resolve later this turn
   if(from==='bf')for(const s of G.stack)if(s.it?.helper===i.id&&s.it.helperObject===i.objectId)s.it.helperPower=pow(i);
   if(from==='bf'&&!i.gtL){const L=grantedTriggers(i);if(L.length)i.gtL=L}
-  const A=from==='bf'?atts(i):[];if(from==='bf'&&z==='gy'&&!isTok(i)&&(cnt(i,'finality')||i.spx||i.xit===G.turns||c.fx.some(f=>f.op==='dxi'&&f.tr==='N'))){z='ex';if(i.spx)gain(ctrl,2)}if(from==='hand'&&z==='gy'&&stat(G.players[i.o],'dx').length)z='ex';if(z==='gy'&&!isTok(i)&&c.dxA)z='ex';let mad=null;if(from==='hand'&&z==='gy'&&!isTok(i)&&G.active>=0&&!o.nomad){mad=c.fx.find(f=>f.op==='mad'&&f.tr==='N');if(mad)z='ex'}w.p[w.z].splice(w.i,1);
+  const A=from==='bf'?atts(i):[];if(from==='bf'&&z==='gy'&&!isTok(i)&&(cnt(i,'finality')||i.spx||i.lvx||i.xit===G.turns||c.fx.some(f=>f.op==='dxi'&&f.tr==='N'))){z='ex';if(i.spx)gain(ctrl,2)}if(from==='hand'&&z==='gy'&&stat(G.players[i.o],'dx').length)z='ex';if(z==='gy'&&!isTok(i)&&c.dxA)z='ex';if(from==='bf'&&i.lvx===1&&!isTok(i)&&z!=='bf')z='ex';let mad=null;if(from==='hand'&&z==='gy'&&!isTok(i)&&G.active>=0&&!o.nomad){mad=c.fx.find(f=>f.op==='mad'&&f.tr==='N');if(mad)z='ex'}w.p[w.z].splice(w.i,1);
   if(u&&A.length){const eq=A.filter(s=>card(s).t.includes('Equipment')).map(s=>s.id);if(eq.length)u.eq=eq}
   if(from==='bf'&&G.layers&&globalRules.has(i.k))refreshLayers();
   const own=G.players[i.o];
@@ -108,7 +117,7 @@ function move(i,z,o={}){
   if(z==='gy'&&!isTok(i)&&dbk(i.k0||i.k)?.fx.some(f=>f.op==='shl')){z='lib';log(i.o,`${c.n} is shuffled into the library.`,'q');own.shl=1}
   if(z==='gy'&&!isTok(i)&&(own.fcl===G.turns))z='ex';
   if(z==='gy'&&!isTok(i)){for(const s of all())for(const f of card(s).fx)if(f.op==='Y'&&(f.a[0]==='A'||s.c!==i.o))z='ex'}
-  const taker=from==='bf'&&z==='gy'&&c.cr?exiledInstead(i,c):null;if(taker)z='ex';
+  const taker=from==='bf'&&z==='gy'?exiledInstead(i,c):null;if(taker||from==='bf'&&z==='gy'&&(dieExiled(i,c)||hitExiled(i,c)))z='ex';
   /* per-turn marks: revolt, a nonland permanent left, a card left your graveyard, a creature card went to your graveyard */if(from==='bf'){ctrl.rvt=G.turns;if(!c.land)G.nlb=G.turns}if(z==='gy'&&c.cr&&!isTok(i))own.cgy=G.turns;
   if(from==='bf'){if(i.ra&&i.at!=null){const h=byId(i.at);if(h)sacr(h)}for(const s of A)if(byId(s.id))queue(G.players[s.c],s,fl(s,'xlv'),{subj:u,xc:ctrl.i});ev('lb',ctrl,i,u)}
   if(from==='bf'&&fl(i,'lv').length)queue(ctrl,{...i},fl(i,'lv'),{subj:u});if(from==='bf'&&z==='ex'&&fl(i,'exS').length)queue(ctrl,{...i},fl(i,'exS'),{subj:u}); // exS: ~ is put into exile from the battlefield

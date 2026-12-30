@@ -109,7 +109,6 @@ module.exports={
 "Imp's Mischief":`S:rt;S:L,Tm,Y`,
 "Land Tax":`u?lt:R,3,h`,
 "Animate Dead":`e:J,1,A,Creature,a;N:A,-1,0,,`,
-"Dance of the Dead":{fx:`e:J,1,A,Creature,at;N:A,1,1,,`,un:1},
 "Necromancy":{fx:`e:J,1,A,Creature,an;e:?,if you cast ~ at a time a sorcery couldn't have been cast‚ its controller sacrifices it at the beginning of the next cleanup step.`,kw:'f',un:1},
 "Incarnation Technique":`cs~|:dm;S:I,5,Y;S:J,1,Y,Creature`,
 "Exhume":`S:J,1,E,Creature`,
@@ -3218,4 +3217,8 @@ module.exports={
 "Sinister Strength":`N:K,+;N:A,3,1,,;N:bea,,,B`,
 "Rusting Golem":`N:p,qc;N:qn,fade;N:e,5,fade;u:van,f`,
 "Consuming Blob":`N:p,typesMine;z:O,1,{Ooze~*/*+1~G~~Token Creature Ooze~N¦p‚typesMine,Y`,
+"Castle Garenbrig":`N:t,Forest;a2GG|T:M,G#creature,6`,
+"Paralyze":`N:K,-;e:tpx;N:A,0,0,e;xu:epl,X,,m,pm@4,^enx@u`,
+"Dance of the Dead":`e:J,1,A,Creature,at;N:A,1,1,e;xu:epl,X,,m,pm@1B,^enx@u`,
+"Increasing Vengeance":`N:f,Fl,3RR|;S?^cfg:cs,,1;S?cfg:cs,,2`,
 };
