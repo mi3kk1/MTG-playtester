@@ -39,7 +39,7 @@ function mkCard(l){
     }
   }
   c.cr=t.includes('Creature');if(c.cr)for(const x of(t.split('Creature ')[1]||'').replace(/^— /,'').split(' '))if(x&&!nonCreatureTypes.has(x))CTY.add(x);c.chg=c.fx.some(f=>f.tr==='N'&&f.op==='chg');c.land=/\bLand\b/.test(t);c.inst=t.includes('Instant');c.sorc=t.includes('Sorcery');
-  c.perm=!c.inst&&!c.sorc;c.qn=c.fx.find(f=>f.op==='qn')?.a[0];c.aT=c.fx.some(f=>f.op==='tdb');c.aP=c.fx.some(f=>f.tr==='pc'||f.tr==='pco'||f.tr==='pcs');c.aM=c.fx.some(f=>f.op==='cm');c.aH=c.fx.some(f=>f.tr==='H'||f.tr==='Hc');c.aD=c.fx.some(f=>f.op==='sd');c.aO=c.fx.some(f=>/^(?:HO|hY|hpY)$/.test(f.tr));c.gR=c.fx.some(f=>f.op==='bre'&&!/^[ag]/.test(f.tr)||f.tr!=='N'&&fromGY(f));c.aG=c.fx.some(f=>f.tr==='N'&&f.op==='N'&&fromGY(f));c.gE=c.fx.some(f=>/^(pg[AOY]|lgE)$/.test(f.tr));c.nC=c.fx.some(f=>f.tr==='N'&&f.op==='ncat');c.dxA=c.fx.some(f=>f.tr==='N'&&f.op==='dxi'&&f.a[0]==='A');c.aL=c.fx.find(f=>f.op==='los')?.a[0];c.gd=c.fx.find(f=>f.op==='god')?.a;c.aN=c.fx.some(f=>f.tr==='N'&&(f.op==='N'||f.op==='bs'||f.op==='coa'));c.aura=/\bAura\b/.test(t);c.eq=c.fx.some(f=>f.op==='at');
+  c.perm=!c.inst&&!c.sorc;c.qn=c.fx.find(f=>f.op==='qn')?.a[0];c.aT=c.fx.some(f=>f.op==='tdb');c.aP=c.fx.some(f=>f.tr==='pc'||f.tr==='pco'||f.tr==='pcs');c.aM=c.fx.some(f=>f.op==='cm');c.aH=c.fx.some(f=>f.tr==='H'||f.tr==='Hc');c.aD=c.fx.some(f=>f.op==='sd');c.aO=c.fx.some(f=>/^(?:HO|hY|hpY)$/.test(f.tr));c.gR=c.fx.some(f=>f.op==='bre'&&!/^[ag]/.test(f.tr)||f.tr!=='N'&&fromGY(f));c.aG=c.fx.some(f=>f.tr==='N'&&f.op==='N'&&fromGY(f));c.gE=c.fx.some(f=>/^(pg[AOY]|lgE)$/.test(f.tr));c.gT=c.fx.some(f=>f.tr==='N'&&f.op==='gt');c.nC=c.fx.some(f=>f.tr==='N'&&f.op==='ncat');c.dxA=c.fx.some(f=>f.tr==='N'&&f.op==='dxi'&&f.a[0]==='A');c.aL=c.fx.find(f=>f.op==='los')?.a[0];c.gd=c.fx.find(f=>f.op==='god')?.a;c.aN=c.fx.some(f=>f.tr==='N'&&(f.op==='N'||f.op==='bs'||f.op==='coa'));c.aura=/\bAura\b/.test(t);c.eq=c.fx.some(f=>f.op==='at');
   for(const f of c.fx)if(f.tr==='N'&&f.op==='nos')c.nos=f.a[0];if(c.fx.some(f=>f.tr==='N'&&f.op==='unl'))c.unl=1;for(const f of c.fx)if(f.tr==='N'&&f.op==='f')c.gy={k:f.a[0],cost:f.a[1],flt:f.a[2],cnt:+f.a[3]||1};
   c.sl=+(c.fx.find(f=>f.tr==='N'&&f.op==='z')?.a[0]||0);if(c.sl){c.z=Object.assign(Object.create(Object.getPrototypeOf(c)),c,{cr:false,land:true,t:t.replace('Creature','Land')})}c.leg=t.includes('Legendary');
   c.col=indicator==='-'?'':indicator||[...'WUBRG'].filter(x=>cost.includes(x)).join('');
@@ -805,7 +805,7 @@ function rawC(i,k,n){k=kq(i,k);if(k==='p1')i.p1=(i.p1||0)+n;else if(k==='m1')i.p
 // put counters: with replacement effects and triggers. Returns how many it ended up being
 function put(i,k,n,why){if(!i||!n||n<0)return 0;k=kq(i,k);if(k==='m1'&&noMinus(i)){log(i.c,`${card(i).n} can’t have −1/−1 counters.`,'q');return 0}n=ctMore(i,k,n,why);const was=i.lo||0,before=k==='qc'?i.qc||0:0;rawC(i,k,n);if(k==='qc'&&i.c!=null&&byId(i.id)===i)queue(G.players[i.c],i,fl(i,'cth').filter(f=>before<+f.flt&&i.qc>=+f.flt),{subj:info(i)});if(k==='p1')ctEv(i,n);if(k==='lo')chapters(i,was);return n}
 function take(i,k,n){if(i)rawC(i,k,-n)}
-function ctEv(i,n){if(!byId(i.id))return;if((G.ced||0)>60)throw new Error('Counter event nesting exceeded');G.ced=(G.ced||0)+1;const first=i.pt!==G.turns;i.pt=G.turns;const P=G.players[i.c];let u=null;for(const s of[...P.bf]){if(!s.gx&&!card(s).aP)continue;const L=[...fl(s,'pc'),...(s.id!==i.id?fl(s,'pco'):fl(s,'pcs'))].filter(f=>fit(i,f.flt,P));if(L.length&&where(s.id)?.z==='bf')queue(P,s,L,{subj:u??=info(i),amt:n,first})}G.ced--}
+function ctEv(i,n){if(!byId(i.id))return;if((G.ced||0)>60)throw new Error('Counter event nesting exceeded');G.ced=(G.ced||0)+1;const first=i.pt!==G.turns;i.pt=G.turns;const P=G.players[i.c];let u=null;for(const s of[...P.bf]){if(!s.gx&&!card(s).aP&&!grantedTriggers(s).length)continue;const L=[...fl(s,'pc'),...(s.id!==i.id?fl(s,'pco'):fl(s,'pcs'))].filter(f=>fit(i,f.flt,P));if(L.length&&where(s.id)?.z==='bf')queue(P,s,L,{subj:u??=info(i),amt:n,first})}G.ced--}
 // counters something enters with
 function entC(n,p,x,cast){const c=enteringView(n);let b=0;for(const f of c.fx)if(f.tr==='N'&&f.op==='e'&&(!f.cnd||cond(f.cnd,p,n,{x,from:cast?.from??null,fz:cast?.from,kick:cast?.kick}))){const k=f.a[1]||'p1',v=num(f.a[0],p,{x,id:n.id,spent:n.spent??cast?.spent??{colors:{}},kick:cast?.kick,ms:cast?.ms??0})??(p.ai?2:0);if(k==='p1')b+=v;else if(v>0)rawC(n,k,ctMore(n,k,v))}
   if(c.cr||b)for(const s of p.bf)if(s.id!==n.id)for(const f of card(s).fx)if(f.tr==='N'&&f.op==='xe'&&fit(n,f.a[0],p)&&!(f.a[3]==='c'&&!cast)&&(!f.cnd||cond(f.cnd,p,s)))b+=num(f.a[1],p,{id:s.id,nid:n.id})||0;
@@ -1487,6 +1487,7 @@ function move(i,z,o={}){
   if(!o.force)z=commanderDestination(i,z);
   const from=w.z,ctrl=G.players[i.c],c=card(i),u=from==='bf'?info(i):null,un=from==='bf'&&z==='gy'&&c.cr&&!isTok(i)&&((has(i,'u')&&!(i.p1>0))?1:(has(i,'p')&&!(i.p1<0))?-1:0);
   if(from==='bf')for(const s of G.stack)if(s.it?.helper===i.id&&s.it.helperObject===i.objectId)s.it.helperPower=pow(i);
+  if(from==='bf'&&!i.gtL){const L=grantedTriggers(i);if(L.length)i.gtL=L}
   const A=from==='bf'?atts(i):[];if(from==='bf'&&z==='gy'&&!isTok(i)&&(cnt(i,'finality')||i.spx||i.xit===G.turns||c.fx.some(f=>f.op==='dxi'&&f.tr==='N'))){z='ex';if(i.spx)gain(ctrl,2)}if(from==='hand'&&z==='gy'&&stat(G.players[i.o],'dx').length)z='ex';if(z==='gy'&&!isTok(i)&&c.dxA)z='ex';let mad=null;if(from==='hand'&&z==='gy'&&!isTok(i)&&G.active>=0&&!o.nomad){mad=c.fx.find(f=>f.op==='mad'&&f.tr==='N');if(mad)z='ex'}w.p[w.z].splice(w.i,1);
   if(u&&A.length){const eq=A.filter(s=>card(s).t.includes('Equipment')).map(s=>s.id);if(eq.length)u.eq=eq}
   if(from==='bf'&&G.layers&&globalRules.has(i.k))refreshLayers();
@@ -2071,7 +2072,7 @@ function mayEnchant(p,s,h){
 const canHold=(h,s,p=G.players[s.c])=>!repels(h,s)&&(!card(s).aura||mayEnchant(p,s,h));
 // a computer player's equip ability or Aura spell targets the host, so its own creature with shroud is no host
 // "gets -0/-X", "+1/-1", "-2/-0": people may aim it at any creature; what only weakens, a computer player aims at an opponent's
-const shrinks=a=>/^-/.test(a[0])||/^-/.test(a[1]||''),weakens=a=>/^-/.test(a[0])||a[0]==='0'&&/^-/.test(a[1]||'');
+const weakens=a=>/^-/.test(a[0])||a[0]==='0'&&/^-/.test(a[1]||'');
 const canEquip=(h,s)=>!has(h,'9')&&canHold(h,s);
 // 9: shroud. Nobody can target it, its controller neither (X beside it covers the opponents)
 const prot=(i,it)=>{if(has(i,'9'))return true;const L=protL(i),H=fl(i,'N').filter(f=>f.op==='hxf');if(!L.length&&!H.length)return false;const c=srcC(it);return!!c&&(L.some(f=>costHit(c,f.a[0]))||H.some(f=>hexFrom(i,f,c,it)))};
@@ -2316,7 +2317,7 @@ function aim(p,fs,it){ // the AI picks targets
     }
     else if(f.op==='e'&&f.a[2]){
       const filter=dynF(f.a[2],p,it);
-      f.tg=p.bf.filter(i=>!card(i).land&&fit(i,filter,p)&&!prot(i,it))
+      f.tg=p.bf.filter(i=>(!card(i).land||/\bLand\b/.test(f.a[2]))&&fit(i,filter,p)&&!prot(i,it))
         .sort((a,b)=>fl(b,'e').length-fl(a,'e').length||val(b)-val(a))[0]?.id;
     }
     else if(f.op==='fz'){const t=bestTarget(p,{a:['c','x']},it);if(t)f.tg=t.i.id}
@@ -3282,7 +3283,48 @@ function clash(f,p,src,X,it,sn){
 }
 // Triggers
 const RNG=[[],['k:D,1,Y','k:Q,1,Y'],['k:D,1,Y','k:Q,1,Y'],['k:D,1,Y','k:Q,1,Y','h:L,3,O']];
-const fl=(i,tr)=>i.ring&&(tr==='k'||tr==='h')?[...card(i).fx,...(i.gx||[]).map(pfx),...RNG[Math.min(3,(G.players[i.c].ring||1)-1)].map(pfx)].filter(f=>f.tr===tr):i.gx?[...card(i).fx,...i.gx.map(pfx)].filter(f=>f.tr===tr):card(i).fx.filter(f=>f.tr===tr);
+// N:gt,FILTER,TRIGGER,o,SCOPE: other permanents have a triggered ability of their own ("Equipped creature has …", "All Slivers
+// have …", "Commander creatures you own have …"). FILTER X: what the source is attached to. o: not the source itself.
+// SCOPE: empty = what the source's controller controls, A = every player's, C = commander creatures its controller owns.
+// The list of sources is kept until something enters or leaves or the next effect starts.
+let GTS=null;
+// quick test on the printed card; anything transformed, copied or renamed is looked at in full
+const mayGrant=s=>s.f||s.vr||s.ck||s.copyFx||s.sl>0||s.t==null&&(s.k==null||!dbk(s.k)||dbk(s.k).gT);
+function triggerGrantors(){
+  const P=G.players;let c=GTS;
+  if(c&&c.g===G&&c.an===G.an&&c.n.length===P.length){
+    let k=P.length;
+    while(k--){const b=P[k].bf;if(c.n[k]!==b.length||c.l[k]!==b[b.length-1]?.id)break}
+    if(k<0)return c.L;
+  }
+  GTS={g:G,an:G.an,n:P.map(q=>q.bf.length),l:P.map(q=>q.bf.at(-1)?.id),L:all().filter(s=>mayGrant(s)&&card(s).gT)};
+  return GTS.L;
+}
+// The triggers a permanent has from others, as rules. gtL: fixed as it leaves the battlefield (last known information).
+function grantedTriggers(i){
+  if(i.gtL)return i.gtL;
+  const L=triggerGrantors();
+  if(!L.length||i.c==null||byId(i.id)!==i)return NOGT;
+  const r=[];
+  for(const s of L)for(const f of card(s).fx){
+    if(f.tr!=='N'||f.op!=='gt')continue;
+    const [F,rule,other,scope]=f.a,P=G.players[s.c];
+    if(other&&s.id===i.id)continue;
+    if(F==='X'?s.at!==i.id:scope==='C'?!(i.cmd&&i.o===s.c&&card(i).cr&&(!F||fit(i,F,P))):scope!=='A'&&s.c!==i.c||!fit(i,F,P))continue;
+    if(f.cnd&&!cond(f.cnd,P,s)||!survivesLoss(i,'gt',s.layerStamp))continue;
+    // "only once each turn" is counted for each source of the ability
+    r.push(sh2(rule).replace('o1!9','o1!g'+s.id));
+  }
+  return r;
+}
+const NOGT=[];
+// every rule that can hold a trigger of this card: printed, until end of turn, granted
+const trigRules=i=>{const g=grantedTriggers(i);return i.gx||g.length?[...card(i).fx,...(i.gx||[]).map(pfx),...g.map(pfx)]:card(i).fx};
+const fl=(i,tr)=>{
+  if(tr==='N')return i.gx?[...card(i).fx,...i.gx.map(pfx)].filter(f=>f.tr===tr):card(i).fx.filter(f=>f.tr===tr);
+  const L=trigRules(i);
+  return(i.ring&&(tr==='k'||tr==='h')?[...L,...RNG[Math.min(3,(G.players[i.c].ring||1)-1)].map(pfx)]:L).filter(f=>f.tr===tr);
+};
 // event for your own cards (evp) or with an affected card and filter (ev)
 function lgiB(){for(const b of(G.bk2||[]).splice(0)){const w=where(b.id);if(w?.z==='ex'){const x=move(w.c,'bf',{c:w.c.o});if(x){x.kw='H';etb(x)}}}}
 // the beginning of combat: bc on the active player's turn, bcO on every other player's
@@ -3537,7 +3579,10 @@ function attach(i,h){G.at=1;const aimed=i.aimed;delete i.aimed; // its host beca
 let LBK=null;const together=fn=>{
   const o=LBK;LBK=o||[];
   let r,mine;
-  try{r=fn();mine=!o&&LBK.toGY}finally{LBK=o}
+  // What leaves together still has what the others gave it (a Sliver that dies with the Sliver that granted the trigger).
+  const kept=o||!triggerGrantors().length?[]:all().filter(i=>!i.gtL);
+  for(const i of kept)i.gtL=grantedTriggers(i);
+  try{r=fn();mine=!o&&LBK.toGY}finally{LBK=o;for(const i of kept)delete i.gtL}
   // Cards that arrived together are seen by what is still there afterwards.
   for(const[n,from]of mine||[])gyArrival(n,from);
   return r;
@@ -4145,7 +4190,17 @@ function apply1(f,p,src,n,it){ // true = done
     case'cfd':flipCoins({a:[]},p,src,X,it,N,sn);if(X.won===0)dmgP(p,N(a[0]),p,src,sn);break;
     case'tho':{const x=num('vU',p,it)||0;log(p.i,`${sn}: devotion to blue ${x}, ${p.lib.length} cards in the library.`,'q');if(x>=p.lib.length)apply({tr:f.tr,op:'win',a:[]},p,src,undefined,it);break}
     case'win':if(cantWin(p)){log(p.i,`${sn}: ${vai(p)?p.name:'you'} can't win the game now.`,'q');break}G.over={win:!p.ai,why:sn,w:p.i};log(p.i,`${sn}: ${vai(p)?p.name+' wins':'You win'} the game!`,vai(p)?'dead':'good');break;
-    case'gxt':{const L0=f.tgs?f.tgs.map(byId).filter(Boolean):t?[t]:p.bf.filter(i=>canAtk(i)).sort((x,y)=>pow(y)-pow(x)).slice(0,N(a[0]));for(const i of L0)(i.gx??=[]).push(sh2(a[1]));log(p.i,`${sn}: ${group(L0.map(i=>card(i).n))||'nobody'} ${L0.length>1?'gain':'gains'} an ability until end of turn.`);break}
+    // gxt,N,TRIGGER: up to N target creatures; gxt,WHO,TRIGGER,FILTER: S itself, Z that target, J the creature of the trigger,
+    // Y your creatures or permanents that match, A everyone's. They have the trigger until end of turn.
+    case'gxt':{
+      const w=a[0],one=x=>[x&&byId(x.id)].filter(Boolean),F=a[2]||'Creature';
+      const L0=f.tgs?f.tgs.map(byId).filter(Boolean):t?[t]:w==='S'?one(src):w==='Z'?one(X.tg):w==='J'?one(it.subj):
+        w==='Y'?p.bf.filter(i=>fit(i,F,p)):w==='A'?all().filter(i=>fit(i,F,p)):
+        p.bf.filter(i=>canAtk(i)).sort((x,y)=>pow(y)-pow(x)).slice(0,N(w));
+      for(const i of L0)(i.gx??=[]).push(sh2(a[1]).replace('o1!9','o1!g'+src.id));
+      log(p.i,`${sn}: ${group(L0.map(i=>card(i).n))||'nobody'} ${L0.length>1?'gain':'gains'} an ability until end of turn.`);
+      break;
+    }
     case'par':{let k=0;for(const q of alive())if(q.lib[0]&&!card(q.lib[0]).land)k++;log(p.i,`${sn}: ${k} nonland cards revealed.`);if(k)token(p,+a[0],k);for(const q of alive())draw(q,1);break}
     case'ringDelay':(G.ringDelays??=[]).push({seat:p.i,src:{...src},blocker:it.blocker,object:it.object});break;
     case'ringSac':{const b=byId(it.blocker);if(b&&b.objectId===it.object)sacr(b);break}
@@ -4773,9 +4828,10 @@ function cast(p,i,o={}){
   for(const m of riderSources(it.spent))if(m.when)queue(p,byId(m.id)?.objectId===m.when.objectId?byId(m.id):m.when,m.rules.map(parseFx).filter(f=>f.tr==='msp'&&costHit(c,f.flt,p,i)),X);
   if(!p.ai)for(const t of[...p.tr])if(t.f.op==='cq'&&t.s===i.id&&!t.f.pay){p.tr=p.tr.filter(y=>y!==t);apply(t.f,p,{...it.c},undefined,{...t.it})}
   for(const q of alive())for(const s of withEm(q)){if(s.sl>0&&q===p){s.sl--;if(!s.sl)log(p.i,`${card(s).n} awakens.`)}
-    for(const f of card(s).fx){const e=f.tr;if(!/^[cC](A|2|A2)?$/.test(e))continue;if(e.endsWith('2')&&p.sp!==2)continue;
+    const rules=trigRules(s);
+    for(const f of rules){const e=f.tr;if(!/^[cC](A|2|A2)?$/.test(e))continue;if(e.endsWith('2')&&p.sp!==2)continue;
       if(!e.includes('A')&&(e[0]==='c')!==(q===p))continue;if(!costHit(c,f.flt,q,i))continue;const once=/(^|&)o1(!|&|$)/.test(f.cnd||'');
-      const own=card(s).fx.filter(g=>g.tr===f.tr&&g.flt===f.flt);
+      const own=rules.filter(g=>g.tr===f.tr&&g.flt===f.flt);
       // "tap target creature and put a stun counter on it": a part that uses the target (Z) belongs to the same ability
       const linked=!f.pay&&!f.m&&!once&&own.slice(1).some(g=>!g.m&&g.cnd===f.cnd&&g.pay===f.pay&&g.a?.includes('Z'));
       const group=f.m||once||f.pay||linked?own.filter(g=>
@@ -5529,7 +5585,7 @@ function declare(p,atks){
   }
   const declared=[...atks]; // without the creatures that enter attacking below
   for(const a of[...atks]){const i=byId(a.id);if(!i)continue;i.atk=G.turns;const u=info(i);queue(p,i,trigs(i,'k').filter(f=>f.flt==null||fit(i,f.flt,p)),{def:a.def,subj:u});
-    for(const s of withEm(p))queue(p,s,fl(s,'k').length&&s.id===i.id?[]:card(s).fx.filter(f=>f.tr==='k'&&f.flt!=null&&fit(i,f.flt,p)),{subj:u,def:a.def});
+    for(const s of withEm(p))queue(p,s,fl(s,'k').length&&s.id===i.id?[]:fl(s,'k').filter(f=>f.flt!=null&&fit(i,f.flt,p)),{subj:u,def:a.def});
     for(const s of atts(i))queue(G.players[s.c],s,fl(s,'xk'),{subj:u,xc:p.i,def:a.def});
     if(has(i,'&'))for(let my=card(i).fx.some(f=>f.op==='my2')?2:1;my-->0;)for(const q of foes(p))if(q.i!==a.def&&G.cb){const n={id:G.nid++,k:i.k,o:p.i,c:p.i,tk:1,tap:1,my:1};if(i.t!=null)n.t=i.t;p.bf.push(n);G.cb.atks.push({id:n.id,def:q.i})}}
   {const nk=f=>f.flt==null?atks.length:atks.filter(a=>{const x=byId(a.id);return!!x&&fit(x,f.flt,p)}).length;for(const i of[...withEm(p),...p.gy.filter(z=>card(z).gR)]){const F=(p.gy.includes(i)?fl(i,'k2').filter(f=>f.op==='bre'||fromGY(f)):trigs(i,'k2')).filter(f=>nk(f)>0);if(F.length)queue(p,i,F,{def:atks[0].def,amt:nk(F[0])})}} // k2=filter: one or more matching creatures attack; amt: how many
@@ -5712,7 +5768,7 @@ function combatDmg(ps=[1,2],deferEnd=false){ // ps: the damage steps to run now 
       for(const b of B)if(act(b)&&!MB.has(b.id))hit.push([b,i,combatPower(b)]);
     }
     for(const [bid,L] of MB){const b=byId(bid);if(!b||!act(b))continue;let n=combatPower(b);const A=L.map(byId).filter(Boolean);for(const a of A){const k=a===A.at(-1)?n:Math.min(n,has(b,'D')?1:Math.max(0,tou(a)-(a.dmg||0)));if(k>0)hit.push([b,a,k]);n-=k}}
-    const watch=alive().flatMap(q=>[...withEm(q)].filter(z=>z.gx||card(z).aO).map(z=>[q,z]));
+    const watch=alive().flatMap(q=>[...withEm(q)].filter(z=>z.gx||card(z).aO||grantedTriggers(z).length).map(z=>[q,z]));
     const late=[];for(const [s,t,n0,tr,wq] of hit){const iP=t.life!==undefined&&!!t.lib,n=schad(G.players[s.c],s,iP?t:G.players[t.c],iP?null:t,n0,1);if(n<=0)continue;
       if(wq){if(!byId(t.id))continue;const r=KS?.find(r=>r.id===s.id);if(r){r.p+=n;if(tr){r.t+=n;r.t1=(r.t1||0)+n}r.j=1}const k=sumW[t.id]??={n:card(t).n,d:0,t:0,c:t.c};k.d+=n;if(tr)k.t+=n;if(has(s,'L'))gain(G.players[s.c],n);dmgW(t,n,s,late);continue}if(iP&&t.palm){t.palm=0;log(t.i,`Deflecting Palm prevents ${n} damage from ${card(s).n}.`,'good');dmgP(G.players[s.c],n,t,{k:'Deflecting Palm',id:-1,c:t.i,o:t.i},'Deflecting Palm');continue}
       if(iP && preventPlayerHit(t,n,'combat damage'))continue;
@@ -5720,7 +5776,7 @@ function combatDmg(ps=[1,2],deferEnd=false){ // ps: the damage steps to run now 
       if(has(s,'L'))gain(G.players[s.c],n);
       if(t.life!==undefined&&t.lib){sum[t.i]=(sum[t.i]||0)+n;if(s.cmd){t.cd[s.id]=(t.cd[s.id]||0)+n}
         {const tx=toxic(s);if(has(s,'n'))putP(t,'poison',n+tx);else{hurt(t,n,'combat damage',1,true,s.c);if(tx&&!t.dead)putP(t,'poison',tx)}}const P=G.players[s.c];if(card(s).t.includes('Pirate')){if(t.pdn?.t!==G.turns)t.pdn={t:G.turns,L:[]};if(!t.pdn.L.includes(s.id))t.pdn.L.push(s.id)}if(!G.sim){const k=t.i+'-'+P.i;(G.grud??={})[k]=Math.min(6,(G.grud[k]||0)+n*.15)}if(n>=5)evp('d5',P);if(card(s).t.includes('Human')&&stat(t,'mik').length&&byId(s.id))strike(s,'d',t,s,'Mikaeus, the Unhallowed');if(G.mon===t.i){G.mon=P.i;log(P.i,vai(P)?`${P.name} becomes the monarch.`:'You become the monarch.')}if(card(s).t.includes('Zombie'))P.zh=1;
-        if(G.over)break;const X={subj:info(s),xc:t.i,def:t.i,amt:n};queue(P,s,trigs(s,'h'),X);noteHit(s,t);for(const z of all())if(z.atp===t.i)queue(G.players[z.c],z,fl(z,'hpE').filter(f=>fit(s,f.flt,G.players[z.c])),X);for(const z of atts(s))queue(G.players[z.c],z,fl(z,'xh'),X);if(watch.length)combatHit(watch,s,t,n,pass);dmgEv(P,s,t,n,pass);const HG=P.gy.filter(z=>card(z).gR&&card(z).aH),HB=[...withEm(P).filter(z=>z.gx||z.ring||card(z).aH),...HG],hf=(z,tr)=>HG.includes(z)?fl(z,tr).filter(f=>f.op==='bre'||fromGY(f)):fl(z,tr);for(const z of HB)queue(P,z,hf(z,'Hc').filter(f=>fit(s,f.flt,P)),X);for(const z of HB)for(const f of hf(z,'H')){const key=z.id+':'+t.i;if((G.once??={})[key])continue;if(fit(s,f.flt,P)){G.once[key]=1;queue(P,z,hf(z,'H').filter(g=>fit(s,g.flt,P)),X)}}}
+        if(G.over)break;const X={subj:info(s),xc:t.i,def:t.i,amt:n};queue(P,s,trigs(s,'h'),X);noteHit(s,t);for(const z of all())if(z.atp===t.i)queue(G.players[z.c],z,fl(z,'hpE').filter(f=>fit(s,f.flt,G.players[z.c])),X);for(const z of atts(s))queue(G.players[z.c],z,fl(z,'xh'),X);if(watch.length)combatHit(watch,s,t,n,pass);dmgEv(P,s,t,n,pass);const HG=P.gy.filter(z=>card(z).gR&&card(z).aH),HB=[...withEm(P).filter(z=>z.gx||z.ring||card(z).aH||grantedTriggers(z).length),...HG],hf=(z,tr)=>HG.includes(z)?fl(z,tr).filter(f=>f.op==='bre'||fromGY(f)):fl(z,tr);for(const z of HB)queue(P,z,hf(z,'Hc').filter(f=>fit(s,f.flt,P)),X);for(const z of HB)for(const f of hf(z,'H')){const key=z.id+':'+t.i;if((G.once??={})[key])continue;if(fit(s,f.flt,P)){G.once[key]=1;queue(P,z,hf(z,'H').filter(g=>fit(s,g.flt,P)),X)}}}
       else if(hurtCr(t,n,late,s)&&has(s,'D')&&!has(t,'I'))t.dmg=999}
     if(G.over)break;for(const t of new Set(late.map(x=>x[0])))enrage(t,late.filter(x=>x[0]===t).reduce((a,x)=>a+x[1],0));zeile(pass);if(G.over)break;sba();
   }

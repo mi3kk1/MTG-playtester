@@ -159,7 +159,7 @@ function aim(p,fs,it){ // the AI picks targets
     }
     else if(f.op==='e'&&f.a[2]){
       const filter=dynF(f.a[2],p,it);
-      f.tg=p.bf.filter(i=>!card(i).land&&fit(i,filter,p)&&!prot(i,it))
+      f.tg=p.bf.filter(i=>(!card(i).land||/\bLand\b/.test(f.a[2]))&&fit(i,filter,p)&&!prot(i,it))
         .sort((a,b)=>fl(b,'e').length-fl(a,'e').length||val(b)-val(a))[0]?.id;
     }
     else if(f.op==='fz'){const t=bestTarget(p,{a:['c','x']},it);if(t)f.tg=t.i.id}

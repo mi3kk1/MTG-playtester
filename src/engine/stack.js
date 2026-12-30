@@ -147,9 +147,10 @@ function cast(p,i,o={}){
   for(const m of riderSources(it.spent))if(m.when)queue(p,byId(m.id)?.objectId===m.when.objectId?byId(m.id):m.when,m.rules.map(parseFx).filter(f=>f.tr==='msp'&&costHit(c,f.flt,p,i)),X);
   if(!p.ai)for(const t of[...p.tr])if(t.f.op==='cq'&&t.s===i.id&&!t.f.pay){p.tr=p.tr.filter(y=>y!==t);apply(t.f,p,{...it.c},undefined,{...t.it})}
   for(const q of alive())for(const s of withEm(q)){if(s.sl>0&&q===p){s.sl--;if(!s.sl)log(p.i,`${card(s).n} awakens.`)}
-    for(const f of card(s).fx){const e=f.tr;if(!/^[cC](A|2|A2)?$/.test(e))continue;if(e.endsWith('2')&&p.sp!==2)continue;
+    const rules=trigRules(s);
+    for(const f of rules){const e=f.tr;if(!/^[cC](A|2|A2)?$/.test(e))continue;if(e.endsWith('2')&&p.sp!==2)continue;
       if(!e.includes('A')&&(e[0]==='c')!==(q===p))continue;if(!costHit(c,f.flt,q,i))continue;const once=/(^|&)o1(!|&|$)/.test(f.cnd||'');
-      const own=card(s).fx.filter(g=>g.tr===f.tr&&g.flt===f.flt);
+      const own=rules.filter(g=>g.tr===f.tr&&g.flt===f.flt);
       // "tap target creature and put a stun counter on it": a part that uses the target (Z) belongs to the same ability
       const linked=!f.pay&&!f.m&&!once&&own.slice(1).some(g=>!g.m&&g.cnd===f.cnd&&g.pay===f.pay&&g.a?.includes('Z'));
       const group=f.m||once||f.pay||linked?own.filter(g=>

@@ -834,7 +834,7 @@ function lplay(s,X){
   if(/^target creature deals damage to itself equal to its power$/i.test(s))return['K,c,#Tp,1'];
   if(m=s.match(/^untap (?:up to )?(two|three|four|five) target (lands|creatures|artifacts|permanents)$/i))return[`ut,${{lands:'Land',creatures:'Creature',artifacts:'Artifact',permanents:''}[m[2].toLowerCase()]},${ln(m[1])}`];
   return undefined}
-function lcl0(s,X){
+function lcl0(s,X){if(/gtspec/.test(s))return lgrantE(s,X);
   s=s.trim().replace(/\s*[.]$/,'').replace(/^(then|and|also) /i,'').replace(/^you may /i,'');let m,q,n;const L=s.toLowerCase();
   {const r=lplay(s,X);if(r!==undefined)return r}
   // lane: white-blue creatures
@@ -975,7 +975,7 @@ function lcl0(s,X){
   /* amass grows the Army you already control; the engine can only make a new token, so amass doesn't read (card-learning request) */
   // destroy, exile, return
   if(R('(destroy|exile) (?:up to (one|two|three|x) )?(?:other |another )?(target .+)')){const upN=m[2]?N(m[2].toLowerCase()):1;if(upN==null)return null;m[2]=m[3];if(/graveyard/.test(L)){if(/^exile target (?:player|opponent)'s graveyard$/.test(L))return['G,P'];if(/^exile (?:up to one )?target card from (?:a|an opponent's|target player's) graveyard$/.test(L))return['G,1'];return null}
-    if(/you control, then return/.test(L)){q=lnp(m[2].replace(/, then return.*/,''));return q&&['e,1']}
+    if(/you control, then return/.test(L)){q=lnp(m[2].replace(/, then return.*/,''));if(!q||/[!:;,@#]/.test(q.flt))return null;const F=[q.flt,/^\w+ (?:up to one )?(?:other|another) /i.test(s)?'oth':''].filter(Boolean).join('.');return['e,1'+(F&&F!=='Creature'&&F!=='Permanent'?',,'+F:'')]}
     let un='';if(/ until (?:~|this (?:creature|enchantment|artifact|permanent)) leaves the battlefield$/i.test(L)){if(/^des/i.test(m[1]))return null;m[2]=m[2].replace(/ until (?:~|this \w+) leaves the battlefield$/i,'');un=',,U'}
     q=lnp(m[2]);if(q?.who==='O')un=un?',O,U':',O';if(q?.who==='Y'){if(un||q.other||/(other|another) target|^you may/.test(L))return null;un=',Y'}return q?[`K,${q.ts},${/des/i.test(m[1])?'d':'x'},${upN},,${/^(Creature|Artifact|Enchantment|Planeswalker|Land|\/)*$/.test(q.flt)?'':q.flt}${un}`]:null}
   if(R("return the exiled (?:card|cards|permanent|creature) to (the battlefield under (?:its|their) owners?'s? control|(?:its|their) owners?'s? hands?)"))return[/hand/i.test(m[1])?'rx,h':'rx'];
@@ -1052,7 +1052,7 @@ function lcl0(s,X){
     return[`O,${n},${tokSpec(ty,p[1]+'/'+p[2],c,k,'Token '+(/artifact/.test(d)?'Artifact ':'')+(/enchantment creature$/.test(d)?'Enchantment ':'')+'Creature '+ty)},Y${tf}`]}
   if(m=s.match(/^create a token that's a copy of (target .+?), except it has haste and "at the beginning of the end step, (sacrifice|exile) ~\.?"$/i)){q=lnp(m[1].toLowerCase());return q&&!/[!:;]/.test(q.flt)?[`cp,${q.who==='Y'?'T':'A'},${q.flt},${/sac/i.test(m[2])?'s':'x'},H,,`]:null}
   if(R("create a token that's a copy of (equipped|enchanted) creature(?:, except (?:the token|it) isn't legendary(?: if (?:equipped|enchanted) creature is legendary)?)?(\\. (?:that token|it) gains haste)?"))return[`cp,X,,,${m[2]?'H':''},,`];if(R("create a token that's a copy of (.+)")){const w=m[1].toLowerCase();if(/^(~|it|this creature)$/.test(w))return['cp,S,,,,,'];q=/except|,/.test(w)?null:lnp(w);return q?[`cp,${q.who==='Y'?'T':'A'},${q.flt},,,,`]:null}
-  if(R('exile (?:another )?(target .+? you control), then return (?:it|that card|that permanent) to the battlefield(?: under (?:its owner\'s|your|their owner\'s) control)?'))return['e,1'];
+  if(R('exile (?:another )?(target .+? you control), then return (?:it|that card|that permanent) to the battlefield(?: under (?:its owner\'s|your|their owner\'s) control)?')){q=lnp(m[1]);if(!q||/[!:;,@#]/.test(q.flt))return null;const F=[q.flt,/^exile another /i.test(s)?'oth':''].filter(Boolean).join('.');return['e,1'+(F&&F!=='Creature'&&F!=='Permanent'?',,'+F:'')]}
   if(R('transform ~')||R('transform it'))return['tf'];
   return null}
 const cap1=s=>s.replace(/(^|\s)\w/g,x=>x.toUpperCase());
@@ -1293,7 +1293,7 @@ const SPL=/\b(Instant|Sorcery)\b/;
 // The phrase "a green Ooze creature token with "…"" becomes "a tokspecX token", the emblem "an emblem emblspecX", and the
 // placeholder leads back to the token description with its rules, see tokIx in src/engine/cards.js.
 const QSPEC=[];
-function quoteSpec(w){const k=[...w.replace(/^(?:tok|embl)spec/,'')].reduce((a,c)=>a*26+c.charCodeAt(0)-96,0)-1;return QSPEC[k]}
+function quoteSpec(w){const k=[...w.replace(/^(?:tok|embl|gt)spec/,'')].reduce((a,c)=>a*26+c.charCodeAt(0)-96,0)-1;return QSPEC[k]}
 function quoteKey(spec){
   let k=QSPEC.indexOf(spec);if(k<0)k=QSPEC.push(spec)-1;
   let s='';for(k++;k>0;k=Math.floor((k-1)/26))s=String.fromCharCode(97+(k-1)%26)+s;
@@ -1381,7 +1381,74 @@ function learnHalves(d){
   const rule=x=>/717\d (?:life|cards|creatures|permanents|lands|damage)/.test(x)?text(x).replace(/, rounded/g,'‚ rounded'):x.replace(/(^|[,:])717(\d)(?=,|$)/g,(m,a,k)=>used[k-1]?a+used[k-1][0]:m);
   return{...r,fx:r.fx.map(rule),un:r.un.map(text),ab:r.ab.map(x=>({...x,fx:x.fx?.map(rule),txt:x.txt&&text(x.txt)}))};
 }
+// Triggered abilities that a permanent gives to others (N:gt) or until end of turn (gxt): the quoted ability becomes the word
+// "gtspecX", so that the rest of the sentence reads as usual. Only used when the plain reading leaves something open.
+const GRANTQ=/\b(?:has|have|gains?|and) "((?:When|Whenever|At) [^"]+)"/;
+function grantRule(q,names){
+  if(names.some(n=>q.includes(n)))return null; // its own name inside the quotation means the card that grants it
+  const o=q.replace(/[.,]?$/,'.').replace(/'((?:When|Whenever|At|\{)[^']+)'/g,'"$1"'),r=learn({n:'Granted Ability',t:'Creature',cost:'',pt:'1/1',o,gt:1});
+  r.fx=textRules(o,r.fx);
+  if(r.un.length||r.kw||r.mana||!r.fx.length)return null;
+  // read where they happen, not through trigRules: cast triggers of the card itself, tapping for mana, graveyard arrivals, chapters
+  if(r.fx.some(x=>!/^[A-Za-z][A-Za-z0-9]*[=?~:]/.test(x)||/^(?:[SNaqgGLyo]|cs|tm|ul|pg|lgE|msp|C\d)/.test(x)||/[@;]|:!|:\?|:mo?x|\bqc\b|inGY|:bre/.test(x)))return null;
+  // tm is the mana value of the card in the event; an upkeep trigger has none (Tavern Brawler means the exiled card)
+  if(r.fx.some(x=>/,-?tm\b/.test(x)&&/^[uz]/.test(x)))return null;
+  return r.fx.map(x=>x.replace(/([?&])o1(?:!\d)?(?=[&~:])/,'$1o1!9').replace(/,/g,'@')).join(';');
+}
+function readGrants(d){
+  const nm=d.n.replace(/^A-/,''),names=[nm,...(nm.includes(',')?[nm.split(',')[0]]:[])];let hit=0;
+  const o=(d.o||'').replace(/\r/g,'').replace(/\\n/g,'\n').replace(/[’]/g,"'").replace(/[“”]/g,'"').replace(/ ?\([^)]*\)/g,'')
+    .replace(/\b(has|have|gains?|and) "((?:When|Whenever|At) [^"]+)"( until end of turn)?(?=(\.| |,|\n|$))/g,(w,v,q,u,z)=>{
+      const x=grantRule(q,names);if(!x)return w;
+      hit=1;return`${v} gtspec${quoteKey(x)}${u||''}${!u&&/\.$/.test(q)&&(z===''||z==='\n'||z===' ')?'.':''}`});
+  return hit?o:null;
+}
+// "SUBJECT gets +1/+1, has flying and gtspecX" → the sentence without the granted abilities, and those abilities
+function takeGrants(s){
+  const G=[];let t=s,m;
+  while(m=t.match(/^(.*?)(?:,? and|,)? (?:(has|have|gains?) )?gtspec([a-z]+)$/)){
+    G.unshift(...quoteSpec('gtspec'+m[3]).split(';'));t=m[1];
+    if(m[2]&&!/ (?:has|have|gets?|gains?) /.test(t))return{G,subj:t,base:''};
+  }
+  if(!G.length||/gtspec/.test(t))return null;
+  const b=t.match(/^(.+?) (?:has|have|gets?|gains?) /);
+  return b?{G,subj:b[1],base:t}:null;
+}
+// a permanent rule: "Equipped creature …", "All Slivers …", "Commander creatures you own …", "Creatures you control …"
+function lgrantS(s,d){
+  const g=takeGrants(s);if(!g)return null;
+  let F='',tail='',m;const w=g.subj;
+  if(m=w.match(/^(Enchanted|Equipped) (?:creature|land|permanent|artifact)$/)){if(!(m[1]==='Enchanted'?/Aura/:/Equipment/).test(d?.t||''))return null;F='X'}
+  else if(/^Commander creatures you own$/i.test(w))tail=',,C';
+  else{
+    const all=w.match(/^(All|Each) (.+)$/i),q=lnp(all&&!/ you control$/.test(w)?all[2]:w);
+    if(!q||/target|named/i.test(w)||q.who==='O'||/[!:;,@#]/.test(q.flt)||q.who!=='Y'&&!/^(?:All|Each|Other|[A-Z][a-z]+s$)/.test(w))return null;
+    F=q.flt||'Permanent';tail=q.who==='Y'?(q.other?',o':''):`,${q.other?'o':''},A`;
+  }
+  let fx=[];
+  if(g.base){const r=lstat(g.base+'.',d);if(!r?.fx||r.kw||r.un?.length)return null;fx=r.fx}
+  return{fx:[...fx,...g.G.map(x=>`N:gt,${F},${x}${tail}`)]};
+}
+// until end of turn: the target of the sentence (Z), ~ itself (S) or your creatures (Y)
+function lgrantE(s,X){
+  s=s.trim().replace(/\s*\.$/,'').replace(/^(?:then|and|also) /i,'');
+  const m=s.match(/^until end of turn, (.+)$/i)||s.match(/^(.+) until end of turn$/i);if(!m)return null;
+  const g=takeGrants(m[1]);if(!g)return null;
+  const w=g.subj,all=!/target/i.test(w)&&!/^(?:~|this creature)$/i.test(w),q=all?lnp(w):null;
+  if(all&&(!q||q.who!=='Y'||q.other||!/ you control$/.test(w)||/[!:;,@#]/.test(q.flt)))return null;
+  const who=all?'Y':/target/i.test(w)?'Z':'S';let fx=[];
+  if(g.base||who==='Z'){
+    fx=lcl0((g.base||w+' gets +0/+0')+' until end of turn',X);
+    if(!fx||fx.length!==1||who==='Z'&&(!/^p,/.test(fx[0])||fx[0].split(',')[5]))return null;
+  }
+  return[...fx,...g.G.map(x=>`gxt,${who},${x}${all&&q.flt!=='Creature'?','+q.flt:''}`)];
+}
 function learn(d){
+  if(!d.gt&&!d.scoped&&GRANTQ.test((d.o||'').replace(/[“”]/g,'"'))){
+    const r=learn({...d,gt:1});if(!r.un.length)return r;
+    const o=readGrants(d),g=o&&learn({...d,o,gt:1});
+    return g&&!g.un.some(x=>/gtspec/.test(x))&&!g.fx.some(x=>/gtspec/.test(x))&&g.un.length<r.un.length?g:r;
+  }
   if(/\bhalf\b/.test(d.o||'')){const h=learnHalves(d);if(h)return h}
   if(!d.plain){const o=readQuotes(d);if(o){const r=learn({...d,o,plain:1});if(!r.un.some(x=>/(?:tok|embl)spec/.test(x))&&!r.fx.some(x=>/(?:tok|embl)spec/.test(x)))return r}}
   /* an Alchemy rebalance (A-Name) calls itself by the plain name */const nm=d.n.replace(/^A-/,'');
@@ -1604,7 +1671,7 @@ function lgrant(s,d){
       if(/^x[uzkd]/.test(f)){const q=f.match(/^(x[uzkd][^:]*):(O,[^,]*,.+,Y|[DLQI],[^,]*,Y|H,[^,]*(?:,Y)?)$/);if(!q){if(/^x[kd]/.test(f)&&m[1]==='Equipped'){G.push(f);continue}return null}f=q[1]+':'+(/^H,[^,]*$/.test(q[2])?q[2]+',X':q[2].replace(/,Y$/,',X'))}
       G.push(f)}fx.push(...G)}
   return{fx}}
-function lstat(l,d){const r=lstat0(l,d)||lgrant(l.trim(),d);if(r)return r;{const p=lpvS(l);if(p)return{fx:p}}let s=l.replace(/\.$/,'');
+function lstat(l,d){if(/gtspec/.test(l))return lgrantS(l.trim().replace(/\.$/,''),d);const r=lstat0(l,d)||lgrant(l.trim(),d);if(r)return r;{const p=lpvS(l);if(p)return{fx:p}}let s=l.replace(/\.$/,'');
   {const u=s.match(/^~ can't be blocked except by (.+)$/);if(u){const N=[];for(const w0 of u[1].split(/,? and\/or |,? or |, /)){const w=LK[w0]?'creature with '+w0:w0,q=lnp(w.replace(/^(?:creatures|a creature) (with)/,'creature $1'));if(!q||q.who!=='A'||q.flt.includes('/'))return null;const T=q.flt.split('.').filter(x=>x!=='Creature');if(T.length!==1)return null;const t=T[0];N.push(t==='fly'?'nofly':/^kw.$/.test(t)?'n'+t:/^[A-Z][a-z]+$/.test(t)?'non'+t:null)}return N.every(Boolean)?{fx:['N:ub,'+N.join('.')]}:null}}
   {const u=s.match(/^~ can't be blocked unless (.+)$/);if(u){const c=lasl(u[1]);return c&&!c.includes('&')?{fx:[`N?^${c}:B,0,0,0`]}:null}s=s.replace(/^(~ can't be blocked) if (.+)$/,'$1 as long as $2')}
   {const m=s.match(/^Prevent all (combat )?damage that would be dealt (to and dealt )?by (?:enchanted|equipped) creature$/);if(m)return{fx:['N:pdx,'+(m[1]?'c':'')+(m[2]?',b':'')]}}
@@ -1804,13 +1871,16 @@ function enchantScope(phrase){
   return[parts.map(x=>x.reverse().join('.')+tail).join('/'),side];
 }
 // Fear is not intimidate (artifact and black creatures block it), shroud is hexproof that also stops the controller (X9).
-const FEAR=/(?:^|[\n,“"] ?|\bha(?:s|ve) |\bgains? |\band )fear\b/im,NOTARGET=/\bshroud\b|\bcan't be the target of spells or abilities(?! (?:your opponents|an opponent))/i;
+const FEAR=/(?:^|[\n,;“"] ?|\bha(?:s|ve) |\bgains? |\band )fear\b/im,NOTARGET=/\bshroud\b|\bcan't be the target of spells or abilities(?! (?:your opponents|an opponent))/i;
 function textKeywords(text,kw){
   const t=text.replace(/\([^)]*\)/g,'').replace(/\\n/g,'\n');
   if(kw.includes('i')&&FEAR.test(t)&&!/\bintimidate\b/i.test(t))kw=kw.replace('i','8');
   if(kw.includes('X')&&!kw.includes('9')&&NOTARGET.test(t)&&!/\bhexproof\b/i.test(t))kw+='9';
+  // swampwalk stands for every landwalk in parts of the data
+  if(kw.includes('s')&&!/\bswampwalk\b/i.test(t)){const w=[...new Set([...t.matchAll(/\b(island|mountain|forest|plains)walk\b/gi)].map(m=>LANDWALK[m[1].toLowerCase()]))];if(w.length===1)kw=kw.replace('s',w[0])}
   return kw;
 }
+const LANDWALK={island:'w',mountain:'Q',forest:'K',plains:'P'};
 const KEYWORDS_AT={p:3,b:3,B:3,A:3,N:4,wt:4};
 // who a player target is: position of T in each operation
 const PLAYER_AT={L:2,E:3,Q:2,I:2,D:2,H:2,O:3,xp:2,apc:3,lookHand:1,shuffleGY:1,spm:3,ncO:1};
@@ -1834,6 +1904,14 @@ function textScopes(text,fx){
     edit((h,a)=>PLAYER_AT[a[0]]&&a[PLAYER_AT[a[0]]]==='T',(h,a)=>put(a,PLAYER_AT[a[0]],'To'));
     edit((h,a)=>h!=='N'&&a[0]==='K'&&/^f?p?f?$/.test(a[1])&&a[1].includes('f'),(h,a)=>put(a,1,a[1].replace('f','F')));
   }
+  // "whenever ~ deals damage to an opponent" is any damage, not only combat damage
+  if(!/combat damage to/.test(plain)){
+    const d=plain.match(/(?:^|[\n"“])When(?:ever)? (?!an? |another |one |two |equipped |enchanted )[^.\n"]*?\bdeals damage to (a player|an opponent)\b/i);
+    if(d)edit(h=>/^h(?=[?~]|$)/.test(h),h=>({head:'dpS'+(d[1]==='a player'?h.slice(1):h[1]==='?'?'?xo&'+h.slice(2):'?xo'+h.slice(1))}));
+  }
+  // "… deals combat damage to a player, that player discards a card": the damaged player, not a chosen one
+  if(/\bdamage to (?:a player|an opponent)\b[^.\n]*,[^.\n]*\bthat player (?:mills?|sacrifices?|discards?)\b/.test(plain)&&!/\btarget (?:player|opponent)/i.test(plain))
+    edit((h,a)=>/^(?:h|dpS)(?=[?~]|$)/.test(h)&&PLAYER_AT[a[0]]&&/^To?$/.test(a[PLAYER_AT[a[0]]]),(h,a)=>put(a,PLAYER_AT[a[0]],'X'));
   // the draw step has its own triggers
   if(/\bbeginning of [^.,]* draw step\b/i.test(plain)&&!/\bbeginning of [^.,]* upkeep\b/i.test(plain))
     edit(h=>/^x?u[AO]?(?=[=?~]|$)/.test(h),h=>({head:h.replace('u','dr')}));

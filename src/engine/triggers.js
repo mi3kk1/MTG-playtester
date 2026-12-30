@@ -1,6 +1,47 @@
 // Triggers
 const RNG=[[],['k:D,1,Y','k:Q,1,Y'],['k:D,1,Y','k:Q,1,Y'],['k:D,1,Y','k:Q,1,Y','h:L,3,O']];
-const fl=(i,tr)=>i.ring&&(tr==='k'||tr==='h')?[...card(i).fx,...(i.gx||[]).map(pfx),...RNG[Math.min(3,(G.players[i.c].ring||1)-1)].map(pfx)].filter(f=>f.tr===tr):i.gx?[...card(i).fx,...i.gx.map(pfx)].filter(f=>f.tr===tr):card(i).fx.filter(f=>f.tr===tr);
+// N:gt,FILTER,TRIGGER,o,SCOPE: other permanents have a triggered ability of their own ("Equipped creature has …", "All Slivers
+// have …", "Commander creatures you own have …"). FILTER X: what the source is attached to. o: not the source itself.
+// SCOPE: empty = what the source's controller controls, A = every player's, C = commander creatures its controller owns.
+// The list of sources is kept until something enters or leaves or the next effect starts.
+let GTS=null;
+// quick test on the printed card; anything transformed, copied or renamed is looked at in full
+const mayGrant=s=>s.f||s.vr||s.ck||s.copyFx||s.sl>0||s.t==null&&(s.k==null||!dbk(s.k)||dbk(s.k).gT);
+function triggerGrantors(){
+  const P=G.players;let c=GTS;
+  if(c&&c.g===G&&c.an===G.an&&c.n.length===P.length){
+    let k=P.length;
+    while(k--){const b=P[k].bf;if(c.n[k]!==b.length||c.l[k]!==b[b.length-1]?.id)break}
+    if(k<0)return c.L;
+  }
+  GTS={g:G,an:G.an,n:P.map(q=>q.bf.length),l:P.map(q=>q.bf.at(-1)?.id),L:all().filter(s=>mayGrant(s)&&card(s).gT)};
+  return GTS.L;
+}
+// The triggers a permanent has from others, as rules. gtL: fixed as it leaves the battlefield (last known information).
+function grantedTriggers(i){
+  if(i.gtL)return i.gtL;
+  const L=triggerGrantors();
+  if(!L.length||i.c==null||byId(i.id)!==i)return NOGT;
+  const r=[];
+  for(const s of L)for(const f of card(s).fx){
+    if(f.tr!=='N'||f.op!=='gt')continue;
+    const [F,rule,other,scope]=f.a,P=G.players[s.c];
+    if(other&&s.id===i.id)continue;
+    if(F==='X'?s.at!==i.id:scope==='C'?!(i.cmd&&i.o===s.c&&card(i).cr&&(!F||fit(i,F,P))):scope!=='A'&&s.c!==i.c||!fit(i,F,P))continue;
+    if(f.cnd&&!cond(f.cnd,P,s)||!survivesLoss(i,'gt',s.layerStamp))continue;
+    // "only once each turn" is counted for each source of the ability
+    r.push(sh2(rule).replace('o1!9','o1!g'+s.id));
+  }
+  return r;
+}
+const NOGT=[];
+// every rule that can hold a trigger of this card: printed, until end of turn, granted
+const trigRules=i=>{const g=grantedTriggers(i);return i.gx||g.length?[...card(i).fx,...(i.gx||[]).map(pfx),...g.map(pfx)]:card(i).fx};
+const fl=(i,tr)=>{
+  if(tr==='N')return i.gx?[...card(i).fx,...i.gx.map(pfx)].filter(f=>f.tr===tr):card(i).fx.filter(f=>f.tr===tr);
+  const L=trigRules(i);
+  return(i.ring&&(tr==='k'||tr==='h')?[...L,...RNG[Math.min(3,(G.players[i.c].ring||1)-1)].map(pfx)]:L).filter(f=>f.tr===tr);
+};
 // event for your own cards (evp) or with an affected card and filter (ev)
 function lgiB(){for(const b of(G.bk2||[]).splice(0)){const w=where(b.id);if(w?.z==='ex'){const x=move(w.c,'bf',{c:w.c.o});if(x){x.kw='H';etb(x)}}}}
 // the beginning of combat: bc on the active player's turn, bcO on every other player's
@@ -255,7 +296,10 @@ function attach(i,h){G.at=1;const aimed=i.aimed;delete i.aimed; // its host beca
 let LBK=null;const together=fn=>{
   const o=LBK;LBK=o||[];
   let r,mine;
-  try{r=fn();mine=!o&&LBK.toGY}finally{LBK=o}
+  // What leaves together still has what the others gave it (a Sliver that dies with the Sliver that granted the trigger).
+  const kept=o||!triggerGrantors().length?[]:all().filter(i=>!i.gtL);
+  for(const i of kept)i.gtL=grantedTriggers(i);
+  try{r=fn();mine=!o&&LBK.toGY}finally{LBK=o;for(const i of kept)delete i.gtL}
   // Cards that arrived together are seen by what is still there afterwards.
   for(const[n,from]of mine||[])gyArrival(n,from);
   return r;

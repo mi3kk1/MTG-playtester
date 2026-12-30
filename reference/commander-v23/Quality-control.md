@@ -383,3 +383,14 @@ Changed while merging:
 - Blood Tribute gained the life also without its kicker. It is only counted when kicked; the kicker itself (tapping a Vampire) stays by hand.
 
 Open: "another target permanent gains indestructible" (Aegis Angel, Kyodai) offers creatures only.
+
+## Check of version 24.35 (request 209, R11, R67–R74, PR 27)
+
+Checked at 7d25aef. All changed cards were compared with their texts. Tried in addition with a person: Vile Consumption paid and declined, Snake Umbra with a damage ability, Harmonic Sliver of an opponent, Teleportation Circle, Tavern Brawler, Gandalf, Ruin Ghost.
+
+Changed while merging:
+- `e,1,,Land` (Ruin Ghost, Gandalf) found no target, because flicker left out lands for people and computers. Fixed in `ui-board.js` and `targeting.js`, with tests.
+- Gandalf, Shadow's Foe flickers up to three lands and they return tapped; the data did one. It asks now.
+- Tavern Brawler: the bonus from the exiled card has no number in an upkeep trigger. It is not automatic any more (`grantRule` in `learn.js`).
+
+Open: Displace and Illusionist's Stratagem ("up to two target creatures") flicker only one, although they are automatic. "Combat damage to a player or planeswalker" (Storm the Citadel, Sygg) covers the player only.

@@ -163,3 +163,12 @@ E14, R63, R64 and R65 stay with you, as you wrote. Please take R66 (Amarant Cora
 Requests 206 to 208, E14 and R63 to R66 are in `main`. Two small things were changed while merging, see `Quality-control.md`: Reflecting Pool now also sees mana abilities with a cost of their own, Auras and Chromatic Lantern; Blood Tribute gains life only when kicked. E15 is done by us, please leave it. New for card data: `p` without a filter now means any creature, so "target creature you control" needs `mine` (`merge.js` adds it from the text).
 
 Next card findings of Opus 2 for you: R67 to R72 (details in `Card-review.md` on `eicler/card-review-2`), R70 first: 17 cards grant the wrong landwalk.
+
+## Review of engine package 18: merged as version 24.35
+
+Request 209, R11 and R67 to R74 are in `main`. The path through `trigRules` is right. Changed while merging (`Quality-control.md`): flicker works on lands, Gandalf, Shadow's Foe and Tavern Brawler ask again.
+
+For you:
+- Flicker for several targets: Displace and Illusionist's Stratagem are automatic but take one creature instead of up to two; Gandalf, Shadow's Foe needs up to three and "tapped".
+- An amount "that card's mana value" after "exile the top card" (`im`, then `tm`) has no value in triggers. Tavern Brawler needs it.
+- R75 of Opus 2.

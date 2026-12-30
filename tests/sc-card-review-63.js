@@ -55,4 +55,39 @@ check('R66 Amarant Coral and Mogis\'s Warhound have to attack',()=>{
   for(const k of ['Amarant Coral','Mogis\'s Warhound'])assert(E.has(put(k),'A'),k);
   assert(!E.has(put('Grizzly Bears'),'A'));
 });
+check("R67 fear instead of intimidate, R68 proliferate twice",()=>{
+  for(const k of ["Jhessian Zombies","Painwracker Oni"])assert(E.has(put(k),"8")&&!E.has(put(k),"i"),k);
+  const b=put("Grizzly Bears",p,"bf",{p1:1});kill(put("Roalesk, Apex Hybrid"));assert.equal(b.p1,3);
+});
+const combat=(i,d)=>{g.cb={p:p.i,atks:[{id:i.id,def:d.i}],bl:{},s:0};g.once={};E.combatDmg();E.sba();flush();g.cb=null};
+check('R70 landwalk grants name the land of the text, R71 shadow, R72 shroud',()=>{
+  const has=(k,op)=>E.card({k}).fx.filter(f=>f.op===op).flatMap(f=>f.a).filter(v=>v.length===1).join('');
+  for(const [k,op,w] of [['Master of the Pearl Trident','N','w'],['Shore Snapper','b','w'],['Cave Sense','A','Q'],['Enslaved Scout','b','Q'],['Ivy Dancer','p','K'],['Tattermunge Duo','b','K'],['Shadow Rift','p','5']])
+    assert(has(k,op).includes(w)&&!has(k,op).includes('s'),k+' '+has(k,op));
+  assert(E.card({k:'Wormwood Dryad'}).fx.some(f=>f.a.includes('s')),'real swampwalk stays');
+  const f=put('Shore Snapper'),b=put('Grizzly Bears',q);E.apply(E.card(f).fx.find(x=>x.op==='b'),p,f,undefined,{});
+  put('Swamp',q);assert(E.canBlock(b,f));put('Island',q);assert(!E.canBlock(b,f));
+  for(const k of ['Gigapede','Helix Pinnacle'])assert(E.has(put(k),'9'),k);
+});
+check('R73 the damaged player loses the cards, not another opponent',()=>{
+  for(const x of [q,r,s])for(let j=0;j<4;j++)put('Forest',x,'lib');
+  const at=[q,r,s].map(x=>x.lib.length);combat(put('Merfolk Windrobber'),r);
+  assert.deepEqual([q,r,s].map((x,j)=>at[j]-x.lib.length),[0,1,0]);
+  const c=put('Grizzly Bears',q),d=put('Grizzly Bears',s);combat(put('Cabal Executioner'),s);assert(on(c)&&!on(d));
+});
+check('R74 "deals damage to an opponent" is any damage, but only to an opponent, and once',()=>{
+  for(let j=0;j<9;j++)put('Forest',p,'lib');p.hand=[];
+  const m=put('Thieving Magpie');combat(m,r);assert.equal(p.hand.length,1);
+  const ping=x=>{E.apply({tr:'S',op:'K',a:['cpf','#1','1','',''],tf:x.i},p,m,undefined,{g:g.nid++,id:m.id,p:0});E.sba();flush()};
+  ping(q);assert.equal(q.life,39);assert.equal(p.hand.length,2);ping(p);assert.equal(p.life,39);assert.equal(p.hand.length,2);
+});
+check('R69 Arcbound Slasher: riot is a choice',()=>{
+  assert.deepEqual(E.card({k:'Arcbound Slasher'}).fx.filter(f=>f.tr==='e').map(f=>f.op),['P','b']);
+  const a=etb('Arcbound Slasher');assert(!!E.has(a,'H')!==(a.p1===5),'one of the two');
+});
+check('E15 the restriction of the text stays: power 2 or less, a token',()=>{
+  const f=k=>E.card({k}).fx.find(f=>f.op==='p').a;
+  assert(/pl3/.test(f('Apocalypse Runner')[4])&&f('Apocalypse Runner')[2].includes('0'));
+  assert(/token/.test(f('Temmet, Vizier of Naktamun')[4]));
+});
 console.log(tests+' tests');
