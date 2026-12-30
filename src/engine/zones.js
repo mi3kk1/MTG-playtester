@@ -117,7 +117,7 @@ function move(i,z,o={}){
     if(i.mel!=null){const m=where(i.mel);if(m?.z==='ex'){m.p.ex.splice(m.i,1);G.players[m.c.o][z==='bf'?'bf':z==='top'||z==='lib'?'lib':z].push(m.c)}}
     if(from==='gy'&&z!=='gy')gyDeparture(own,i);
     if(from==='bf'&&z==='hand'&&!c.cr)evp('rb',ctrl);
-    if(z==='bf'){Object.assign(n,{c:o.c??i.o,sick:1});if(i.f)n.f=i.f;if(o.f)n.f=1;if(o.tf)n.f=1;n.ff=from;enter(n,o.x??i.x,o);G.players[n.c].bf.push(n)}
+    if(z==='bf'){Object.assign(n,{c:o.c??i.o,sick:1});if(i.f)n.f=i.f;if(o.f)n.f=1;if(o.tf)n.f=1;if(o.mf){n.vr='fd';n.mf=o.mf}n.ff=from;enter(n,o.x??i.x,o);G.players[n.c].bf.push(n)}
     else if(n.cmd&&un&&!o.force&&z==='gy'&&from==='bf')own.gy.push(n); // a commander with undying/persist: the owner chooses below (903.9a)
     // a commander going anywhere else: a person chooses between that zone and the command zone (903.9), the computer takes the command zone
     else if(n.cmd&&!o.force&&z!=='cmd'&&from!=='cmd'&&((own.ai&&z!=='gy'&&z!=='ex')||own.dead||!/^(gy|ex|hand|lib|top)$/.test(z))){own.cmd.push(n);if(from==='bf')log(own.i,`${c.n} goes to the command zone.`)}
@@ -131,6 +131,7 @@ function move(i,z,o={}){
     if(own.shl){own.shl=0;shuffle(own.lib)}if(z==='gy'){if(from==='hand'||from==='lib')n.gd=G.turns;if(dbk(n.k)?.perm)own.dsc=G.turns;if(G.active>=0&&!own.dead)for(const s of withEm(own)){if(s.iga!=null&&s.iga===G.an)continue;const L=fl(s,'ig').filter(f=>fit(n,f.flt,own));if(L.length){s.iga=G.an;queue(own,s,L,{subj:{...info(n),t:dbk(n.k)?.t||''}})}}}if(died)(G.dt??=[]).push(i.id);if(from==='hand'&&(z==='gy'||z==='ex'&&(mad||stat(own,'dx').length))&&!own.dead&&G.active>=0){own.dcn=(own.dcn||0)+1;const u=info(n);ev('wx',own,n,u);for(const q of foes(own))ev('wxO',q,n,u,{xc:own.i})};if(mad)madness(own,n,mad.a[0]);
   }
   if(taker){log(taker.s.c,`${c.n} is exiled instead of dying (${card(taker.s).n}).`,'q');if(taker.f.a[1])token(G.players[taker.s.c],/^\d+$/.test(taker.f.a[1])?+taker.f.a[1]:tokIx(taker.f.a[1]),1)}
+  if(i.ebk&&from==='bf'&&(z==='gy'||z==='ex')&&!isTok(i))for(const e of i.ebk)if(!G.players[e.p].dead)queue(G.players[e.p],{...e.s},[{...pfx('dS:rbi,t,,y')}],{subj:u,xc:ctrl.i,db:1});
   if(i.dtd)laterDeath(i.dtd,ctrl,u,died&&c.cr);
   if(died){if(c.cr){G.died=(G.died||0)+1;ctrl.cdd=(ctrl.cdd||0)+1;if(snap.o!=null){const own=G.players[snap.o];own.cdg=(own.cdg||0)+1;if(!isTok(snap))own.cdn=(own.cdn||0)+1}}fireDeath(snap,ctrl,u,A);if(LBK){LBK.push({s:snap,c:ctrl.i});if(c.xtr||c.nbt)(LBK.rules??=[]).push(snap)}
     if(un&&where(i.id)?.z==='gy'){

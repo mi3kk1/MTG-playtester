@@ -12,6 +12,16 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.50 (2026-12-30)
+
+- About 240 more cards run by themselves, among them Sunfall, Secret Plans, Cryptic Coat, Thieving Amalgam, Hooded Hydra, Scroll of Fate, Planar Outburst, Shattering Spree and Avatar Kyoshi, Earthbender.
+- New mechanics: manifest, manifest dread and cloak, incubate, earthbend, encore, replicate, awaken, champion and Backgrounds.
+- A face-down card stays hidden from everyone except its controller, and it is shown when it leaves the battlefield.
+- Morph costs other than mana work, for example paying life or returning two Islands to your hand.
+- Lands that became creatures can be chosen for Cloudshift, Ephemerate and the like.
+- Dai Li Indoctrination and Solve for Disappointment take only permanent cards, no instants or sorceries.
+- Creatures with banding ask you again, because the game doesn't handle banding in combat.
+
 ## 24.49 (2026-12-30)
 
 - About 95 more cards run by themselves, among them Yuriko, the Tiger's Shadow, Arwen, Weaver of Hope, Lord Windgrace, Frost Titan, Dark Confidant, Twilight Prophet, Bonehoard Dracosaur, Seasoned Pyromancer, Chandra Nalaar and Gideon, Ally of Zendikar.

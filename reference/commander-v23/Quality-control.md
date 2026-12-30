@@ -555,3 +555,16 @@ Fixed while merging (tests in `tests/server/learning-286.test.mjs`):
 - A legendary sorcery could be cast by cascade without a legendary creature. `noCastNow` checks `N:rq` too.
 
 Open: a creature with lifelink still gains life in combat when the damage to a creature or planeswalker was prevented by a shield on it. Master Skald chooses its target after paying, although "if you do" means it is chosen before. The command `pk` on "exile target card from a graveyard" stops the game with an error (only a tampered browser sends it).
+
+## Check of version 24.50 (requests 292 to 299, PR 42)
+
+Checked at 101b3fb. All changed cards were compared with their texts. Tried in addition, with people at the table: Soul Summons with a creature and an instant, Manifest Dread, Thieving Amalgam, Cryptic Coat, Ransom Note, Scroll of Fate, Break Open, a stolen and a destroyed face-down card, earthbend with Murder, Swords to Plowshares, Unsummon, Day of Judgment, twice on one land and under another player's control, Sunfall, Doubling Season with incubate, Elvish Vatkeeper, Changeling Hero, Shattering Spree and Train of Thought with replicate, Ruinous Path and Planar Outburst with awaken, Impulsive Pilferer with encore, Agent of the Shadow Thieves with and without the opponent with the most life, Cultist of the Absolute, Clan Crafter, Master Chef, Fathom Seer, Gathan Raiders, Zombie Cutthroat, Hooded Hydra, Pyrotechnic Performer, Ley Weaver.
+
+Only the controller sees a face-down card, in the play view and in the prompts. It is shown to all when it leaves the battlefield.
+
+Fixed while merging (tests in `tests/server/learning-292.test.mjs` and `tests/sc-learning-292-engine.js`):
+
+- Dai Li Indoctrination and Solve for Disappointment took instants and sorceries although the text says "nonland permanent card". The reader keeps the word "permanent" now.
+- Older: a land that is a creature could not be chosen for "exile target creature you control, then return it" (Cloudshift, Ephemerate), neither by a person nor by a computer. Common since earthbend and awaken.
+
+Open: the table asks for the right opponent for each encore token, but the server also takes another one from a tampered browser (same as `atk` with other "must attack" rules).

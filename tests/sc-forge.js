@@ -144,7 +144,8 @@ A('Micromancer keeps the mana value', E.find('Micromancer').fx[0].a[2] === 'eq1.
 
 // translated cards are automatic only in the state that passed the comparison with Forge
 {
-  const passed = JSON.parse(fs.readFileSync('forge-passed.json', 'utf8'));
+  // forge-checked.json: Forge could play these only in part, every sentence was compared with the text by hand
+  const passed = { ...JSON.parse(fs.readFileSync('forge-passed.json', 'utf8')), ...JSON.parse(fs.readFileSync('forge-checked.json', 'utf8')) };
   const names = Object.keys(JSON.parse(fs.readFileSync('forge.json', 'utf8')));
   const open = new Set(fs.readFileSync('cards.txt', 'utf8').split('\n===\n')[0].split('\n').map(l => l.split('\t')).filter(f => f[9]).map(f => f[0].replace(/^>/, '')));
   // a translation only of sentences the text reader reads itself is not used: amass (request 38), the Ring tempts you (request 33), target player draws and loses life, ~ gets ±N/±N for each card in your hand

@@ -274,3 +274,9 @@ Requests 286 to 291 are in `main`; the four places you named are right. Fixed wh
 
 - The test "Gideon, Ally of Zendikar … takes no damage" passed without testing it: `spell('Lightning Bolt',q,{tg:…})` ignores `tg`, the computer chose another target. Please check that a test fails without the change, or read the log for the target.
 - An operation that has targets for some cards and none for others (`pvn,S`) needs an exception in `needT` (`ui-board.js`). Otherwise a person's effect is dropped with "nothing suitable". A test with a computer player doesn't show it.
+
+## Review of engine package 33: merged as version 24.50
+
+Requests 292 to 299 are in `main`. Hidden information of face-down cards is right in every view tried. Fixed while merging: "nonland permanent card" in the reader for "You choose a … card from it", and flickering a land that is a creature. Details in `Quality-control.md`.
+
+- When the reader turns a noun phrase into a filter, `lnp` drops the word "permanent". For cards on the battlefield that is fine, for cards in a hand or library it allows instants and sorceries: add `perm` there (`J` checks it by itself).

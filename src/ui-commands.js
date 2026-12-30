@@ -1589,7 +1589,7 @@ const H = {
             return render();
           }
           if (!ok.includes(a.def) || a.pw != null) {
-            U.note = `${card(i).n} is goaded and must attack ${ok.map(k => G.players[k].name).join(' or ')}.`;
+            U.note = `${card(i).n} ${i.gd?.length ? 'is goaded and ' : ''}must attack ${ok.map(k => G.players[k].name).join(' or ')}.`;
             return render();
           }
         }

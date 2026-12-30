@@ -611,7 +611,53 @@ function apply1(f,p,src,n,it){ // true = done
     case'kc':{const i=t||byId(X.tg?.id);if(i)for(const k of a[0])put(i,k,1);break}
     case'pc':{const i=a[1]==='S'?byId(src?.id):t||p.bf.filter(i=>card(i).cr).sort((x,y)=>val(y)-val(x))[0];if(i&&a[0]==='*'&&!p.ai){G.prompts.unshift({t:'pcol',h:p.i,id:i.id,s:sn});break}const C=a[0]==='*'?pcAI(p,i):a[0];if(i){(i.gx??=[]).push('N:pr2,'+C);log(p.i,`${card(i).n} has protection from ${C.toLowerCase()} until end of turn.`)}break}
     case'shs':{if(f.tr==='S'){X.spellZone='lib';break}const w=where(src.id);/* a trigger from the graveyard finds the card only there */if(w&&w.z!=='lib'&&(w.z==='gy'||f.tr!=='pgs'&&f.tr!=='dS')){const q=G.players[w.c.o];move(w.c,'lib',{force:1});shuffle(q.lib);log(p.i,`${sn} is shuffled into the library.`,'q')}break}
-    case'mnf':for(let k=a[0]?N(a[0]):1;k-->0;){const q=a[1]==='Y'?p:G.players[X.tg?.c??-1],i=q?.lib[0];if(!i)break;q.lib.shift();q.bf.push({id:i.id,k:i.k,o:i.o,c:q.i,sick:1,cu:{n:'Manifest',pt:'2/2'}});log(p.i,`${vai(q)?q.name+' manifests':'You manifest'} the top card as a 2/2.`)}break;
+    // mnf,N,WHO,FROM,KIND: WHO (Y you, Z the controller of the target, X the event's player, T a target player) manifests the top N cards of
+    // the library. FROM h: a card from the hand; o: the top cards of the library of the event's player. KIND c: cloaks them; t: tapped
+    case'mnf':{
+      const how=a[3]||'',owner=a[2]==='o'?G.players[it.xc??-1]:null;
+      for(const q of a[2]==='o'?[p]:a[1]==='Y'||!a[1]?[p]:whoP(a[1],p,f,it)){
+        for(let k=a[0]?N(a[0]):1;k-->0;){
+          let i=null;
+          if(a[2]==='h'){
+            const L=[...q.hand];if(!L.length)break;
+            const worst=L.reduce((x,y)=>manifestWorth(q,y)>manifestWorth(q,x)?y:x);
+            i=L[rulePick(q,['manifestHand',src.id,it.g,k],`${sn} — choose the card to put face down`,L.map(x=>card(x).n),L.indexOf(worst),null,L.map(cardChoice))];
+          }else i=(owner||q).lib[0];
+          if(!i)break;
+          const r=faceDown(q,i,how);if(r)X.tok=r.id;
+        }
+      }
+      break;
+    }
+    // mnd,WHO,TIMES: manifest dread. Look at the top two cards, one goes onto the battlefield face down and the other into the graveyard
+    case'mnd':for(let k=a[1]?+a[1]:1;k-->0;)for(const q of a[0]&&a[0]!=='Y'?whoP(a[0],p,f,it):[p]){
+      const L=q.lib.slice(0,2);if(!L.length)continue;
+      const best=L.length>1&&manifestWorth(q,L[1])>manifestWorth(q,L[0])?1:0;
+      const pick=L.length>1?rulePick(q,['manifestDread',src.id,it.g,q.i,k],`${sn} — which card goes face down onto the battlefield? The other goes to the graveyard`,L.map(x=>card(x).n),best,null,L.map(cardChoice)):0;
+      const rest=L[1-pick],r=faceDown(q,L[pick],'');
+      if(r)X.tok=r.id;
+      if(rest)move(rest,'gy',{force:1});
+      evp('mdY',q);
+    }break;
+    // inc,N,WHO,TIMES: an Incubator token with N +1/+1 counters; itr turns one over
+    case'inc':for(const q of whoP(a[1]||'Y',p,f,it)){
+      const n=Math.max(0,a[0]==='Tm'?X.tg?.mv||0:num(a[0],a[1]&&a[1]!=='Y'?p:q,it)??0);
+      for(let k=a[2]?num(a[2],p,it)||0:1;k-->0;)for(const i of token(q,tokIx(INCUBATOR),1)){if(n&&byId(i.id))put(i,'p1',n);X.tok=i.id}
+      log(q.i,`${sn}: ${vai(q)?q.name+' incubates':'you incubate'} ${n}${a[2]&&a[2]!=='1'?` (${a[2]==='2'?'twice':(num(a[2],p,it)||0)+' times'})`:''}.`,q.i!==HU?'bad':'');
+    }break;
+    // itr,WHO: transform Incubator tokens: S this one, T a target, A all of yours, N the one made last, 1 one you choose
+    case'itr':{
+      const mine=p.bf.filter(isIncubator),pick=()=>mine[mine.length>1?rulePick(p,['incubator',src.id,it.g],`${sn} — transform which Incubator?`,mine.map(i=>`Incubator with ${i.p1||0} counters`),mine.indexOf(mine.reduce((x,y)=>(y.p1||0)>(x.p1||0)?y:x))):0];
+      const L=a[0]==='A'?mine:a[0]==='N'?[byId(X.tok)]:a[0]==='1'?(mine.length?[pick()]:[]):[a[0]==='T'?t||(p.ai?mine.reduce((x,y)=>!x||(y.p1||0)>(x.p1||0)?y:x,null):null):byId(src.id)];
+      for(const i of L)if(i&&isIncubator(i)){i.t=tokIx('{Phyrexian~0/0~~~Token Artifact Creature Phyrexian');i.layerStamp=nextLayerStamp();X.tg={...info(i),o:i.o};log(p.i,`The Incubator transforms into a ${pow(i)}/${tou(i)} Phyrexian.`,p.i!==HU?'bad':'');queue(G.players[i.c],i,fl(i,'tfi'),{subj:info(i)})}
+      refreshLayers();break;
+    }
+    // ecr: encore. For each opponent a copy of the exiled card that has to attack that opponent this turn
+    case'ecr':for(const q of foes(p)){
+      const had=new Set(p.bf.map(i=>i.id));
+      apply0({...f,op:'cp',a:['=','','s','H'],of:{...src,vr:undefined},tg:undefined},p,src,undefined,it);
+      for(const i of p.bf)if(!had.has(i.id)&&isTok(i)&&i.eot==='s')i.mst={t:G.turns,d:q.i};
+    }break;
     case'eva':{const w=where(src.id);if(w?.z!=='bf')break;const c=f.tg!=null?where(f.tg)?.c:null;if(!c){move(w.c,'ex',{force:1});log(p.i,`${sn} is exiled.`,'q');break}const x=move(c,'bf',{c:p.i});attach(x,w.c);queue(p,x,fl(x,'e'),{subj:info(x)});arrive(x);break}
     case'cbc':{const y=G.stack.at(-1),h=byId(byId(src.id)?.at),L=(y?.fx||[]).filter(g=>g.tg!=null||g.tf!=null);if(!y||!h||y.p===p.i||L.length!==1||L[0].op!=='K'&&L[0].op!=='S'||!matches(h,L[0].a[0])||L[0].a[4]&&!fit(h,L[0].a[4],p)||L[0].tg===h.id)break;L[0].tg=h.id;L[0].tf=L[0].tgs=null;log(p.i,`${sn} redirects ${card(y.c).n} to ${card(h).n}.`,'good');break}
     case'hfr':for(const s of atts(byId(src.id)||{id:-1}))if(card(s).fx.some(g=>g.op==='hfr')){const q=G.players[s.c];log(p.i,`${card(s).n} is sacrificed, ${nm(q)==='you'?'you draw':q.name+' draws'} a card.`);sacr(s);draw(q,1)}break;

@@ -162,6 +162,8 @@ function aim(p,fs,it){ // the AI picks targets
     else if(f.op==='cln'&&f.a[2]==='t'){const c=all().filter(i=>i.id!==it?.id&&fit(i,f.a[0],p)&&(i.c===p.i||!has(i,'X'))&&!prot(i,it)).sort((x,y)=>val(y)-val(x))[0];if(c)f.tg=c.id}
     else if(f.op==='at'&&f.tg==null&&!f.a[0]){const me=it?.id!=null&&byId(it.id);if(me&&card(me).t.includes('Equipment')){const x=p.bf.filter(i=>card(i).cr&&i.id!==me.id&&canEquip(i,me)).sort((a,b)=>val(b)-val(a))[0];if(x)f.tg=x.id}}
     else if(f.op==='bcr'){if(f.a[0][0]==='T'){const c=becomeAim(p,f,it),n=+f.a[0].slice(1)||1;if(c){f.tg=c.id;if(n>1)f.tgs=[c,...p.bf.filter(i=>i!==c&&becomesFit(p,f,i)&&!card(i).cr&&!i.tap&&(!i.sick||(f.a[2]||'').includes('H'))&&!prot(i,it))].slice(0,n).map(i=>i.id)}}}
+    else if(f.op==='tup'&&f.a[0]==='T'){const c=p.bf.filter(i=>canTurnUp(i)&&(!f.a[1]||fit(i,f.a[1],p))&&(f.a[2]!=='c'||dbk(i.k0||i.k).cr)).sort((x,y)=>val({...y,vr:null})-val({...x,vr:null}))[0];if(c)f.tg=c.id}
+    else if(f.op==='itr'&&f.a[0]==='T'){const c=p.bf.filter(isIncubator).sort((x,y)=>(y.p1||0)-(x.p1||0))[0];if(c)f.tg=c.id}
     else if(f.op==='tgp'){const c=grantAim(p,f,it);if(c)f.tg=c.id;if(c&&f.a[2]==='lock'&&+f.a[3]>1)f.tgs=all().filter(i=>i.c!==p.i&&grantTarget(p,f,i,it?.id)&&!prot(i,it)).sort((x,y)=>val(y)-val(x)).slice(0,+f.a[3]).map(i=>i.id)}
     else if(f.op==='lookHand')f.tf=foes(p).filter(q=>!pHx(q)).sort((a,b)=>threat(b)-threat(a))[0]?.i;
     else if(f.op==='shuffleGY'&&f.a[0]==='T')f.tf=foes(p).find(q=>!pHx(q))?.i;
@@ -191,7 +193,7 @@ function aim(p,fs,it){ // the AI picks targets
     }
     else if(f.op==='e'&&f.a[2]){
       const filter=dynF(f.a[2],p,it);
-      f.tg=p.bf.filter(i=>(!card(i).land||/\bLand\b|^(Permanent|oth)\b/.test(f.a[2]))&&fit(i,filter,p)&&!prot(i,it))
+      f.tg=p.bf.filter(i=>(!card(i).land||card(i).cr&&/\bCreature\b/.test(f.a[2])||/\bLand\b|^(Permanent|oth)\b/.test(f.a[2]))&&fit(i,filter,p)&&!prot(i,it))
         .sort((a,b)=>fl(b,'e').length-fl(a,'e').length||val(b)-val(a))[0]?.id;
     }
     else if(f.op==='fz'){const t=bestTarget(p,{a:f.a[1]?['caepl','x','1','',f.a[1]]:['c','x']},it);if(t)f.tg=t.i.id}
@@ -220,9 +222,10 @@ function gdWho(f,p,src,t,X){const a=f.a;switch(a[0]){
 // goad: until the goading player's next turn the creature attacks each combat if able, and attacks someone other than the goaders if able
 function goad(i,by){if(!(i.gd||[]).includes(by))(i.gd??=[]).push(by)}
 const goaders=i=>[...(i.gd||[]),...atts(i).filter(s=>card(s).fx.some(f=>f.op==='A'&&f.tr==='N'&&(f.a[3]||'').includes('g'))).map(s=>s.c)];
-const mustAtk=i=>!!i.gd?.length||locked(i,'g')||has(i,'A');
+// i.mst: attacks that player this turn if able (encore)
+const mustAtk=i=>!!i.gd?.length||i.mst?.t===G.turns||locked(i,'g')||has(i,'A');
 // defenders a goaded creature may attack: players who did not goad it, if there are any
-const goadDefs=(i,F0)=>{const F=F0.filter(q=>!nay(i,q.i)),g=goaders(i),L=F.filter(q=>!g.includes(q.i));return L.length?L:F};
+const goadDefs=(i,F0)=>{const F1=F0.filter(q=>!nay(i,q.i)),must=i.mst?.t===G.turns&&F1.filter(q=>q.i===i.mst.d),F=must&&must.length?must:F1,g=goaders(i),L=F.filter(q=>!g.includes(q.i));return L.length?L:F};
 // voting. a = [w (will of the council: the option with more votes, ties go to the second) or d (council's dilemma: each option once per vote), word 1, word 2, commands 1, commands 2]; commands are separated by § with commas written as @
 const voteFx=x=>x?x.split('§').map(y=>parseFx('S:'+sh2(y))):[];
 function voteAI(q,p,src,A,B){

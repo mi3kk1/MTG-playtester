@@ -37,7 +37,8 @@ function dependentAnthems(pending,c,i,P,r){
 }
 function addAnthem(i,P,r,s,f){
   const [,p,q,k]=f.a;
-  const v=x=>{const ref=x.includes('.Attached')||x==='attacks'?i:s;return x[0]==='-'?-(num(x.slice(1),P,ref)||0):num(x,P,ref)||0};
+  // "you" in the amount is the controller of the static, also when it changes an opponent's creature (Meishin)
+  const mine=G.players[s.c]||P,v=x=>{const ref=x.includes('.Attached')||x==='attacks'?i:s;return x[0]==='-'?-(num(x.slice(1),mine,ref)||0):num(x,mine,ref)||0};
   r.p+=v(p);r.q+=v(q);grantStatic(r,i,s,k);
 }
 // Cards in graveyards whose static ability works there (N?inGY:N,…). Kept per graveyard until its contents change.
@@ -58,7 +59,7 @@ function anthems0(i,r){
   let pending;
   const c=card(i),NC=!c.cr;/* what a static gives a noncreature only counts if something can: a rule of its controller, or an Aura on it ("doesn't untap") */if(NC&&!i.kw&&!(AC||all()).some(s=>card(s).aN&&s.c===i.c)&&!(G.at&&atts(i).length))return r;const P=G.players[i.c];
   for(const s of AC||anthemSources()){if(!card(s).aN)continue;if(s.c===i.c)for(const f of card(s).fx)if(f.op==='bs'&&costHit(c,f.a[0],P,i)){if(!r.b||(s.layerStamp||0)>=r.b.stamp)r.b={stamp:s.layerStamp||0,p:+f.a[1],q:+f.a[2]};grantStatic(r,i,s,f.a[3])}for(const f of card(s).fx)if(f.op==='coa'&&f.tr==='N'&&c.cr){const n=coaN(i);r.p+=n;r.q+=n}else if(f.tr==='N'&&f.op==='N'&&(f.a[5]==='E'?s.atp===i.c:f.a[5]==='O'?s.c!==i.c:s.c===i.c||f.a[5]==='A')){
-    const [w,p,q,k,o]=f.a;if(o&&s.id===i.id)continue;if(f.cnd&&!cond(f.cnd,G.players[s.c],s))continue;if(NC&&!/Artifact|perm|Enchantment|Vehicle|Treasure|Planeswalker/.test(w||''))continue;if(w&&/(^|[./])(n?kw.|fly|nofly|dfd)([./]|$)/.test(w)){
+    const [w,p,q,k,o]=f.a;if(o&&s.id===i.id)continue;if(f.cnd&&!cond(f.cnd,G.players[s.c],s))continue;if(NC&&!/Artifact|perm|Enchantment|Equipment|Vehicle|Spacecraft|Treasure|Planeswalker|Food|Clue|Shrine/.test(w||''))continue;if(w&&/(^|[./])(n?kw.|fly|nofly|dfd)([./]|$)/.test(w)){
       const read=w.split(/[./]/).filter(t=>/^(n?kw.|fly|nofly|dfd)$/.test(t)).map(t=>t.endsWith('fly')?'F':t.at(-1));
       (pending??=[]).push({s,f,read,keys:k||''});continue;
     }

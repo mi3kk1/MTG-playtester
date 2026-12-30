@@ -82,7 +82,7 @@ T('the draw of "you may draw a card. If you do, discard a card" is a choice', ()
 T('a target "that player controls" is limited to the damaged player', () => {
   for (const n of ['Trygon Predator', 'Blind Zealot', 'Dokuchi Silencer', 'Hammer of Ruin'])
     A(n, auto(n) && fxOf(n).some(f => f.op === 'K' && /\bdefp\b/.test(f.a[4])));
-  A('handed on by backup it is not', !auto('Joven and Chandler'));
+  A('handed on by backup it is not', !auto('P-Joven and Chandler'));
 });
 T('counter spells: "its controller mills" or "draws" means the player of the countered spell', () => {
   const library = Array.from({ length: 6 }, (_, n) => n);
