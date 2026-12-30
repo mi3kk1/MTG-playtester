@@ -100,7 +100,7 @@ function abil1(p,i,f,o={}){
   {const q=fl.match(/[qQ](\d+)/);if(q&&!((i.qc||0)>=+q[1]))return null}if(f.op==='sdl'&&(i.sad===G.turns||G.active!==p.i))return null;if(f.op==='cw'||f.op==='sdl'){if(i.ac&&f.op==='cw')return null;const C=crew(p,i,+f.a[0]);if(!C)return null;return{pl:planPay(p,parseCost(cs)),cw:C}}
   if(p.ai&&!limit&&!fl.includes('v')&&(i.used||0)>=(x.sac?3:1))return null;
   const was=i.tap;if(fl.includes('T'))i.tap=1;const ok=exOk(p,x,i.id);let C=parseCost(cs),X=0;if(limit==='power'&&i.ent===G.turns)C=powerCost(C,card(i).c);const printed=C;C=abilityCost(p,i,f,printed,o.x);
-  if(f.op==='et'&&f.a[0]==='y'&&G.active!==p.i)return null;if(f.op==='at'&&f.a[0]==='leg'&&!p.bf.some(x=>card(x).cr&&card(x).leg))return null;if(C.x){X=o.x??(p.ai&&f.op==='W'&&f.a[3]?.includes('#x')?sweepX(p,i,f,avail(p)-C.cmc):Math.max(0,avail(p)-C.cmc))}if(x.ctr?.n==='X'){
+  if(f.op==='et'&&f.a[0]==='y'&&G.active!==p.i)return null;if(f.op==='at'&&/^(leg$|=)/.test(f.a[0]||'')&&!p.bf.some(x=>x!==i&&card(x).cr&&equipFits(f,x,p)))return null;if(C.x){X=o.x??(p.ai&&f.op==='W'&&f.a[3]?.includes('#x')?sweepX(p,i,f,avail(p)-C.cmc):Math.max(0,avail(p)-C.cmc))}if(x.ctr?.n==='X'){
     // "Remove X counters from ~": a computer player takes what its next spell needs
     const most=cnt(i,x.ctr.k);
     X=o.x??(p.ai?storedX(p,f,i,most,C.cmc):most);
@@ -204,7 +204,7 @@ function aiAct(p){
   }
   for(const i of[...p.bf,...p.gy.filter(i=>card(i).fx.some(f=>f.tr[0]==='g'&&f.tr!=='gl'))])for(const f of p.bf.includes(i)?abils(i):gyAb(i))if(f.op!=='M'&&f.op!=='cw'&&f.op!=='?'&&f.op!=='et'){
     const a=abil(p,i,f);if(!a)continue;
-    if(f.op==='at'){if(i.used)continue;const L=p.bf.filter(x=>card(x).cr&&!x.sick&&x.id!==i.at&&(f.a[0]!=='leg'||card(x).leg)&&canEquip(x,i)).sort((x,y)=>val(y)-val(x))[0],cur=i.at&&byId(i.at);if(!L||(cur&&val(cur)>=val(L)-1))continue;if(!b||2.4>b.s)b={s:2.4,i,f,a,h2:L.id};continue}
+    if(f.op==='at'){if(i.used)continue;const L=p.bf.filter(x=>card(x).cr&&!x.sick&&x.id!==i.at&&equipFits(f,x,p)&&canEquip(x,i)).sort((x,y)=>val(y)-val(x))[0],cur=i.at&&byId(i.at);if(!L||(cur&&val(cur)>=val(L)-1))continue;if(!b||2.4>b.s)b={s:2.4,i,f,a,h2:L.id};continue}
     if(f.op==='zg'){const L=p.gy.filter(x=>fit(x,f.a[0],p)),o=i.tap;i.tap=1;const best=Math.max(0,...L.map(x=>canCast(p,x)?spellScore(p,x):0));i.tap=o;if(best>1&&(!b||best>b.s))b={s:best+.5,i,f,a};continue}
     const S=a.S?aiSac(p,a.S,a.S.o?i.id:null):[],ctx=S.length?{...i,sac:info(S[0])}:a.loy!=null&&a.x!=null?{...i,x:a.x}:i;
     let s=fxScore(p,f,ctx)*(a.loy!=null?1.6:1);if(a.sac||a.exs&&p.bf.includes(i))s-=val(i)*.7;if(a.ex)s-=plainWorth(p,a.ex,i);if(f.op==='P')s=1.1;s-=S.reduce((x,y)=>x+val(y)*.95,0)+(a.D||0)*1.2+(a.life||0)*.25;for(const y of S)s+=deathBonus(p,y);if(S.length&&f.op==='P')s=S.length&&deathBonus(p,S[0])>1.5?deathBonus(p,S[0]):-1;

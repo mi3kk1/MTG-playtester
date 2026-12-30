@@ -180,7 +180,7 @@ function hurtCr(t,n,late,s){
   enrage(t,n);dealtBy(s,n);return true;
 }
 // umbra armor: the aura is destroyed instead and the damage is removed
-function umbra(i){const a=atts(i).find(s=>card(s).aura&&card(s).fx.some(f=>f.op==='umb'&&f.tr==='N'));if(!a)return false;i.dmg=0;log(a.c,`${card(a).n} is destroyed instead of ${card(i).n} (umbra armor).`);move(a,'gy');return true}
+function umbra(i){const a=atts(i).find(s=>card(s).aura&&card(s).fx.some(f=>f.op==='umb'&&f.tr==='N'));if(!a)return false;if(card(a).fx.some(f=>f.op==='umb'&&f.a[0]==='s')){i.dmg=0;log(a.c,`${card(a).n} is sacrificed instead of ${card(i).n} being destroyed.`);grantUntilCleanup(i,'I');sacr(a);return true}i.dmg=0;log(a.c,`${card(a).n} is destroyed instead of ${card(i).n} (umbra armor).`);move(a,'gy');return true}
 function enrage(t,n){const p=G.players[t.c],u=info(t),it={subj:u,amt:n};if((G.ed||0)>60)throw new Error('Event nesting exceeded');G.ed=(G.ed||0)+1;queue(p,t,fl(t,'dd').filter(f=>f.flt==null),it);for(const s of atts(t))queue(G.players[s.c],s,fl(s,'xdd'),{...it,xc:p.i});for(const s of withEm(p))if(onDuty(s))queue(p,s,fl(s,'dd').filter(f=>f.flt!=null&&fit(t,f.flt,p)),it);wounded(t,it);G.ed--}
 // ddA=FILTER: any permanent is dealt damage, a planeswalker or battle too
 function wounded(t,it){for(const q of alive())for(const s of withEm(q))if((card(s).aB||s.gx)&&onDuty(s))queue(q,s,fl(s,'ddA').filter(f=>fit(t,f.flt,q)),{...it,xc:t.c})}

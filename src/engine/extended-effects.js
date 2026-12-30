@@ -171,6 +171,12 @@ function apply1(f,p,src,n,it){ // true = done
       const T={e:has+' protection from everything',h:has+' hexproof',l:(vai(q)||G.net?q.name+'’s':'Your')+' life total can’t change',n:can+' can’t lose life',z:can+' can’t gain life',g:can+' can’t lose the game',m:'Damage can’t bring '+(vai(q)||G.net?q.name:'you')+' below 1 life'};
       log(p.i,`${sn}: ${[...a[1]].map(k=>T[k]).join(', ')}${a[2]==='n'?' until '+(vai(q)||G.net?'that player’s':'your')+' next turn':a[2]==='r'?' for the rest of the game':' this turn'}.`,'q');
     }break;
+    case'lsg':{ // all of them at the same time
+      const L=whoP(a[0],p,f,it).filter(q=>!q.dead&&(!a[1]||losesGame(p,f,q)));
+      for(const q of L)if(cantLose(q))log(q.i,`${vai(q)?q.name:'You'} can’t lose the game now.`,'q');else lose(q,sn,true);
+      if(L.some(q=>q.dead))checkWinners(sn);
+      break;
+    }
     case'lse':{ // life totals become a number; all numbers are known before the first one changes
       const L=whoP(a[0],p,f,it).map(q=>[q,n??num(perPlayer(a[1])?a[1].slice(5):a[1],perPlayer(a[1])?q:p,it)??q.life]);
       for(const[q,k]of L){setLife(q,k,sn,p.i);log(p.i,`${sn}: ${vai(q)||G.net?q.name+' is':'you are'} at ${q.life} life.`,q.i===HU&&p.i!==HU?'bad':'q')}
@@ -622,7 +628,7 @@ function apply1(f,p,src,n,it){ // true = done
     case'xse':{const i=a[0]==='T'?t:byId(src.id);if(!i||where(i.id)?.z!=='bf')break;log(p.i,`${sn}: ${card(i).n} is exiled until the next end step.`,'q');move(i,'ex',{force:1});(G.blk??=[]).push({id:i.id,c:i.o});break} // exile it, return it at the beginning of the next end step
     case'lac':{const me=byId(src.id);if(!t||!me)break;strike(t,'#'+pow(me),p,it||src,sn);me.nby={t:G.turns,a:0};break} // "have it deal damage equal to its power to target creature. If you do, ~ assigns no combat damage this turn"
     case'nes':planEndStep(p,src,a,it,X);break;
-    case'rbi':{if(X.lostSource)break;let w=null;for(const id of X.tg?[X.tg.id]:[(f.tr[0]==='c'?null:it?.subj?.id)??src?.id]){const z=id!=null&&where(id);if(z&&(z.z==='gy'||z.z==='ex')){w=z;break}}if(!w)break;/* the creature that died, the target just exiled (Flicker) or the card itself ("exile ~, then return it") */const r=move(w.c,'bf',{c:a[2]==='y'?p.i:w.c.o,tap:a[0]==='t'?1:0});if(!r)break;if(a[0]==='t')r.tap=1;if(a[1])put(r,a[1],1);log(p.i,`${sn}: ${card(r).n} returns to the battlefield.`,'q');etb(r);break} // "return it (that card) to the battlefield [tapped] under its owner's (your) control [with a … counter on it]"
+    case'rbi':{if(X.lostSource)break;let w=null;for(const id of X.tg?[X.tg.id]:[(f.tr[0]==='c'?null:it?.subj?.id)??src?.id]){const z=id!=null&&where(id);if(z&&(z.z==='gy'||z.z==='ex')){w=z;break}}if(!w)break;/* the creature that died, the target just exiled (Flicker) or the card itself ("exile ~, then return it") */if(a[0]==='h'){move(w.c,'hand');log(p.i,`${sn}: ${card(w.c).n} returns to its owner’s hand.`,'q');break}const r=move(w.c,'bf',{c:a[2]==='y'?p.i:w.c.o,tap:a[0]==='t'?1:0});if(!r)break;if(a[0]==='t')r.tap=1;if(a[1])put(r,a[1],1);log(p.i,`${sn}: ${card(r).n} returns to the battlefield.`,'q');etb(r);break} // "return it (that card) to the battlefield [tapped] under its owner's (your) control [with a … counter on it]"
     case'sux':{const me=byId(src.id);if(!me)break;const ok=i=>i&&i.c===p.i&&i.id!==me.id&&where(i.id)?.z==='bf'&&fit(i,a[0],p);let c=t&&ok(t)?t:null;if(p.ai&&!c){const L=p.bf.filter(ok).sort((x,y)=>val(x)-val(y));if(L[0]&&val(L[0])<val(me)*.9)c=L[0]}
       if(c&&a[2]==='p'){tapAll([c]);log(p.i,`${sn}: ${card(c).n} is tapped instead.`,'q')}else if(c&&a[2]==='x'){log(p.i,`${sn}: ${card(c).n} is exiled instead.`,'q');const r=move(c,'ex');if(r)r.xw=me.id}else if(c){log(p.i,`${sn}: ${card(c).n} is sacrificed instead.`,'q');sacr(c)}else if(a[1]==='t'){tapAll([me]);log(p.i,`${sn} is tapped.`,'q')}else{log(p.i,`${sn} is sacrificed.`,'q');sacr(me)}break} // "sacrifice (tap) ~ unless you sacrifice a …"
     case'ncp':G.ncp=G.turns+alive().length;G.ncpBy=p.i;log(p.i,`${sn}: until the end of ${vai(p)?'the next turn of '+p.name:'your next turn'}, nobody can cast creatures or planeswalkers.`,'bad');break;

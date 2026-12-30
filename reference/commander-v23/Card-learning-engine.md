@@ -325,6 +325,10 @@ Test each encoding against the merged card with a positive and a negative case. 
 | 277 | `N:acl,Creature,2` (Training Grounds), `N:acl,@x,2` (Power Artifact), `N:acl,,2,,0y` (Fluctuator), `N:abr,landNames` (Astute Terraformer) |
 | 278 | `a\|T?srs:nsr,Black/Red,lostMine,t` (Rowan, Scion of War), `N?^olost!1:nocast` (Rakdos, Lord of Riots) |
 | 279 | `swi:P,1,S` (Vadrik), `c=Instant/Sorcery?emvgt!pex:spm,experience,1,Y` (Mizzix) |
+| 281 | `N:bea,3/3,Ooze,B` (Corrupted Zendikon), `N:bea,5/5` (Ensoul Artifact) |
+| 282 | `q1\|:at,=Knight.Creature` (Steelclaw Lance) |
+| 284 | `h:lsg,X` (Phage the Untouchable), `a…\|Ts:lsg,T` (Door to Nothingness) |
+| 285 | `u:rmc,qc,1;u?>^cn!oil!1:lgm` (Archfiend of the Dross), `S:O,1,TOKEN,Y;S?>mor!Creature:i` (Pulse of the Tangle) |
 
 `psh`: TO and FROM are joined with `&`: empty everything, `Y` you, `P` players, `S` this card, `H` the attached creature, `Z` the earlier target (without a target: the card itself), else a filter where `.mine` and `.opp` are seen from the shield's controller; FROM `?FILTER` or `?any` is a source of your choice. KIND `c` combat, `n` noncombat. AMOUNT empty all, `1x` the next time, `N`. THEN `H` life, `P` +1/+1 counters, `D` the source's controller draws, `M` opponents mill, `O<token>` tokens. `sd`: AMOUNT, whose source (`A Y O a S`), to whom (`A Y O`), KIND, source filter, permanent filter (`-` players only, `@h` attached, `@s` this card), `o` not this card, THEN. All of this is read from the text; write it yourself only for the rest.
 
@@ -349,3 +353,5 @@ Build with `node tools/build.mjs`. Run `bun test tests/server/learning-27.test.m
 `yn` as the last argument of an effect: until your next turn instead of until end of turn. `L+1:B,1,0,L,yn` is "until your next turn, creatures you control get +1/+0 and gain lifelink". The entries are kept in `i.ynt` with the seat whose turn ends them.
 
 `N:acl`: FILTER empty every ability you activate, `@x` the permanent it is attached to, `gy` creature cards in your graveyard. WHO `A` everybody's. FLAGS: `0` may drop below one mana, `m` not for mana abilities, `y` cycling only, `*` cycling as well. COST in `N:abr` is the printed cost of the ability it belongs to, for a card with several. Ask `abilityCost(p,i,f,cost,x)` for what an ability costs, never `parseCost` alone.
+
+`N:bea,P/Q,TYPES,COLORS,HOW,FILTER` on an Aura or Equipment. P/Q is a base value and may be empty. TYPES are added, a leading `=` replaces the creature types. COLORS replace the colors (`C` colorless), a leading `+` adds them. HOW `w`: it isn't a planeswalker. FILTER: only while the permanent itself fits.

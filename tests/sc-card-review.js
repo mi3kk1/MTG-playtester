@@ -71,13 +71,13 @@ T('single cards', () => {
 });
 T('the draw of "you may draw a card. If you do, discard a card" is a choice', () => {
   for (const n of ["Smuggler's Copter", 'Stadium Tidalmage', 'Jeskai Ascendancy']) {
-    const L = fxOf(n).filter(f => f.op === 'D' || f.op === 'Q');
-    A(n, L.length >= 2 && L.every(f => f.pay === '|'), JSON.stringify(L));
+    const L = fxOf(n).filter(f => f.op === 'D' || f.op === 'Q' || f.op === 'epl');
+    A(n, L.length >= 1 && L.every(f => f.op === 'epl' && f.a.join() === 'Y,,m,D@1@Y,Q@1@Y'), JSON.stringify(L)); // m: you may, both parts together
   }
   p.ai = false;
   const c = put('Stadium Tidalmage');
   E.queue(p, c, fxOf('Stadium Tidalmage').filter(f => f.tr === 'k'), { subj: { id: c.id } });
-  A('one question for both parts', p.tr.length === 2 && p.tr[0].g && p.tr[0].g === p.tr[1].g);
+  A('one question for both parts', p.tr.length === 1 && p.tr[0].f.op === 'epl'); // the answers: tests/server/learning-280.test.mjs
 });
 T('a target "that player controls" is limited to the damaged player', () => {
   for (const n of ['Trygon Predator', 'Blind Zealot', 'Dokuchi Silencer', 'Hammer of Ruin'])

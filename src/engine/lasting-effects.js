@@ -16,7 +16,9 @@ function grantTarget(p,f,i,self){
 const becomesFit=(p,f,i)=>(f.a[7]!=='Y'||i.c===p.i)&&(i.c===p.i||f.a[0][0]!=='T'||!has(i,'X'))&&(!f.a[6]||fit(i,f.a[6],p));
 // the computer animates its own permanents: for good the one that costs it least, for a turn one that can attack
 function becomeAim(p,f,it){
-  const L=p.bf.filter(i=>becomesFit(p,f,i)&&!card(i).cr&&!prot(i,it)),good=(f.a[5]||'').includes('p');
+  // something that isn't a creature yet, otherwise a creature that is smaller than what it becomes
+  const fits=p.bf.filter(i=>becomesFit(p,f,i)&&!prot(i,it)),still=fits.filter(i=>!card(i).cr),[P,Q]=(f.a[1]||'').split('/').map(Number);
+  const L=still.length||!(P+Q)?still:fits.filter(i=>P>=pow(i)&&Q>=tou(i)&&P+Q>pow(i)+tou(i)),good=(f.a[5]||'').includes('p');
   const quick=(f.a[2]||'').includes('H'),ready=L.filter(i=>!i.tap&&(!i.sick||quick));
   const M=good?L:G.active===p.i&&!G.cb?ready:[];
   return M.sort((x,y)=>(good?(x.sick?1:0)-(y.sick?1:0):0)||val(x)-val(y))[0]||null;
