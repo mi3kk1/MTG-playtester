@@ -122,6 +122,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **End-step sacrifice and return (2026-12-30):** 22 "at the beginning of the (next) end step, sacrifice / return …" (Ball Lightning, Viashino, Underworld Breach, Apprentice Necromancer, Surprise Deployment …) use `zA:ss`, `zA:i` or `nes` right.
+
 - **"You may … If you do, …" (2026-12-30):** 354 triggers with an optional cost before "if you do" are optional in the data (`~`, `&`, `?`).
 
 - **Other optional trigger effects (2026-12-30):** 90 "you may untap / shuffle / draw and … / each player may …" triggers: the ones mandatory in the data (24, mostly "you may untap ~") can't hurt the player; "each player may" uses `epm`.
