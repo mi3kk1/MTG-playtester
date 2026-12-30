@@ -188,7 +188,7 @@ function queue(p,src,fs,it={}){
   if(onStk(tf[0])||tf.some(f=>hits0(f,{p:p.i,it})))G.stack.push(markAbility({id:G.nid++,p:p.i,c:{...src},trig:1,ab:isAb(tf[0])?1:0,fx:tf,ai:0,it}));
   else runFx(p,src,tf,{...it,id:src.id})
 }
-const needT2=f=>f.a.includes('T')||f.op==='cp';
+const needT2=f=>f.a.includes('T')||f.op==='cp'&&/^[AT]?$/.test(f.a[0]||'');
 const trigs=fl;
 function recordEntry(p,i){
   if(!p.etl||p.etl.t!==G.turns)p.etl={t:G.turns,L:[]};

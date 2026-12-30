@@ -420,3 +420,13 @@ Checked at 80d5ab7. All changed cards were compared with their texts, and `costO
 This settles two open points of version 24.37: "for the first time each turn" can be doubled, and reductions cover X and alternative costs.
 
 Open: the emerge button starts from the printed mana cost, not from the emerge cost (Elder Deep-Fiend, Wretched Gryff; older, the emerge cost is not in the data). "Then that player discards" after returning a permanent to its owner's hand looks at its controller (Compelling Deterrence), which differs only for a stolen permanent.
+
+## Check of version 24.39 (requests 220–223, PR 31)
+
+Checked at 0bf225f. All changed cards were compared with their texts, `exPay` was read together with the commands that call it. Tried in addition with a person: emerge with and without Sphere of Resistance, Hate Mirage with an own creature, Nightmare Shepherd accepted and declined, Ratadrabik, Feldon, Cleaver Skaab naming itself and copying a token, Applied Geometry, Croaking Counterpart, The Jolly Balloon Man, Séance in an opponent's upkeep, God-Pharaoh's Gift, Recoil on a stolen permanent. No defect in the package.
+
+Changed while merging (older gap, `tg` and `pk` in `ui-commands.js`, test in `learning-220.test.mjs`): the server took any graveyard card a tampered page sent as a target, for example an opponent's creature for Resurrection. It must be one of the cards offered now.
+
+This settles the two open points of version 24.38 (emerge cost, Compelling Deterrence).
+
+Open: emerge offers one entry per card name, so of two creatures with the same name a person can't say which one goes.

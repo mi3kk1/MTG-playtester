@@ -274,6 +274,10 @@ Test each encoding against the merged card with a positive and a negative case. 
 | 217 | `e?>#die:D,1,Y;e?>^#die:E,c,1,A,` (Gravelighter), `u?>top!Creature!p:D,1,Y` (Triumph of Ferocity), `uO?^evn!evHand!3:L,2,X,d` (Paupers' Cage) |
 | 218 | `S:O,toMyGY,115,Y` (Fresh Meat), `e:O,diedMineNt,77,Y` (Caller of the Claw), `u:O,foesHand.4,78,Y` (Wolfcaller's Howl) |
 | 219 | `e:E,cp,1,A,,d` (Plaguecrafter), `S:L,3,T,d;S:W,c,#1,X,` (Radiating Lightning), `N?icb:nc,,A` (Basandra), `tc=Creature?ob:qc,1` (Staff of the Storyteller) |
+| 220 | `a2R\|T:J,1,Y,Creature,C,,s,H,,t:Artifact` (Feldon: C the card stays, X it is exiled; then UNTIL, KEYWORDS, tapped, EXCEPT, COUNT), `dY=nontoken.Creature?oth~\|:cp,Jx,,,,,,,pt:1/1+t:Nightmare` (Nightmare Shepherd), `a3\|T&S!Zombie!1!o:cp,V,,,,,,,,2` (Cleaver Skaab), `S:cp,A,Creature.opp,x,H,,,,,,2` (Hate Mirage), `k:cp,A,atkr.Creature.oth,cx,,,,a` (Flamerush Rider). EXCEPT also knows `col:WU` (these colors), `cad:B` (in addition), `sub:Frog` (instead of its creature types), `c:1` (counters) |
+| 221 | `wx=Creature:O,1,TOKEN,Y`, `wxO=nonCreature.nonLand:D,1,Y` (Bone Miser, Waste Not) |
+| 222 | `N:emg,5UU,Creature` (Elder Deep-Fiend), `N:emg,5BB,Artifact` (Crabomination), `N:gemg,Creature` (Herigast) |
+| 223 | `bc?>^#party:B,1,0,;bc?>#party:B,3,0,` (The Destined Warrior), `S:K,caepl,h,1,,;S:Q,1,W` (Recoil) |
 
 `psh`: TO and FROM are joined with `&`: empty everything, `Y` you, `P` players, `S` this card, `H` the attached creature, `Z` the earlier target (without a target: the card itself), else a filter where `.mine` and `.opp` are seen from the shield's controller; FROM `?FILTER` or `?any` is a source of your choice. KIND `c` combat, `n` noncombat. AMOUNT empty all, `1x` the next time, `N`. THEN `H` life, `P` +1/+1 counters, `D` the source's controller draws, `M` opponents mill, `O<token>` tokens. `sd`: AMOUNT, whose source (`A Y O a S`), to whom (`A Y O`), KIND, source filter, permanent filter (`-` players only, `@h` attached, `@s` this card), `o` not this card, THEN. All of this is read from the text; write it yourself only for the rest.
 

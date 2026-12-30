@@ -202,6 +202,11 @@ const CM = {
       )
         return;
     }
+    if (isGy(t.f) && a.ids.length) {
+      const spec = multi(t),
+        L = spec?.L || cand(t.f, t);
+      if (a.ids.length > (spec?.max ?? 1) || new Set(a.ids).size !== a.ids.length || !a.ids.every(id => L.some(i => i.id === id))) return;
+    }
     const n = a.ids.length;
     if (!n && !['dg', 'pk', 'eva', 'brw', 'kpa', 'dar'].includes(t.f.op)) return dropTr(t);
     if (a.one && typeof a.ids[0] === 'number') doTr(t, { tg: a.ids[0], ctl: byId(a.ids[0])?.c });
@@ -211,7 +216,7 @@ const CM = {
     const t = trOf(a.t);
     if (!t) return;
     if ((t.f.op === 'ut' && +t.f.a[1] > 1) || (t.f.op === 't' && +t.f.a[2] > 0)) return;
-    if (t.f.op === 'h' && t.f.a[2] === 'bottom' && !cand(t.f, t).some(i => i.id === a.id)) return;
+    if (isGy(t.f) && !cand(t.f, t).some(i => i.id === a.id)) return; // only a card that is offered: the right graveyard, the right kind
     if (a.me != null) t.f.me = a.me;
     if (!legalPick(t, a.id)) return;
     doTr(t, { tg: a.id, ...(a.me != null ? { me: a.me } : {}), ...(a.ctl ? { ctl: byId(a.id)?.c } : {}) });

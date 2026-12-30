@@ -146,6 +146,11 @@ function apply0(f,p,src,n,it){
             move(i,'hand');log(p.i,`${sn}: ${card(i).n} returns to hand.`,'q');break;
           }
         }
+        if(/[CX]/.test(a[3]||'')){ // C: a token copy of the card instead; X: exile the card first
+          const o={...i};if(a[3].includes('X'))move(i,'ex',{force:1});
+          apply0({tr:f.tr,op:'cp',a:['=','',a[5]||'',a[6]||'','','',a[7]||'',a[8]||'',...(a[9]?[a[9]]:[])],of:o},p,src,undefined,it);
+          if(own)break;continue;
+        }
         const x=move(i,'bf',{c:q.i,tap:(a[3]||'').includes('t')?1:0});if(x){got.push(x);const z=a[3]||'';if(z.includes('f'))rawC(x,'finality',1);if(z.includes('-'))rawC(x,'m1',1);if(z.includes('+'))put(x,'p1',1);if(z.includes('h'))x.kw='H';if(z.includes('H'))x.kwPlus='H';if(z.includes('4')){x.bp=x.bq=4;if(!card(x).cr)x.ac=x.acp=1}if(z.includes('z')){addTypes(x,['Zombie']);x.colPlus='B'}if(z.includes('v')&&card(x).t.includes('Vehicle'))x.ac=x.acp=1;if(z.includes('e'))x.eot='x';if(z.includes('a')){const s=byId(src.id);if(s){s.at=x.id;s.ra=1;G.at=1;if(z.includes('n')&&(G.active!==p.i||G.cb))x.eot='s'}}}if(own)break}}
       if((a[3]||'').includes('a')&&!got.length){const s=byId(src.id);if(s)move(s,'gy')}
       if(got.length){if(!it.subj)it.subj=info(got[0]);X.tg??=info(got[0]);log(p.i,`${sn}: ${group(got.map(x=>card(x).n))} ${got.length>1?'enter':'enters'} the battlefield from the graveyard.`,p.i!==HU?'bad':'');for(const x of got)if(byId(x.id))etb(x)}break}
@@ -259,9 +264,25 @@ function apply0(f,p,src,n,it){
       if(a[0]==='S'&&a[1]==='kk'){
         for(let j=0;Number.isSafeInteger(it.kick)&&j<it.kick;j++)apply0({...f,a:['S']},p,src,undefined,it);
         break}
+      // Jx: exile the card of the event from the graveyard, and only then; Z: the earlier target; V: what was sacrificed;
+      // E: what was exiled or discarded as a cost
+      if(/^(Jx|Z|V|E)$/.test(a[0])){
+        const u=a[0]==='Jx'?it.subj:a[0]==='Z'?X.tg:a[0]==='V'?it.sac:X.dc?.at(-1),x=u?.id!=null?where(u.id):null;
+        let o=copySource(u);
+        if(!o)break;
+        o={...o};
+        if(a[0]==='Jx'){if(x?.z!=='gy')break;move(x.c,'ex',{force:1})}
+        apply0({...f,a:['=','',...a.slice(2)],of:o,tg:undefined},p,src,undefined,it);
+        break;
+      }
       if(a[8]){ // a[8]: that many copies
         const target=t?.id??f.tg;
         for(let j=num(a[8],p,it)??1;j-->0;)apply0({...f,a:a.slice(0,8),tg:target},p,src,undefined,it);
+        break;
+      }
+      if(a[9]){ // a[9]: up to that many targets
+        const L=f.tg!=null||t?[t?.id??f.tg]:(a[0]==='A'?all():p.bf).filter(i=>fit(i,dynF(a[1],p,it),p)&&(i.c===p.i||!has(i,'X'))).sort((x,y)=>val(y)-val(x)).slice(0,num(a[9],p,it)||1).map(i=>i.id);
+        for(const id of L)apply0({...f,a:a.slice(0,9),tg:id},p,src,undefined,it);
         break;
       }
       // F: a copy of each permanent that fits, all chosen before the first token
@@ -269,9 +290,9 @@ function apply0(f,p,src,n,it){
         for(const x of all().filter(i=>fit(i,a[1],p)))apply0({...f,a:['=','',...a.slice(2)],of:x},p,src,undefined,it);
         break;
       }
-      if(!it.nd){const z=all().filter(s=>card(s).aT&&(s.c===p.i||card(s).fx.some(f=>f.op==='tdb'&&f.a[0]==='A'))).length;if(z){const T0=t?.id??f.tg;for(let k=Math.min(8,2**z);k-->0;)apply0({...f,tg:T0},p,src,undefined,{...it,nd:1});break}}const[w,,e,k,pt,ac]=a,flt=dynF(a[1],p,it.id!=null?it:{...it,id:src.id});if(/^[AT]$/.test(w)&&f.tg!=null&&!t)break;let o=t;if(w==='=')o=f.of;else if(w==='J'){const x=it.subj?.id!=null?where(it.subj.id):null;o=x&&(x.z==='bf'||x.z==='gy'||x.z==='ex')?x.c:null}else if(w==='S')o=byId(src.id)||src;else if(w==='X'){const me=byId(src.id);o=me?.at!=null?byId(me.at):null}else if(!o){const L=(w==='A'?all():p.bf).filter(i=>fit(i,flt,p)&&i.id!==src.id&&!card(i).land&&!card(i).aura&&!(card(i).leg&&!pt&&i.c===p.i));o=L.sort((x,y)=>val(y)+fl(y,'e').length*1.5-val(x)-fl(x,'e').length*1.5)[0]}
+      if(!it.nd){const z=all().filter(s=>card(s).aT&&(s.c===p.i||card(s).fx.some(f=>f.op==='tdb'&&f.a[0]==='A'))).length;if(z){const T0=t?.id??f.tg;for(let k=Math.min(8,2**z);k-->0;)apply0({...f,tg:T0},p,src,undefined,{...it,nd:1});break}}const[w,,e,k,pt,ac]=a,flt=dynF(a[1],p,it.id!=null?it:{...it,id:src.id});if(/^[AT]$/.test(w)&&f.tg!=null&&!t)break;let o=t;if(w==='=')o=f.of;else if(w==='J'&&it.subj?.lk&&!byId(it.subj.id))o=it.subj.lk;else if(w==='J'){const x=it.subj?.id!=null?where(it.subj.id):null;o=x&&(x.z==='bf'||x.z==='gy'||x.z==='ex')?x.c:null}else if(w==='S')o=byId(src.id)||src;else if(w==='X'){const me=byId(src.id);o=me?.at!=null?byId(me.at):null}else if(!o){const L=(w==='A'?all():p.bf).filter(i=>fit(i,flt,p)&&i.id!==src.id&&!card(i).land&&!card(i).aura&&!(card(i).leg&&!pt&&i.c===p.i));o=L.sort((x,y)=>val(y)+fl(y,'e').length*1.5-val(x)-fl(x,'e').length*1.5)[0]}
       if(!o||w==='T'&&(o.c!==p.i||flt&&!fit(o,flt,p)))break;const n={id:G.nid++,objectId:nextObject(),o:p.i,c:p.i,sick:1,tk:1};copyInto(n,o);X.tok=n.id;
-      if(ac)n.ac=1,n.acp=1;if(a[6])n.tap=1;if(pt){const[x,y]=pt.split('/');n.bp=+x;n.bq=+y;n.prt=1}if(k)n.copyKW=(n.copyKW||'')+k;if(e)n.eot=e;if(card(n).loy!=null)n.loy=card(n).loy;copyExcept(n,a[7],it);entC(n,p);p.bf.push(n);if(a[6]==='a'&&G.cb?.p===p.i){const d=G.cb.atks.find(x=>x.id===o.id)?.def??it.def??G.cb.atks[0]?.def;if(d!=null)G.cb.atks.push({id:n.id,def:d})}log(p.i,`${sn}: copy of ${card(n).n}${pt?' as '+pt:''}${e?' until end of turn':''}.`,'');evp('tc',p,{subj:info(n)});etb(n);break}
+      if(ac)n.ac=1,n.acp=1;if(a[6])n.tap=1;if(pt){const[x,y]=pt.split('/');n.bp=+x;n.bq=+y;n.prt=1}if(k)n.copyKW=(n.copyKW||'')+k;if(e)if(e[0]==='c')n.eoc={t:G.turns,k:e[1]};else n.eot=e;if(card(n).loy!=null)n.loy=card(n).loy;copyExcept(n,a[7],it);entC(n,p);p.bf.push(n);if(a[6]==='a'&&G.cb?.p===p.i){const d=G.cb.atks.find(x=>x.id===o.id)?.def??it.def??G.cb.atks[0]?.def;if(d!=null)G.cb.atks.push({id:n.id,def:d})}log(p.i,`${sn}: copy of ${card(n).n}${pt?' as '+pt:''}${e?' until end of turn':''}.`,'');evp('tc',p,{subj:info(n)});etb(n);break}
     case'noCombat':case'drawInstead':{
       const live=byId(src.id);
       if(f.op==='drawInstead'&&rulePick(p,['drawInstead',src.id,it.g],'Draw instead of assigning combat damage?',

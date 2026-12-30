@@ -193,3 +193,9 @@ For you: a new effect that happens "as ~ enters" but is stored under the trigger
 Requests 216 to 219 are in `main` as you wrote them; `costOf` and the conditions decided once are right.
 
 For you, both small: emerge needs its own cost in the data (`emerge` in `ui-commands.js` and the computer start from the printed mana cost), and "that player" after "return target permanent to its owner's hand" is the owner (Compelling Deterrence uses the controller).
+
+## Review of engine package 22: merged as version 24.39
+
+Requests 220 to 223 are in `main` as you wrote them; the check in `exPay` is right. Added while merging: `tg` and `pk` accept only graveyard cards that `cand` or `multi` offers, see `Quality-control.md`. A new effect with a graveyard target has to be in `isGy` and `cand`, otherwise its choice is refused.
+
+For you, small: emerge has one entry per card name. With two creatures of the same name (one with counters or an Aura) a person can't choose which one goes.

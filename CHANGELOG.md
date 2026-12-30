@@ -12,6 +12,15 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.39 (2026-12-30)
+
+- Emerge works: choose the creature to sacrifice, and the emerge cost drops by its mana value. Elder Deep-Fiend, Decimator of the Provinces, Wretched Gryff, Abundant Maw, Lashweed Lurker.
+- More token copies are made for you: Feldon of the Third Path, God-Pharaoh's Gift, Hashaton, Anikthea, Séance, Nightmare Shepherd, Ratadrabik, Hate Mirage, Flamerush Rider, Cleaver Skaab, Mordor on the March.
+- Fixed: copies keep all their exceptions, such as color and creature type: Croaking Counterpart, Applied Geometry, The Jolly Balloon Man, Ember Island Production, Littjara Mirrorlake.
+- "Whenever you (an opponent) discard a creature / land / nonland card" works: Bone Miser, Waste Not, Surly Badgersaur, Green Goblin, Mary Read and Anne Bonny, Wharf Infiltrator.
+- Fixed: with Recoil, Dinrova Horror and Compelling Deterrence the owner of the returned permanent discards.
+- Fixed: online, a cost or a graveyard target that doesn't fit is no longer accepted.
+
 ## 24.38 (2026-12-30)
 
 - Fixed: taxes and reductions count for alternative costs, too: evoke, dash, overload, flashback, madness, miracle, emerge, face-down and cards you may cast from exile without paying. Sphere of Resistance and Thalia tax them, Goblin Electromancer makes flashback cheaper, the commander tax comes on top.
