@@ -402,3 +402,13 @@ Checked at f903f8a. All changed cards were compared with their texts. Tried in a
 Changed while merging: a restriction that stands before a dice table was lost. Loathsome Troll could be activated on the battlefield instead of from the graveyard, Wizard's Spellbook at any time. `learn.js` now puts the rows before "Activate only …" (`sc-learning-210-engine.js`).
 
 Open: a person may choose fewer than "two target" permanents (Ghostly Flicker, Gone Fishing, Temporal Tribulation say exactly two).
+
+## Check of version 24.37 (requests 212–215, R78–R81, PR 29)
+
+Checked at 01a69ba. All changed cards were compared with their texts, the doublers also with their official rulings. Tried in addition with a person: Torpor Orb, Yarok and Panharmonicon with riot and Clone, Soul Warden of an opponent, Teysa with single and mass deaths, Another Chance, Grim Reaper's Sprint, Raph & Leo, Storm the Citadel against a planeswalker.
+
+Changed while merging (`triggers.js`, `zones.js`, tests in `sc-learning-212-engine.js`):
+- Teysa Karlov and Drivnod did not double triggers of their own death or of what died after them in the same event. They look back now (CR 603.10a). The same for Hushbringer, which was a known limit of the pull request.
+- Riot is a choice while the creature enters. Torpor Orb took it away, Yarok and (before this version) Panharmonicon gave it twice.
+
+Open: "for the first time each turn" is stored like "only once each turn" and isn't doubled (Desert Were-Worm, Raphael). With Panharmonicon a person is asked twice what a Clone copies. Reductions don't lower the X part of a cost, and alternative costs ignore reductions (`costOf`).

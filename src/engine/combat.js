@@ -116,6 +116,7 @@ function declare(p,atks){
    if(nd)log(p.i,`${vai(p)?p.name+' cannot':'You cannot'} pay the attack tax for ${nd} creature${nd>1?'s':''}; ${nd>1?'they stay':'it stays'} home.`,'q');atks=ok;if(!atks.length)return;if(tot){doPay(p,planPay(p,gCost(tot)));log(p.i,`${vai(p)?p.name+' pays':'You pay'} {${tot}} to attack.`,'q')}}
   for(const a of atks){const i=byId(a.id);if(card(i).fx.some(f=>f.op==='noag')){if(i.agz?.[0]!==G.turns)i.agz=[G.turns];i.agz.push('d'+a.def)}const J=G.players[a.def];if(J.jc>=G.turns)i.mp=(i.mp||0)-1}
   delete G.cpass;
+  if(!p.ai)countCombat();
   G.cb={p:p.i,atks,bl:{},s:0};p.rd=G.turns;
   if(p.atkd?.t!==G.turns)p.atkd={t:G.turns,L:[]};
   for(const a of atks){const o=byId(a.id),k=o.id+':'+(o.objectId??0);if(!p.atkd.L.includes(k))p.atkd.L.push(k);if(isTok(o))p.atkd.tok=1;o.atn={t:G.turns,n:o.atn?.t===G.turns?o.atn.n+1:1}} // every creature declared as an attacker this turn
@@ -294,7 +295,14 @@ function kampfV(){const cb=G.cb;if(!cb)return[];return pure(()=>{
   for(const r of R){if(tot.has(r.id))r.tot=1;for(const b of r.b)if(tot.has(b.id))b.tot=1}return R})}
 const kSum=(L,f)=>{const m=new Map();for(const b of L)m.set(b.n,(m.get(b.n)||0)+b[f]);return[...m].filter(x=>x[1])};
 // combat damage to an attacked planeswalker or battle: loyalty or defense counters go, a creature (an animated planeswalker) is also damaged
-function dmgW(t,n,s,late){const c=card(t);if(c.loy!=null){t.loy-=n;/* hw=FILTER: a creature of yours deals combat damage to a planeswalker */const P=G.players[s.c],X={subj:info(t),xc:t.c,amt:n};for(const z of withEm(P))queue(P,z,fl(z,'hw').filter(f=>fit(s,f.flt,P)),X)}if(c.bat)take(t,'defense',n);if(c.cr&&hurtCr(t,n,late,s)&&has(s,'D')&&!has(t,'I'))t.dmg=999}
+function dmgW(t,n,s,late){const c=card(t);if(c.loy!=null){t.loy-=n;/* hw=FILTER: a creature of yours deals combat damage to a planeswalker */const P=G.players[s.c],X={subj:info(t),xc:t.c,amt:n};for(const z of withEm(P))queue(P,z,fl(z,'hw').filter(f=>fit(s,f.flt,P)),X)}if(c.bat)take(t,'defense',n);if(c.loy!=null||c.bat)hitPlace(t,n,s,c);if(c.cr&&hurtCr(t,n,late,s)&&has(s,'D')&&!has(t,'I'))t.dmg=999}
+// "… deals combat damage to a player or planeswalker" (hW, xhW; watchers of your creatures: hwp=) and "… or battle" (hB, xhB, hwb=)
+function hitPlace(t,n,s,c){
+  const P=G.players[s.c],k=c.loy!=null?'W':'B',def=G.cb?.atks.find(a=>a.id===s.id)?.def??t.c,X={subj:info(s),xc:def,def,amt:n};
+  queue(P,s,fl(s,'h'+k),X);
+  for(const z of atts(s))queue(G.players[z.c],z,fl(z,'xh'+k),X);
+  for(const z of withEm(P))queue(P,z,fl(z,k==='B'?'hwb':'hwp').filter(f=>fit(s,f.flt,P)),X);
+}
 function assignUnblocked(p,i,pass,target){
   const grants=s=>s&&s.c===p.i&&card(s).fx.some(f=>f.tr==='N'&&f.op==='asUnblocked'&&(s===i||f.a[0]==='team'));
   if(!target||!G.cb.atks.some(a=>grants(byId(a.id))))return false;

@@ -45,7 +45,9 @@ const fl=(i,tr)=>{
 // event for your own cards (evp) or with an affected card and filter (ev)
 function lgiB(){for(const b of(G.bk2||[]).splice(0)){const w=where(b.id);if(w?.z==='ex'){const x=move(w.c,'bf',{c:w.c.o});if(x){x.kw='H';etb(x)}}}}
 // the beginning of combat: bc on the active player's turn, bcO on every other player's
+const countCombat=()=>{G.cbn={t:G.turns,n:(G.cbn?.t===G.turns?G.cbn.n:0)+1}}; // combat phases of this turn; a person's counts with the attack
 function combatBegins(p){
+  if(p.ai)countCombat();
   if(G.xcu>0){G.xcu--;for(const i of p.bf)if(card(i).cr)unt(i)}
   evp('bc',p);
   for(const q of alive())if(q!==p)evp('bcO',q,{xc:p.i});
@@ -63,6 +65,57 @@ function resolvingCondition(f){
 // effects that always wait on the stack, for a person too (compare trOnStk in ui-flow.js)
 const lateOk=f=>onStk(f)&&!f.m&&f.pay?.[0]!=='^'&&!['?','at','dg','pk','eva','brw','kpa','dar','v','w','nec','wld','wmf','mo'].includes(f.op);
 const DEFP=/(^|[./])defp(?=$|[./])/g;
+// Request 213: "If CAUSE causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time".
+// N:xtr,CAUSE,CAUSING,SOURCE,FLAGS: CAUSE k attacking, d dying, e entering, h combat damage to a player, c casting or copying a spell,
+// g gaining life, w drawing, t becoming a target, empty for any; CAUSING types of the object that does it; SOURCE a filter for the permanent with the
+// ability (@a: ~ or what is attached to it, @x: the permanent ~ is attached to, @t: the chosen type); FLAGS m that object is yours, o another source than ~.
+const CAUSES={
+  k:/^(?:k|k2|kE|kOw?|kYw?|kW|kp|kpW|kpYw?|kpOw?|kqO|kA|ka[OPC]?|xk)$/,
+  d:/^(?:d[SYAO]|xd|dbd|lv|lb|xlv)$/,
+  e:/^(?:e|n|nA|m|mq)$/,
+  h:/^(?:h|H|Hc|HO|xh|hpE|dpS)$/,
+  c:/^(?:[cC]A?2?|mg|hr)$/,
+  g:/^lg$/,
+  w:/^(?:wd|w2|wO2?)$/,
+  t:/^(?:zsa?|zia?|zo)$/,
+};
+// N:nbt,CAUSES,CAUSING,WHO: such objects entering (e) or dying (d) don't cause abilities to trigger; WHO O: only not those of permanents of its opponents
+// Leaves-the-battlefield triggers look back (CR 603.10a): what died in the same event, the dying creature itself included, still counts.
+let DYING=null;
+const lateRules=(cause,key)=>cause!=='d'||!LBK&&!DYING?[]:[...(LBK?.rules||[]),...(DYING?[DYING]:[])].filter(s=>card(s)[key]&&where(s.id)?.z!=='bf');
+// riot is a choice as the creature enters, not a triggered ability
+const riot=(src,f0)=>f0.tr==='e'&&f0.m===1&&(f0.op==='P'||f0.op==='b')&&(L=>L.some(f=>f.op==='P'&&f.a[1]==='S')&&L.some(f=>f.op==='b'&&f.a[2]==='H'))(card(src).fx.filter(f=>f.tr==='e'&&f.m===1));
+function triggerSilenced(p,src,f0,it){
+  const cause='ed'.split('').find(k=>CAUSES[k].test(f0.tr));
+  if(!cause||!onStk(f0)||riot(src,f0))return false;
+  const u=f0.tr==='e'?it.subj??info(src):it.subj;
+  const late=lateRules(cause,'nbt');
+  return alive().some(q=>[...q.bf,...late.filter(s=>s.c===q.i)].some(s=>card(s).nbt&&card(s).fx.some(f=>{
+    if(f.op!=='nbt'||!f.a[0].includes(cause)||f.a[2]==='O'&&q===p)return false;
+    if(cause==='d'&&/^l|^xl/.test(f0.tr)&&!isTok(src)&&where(u?.id)?.z!=='gy')return false;
+    return!f.a[1]||f.a[1].split('/').some(k=>(u?.t||'').split(' ').includes(k));
+  })));
+}
+function extraTriggers(p,src,f0,it){
+  if(f0.tr==='N'||f0.tr==='S'||f0.tr==='cs'||f0.tr==='ctr'||/^[aLqoyg]/.test(f0.tr)||!onStk(f0))return 0;
+  if(riot(src,f0)||where(src.id)?.z==='gy'&&fromGY(f0))return 0; // not an ability of a permanent
+  if(/(^|&)o1(?=!|&|$)/.test(f0.cnd||''))return 0; // "triggers only once each turn" stays once
+  let n=0;
+  const late=lateRules(CAUSES.d.test(f0.tr)?'d':'','xtr').filter(s=>s.c===p.i).flatMap(s=>card(s).fx.filter(f=>f.op==='xtr'&&(!f.cnd||cond(f.cnd,p,s))).map(f=>({s,f})));
+  for(const {s,f} of [...stat(p,'xtr'),...late]){
+    const [cause='',kinds='',own='',flags='']=f.a,u=cause==='k'&&f0.tr==='k'||f0.tr==='e'?it.subj??info(src):it.subj;
+    if(cause&&!CAUSES[cause].test(f0.tr))continue;
+    if(cause==='h'&&f0.tr==='dpS'&&!/Damage$/.test(G.step||''))continue;
+    if(cause==='d'&&(!u?.t?.includes('Creature')||!isTok(src)&&/^l|^xl/.test(f0.tr)&&where(u.id)?.z!=='gy'))continue;
+    if(cause==='k'&&flags.includes('m')&&G.active!==p.i)continue;
+    if(cause!=='k'&&flags.includes('m')&&(u?.c??p.i)!==p.i)continue;
+    if(kinds&&!kinds.split('/').some(k=>(u?.t||'').split(' ').includes(k)))continue;
+    if(flags.includes('o')&&src.id===s.id)continue;
+    if(own==='@a'?src.id!==s.id&&src.at!==s.id:own==='@x'?s.at!==src.id:own==='@t'?!fit(src,'@',p):own&&!fit(src,own,p))continue;
+    n++;
+  }
+  return n;
+}
 function queue(p,src,fs,it={}){
   if(fs[0]?.op==='rso'&&it.ctr==null)fs=[spellOrPermanent(p,src,fs[0],it={...it,g:it.g??G.nid++}),...fs.slice(1)];
   if(fs.some(f=>f.cnd))fs=fs.map(f=>{
@@ -83,15 +136,19 @@ function queue(p,src,fs,it={}){
   }
   if(fs.some(f=>f.op==='U'&&f.a[2]==='namedSelf'))
     fs=fs.map(f=>f.op==='U'&&f.a[2]==='namedSelf'?{...f,a:f.a.map((x,j)=>j===2?'name:'+encodeURIComponent(card(src).n).replaceAll('.','%2E'):x)}:f);
-  if(fs.some(f=>f.cnd)){const C={};fs=fs.filter(f=>!f.cnd||f.cnd[0]==='>'||(C[f.cnd]??=cond(f.cnd,p,src,it)))}
+  // an additional time (request 213): the conditions have been checked for the first one
+  const repeated=it.repeated;if(repeated){it={...it};delete it.repeated}
+  if(!repeated&&fs.some(f=>f.cnd)){const C={};fs=fs.filter(f=>!f.cnd||f.cnd[0]==='>'||(C[f.cnd]??=cond(f.cnd,p,src,it)))}
   if(!fs.length||p.dead)return;
+  if(/^[demnlx]/.test(fs[0].tr)&&triggerSilenced(p,src,fs[0],it))return;
   if(src?.spent&&it.paid==null&&fs.some(f=>f.a?.some(x=>typeof x==='string'&&x.includes('manaIt'))))it={...it,paid:paidMana(src.spent)}; // the source may be gone on resolution
   // A rule that works from the graveyard ("if ~ is in your graveyard, you may pay …") is checked again on
   // resolution, and only then is its cost offered (CR 603.4). See lateGate.
   if(fs.some(fromGY)&&fs.every(lateOk))
     fs=fs.map(f=>fromGY(f)?{...f,cnd:null,again:f.cnd.replace(/^>/,''),pay:null,...(f.pay&&{price:f.pay})}:f);
   // double triggers (Harmonic Prodigy, Wayta)
-  if(!it.db&&fs[0].tr!=='S'&&!/^[aLqoy]/.test(fs[0].tr))for(const{s,f}of stat(p,'db'))if((!f.a[0]||fit(src,f.a[0],p)&&s.id!==src.id)&&(!f.a[1]||f.a[1]===fs[0].tr)&&(!f.a[2]||f.a[2].split('/').some(x=>(it.subj?.t||'').includes(x))))queue(p,src,fs,{...it,db:1,g:null});
+  if(!it.db&&!riot(src,fs[0])&&fs[0].tr!=='S'&&!/^[aLqoy]/.test(fs[0].tr)&&!/(^|&)o1(?=!|&|$)/.test(fs[0].cnd||''))for(const{s,f}of stat(p,'db'))if((!f.a[0]||fit(src,f.a[0],p)&&s.id!==src.id)&&(!f.a[1]||f.a[1]===fs[0].tr)&&(!f.a[2]||f.a[2].split('/').some(x=>(it.subj?.t||'').includes(x))))queue(p,src,fs,{...it,db:1,g:null});
+  if(!it.db&&(p.bf.some(s=>card(s).xtr)||DYING||LBK?.rules))for(let n=extraTriggers(p,src,fs[0],it);n>0;n--)queue(p,src,fs,{...it,db:1,repeated:1,g:null});
   it={...it,g:it.g??G.nid++,sourceName:card(src).n};
   // "Counter that spell" on a cast trigger names no target, and its open clauses are handled by hand.
   if(fs[0].tr!=='S'&&fs[0].op==='C'&&!fs[0].m&&it.ctr==null&&!(/^[cC]/.test(fs[0].tr)&&card(src).un)){
@@ -338,6 +395,10 @@ function laterDeath(L,ctrl,u,dies){
   }
 }
 function fireDeath(i,p,u,A=[]){
+  const outer=DYING;DYING=card(i).xtr||card(i).nbt?i:null;
+  try{deathTriggers(i,p,u,A)}finally{DYING=outer}
+}
+function deathTriggers(i,p,u,A){
   if((G.dep||0)>6)return;G.dep=(G.dep||0)+1;const it={subj:u,au:A.filter(s=>card(s).aura).map(s=>s.c)};
   // "return ~ from your graveyard" works only while the card is there, not from the battlefield (CR 113.6k)
   const sees=(f,q)=>f.op!=='bre'&&fit(i,f.flt,q);

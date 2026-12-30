@@ -363,7 +363,7 @@ function lastingEffect(f,p,src,n,it){
     // An additional combat phase after this main phase; your creatures untap as it begins.
     case'xcm':{
       if(G.active!==p.i||G.cb||!/Main$/.test(G.step))break;
-      G.xc=(G.xc||0)+1;G.xcu=(G.xcu||0)+1;
+      G.xc=(G.xc||0)+1;if(a[0]!=='-')G.xcu=(G.xcu||0)+1; // -: without untapping at its beginning
       if(p.ai){
         const next=G.tasks.findIndex(t=>t.t==='attack'||t.t==='stp'&&t.k===5);
         G.tasks.splice(Math.max(0,next),0,{t:'attack',p:p.i});

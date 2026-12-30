@@ -194,7 +194,8 @@ T('return a permanent, not only a land', () => {
   put('Forest');
   p.bf.length = 0;
   const c = put('Grizzly Bears'), m = put('Aviary Mechanic');
-  fire(m, 'e');
+  // "you may": the computer may decline, so this applies the row after the decision
+  E.apply({ ...E.card(m).fx.find(f => f.tr === 'e'), pay: null }, p, m, undefined, { g: 1, id: m.id });
   A('Aviary Mechanic returns the creature', p.hand.includes(c) || p.hand.some(i => i.id === c.id), p.hand.map(i => i.k).join());
 }, [true]);
 T('"Activate only as a sorcery" after modes', w => {

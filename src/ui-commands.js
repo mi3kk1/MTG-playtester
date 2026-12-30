@@ -196,6 +196,7 @@ const CM = {
       if (
         spec?.z === 'bf' &&
         (a.ids.length > spec.max ||
+          (t.f.op === 'e' && a.ids.length < spec.min) ||
           new Set(a.ids).size !== a.ids.length ||
           !a.ids.every(id => typeof id === 'string' || spec.L.some(i => i.id === id)))
       )

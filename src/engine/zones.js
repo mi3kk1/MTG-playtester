@@ -122,7 +122,7 @@ function move(i,z,o={}){
   }
   if(taker){log(taker.s.c,`${c.n} is exiled instead of dying (${card(taker.s).n}).`,'q');if(taker.f.a[1])token(G.players[taker.s.c],/^\d+$/.test(taker.f.a[1])?+taker.f.a[1]:tokIx(taker.f.a[1]),1)}
   if(i.dtd)laterDeath(i.dtd,ctrl,u,died&&c.cr);
-  if(died){if(c.cr){G.died=(G.died||0)+1;ctrl.cdd=(ctrl.cdd||0)+1}fireDeath(snap,ctrl,u,A);if(LBK)LBK.push({s:snap,c:ctrl.i});
+  if(died){if(c.cr){G.died=(G.died||0)+1;ctrl.cdd=(ctrl.cdd||0)+1}fireDeath(snap,ctrl,u,A);if(LBK){LBK.push({s:snap,c:ctrl.i});if(c.xtr||c.nbt)(LBK.rules??=[]).push(snap)}
     if(un&&where(i.id)?.z==='gy'){
       // a commander dies into the graveyard; its owner may put it into the command zone (rule 903.9a). Left in the
       // graveyard, undying or persist returns it. The computer always lets it return; a person is asked.
@@ -160,7 +160,7 @@ function miracle(p,h,cost){const c=parseCost(cost),nm=card(h).n;c.cmc??=c.g+c.pi
 // undying / persist: back onto the battlefield with a +1/+1 or -1/-1 counter
 function undyRet(i,c,un){const w=where(i.id);if(w?.z!=='gy')return;const n=move(w.c,'bf',{c});if(!n)return;(un>0?put:rawC)(n,'p1',un);log(c,`${card(n).n} returns (${un>0?'Undying':'Persist'}).`);etb(n)}
 function madGy(n){const w=where(n.id);if(w?.z==='ex')move(w.c,'gy',{force:1,nomad:1})}
-function sacr(i){const p=G.players[i.c],u=info(i);if(sacrificeBanned(p))return u;const tk=isTok(i),sn={...i};if(!tk)p.snt=G.turns;move(i,'gy');
+function sacr(i){const p=G.players[i.c],u=info(i);if(sacrificeBanned(p))return u;const tk=isTok(i),sn={...i};if(!tk)p.snt=G.turns;if(p.sct?.t!==G.turns)p.sct={t:G.turns,L:[]};if(p.sct.L.length<200)p.sct.L.push(u.t||'');move(i,'gy');
   ev('X',p,sn,u);for(const q of alive())ev('XA',q,sn,u);
   // The sacrificed permanent sees its own sacrifice: leaves-the-battlefield triggers look back (CR 603.10a). "Another" is the condition oth.
   const seen=['X','XA'].flatMap(tr=>fl(sn,tr).filter(f=>!fromGY(f)&&fit(sn,f.flt,p)));

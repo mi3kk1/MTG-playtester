@@ -171,7 +171,9 @@ function aim(p,fs,it){ // the AI picks targets
       const filter=dynF(f.a[2]||'Creature',p,it),n=f.a[3]==='*'?99:numAI(f.a[3],p,it);
       const L=p.bf.filter(i=>!isTok(i)&&fit(i,filter,p)&&!prot(i,it)&&(fl(i,'e').length||i.o!==p.i&&/y/.test(f.a[4]||'')))
         .sort((a,b)=>fl(b,'e').length-fl(a,'e').length||val(b)-val(a)).slice(0,n);
-      if(L.length)f.tgs=L.map(i=>i.id);else f.tg=-1;
+      if(/m/.test(f.a[4]||'')&&L.length&&L.length<n) // exactly that many: filled up with what loses least, else nothing
+        L.push(...p.bf.filter(i=>!isTok(i)&&!L.includes(i)&&fit(i,filter,p)&&!prot(i,it)&&!atts(i).length).sort((a,b)=>val(a)-val(b)).slice(0,n-L.length));
+      if(L.length&&(!/m/.test(f.a[4]||'')||L.length===n))f.tgs=L.map(i=>i.id);else f.tg=-1;
     }
     else if(f.op==='e'&&f.a[2]){
       const filter=dynF(f.a[2],p,it);

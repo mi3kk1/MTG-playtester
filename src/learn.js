@@ -66,6 +66,17 @@ function lcount(s){s=s.toLowerCase().trim().replace(/[.]$/,'');let m;
   // lane: red, green and multicolor spells
   // lane: other permanents
   /* engine counts (Card-learning-engine.md, request 21): domain, colors of mana spent */if(/^(?:the number of )?basic land types? among lands you control$/.test(s))return'domain';if(/^(?:the number of )?colors? of mana spent to cast (?:it|~|this spell|this creature)$/.test(s))return'spentColors';
+  /* request 212 */{const w=s.replace(/^the number of /,''),flt=(x,pre)=>{const q=lnp(x);return q&&!q.other&&q.flt&&!/[!:;#,+*]/.test(q.flt)?pre+q.flt:null};
+    if(/^creatures? that attacked this turn$/.test(w))return'attackedAll';if(/^creatures? you attacked with this turn$/.test(w))return'attackedMine';
+    if(/^opponents? you're attacking$/.test(w))return'mel';if(/^spells? your opponents have cast this turn$/.test(w))return'foeSpells';
+    if(/^opponents? who was dealt damage this turn$/.test(w))return'foesHurt';if(/^permanents? sacrificed this turn$/.test(w))return'sacAll';
+    if(m=w.match(/^(?:an? )?([a-z]+?)s? you(?:'ve)? sacrificed this turn$/)){const q=lnp(m[1]);return q&&/^[A-Z][a-z]+$/.test(q.flt||'Permanent')?'sacMine.'+(q.flt||'Permanent'):null}
+    if(/^cards? you've cycled or discarded this turn$/.test(w))return'discardedTurn';
+    if(m=w.match(/^the greatest number of (.+?) an opponent controls$/))return flt(m[1],'oMax.');
+    if((m=w.match(/^(.+?) you control and each (.+? cards?) in your (graveyard|hand)$/))){const A=flt(m[1],'n'),B=flt(m[2],m[3]==='hand'?'hnd.':'g');return A&&B?`sum!${A}!${B.replace(/\.Card\b/g,'')}`:null}
+    if(m=w.match(/^(.+? cards?) you own in exile and in your graveyard$/)){const B=flt(m[1],'gx.');return B&&B.replace(/\.Card\b/g,'')}
+    if(m=w.match(/^the total power of creatures you control with (.+)$/)){const q=lnp('creatures with '+m[1]+' you control');return q&&q.who==='Y'&&!q.other&&!/[!:;#,]/.test(q.flt)?'P.'+q.flt:null}
+  }
   /* request 210 */{const w=s.replace(/^the number of /,'');
     if(/^(?:the|that) result$|^the total of those results$/.test(w))return'roll';if(w==='the other result')return'roll2';if(/^the difference between (?:those|the) results$/.test(w))return'rollDiff';
     if(/^opponents? you(?:'ve)? attacked this turn$/.test(w))return'foesHit';
@@ -1717,6 +1728,24 @@ function lasl(w){w=w.toLowerCase().trim().replace(/^your team controls /,'you co
   // lane: white, blue and black spells
   // lane: red, green and multicolor spells
   // lane: other permanents
+  /* request 212 */{let m;const F=x=>{const q=lnp(x);return q&&q.who==='A'&&!q.other&&q.flt&&!/[!:;,#]/.test(q.flt)?q.flt.replace(/\.Card\b/g,''):null},f=x=>x.replace(/s$/,'');
+    if(m=w.match(/^there are (two|three|four|five|six|seven|eight|nine|ten|twenty) or more (.+?) (on the battlefield|total in all graveyards|in all graveyards)$/)){const k=lcount(m[2]+(m[3]==='on the battlefield'?' on the battlefield':' in all graveyards'));return k&&!/[!:;,]/.test(k)?`num!${k}!${lnw(m[1])}`:null}
+    if(m=w.match(/^(an opponent controls|your opponents control) (two|three|four|five|six|seven|eight|nine|ten) or more (.+)$/)){const k=F(f(m[3]));return k?m[1][0]==='a'?`foe!${k}!${lnw(m[2])}`:`num!O.${k}!${lnw(m[2])}`:null}
+    if(m=w.match(/^an opponent controls at least (two|three|four|five) more (.+?) than you$/)){const k=F(f(m[2]));return k?`omore!${k}!${lnw(m[1])}`:null}
+    if(m=w.match(/^an opponent controls no (.+)$/)){const k=F(f(m[1]));return k?'foeNo!'+k:null}
+    if(/^an opponent has no cards in hand$/.test(w))return'oh0';
+    if(m=w.match(/^an opponent (cast|has cast|has drawn|drew) (two|three|four) or more (spells|cards) this turn$/))return(/cast/.test(m[1])?'ocast!':'odrew!')+lnw(m[2]);
+    if(m=w.match(/^you've sacrificed an? ([a-z]+) this turn$/)){const k=lcount('the number of '+m[1]+'s you sacrificed this turn');return k?`num!${k}!1`:null}
+    if(/^a creature is attacking you$/.test(w))return'num!foesOnMe!1';if(/^it's night$/.test(w))return'night';
+    if(m=w.match(/^creatures you control have total toughness (\d+) or greater$/))return'ttou!'+m[1];
+    if(m=w.match(/^your life total is (\d+) or less$/))return'^lfe!'+(+m[1]+1);
+    if(/^a player's life total is less than or equal to half their starting life total$/.test(w))return'anylife!20';
+    if(/^there are no (.+?) cards in your hand$/.test(w)&&(m=w.match(/no (.+? card)s/))){const k=F(m[1]);return k?`^num!hnd.${k}!1`:null}
+    if(m=w.match(/^there is an? (.+? card) in your graveyard$/)){const k=F(m[1]);return k?`gyc!${k}!1`:null}
+    if(/^you've cast (?:an|another) instant or sorcery spell this turn$/.test(w))return'isc!1';
+    if(m=w.match(/^you've gained (\d+) or more life this turn$/))return'gl!'+m[1];if(m=w.match(/^you've drawn (two|three) or more cards this turn$/))return'dw!'+lnw(m[1]);
+    if(/^(?:~|it) is equipped$/.test(w))return'eqp';if(/^(?:it's|it is) the first combat phase of (?:the|your) turn$/.test(w))return'firstCombat';
+  }
   {const c=w.match(/^(no )?((?:\{[wubrgc]\})+) was spent to cast (?:it|~|this spell)$/),l=w.match(/^at least (two|three|four) (white|blue|black|red|green|colorless) mana was spent to cast (?:it|~|this spell)$/);
     if(c){const k=c[2].match(/[a-z]/g);if(new Set(k).size===1)return`${c[1]?'^':''}spent!${k[0].toUpperCase()}${k.length>1?'!'+k.length:''}`;return null}
     if(l)return`spent!${{white:'W',blue:'U',black:'B',red:'R',green:'G',colorless:'C'}[l[2]]}!${{two:2,three:3,four:4}[l[1]]}`;
@@ -1808,6 +1837,29 @@ if((m=s.match(/^As long as ([^,]+), (~|it) ((?:gets|has) .+)$/))&&(m[2]==='~'||!
   if(m=s.match(/^If ~ was kicked, (?:it|~) enters with (\w+) \+1\/\+1 counters? on it$/i)){const n=ln(m[1]);return n?{fx:[`N?kik:e,${n}`]}:null}
   /* one target spell, cheaper for some targets (request 87); learn() drops it unless the spell has exactly one such target */
   if((m=s.match(/^~ costs \{(\d+)\} less to cast if it targets an? (.+)$/i))){const t=m[2].toLowerCase();if(t==='tapped creature')return{fx:['N:targetLess,tapped,'+m[1]]};q=lnp(m[2]);return q&&q.who==='A'&&!q.other&&q.ts!=='l'&&!/ card|spell|whose|controls?\b/.test(t)&&q.flt&&!/[!:;#,]/.test(q.flt)?{fx:[`N:targetLess,${q.flt.replace(/\.Creature$/,'')},${m[1]}`]}:null}
+  /* request 212: colored reductions, "if CONDITION" in front, "during your end step", the difference to the starting life */
+  if(m=s.match(/^If (.+?), (~ costs \{.+?\} less to cast)$/i))s=m[2]+' if '+m[1];
+  if(m=s.match(/^If your life total is less than your starting life total, ~ costs \{X\} less to cast, where X is the difference/i)||s.match(/^~ costs \{X\} less to cast, where X is the difference if your life total is less than your starting life total$/i))return{fx:['N:r,diff!lifeStart!lifeTotal']};
+  if(m=s.match(/^~ costs? ((?:\{(?:\d+|[WUBRG])\})+) less to cast (if|as long as|during|for each) (.+)$/i)){
+    const S=m[1].match(/[^{}]+/g),g=S.filter(x=>/\d/.test(x))[0],pips=S.filter(x=>!/\d/.test(x)).join(''),w=m[2].toLowerCase();
+    if(w!=='for each'||pips){
+      if(w==='for each'){if(g)return null;const n=lcount(m[3]);return n?{fx:[`N:r,${n},${pips}`]}:null}
+      if(w==='if'&&/^it targets\b/i.test(m[3]))return null;
+      const c=w==='during'?({'your end step':'endY','your turn':'my'})[m[3].toLowerCase()]:lasl(m[3]);
+      return c?{fx:[...(g?[`N?${c}:r,${g}`]:[]),...(pips?[`N?${c}:r,1,${pips}`]:[])]}:null}}
+  /* request 213: "… causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time" */
+  if(m=s.match(/^If (.+?) (attacking|dying|entering(?: the battlefield)?(?: under your control)?|dealing combat damage to a player|gaining life|drawing a card|casting or copying an instant or sorcery spell|becoming the target of a spell or ability) causes a triggered ability of a permanent you control to trigger, (?:that ability|it) triggers an additional time$/i)){
+    let who=m[1].toLowerCase(),mine=/ you control$/.test(who)||/under your control$/i.test(m[2]);who=who.replace(/ you control$/,'').replace(/^an? /,'');const C={a:'k',d:'d',e:'e',c:'c',g:'g',b:'t'}[m[2][0].toLowerCase()],cause=/^dealing/i.test(m[2])?'h':/^drawing/i.test(m[2])?'w':C;
+    if(cause==='c')return who==='you'?{fx:['N:xtr,c,Instant/Sorcery,,m']}:null;if(cause==='g')return who==='you'?{fx:['N:xtr,g']}:null;if(cause==='w')return who==='player'?{fx:['N:xtr,w']}:null;
+    if('kdh'.includes(cause)&&who!=='creature')return null;
+    const T=who==='permanent'||'kdh'.includes(cause)?'':who.split(' or ').map(x=>x[0].toUpperCase()+x.slice(1)).join('/');if(T&&!/^[A-Z][a-z]+(?:\/[A-Z][a-z]+)*$/.test(T))return null;
+    return{fx:[('N:xtr,'+cause+','+T+',,'+(mine?'m':'')).replace(/,+$/,'')]}}
+  if(m=s.match(/^(Permanents|(?:[A-Z][a-z]+ and )?[Cc]reatures) entering( or dying)? don't cause abilities( of permanents your opponents control)? to trigger$/)){
+    const T=m[1]==='Permanents'?'':m[1].split(' and ').map(x=>x[0].toUpperCase()+x.slice(1).replace(/s$/,'')).join('/');return{fx:[`N:nbt,${m[2]?'ed':'e'},${T},${m[3]?'O':'A'}`]}}
+  if(m=s.match(/^If (?:an ability|a triggered ability) of (.+?) (?:triggers|you control triggers|triggers while (you control .+)), (?:that ability|it) triggers an additional time$/i)){
+    const c=m[2]?lasl(m[2]):'';if(c==null||c.includes('&'))return null;let w=m[1].replace(/ you control$/i,''),o=/^another /i.test(w);const h=c?`N?${c}:xtr,,,`:'N:xtr,,,';if(/^equipped creature$/i.test(w))return{fx:[h+'@x']};
+    if(/^~ or an equipment attached to it$/i.test(w))return{fx:[h+'@a']};if(/you control of the chosen type$|of the chosen type$/i.test(w))return/creature/i.test(w)?{fx:[h+'@t'+(o?',o':'')]}:null;
+    const q=lnp(w.replace(/^an? |^another /i,'').replace(/ you control(?= with )/,''));return q&&q.who!=='O'&&!q.other&&q.flt&&!/[!:;,#]/.test(q.flt)?{fx:[h+q.flt+(o?',o':'')]}:null}
   if(m=s.match(/^~ costs \{(\d+)\} less to cast if (.+)$/i)){const c=lasl(m[2]);return c?{fx:[`N?${c}:r,${m[1]}`]}:null}
   /* "~'s power and toughness are each equal to the number of lands you control" (request 171): N:p,COUNT, the size in the corner says which side it fills; "1 plus" is part of that size ("1+*") */
   if(m=s.match(/^(?:[A-Z][\w' ]+ — )?~'s (?:(power) is|power and toughness are each) equal to (?:(\d+) plus )?(twice )?(.+)$/)){const z=(d.pt||'').split('/'),own=m[2]?m[2]+'+*':'*',ok=z[0]===own&&(m[1]?/^\d+$/.test(z[1]||''):z[1]===own);
@@ -1997,7 +2049,23 @@ function textScopes(text,fx){
   }
   // "… deals combat damage to a player, that player discards a card": the damaged player, not a chosen one
   if(/\bdamage to (?:a player|an opponent)\b[^.\n]*,[^.\n]*\bthat player (?:mills?|sacrifices?|discards?)\b/.test(plain)&&!/\btarget (?:player|opponent)/i.test(plain))
-    edit((h,a)=>/^(?:h|dpS)(?=[?~]|$)/.test(h)&&PLAYER_AT[a[0]]&&/^To?$/.test(a[PLAYER_AT[a[0]]]),(h,a)=>put(a,PLAYER_AT[a[0]],'X'));
+    edit((h,a)=>/^(?:h|dpS|xh|Hc=[^:?~]*)(?=[?~]|$)/.test(h)&&PLAYER_AT[a[0]]&&/^To?$/.test(a[PLAYER_AT[a[0]]]),(h,a)=>put(a,PLAYER_AT[a[0]],'X'));
+  // "… combat damage to a player or planeswalker / or battle": the same trigger again under its own key (hW / hB, hwp= / hwb=, xhW / xhB), also inside a granted ability
+  const also=[...plain.matchAll(/\bcombat damage to (?:a player|an opponent)\b( or (?:a )?(planeswalker|battle)\b)?/gi)];
+  if(also.length&&also.every(m=>m[2]&&m[2].toLowerCase()===also[0][2].toLowerCase())){
+    const w=also[0][2].toLowerCase()==='planeswalker',K=w?{h:'hW',xh:'xhW','Hc=':'hwp='}:{h:'hB',xh:'xhB','Hc=':'hwb='},out=[];
+    for(const f of fx){
+      const m=f.match(/^(h|xh|Hc=)(?=[?~:]|(?<==))(.*)$/s),g=m?K[m[1]]+m[2]:/^[^:]*:!*(?:gxt|gt),/.test(f)?f.replace(/^([^:]*:!*(?:gxt|gt),[^,]*,)h(?=[?~:])/,(x,b)=>b+K.h):/^[^:]*:!*bku,[^,]*,[^,]*,/.test(f)?f.replace(/^([^:]*:!*bku,[^,]*,[^,]*,)(.*)$/,(x,b,L)=>b+L.split('^').flatMap(r=>/^h(?=[?~:])/.test(r)&&!L.includes(K.h+r.slice(1))?[r,K.h+r.slice(1)]:[r]).join('^')):f;
+      if(/^[^:]*:!*bku,/.test(f)){out.push(g);continue}out.push(f);if(g!==f&&!fx.includes(g))out.push(g);
+    }
+    // rows of one trigger stay together
+    const added=f=>/^(?:hW|hB|hwp|hwb|xhW|xhB)(?=[=?~:])/.test(f)&&!fx.includes(f);
+    fx=[...out.filter(f=>!added(f)),...out.filter(added)];
+  }
+  // "you may mill" and "you may return … to its owner's hand" can be declined (a "do it or not" without cost)
+  const may=(verb,own)=>new RegExp(`\\byou may ${verb}`,'i').test(plain)&&![...plain.matchAll(new RegExp(`(\\byou may )?\\b${verb}`,'gi'))].some(m=>!m[1])&&!new RegExp(`\\byou may ${verb}[^.\\n]*\\. If you do\\b`,'i').test(plain)&&edit(own,h=>({head:h+'~|'}));
+  may('mill (?!and\\b)',(h,a)=>a[0]==='I'&&a[2]==='Y'&&!h.includes('~')&&!/^[aNgqL]/.test(h));
+  may("return [^.\\n]*?you control to its owner's hand",(h,a)=>a[0]==='k'&&a[2]!=='!'&&!h.includes('~')&&!/^[Ngq]/.test(h));
   // the draw step has its own triggers
   if(/\bbeginning of [^.,]* draw step\b/i.test(plain)&&!/\bbeginning of [^.,]* upkeep\b/i.test(plain))
     edit(h=>/^x?u[AO]?(?=[=?~]|$)/.test(h),h=>({head:h.replace('u','dr')}));

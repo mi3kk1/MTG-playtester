@@ -62,6 +62,16 @@ function num(s,p,it){if(it?.ty!=null&&p&&p.typ!==it.ty){const o=p.typ;p.typ=it.t
     const filter=s.slice(6);
     return alive().reduce((n,q)=>n+(filter?q.gy.filter(i=>fit(i,filter,p)).length:q.gy.length),0);
   }
+  // request 212: amounts for "costs less"
+  if(s==='attackedAll'||s==='attackedMine')return(s==='attackedMine'?[p]:G.players).reduce((n,q)=>n+(q.atkd?.t===G.turns?q.atkd.L.length:0),0); // creatures that attacked this turn
+  if(s==='foeSpells')return foes(p).reduce((n,q)=>n+(q.sp||0),0); // spells your opponents cast this turn
+  if(s==='foesHurt')return foes(p).filter(q=>q.dmgd>0).length; // opponents dealt damage this turn
+  if(s==='sacAll')return G.players.reduce((n,q)=>n+(q.sct?.t===G.turns?q.sct.L.length:0),0); // permanents sacrificed this turn
+  if(typeof s==='string'&&!/[+*]/.test(s)){
+    if(s.startsWith('sacMine.'))return p.sct?.t===G.turns?p.sct.L.filter(t=>s==='sacMine.Permanent'||t.split(' ').includes(s.slice(8))).length:0; // … by you, of one type
+    if(s.startsWith('oMax.'))return Math.max(0,...foes(p).map(q=>q.bf.filter(i=>fit(i,s.slice(5),q)).length)); // the most that one opponent controls
+    if(s.startsWith('hnd.'))return p.hand.filter(i=>i.id!==it?.id&&fit(i,s.slice(4),p)).length; // other cards in your hand
+  }
   // request 210: more amounts
   if(s==='foesHit')return p.atkd?.t===G.turns?(p.atkd.foes||[]).length:0; // opponents you attacked this turn
   if(s==='manaIt')return it?.paid??paidMana(it?.spent??byId(it?.id)?.spent); // mana spent to cast this spell or permanent

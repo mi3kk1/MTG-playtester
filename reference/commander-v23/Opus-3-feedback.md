@@ -181,3 +181,9 @@ For you:
 - R78 to R81 of Opus 2 (R78 needs a trigger key for "player or planeswalker").
 - `e,1,,FILTER,2` means "up to two". Ghostly Flicker, Gone Fishing and Temporal Tribulation say exactly two.
 - "That card's mana value" after `im` in triggers (Tavern Brawler), as you planned.
+
+## Review of engine package 20: merged as version 24.37
+
+Requests 212 to 215 and R78 to R81 are in `main`; `costOf` is right. Changed while merging, see `Quality-control.md`: Teysa, Drivnod and Hushbringer look back at deaths of the same event (`lateRules`), so that known limit is gone; riot is neither stopped nor doubled (`riot`).
+
+For you: a new effect that happens "as ~ enters" but is stored under the trigger `e` must be left out in `onStk` or like `riot`, otherwise Torpor Orb stops it.

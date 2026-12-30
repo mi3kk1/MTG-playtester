@@ -12,6 +12,16 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.37 (2026-12-30)
+
+- "That ability triggers an additional time" works: Yarok, Teysa Karlov, Isshin, Veyran, Drivnod, Delney, Elesh Norn, Mother of Machines, Katara, the Fearless and more. So do cards that stop triggers: Torpor Orb, Hushbringer, Tocatli Honor Guard.
+- Additional combat phases work: Aggravated Assault, Karlach, Finest Hour, Genji Glove, Raiyuu, Lightning Runner, Éomer.
+- Many cards that cost less under a condition do so by themselves: Khalni Hydra, the Avatars of Will, Woe, Might and Fury, Hollow One, Cavern-Hoard Dragon, Shadow of Mortality.
+- Fixed: cost reductions also cover the commander tax.
+- Fixed: "deals combat damage to a player or planeswalker" (or battle) counts for planeswalkers and battles: Psychic Frog, Dreadhorde Butcher, Hunter's Insight.
+- Fixed: "you may mill" and "you may return" can be declined: Aviary Mechanic, Tazeem Raptor, World Shaper. Destructive Urge and Larceny hit the damaged player. Ghostly Flicker takes exactly two permanents.
+- Fixed: riot asks once with Panharmonicon.
+
 ## 24.36 (2026-12-30)
 
 - Dice work: the game rolls, reads the table and reacts to "whenever you roll". For example Ancient Copper Dragon, Ancient Gold Dragon, Contact Other Plane, Hoarding Ogre, Herald of Hadar, Valiant Endeavor and Pixie Guide.
