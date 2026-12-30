@@ -1,6 +1,6 @@
 // Layer 1 (CR 707.2). Copy only the current face and explicit copy
 // exceptions. Never snapshot counters, text changes or derived views.
-const copyFields=['k','k0','f','t2','copyCustom','copyDown','copyKW','noc','copyVehicle','bp','bq','prt','copyNL','copyAddT','copyFx','copyName','copyLeg','ck','copyCol','copyAddC','copySub'];
+const copyFields=['k','k0','f','t2','copyCustom','copyDown','copyKW','noc','copyVehicle','bp','bq','prt','copyNL','copyNSB','copyAddT','copyFx','copyName','copyLeg','ck','copyCol','copyAddC','copySub'];
 // What a copy of i needs once i itself is gone (a token, or a permanent that was a copy): last known information.
 function copyValues(i){
   const r={};
@@ -53,6 +53,7 @@ function copyExcept(i,ex,it,own){
   if(!i||!ex)return;
   for(const e of ex.split('+')){
     if(e==='nl')i.copyNL=1;
+    else if(e==='nsb')i.copyNSB=1; // without soulbond (sbp)
     else if(e==='self'){if(own?.fx.length)i.copyFx=[...(i.copyFx||[]),...own.fx]}
     else if(e==='nm'){if(own)i.copyName=own.name}
     else if(e==='leg')i.copyLeg=1;

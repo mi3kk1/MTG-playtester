@@ -786,8 +786,15 @@ const CM = {
     const u = payAbil(p, j, Object.assign(b, g, { limitKey: b.limitKey, exs: b.exs, sac: b.sac }), g.S, g.D),
       it = { sac: u, g: G.nid++, x: b.x, activated: true };
     if (b.dc) setCx(it, { dc: b.dc });
-    if (F.every(f => ['M', 'cw', 'et', 'sr', 'cs', 'rg', 'stn'].includes(f.op) && !needT(f))) {
+    // copying an effect that is still waiting happens at once: it would have to be decided before the stack goes on
+    const copiesWaiting =
+      F.length === 1 &&
+      F[0].op === 'cab' &&
+      F[0].a[0] === 'T' &&
+      waitingAbilities(p, F[0].a[1], j.id, F[0].a[3] === 't').length;
+    if (copiesWaiting || F.every(f => ['M', 'cw', 'et', 'sr', 'cs', 'rg', 'stn'].includes(f.op) && !needT(f))) {
       for (const f of F) apply(f, p, src, undefined, it);
+      abilityUsed(p, src, F, it);
       if (G.ett) {
         G.mine = 0;
         p.tr = [];
@@ -797,6 +804,7 @@ const CM = {
     const n = p.tr.length;
     queue(p, src, F, it);
     if (n) p.tr.unshift(...p.tr.splice(n));
+    abilityUsed(p, src, F, it);
     if (b.oth) log(HU, 'Please pay the remaining costs by hand.', 'q');
   },
   gyc(a) {
@@ -807,6 +815,7 @@ const CM = {
     if (q.gk === 'Un') return unearth(ME(), w.c, q.pl);
     if (['Em', 'Et'].includes(q.gk)) {
       doPay(ME(), q.pl);
+      abilityUsed(ME(), w.c, null, {});
       const c = card(w.c);
       move(w.c, 'ex');
       const n = { id: G.nid++, k: w.c.k, o: HU, c: HU, tk: 1, sick: 1 };

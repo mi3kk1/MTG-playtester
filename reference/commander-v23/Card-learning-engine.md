@@ -342,6 +342,15 @@ Test each encoding against the merged card with a positive and a negative case. 
 | 297 | `S:W,c,x,A,Creature;S:inc,wk` (Sunfall) |
 | 298 | `k:mnd;a1G\|:tup,T,,c` (Hauntwoods Shrieker), `N:mph,\|&D!1,` (Gathan Raiders) |
 | 299 | `N:gt,,k?dmx:P@1@S,,C` (Agent of the Shadow Thieves) |
+| 300 | `e:sbp;n=Creature:sbp,J;N:gt,Q,h:D@1@Y` (Tandem Lookout) |
+| 301 | `xaO=Artifact/Creature/Land:L,2,X,d` (Harsh Mentor), `xaX?abk!L:cab` (Rowan's Talent) |
+| 302 | `xa~2|:cab` (Rings of Brighthearth), `a2|T:cab,T,,,t` (Strionic Resonator) |
+| 303 | `N:ga,X,L+1:O@3@…` (Elspeth's Talent) |
+| 304 | `N:ife,d,Land,1` (Mox Diamond), `N:ife,s,untapped.Land,2` (Lotus Vale) |
+| 305 | `e:pa,99,Creature,` (Ghalta, Stampede Tyrant), `e:dar,0,,2` (Kinetic Augur) |
+| 306 | `a1|T:scr`, `dr:syl`, `N:tp,,pl` |
+| 307 | `e:imp,Instant.lt3;a2|T:cci` (Isochron Scepter) |
+| 308 | `N?my:rtr,nonLand.perm` (Six), `N:ucn,Creature/Enchantment` (Destiny Spinner) |
 
 `psh`: TO and FROM are joined with `&`: empty everything, `Y` you, `P` players, `S` this card, `H` the attached creature, `Z` the earlier target (without a target: the card itself), else a filter where `.mine` and `.opp` are seen from the shield's controller; FROM `?FILTER` or `?any` is a source of your choice. KIND `c` combat, `n` noncombat. AMOUNT empty all, `1x` the next time, `N`. THEN `H` life, `P` +1/+1 counters, `D` the source's controller draws, `M` opponents mill, `O<token>` tokens. `sd`: AMOUNT, whose source (`A Y O a S`), to whom (`A Y O`), KIND, source filter, permanent filter (`-` players only, `@h` attached, `@s` this card), `o` not this card, THEN. All of this is read from the text; write it yourself only for the rest.
 

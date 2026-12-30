@@ -1393,6 +1393,9 @@ function lcl0(s,X){if(/gtspec/.test(s))return lgrantE(s,X);{const b=lboard(s,X)|
   if(m=s.match(/^earthbend (\d|one|two|three|four|five), then earthbend (\d|one|two|three|four|five)$/i))return[`bcr,T,0/0,H,,,pk,Land,Y,,${ln(m[1])}`,`bcr,T,0/0,H,,,pk2,Land,Y,,${ln(m[2])}`];
   if(R('(?:you )?earthbend #')){n=N(m[1]);return n&&!/[,;:]/.test(n)?[`bcr,T,0/0,H,,,pk,Land,Y,,${n}`]:null}
   if(R('untap that land'))return['us,Z'];
+  // copies of abilities (request 302)
+  if(R('copy that activated ability'))return['cab'];
+  if(R("copy target (activated or )?triggered ability you control(?: from an? ([a-z]+) source)?( X times| twice)?")){const q=m[2]?/^colorless$/i.test(m[2])?{flt:'colorless'}:lnp(m[2]):null;if(m[2]&&!q?.flt)return null;return[`cab,T,${q?.flt||''},${m[3]?/X/.test(m[3])?'x':2:''},${m[1]?'':'t'}`.replace(/,+$/,'')]}
   if(R('(?:(you|its controller|they) )?incubates? (?:#|(3 X times))( twice)?')){
     if(m[3])return null;const w=/^its/i.test(m[1]||'')?'Z':'Y';if(/^they/i.test(m[1]||''))return null;n=N(m[2]);
     return n&&!/[,;:]/.test(n)?[`inc,${n}${w==='Z'||m[4]?','+w:''}${m[4]?',2':''}`]:null}
@@ -1532,6 +1535,11 @@ function lcl0(s,X){if(/gtspec/.test(s))return lgrantE(s,X);{const b=lboard(s,X)|
   if(R('put target (.+?) card from (?:a|any) graveyard onto the battlefield under your control')){q=lnp(m[1]);return q&&[`J,1,A,${q.flt}`]}
   if(R('return (?:~|it|this card) (?:from your graveyard )?to (?:your|its owner\'s) hand'))return['i'];
   // from hand onto the battlefield
+  // several cards from the hand onto the battlefield, discarding up to N, imprint (requests 305 to 307)
+  if(R('(?:you may )?put (any number of|up to (?:two|three|four|five|six|seven|x)) (.+?) cards from your hand onto the battlefield( tapped)?')){q=lnp(m[2]+' card');const n=/^any/i.test(m[1])?99:ln(m[1].slice(6));return q&&!q.other&&/^\d+$/.test(n)&&!/[!:;,]/.test(q.flt||'')?[`pa,${n},${/^permanent$/i.test(m[2])?'perm':q.flt},${m[3]?'t':''}`]:null}
+  if(R('discard up to #(?: cards?)?, then draw that many(?: cards)?')&&/^\d+$/.test(ln(m[1])))return[`dar,0,,${ln(m[1])}`];
+  if(R('(?:you may )?exile an? ((?:instant|sorcery|instant or sorcery) card(?: with mana value \\d+ or less)?) from your hand')){q=lnp(m[1]);return q?.flt&&!q.other&&/^(Instant|Sorcery)/.test(q.flt)&&!/[!:;,]/.test(q.flt)?['imp,'+q.flt]:null}
+  if(R('(?:you may )?copy the exiled card\\. If you do, you may cast the copy without paying its mana cost'))return['cci'];
   /* pl puts a land in tapped unless its third field is u; pa puts a permanent in untapped unless its third field is set */if(R('put (?:a|an) (.+?) card from your hand onto the battlefield( tapped)?')){q=lnp(m[1]);return q&&[/^land$/i.test(m[1])?(m[2]?'pl,1':'pl,1,,u'):`pa,1,${q.flt},${m[2]?'t':''}`]}
   // tokens
   if(R('(?:(each opponent|each player|you) )?gets? an emblem (emblspec[a-z]+)(?: for (now|once|longonce|longeronce|longer|long)( on it)?)?')){if(m[3]){const z=quoteSpec(m[2].toLowerCase());return z&&[`emb,${z},,${{now:'t',once:'t1',long:'u',longonce:'u1',longer:'n',longeronce:'n1'}[m[3].toLowerCase()]}${m[4]?',Z':''}`]}const z=quoteSpec(m[2].toLowerCase()),w=(m[1]||'you').toLowerCase();return z&&[`emb,${z}${w==='you'?'':w==='each opponent'?',O':',A'}`]}
@@ -2021,8 +2029,22 @@ function ltgt(s){
   if(m=s.match(/^a (creature|permanent) deals damage to you$/i))return['pds='+(/^c/i.test(m[1])?'Creature':'perm')];
   if(/^an opponent plays a land$/i.test(s))return['mp=Land'];
   return null}
+// "you activate an ability of an artifact that isn't a mana ability" (requests 301 and 302). An ability that could be a mana ability stays unread:
+// those are never announced.
+function lused(s){
+  let m=s.match(/^(?:an|a loyalty) ability of (?:equipped|enchanted) (?:creature|permanent) is activated that isn't a mana ability$/i);
+  if(m)return['xaX'];
+  m=s.match(/^(you|an opponent|a player) activates? (an|a loyalty) ability(?: of (enchanted planeswalker|(?:an? )?[A-Za-z][A-Za-z, ]*?))?(?: on the battlefield)?( that isn't a mana ability)?$/i);
+  if(!m||!m[4]&&!/loyalty/i.test(m[2])&&!/planeswalker$/i.test(m[3]||''))return null;
+  const who={you:'','an opponent':'O','a player':'A'}[m[1].toLowerCase()],loy=/loyalty/i.test(m[2]);
+  if(/^enchanted/i.test(m[3]||''))return who||!loy?null:['xaX?abk!L'];
+  let flt='';
+  if(m[3]){const q=/permanent$/i.test(m[3])?{flt:'perm'}:lnp(m[3].replace(/, or |, /g,' or ').replace(/ or (?:a |an )/g,' or '));if(!q?.flt||/[!:;,?~|]/.test(q.flt))return null;flt=q.flt}
+  return[`xa${who}${flt?'='+flt:''}${loy?(flt?'':'=')+'?abk!L':''}`];
+}
 function ltrig0(s){
   {const w=ltgt(s.trim());if(w)return w}
+  {const w=lused(s.trim());if(w)return w}
   if(/^you commit a crime( during your turn)?$/i.test(s.trim()))return[/during/.test(s)?'cri?my':'cri'];
   if(/^day becomes night or night becomes day$/i.test(s.trim()))return['swi'];
   if(/^an opponent searches their library$/i.test(s.trim()))return['srO'];
@@ -2362,6 +2384,11 @@ function learn(d){
   o=o.replace(/Whenever ~ becomes blocked, it gets ([+-]\d+\/[+-]\d+) until end of turn for each creature blocking it\./g,'Whenever ~ becomes blocked by a creature, ~ gets $1 until end of turn.'); // one trigger per blocker
   o=o.replace(/(When ~ is put into a graveyard from anywhere, )its owner shuffles their graveyard into their library/g,'$1shuffle your graveyard into your library').replace(/(When ~ is put into a graveyard from anywhere, )shuffle it into/g,'$1shuffle ~ into');
   o=o.replace(/(When ~ dies, )(put|shuffle) it (on top of|into) its owner's library/g,'$1$2 ~ $3 its owner\'s library'); // "it" is ~ itself here
+  // copies of abilities (request 302): new targets are always offered; "if it isn't a mana ability" belongs to the event
+  o=o.replace(/([Cc]opy target (?:activated or )?triggered ability [^.\n]*\.) You may choose new targets for the cop(?:y|ies)\./g,'$1');
+  o=o.replace(/(Whenever (?:you activate|an ability of (?:equipped|enchanted))[^\n.]*?), if it isn't a mana ability,/g,"$1 that isn't a mana ability,").replace(/(Whenever (?:an opponent|a player) activates[^\n.]*?), if it isn't a mana ability,/g,"$1 that isn't a mana ability,");
+  o=o.replace(/(Whenever (?:you activate|an ability of (?:equipped|enchanted))[^\n]*?\bcopy )(?:that ability|it)\. You may choose new targets for the cop(?:y|ies)\./g,'$1that activated ability.');
+  o=o.replace(/\b(creature|permanent)((?: with mana value [^.,]+?)?) that's one or more colors\b/g,'noncolorless $1$2');
   o=o.replace(/(gains? flashback until end of turn)\. The flashback cost is equal to (?:its|that card's) mana cost\./g,'$1.').replace(/\. This effect doesn't remove ~\./g,'.'); // granted flashback: always the card's mana cost (zg …,fb / fba)
   /* a character card calls itself he or she (Hercules: "put a +1/+1 counter on him. He gains indestructible"): it. Only for legendary creatures, only the third person forms */if(/Legendary/.test(d.t)&&/Creature/.test(d.t))o=o.replace(/\b([Hh])e\b|\b([Ss])he\b/g,(m,h,s2)=>(h||s2)===(h||s2).toUpperCase()?'It':'it').replace(/\b(him|her)self\b/g,'itself').replace(/\bhim\b/g,'it').replace(/\bhis\b/g,'its').replace(/\bher (?=power|toughness|controller|owner|abilities|mana value|colou?r|name|base|first|last|equipment|aura)/gi,'its ').replace(/\bher\b/g,'it');
   o=o.replace(/\([^)]*\)/g,'').replace(/[’]/g,"'").replace(/CARDNAME|NICKNAME/g,'~').replace(/this (creature|artifact|enchantment|land|spell|card|permanent|Equipment|Aura|Vehicle|token|planeswalker|Saga)\b/gi,'~');
@@ -2445,6 +2472,15 @@ function learn(d){
     if(m=l.match(/^Champion an? (.+)$/)){const q=lnp('another '+m[1]+' you control');if(q?.flt&&!/[!:;,]/.test(q.flt)){const L=['e:sux,'+q.flt+',,x','lv:rx'];fx.push(...L);ab.push({tr:['e','lv'],fx:L,ok:1,txt:l});continue}}
     if(spell&&(m=l.match(/^Replicate ((?:\{[0-9WUBRGC]+\})+)$/))){const L=[`N:kk,${lcost(m[1])},r`,'cs?kik:cq,kk'];fx.push(...L);ab.push({tr:['N','cs'],fx:L,ok:1,txt:l});continue}
     if(spell&&(m=l.match(/^Awaken (\d+)\s*[—-]\s*((?:\{[0-9WUBRGC]\})+)$/))){const c=lcostMore(d.cost,lcost(m[2]));if(c){const L=[`N:kk,${c},w`,`S?kik:bcr,T,0/0,H,Elemental,,p,Land,Y,,${m[1]}`];fx.push(...L);ab.push({tr:['N','S'],fx:L,ok:1,txt:l});continue}}
+    // Soulbond (request 300): "both creatures have flying", "each of those creatures gets +2/+2" or has an ability in quotes
+    if(l==='Soulbond'){const L=['e:sbp','n=Creature:sbp,J'];fx.push(...L);ab.push({tr:['e','n'],fx:L,ok:1,txt:l});continue}
+    if(m=l.match(/^As long as ~ is paired with another creature, (?:both creatures|each of those creatures) (?:gets? (\+\d+)\/(\+\d+)|(?:has|have) (?:"([^"]+)"|(.+?)))\.?$/)){let L=null;
+      if(m[1])L=[`N:N,Q,${+m[1]},${+m[2]},,`];
+      else if(m[4]){let k='';for(const w of m[4].toLowerCase().split(/,? and |, /)){if(!LK[w]){k=null;break}k+=LK[w]}
+        if(k)L=[`N:N,Q,0,0,${k},`]}
+      else{const r=learn({n:'Granted Ability',t:'Creature',cost:'',pt:'1/1',o:m[3]});
+        if(![].concat(r.un||[]).length&&!r.kw&&!r.mana&&r.fx.length&&r.fx.every(f=>!/[@;]/.test(f)&&!/^[NS]/.test(f)&&f.split(':')[0]===r.fx[0].split(':')[0]))L=r.fx.map(f=>`N:${/^a/.test(f)?'ga,Q,':'gt,Q,'}${f.replace(/,/g,'@')}`)}
+      if(L){fx.push(...L);ab.push({tr:['N'],fx:L,ok:1,txt:l});continue}}
     // Morph—Discard a card: a cost that isn't mana. "As ~ is turned face up, put five +1/+1 counters on it" happens at once (request 298)
     if(m=l.match(/^(Morph|Megamorph|Disguise)\s*[—-]\s*([^{.]+)\.?$/)){const c=lpay(m[2][0].toLowerCase()+m[2].slice(1));if(c&&/^\|/.test(c)&&!/[&]C!/.test(c)){const F=`N:mph,${c},${{Morph:'',Megamorph:'m',Disguise:'d'}[m[1]]}`;fx.push(F);ab.push({tr:['N'],fx:[F],ok:1,txt:l});continue}}
     if(m=l.match(/^As ~ (enters or )?is turned face up, put (.+) counters on it(, where X is .+)?\.$/)){const r=lcl0(`put ${m[2]} counters on ~${m[3]||''}`,{});if(r?.length===1&&/^P,[^,]+,S$/.test(r[0])){const L=['tux:'+r[0],...(m[1]?['N:e,'+r[0].split(',')[1]]:[])];fx.push(...L);ab.push({tr:L.map(x=>x.split(':')[0]),fx:L,ok:1,txt:l});continue}}
@@ -2641,7 +2677,7 @@ function lhst(w){w=w.toLowerCase().replace(/ creature$/,'');const C={white:'Whit
 // the creature or land (N:ga,X), a triggered one is read as a trigger of the attachment about its creature (xk, xh, xd …).
 const LGA='the attachment';
 function lgrant(s,d){
-  const m=s.match(/^(Enchanted|Equipped) (creature|land|permanent|artifact) ([^"]*"[^"]+".*)$/);if(!m||m[1]==='Enchanted'&&!/Aura/.test(d?.t||'')||m[1]==='Equipped'&&!/Equipment/.test(d?.t||''))return null;
+  const m=s.match(/^(Enchanted|Equipped) (creature|land|permanent|artifact|planeswalker) ([^"]*"[^"]+".*)$/);if(!m||m[1]==='Enchanted'&&!/Aura/.test(d?.t||'')||m[1]==='Equipped'&&!/Equipment/.test(d?.t||''))return null;
   const host=m[1].toLowerCase()+' '+m[2],Q=[];let rest=m[3].replace(/"([^"]+)"/g,(_,x)=>{Q.push(x);return'§'});
   /* what remains must be a plain bonus and keywords */rest=rest.replace(/,? and §/g,', §').replace(/§\./g,'§');const h=rest.match(/^(?:gets ([+−-]\d+\/[+−-]\d+)(?:,)?(?: and| ,|,)? ?)?(?:has )?((?:[a-z ]+, (?:and )?)*(?:[a-z ]+)?)(?:, )?§(?:, §)*$/);if(!h)return null;
   const kws=h[2].replace(/ and /g,', ').split(',').map(x=>x.trim()).filter(Boolean);if(kws.some(k=>k==='and'||!LK[k]))return null;
@@ -2649,6 +2685,10 @@ function lgrant(s,d){
   if(base){const r=lstat0(`${m[1]} ${m[2]} ${base}`,d);if(!r?.fx||r.kw)return null;fx.push(...r.fx)}
   for(const q0 of Q){const q=q0.replace(/\.$/,'')+'.';if(q.includes(LGA))return null;
     if(m[2]==='land'){const r=lstat0(`Enchanted land has "${q}"`,d);if(r?.fx){fx.push(...r.fx);continue}}
+    if(m[2]==='planeswalker'){ // a loyalty ability (request 303)
+      const r=/^\[?[+−-]/.test(q)&&learn({n:'Granted Ability',t:'Legendary Planeswalker',cost:'',o:q});
+      if(!r||[].concat(r.un||[]).length||r.kw||r.mana||!r.fx.length||r.fx.some(f=>!/^L[^|]*$|^L[^:]*:/.test(f)||/[@;^]/.test(f)))return null;
+      fx.push(...r.fx.map(f=>'N:ga,X,'+f.replace(/,/g,'@')));continue}
     if(!/^(When|Whenever|At) /.test(q)){ // activated: the source is the creature or land
       const r=learn({n:'Granted Ability',t:m[2]==='land'?'Land':'Creature',cost:'',pt:'1/1',o:q});
       if([].concat(r.un||[]).length||r.kw||r.mana||!r.fx.length||r.fx.some(f=>!/^a/.test(f)||/[@;^]|\bqc|\|[^:]*x/.test(f)))return null;
@@ -2885,6 +2925,11 @@ if((m=s.match(/^As long as ([^,]+), (~|it) ((?:gets|has) .+)$/))&&(m[2]==='~'||!
   if(/^if one or more tokens would be created under your control, twice that many of those tokens are created instead$/i.test(s))return{fx:['N:tdb']};
   if(/^You may look at the top (?:card )?of your library any time$/i.test(s))return{fx:['N:ltop']};
   if(/^You have hexproof$/i.test(s))return{fx:['N:phx']};
+  // requests 304 and 308: "If ~ would enter, … instead", spells that can't be countered, retrace for other cards
+  if(m=s.match(/^If ~ would enter, (you may discard|sacrifice) (an?|two) (untapped )?(.+?)( card)? instead\. If you do, put ~ onto the battlefield\. If you don't, put it into its owner's graveyard$/)){q=lnp(m[4].replace(/s$/,m[4]==='Plains'?'s':'')+(m[5]||''));return q?.flt&&!q.other&&!/[!:;,]/.test(q.flt)?{fx:[`N:ife,${/^you/.test(m[1])?'d':'s'},${m[3]?'untapped.':''}${q.flt},${m[2]==='two'?2:1}`]}:null}
+  if(m=s.match(/^(?:(.+?) )?spells( you control)?(?: with (power \d or greater))? can't be countered$/i)){const L=(m[1]||'').replace(/,? and | or /g,', ').split(', ').filter(Boolean),F=L.map(x=>lnp(x.toLowerCase().replace(/^([a-z])/,(z,c)=>/^(creature|enchantment|artifact|instant|sorcery|planeswalker|historic|legendary|blue|green|red|white|black|colorless|multicolored)$/i.test(x)?c:c.toUpperCase())+(m[3]?' with '+m[3]:'')+' card')?.flt);
+    if(F.some(x=>!x||/[!:;,@/]/.test(x)))return null;return{fx:[`N:ucn,${F.join('/')}${m[2]?'':',A'}`]}}
+  if(m=s.match(/^(During your turn, )?(.+?) cards in your graveyard have retrace$/i)){q=lnp(m[2].replace(/ and /g,' or ')+' card');return q?.flt&&!q.other&&!/[!:;,]/.test(q.flt)?{fx:[`N${m[1]?'?my':''}:rtr,${q.flt}${/permanent/i.test(m[2])?'.perm':''}`]}:null}
   if(/^you may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant$/i.test(s))return{fx:['N:ist,L']}; // an emblem
   if(/^Your life total can't change$/i.test(s))return{fx:['N:lkt']};
   if(m=s.match(/^(If you control a creature, )?damage that would reduce your life total to less than 1 reduces it to 1 instead$/i))return{fx:[m[1]?'N?ctl!Creature!1:lflr':'N:lflr']};

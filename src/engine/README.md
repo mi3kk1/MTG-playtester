@@ -11,6 +11,9 @@ Edit the smallest relevant file here. The ordered list in [build.cjs](build.cjs)
 | Mana, filters, casting legality, split second, additional costs | mana.js, casting-costs.js, payments.js |
 | Zone identity, commanders, SBA checkpoints, token creation | zones.js, checkpoints.js, tokens.js |
 | Face-down permanents (morph, manifest, cloak) and Incubator tokens | facedown.js |
+| Soulbond: pairs of creatures | soulbond.js |
+| Activated abilities as an event, copies of abilities | ability-copies.js |
+| "If it would enter, sacrifice … instead", Scroll Rack, Sylvan Library, imprinted copies | entry-costs.js |
 | Phasing | phasing.js |
 | Target selection, votes, effect dispatch | targeting.js, effects.js (apply0), extended-effects.js (apply1), lasting-effects.js (effects on a chosen permanent, spell or permission that last; called by apply1) |
 | Damage, triggers, entry, death and attachments | damage.js, triggers.js |
