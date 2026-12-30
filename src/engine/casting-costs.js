@@ -118,7 +118,7 @@ function tapMana(p,i,o={}){
 const hasCmd=p=>p.bf.some(i=>i.cmd);
 const dvv=i=>card(i).cr?5+val(i):card(i).gy?4:card(i).land?0:1;
 // sacrifice and discard costs: 'T&S!Creature!3'
-function extras(str){const o={fl:'',sac:null,disc:0,life:0};const[a,...b]=(str||'').split('&');o.fl=a;const l=a.match(/p(\d+)/);if(l)o.life=+l[1];for(const x of b){const q=x.split('!');if(q[0]==='S')o.sac={flt:q[1],n:+q[2],o:!!q[3],...(q[4]&&{pair:1})};if(q[0]==='D'){o.disc=+q[1];if(q[2])o.dfl=q[2];if(q[3]==='r')o.drnd=1}if(q[0]==='T')o.tapc={flt:q[1],n:+q[2]};if(q[0]==='R')o.ret={flt:q[1],n:+q[2]};if(q[0]==='C')o.ctr={n:q[1]==='X'?'X':+q[1],k:q[2]||'qc'};if(q[0]==='c'){o.any=+q[1];o.anyo=q[2]?1:0}if(q[0]==='K')o.each=+q[1];if(q[0]==='E')o.en=+q[1];if(q[0]==='Z')o.zx={flt:q[1],n:+q[2]};if(q[0]==='H')o.hx={flt:q[1],n:+q[2]};if(q[0]==='G')o.gyx={flt:q[1],n:+q[2]};if(q[0]==='Y')o.ssf=1;/* m!N mill, t!N exile the top cards, n!N put -1/-1 counters on ~, A discard the hand, h return ~ to its owner's hand */if(q[0]==='m')o.mill=+q[1];if(q[0]==='t')o.topx=+q[1];if(q[0]==='n')o.m1=+q[1];if(q[0]==='A')o.hand=1;if(q[0]==='h')o.home=1;if(q[0]==='V')o.rv={flt:q[1],n:+q[2]||1,b:q[3]==='b'}}return o}
+function extras(str){const o={fl:'',sac:null,disc:0,life:0};const[a,...b]=(str||'').split('&');o.fl=a;const l=a.match(/p(\d+)/);if(l)o.life=+l[1];for(const x of b){const q=x.split('!');if(q[0]==='S')o.sac={flt:q[1],n:+q[2],o:!!q[3],...(q[4]&&{pair:1})};if(q[0]==='D'){o.disc=+q[1];if(q[2])o.dfl=q[2];if(q[3]==='r')o.drnd=1}if(q[0]==='T')o.tapc={flt:q[1],n:+q[2],...(q[3]&&{o:1})};if(q[0]==='R')o.ret={flt:q[1],n:+q[2]};if(q[0]==='C')o.ctr={n:q[1]==='X'?'X':+q[1],k:q[2]||'qc'};if(q[0]==='c'){o.any=+q[1];o.anyo=q[2]?1:0}if(q[0]==='K')o.each=+q[1];if(q[0]==='E')o.en=+q[1];if(q[0]==='Z')o.zx={flt:q[1],n:+q[2]};if(q[0]==='H')o.hx={flt:q[1],n:+q[2]};if(q[0]==='G')o.gyx={flt:q[1],n:+q[2]};if(q[0]==='Y')o.ssf=1;/* m!N mill, t!N exile the top cards, n!N put -1/-1 counters on ~, A discard the hand, h return ~ to its owner's hand */if(q[0]==='m')o.mill=+q[1];if(q[0]==='t')o.topx=+q[1];if(q[0]==='n')o.m1=+q[1];if(q[0]==='A')o.hand=1;if(q[0]==='h')o.home=1;if(q[0]==='V')o.rv={flt:q[1],n:+q[2]||1,b:q[3]==='b'}}return o}
 const sacPool=(p,s,self)=>p.bf.filter(i=>fit(i,s.flt==='Permanent'?'':s.flt,p)&&!(s.o&&i.id===self));
 const gyLand=(p,i)=>card(i).land&&(stat(p,'lg').length?1:stat(p,'sp').some(({s,f})=>s.spt!==G.turns&&fit(i,f.a[0],p))?2:0);
 const canPayLife=(p,n)=>!n||p.life>=n+(p.ai?8:0)&&!lifeFixed(p)&&!noLifeOrSacrifice(); // a computer player keeps some life
@@ -216,8 +216,16 @@ function maxX(p,c){
   for(const s of all())if(card(s).ban&&s.c!==p.i)for(const f of card(s).fx)if(f.op==='ncv'&&f.tr==='N'&&costHit(c,f.a[1]))return Math.floor((lands(p)-c.cmc)/k);
   return Infinity;
 }
+// N:cst,WHEN,WHO: those players (O your opponents, A all, Y you) can cast spells only when they could cast a sorcery (s),
+// only during their own turn (m), or not during combat (c)
+function timeBan(p){
+  const no={s:()=>!normalTiming(p),m:()=>G.active!==p.i,c:()=>!!G.cb||/ombat|attack|block|damage/i.test(G.step||'')&&!/main/i.test(G.step)};
+  for(const s of all())if(card(s).ban)for(const f of card(s).fx)
+    if(f.op==='cst'&&f.tr==='N'&&(f.a[1]==='A'||(f.a[1]==='Y'?s.c===p.i:s.c!==p.i))&&no[f.a[0]]())return s;
+  return null;
+}
 function forbid(p,c,i){
-  if(i&&!c.land){const s=zoneBan(p,i);if(s)return s}
+  if(i&&!c.land){const s=zoneBan(p,i)||timeBan(p);if(s)return s}
   if(p.ncof&&p.ncof.t===G.turns&&costHit(c,p.ncof.f))return G;
   if(!c.land)for(const s of all())if(card(s).ban)for(const f of card(s).fx)if(f.op==='ncv'&&f.tr==='N'&&s.c!==p.i&&costHit(c,f.a[1])&&c.cmc>lands(p))return s;
   if(p.rd===G.turns){const s=all().find(s=>s.c!==p.i&&card(s).fx.some(f=>f.tr==='N'&&f.op==='arb'));if(s)return s}if(p.nco!=null&&p.nco===G.turns)return G;if(p.ncs===G.turns&&p.sp>0)return p.bf.find(i=>card(i).fx.some(f=>f.op==='ncs'))||p.bf[0];if(G.ncp>=G.turns&&(c.cr||c.loy!=null))return G;/* N:ycs: opponents can't cast spells during your turn (Grand Abolisher) */if(G.active!==p.i&&G.active>=0){const s=G.players[G.active]?.bf.find(s=>card(s).fx.some(f=>f.op==='ycs'&&f.tr==='N'&&(!f.cnd||cond(f.cnd,G.players[s.c],s))));if(s)return s}/* N:one,[n],A|Y: can't cast more than one (noncreature) spell each turn */if(p.sp>0)for(const s of all())for(const f of card(s).fx)if(f.op==='one'&&f.tr==='N'&&(f.a[1]==='A'||s.c===p.i)&&(f.a[0]==='n'?!c.cr&&p.spn>0:1))return s;/* N:nc,FLT: opponents can't cast FLT; N:nc,FLT,Y: you can't */for(const s of all())for(const f of card(s).fx)if(f.op==='nc'&&f.tr==='N'&&(f.a[1]==='A'||(f.a[1]==='Y'?s.c===p.i:s.c!==p.i))&&costHit(c,f.a[0])&&(!f.cnd||cond(f.cnd,G.players[s.c],s)))return s;return null}

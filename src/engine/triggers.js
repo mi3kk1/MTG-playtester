@@ -75,7 +75,7 @@ const CAUSES={
   k:/^(?:k|k2|kE|kOw?|kYw?|kW|kp|kpW|kpYw?|kpOw?|kqO|kA|ka[OPC]?|xk)$/,
   d:/^(?:d[SYAO]|xd|dbd|lv|lb|xlv)$/,
   e:/^(?:e|n|nA|m|mq)$/,
-  h:/^(?:h|H|Hc|HO|xh|hpE|dpS)$/,
+  h:/^(?:h|H|Hc|HO|xh|xhp|hpE|dpS)$/,
   c:/^(?:[cC]A?2?|mg|hr)$/,
   g:/^lg$/,
   w:/^(?:wd|w2|wO2?)$/,
@@ -107,7 +107,7 @@ function extraTriggers(p,src,f0,it){
   for(const {s,f} of [...stat(p,'xtr'),...late]){
     const [cause='',kinds='',own='',flags='']=f.a,u=cause==='k'&&f0.tr==='k'||f0.tr==='e'?it.subj??info(src):it.subj;
     if(cause&&!CAUSES[cause].test(f0.tr))continue;
-    if(cause==='h'&&f0.tr==='dpS'&&!/Damage$/.test(G.step||''))continue;
+    if(cause==='h'&&/^(?:dpS|xhp)$/.test(f0.tr)&&!/Damage$/.test(G.step||''))continue;
     if(cause==='d'&&(!u?.t?.includes('Creature')||!isTok(src)&&/^l|^xl/.test(f0.tr)&&where(u.id)?.z!=='gy'))continue;
     if(cause==='k'&&flags.includes('m')&&G.active!==p.i)continue;
     if(cause!=='k'&&flags.includes('m')&&(u?.c??p.i)!==p.i)continue;
@@ -275,7 +275,7 @@ function finishedSagas(){
 }
 // what an Aura can be put on, as the effect a person chooses for
 const auraTarget=c=>{const k=enchants(c);return{tr:'e',op:'at',a:[k?.a[0]==='L'||k?.a[0]==='l'?'l':k?.a[0]==='P'?'P':'','',k?.a[4]||'',k?.a[5]||'']}};
-function hostile(c){const k=c.fx.find(f=>f.op==='K'&&f.tr==='N');return k?.a[0]==='-'||c.fx.some(f=>f.op==='cta'||f.op==='lza')||c.fx.some(f=>f.op==='A'&&(/^-/.test(f.a[0])||/[ab]/.test(f.a[3]||'')||f.a[2]?.includes('e')))||c.fx.some(f=>/^x(?:[ukz]|dr)/.test(f.tr)&&f.op==='L')}
+function hostile(c){const k=c.fx.find(f=>f.op==='K'&&f.tr==='N');return k?.a[0]==='-'||c.fx.some(f=>f.op==='cta'||f.op==='lza')||c.fx.some(f=>f.op==='A'&&(/^-/.test(f.a[0])||/[ab]/.test(f.a[3]||'')||f.a[2]?.includes('e')))||c.fx.some(f=>/^x(?:[ukz]|dr)/.test(f.tr)&&f.op==='L'||/^xh[ac]$/.test(f.tr)&&(f.op==='sj'||f.op==='L'&&f.a[1]==='X'))}
 // the best host for a computer player's Aura, only among the permanents it may enchant
 // aimed: for an Aura spell, which targets its host (an Aura put onto the battlefield doesn't, so shroud is no obstacle)
 function auraHost(p,i,aimed){

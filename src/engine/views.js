@@ -72,6 +72,9 @@ function globalView(i,c){
 }
 // "becomes blue", "becomes an Island": c + colors (cC: colorless), c+ + colors (in addition to its other colors),
 // l + a basic land type, which replaces its land types and its rules text (CR 305.7)
+// bTYPE/COLORS: it loses all abilities and becomes a creature of that type and color; it keeps its other card types and their
+// subtypes, only creature types are replaced (request 267)
+const thingSubtypes=new Set('Equipment Vehicle Food Treasure Clue Blood Map Gold Powerstone Fortification Spacecraft Book Contraption Junk Lander Mutagen Aura Saga Shrine Curse Role Rune Cartouche Case Class Room Background'.split(' '));
 const lookViews=new WeakMap();
 function lookView(c,s){
   if(!lookViews.has(c))lookViews.set(c,new Map());
@@ -79,6 +82,11 @@ function lookView(c,s){
   if(!M.has(s)){
     let v=c;
     if(s[0]==='c')v={...c,col:s[1]==='+'?[...new Set((c.col||'')+s.slice(2))].join(''):s==='cC'?'':s.slice(1)};
+    else if(s[0]==='b'){
+      const [type,col]=s.slice(1).split('/'),words=c.t.split(' '),k=words.lastIndexOf('Creature');
+      const t=k<0?words:words.filter((x,j)=>j<k||thingSubtypes.has(x)||BLT.test(x)||landSubtypes.has(x));
+      v={...withoutAbilities(c),cr:true,chg:false,col,t:[...t.filter(x=>x!=='Creature'),'Creature',type].join(' ')};
+    }
     else if(c.land){
       const type=s.slice(1),t=c.t.split(' ').filter(x=>!BLT.test(x)&&!landSubtypes.has(x)).join(' ');
       v={...withoutAbilities(c),t:t+' '+type,mana:{c:{Plains:'W',Island:'U',Swamp:'B',Mountain:'R',Forest:'G'}[type],n:'1',f:''}};

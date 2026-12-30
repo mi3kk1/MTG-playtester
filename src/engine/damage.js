@@ -131,14 +131,22 @@ function shieldEffect(f,p,src,X,N,sn){
   G.psh=(G.psh||[]).filter(x=>x.t===G.turns);G.psh.push(r);
   log(p.i,`${sn}: ${from?'damage from '+card(from).n:r.n==null?'damage':r.n==='1x'?'the next damage':'the next '+r.n+' damage'} is prevented this turn.`,'q');
 }
+// The source's side (request 263): "~ deals damage" (hda), "~ deals combat damage" (hdc), and the same for the permanent an Aura or
+// Equipment is attached to (xha, xhc; to a player: xhp). Damage dealt at the same time is one event, so combat damage comes as a sum.
+function dealtBy(s,n,cb){
+  const i=s&&n>0&&byId(s.id);if(!i)return;
+  const X={subj:info(i),xc:i.c,amt:n},on=k=>cb?[k+'a',k+'c']:[k+'a'];
+  for(const k of on('hd'))queue(G.players[i.c],i,fl(i,k),X);
+  for(const z of atts(i))for(const k of on('xh'))queue(G.players[z.c],z,fl(z,k),X);
+}
 function dmgEv(P,s,q,n,cb){ // triggers "deals damage to a player"
   if(cb&&G.ini===q.i&&P.i!==q.i&&n>0)takeIni(P);
-  const i=s&&byId(s.id);if(i)i.hy=q.i+'-'+G.turns;if(!s)return;const X={subj:info(s),xc:q.i,def:q.i,amt:n};if(i)queue(P,i,fl(i,'dpS'),X);
+  const i=s&&byId(s.id);if(i)i.hy=q.i+'-'+G.turns;if(!s)return;const X={subj:info(s),xc:q.i,def:q.i,amt:n};if(i){queue(P,i,fl(i,'dpS'),X);for(const z of atts(i))queue(G.players[z.c],z,fl(z,'xhp'),X)}
   if(!cb&&q!==P)for(const z of[...P.gy])if(card(z).gR)queue(P,z,fl(z,'dn').filter(f=>(f.op==='bre'||fromGY(f))&&fit(s,f.flt,P)),X); // Asgardian Inspiration, from the graveyard
   for(const z of withEm(P)){queue(P,z,fl(z,'dp').filter(f=>fit(s,f.flt,P)),X);if(!cb&&q!==P)queue(P,z,fl(z,'dn').filter(f=>fit(s,f.flt,P)),X);/* noncombat damage to an opponent */const L=fl(z,'dp1').filter(f=>fit(s,f.flt,P));if(L.length){const k='d'+z.id+':'+q.i+':'+(cb?'c'+cb:G.an);if(!(G.once??={})[k]){G.once[k]=1;queue(P,z,L,X)}}}}
 function dmgP(q,n,P,s,sn){
   n=schad(P,s,q,null,n,0);if(n<=0||q.dead)return 0;if(q.palm&&P!==q){q.palm=0;log(q.i,`Deflecting Palm prevents ${n} damage and throws it back.`,'good');dmgP(P,n,q,{k:'Deflecting Palm',id:-1,c:q.i,o:q.i},'Deflecting Palm');return 0}
-  const i=s&&byId(s.id);if(isSource(i||s)&&has(i||s,'n'))putP(q,'poison',n,P.i);else hurt(q,n,sn,1,false,P.i);if(i&&has(i,'L'))gain(P,n);if(n>=5)evp('d5',P);dmgEv(P,s,q,n,0);return n}
+  const i=s&&byId(s.id);if(isSource(i||s)&&has(i||s,'n'))putP(q,'poison',n,P.i);else hurt(q,n,sn,1,false,P.i);if(i&&has(i,'L'))gain(P,n);if(n>=5)evp('d5',P);dmgEv(P,s,q,n,0);dealtBy(i,n);return n}
 const shield=(t,n)=>n>1&&G.players[t.c].bf.some(s=>s.id!==t.id&&card(s).fx.some(f=>f.op==='pv'&&fit(t,f.a[0],G.players[t.c])))?1:n;
 // "prevent the next N damage" shields on a player or a permanent, valid this turn
 function pvUse(o,n){if(n>0&&o?.pvn&&o.pvn.t===G.turns&&o.pvn.n>0){const k=Math.min(n,o.pvn.n);o.pvn.n-=k;n-=k;log(o.lib?o.i:o.c,`${k} damage prevented.`,'q')}return n}
@@ -168,19 +176,34 @@ function hurtCr(t,n,late,s){
   if(isSource(s)&&(has(s,'n')||has(s,'o')||card(s).fx.some(f=>f.tr==='N'&&f.op==='wither')))put(t,'m1',n,'',s.c);else t.dmg=(t.dmg||0)+n;
   if(s?.id!=null){if(t.dbt!==G.turns){t.dbt=G.turns;t.dby=[]}if(!t.dby.includes(s.id))t.dby.push(s.id)}
   if(t.dmg>tou(t)&&!(G.exd??=[]).includes(t.c))G.exd.push(t.c);
-  if(late){late.push([t,n]);return true}
-  enrage(t,n);return true;
+  if(late){late.push([t,n,s]);return true}
+  enrage(t,n);dealtBy(s,n);return true;
 }
 // umbra armor: the aura is destroyed instead and the damage is removed
 function umbra(i){const a=atts(i).find(s=>card(s).aura&&card(s).fx.some(f=>f.op==='umb'&&f.tr==='N'));if(!a)return false;i.dmg=0;log(a.c,`${card(a).n} is destroyed instead of ${card(i).n} (umbra armor).`);move(a,'gy');return true}
 function enrage(t,n){const p=G.players[t.c],u=info(t),it={subj:u,amt:n};if((G.ed||0)>60)throw new Error('Event nesting exceeded');G.ed=(G.ed||0)+1;queue(p,t,fl(t,'dd').filter(f=>f.flt==null),it);for(const s of atts(t))queue(G.players[s.c],s,fl(s,'xdd'),{...it,xc:p.i});for(const s of withEm(p))if(onDuty(s))queue(p,s,fl(s,'dd').filter(f=>f.flt!=null&&fit(t,f.flt,p)),it);wounded(t,it);G.ed--}
 // ddA=FILTER: any permanent is dealt damage, a planeswalker or battle too
 function wounded(t,it){for(const q of alive())for(const s of withEm(q))if((card(s).aB||s.gx)&&onDuty(s))queue(q,s,fl(s,'ddA').filter(f=>fit(t,f.flt,q)),{...it,xc:t.c})}
+// Into the library at a certain place (request 268): 2 or 3 = second or third from the top; T, 2B: the player `by` chooses the
+// top or the bottom, or second from the top or the bottom
+const LIBPLACE={y2:'2',y3:'3',yT:'T',yB:'2B'};
+function libraryPlace(i,how,by,sn){
+  const own=G.players[i.o],name=card(i).n;
+  if(how==='T'||how==='2B'){
+    const high=how==='T'?'On top':'Second from the top';
+    how=rulePick(by,['libraryPlace',i.id,i.objectId??0,G.an],sn+' — '+name,[high,'On the bottom'],isTok(i)||val(i)>1.5===(by===own)?0:1)?'b':how==='T'?'1':'2';
+  }
+  const had=new Set(own.lib.map(x=>x.id)),r=move(i,how==='b'?'lib':'top',{force:1}),k=own.lib.findIndex(x=>!had.has(x.id));
+  if(k===0&&+how>1){const [x]=own.lib.splice(0,1);own.lib.splice(+how-1,0,x)}
+  if(k>=0)log(own.i,`${sn}: ${name} goes ${{b:'on the bottom',1:'on top',2:'second from the top',3:'third from the top'}[how]} of ${vai(own)?own.name+'’s':'your'} library.`,'q');
+  return r;
+}
 function strike(i,m,p,it,sn,n){
   const c=card(i),me=i.c===HU&&p.i!==HU;
   if(m==='o'){if(sn)log(p.i,`${c.n} phases out.`,me?'bad':'');phaseOut([i]);return}
+  if(LIBPLACE[m]){if(sn&&(G.net?i.c!==p.i:me))stOf(i.c).rem++;libraryPlace(i,LIBPLACE[m],G.players[i.o],sn||'');return}
   if(m==='d'&&has(i,'I')){if(sn)log(p.i,`${c.n} is indestructible.`);return}
-  if(m[0]==='#'){const z=SRC&&byId(SRC.id),d=schad(p,SRC,G.players[i.c],i,n??numAI(m.slice(1),p,it),0);if(sn)log(p.i,`${sn}: ${d} damage to ${c.n}.`,me?'bad':'');if(d<=0)return 0;i.dmt=G.turns;if(c.loy!=null||c.bat){const it2={subj:info(i),amt:d};if(c.loy!=null)i.loy-=d;else take(i,'defense',d);wounded(i,it2)}else{hurtCr(i,d,undefined,z||SRC)}if(z&&has(z,'L'))gain(p,d);return d}
+  if(m[0]==='#'){const z=SRC&&byId(SRC.id),d=schad(p,SRC,G.players[i.c],i,n??numAI(m.slice(1),p,it),0);if(sn)log(p.i,`${sn}: ${d} damage to ${c.n}.`,me?'bad':'');if(d<=0)return 0;i.dmt=G.turns;if(c.loy!=null||c.bat){const it2={subj:info(i),amt:d};if(c.loy!=null)i.loy-=d;else take(i,'defense',d);wounded(i,it2);dealtBy(z,d)}else{hurtCr(i,d,undefined,z||SRC)}if(z&&has(z,'L'))gain(p,d);return d}
   if(m[0]==='~'){const[x,y]=m.slice(1).split('/').map(Number);i.mp=(i.mp||0)+x;i.mq=(i.mq||0)+y;if(sn)log(p.i,`${sn}: ${c.n} gets ${x<0?'−'+-x:'+'+x}/${y<0?'−'+-y:'+'+y}.`,me?'bad':'');return}
   if(m[0]==='-'){const d=n??numAI(m.slice(1),p,it);i.mp=(i.mp||0)-d;i.mq=(i.mq||0)-d;if(sn)log(p.i,`${sn}: ${c.n} gets −${d}/−${d}.`,me?'bad':'');return}
   if(m==='d'&&c.cr&&umbra(i))return;

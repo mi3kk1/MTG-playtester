@@ -7,6 +7,7 @@
 //      anim: it is also a creature with power and toughness equal to its mana value until end of turn
 //      lock: until your next turn it can't attack, block or have its activated abilities activated
 //      look,SPEC[,p]: it becomes a color or a basic land type until end of turn (p: for good), see becomeLook
+//      shape,TYPE/P/Q/COLORS[,p]: it loses all abilities and becomes such a creature until end of turn (p: for good)
 //      awaken,N,T,KEYWORDS: N +1/+1 counters, and it is a 0/0 T creature with those keywords that's still a land, for good
 function grantTarget(p,f,i,self){
   const [flt,who]=f.a;
@@ -25,9 +26,17 @@ function grantAim(p,f,it){
     }
     case'lock':return best(L.filter(i=>i.c!==p.i));
     case'look':return best(L.filter(i=>i.c===p.i),i=>-val(i));
+    case'shape':{const L2=L.map(i=>[i,shapeGain(p,f,i)]).sort((a,b)=>b[1]-a[1]);return L2[0]?.[1]>0?L2[0][0]:null}
     case'awaken':return best(L.filter(i=>i.c===p.i),i=>(i.an?5+pow(i):0)-(i.tap?1:0));
   }
   return null;
+}
+// what a computer player gains: something good of an opponent gets small, or something small of its own gets big
+function shapeGain(p,f,i){
+  const [,P,Q]=f.a[3].split('/').map(Number),now=val(i),then=P*.8+Q*.4;
+  if(f.a[4]==='p')return i.c===p.i?(i.at!=null||i.cmd?0:then-now-(card(i).loy!=null?3:0)):now-then;
+  const fights=G.cb&&!G.cb.done&&(G.cb.atks.some(a=>a.id===i.id)||Object.values(G.cb.bl).flat().includes(i.id));
+  return fights&&card(i).cr?(i.c===p.i?1:-1)*(P-pow(i)+(Q-tou(i)))*.4:0;
 }
 function grantApply(f,p,src,i,sn){
   const [,,kind,...x]=f.a,name=card(i).n;
@@ -41,6 +50,10 @@ function grantApply(f,p,src,i,sn){
     case'anim':{const n=card(i).cmc;animatePermanent(i,`${n}~${n}~~`);log(p.i,`${sn}: ${name} is a ${n}/${n} artifact creature until end of turn.`,'q');break}
     case'lock':(i.held??=[]).push(p.i);log(p.i,`${sn}: ${name} can’t attack, block or use activated abilities until ${vai(p)?p.name+'’s':'your'} next turn.`,i.c===HU?'bad':'q');break;
     case'look':becomeLook(p,src,i,x[0],x[1]==='p',sn);break;
+    case'shape':{
+      const [type,P,Q]=x[0].split('/');reshape(i,x[0],x[1]==='p');
+      log(p.i,`${sn}: ${name} loses all abilities and becomes a ${P}/${Q} ${type}${x[1]==='p'?'':' until end of turn'}.`,i.c===HU&&p.i!==HU?'bad':'q');break;
+    }
     case'awaken':{
       const n=put(i,'p1',+x[0]);
       animatePermanent(i,i.anp=`0~0~${x[2]||''}~${x[1]}`);i.anpStamp=i.anStamp;
