@@ -66,7 +66,7 @@ function startTurn(p,x){delete G.cpass;
   /* N:dnu,FILTER: those permanents don't untap during their controllers' untap steps (Choke, Meekstone) */const DU=all().flatMap(s=>card(s).fx.filter(f=>f.tr==='N'&&f.op==='dnu'));
   for(const i of p.bf){if(wtH.has(i.id)||wtF.has(i.id)){}else if(i.frz||i.fzb&&byId(i.fzb)||p.fru?.some(F=>fit(i,F,p))){i.frz=0}else if(i.tap&&(has(i,'e')||DU.length&&DU.some(f=>fit(i,f.a[0],p)))){}else if(i.tap){unt(i);if(!i.tap)un++}i.sick=0;i.used=0;i.pm=null}delete p.fru;for(const q of G.players)if(q!==p&&!q.dead)for(const s of q.bf)for(const f of card(s).fx)if(f.tr==='N'&&f.op==='sdu')for(const i of q.bf)if(i.tap&&!i.frz&&!has(i,'e')&&(f.a[0]==='S'?i.id===s.id:fit(i,f.a[0]||'Permanent',q)))unt(i);
   G.spl={n:G.players.reduce((a,q)=>a+(q.sp||0),0),mx:Math.max(0,...G.players.map(q=>q.sp||0))}; // spells cast last turn (werewolves)
-  for(const q of G.players){q.ns=0;q.isc=0;q.le=0;q.ht=0;q.vz=0;q.nx=0;q.dw=0;q.lost=0;q.dmgd=0;q.gained=0;q.sp=0;q.spn=0;q.zh=0;q.cdd=0}G.died=0;G.dt=[];G.once={};for(const i of G.players.flatMap(q=>q.gy))if(i.gc)i.gc=0;
+  for(const q of G.players){q.ns=0;q.isc=0;q.le=0;q.ht=0;q.vz=0;q.nx=0;q.dw=0;q.lost=0;q.dmgd=0;q.gained=0;q.sp=0;q.spn=0;q.zh=0;q.cdd=0;q.dcn=0}G.died=0;G.lk={};G.dt=[];G.once={};for(const i of G.players.flatMap(q=>q.gy))if(i.gc)i.gc=0;
   log(p.i,`Round ${G.round}: ${vai(p)?p.name:'Your turn'}${x?' (extra turn)':''}`,'turn');
   if(orb&&un){log(p.i,`Mesmeric Orb: ${vai(p)?p.name+' mills':'you mill'} ${un}.`,'q');while(un-->0&&p.lib.length)move(p.lib[0],'gy',{force:1})}
   G.step='upkeep';

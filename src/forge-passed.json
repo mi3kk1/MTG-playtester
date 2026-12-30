@@ -164,7 +164,6 @@
  "Inner Fire": "|S:M,R,hn",
  "Inquisitor Greyfax": "V|N:N,,1,0,V,o;a1|T:t,c,opp;a1|T:O,1,{Clue~~~~,Y",
  "Ivory Tower": "|u:H,hn+-4",
- "Jagged-Scar Archers": "|N:p,nElf;a|T:K,c,#op,1,,fly.Creature",
  "Jeskai Ascendancy": "|c=nonCreature:B,1,1,;c=nonCreature:n,Creature;c=nonCreature:D,1,Y;c=nonCreature:Q,1,Y",
  "Jiang Yanggu, Never Alone": "|e:O,1,{Mowu~3/3~G~~Token Legendary Creature Dog,Y;z:n,token",
  "Join Shields": "|S:n,Creature;S:B,0,0,XI",

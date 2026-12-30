@@ -17,6 +17,10 @@ module.exports={
 "Biomass Mutation":`S:bpt,x,x,A`,
 "Jolrael, Mwonvuli Recluse":`w2:O,1,293,Y;a4GG|:bpt,hn,hn,A`,
 "Decimate":`N:allTargets;S:K,a,d,1;S:K,c,d,1;S:K,e,d,1;S:K,l,d,1`,
+/* request 210: dice */
+"Clay Golem":`a6|:die,8;a6|:mons,roll;mo:K,caepl,d,1`,
+"Valiant Endeavor":`S:die,6,2,c;S:W,c,d,A,Creature.pw#roll;S:O,roll2,{Knight~2/2~W~V~Token Creature Knight,Y`,
+"Wild Endeavor":`S:die,4,2,c;S:O,roll,{Beast~3/3~G~~Creature Beast,Y;S:R,roll2,b`,
 "Curse of Opulence":`N:K,P;ka:O,1,344,Y;kaO:O,1,344,Y`,
 "Curse of Disturbance":`N:K,P;ka:O,1,2,Y;kaO:O,1,2,Y`,
 "Curse of Verbosity":`N:K,P;ka:D,1,Y;kaO:D,1,Y`,

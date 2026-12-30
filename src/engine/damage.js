@@ -152,6 +152,8 @@ const npdS=(f,t,s)=>!f.a[1]||!!s&&(f.a[1]==='@bd'?(G.cb?.bl?.[s.id]||[]).include
 // a card or token, not a last-known snapshot (info), whose t is a type line
 function isSource(s){return !!s&&(s.k!=null||typeof s.t==='number')}
 // Marks damage on a creature; false when it was prevented. Shields that also do something else still do it when damage can't be prevented (CR 615.12).
+// noncombat damage from the creature s itself (a fight, "deals damage equal to its power"): its lifelink counts
+function creatureHits(s,t,n){if(hurtCr(t,n,undefined,s)&&has(s,'L'))gain(G.players[s.c],n)}
 function hurtCr(t,n,late,s){
   let npm;const np=()=>npm??=unpreventable(G.players[s?.c],s,!!late),stopped=()=>{log(t.c,`Damage to ${card(t).n} is prevented.`,'q');return false};
   if(pdTo(t,!!late)&&!np())return false;

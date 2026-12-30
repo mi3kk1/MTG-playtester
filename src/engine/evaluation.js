@@ -90,13 +90,21 @@ const killsW=(i,m,p,it)=>m==='d'?!has(i,'I'):m[0]==='#'?tou(i)-(i.dmg||0)<=numAI
 let DB0=0;
 function deathBonus(p,i){if(DB0)return 0;DB0=1;let v=0;const it={subj:info(i)};for(const s of p.bf)for(const f of card(s).fx)if((f.tr==='dY'||f.tr==='dA')&&fit(i,f.flt,p))v+=Math.max(0,fxScore(p,f,it));for(const f of card(i).fx)if(f.tr==='dS')v+=Math.max(0,fxScore(p,f,it));DB0=0;return Math.min(5,v)}
 function rageBonus(p,i,n){if(DB0||tou(i)-(i.dmg||0)<=n)return 0;DB0=1;let v=0;for(const f of card(i).fx)if(f.tr==='dd'&&f.flt==null)v+=Math.max(0,fxScore(p,f,{...i,subj:info(i)}));for(const s of p.bf)for(const f of card(s).fx)if(f.tr==='dd'&&f.flt!=null&&fit(i,f.flt,p))v+=.7;DB0=0;return Math.min(4,v)}
-function fxScore(p,f,it){return pure(()=>fxScore0(p,f,it))*(/(^|[>&^])(won|lost|flip|clash|fwn)\b/.test(f.cnd||'')?.5:1)} // half the coin flips are won
+// how likely roll!A!B is before the roll, for a d6 or a d20 (the condition doesn't name the die)
+function rollChance(c){
+  const m=/(^|[>&])(\^?)roll!(\d*)!?(\d*)/.exec(c||'');
+  if(!m)return 1;
+  const a=+(m[3]||1),b=+(m[4]||0),faces=Math.max(a,b)>6?20:6,v=Math.max(0,Math.min(b||faces,faces)-a+1)/faces;
+  return m[2]?1-v:v;
+}
+function fxScore(p,f,it){return pure(()=>fxScore0(p,f,it))*(/(^|[>&^])(won|lost|flip|clash|fwn)\b/.test(f.cnd||'')?.5:rollChance(f.cnd))} // half the coin flips are won
 function fxScore0(p,f,it){
   const a=f.a,n=numAI(a[0],p,it);
   switch(f.op){
     case'tgp':{const t=grantAim(p,f,it);return t?a[2]==='lock'?Math.min(4,val(t)*.6):a[2]==='type'?(p.bf.some(s=>card(s).fx.some(g=>g.tr[0]==='a'&&g.op==='S'))?2:.2):a[2]==='anim'&&t.c!==p.i?val(t):a[2]==='look'?.05:1.5:0}case'pho':case'lok':case'flg':return 0;case'dtd':return .4;case'rgy':return p.gy.filter(i=>fit(i,a[1],p)).length?Math.min(n||1,3)*(a[2]==='h'?1.3:3):0;case'frp':return a[1]==='Y'?-1.5:a[1]==='T'?2.5:.3;case'bcp':{if((a[4]||'')[0]==='J')return .8;const i=copyAim(p,f,it);return i?Math.min(6,copyGain(p,f,i,it?.id)):-1}case'gyx':return .5;case'pst':case'lse':case'lsx':return whoP(a[0],p,f.a[0]==='T'?{...f,tf:f.tf??lifeAim(p,f,it)?.i}:f,it).reduce((s,q)=>s+lifeWorth(p,f,q,it),0);case'xnm':return .6;
     case'gcm':return massControlGain(p,f,it);case'own':return all().reduce((s,i)=>s+(i.c!==i.o?val(i)*(i.o===p.i?1:i.c===p.i?-1:0):0),0);case'ply':return 0;
     case'dnt':{if(a[0]!=='T'){const i=a[0]==='S'?byId(it?.id):null;return i?-val(i):0}const L=p.bf.filter(i=>!a[2]||fit(i,a[2],p)).map(val);return L.length?-Math.min(...L):-1}
+    case'die':return .05;case'cdm':{const c=f.tg!=null?byId(f.tg):cdmAim(p,f,it);return c?cdmWorth(p,f,c):-1}
     case'nbk':return G.active===p.i&&!G.nbr?.some(r=>r.s===it?.id)&&G.step!=='postcombatMain'?1.1:.1;case'xpl':return n*(f.a[5]?.includes('f')?2:1.1)*(f.a[2]?1/Math.max(1,n):1)*(f.a[0]==='O'?foes(p).length:1);case'ltk':return /^see/.test(f.a[2]||'see')?.1:.7;case'lt1':return 1.3;case'dsl':return -.4;case'cla':return .3;case'coin':return .05;case'xcn':return Math.max(1,n)*(f.a[3]==='1'?2/Math.max(1,n)+.3:.9);case'xfc':return a[4]==='w'?(a[0]==='Y'?3:-2):a[4]==='p'?1.4:a[0]==='O'?2.5*foes(p).length:3;
     case'apc':{const Q=/^T/.test(a[2])?[boardAim(p,f,it)]:whoP(a[2],p,f,it);return Q.reduce((s,q)=>s+(q?boardWorth(p,f,it,q):0),0)}
     case'nsr':return p.hand.some(h=>fit(h,a[0],p)&&card(h).cmc>lands(p)-2)&&num(a[1],p,it)>0?1.5:0;

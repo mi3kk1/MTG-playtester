@@ -2,7 +2,7 @@
 // "only once each turn" is remembered on the permanent: o1 for its first such ability, o1!2 for the second, …
 const onceKey=n=>n?'oc'+n:'oc';
 function cond(c,p,s,it){
-  if(c[0]==='>')c=c.slice(1);if(c.includes('&'))return c.split('&').every(x=>cond(x,p,s,it));if(c[0]==='^')return!cond(c.slice(1),p,s,it);const more=(f)=>{const d=G.players[it?.def??it?.xc??-1];return!!d&&alive().every(q=>q===d||f(d)>f(q))};
+  if(c[0]==='>')c=c.slice(1);if(c.includes('&'))return c.split('&').every(x=>cond(x,p,s,it));if(c.startsWith('^roll!')&&(cxo(it).roll??it?.roll)==null)return false;/* "otherwise" needs a roll */if(c[0]==='^')return!cond(c.slice(1),p,s,it);const more=(f)=>{const d=G.players[it?.def??it?.xc??-1];return!!d&&alive().every(q=>q===d||f(d)>f(q))};
   const a=c.split('!');switch(a[0]){
     case'chs':return !!s&&(byId(s.id)||s).anchor===a[1]; // the anchor word chosen as it entered
     case'omore':return foes(p).some(q=>countOf(q,a[1])>countOf(p,a[1])); // an opponent controls more of these than you
@@ -28,6 +28,7 @@ function cond(c,p,s,it){
     case'flip':case'clash':{const w=cxo(it).won;return w===undefined||w===1} // decided by flipBefore (chance.js)
     case'won':return(it?.clw??cxo(it).won)===1; // the coin flip or clash of this ability (chance.js)
     case'lost':return(it?.clw??cxo(it).won)===0;
+    case'roll':{const v=cxo(it).roll??it?.roll;return v!=null&&v>=+(a[1]||-99)&&v<=+(a[2]||999)} // the die result is in this row (chance.js)
     case'fwn':return(cxo(it).fw||0)>=+(a[1]||1);
     case'untapped':return!!s&&!(byId(s.id)||s).tap;
     case'spent':return ((it?.spent??s?.spent)?.colors[a[1]]||0)>=+(a[2]||1);

@@ -223,7 +223,6 @@
 "Ivora, Insatiable Heir":{"t":{"~ enters and whenever it deals combat damage to a player":["e","h"]}},
 "Ivory Tower":{"c":{"you gain x life, where x is the number of cards in your hand minus 4":["H,hn+-4"]}},
 "Jagged Poppet":{"c":{"that player discards cards equal to the damage":["Q,@,X"]}},
-"Jagged-Scar Archers":{"c":{"~ deals damage equal to its power to target creature with flying":["K,c,#op,1,,fly.Creature"]}},
 "Jaya's Immolating Inferno":{"c":{"~ deals x damage to each of up to three targets":["K,cpf,#x,3,,"]}},
 "Jeskai Ascendancy":{"c":{"creatures you control get +1/+1 until end of turn. untap those creatures":["B,1,1,","n,Creature"]}},
 "Jiang Yanggu, Never Alone":{"c":{"create mowu, a legendary 3/3 green dog creature token":["O,1,{Mowu~3/3~G~~Token Legendary Creature Dog,Y"]}},
