@@ -65,7 +65,7 @@ function sources(p){
     if(m.f.includes('h'))m={...m,c:p.mcol};if(c.t.includes('Treasure')&&stat(p,'gsp').length)m={...m,n:'2'};
     for(const f of ex)if(f.a[0]==='nonLand'?!c.land:f.a[0]==='Creature'?c.cr:c.land&&(!f.a[0]||c.t.includes(f.a[0])||add.includes(f.a[0])))bon++;
     let cc=m.c;if(x){const own=(m.f.match(/[WUBRGC]/g)||[]).join('');pl=[...new Set(own+add.map(t=>LC[t]).join(''))].join('');cc=m.f.includes('i')?m.c:c.mana?.c||m.c;if(own==='C')cc=cc.replace('C','')||'C';full=(num(x[1],p,{id:i.id})||0)*mul;fee=+x[2];if(full+bon<=fee&&pl&&!(full+bon===fee&&[...cc].some(k=>!pl.includes(k))))fee=full=0;else if(full<1)continue;n=fee?full:1;if(!fee)cc=pl}else n=(num(m.n,p,{id:i.id})??(p.ai?2:1))*mul;
-    const own=/\bSnow\b/.test(c.t)?n:0;n+=bon;if(c.land)for(const a of atts(i))for(const f of card(a).fx)if(f.op==='xm'){n++;cc=[...new Set(cc+f.a[0])].join('')}
+    const own=/\bSnow\b/.test(c.t)?n:0;n+=bon;if(c.land)for(const a of atts(i))for(const f of card(a).fx)if(f.op==='xm'){const k=f.a[0]==='chosen'?a.chosenColor:f.a[0];if(k){n++;cc=[...new Set(cc+k)].join('')}} // N:xm,chosen: the color chosen as the Aura entered
     if(n<1)continue;
     if(p.ht&&c.land&&c.t.includes('Island')){n+=p.ht;cc=[...new Set(cc+'U')].join('')}if(m.f.includes('o')){const O=producible(p,foes(p),false);if(!O)continue;cc=O}if(/l/i.test(m.f)){const O=producible(p,[p],m.f.includes('l'));if(!O)continue;cc=O}r.push({i,c:cc,n,...(own&&{sn:own}),s:m.f.includes('s'),z:m.f.includes('z'),d:m.f.includes('d'),safe:m.f.split('d')[1]||'',...(fee?{fee,pl,pn:1+bon}:{})})}
   return r.sort((a,b)=>a.s-b.s||(a.d||0)-(b.d||0)||a.c.length-b.c.length||a.n-b.n);

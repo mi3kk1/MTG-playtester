@@ -232,7 +232,7 @@ function etb(i,it={}){
     // N:chooseColor,R: "choose a color other than red". For mana a computer looks at its own deck, otherwise at the opponents.
     const colors=Object.keys(PCN).filter(k=>k!==colorChoice.a[0]);
     const threat=p.ai&&pcAI(p),preferred=!p.ai?PCN[colors[0]]:
-      c.fx.some(f=>f.op==='chosenMana')||threat===PCN[colorChoice.a[0]]?PCN[ownColor(p,colors)]:threat;
+      c.fx.some(f=>f.op==='chosenMana'||f.op==='xm')||threat===PCN[colorChoice.a[0]]?PCN[ownColor(p,colors)]:threat;
     const pick=rulePick(p,['chooseColor',i.id,i.objectId],c.n+' — choose a color',
       colors.map(k=>PCN[k]),colors.findIndex(k=>PCN[k]===preferred));
     i.chosenColor=colors[pick];

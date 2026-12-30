@@ -151,6 +151,8 @@ test('E11 an Aura can only be cast on what it may enchant', () => {
     const [err, i] = cast(H, aura);
     expect([aura, err]).toEqual([aura, '']);
     choose(H, bad, good);
+    const P = H.G.prompts[0]; // Utopia Sprawl: the color is chosen as it enters
+    if (P?.t === 'rulePick') { act(H, 0, 'rulePick', { seq: P.seq, pick: 4 }); H.drive(); }
     const at = H.G.players.flatMap(p => p.bf).find(x => x.id === i.id)?.at;
     expect([aura, at]).toEqual([aura, good.id]);
   }

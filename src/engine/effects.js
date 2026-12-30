@@ -223,7 +223,9 @@ function apply0(f,p,src,n,it){
     case'w':{const c=p.lib[0]&&card(p.lib[0]);if(a[1]==='o')break;if(c&&(c.land?lands(p)>5:c.cmc>lands(p)+3))p.lib.push(p.lib.shift());if(a[1]!=='n')evp('scr',p);break}
     case'm':G.mon=p.i;log(p.i,vai(p)?`${p.name} becomes the monarch.`:'You become the monarch.');break;
     case'k':{if(a[2]==='!'&&!t&&!p.ai){const i=byId(src.id);if(i)sacr(i);break}const L=p.bf.filter(i=>(a[1]?fit(i,a[1],p):card(i).land)&&(a[3]==='self'||i.id!==src.id)),i=(a[3]==='o'&&t?.id===src.id?null:t)||L.sort((x,y)=>(card(y).land?1:0)-(card(x).land?1:0)||(y.tap||0)-(x.tap||0)||(card(x).t.startsWith('Basic')?-1:1))[0];if(i)move(i,'hand');else if(a[2]==='!'){const j=byId(src.id);if(j)sacr(j)}break}
-    case'fu':{const me=byId(src.id);if(!me||me.vr!=='fd')break;delete me.vr;const m=morphOf(card(me));log(p.i,`${vai(p)?p.name+' turns':'You turn'} ${card(me).n} face up.`,'q');if(m?.a[1]==='m')put(me,'p1',1);queue(p,me,fl(me,'tu'),{subj:info(me)});break}
+    case'fu':{const me=byId(src.id);if(!me||me.vr!=='fd')break;turnUp(p,me,a[0]!=='m');break}
+    // tup,WHO,FILTER,c: turn a face-down permanent face up without paying (T a target, N the one put down last). c: only a creature card
+    case'tup':{const i=a[0]==='N'?byId(X.tok):t;if(i?.vr!=='fd'||a[1]&&!fit(i,a[1],p)||prot(i,{...src,c:p.i}))break;const back=dbk(i.k0||i.k);if(!canTurnUp(i)||a[2]==='c'&&!back.cr){log(p.i,`${sn}: the card is ${back.n}. It stays face down.`,'q');break}turnUp(G.players[i.c],i,false);break}
     case'lw':{/* living weapon: a 0/0 Germ; with a token number (For Mirrodin!: a 2/2 Rebel) that token */const me=byId(src.id),r=token(p,a[0]?+a[0]:+parseFx('x:O,1,{Phyrexian Germ~0/0~B~~Token Creature Phyrexian Germ,Y').a[1],1);if(me&&r[0])attach(me,r[0]);break}
     case'vd':venture(p,0);break;
     case'ini':takeIni(p);break;

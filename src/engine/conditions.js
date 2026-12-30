@@ -36,6 +36,7 @@ function cond(c,p,s,it){
     case'plost':return G.players.some(q=>(q.lost||0)>=+a[1]); // a player lost N or more life this turn
     case'olost':return foes(p).some(q=>(q.lost||0)>=+a[1]);
     case'omon':return G.mon!=null&&G.mon!==p.i&&!G.players[G.mon]?.dead;
+    case'dmx':{const x=(G.cb?.atks||[]).find(x=>x.id===s?.id),d=G.players[x?.def??it?.def];return !!d&&d.i!==p.i&&x?.pw==null&&!foes(p).some(q=>q.life>d.life)} // it attacks a player, and no opponent has more life than that player
     case'olifeless':return foes(p).some(q=>q.life<p.life); // you have more life than an opponent
     case'eachlife':return alive().every(q=>q.life<=+a[1]);
     case'anylife':return alive().some(q=>q.life<=+a[1]); // a player has N or less life
