@@ -120,6 +120,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Extra mana (2026-12-30):** Wild Growth, Fertile Ground, Trace of Abundance, Buried in the Garden (`N:xm`), Crypt Ghast and Nirkana Revenant (`N:g,Swamp,B`), Mirari's Wake right; 141 "whenever a (nontoken) … dies" sides again right on 24.35.
+
 - **"One or more …" batches (2026-12-30):** 620 "whenever a / one or more … enter / die / attack" lines: "one or more" fires once per event (`?ob`, `k2`, `kA`, `kpY`); "a …" once per card. Sabotage Strategist fires per attacker (`kY`), which gives the same result.
 
 - **Graveyard movement triggers (2026-12-30):** 32 "whenever a … card / one or more cards leave your graveyard" split right between once per card (`lgE`) and once per event (`gl`); "put into an opponent's graveyard from anywhere" (`pgO`), "from your library" (`pgY`), "a graveyard from anywhere" (`pgA`) right.
