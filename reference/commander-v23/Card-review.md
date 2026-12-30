@@ -117,7 +117,7 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
-- **Self exclusion (2026-12-30):** "whenever another … enters" (`n`, `nA` skip the card itself in `triggers.js:103`), "another … dies / leaves / attacks" (`?oth`), and 122 "Sacrifice another …" costs (`&S!…!o`) all exclude the card itself.
+- **Self exclusion (2026-12-30):** "whenever another … enters" (`n`, `nA` skip the card itself in `triggers.js:103`), "another … dies / leaves / attacks" (`?oth`), 122 "Sacrifice another …" costs (`&S!…!o`) and 15 "return another target … card from your graveyard" all exclude the card itself.
 
 - **"Other target" on permanents (2026-12-30, `main` 24.34):** 234 permanents with "another / other target …": all exclude themselves (`oth`, the `o` field of `k`, fights through `F,S`, `no#sid`), except R75 and R76. Sample of 16 of the 219 newly automatic cards since 24.30 read in full, all right.
 
