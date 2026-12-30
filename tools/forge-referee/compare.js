@@ -233,7 +233,7 @@ function play(name, key, plan, answer, turn, ability) {
   delete i.pe;
   if (k.fx.some(f => f.tr === 'N' && f.op === 'e' && f.a[0] === 'x')) { delete i.p1; delete i.ct; delete i.qc; } // it wasn't cast, so X is 0
   G.stack = []; G.prompts = []; G.pendingTriggers = false; for (const p of G.players) p.tr = [];
-  if (k.fx.some(f => f.op === 'dbd')) G.dn = 'day';
+  if (k.fx.some(f => f.op === 'dbd' || f.op === 'mkd')) G.dn = 'day';
   if (k.fx.some(f => f.tr === 'C1')) i.lo = 1; // a Saga already has its first lore counter
   X.sba();
   const cardIn = (p, z, n) => p[z].find(x => X.card(x).n === n && x.id !== i.id);
