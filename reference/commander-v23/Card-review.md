@@ -120,6 +120,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Commander conditions (2026-12-30):** lieutenant and "if you control a commander" (`?cmd`, `?ctl!cmd!1`, 17 cards), the six "if you control a commander as you cast this spell, you may choose both / all" spells (`N:mx,c`), and "for each time you've cast your commander from the command zone" (`cct`, 6 cards) right.
+
 - **Back faces and adventure halves sample (2026-12-30):** 14 of the 533 automatic `>` rows read in full (werewolves with day/night, transform triggers, adventures, omens, Mishra's "choose three"), all right.
 
 - **Planeswalker sample (2026-12-30):** 14 of the 63 automatic planeswalkers read in full (Elspeth Tirel, Teferi, Temporal Archmage, The Wandering Emperor, Koth, Tyvar, Dakkon …), all right. Played: Domri, City Smasher's −8 puts three counters only on your creatures.
