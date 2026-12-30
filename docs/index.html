@@ -8386,7 +8386,7 @@ function copyResolving(p,src,n,sn){
   const y=resolvingSpell(src);if(!y)return;
   const c=card(y.c),{from,fz,...z}=structuredClone(y);
   for(;n-->0;){
-    G.stack.push({...z,p:p.i,fx:p.ai?aim(p,c.fx.filter(f=>f.tr==='S'),z):y.p===p.i||y.ann?structuredClone(y.fx):undefined,ok:0,id:G.nid++,c:{...y.c,id:G.nid++,c:p.i},copy:1,sh:0,g:G.nid++});
+    G.stack.push({...z,p:p.i,fx:p.ai?aim(p,c.fx.filter(f=>f.tr==='S'),z):y.p===p.i||y.ann?structuredClone(y.fx):undefined,ok:0,id:G.nid++,c:{...y.c,id:G.nid++,c:p.i},copy:1,sh:0,cpn:(y.cpn||0)+1,g:G.nid++});
     announceCopy(p,G.stack.at(-1));mgc(p,c);
     log(p.i,`${sn}: ${vai(p)||G.net?p.name+' copies':'you copy'} it.`,p.i!==HU?'bad':'q');
   }
@@ -8395,6 +8395,8 @@ function copyResolving(p,src,n,sn){
 function selfCopyWorth(q){
   const y=resolvingSpell();if(!y)return 0;
   const L=aim(q,card(y.c).fx.filter(f=>f.tr==='S'&&f.op!=='epl'&&f.op!=='cpy'),{...y,p:q.i});
+  if((y.cpn||0)>=12)return 0; // computers don't answer each other's free copies forever
+  if(L.some(f=>f.op==='Q'&&f.tf!=null&&!G.players[f.tf].hand.length))return 0;
   if(!L.length||L.some(f=>f.op!=='J'&&f.tg==null&&f.tf==null&&f.tgs==null))return 0;
   const kills=f=>f.op==='K'&&f.tf!=null&&f.a[1]?.[0]==='#'&&(num(f.a[1].slice(1),q,y)??0)>=G.players[f.tf].life;
   return .3+L.reduce((s,f)=>s+fxScore0(q,f,y)+(kills(f)?20:0),0);
