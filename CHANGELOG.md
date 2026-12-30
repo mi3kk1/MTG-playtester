@@ -12,6 +12,15 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.40 (2026-12-30)
+
+- Effects that several players follow work by themselves, and every player decides for themselves: the "Tempt with …" cards, the "… Offering" cards, Field of Ruin, Boseiju, Who Endures, From the Ashes, Veteran Explorer, Twilight's Call, Curfew, Orzhov Advokist, Agitator Ant.
+- "For each permanent destroyed this way, its controller …" counts what really left: Rampage of the Clans, March of Souls, Martyr's Cry, Terastodon.
+- "Each opponent who can't …" works: Refurbished Familiar, Cruel Grimnarch, Skullslither Worm.
+- Fixed: "each opponent creates a token" gave the token to you or to nobody: Slaughter Specialist, Pursued Whale, Haunted Angel, Tribute to Horobi.
+- When an effect lets another person search for a basic land (Path to Exile, Field of Ruin), that person chooses the land.
+- Emerge: creatures with the same name can be told apart when one has counters or something attached.
+
 ## 24.39 (2026-12-30)
 
 - Emerge works: choose the creature to sacrifice, and the emerge cost drops by its mana value. Elder Deep-Fiend, Decimator of the Provinces, Wretched Gryff, Abundant Maw, Lashweed Lurker.

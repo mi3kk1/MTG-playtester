@@ -897,7 +897,82 @@ function lphE(s0,X){
   if(m=s.match(/^(~ deals \d+ damage to target creature)\. that creature becomes (\w+) until end of turn$/i)){const S=look(m[2]),r=S&&one(m[1],/^K,/);return r&&[...r,`lok,Z,${S}`]}
   return null;
 }
-var LCL_CNT=0;function lcl(s,X){/* request 219 */{const m=s.match(/^(each player|each opponent) sacrifices (a|an) (.+?)(?: of their choice)?\. Each (?:player|opponent) who can't discards a card\.?$/i);if(m){const q=lcl0(m[1]+' sacrifices '+m[2]+' '+m[3],{});return q&&q.length===1&&/^E,[a-z]+,1,[AO],[^,]*$/.test(q[0])?[q[0]+',d']:null}}/* request 218: "target player …, equal to the number of cards in that player's hand" */if(/\btarget (?:player|opponent)\b/i.test(s)&&!/\btarget [^.]*\btarget /i.test(s))s=s.replace(/((?:number of|for each) (?:nonbasic |basic )?(?:lands?|creatures?|artifacts?|cards?)) (?:that player controls|they control|(in) (?:that player's|their) (hand))\b/i,(w,c,i)=>c.replace(/card$/,'cards')+(i?" in target player's hand":' target player controls'));/* "that player mills X cards, where X is the number of cards in their hand": the player of the trigger */if(/\b(?:that player|defending player)\b/i.test(s)&&!/\btarget|\beach (?:player|opponent)/i.test(s)&&/\b(?:number of|for each) /i.test(s)){const DP=!/\bthat player\b/i.test(s);s=s.replace(/((?:number of|for each) (?:[a-z-]+ )*?cards?) in (?:their|that player's) hand\b/i,(_,c)=>/(?:number of|for each) cards?$/i.test(c)?c.replace(/card$/,'cards')+(DP?" in defending player's hand":" in event player's hand"):_).replace(/((?:number of|for each) [^.,]+?) (?:that player controls|they control)\b/i,DP?'$1 defending player controls':'$1 event player controls')}const sv=LCL_CNT;LCL_CNT=0;const r=lphE(s,X)||lcl0(s,X)||lpvE(s)||lrvE(s,X);const bad=LCL_CNT;LCL_CNT=sv;if(bad&&r)return null;
+/* request 224: the instruction of another player ("each player who controls a Forest creates …", "each opponent may … For each
+   opponent who does, …") is read in the second person and becomes epl. Only operations that epl can carry out for a person. */
+const EPLV=/^(?:creates?|draws?|puts?|returns?|searche?s?|gains?|loses?|mills?|sacrifices?|investigates?|discards?|untaps?)$/i;
+function leplYou(t){
+  let x=t.trim().replace(/\.$/,'').replace(/ of their choice\b/gi,'');
+  const w=x.split(' ')[0];if(!EPLV.test(w)||/\byour?\b/i.test(x))return null; // "your graveyard" is the caster's, not that player's
+  x=x.replace(/(^|, then | and |, )(creates|draws|puts|returns|searches|gains|loses|mills|sacrifices|investigates|discards|untaps|shuffles|reveals)\b/g,(_,a,v)=>a+(v==='searches'?'search':v.replace(/s$/,'')));
+  return x.replace(/\btheir\b/g,'your').replace(/\bthey(?= (?:control|own))/g,'you').replace(/\bthat player controls\b/g,'you control');
+}
+function leplFx(t,X,own){ // own: the controller of the ability follows it, so ~ may be named
+  let x=t.trim().replace(/\.$/,'').replace(/^(search your library for [^.,]+?) and put it onto the battlefield$/i,'$1, put it onto the battlefield, then shuffle');if(/["•]|\btarget\b|\bthis way\b|\bthat\b|\bthose\b|\binstead\b|\bwould\b|\bunless\b/i.test(x))return null;
+  if(/^untap a land you control$/i.test(x))return'nto@Land';
+  if(/^return a card from your graveyard to your hand$/i.test(x))return'h@1@@h';if(/^put (a|two) \+1\/\+1 counters? on a creature you control$/i.test(x))return'pch@'+(/two/i.test(x)?2:1);
+  if(/^return (?:a|one) (.+) you control to (?:its|their) owner's hand$/i.test(x)){const q=lnp(x.match(/^return (?:a|one) (.+? you control) to/i)[1]);return q&&!q.other&&!/[,@&]/.test(q.flt)?'k@1@'+(q.flt||'perm'):null}
+  let r=lcl(x,X);if(!r){const e=leff(x+'.');r=e.ok&&!e.pay&&!e.cnd?e.fx:null}if(!r||!r.length)return null;
+  const ok=r.every((f,i)=>/^(?:D|I),[^,]+,Y$/.test(f)||/^H,[^,]+(?:,Y)?$/.test(f)||/^L,[^,]+,Y$/.test(f)||/^O,[^,]+,\{?[^,]*,Y(?:,t)?$/.test(f)||/^Q,[^,]+,Y(?:,r)?$/.test(f)&&(i===r.length-1||/^Q,9,/.test(f))||/^E,[a-z]+,[^,]+,Y(?:,[^,]*)?$/.test(f)&&i===r.length-1||
+    /^J,[^,]+,Y,[^,]*(?:,t)?$/.test(f)||/^h,[^,]+,[^,]*(?:,h)?$/.test(f)||/^R,[^,]+,[bh](?:,[^,]*){0,2}$/.test(f)||/^pl,/.test(f)||own&&/^P,[^,-]+,S$/.test(f)||/^P,[^,-]+,A(?:,[^,]*)?$/.test(f)||/^n,[^,]+$/.test(f)&&/^untap (?:all|each) /i.test(x));
+  return ok&&!r.some(f=>/[@&|;]/.test(f))?r.map(f=>/^R,[^,]+,b/.test(f)&&!/battlefield tapped/i.test(x)?f.replace(/^(R,[^,]+,b)(?:,([^,]*))?.*$/,'$1,$2,u'):f).map(f=>f.replace(/,/g,'@')).join('&&'):null;
+}
+function leplCond(w,X){ // "who controls a Forest": the condition in the second person
+  let c=w.trim().replace(/^controls\b/,'you control').replace(/^doesn't control\b/,"you don't control").replace(/^has\b/,'you have').replace(/^(lost|gained|attacked|cast|didn't)\b/,'you $1').replace(/\btheir\b/g,'your').replace(/\bthey control\b/g,'you control');
+  let m=c.match(/^you (don't )?control (?:a|another) (?:permanent|creature|artifact) named ~$/);if(m)return(m[1]?'^':'')+'ctl!namedSelf!1';
+  if(!/^you\b/.test(c)||/\bthis way\b|\bthan\b/.test(c))return null;
+  const k=lasl(c);return k&&!/[,@&>]/.test(k)?k:null;
+}
+var EPX=0,EPC='';const EPLW={'each player':'A','each other player':'O','each opponent':'O','target player':'T','target opponent':'To','a chosen opponent':'c'};
+// who "that player" and "its controller" are, from what stands before the sentence
+function eplBefore(b){
+  if(/\btarget (?:player|opponent)\b/i.test(b))return'U';
+  return /\btarget (?:[a-z/-]+(?:,? (?:and |or )?))*(?:creature|permanent|artifact|enchantment|land|planeswalker|spell)\b/i.test(b)&&!/\btargets\b|\btarget [^.]*\btarget\b|\b(?:two|three|x|any number of|other) target\b/i.test(b)?'Z':'';
+}
+const eplWho=w=>{w=w.toLowerCase();return w==='that player'?EPX?'X':EPC:w==='its controller'?EPC==='Z'?'Z':null:EPLW[w]};
+function lepl(s0,X){
+  let s=s0.trim().replace(/^Tempting offer — /,'').replace(/\.$/,''),m,pre=[];
+  // Tempt with Discovery: the searches all end with a shuffle
+  s=s.replace(/\. Then each player who searched a library this way shuffles$/i,'').replace(/For each opponent who searches a library this way, /i,'For each opponent who does, ');
+  if(/^(.+?)\. (?=Each (?:player|opponent) may [^.]+\. (?:For each|Each))/i.test(s)){const k=s.search(/\. Each (?:player|opponent) may /i),p=s.slice(0,k);if(/\btarget\b/i.test(p)||!(pre=lcl(p.replace(/^(search your library for [^.,]+?) and put it onto the battlefield$/i,'$1, put it onto the battlefield, then shuffle'),X)))return null;s=s.slice(k+2);if(!/battlefield tapped/i.test(p))pre=pre.map(f=>f.replace(/^(R,[^,]+,b)(?:,([^,]*))?$/,(_,a,b)=>a+','+(b||'')+',u'))}
+  // "each opponent may A. For each opponent who does, B" / "Each opponent who doesn't loses 1 life" / "… who can't …"
+  const V='each player|each other player|each opponent';
+  if(m=s.match(/^(each player|each opponent|you and a chosen opponent each) (sacrifices?|discards?) (.+?)\. Each (?:player|opponent) who (?:sacrificed|discarded) [^.]*? this way ([^.]+)$/i)){
+    const A=leplFx(leplYou(m[2].replace(/s?$/,'s')+' '+m[3])||'',X),b=leplFx(leplYou(m[4])||'',X);
+    return A&&b&&!/&&/.test(A)?[`epl,${/^you/i.test(m[1])?'c':EPLW[m[1].toLowerCase()]},,${/^you/i.test(m[1])?'b':''},${A},${b}`]:null;
+  }
+  if(m=s.match(new RegExp('^('+V+") (may )?([^.]+)\\. (for )?each (player|opponent) who (does|does so|do|doesn't|didn't|can't)(,)? ([^.]+)$",'i'))){
+    const who=EPLW[m[1].toLowerCase()],A=leplYou(m[3]);if(!A||!m[4]!==!m[7]||/opponent/.test(m[1])&&/player/.test(m[5]))return null;
+    const no=/n't$/.test(m[6]);if(!m[2]!==/^can't$/i.test(m[6]))return null;
+    if(!/n't$/.test(m[6])&&/player/.test(m[1])&&/opponent/.test(m[5]))return null;
+    const f=leplFx(A,X);if(!f||!m[2]&&!/^(?:Q@[1-9x]|E@)/.test(f))return null;
+    const cre=m[8].replace(/^you /i,'');
+    const b=m[4]?leplFx(cre,X,1):leplFx(leplYou(m[8])||'',X);if(!b)return null;
+    return[...pre,`epl,${who},,${m[2]?'m':''},${f},${no?'':(m[4]?'^':'')+b}${no?','+(/player/.test(m[1])&&/opponent/.test(m[5])?'~':'')+(m[4]?'^':'')+b:''}`];
+  }
+  if(pre.length||/\. /.test(s))return null;
+  if(m=s.match(/^you and (target opponent|target player|a chosen opponent) each (?!who\b)(.+)$/i)){
+    const A=leplYou(m[2].replace(/^\w+/,v=>v+(/(?:s|sh|ch)$/.test(v)?'es':'s')).replace(/^searches/,'searches'),X),f=A&&leplFx(A,X);if(!f)return null;
+    const w=EPLW[m[1].toLowerCase()];return /^D@\d+@Y$/.test(f)&&w!=='c'?[`D,${f.split('@')[1]},${w},both`]:[`epl,${w},,b,${f}`];
+  }
+  if(m=s.match(/^each player other than (target player|its controller) (creates .+)$/i)){
+    const w=eplWho(m[1]);if(!w)return null;const f=/^creates a token that's a copy of it$/i.test(m[2])&&w==='Z'?'cp@Z':/\bit\b/.test(m[2])?null:leplFx(leplYou(m[2])||'',X);
+    return f?[`epl,${w},,n,${f}`]:null;
+  }
+  if(m=s.match(/^for each (?:creature|permanent|land|artifact|enchantment|planeswalker) (?:destroyed|exiled|put into a graveyard) this way, its controller( may)? (.+)$/i)){
+    if(EPC!=='G')return null;const A=leplYou(m[2]),f=A&&leplFx(A,X);return f?[`epl,G,,${m[1]?'m':''},${f}`]:null;
+  }
+  if(m=s.match(new RegExp('^('+V+'|that player|its controller|target player|target opponent|a chosen opponent)(?: who ((?:controls|doesn\'t control|has|lost|gained|attacked|cast|didn\'t) .+?))?( may)? ((?:creates?|draws?|puts?|returns?|search(?:es)?|gains?|loses?|mills?|sacrifices?|investigates?|discards?|untaps?) .+|investigates?)$','i'))){
+    const who=eplWho(m[1]);if(!who)return null;if(/^T|^c$/.test(who)&&(m[2]||!m[3]&&who!=='c'))return null; // the plain sentence with a target is the reader's own
+    let c='';if(m[2]&&!(c=leplCond(m[2],X)))return null;
+    const A=leplYou(m[4]),f=A&&leplFx(A,X);if(!f)return null;
+    // no condition, no choice, the same amount for everyone: the plain operations with that player as their recipient
+    if(!c&&!m[3]&&f.split('&&').every(g=>/^(?:O@\d+@\{[^@]*|[DLHQ]@\d+)@Y$/.test(g)||/^H@\d+$/.test(g)))return who==='c'||who[0]==='T'?[`epl,${who},,,${f}`]:f.split('&&').map(g=>(/^H@\d+$/.test(g)?g+'@Y':g).replace(/@/g,',').replace(/Y$/,who));
+    return[`epl,${who},${c},${m[3]?'m':''},${f}`];
+  }
+  return null;
+}
+var LCL_CNT=0,LEPL=0;function lcl(s,X){const r=lclA(s,X);if(r||LEPL||!/\b(?:each (?:other )?(?:player|opponent)|that player|its controller|target (?:player|opponent) may|(?:target|chosen) (?:player|opponent) each|a chosen opponent)\b/i.test(s))return r;LEPL=1;try{return lepl(s,X)}finally{LEPL=0}}
+function lclA(s,X){/* request 219 */{const m=s.match(/^(each player|each opponent) sacrifices (a|an) (.+?)(?: of their choice)?\. Each (?:player|opponent) who can't discards a card\.?$/i);if(m){const q=lcl0(m[1]+' sacrifices '+m[2]+' '+m[3],{});return q&&q.length===1&&/^E,[a-z]+,1,[AO],[^,]*$/.test(q[0])?[q[0]+',d']:null}}/* request 218: "target player …, equal to the number of cards in that player's hand" */if(/\btarget (?:player|opponent)\b/i.test(s)&&!/\btarget [^.]*\btarget /i.test(s))s=s.replace(/((?:number of|for each) (?:nonbasic |basic )?(?:lands?|creatures?|artifacts?|cards?)) (?:that player controls|they control|(in) (?:that player's|their) (hand))\b/i,(w,c,i)=>c.replace(/card$/,'cards')+(i?" in target player's hand":' target player controls'));/* "that player mills X cards, where X is the number of cards in their hand": the player of the trigger */if(/\b(?:that player|defending player)\b/i.test(s)&&!/\btarget|\beach (?:player|opponent)/i.test(s)&&/\b(?:number of|for each) /i.test(s)){const DP=!/\bthat player\b/i.test(s);s=s.replace(/((?:number of|for each) (?:[a-z-]+ )*?cards?) in (?:their|that player's) hand\b/i,(_,c)=>/(?:number of|for each) cards?$/i.test(c)?c.replace(/card$/,'cards')+(DP?" in defending player's hand":" in event player's hand"):_).replace(/((?:number of|for each) [^.,]+?) (?:that player controls|they control)\b/i,DP?'$1 defending player controls':'$1 event player controls')}const sv=LCL_CNT;LCL_CNT=0;const r=lphE(s,X)||lcl0(s,X)||lpvE(s)||lrvE(s,X);const bad=LCL_CNT;LCL_CNT=sv;if(bad&&r)return null;
   /* an amount of the target player needs an effect that targets that player */if(r&&r.some(x=>/[,#](?:targetHand|tn\.)/.test(x))){for(let k=0;k<r.length;k++)if(/[,#](?:targetHand|tn\.)/.test(r[k])){if(/[+*]/.test(r[k]))return null;r[k]=r[k].replace(/^((?:L|D|H|Q|I),[^,]+),X(?=,|$)/,'$1,T');if(!/^(?:L|D|H|Q|I),[^,]+,T(?=,|$)/.test(r[k]))return null}}return r}
 // the target of the one targeting effect in r may not be ~ itself: oth in its filter; null when no filter slot is known
 function othT(r){
@@ -1189,7 +1264,7 @@ function lcl0(s,X){if(/gtspec/.test(s))return lgrantE(s,X);
   if(R('return target card from your graveyard to your hand'))return['h,1,,h'];
   /* "put target (creature) card from your graveyard on top of your library" (Reclaim): h with t */if(R('put target (?:(.+?) )?card from your graveyard on top of your library')){const q2=m[1]?lnp(m[1]+' card'):{flt:''};if(!q2||/[!:;,]/.test(q2.flt)||m[1]&&!q2.flt)return null;return[`h,1,${q2.flt.replace(/\.Card\b|^Card$/g,'')},t`]}
   if(/^return all /.test(L)&&/from your graveyard to your hand/.test(L))return null; // h returns a number of chosen cards, not all
-  if(R('return (?:up to (?:one|two|three) )?(?:# )?(?:other )?(target )?(.+?) cards?(?: with .+?)? from your graveyard to (the battlefield|your hand|the top of your library)(?: tapped)?')){if(/ with (?!mana value)/.test(L))return null;/* only "with mana value N", "N or less", "X" or "X or less": anything else ("less than X") stays open */if(/ with mana value/.test(L)&&!/ with mana value (\d+|x)( or less)? from /i.test(L))return null;const mv=L.match(/with mana value (\d+|x)( or less)? from /i),mvt=mv?(/x/i.test(mv[1])?(mv[2]?'lt#x+1':'eq#x'):mv[2]?'lt'+(+mv[1]+1):'eq'+mv[1]):'';q=lnp(m[3].replace(/^(a|an) /i,''));if(!q)return null;const f=mvt?(q.flt||'perm').split('/').map(x=>x+'.'+mvt).join('/'):q.flt||'',k=L.match(/up to (two|three|four|five|x)\b|^return (two|three|four|five|x)\b/i);n=k?ln(k[1]||k[2]):'1';/* "… to the battlefield tapped": J's fourth field t */return/battlefield/.test(m[4])?[`J,${n},Y,${f}${/ tapped$/i.test(L)?',t':''}`]:[`h,${n},${f},${/hand/.test(m[4])?'h':'t'}`]}
+  if(R('return (?:up to (?:one|two|three) )?(?:# )?(?:other )?(target )?(.+?) cards?(?: with .+?)? from your graveyard to (the battlefield|your hand|the top of your library)(?: tapped)?')){if(/ with (?!mana value)/.test(L))return null;/* only "with mana value N", "N or less", "X" or "X or less": anything else ("less than X") stays open */if(/ with mana value/.test(L)&&!/ with mana value (\d+|x)( or less)? from /i.test(L))return null;const mv=L.match(/with mana value (\d+|x)( or less)? from /i),mvt=mv?(/x/i.test(mv[1])?(mv[2]?'lt#x+1':'eq#x'):mv[2]?'lt'+(+mv[1]+1):'eq'+mv[1]):'';q=lnp(m[3].replace(/^(a|an) /i,''));if(!q)return null;const f=mvt?(q.flt||'perm').split('/').map(x=>x+'.'+mvt).join('/'):q.flt||'',k=L.match(/up to (two|three|four|five|x)\b|^return (two|three|four|five|x)\b/i);n=k?ln(k[1]||k[2]):/^return (?:all|each) /i.test(L)?/battlefield/.test(m[4])?'9':'all':'1';/* "… to the battlefield tapped": J's fourth field t */return/battlefield/.test(m[4])?[`J,${n},Y,${f}${/ tapped$/i.test(L)?',t':''}`]:[`h,${n},${f},${/hand/.test(m[4])?'h':'t'}`]}
   if(R('put target (.+?) card from (?:a|any) graveyard onto the battlefield under your control')){q=lnp(m[1]);return q&&[`J,1,A,${q.flt}`]}
   if(R('return (?:~|it|this card) (?:from your graveyard )?to (?:your|its owner\'s) hand'))return['i'];
   // from hand onto the battlefield
@@ -1215,6 +1290,7 @@ function ldmg(n,w){w=w.toLowerCase().trim();let q;{const d=w.match(/^(.+?) and (
 const QT=s=>'?,'+s.replace(/ ?⟦(\d+)!(\d*|\+)⟧ /g,(_,a,b)=>` ${a}${b==='+'||!b?b:'–'+b}: `).replace(/,/g,'‚').replace(/;/g,';').replace(/[\t\n]/g,' ').slice(0,260);
 // whole effect text → {fx, ok}
 function leff(t){
+  t=t.replace(/(^|\. )Choose an opponent\. You and that player each /g,'$1You and a chosen opponent each ').replace(/(^|\. )Choose an opponent\. That player /g,'$1A chosen opponent ').replace(/, then choose an opponent\. That player /g,'. A chosen opponent ');
   if(/\broll (?:a|an|two|three|four|x) (?:d\d|\S+-sided)/i.test(t)){const r=lroll(t);if(r)return{fx:r.fx,ok:1,cnd:'',pay:r.pay||undefined}}
   /* request 217: "E if C." and "E if C. Otherwise, E2." / "If C, E. Otherwise, E2.": decided once while it resolves */{
     let q,c,e1,e2='',lead='';const PRO=/^(?:it|its|that|those|they|their|he|she|his|her|any|there's a|the)\b(?!(?:'s| is) (?:not )?your turn)/i,s0=t.trim();
@@ -1258,8 +1334,10 @@ function leff(t){
     if(!cnd&&!pay&&(m=t.match(/^if ([^,]+), (exile the top [\s\S]+)$/i))){const c=lasl(m[1]),g=c&&lxpl(m[2]);if(g)return{fx:g,ok:1,pay,cnd:'?'+c}}}
   const t0=t;  if(X.imp)t=t.replace(/\s*(?:You may (?:play|cast) (?:it|that card|those cards|them)[^.]*\.|Until (?:the )?end of (?:turn|your next turn),? you may (?:play|cast)[^.]*\.)/gi,'');if(X.imp&&!t.trim())return{fx:[QT(t0)],ok:0,pay,cnd};
   const out=[];let whole=lcl(t,X);/* a delayed second sentence belongs to the first one's object: read below, sentence by sentence */if(whole&&/\. (?!then )[^.]*\bat the beginning of the next end step|\. At the beginning of the next end step,/i.test(t)){const f1=lcl(t.split(/(?<=\.)\s+/)[0],X);if(f1&&JSON.stringify(f1)===JSON.stringify(whole))whole=null}/* a pattern that read only the first sentence and ignored the rest */if(whole){const S=t.split(/(?<=\.)\s+/).filter(x=>x.trim());if(S.length>1&&(S.slice(1).some(x=>{const q=x.match(/^If ([^,]+), /);return q&&!/\bwould\b|\binstead\b|^If you do|^If you don't/i.test(x)&&(/was kicked$/i.test(q[1])||!/^(?:it|that|they|its)\b/i.test(q[1])&&lasl(q[1]))})&&whole.length<S.length))whole=null;/* "If this spell was kicked, … instead", "Then if …", "Create …" or a cast permission that the match ignored */if(whole&&S.length>1&&S.slice(1).some(x=>/^If (?:~|this spell|it) was kicked, .*\binstead\b/i.test(x)||!/^(?:It's still a land|(?:It|They|That token|Those tokens) (?:has|have) ")/i.test(x))){const f1=lcl(S[0],X);if(f1&&JSON.stringify(f1)===JSON.stringify(whole)){const r2=leff(S.slice(1).join(' '));whole=r2.ok&&!r2.pay&&!r2.cnd&&!r2.fx.some(y=>/^\?/.test(y))?[...f1,...r2.fx]:null}}}if(whole)return{fx:whole,ok:1,pay,cnd};
-  X.part=/\.\s+\S/.test(t);for(const s of t.split(/(?<=\.)\s+/)){if(!s.trim())continue;{const d=ldelay(s,out);if(d!=null){if(d)out.push(d);continue}}if(/^(if|unless|otherwise|for each|choose|each time|until|whenever|when|at the)\b/i.test(s))return may0?{fx:[QT(t)],ok:0,pay,cnd}:{fx:[...out,QT(t)],ok:0,part:out.length,pay,cnd};
-    let r=lcl(s,X);if(!r){const ps=s.split(/, then |,? and then | and (?=(?:you |each |target |draw|gain|lose|create|put|mill|discard|scry|surveil|untap|tap|goad|amass|~|it ))|, (?=(?:draw|create|then|scry|surveil))/i);if(ps.length>1){/* "gain X life and put X counters …, where X is …": every part with X gets the count */const tl=s.match(/,? where X is [^.]+\.?$/i);if(tl)for(let i=0;i<ps.length-1;i++)if(/\bX\b/.test(ps[i]))ps[i]=ps[i].replace(/\.?$/,'')+tl[0];const a=ps.map(x=>lcl(x,X));if(a.every(Boolean))r=a.flat()}}
+  X.part=/\.\s+\S/.test(t);for(const s of t.split(/(?<=\.)\s+/)){if(!s.trim())continue;{const d=ldelay(s,out);if(d!=null){if(d)out.push(d);continue}}{const b=t.slice(0,t.indexOf(s));EPC=/^For each /i.test(s)&&/\b(?:destroy|exile)\b/i.test(b)&&!/ graveyard/i.test(b)?'G':b?eplBefore(b):''}if(EPC==='G'){const g=lepl(s,X);if(g){out.push(...g);continue}}
+    if(/^(if|unless|otherwise|for each|choose|each time|until|whenever|when|at the)\b/i.test(s))return may0?{fx:[QT(t)],ok:0,pay,cnd}:{fx:[...out,QT(t)],ok:0,part:out.length,pay,cnd};
+    {const nx=t.slice(t.indexOf(s)+s.length).trim();if(/^each \w+ may\b|^that player may\b/i.test(s)&&/^(?:If|For each|Each (?:other )?(?:player|opponent) who|They|Then|When)\b/.test(nx))return may0?{fx:[QT(t)],ok:0,pay,cnd}:{fx:[...out,QT(t)],ok:0,part:out.length,pay,cnd}}/* what depends on the answer belongs to the question */
+    let r=lcl(s,X);if(!r){const ps=s.split(/, then |,? and then | and (?=(?:you |each |target |draw|gain|lose|create|put|mill|discard|scry|surveil|untap|tap|goad|amass|~|it ))|, (?=(?:draw|create|then|scry|surveil))/i);if(ps.length>1){/* "gain X life and put X counters …, where X is …": every part with X gets the count */const tl=s.match(/,? where X is [^.]+\.?$/i);if(tl)for(let i=0;i<ps.length-1;i++)if(/\bX\b/.test(ps[i]))ps[i]=ps[i].replace(/\.?$/,'')+tl[0];const a=ps.map((x,i)=>{/* "each player may discard their hand and draw …": a part that leaves out its subject belongs to that player */const L0=LEPL;if(ps[i+1]&&!/^(?:you|each|target|~|it)\b/i.test(ps[i+1]))LEPL=1;try{return lcl(x,X)}finally{LEPL=L0}});if(a.every(Boolean))r=a.flat()}}
     if(!r)return{fx:[QT(t)],ok:0,pay,cnd};
     // "destroy target creature. Its controller loses 2 life": the controller of that target (Z), not of the source (X)
     if(/^(?:its|that creature's|that permanent's) controller\b/i.test(s)&&/\btarget (?:creature|permanent|artifact|enchantment|land|nonland permanent|planeswalker)/i.test(t.slice(0,t.indexOf(s))))r=r.map(x=>/^(L|D|Q|H),[^,]*,X(,|$)/.test(x)?x.replace(/^((?:L|D|Q|H),[^,]*,)X/,'$1Z'):x);
@@ -1717,7 +1795,7 @@ function learn(d){
       if(tr&&tr.length===1&&/^c=(Instant|Sorcery|Instant\/Sorcery)$/.test(String(tr[0]).split(/[?~]/)[0])){const o1=/(This ability triggers|Do this) only once each turn\./i.test(rest),rr=rest.replace(/\s*(This ability triggers|Do this) only once each turn\./gi,'').trim();if(/^(?:you may )?copy (?:it|that spell)(?:\. you may choose new targets for the copy)?\.?$/i.test(rr)){add(tr,{fx:['cs'],ok:1,cnd:o1?'?o1':''},l);continue}{const pm=rr.match(/^(you may (?:pay (?:\{[^}X]+\})+|sacrifice an? \w+))\. If you do, copy (?:it|that spell)(?:\.? (?:and )?you may choose new targets for the copy)?\.?$/i),pe=pm&&leff(pm[1]+'. If you do, draw a card');if(pe?.ok&&pe.pay&&!/x/.test(pe.pay)){add(tr,{fx:['cs'],ok:1,pay:pe.pay,cnd:o1?'?o1':''},l);continue}}/* "you may pay {3}. If you do, copy that spell" (Mirari) */} // a cast trigger that copies the spell (it is still on the stack)
       /* "Whenever a creature you control enters, (you may [pay {1}. If you do,]) attach ~ to it" (request 119) */if(tr&&tr.every(x=>/^nA?(?:=|$)/.test(x))){const am=rest.match(/^(?:(you may )(?:pay ((?:\{[^}]+\})+)\. If you do, )?)?attach ~ to (?:it|that creature)\.?$/i);if(am){add(tr,{fx:['atl,S'],ok:1,pay:am[1]?'~'+(am[2]?lcost(am[2]):'')+'|':''},l);continue}}
       if(tr)[tr,rest]=attackedText(tr,rest);
-      if(tr){const e=leff(rest);if(/return ~ from your graveyard to your hand/.test(rest))e.fx=e.fx.map(x=>x==='i'?'bre,h':x);add(tr,e,l)}else un.push(l);continue}
+      if(tr){EPX=/^At the beginning of each (?:other )?(?:player|opponent)'s /i.test(l);const e=leff(rest);EPX=0;if(/return ~ from your graveyard to your hand/.test(rest))e.fx=e.fx.map(x=>x==='i'?'bre,h':x);add(tr,e,l)}else un.push(l);continue}
     // activated abilities
     // "{cost}, Discard ~: …" (channel and similar) is activated from the hand: trigger y…
     if((m=l.match(/^((?:\{[^}]+\})+), Discard ~: (.+)$/))){const c=lac(m[1]);if(c&&c[0]==='a'&&!/x/.test(c.split('|')[1]||'')){add(['y'+c.slice(1)],leff(m[2]),l);continue}}

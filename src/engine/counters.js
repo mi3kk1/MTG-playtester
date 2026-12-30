@@ -4,6 +4,8 @@ const kq=(i,k)=>k.length>2&&card(i).qn===k?'qc':k==='lore'&&lastChapter(card(i))
 // the number of a Saga's final chapter, 0 for everything without chapter abilities
 const lastChapter=c=>Math.max(0,...(c.fx||[]).map(f=>+(/^C(\d+)$/.exec(f.tr)||[])[1]||0));
 const cnt=(i,k)=>!i?0:(k=kq(i,k),0)||k==='p1'?Math.max(0,i.p1||0):k==='m1'?Math.max(0,-(i.p1||0)):k==='loy'||k==='lo'||k==='qc'?i[k]||0:i.ct?.[k]||0;
+// permanents with the same key are interchangeable as a cost or a choice: name, counters, token, tapped, attached cards
+const permKey=i=>JSON.stringify([card(i).n,allC(i),i.p1||0,i.ct||0,i.tap?1:0,i.cmd?1:0,i.o,isTok(i),all().some(x=>x.at===i.id)?i.id:0]);
 const allC=i=>{if(!i)return 0;let n=Math.abs(i.p1||0)+(i.qc||0)+(i.lo||0)+(i.loy||0)+(i.sl>0?i.sl:0)+(i.age||0);if(i.ct)for(const k in i.ct)n+=i.ct[k]>0?i.ct[k]:0;return n};
 // the counters "on it" a card counts: its own kind, or its age counters when it has a cumulative upkeep and no other kind
 const ownCtr=i=>!i?0:(i.qc||0)+(i.age&&!card(i).qn?i.age:0);

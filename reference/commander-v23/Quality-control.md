@@ -430,3 +430,11 @@ Changed while merging (older gap, `tg` and `pk` in `ui-commands.js`, test in `le
 This settles the two open points of version 24.38 (emerge cost, Compelling Deterrence).
 
 Open: emerge offers one entry per card name, so of two creatures with the same name a person can't say which one goes.
+
+## Check of version 24.40 (requests 224 and 225, PR 32)
+
+Checked at be283e5. All changed cards were compared with their texts, `eplRun` was read together with `rulePick` and its replay. Tried in addition with four people at the table: Path to Exile, Curfew with two creatures of the same name, March of Souls with an indestructible and a stolen creature, From the Ashes, Imposing Grandeur, Goblin Spymaster, Sylvan Offering with X = 3, Tempt with Vengeance, Tempting Contract, Fractured Identity on a token, Benevolent Offering, Terastodon, Cruel Grimnarch, Fall of the Thran, The Death of Gwen Stacy, Boseiju, Who Endures by channel. At every question the views of the other three were searched for the options: nothing leaks. No rule defect.
+
+Changed while merging: the question of Boseiju listed its filter ("a land plains land island …"); `eplText` names the types now (test in `learning-224.test.mjs`).
+
+Open: Rite of the Raging Storm (not automatic) gives its Lightning Rager to nobody: `uA:O,1,927,C` should name the player of the upkeep (`X`).

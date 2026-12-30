@@ -276,7 +276,7 @@
  "Sea Drake": "F|e:K,l,h,2,,,Y",
  "Secure the Scene": "|S:K,caep,x,1,,nonLand;S:O,1,{Soldier~1/1~W~~Token Creature Soldier,Z",
  "Seedship Agrarian": "|bt:O,1,{Lander~~~~,Y;n=Land:P,1,S",
- "Seizan, Perverter of Truth": "|uA:L,2,P;uA:D,2,P",
+ "Seizan, Perverter of Truth": "|uA:L,2,X;uA:D,2,X",
  "Serra Aviary": "|N:N,fly.Creature,1,1,,,A",
  "Servo Schematic": "|e:O,1,{Servo~1/1~~~Token Artifact Creature Servo,Y;dS:O,1,{Servo~1/1~~~Token Artifact Creature Servo,Y",
  "Setessan Petitioner": "|e:H,vG",

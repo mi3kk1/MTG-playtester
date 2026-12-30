@@ -2975,4 +2975,13 @@ module.exports={
 "Leela, Sevateem Warrior":`wO?nfd:P,1,S`,
 "Xyris, the Writhing Storm":`h:D,@,Y;h:D,@,X;wO?nfd:O,1,{Snake~1/1~G~~Token Creature Snake,Y`,
 "Chandra, Flame's Fury":`L+1:K,cpf,#2,1,;L-2:K,c,#4,1,;L-2:L,2,Z,d;L-8:L,10,T,d;L-8:W,c,#10,X`,
+// request 224: the instruction of one player among several
+"Benevolent Offering":`S:epl,c,,b,O@3@{Spirit~1/1~W~F~Token Creature Spirit@Y;S:epl,c,,b,H@nCreature*2`,
+"Infernal Offering":`S:epl,c,,b,E@c@1@Y,D@2@Y;S:epl,c,,b,J@1@Y@Creature`,
+"Intellectual Offering":`S:epl,c,,b,D@3@Y;S:epl,c,,b,n@nonLand`,
+"Sylvan Offering":`S:epl,c,,b,O@1@{Treefolk~0/0~G~~Token Creature Treefolk@Y@@size@x@x;S:epl,c,,b,O@x@{Elf Warrior~1/1~G~~Token Creature Elf Warrior@Y`,
+"Orzhov Advokist":`u:epl,A,,m,pch@2,nat@`,
+"Agitator Ant":`z:epl,A,,m,pch@2@g`,
+"From the Ashes":`S:W,l,d,A,Land.nonBasic;S:epl,G,,m,R@1@b@@u`,
+"Boseiju, Who Endures":`N:abr,nLegendary.Creature;y1G|:K,ael,d,1,,Artifact/Enchantment/Land.nonBasic,O;y1G|:epl,Z,,m,R@1@b@Land.Plains/Land.Island/Land.Swamp/Land.Mountain/Land.Forest@u`,
 };

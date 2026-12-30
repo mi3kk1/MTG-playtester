@@ -199,3 +199,9 @@ For you, both small: emerge needs its own cost in the data (`emerge` in `ui-comm
 Requests 220 to 223 are in `main` as you wrote them; the check in `exPay` is right. Added while merging: `tg` and `pk` accept only graveyard cards that `cand` or `multi` offers, see `Quality-control.md`. A new effect with a graveyard target has to be in `isGy` and `cand`, otherwise its choice is refused.
 
 For you, small: emerge has one entry per card name. With two creatures of the same name (one with counters or an Aura) a person can't choose which one goes.
+
+## Review of engine package 23: merged as version 24.40
+
+Requests 224 and 225 are in `main`; `epl` and its order (all answers first, then the actions in turn order) are right, and nothing hidden reaches the other players. Changed while merging: `eplText` writes several land types as "Plains or Island …".
+
+For you, small: "that player creates" of an upkeep trigger still ends as `C` for Rite of the Raging Storm, so nobody gets the token. `X` is right.
