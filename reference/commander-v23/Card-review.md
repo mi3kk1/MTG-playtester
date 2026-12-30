@@ -122,6 +122,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Enchant restrictions (2026-12-30):** about 710 automatic Auras: "Enchant creature / land / player / permanent / creature you control / an opponent controls / you don't control / without flying / with power 3 or less / mana value 2 or less / creature or Vehicle / Forest / basic land you control …" all match `N:K`.
+
 - **Artifact and enchantment sample seed 9001 (2026-12-30):** 16 of 2,940 automatic noncreature artifacts and enchantments read in full (Jace's Sanctum, Thopter Foundry, Celestial Armor, Scroll of Origins, Witch's Mist, Sadistic Glee …), all right.
 
 - **Target counts (2026-12-30):** 191 "destroy / exile / return (up to) one / two / three / X target …" carry the right count; the variable ones use per-opponent (`eo`), counters (`qc`), gift or kicker (`k2/1`, `kk`) or a graveyard count (Aether Burst) as the text says.
