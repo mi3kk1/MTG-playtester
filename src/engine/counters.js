@@ -24,6 +24,11 @@ function ctMore(i,k,n,why){
   for(const q of foes(P))for(const s of q.bf)if(card(s).fx.some(f=>f.op==='chf'))mods.push(modifier(s,'h'));
   return replaceAmount(P,'Counters on '+card(i).n,n,mods);
 }
+function playerCtr(B,q,n){
+  const mods=stat(B,'cm').filter(({f})=>f.a[3]==='P').map(({s,f})=>modifier(s,f.a[1]));
+  for(const r of foes(B))for(const s of r.bf)if(card(s).fx.some(f=>f.op==='chf'))mods.push(modifier(s,'h'));
+  return mods.length?replaceAmount(B,'Counters on '+q.name,n,mods):n;
+}
 function rawC(i,k,n){k=kq(i,k);if(k==='p1')i.p1=(i.p1||0)+n;else if(k==='m1')i.p1=(i.p1||0)-n;else if(k==='loy'||k==='lo'||k==='qc')i[k]=Math.max(0,(i[k]||0)+n);else{if(n>0&&k.length===1)(i.counterStamp??={})[k]=nextLayerStamp();const c=i.ct={...i.ct};c[k]=Math.max(0,(c[k]||0)+n);if(!c[k])delete c[k];if(!Object.keys(c).length)delete i.ct}}
 // put counters: with replacement effects and triggers. Returns how many it ended up being
 function put(i,k,n,why){if(!i||!n||n<0)return 0;k=kq(i,k);if(k==='m1'&&noMinus(i)){log(i.c,`${card(i).n} can’t have −1/−1 counters.`,'q');return 0}n=ctMore(i,k,n,why);const was=i.lo||0,before=k==='qc'?i.qc||0:0;rawC(i,k,n);if(k==='qc'&&i.c!=null&&byId(i.id)===i)queue(G.players[i.c],i,fl(i,'cth').filter(f=>before<+f.flt&&i.qc>=+f.flt),{subj:info(i)});if(k==='p1')ctEv(i,n);if(k==='lo')chapters(i,was);return n}
@@ -42,7 +47,8 @@ function doubleCounters(p,i,sn){
   if(kinds.length)log(p.i,`${sn}: the counters on ${card(i).n} are doubled.`);
 }
 const marks=p=>p.pm||(p.pm={});
-function putP(q,k,n,why){if(q.dead||n<=0)return;if(k==='poison'&&stat(q,'npo').length){log(q.i,`${vai(q)?q.name:'You'} can’t get poison counters.`,'q');return}const m=marks(q);m[k]=(m[k]||0)+n;log(q.i,`${vai(q)?q.name+' gets':'You get'} ${n}× ${({poison:'poison',energy:'energy',experience:'experience'})[k]||k}${k==='poison'?` (${m[k]} of 10)`:` (now ${m[k]})`}.`,k==='poison'&&!q.i?'bad':'q');}
+/* `by`: the seat that puts them there. N:cm,,x2,*,P also multiplies the counters its controller puts on players, chf halves an opponent's (request 240) */
+function putP(q,k,n,by=q.i){if(q.dead||n<=0)return;if(k==='poison'&&stat(q,'npo').length){log(q.i,`${vai(q)?q.name:'You'} can’t get poison counters.`,'q');return}n=playerCtr(G.players[by]||q,q,n);if(n<=0)return;const m=marks(q);m[k]=(m[k]||0)+n;log(q.i,`${vai(q)?q.name+' gets':'You get'} ${n}× ${({poison:'poison',energy:'energy',experience:'experience'})[k]||k}${k==='poison'?` (${m[k]} of 10)`:` (now ${m[k]})`}.`,k==='poison'&&!q.i?'bad':'q');}
 const unt=i=>{if(!i.tap)return;if(cnt(i,'stun')){take(i,'stun',1);log(i.c,`${card(i).n}: removes a stun counter instead of untapping.`,'q')}else{i.tap=0;const L=fl(i,'bu');if(L.length&&G.active>=0)queue(G.players[i.c],i,L)}};
 // any counters as a cost: whatever hurts least goes first
 const anyPick=(p,o,self)=>p.bf.filter(i=>allC(i)-(i.loy||0)-(i.lo||0)>0&&(!o||i.id!==self&&card(i).cr)).sort((a,b)=>(cnt(b,'m1')+cnt(b,'stun')-cnt(a,'m1')-cnt(a,'stun'))||(b.qc||0)-(a.qc||0)||val(a)-val(b));

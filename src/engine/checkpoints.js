@@ -82,7 +82,7 @@ function syncAuras(i){
   }
   if(!effects.length){
     if(i.vr==='z'||i.vr==='m')i.vr=i.vr0||null;
-    delete i.vr0;delete i.vz;delete i.auraStamp;delete i.auraPT;
+    delete i.vr0;delete i.vz;delete i.vm;delete i.auraStamp;delete i.auraPT;
     return;
   }
   if(i.vr!=='z'&&i.vr!=='m')i.vr0=i.vr;
@@ -91,7 +91,7 @@ function syncAuras(i){
   delete i.auraPT;
   for(const {f,stamp} of effects){
     i.auraStamp=stamp;
-    if(f.op==='moon'){i.vr='m';continue}
+    if(f.op==='moon'){i.vr='m';i.vm=f.a[0]||'';continue}
     i.vr='z';
     for(let n=0;n<3;n++)if(f.a[n])fields[n]=f.a[n];
     fields[3]=f.a[3]||'';

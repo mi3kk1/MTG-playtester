@@ -1690,6 +1690,33 @@ function readQuotes(d){
   return hit?o:null;
 }
 // "half their life, rounded up": read as a number that doesn't occur otherwise, then written as an amount that is counted for each player (each:…)
+// Class cards: every level is read like a card of its own, its rules then need that level (lv!N). "When this Class becomes level N" is the trigger luN.
+// Statics count only when the engine asks for their condition; anything else stays open.
+function learnClass(d){
+  const S=[{n:1,L:[]}];
+  for(const l of (d.o||'').split(/\\n|\n/)){
+    const m=l.trim().match(/^((?:\{[^}]+\})+): Level (\d)\.?$/);
+    if(m)S.push({n:+m[2],c:lcost(m[1]),L:[]});
+    else if(l.trim()&&!/^\(Gain the next level/.test(l))S.at(-1).L.push(l.replace(/\bthis Class\b/g,'~').replace(/\bThis Class\b/g,'~'));
+  }
+  if(S.length<2)return null;
+  const R={fx:[],un:[],ab:[],kw:'',mana:''};
+  for(const s of S){
+    if(s.c!=null){const f=`a${s.c}|v${s.n-1}:lvu`;R.fx.push(f);R.ab.push({tr:['a'+s.c+'|v'+(s.n-1)],fx:[f],ok:1,txt:'Level '+s.n})}
+    const up=new RegExp('^When ~ becomes level '+s.n+', '),r=learn({...d,cls:1,o:s.L.map(l=>l.replace(up,'When ~ enters, ')).join('\n')});
+    if(s.n===1){R.fx.push(...r.fx);R.un.push(...r.un);R.ab.push(...r.ab);R.kw+=r.kw||'';R.mana=r.mana||'';continue}
+    const need=x=>{
+      if(/^e[:?~]/.test(x))return 'lu'+s.n+x.slice(1);
+      const m=x.match(/^([^:?~]*)(\?[^:~]*)?([:~].*)$/);
+      if(!m||m[2]?.startsWith('?>')||/^N/.test(x)&&!/^N[^:]*:(?:N|c|sd|xl|wa|dbl|ga|gt|ltop|fcs|tp|fls)(?:,|$)/.test(x))return null;
+      return m[1]+'?lv!'+s.n+(m[2]?'&'+m[2].slice(1):'')+m[3];
+    };
+    const fx=r.fx.map(need);
+    if(r.kw||r.mana||r.un.length||fx.some(x=>!x)){R.fx.push(...fx.filter(Boolean));R.un.push(...(r.un.length?r.un.map(t=>t.replace(/^When ~ enters, /,'When ~ becomes level '+s.n+', ')):s.L));R.ab.push(...r.ab.map(a=>({...a,ok:0})));continue}
+    R.fx.push(...fx);R.ab.push(...r.ab.map(a=>({...a,fx:a.fx?.map(need),tr:a.tr.map(t=>t==='e'?'lu'+s.n:t)})));
+  }
+  return R;
+}
 function learnHalves(d){
   const all=/\. Round (up|down) each time\./.exec(d.o||''),used=[];
   const o=(d.o||'').replace(/\. Round (?:up|down) each time\./,'.').replace(/(deals combat damage to a player, )they lose (?=half )/g,'$1that player loses ').replace(/\bdraws cards equal to half the number of cards in their library/g,'draws half their library').replace(/\b(loses?|mills?|discards?|sacrifices?|draws) half (?:(their|your) (life|library)|the (cards) in their hand|the (creatures|permanents|lands) they control)(?: of their choice)?(?:, rounded (up|down))?|deals damage to (each player|each opponent|that player) equal to half that player's life total, rounded (up|down)/g,(w,verb,own,what,hand,kind,r1,who,r2)=>{
@@ -1772,6 +1799,7 @@ function learn(d){
     const o=readGrants(d),g=o&&learn({...d,o,gt:1});
     return g&&!g.un.some(x=>/gtspec/.test(x))&&!g.fx.some(x=>/gtspec/.test(x))&&g.un.length<r.un.length?g:r;
   }
+  if(/\bClass\b/.test(d.t||'')&&!d.cls){const c=learnClass(d);if(c)return c}
   if(/\bhalf\b/.test(d.o||'')){const h=learnHalves(d);if(h)return h}
   if(!d.plain){const o=readQuotes(d);if(o){const r=learn({...d,o,plain:1});if(!r.un.some(x=>/(?:tok|embl)spec/.test(x))&&!r.fx.some(x=>/(?:tok|embl)spec/.test(x)))return r}}
   /* an Alchemy rebalance (A-Name) calls itself by the plain name */const nm=d.n.replace(/^A-/,'');
@@ -2193,6 +2221,17 @@ if((m=s.match(/^As long as ([^,]+), (~|it) ((?:gets|has) .+)$/))&&(m[2]==='~'||!
   if(/^You may cast ~ from your graveyard$/.test(s)&&/Creature|Artifact|Enchantment/.test(d.t)&&!/Instant|Sorcery/.test(d.t))return{fx:[`N:f,gc,${d.cost||'0'}|`]};if(m=s.match(/^~ can't attack unless defending player controls an? (Plains|Island|Swamp|Mountain|Forest)$/))return{fx:['N:atu,'+m[1]]};if(/^Whenever ~ deals damage, you gain that much life$/.test(s))return{kw:'L'};if(m=s.match(/^When you control no (other )?(Plains|Islands|Swamps|Mountains|Forests|artifacts|creatures|enchantments), sacrifice ~$/)){const w=m[2];if(!m[1]&&/^[a-z]/.test(w)&&new RegExp('\\b'+w.slice(0,-1)+'\\b','i').test(d.t))return null;return{fx:['N:nos,'+(w==='Plains'?'Plains':w[0].toUpperCase()+w.slice(1,-1))]}}if(m=s.match(/^~ enters tapped unless you control (?:a|an) (\w+)(?: or (?:a|an) (\w+))?$/))return{fx:['N:t,'+[m[1],m[2]].filter(Boolean).join('/')]};
   if(/^~ enters tapped unless you control two or more other lands$/.test(s))return{fx:['N:t,s2']};if(/^~ enters tapped unless you control two or fewer other lands$/.test(s))return{fx:['N:t,f2']};if(/^As ~ enters, you may pay 2 life\. If you don't, it enters tapped$/.test(s))return{fx:['N:t,$']};
   if(/^~ can't be blocked by more than one creature$/i.test(s))return{kw:'O'};
+  /* request 239/241: play from the top, the first or second spell each turn, spells from anywhere but the hand, twice as many tokens */
+  if(/^play with the top card of your library revealed$/i.test(s))return{fx:['N:ltop,R']};
+  if(m=s.match(/^you may play lands (?:from|and cast (?:(.+?) )?spells from) the top of your library$/i)){if(/ from the top/i.test(s)&&!/ and cast /i.test(s))return{fx:['N:tp,Land']};if(!m[1])return{fx:['N:tp,']};q=lnp(m[1]+' card');return q&&q.flt&&!q.other&&!/[!:;,#@]/.test(q.flt)?{fx:[`N:tp,Land/${q.flt}`]}:null}
+  if(m=s.match(/^you may cast (?:(.+?) )?spells from the top of your library$/i)){if(!m[1])return{fx:['N:tp,nonLand']};q=lnp(m[1]+' card');return q&&q.flt&&!q.other&&!/[!:;,#@]/.test(q.flt)?{fx:['N:tp,'+q.flt.split('/').map(x=>/^non(?!Land)/.test(x)&&!/\.nonLand/.test(x)?x+'.nonLand':x).join('/')]}:null}
+  if(m=s.match(/^the (first|second) (?:(.+?) )?spell you cast (?:each turn|during (each of your turns))(?: costs \{(\d)\} less to cast)?( and)?(?: can be cast as though it had flash)?$/i)){
+    if(m[2]&&/face-down|kicked|historic/i.test(m[2]))return null;const fl=/as though it had flash$/i.test(s);if(!m[4]&&!fl||m[4]&&fl&&!m[5])return null;
+    q=m[2]?lnp(m[2]+' card'):{flt:''};if(!q||q.other||m[2]&&!q.flt||/[!:;,#@]|caepl/.test(q.flt))return null;
+    const c=`N?${m[3]?'my&':''}fst!${q.flt}!${/^f/i.test(m[1])?1:2}:`;return{fx:[...(m[4]?[`${c}c,${q.flt},-${m[4]},Y`]:[]),...(fl?[`${c}fls,${q.flt}`]:[])]}}
+  if(m=s.match(/^you may cast the (first|second) (?:(.+?) )?spell you cast each turn as though it had flash$/i)){q=m[2]?lnp(m[2]+' card'):{flt:''};return q&&!q.other&&!/[!:;,#@]/.test(q.flt)?{fx:[`N?fst!${q.flt}!${/^f/i.test(m[1])?1:2}:fls,${q.flt}`]}:null}
+  if(m=s.match(/^spells you cast from anywhere other than your hand cost \{(\d)\} less to cast$/i))return{fx:[`N:c,nhand,-${m[1]},Y`]};
+  if(/^if one or more tokens would be created under your control, twice that many of those tokens are created instead$/i.test(s))return{fx:['N:tdb']};
   if(/^You may look at the top (?:card )?of your library any time$/i.test(s))return{fx:['N:ltop']};
   if(/^You have hexproof$/i.test(s))return{fx:['N:phx']};
   if(/^you may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant$/i.test(s))return{fx:['N:ist,L']}; // an emblem

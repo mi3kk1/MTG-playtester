@@ -291,6 +291,19 @@ Test each encoding against the merged card with a positive and a negative case. 
 | 235 | `N:kk,\|&S!Land!1,b` (Constant Mists), `N:kk,2B\|&D!1!Creature,`, `N:cu,\|p2` (Glacial Chasm), `N:ec,\|&D!1` (Rakdos Headliner) |
 | 236 | `e:Q,1,To,x` (Skullcap Snail), `a\|T:Q,1,T,g` (Relic of Progenitus), `h:Q,1,X,x,,p` (Fiend of the Shadows) |
 | 237 | `a1\|:lka,XI,,O` (Shadowspear), `S:lka,I,Creature/Vehicle,A` (Spectacular Pileup) |
+| 238 | `aW\|v1:lvu;lu2:D,2,Y;N?lv!3:N,token,2,2` (level, "when it becomes", from level 3) |
+| 239 | `N?fst!Creature!1:c,Creature,-2,Y` (Radagast), `N:c,nhand,-2,Y` (Sage of the Beyond) |
+| 240 | `N:cm,,x2,*,P;N:chf` (Vorinclex) |
+| 241 | `N:ltop,R;N:tp,Creature` (Garruk's Horde) |
+| 243 | `N:mrs,@.Creature,,C;N:mru,@.Creature` (Cavern of Souls) |
+| 244 | `nA=Creature?>oth&gpw:epl,X,,m,D@1@Y` (Selvala), `M?num!ocd!1:epl,Y,,m,lp@ocd,D@ocd@Y` (Tymna) |
+| 245 | `k=nonHuman.Creature:dg,6,1,bf,bot,Human.Creature,ta,,I` (Winota) |
+| 246 | `a4GG\|:bpt,5,5,A,Elf.Creature,Dinosaur` (Allosaurus Shepherd) |
+| 247 | `z?^loyT:L,2,Y;a4\|T:clv` (The Chain Veil) |
+| 248 | `N:K,-,,,,perm;N:moon,Forest` (Song of the Dryads) |
+| 249 | `e:imp,nonArtifact.nonLand;N:imc` (Chrome Mox) |
+| 251 | `N:ltop;N:tp,;N:fcs,\|,,1mH` (One with the Multiverse) |
+| 252 | `S:epl,O,,u,E@caep@1@Y@nonLand\|\|Q@1@Y,,L@3@Y,x` (Torment of Hailfire) |
 
 `psh`: TO and FROM are joined with `&`: empty everything, `Y` you, `P` players, `S` this card, `H` the attached creature, `Z` the earlier target (without a target: the card itself), else a filter where `.mine` and `.opp` are seen from the shield's controller; FROM `?FILTER` or `?any` is a source of your choice. KIND `c` combat, `n` noncombat. AMOUNT empty all, `1x` the next time, `N`. THEN `H` life, `P` +1/+1 counters, `D` the source's controller draws, `M` opponents mill, `O<token>` tokens. `sd`: AMOUNT, whose source (`A Y O a S`), to whom (`A Y O`), KIND, source filter, permanent filter (`-` players only, `@h` attached, `@s` this card), `o` not this card, THEN. All of this is read from the text; write it yourself only for the rest.
 

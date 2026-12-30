@@ -49,6 +49,11 @@ function cond(c,p,s,it){
       const n={};
       return p.bf.some(i=>card(i).land&&(n[card(i).n]=(n[card(i).n]||0)+1)>=+a[1]);
     }
+    case'fst':return castSoFar(p,a[1])===(+a[2]||1)-1; // request 239: the next such spell is the Nth you cast this turn
+    // request 244: the creature of the event has greater power than every other creature; it shares no name with another creature you control or a creature card in your graveyard
+    case'gpw':{const u=it?.subj,i=u&&byId(u.id),w=i?pow(i):u?.p;return w!=null&&all().every(x=>x.id===u.id||!card(x).cr||pow(x)<w)}
+    case'unq':{const u=it?.subj,i=u&&byId(u.id),n=i?i.vr==='fd'?null:card(i).n:u?.n;return !!u&&(!n||!p.bf.some(x=>x.id!==u.id&&card(x).cr&&x.vr!=='fd'&&card(x).n===n)&&!p.gy.some(x=>x.id!==u.id&&card(x).cr&&card(x).n===n))}
+    case'loyT':return p.loyT===G.turns; // you activated a loyalty ability this turn
     case'surge':return !!(it?.surge??s?.surge);
     case'heq':return !!it?.subj?.eq?.length; // the creature of the event was equipped
     case'pwr':{const i=s&&(byId(s.id)||s);return !!i&&pow(i)>=+a[1]} // its own power is N or more
