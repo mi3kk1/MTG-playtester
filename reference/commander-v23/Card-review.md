@@ -118,6 +118,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Drains (2026-12-30):** 10 "each opponent loses N life, you gain life equal to the life lost this way" use `L,N,O;H,a`. Played with four players: Gray Merchant (devotion 2) gains 6, Blood Tithe gains 9.
+
 - **Conditional enter triggers (2026-12-30):** about 115 "when ~ enters, if …" lines carry their condition: cast (`?cst`), cast from your hand (`?fh`), kicked (`?kik`), raid (`?rd`), cast during your main phase (`?mp`), an opponent has more lands / lost life (`?lt`, `?oll`), you control N … (`?ctl`).
 
 - **Flash permissions (2026-12-30):** 27 "you may cast … as though they had flash" lines: type filters (`fls,Creature`, `Sorcery`, `hist`, `Aura/Equipment` …), "this turn" (`flg`) and "if you pay {2} more" (`flashCost,2`) right, except R77.
