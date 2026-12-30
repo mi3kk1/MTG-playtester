@@ -110,7 +110,7 @@ function move(i,z,o={}){
   if(z==='gy'&&!isTok(i)){for(const s of all())for(const f of card(s).fx)if(f.op==='Y'&&(f.a[0]==='A'||s.c!==i.o))z='ex'}
   const taker=from==='bf'&&z==='gy'&&c.cr?exiledInstead(i,c):null;if(taker)z='ex';
   /* per-turn marks: revolt, a nonland permanent left, a card left your graveyard, a creature card went to your graveyard */if(from==='bf'){ctrl.rvt=G.turns;if(!c.land)G.nlb=G.turns}if(z==='gy'&&c.cr&&!isTok(i))own.cgy=G.turns;
-  if(from==='bf'){if(c.aura&&i.ra&&i.at!=null){const h=byId(i.at);if(h)sacr(h)}for(const s of A)if(byId(s.id))queue(G.players[s.c],s,fl(s,'xlv'),{subj:u,xc:ctrl.i});ev('lb',ctrl,i,u)}
+  if(from==='bf'){if(i.ra&&i.at!=null){const h=byId(i.at);if(h)sacr(h)}for(const s of A)if(byId(s.id))queue(G.players[s.c],s,fl(s,'xlv'),{subj:u,xc:ctrl.i});ev('lb',ctrl,i,u)}
   if(from==='bf'&&fl(i,'lv').length)queue(ctrl,{...i},fl(i,'lv'),{subj:u});if(from==='bf'&&z==='ex'&&fl(i,'exS').length)queue(ctrl,{...i},fl(i,'exS'),{subj:u}); // exS: ~ is put into exile from the battlefield
   if(from==='bf'&&G.players.some(q=>q.ex.some(x=>x.xu&&x.xw===i.id)))(G.xq??=[]).push(i.id);
   const snap=wa?{...i,wa:1}:wb?{...i,wb:1}:{...i},died=from==='bf'&&(z==='gy'||(isTok(i)&&z==='gy'));let ret;

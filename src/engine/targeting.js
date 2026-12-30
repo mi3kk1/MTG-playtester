@@ -47,7 +47,7 @@ const foeOnly=f=>!!f.foe||['ru','xfc','xpl','xcn'].includes(f.op)&&/^s?To$/.test
 // Effects whose first argument is the player they affect, T for a target.
 // lsg,WHO[,FILTER]: those players lose the game; FILTER: only if they control such a permanent, with ^ only if they don't (request 284)
 const losesGame=(p,f,q)=>!cantLose(q)&&(!f.a[1]||q.bf.some(i=>fit(i,f.a[1].replace(/^\^/,''),q))!==(f.a[1][0]==='^'));
-const playerOps=new Set(['pst','lse','lsx','ply','gcm','ltk','Z','epl','lsg']);
+const playerOps=new Set(['pst','lse','lsx','ply','gcm','ltk','Z','epl','lsg','xnn','dnn','nrv','tnv','xlb']);
 // what such an effect on q is worth to p
 // effects that go on with the player an earlier part of the instruction targeted: what they are worth to p if that is q
 const followsPlayer=g=>g.op==='apc'&&g.a[2]==='U'||(g.a||[]).some(x=>/^tn\./.test(x));
@@ -58,6 +58,8 @@ function lifeWorth(p,f,q,it){
   if(f.op==='pst')return side*(/[zZ]/.test(f.a[1])?-1.5:lifeDanger(q)?8:.4);
   if(f.op==='epl'){const v=eplFx(f.a[3]).reduce((s,e)=>s+eplWorth(q,e,it),0);return(f.a[2]||'').includes('n')?-side*v:side*v}
   if(f.op==='Z')return side*(alive().some(z=>stat(z,'nxt').some(({f:g})=>g.a[0]==='A'||z!==q))?0:6);
+  if(['xnn','dnn','nrv','tnv'].includes(f.op))return side*-(.3+Math.max(0,threat(q))*.01+(f.op==='xnn'?0:q.hand.length*.1));
+  if(f.op==='xlb')return side*-(20+threat(q)*.01);
   if(f.op==='lsx')return Math.max(-20,Math.min(20,(q.life-p.life)*.4));
   // your own library: put it in order or clear away what you don't need; of another player: take the good cards away
   if(f.op==='ltk')return q===p?(/^[ob]/.test(f.a[2]||'')?1.2:-1):q.lib.length?1+q.hand.length*.02:0;
@@ -66,7 +68,7 @@ function lifeWorth(p,f,q,it){
 }
 // attackers that are not blocked yet would bring this player to 0
 const lifeDanger=q=>!!G.cb&&G.cb.atks.reduce((s,a)=>{const i=a.def===q.i&&byId(a.id);return s+(i&&!(G.cb.bl?.[a.id]||[]).length?pow(i):0)},0)>=q.life;
-const lifeAim=(p,f,it)=>alive().filter(q=>mayAim(p,q)&&(q!==p||!foeOnly(f))).sort((x,y)=>lifeWorth(p,f,y,it)-lifeWorth(p,f,x,it))[0];
+const lifeAim=(p,f,it)=>alive().filter(q=>mayAim(p,q,it)&&(q!==p||!foeOnly(f))).sort((x,y)=>lifeWorth(p,f,y,it)-lifeWorth(p,f,x,it))[0];
 // bcp: the permanent to copy
 const copyTarget=(p,f,i,self)=>!(f.a[4]!=='M'&&i.id===self)&&(f.a[1]!=='Y'||i.c===p.i)&&(f.a[1]!=='O'||i.c!==p.i)&&(i.c===p.i||!has(i,'X'))&&(!f.a[0]||fit(i,f.a[0],p));
 // what becoming a copy of i is worth to a computer player
@@ -134,7 +136,7 @@ function aim(p,fs,it){ // the AI picks targets
     else if(f.op==='ru'&&/^T/.test(f.a[0]))f.tf=topT(p).i;
     else if(f.op==='ply'&&/^T/.test(f.a[0])&&r.some(g=>followsPlayer(g))){
       // "draw a card for each tapped creature target opponent controls": the player who gives the most
-      f.tf=alive().filter(q=>mayAim(p,q)&&(q!==p||!foeOnly(f))).map(q=>[q,followWorth(p,r,it,q)-(q===p?.5:0)]).sort((x,y)=>y[1]-x[1])[0]?.[0].i}
+      f.tf=alive().filter(q=>mayAim(p,q,it)&&(q!==p||!foeOnly(f))).map(q=>[q,followWorth(p,r,it,q)-(q===p?.5:0)]).sort((x,y)=>y[1]-x[1])[0]?.[0].i}
     else if((f.op==='ply'||f.op==='xfc'||f.op==='xpl'||f.op==='xcn'||f.op==='gcm'||f.op==='dnt'&&f.a[1]==='T')&&/^T/.test(f.a[f.op==='dnt'?1:0])){f.tf=foes(p).filter(q=>mayAim(p,q)).map(q=>[q,f.op==='gcm'?massControlGain(p,{...f,tf:q.i},it):['xfc','xpl','xcn'].includes(f.op)?q.lib.length:-threat(q)]).sort((x,y)=>y[1]-x[1])[0]?.[0].i}
     else if(f.op==='dnt'&&f.a[0]==='T')f.tg=p.bf.filter(i=>(!f.a[2]||fit(i,f.a[2],p))&&!prot(i,it)).sort((x,y)=>val(x)-val(y))[0]?.id??-1;
     else if(playerOps.has(f.op)&&f.a[0]==='T')f.tf=lifeAim(p,f,it)?.i;

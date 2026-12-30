@@ -17,6 +17,7 @@ function cond(c,p,s,it){
   const a=c.split('!');switch(a[0]){
     case'slf':{const i=byId(s?.id);return!!i&&fit(i,a[1],p)} // this permanent fits a filter
     case'cfg':return it?.from==='gy'||it?.fz==='gy'; // this spell was cast from a graveyard
+    case'nmt':return (cxo(it).nmh||0)>0; // a card with the chosen name was found
     case'nolib':return!p.lib.length; // your library has no cards in it
     case'chs':return !!s&&(byId(s.id)||s).anchor===a[1]; // the anchor word chosen as it entered
     case'omore':return foes(p).some(q=>countOf(q,a[1])>=countOf(p,a[1])+ +(a[2]||1)); // an opponent controls more of these than you (at least N more)
@@ -24,6 +25,7 @@ function cond(c,p,s,it){
     case'num':return(num(a.slice(1,-1).join('!'),p,s)||0)>=+a.at(-1);
     case'foe':return foes(p).some(q=>q.bf.filter(i=>fit(i,a[1],q)).length>=+(a[2]||1));
     case'foeNo':return foes(p).some(q=>!q.bf.some(i=>fit(i,a[1],q)));
+    case'ocst':return foes(p).some(q=>castSoFar(q,a[1])>0); // an opponent cast a spell that fits this turn
     case'ocast':return foes(p).some(q=>(q.sp||0)>=+a[1]);
     case'odrew':return foes(p).some(q=>(q.dw||0)>=+a[1]);
     // request 217: top!FILTER!K you control the one with the greatest K (p power, q toughness, m mana value) on the battlefield, or one tied for it

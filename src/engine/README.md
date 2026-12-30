@@ -13,6 +13,8 @@ Edit the smallest relevant file here. The ordered list in [build.cjs](build.cjs)
 | Face-down permanents (morph, manifest, cloak) and Incubator tokens | facedown.js |
 | Soulbond: pairs of creatures | soulbond.js |
 | Activated abilities as an event, copies of abilities | ability-copies.js |
+| Choosing a card name and what looks for it | card-names.js |
+| Spells that can't be countered this turn, hexproof from colors for a player, sacrifice at cleanup | player-turn.js |
 | "If it would enter, sacrifice … instead", Scroll Rack, Sylvan Library, imprinted copies | entry-costs.js |
 | Phasing | phasing.js |
 | Target selection, votes, effect dispatch | targeting.js, effects.js (apply0), extended-effects.js (apply1), lasting-effects.js (effects on a chosen permanent, spell or permission that last; called by apply1) |

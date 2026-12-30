@@ -13,9 +13,12 @@ const pHx=q=>!!q&&(pState(q,'h')||pState(q,'e')||stat(q,'phx').length>0);
 // that player's next turn. Flags: e protection from everything, h hexproof, l the life total can't change, n can't lose
 // life, z can't gain life, g can't lose the game (and the opponents can't win), m damage never brings the life total
 // below 1. The flag r marks "for the rest of the game".
+// {f:'c', c: FILTER}: hexproof from spells and abilities of sources that fit (Veil of Summer).
 const pState=(q,k)=>!!q.pst&&q.pst.some(e=>e.f.includes(k));
 // nobody, not even that player, can target a player with protection from everything (CR 702.16)
-const mayAim=(p,q)=>!!q&&!q.dead&&(q===p?!pState(q,'e'):!pHx(q));
+const aimSource=s=>s?srcC(s)||(s.id!=null&&where(s.id)?card(where(s.id).c):null):null;
+const pHxFrom=(q,s)=>{const L=q.pst?.filter(e=>e.f==='c');if(!L?.length)return false;const c=aimSource(s);return!!c&&L.some(e=>costHit(c,e.c))};
+const mayAim=(p,q,s)=>!!q&&!q.dead&&(q===p?!pState(q,'e'):!pHx(q)&&!pHxFrom(q,s));
 // the life total can't change, or that player can't lose life: such a player can't pay life either (CR 119.7-8)
 const lifeFixed=q=>!!q.lk||pState(q,'l')||pState(q,'n')||stat(q,'lkt').length>0;
 const noGain=q=>!!q.lk||pState(q,'l')||pState(q,'z')||stat(q,'lkt').length>0;

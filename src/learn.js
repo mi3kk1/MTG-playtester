@@ -76,6 +76,30 @@ function lnp(s){
   return{flt:out.includes('')?'':[...new Set(out)].join('/'),ts:[...ts].join(''),who,other}}
 const lkw=s=>{let o='';for(const k of s.toLowerCase().split(/,? and |, /)){const c=LK[k.trim().replace(/ until end of turn$/,'')]||(k.trim()==='attacks each combat'?'A':null);if(!c)return null;o+=c}return o};
 // amount: "X, where X is …", "for each …", "equal to …"
+// amounts for "its power is equal to …" and "gets +X/+X, where X is …" that lcount doesn't know (request 310)
+function lsize(s,name){
+  let m;s=s.trim();if(s==='the number of permanent cards in your graveyard')return'gperm';if(!/\bother\b/.test(s)||/^the number of other/.test(s)){const x=lcount(s);if(x)return x}
+  const flt=w=>{w=w.replace(/s$/,'').replace(/^(non)?creature/,'$1creature');const q=lnp(w)||lnp(w+'s');return q&&!q.other&&q.who!=='O'&&q.who!=='Y'&&!/[!:;#,+*]/.test(q.flt||'')?q.flt||'perm':null},pre=(k,w)=>{const f=flt(w);return f?k+f:null};
+  if(m=s.match(/^the number of card types among (?:all )?cards in (all graveyards|your graveyard)$/))return m[1]==='all graveyards'?'typesAll':'typesMine';
+  if(m=s.match(/^the number of (creatures|permanents) you control that are ([A-Z][a-z]+?)s? and\/or (?:([A-Z][a-z]+?)s?|enchantments)$/))return'n'+[m[2],m[3]||'Enchantment'].map(t=>(t==='Fungi'?'Fungus':t)+(m[1]==='creatures'?'.Creature':'')).join('/');
+  if(s==='the number of cards you own in exile')return'exMine';
+  if(s==='your life total')return'lifeTotal';
+  if(s==="the amount of life you've lost this turn")return'lostMine';
+  if(s==="the number of turns you've taken this game")return'myTurns';
+  if(s==='half the highest life total among your opponents, rounded up')return'foeLifeMax+1*.5';
+  if(m=s.match(/^(\d+) minus the highest life total among players$/))return'rest!'+m[1]+'!lifeMax';
+  if(s==='the number of cards in the hand of the opponent with the most cards in hand')return'mho';
+  if(s==='the greatest mana value among your commanders')return'cmdMVany';
+  if(m=s.match(/^the (?:highest|greatest) mana value among cards in your graveyard$/))return'gyHi.Card';
+  if(m=s.match(/^the (?:highest|greatest) mana value among (other )?([a-z ]+?) you control$/))return pre(m[1]?'hx.':'h',m[2]);
+  if(m=s.match(/^the greatest power among creature cards in (your graveyard|all graveyards)$/))return(m[1][0]==='y'?'gyPw':'allPw')+'.Creature';
+  if(m=s.match(/^the total mana value of other ([a-z ]+?) you control$/))return pre('Mx.',m[1]);
+  if(m=s.match(/^the number of \+1\/\+1 counters on ([a-z ]+?) you control$/))return pre('p1on.',m[1]);
+  if(m=s.match(/^the number of ([a-z]+) counters on (?:it|~)$/))return'c:'+m[1];
+  if(m=s.match(/^the number of (white|blue|black|red|green) mana symbols in the mana costs of cards in your graveyard$/))return'gsym.'+{white:'W',blue:'U',black:'B',red:'R',green:'G'}[m[1]];
+  if(s==='the number of creatures named ~ on the battlefield'&&name&&!/[!:;#,+*./@]/.test(name))return'aCreature.nm_'+name;
+  return null;
+}
 function lcount(s){s=s.toLowerCase().trim().replace(/[.]$/,'');let m;if(/^the (?:highest|greatest) life total among (?:all )?players$/.test(s))return'lifeMax';if(/^the lowest life total among (?:all )?players$/.test(s))return'lifeMin';if(s==='your speed')return'speed';if(m=s.match(/^(one|two|three|four|five) plus (the number of [^+]+)$/)){const x=/ plus /.test(m[2])?null:lcount(m[2]);return x&&/^[ngh][A-Z]\w*$/.test(x)?x+'+'+{one:1,two:2,three:3,four:4,five:5}[m[1]]:null}
   /* "the number of A plus the number of B" (request 172): sum!A!B */if((m=s.match(/^((?:the number of|your life total) ?.*?) plus (the number of .+)$/))&&!/ plus /.test(m[2])){const x=lcount(m[1]),y=lcount(m[2]);return x&&y&&!/[!*+]|^(?:t[pmt]|T[pmt]|@)$/.test(x+y)&&!/^(?:t[pmt]|T[pmt]|@)$/.test(x)&&!/^(?:t[pmt]|T[pmt]|@)$/.test(y)?'sum!'+x+'!'+y:null}
   // lane: white-blue creatures
@@ -1842,6 +1866,8 @@ function leffAll(t){
   if(!cnd&&!pay&&(m=t.match(/^if (?:it|~) was kicked, (.+)$/is))){cnd='?kik';t=m[1]}
   else if((m=t.match(/^you may ([^.]+)\. (?:If|When) you do, (.+)$/is))&&(q=lpay(m[1]))){pay='~'+q;t=m[2]}
   if(!cnd&&!pay&&(m=t.match(/^if ([^,]+), ([^.]+\.?(?: If you do, [^.]+\.)?)$/is))&&(!/^(?:it|~|that|they|you do|you don't(?! control))\b/i.test(m[1])||/^it's (?:not )?your turn$/i.test(m[1])||/^that player has (?:no|[a-z]+ or (?:more|fewer)) cards in hand$/i.test(m[1]))){const c=lasl(m[1]);if(c){cnd='?'+c;t=m[2];if(/^that player has/i.test(m[1]))t=t.replace(/^they lose\b/i,'that player loses').replace(/ damage to them(?=\.?$)/i,' damage to that player')}}
+  if(/^counter target spell with the chosen name\.?$/i.test(t))return{fx:['C,A,,nmd'],ok:1,pay,cnd};
+  if(/\bcard name\b/i.test(t)){const h=lnaming(t);if(h)return{fx:h,ok:1,pay,cnd}}
   const may0=/^you may /i.test(t);t=t.replace(/^you may /i,'').replace(/^draw (a|two) cards?\. If you do, discard (a|one) card\.?$/i,'draw $1 card, then discard a card.');t=t.replace(/^cast target (instant|sorcery|instant or sorcery) card(?: with mana value (\d+) or less)? from your graveyard without paying its mana cost\. If that spell would be put into (?:a|your) graveyard(?: this turn)?, exile it instead\.?$/i,(_,k,n)=>`castgy ${k.toLowerCase()}${n?' '+n:''}.`);let imf=null;{const q=t.match(/\s*If it's an? ([^,.]+?) card, you may (?:play|cast) (?:it|that card)(?: this turn| until (?:the )?end of (?:turn|your next turn))?\./i);if(q&&/exile the top card of your library/i.test(t)){const z=lnp(q[1]+' card');if(z&&z.who!=='O'&&!/[!:;#]/.test(z.flt)){imf=z.flt;t=t.replace(q[0],' You may cast that card'+(/next turn/i.test(q[0])?' until the end of your next turn':' this turn')+'.')}}}
   const X={may:may0,imf,imn:/(?:play|cast) (?:it|that card|those cards|them) until (?:the )?end of your next turn|until (?:the )?end of your next turn,? you may (?:play|cast)/i.test(t),imp:/you may (?:play|cast) (?:it|that card|those cards|them)(?: this turn| until| for)/i.test(t)||/until (?:the )?end of (?:turn|your next turn),? you may (?:play|cast)/i.test(t)};
   {const h=lxfc(t,X)||!X.imf&&(lxpl(t)||llook(t));if(h)return{fx:h,ok:1,pay,cnd};
@@ -2031,6 +2057,50 @@ function ltgt(s){
   return null}
 // "you activate an ability of an artifact that isn't a mana ability" (requests 301 and 302). An ability that could be a mana ability stays unread:
 // those are never announced.
+// "a nonland card name" → the filter of nmc and N:cnm; null when the words aren't understood
+function lnmk(w,basic){
+  const K=(w||'').toLowerCase().split(/[\s,]+/).filter(Boolean).map(x=>({nonland:'nonLand',noncreature:'nonCreature',nonartifact:'nonArtifact',nonbasic:'nonBasic',creature:'Creature',artifact:'Artifact',land:'Land'})[x]);
+  return K.includes(undefined)?null:[...K,...(basic?['nonBasic']:[])].join('.');
+}
+/* requests 309 and 310: "Choose a card name. Search target opponent's …": nmc and the effects that look for the name */
+function lnaming(t){
+  let m=t.trim().replace(/\.?$/,'.').match(/^choose (?:a|an) ((?:non)?[a-z, ]*?) ?card name( other than a basic land card name)?(?:\.|, then) (.+)$/is);
+  if(!m)return null;
+  const k=lnmk(m[1],m[2]);if(k==null)return null;
+  const fx=['nmc'+(k?','+k:'')],r=m[3].trim(),who=x=>/opponent/i.test(x)?'To':/^that/i.test(x)?'X':'T';
+  const more=(c,e)=>{const z=leff(e.replace(/^\w/,x=>x.toUpperCase()).replace(/\.?$/,'.'));return z.ok&&!z.pay&&!z.cnd&&z.fx.length&&z.fx.every(x=>!/^[?!]/.test(x))?z.fx.map(x=>`?>${c}:`+x):null};
+  const SRCH="'s graveyard, hand, and library for (all|any number of|up to \\w+) cards with (?:that|the chosen) name and exile them\\.";
+  const cnt=x=>/^up to/i.test(x)?ln(x.slice(6)):'';
+  if(m=r.match(new RegExp('^search (target player|target opponent)'+SRCH+" (?:then )?that player shuffles(?:, then (?:(draws a card)|(creates a 2/2 black Zombie creature token)) for each card exiled from their hand this way)?\\.$",'i')))
+    return[...fx,`xnn,${who(m[1])},${cnt(m[2])}${m[3]?',d':m[4]?',z':''}`.replace(/,$/,'')];
+  if(m=r.match(new RegExp("^target player reveals their hand\\. ~ deals (\\w+) damage to that player for each card with the chosen name revealed this way\\. search that player"+SRCH+' then that player shuffles\\.$','i')))
+    return[...fx,'dnn,T,0',`L,nmt*${ln(m[1])},U,d`,'xnn,U'+(cnt(m[2])?','+cnt(m[2]):'')];
+  if(m=r.match(/^(target player|target opponent) reveals their hand and discards all cards with that name\.$/i))return[...fx,'dnn,'+who(m[1])];
+  if(m=r.match(/^(target player|target opponent) reveals their hand\. that player discards a card with that name\. if they can't, you draw a card\.$/i))return[...fx,`dnn,${who(m[1])},1`,'?>^nmt:D,1,Y'];
+  if(m=r.match(/^that player reveals their hand\. if a card with the chosen name is revealed this way, ([^.]+\.)$/i)){const z=more('nmt',m[1]);return z&&[...fx,'dnn,X,0',...z]}
+  if(m=r.match(/^reveal (a card at random from your hand|the top card of your library)\. if that card has the chosen name, ([^.]+\.)$/i)){const z=more('nmt',m[2]);return z&&[...fx,/hand$/i.test(m[1])?'nrv,R':'nrv,L',...z]}
+  if(m=r.match(/^(target player|target opponent) mills a card\. if a card with the chosen name was milled this way, ([^.]+\.)(?: otherwise, ([^.]+\.))?$/i)){
+    if(/\bits\b/i.test(m[2]))return null;
+    const z=more('nmt',m[2]),y=m[3]?more('^nmt',m[3]):[];return z&&y&&[...fx,`I,1,${who(m[1])}`,'nrv,M',...z,...y]}
+  if(m=r.match(/^exile the top (\w+) cards of your library, then reveal cards from the top of your library until you reveal a card with the chosen name\. put that card into your hand and exile all other cards revealed this way\.$/i))return[...fx,'cns,'+ln(m[1])];
+  if(/^reveal cards from the top of your library until you reveal a card with that name, then put that card into your hand\. exile all other cards revealed this way, and you lose 1 life for each of the exiled cards\.$/i.test(r))return[...fx,'cns,0,l'];
+  if(m=r.match(/^reveal the top (\w+) cards of your library(?: and put all of them with that name into your hand\. (exile the rest|put the rest into your graveyard)|\. put all cards with the chosen name from among them into your hand and the rest into your graveyard)\.$/i))return[...fx,`tnn,${ln(m[1])},${/^exile/i.test(m[2]||'')?'ex':'gy'}`];
+  if(/^target player reveals cards from the top of their library until a card with that name is revealed\. if it is, that player puts the rest of the revealed cards into their graveyard and puts the card with the chosen name on top of their library\. otherwise, the player shuffles\.$/i.test(r))return[...fx,'tnv,T'];
+  if(m=r.match(/^(target opponent|target player) reveals (a card|x cards) at random from their hand\. (?:then that player discards all cards with that name revealed this way|if that card has the chosen name, that player discards it)\.$/i))return[...fx,`nrv,${who(m[1])},${/^x/i.test(m[2])?'x':1}`];
+  return null;
+}
+// what a permanent does with the name chosen as it entered (filter word nmd)
+function lnamedStatic(s){
+  let m;
+  if(m=s.match(/^As (?:~|this \w+) enters, (look at an opponent's hand, then )?choose (?:a|an|any) ((?:non)?[a-z, ]*?) ?card name( other than a basic land card name)?$/i)){const k=lnmk(m[2],m[3]);return k==null?null:['N:cnm'+(k||m[1]?','+k:'')+(m[1]?',look':'')]}
+  if(!/\bwith the chosen name\b/i.test(s))return null;
+  if(/^Spells with the chosen name can't be cast$/i.test(s))return['N:nc,nmd,A'];
+  if(/^Your opponents can't cast spells with the chosen name(?: \([^)]*\))?$/i.test(s))return['N:nc,nmd'];
+  if(m=s.match(/^Activated abilities of sources with the chosen name can't be activated( unless they're mana abilities)?$/i))return['N:nca,nmd,A'+(m[1]?',n':'')];
+  if(m=s.match(/^Activated abilities of sources with the chosen name cost \{(\d+)\} more to activate( unless they're mana abilities)?$/i))return[`N:acl,nmd,-${m[1]},A,0${m[2]?'m':''}`];
+  if(m=s.match(/^Spells (your opponents cast )?with the chosen name( you cast)? cost \{(\d+)\} (more|less) to cast$/i))return[`N:c,nmd,${/less/i.test(m[4])?'-':''}${m[3]},${m[1]?'O':m[2]?'Y':'A'}`];
+  return null;
+}
 function lused(s){
   let m=s.match(/^(?:an|a loyalty) ability of (?:equipped|enchanted) (?:creature|permanent) is activated that isn't a mana ability$/i);
   if(m)return['xaX'];
@@ -2107,7 +2177,7 @@ function ltrig0(s){
   if(R('you cast (?:a|an) (.+?) spell with mana value (\\d+) or less')){const r=f('c',m[1]+' card'),k='lt'+(+m[2]+1);return r?.length===1&&/^c=[^/,;!?]*$/.test(r[0])?[r[0]+(r[0]==='c='?'':'.')+k]:null}
   if(R('you cast (?:a|an) (.+?) spell with (power|mana value) (\\d+) or greater')){const r=f('c',m[1]+' card'),k=(m[2]==='power'?'pw':'mv')+m[3];return r?.length===1&&/^c=[^/,;!?]*$/.test(r[0])?[r[0]+(r[0]==='c='?'':'.')+k]:null}
   if(R('you cast (?:a|an|your) (.+?) spells?')){const w=m[1].toLowerCase();if(/^second$/.test(w)&&/each turn/.test(s))return['c2='];if(/first|second|third|from|with x/.test(w))return null;return f('c',m[1]+' card')}if(R('you cast a spell with mana value (\\d+) or greater'))return['c=mv'+m[1]];if(R('you cast a spell'))return['c='+o];if(R('you cast your second spell each turn'))return['c2='];
-  if(R('an opponent casts (?:a|an) (.+?) spell'))return f('C',m[1]+' card');if(R('an opponent casts a spell'))return['C='];if(R('a player casts a spell'))return['cA='];if(R('(a player|an opponent|you) casts? a spell with mana value (\\d+) or (less|greater)')){const n=+m[2],k={'a player':'cA','an opponent':'C',you:'c'}[m[1]];return[k+'='+(m[3]==='less'?'lt'+(n+1):'mv'+n)]}if(R('a player casts (?:a|an) (.+?) spell'))return f('cA',m[1]+' card');
+  if(R('an opponent casts (?:a|an) (.+?) spell'))return f('C',m[1]+' card');if(R('an opponent casts a spell with the chosen name'))return['C=nmd'];if(R('an opponent casts a spell'))return['C='];if(R('a player casts a spell'))return['cA='];if(R('(a player|an opponent|you) casts? a spell with mana value (\\d+) or (less|greater)')){const n=+m[2],k={'a player':'cA','an opponent':'C',you:'c'}[m[1]];return[k+'='+(m[3]==='less'?'lt'+(n+1):'mv'+n)]}if(R('a player casts (?:a|an) (.+?) spell'))return f('cA',m[1]+' card');
   {const w=attackedTrig(t,s);if(w)return w}
   if(R('you attack(?: with one or more creatures)?'))return['k2'];if(R('you attack with (two|three|four|five) or more creatures'))return['k2?na!'+ln(m[1])];if(R('(?:a|an) (.+?) you control attacks alone')){q=lnp(m[1]);return q&&q.who!=='O'&&!/[!:;?]/.test(q.flt)?['k='+q.flt+'?al']:null}if(R('(?:a|an|another|one or more|one or more other) (.+?) you control attacks?')){q=lnp(m[1]);return q&&[/one or more/i.test(t)?(q.flt==='Creature'?'k2':'k2='+q.flt):'k='+q.flt+o]}
   if(R('(?:a|one or more) (.+?) you control deals? combat damage to (?:a player|an opponent)')){q=lnp(m[1]);return q&&['H='+q.flt]}
@@ -2875,10 +2945,19 @@ if((m=s.match(/^As long as ([^,]+), (~|it) ((?:gets|has) .+)$/))&&(m[2]==='~'||!
     if(/^~ or an equipment attached to it$/i.test(w))return{fx:[h+'@a']};if(/you control of the chosen type$|of the chosen type$/i.test(w))return/creature/i.test(w)?{fx:[h+'@t'+(o?',o':'')]}:null;
     const q=lnp(w.replace(/^an? |^another /i,'').replace(/ you control(?= with )/,''));return q&&q.who!=='O'&&!q.other&&q.flt&&!/[!:;,#]/.test(q.flt)?{fx:[h+q.flt+(o?',o':'')]}:null}
   if(m=s.match(/^~ costs \{(\d+)\} less to cast if (.+)$/i)){const c=lasl(m[2]);return c?{fx:[`N?${c}:r,${m[1]}`]}:null}
+  if(m=s.match(/^~'s (?:(power) is|power and toughness are each) equal to (.+?)(,? and its toughness is equal to that number plus 1)?$/)){
+    const z=(d.pt||'').split('/'),plus=!!m[3],ok=z[0]==='*'&&(plus?m[1]&&/^(?:1\+\*|\*\+1)$/.test(z[1]||''):m[1]?/^\d+$/.test(z[1]||''):z[1]==='*'),c=ok?lsize(m[2],d.n):null;
+    if(c&&!/[;:](?!\w+$)/.test(c)&&!/^(?:t[pmt]|T[pmt]|op|@|wk)$/.test(c))return{fx:['N:p,'+c]}}
   /* "~'s power and toughness are each equal to the number of lands you control" (request 171): N:p,COUNT, the size in the corner says which side it fills; "1 plus" is part of that size ("1+*") */
   if(m=s.match(/^(?:[A-Z][\w' ]+ — )?~'s (?:(power) is|power and toughness are each) equal to (?:(\d+) plus )?(twice )?(.+)$/)){const z=(d.pt||'').split('/'),own=m[2]?m[2]+'+*':'*',ok=z[0]===own&&(m[1]?/^\d+$/.test(z[1]||''):z[1]===own);
     /* "other Rats on the battlefield" on a Rat: all of them minus itself */const w=m[4].match(/^the number of other (\w+) (you control|on the battlefield)$/),self=w&&lnp(w[1]);
     let c=!ok?null:w?self&&(d.t||'').split(' ').includes(self.flt)?lcount('the number of '+w[1]+' '+w[2]):null:/\bother\b.*(?:battlefield|control)/.test(m[4])?null:lcount(m[4]);if(c&&w)c+='+-1';return c&&!/[;:]/.test(c)&&!/^(?:t[pmt]|T[pmt]|op|@|wk)$/.test(c)?{fx:['N:p,'+c+(m[3]?'*2':'')]}:null}
+  if(m=s.match(/^(~|Equipped creature|Enchanted creature) gets ([+-])X\/([+-])([X0]), where X is (.+)$/)){
+    const own=m[1]==='~',t=m[5];
+    if(m[2]===m[3]||m[4]==='0'){const c=!own&&/\b(?:its|it)\b/.test(t)?null:lsize(t,d.n);
+      if(c&&!/^(?:t[pmt]|T[pmt]|op|@|wk)$|[;]/.test(c)){const v=(m[2]==='-'?'-':'')+c;return{fx:[own?`N:B,${v},${m[4]==='0'?0:v}`:`N:A,${v},${m[4]==='0'?0:v},,`]}}}}
+  if(/^You may cast ~ as though it had flash\. If you cast it any time a sorcery couldn't have been cast, the controller of the permanent it becomes sacrifices it at the beginning of the next cleanup step$/.test(s))return{kw:'f',fx:['N:sfl']};
+  if(m=s.match(/^If (.+), ~ can't be countered$/)){const c=lasl(m[1]);if(c&&!c.includes('&'))return{fx:[`N?${c}:ucs`]}}
   if(/^~ attacks each combat if able$/i.test(s))return{kw:'A'};if(/^~ can block only creatures with flying$/i.test(s))return{kw:'E'};if(/^~ doesn't untap during your untap step$/i.test(s))return{kw:'e'};
   if(/^While voting, you (?:get an additional vote|may vote an additional time)$/i.test(s))return{fx:['N:vx']};
   // "~ gets +N/+N (and has K) as long as you control …" / "~ has K as long as …" → conditional static on itself
@@ -2906,6 +2985,7 @@ if((m=s.match(/^As long as ([^,]+), (~|it) ((?:gets|has) .+)$/))&&(m[2]==='~'||!
     return{fx:['N:atx,'+a+(q||scope?','+(q?q.flt:''):'')+(scope?','+scope:'')]};
   }
   if(m=s.match(/^Enchanted creature can't attack( or block)? unless its controller pays \{(\d+)\}( for each card in your hand)?$/))return{fx:[`N:atxe,${m[3]?(m[2]==='1'?'hn':null):m[2]}${m[1]?',b':''}`].filter(x=>!x.includes('null'))};
+  {const w=lnamedStatic(s);if(w)return{fx:w}}
   if(/^As ~ enters, choose a creature type$/.test(s))return{fx:['N:cct']};
   if(/^Skip your draw step$/.test(s))return{fx:['N:skd']};if(m=s.match(/^(Players|Your opponents) can't gain life$/))return{fx:['N:ngl,'+(m[1]==='Players'?'A':'O')]};
   if(/^If ~ is in your opening hand, you may begin the game with it on the battlefield$/.test(s))return{fx:['N:ley']};

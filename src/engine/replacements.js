@@ -29,7 +29,7 @@ function rulePick(player,key,title,options,fallback=0,privateHand=null,optionTar
 }
 function ruleAnswerOK(seat,a){
   const P=G.prompts[0];
-  return P?.t==='rulePick'&&seat===P.h&&P.seq===a?.seq&&Number.isInteger(a.pick)&&a.pick>=0&&a.pick<P.options.length&&!!G.ruleReplay;
+  return P?.t==='rulePick'&&seat===P.h&&P.seq===a?.seq&&(Number.isInteger(a.pick)&&a.pick>=0&&a.pick<P.options.length||P.names!=null&&typeof a.pick==='string'&&nameFits(a.pick,P.names))&&!!G.ruleReplay;
 }
 function answerRule(seat,a){
   if(!ruleAnswerOK(seat,a))return 'Decision closed or invalid.';

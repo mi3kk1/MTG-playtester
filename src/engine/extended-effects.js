@@ -656,6 +656,8 @@ function apply1(f,p,src,n,it){ // true = done
       refreshLayers();break;
     }
     case'sbp':pairUp(f,p,src,it,sn);break;
+    case'uct':case'hxc':case'xlb':case'hlb':case'rgn':playerTurnEffect(f,p,src,it,sn);break;
+    case'nmc':case'xnn':case'dnn':case'nrv':case'cns':case'tnn':case'tnv':nameEffect(f,p,src,it,sn,X,N);break;
     case'cab':copyAbility(f,p,src,it,sn,N);break;
     // ecr: encore. For each opponent a copy of the exiled card that has to attack that opponent this turn
     case'ecr':for(const q of foes(p)){

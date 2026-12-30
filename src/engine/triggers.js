@@ -237,6 +237,7 @@ function etb(i,it={}){
       colors.map(k=>PCN[k]),colors.findIndex(k=>PCN[k]===preferred));
     i.chosenColor=colors[pick];
   }
+  chooseEntryName(p,i,c);
   // N:anchor,Khans,Dragons: "as it enters, choose Khans or Dragons"; the abilities ask with the condition chs!WORD
   const anchor=c.fx.find(f=>f.tr==='N'&&f.op==='anchor');
   if(anchor&&i.anchor==null){
