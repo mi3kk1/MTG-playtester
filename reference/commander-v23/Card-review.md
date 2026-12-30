@@ -122,6 +122,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Mass tap and untap (2026-12-30):** 77 "tap / untap all … (you control / your opponents control / target player controls / defending player controls)" lines use the right side: `tpo` (opponents by default, `A` for all), `apc,t,…,T/To`, `n`, `sdu` (untap during each other player's untap step), `xcb` / `xcm` (extra combat with untap), `gcm,…,x` (Reins of Power untaps both sides before the swap).
+
 - **Enchant restrictions (2026-12-30):** about 710 automatic Auras: "Enchant creature / land / player / permanent / creature you control / an opponent controls / you don't control / without flying / with power 3 or less / mana value 2 or less / creature or Vehicle / Forest / basic land you control …" all match `N:K`.
 
 - **Artifact and enchantment sample seed 9001 (2026-12-30):** 16 of 2,940 automatic noncreature artifacts and enchantments read in full (Jace's Sanctum, Thopter Foundry, Celestial Armor, Scroll of Origins, Witch's Mist, Sadistic Glee …), all right.
