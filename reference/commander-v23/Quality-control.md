@@ -514,3 +514,17 @@ Fixed while merging (tests in `sc-learning-270-engine.js`):
 - Faceless Haven asks again: its cost can't be paid correctly, see below.
 
 Open: **snow mana.** `parseCost` reads {S} as {C}, so about 35 cards with {S} in a cost take colorless mana from any source and refuse a Snow-Covered Forest. Older, and given to Opus 3. The server command `atk` accepts a permanent that can't attack (only with a tampered browser; the page doesn't offer it).
+
+## Check of version 24.47 (requests 275 to 279, PR 39)
+
+Checked at 6b31d4c. All changed cards were compared with their texts. Tried in addition, with people at the table: Icehide Golem with Wastes, with a snow land and with mana tapped by hand into the pool; Arcum's Astrolabe paying {S}; Faceless Haven with two, three and no other snow lands; Sunstreak Phoenix from the graveyard; The Celestus both ways; Zirda with equip and cycling; Fluctuator; "the next Dragon spell" some turns later; Rowan's discount for two spells; Flying Drone, Sewer Crocodile, Starport Security, Visions of Glory.
+
+`planQ` in `mana.js`: right. A land that pays for its own ability is only moved to the end, everything else keeps its order.
+
+Fixed while merging (tests in `sc-learning-275-engine.js` and `learning-275.test.mjs`):
+
+- "Cast this spell only if …" was ignored when an effect casts the spell: cascade put Serra Avenger onto the battlefield in the first turn. `cast` checks `nocast` for free casting now.
+- Power Artifact had no effect when its controller doesn't control the artifact.
+- Reductions that stop at one mana are applied before the others. The player may choose the order (601.2f), and this one is never worse.
+
+The entry "snow mana" of the check of 24.46 is done. Open: for "You may draw a card. If you do, discard a card" (The Celestus and 17 older cards) a person who doesn't draw is still offered the discard. The computer may use Rowan or Will for a discount of 0.

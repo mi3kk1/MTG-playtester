@@ -1486,7 +1486,7 @@ A('Krang: affinity counts every artifact',E.find('Krang, Master Mind').fx.some(f
 A('Koilos Roc creates a tapped Powerstone',E.find('Koilos Roc').fx.some(f=>f.op==='O'&&/t/.test(f.a[3]||'')));
 A('Goblin King grants mountainwalk, not swampwalk',E.find('Goblin King').fx.some(f=>f.op==='N'&&f.a[3]==='Q'));
 A('Elvish Champion grants forestwalk',E.find('Elvish Champion').fx.some(f=>f.op==='N'&&f.a[3]==='K'));
-A('An unread sentence without a data ability asks (Blossoming Tortoise land costs)',!!E.find('Blossoming Tortoise').un);
+A('An unread sentence without a data ability asks (Memory Crystal, buyback costs)',!!E.find('Memory Crystal').un);
 A('"another target" leaves ~ out (request 40)',['Dutiful Attendant','Aetherjacket'].every(n=>!E.find(n).un&&E.find(n).fx.some(f=>f.a.some(x=>/(^|\.)oth$/.test(x)))));
 A('First main phase mana uses its own event (Giant-Man)',E.find('Giant-Man, Gargantuan Genius').fx.every(f=>f.tr!=='u')&&E.find('Giant-Man, Gargantuan Genius').fx.some(f=>f.tr==='f1'&&f.op==='M'));
 A('Four Knocks keeps vanishing at upkeep',E.find('Four Knocks').fx.some(f=>f.tr==='u'&&f.op==='van')&&E.find('Four Knocks').fx.some(f=>f.tr==='f1'&&f.op==='D'));

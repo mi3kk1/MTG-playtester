@@ -55,7 +55,7 @@ neu();g.active=0;{const tb={id:id++,k:'Grizzly Bears',o:1,c:1,tap:1},ub={id:id++
  if(q){E.cast(P,c,{pay:q});E.advance();while(g.stack.length)E.resolve();run(P)}
  A('…and destroys it',Q.gy.some(i=>i.id===tb.id)&&g.players[2].bf.some(i=>i.id===ub.id));}
 A("Ajani's Response, Bitter Downfall and Magnificent End are automatic",["Ajani's Response",'Bitter Downfall','Magnificent End'].every(n=>!E.find(n).un));
-A('Fantastic Bounce keeps asking (its target is any nonland permanent)',!!E.find('Fantastic Bounce').un);
+A('Fantastic Bounce: any nonland permanent, cheaper only for a tapped creature',!E.find('Fantastic Bounce').un&&E.find('Fantastic Bounce').fx.some(f=>f.op==='targetLess'&&f.a[0]==='Creature.tapped')&&E.find('Fantastic Bounce').fx.some(f=>f.op==='K'&&f.a[4]==='nonLand'));
 
 // "III — Exile this Saga, then return it to the battlefield transformed under your control" (xtf)
 neu();g.active=0;{const s=put('Era of Enlightenment');E.etb(s);run(P);const fx=E.card(s).fx.find(f=>f.tr==='C3');A('Era of Enlightenment: chapter III is known',fx?.op==='xtf',fx&&fx.op);

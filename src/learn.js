@@ -112,7 +112,7 @@ function lcount(s){s=s.toLowerCase().trim().replace(/[.]$/,'');let m;if(s==='you
   /* request 210 */{const w=s.replace(/^the number of /,'');
     if(/^(?:the|that) result$|^the total of those results$/.test(w))return'roll';if(w==='the other result')return'roll2';if(/^the difference between (?:those|the) results$/.test(w))return'rollDiff';
     if(/^opponents? you(?:'ve)? attacked this turn$/.test(w))return'foesHit';
-    if(/^the amount of mana spent to cast (?:it|~|this spell)$/.test(w))return'manaIt';
+    if(/^the amount of mana spent to cast (?:it|~|this spell)$/.test(w))return'manaIt';if(/^(?:the amount of )?\{s\} spent to cast (?:it|~|this spell)$/i.test(w))return'spentSnow';
     if(/^the amount of mana spent to cast that spell$/.test(w))return'manaEv';
     if(/^creatures? that died under your control this turn$/.test(w))return'diedMine';if(/^creatures? put into your graveyard from the battlefield this turn$/.test(w))return'toMyGY';
     if(/^cards? you(?:'ve)? discarded this turn$/.test(w))return'discardedTurn';
@@ -1840,6 +1840,7 @@ function ltgt(s){
 function ltrig0(s){
   {const w=ltgt(s.trim());if(w)return w}
   if(/^you commit a crime( during your turn)?$/i.test(s.trim()))return[/during/.test(s)?'cri?my':'cri'];
+  if(/^day becomes night or night becomes day$/i.test(s.trim()))return['swi'];
   if(/^an opponent searches their library$/i.test(s.trim()))return['srO'];
   if(/^you or a permanent you control becomes the target of a spell or ability an opponent controls$/i.test(s.trim()))return['zty'];
   /* request 100: a card is put into a graveyard from anywhere, a card leaves your graveyard. "one or more" would need one trigger for several cards */
@@ -2379,6 +2380,7 @@ function lasl(w){w=w.toLowerCase().trim().replace(/^your team controls /,'you co
     if(m=w.match(/^(two|three|four) or more creatures died this turn$/))return'died!'+lnw(m[1]);
     if(m=w.match(/^you control (\w+) or more lands with different names$/))return lnw(m[1])?'num!landNames!'+lnw(m[1]):null;
     if(m=w.match(/^at least (\w+) mana was spent to cast (?:it|~|this spell)$/))return lnw(m[1])?'num!manaIt!'+lnw(m[1]):null;
+    if(/^\{s\} was spent to cast (?:it|~|this spell)$/.test(w))return'num!spentSnow!1';
     if(m=w.match(/^mana from a treasure was spent to cast (?:it|~|this spell)$/))return'spentFrom!Treasure';
     if(m=w.match(/^you sacrificed an? (food|clue|treasure) this turn$/))return`num!sacMine.${cap1(m[1])}!1`;
     if(m=w.match(/^you(?:'ve)? sacrificed (one|two|three|four) or more (permanents|foods|clues|treasures|creatures|artifacts) this turn$/))return`num!sacMine.${cap1(f(m[2]))}!${lnw(m[1])}`;

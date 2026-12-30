@@ -287,14 +287,17 @@ function lastingEffect(f,p,src,n,it){
       break;
     }
     case'sty':{const i=subject();if(i)addTypes(i,a);break} // that creature has these types in addition
+    case'dntog':dnSet(G.dn==='night'?'day':'night');break; // if it's night, it becomes day; otherwise, it becomes night
     case'skw':{const i=subject();if(i)grantUntilCleanup(i,a[0]);break} // that creature gains keywords until end of turn
     case'evs':{const i=subject();if(i)strike(i,a[0],p,it,sn);break} // the permanent of the event, whatever its type
-    // The next spell that fits costs N less this turn; N is counted now.
+    // The next spell that fits costs N less this turn; N is counted now. A third argument: t = every such spell this turn,
+    // g = the next one, whenever that is.
     case'nsr':{
       const k=num(a[1],p,{...it,id:src.id})||0;
-      if(!p.nsr||p.nsr.t!==G.turns)p.nsr={t:G.turns,L:[]};
-      p.nsr.L.push({flt:a[0],n:k});
-      log(p.i,`${sn}: the next ${flTxt(a[0])} spell this turn costs ${k} less.`,'q');break;
+      if(!p.nsr||p.nsr.t!==G.turns)p.nsr={t:G.turns,L:(p.nsr?.L||[]).filter(r=>r.go)};
+      p.nsr.L.push({flt:a[0],n:k,...(a[2]==='t'&&{all:1}),...(a[2]==='g'&&{go:1})});
+      const kind=a[0]==='faceDown'?'face-down ':a[0]?flTxt(a[0])+' ':'';
+      log(p.i,a[2]==='t'?`${sn}: ${kind}spells cost ${k} less this turn.`:`${sn}: the next ${kind}spell${a[2]==='g'?'':' this turn'} costs ${k} less.`,'q');break;
     }
     // Exile the top N cards; one of those that fit may be cast this turn (af: it has affinity for artifacts).
     case'xpo':{

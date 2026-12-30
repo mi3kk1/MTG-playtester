@@ -41,7 +41,7 @@ function venture(p,und){if(p.dead)return;
 function takeIni(p){if(p.dead)return;if(G.ini!==p.i){G.ini=p.i;log(p.i,`${vai(p)?p.name+' takes':'You take'} the initiative.`,'q')}venture(p,1)}
 // day and night: daybound permanents show their front by day and their back by night
 const dnB=i=>{if(i.t!=null||i.cu||!(i.k0||i.k))return false;const b=dbk(i.k0||i.k);return!!b?.back&&b.fx.some(f=>f.tr==='N'&&f.op==='dbd')};
-function dnSet(v){if(G.dn===v)return;G.dn=v;log(-1,v==='night'?'It becomes night.':'It becomes day.','q');for(const i of all())if(dnB(i)){i.f=v==='night'?1:0;queue(G.players[i.c],i,fl(i,'tfi'),{subj:info(i)})}}
+function dnSet(v){if(G.dn===v)return;const turned=G.dn!=null;G.dn=v;log(-1,v==='night'?'It becomes night.':'It becomes day.','q');for(const i of all())if(dnB(i)){i.f=v==='night'?1:0;queue(G.players[i.c],i,fl(i,'tfi'),{subj:info(i)})}if(turned)for(const q of alive())evp('swi',q)} // swi: whenever day becomes night or night becomes day
 function emptyMana(){
   for(const q of G.players){
     const old=q.pool||{},red=Object.keys(old).some(k=>old[k]&&manaKey(k)==='R')&&stat(q,'krm').length>0,origins=q.manaOrigins||{},pool={},left={};
@@ -56,7 +56,8 @@ function emptyMana(){
     for(const i of q.bf)if(i.pm)delete i.pm;
   }
 }
-function startTurn(p,x){delete G.cpass;
+function startTurn(p,x){
+  p.tno=(p.tno||0)+1; // how many turns this player has had (amount myTurns)delete G.cpass;
   G.step='untap';
   emptyMana();
   if(G.dn&&G.active>=0){const n=G.players[G.active]?.sp||0;if(G.dn==='day'&&!n)dnSet('night');else if(G.dn==='night'&&n>=2)dnSet('day')}

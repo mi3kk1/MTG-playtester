@@ -704,7 +704,10 @@ function castMe(i, o = {}, xv) {
     top = G.stack.at(-1);
   let counter;
   if (!o.alt && K(c, 'C', 'S').length) {
-    const choices = counterTargets(c);
+    let choices = counterTargets(c);
+    // a cost that depends on the target: only what can be paid for
+    if (c.fx.some(f => f.op === 'counterLess') && !o.free)
+      choices = choices.filter(t => withCountered(t, () => payFor(i, o.alt, o.f, o).ok));
     if (!choices.length && !modalCtr(c)) return;
     if (choices.length) {
       const pick = rulePick(
@@ -740,7 +743,10 @@ function castMe(i, o = {}, xv) {
       );
       o = { ...o, target: list[pick].target };
     }
-    const q = payFor(i, o.alt, o.f, o);
+    const q = withCountered(
+      G.stack.find(t => t.id === counter),
+      () => payFor(i, o.alt, o.f, o)
+    );
     if (!q.ok) return;
     pay = q.pay;
     x = q.x;

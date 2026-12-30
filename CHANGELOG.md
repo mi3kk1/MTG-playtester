@@ -12,6 +12,14 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.47 (2026-12-30)
+
+- Snow mana works: {S} is paid only with mana from snow permanents, whatever its color. Icehide Golem, Arcum's Astrolabe, Boreal Centaur and about 30 others had a wrong cost before. Faceless Haven runs by itself again.
+- About 110 more cards run by themselves, among them The Ur-Dragon, Morophon, the Boundless, Goreclaw, Mizzix of the Izmagnus, Kadena, Zirda, Training Grounds, Cloud Key, Mystical Dispute and The Celestus.
+- Boseiju, Otawara, Eiganjo, Takenuma and Sokenzan now cost less to channel for each legendary creature you control.
+- "Cast this spell only if …" is checked, for example for Serra Avenger and Rakdos, Lord of Riots. Such cards can be countered again.
+- A land that turns itself into a creature is tapped for its own cost only when no other land can pay.
+
 ## 24.46 (2026-12-30)
 
 - About 105 more cards run by themselves, among them Raging Ravine, Hall of Storm Giants, the Genju, Nissa, Vital Force, Koth of the Hammer, Garruk, Veiled Butcher, Metallic Mimic, Roaming Throne, Lavinia of the Tenth and Norn's Annex.

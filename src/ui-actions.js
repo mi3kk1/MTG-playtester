@@ -66,7 +66,7 @@ function pop() {
           B(
             'cycle',
             esc(trT(f) + fxT(f)),
-            `${id} data-tr="${esc(f.tr)}"${planPay(p, parseCost(f.tr.slice(1).split('|')[0])) && exOk(p, extras(f.tr.split('|')[1]), i.id) ? '' : ' disabled'}`
+            `${id} data-tr="${esc(f.tr)}"${planPay(p, abilityCost(p, i, f, parseCost(f.tr.slice(1).split('|')[0]))) && exOk(p, extras(f.tr.split('|')[1]), i.id) ? '' : ' disabled'}`
           )
         );
   };

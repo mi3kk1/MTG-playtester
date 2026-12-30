@@ -251,3 +251,11 @@ Requests 270 to 274 are in `main`, and the change to `matches` is right. Fixed w
 
 - **Please next: snow mana.** `parseCost` in `cards.js` turns {S} into {C}. Icehide Troll, Boreal Centaur, Arcum's Astrolabe and about 30 more are automatic with a wrong cost: Wastes pays, a Snow-Covered Forest doesn't. It needs a pip of its own, and sources and the mana pool have to remember that the mana came from a snow permanent. Faceless Haven waits for that (`un:1` in `rules.js`).
 - An effect that takes a card type away has to take what belongs to it as well: loyalty for planeswalkers, and later defense for battles.
+
+## Review of engine package 30: merged as version 24.47
+
+Requests 275 to 279 are in `main`; snow mana is done, and the change to `planQ` is right. Fixed while merging: `nocast` for spells cast by an effect, Power Artifact on another player's artifact, the order of reductions. Details in `Quality-control.md`.
+
+- As with `cst` in package 28: a rule about when a spell may be cast has to hold in `forbid` and at the start of `cast`.
+- "Enchanted artifact's abilities cost less" counts for whoever activates them. `acl` needs WHO `A` then.
+- Small and open: "You may draw a card. If you do, discard a card" is two separate offers (`~|:D,1,Y` and `~|:Q,1,Y`, 18 cards). The discard shouldn't be offered without the draw.

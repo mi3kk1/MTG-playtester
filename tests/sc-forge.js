@@ -108,7 +108,7 @@ A('Addendum: only in the main phase', E.find("Sentinel's Mark").fx.some(f => f.o
 A('Sneaky Homunculus: both directions', auto('Sneaky Homunculus') && ['Creature.pw2,S', 'S,Creature.pw2'].every(a => E.find('Sneaky Homunculus').fx.some(f => f.op === 'nbk' && f.a.join() === a)));
 A('Pyrophobia: only Cowards', auto('Pyrophobia') && E.find('Pyrophobia').fx.some(f => f.op === 'nbA' && f.a[1] === 'Coward'));
 // sentences of which the engine or the translator covers only a part
-for (const n of ['Charismatic Conqueror', 'Catacomb Dragon', 'Thryx, the Sudden Storm', 'Lo and Li, Twin Tutors', 'God-Eternal Kefnet', 'Giggling Skitterspike', 'Simic Manipulator', 'Whiplash, Vengeful Engineer']) A(n + ' still asks', !auto(n));
+for (const n of ['Charismatic Conqueror', 'Catacomb Dragon', 'Lo and Li, Twin Tutors', 'God-Eternal Kefnet', 'Giggling Skitterspike', 'Simic Manipulator', 'Whiplash, Vengeful Engineer']) A(n + ' still asks', !auto(n));
 // "Exile ~" as an activation cost is read since the white-blue creature lane
 T('Metallurgic Summonings: Construct as big as the spell, return from the graveyard for six artifacts', () => {
   const src = put('Metallurgic Summonings', 0);
