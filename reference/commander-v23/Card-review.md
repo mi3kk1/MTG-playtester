@@ -120,6 +120,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Cost reducers (2026-12-30):** 54 "affinity for …" (`N:r,n…`, including snow lands, tokens, artifact creatures), convoke (67), improvise (14), delve (17), undaunted (`N:r,fo`) right. Assist (9 cards) is not modelled; casting without help is always legal, so nothing goes wrong.
+
 - **"Its controller …" (2026-12-30):** about 95 "its controller gains / draws / creates / loses / may search / mills" lines point to the controller of the affected permanent or spell (`Z`, `C`, `X` for Auras), not to you.
 
 - **"Exile … until ~ leaves the battlefield" (2026-12-30):** 66 cards return the card (`U`, or `L` with `lv:rx`, Deputy of Detention `NcU`); the five without `U` are different abilities on the same card (Angel of Condemnation, Touch the Spirit Realm channel) and right.
