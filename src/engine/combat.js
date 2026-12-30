@@ -319,7 +319,7 @@ const njZone=p=>[...p.hand,...p.cmd.filter(h=>njF(h)?.a[2]==='z')];
 const isBlocked=(cb,a)=>!!(a.bk||cb.bl[a.id]?.length);
 const fixBlocks=cb=>{for(const a of cb.atks)if(cb.bl[a.id]?.length)a.bk=1};
 function njOpts(p){if(!G.cb||G.cb.p!==p.i)return[];const U=G.cb.atks.filter(a=>!isBlocked(G.cb,a)&&byId(a.id)?.c===p.i);if(!U.length)return[];const R=[];for(const h of njZone(p)){const f=njF(h);if(!f||!planPay(p,parseCost(f.a[0])))continue;for(const a of U)if(!f.a[1]||fit(byId(a.id),f.a[1],p))R.push({n:h.id,a:a.id})}return R}
-function ninja(p,o){const h=njZone(p).find(x=>x.id===o.n),A=G.cb?.atks.find(x=>x.id===o.a),i=A&&byId(o.a);if(!h||!i||isBlocked(G.cb,A))return;const f=njF(h),pl=f&&(!f.a[1]||fit(i,f.a[1],p))&&planPay(p,parseCost(f.a[0]));if(!pl)return;doPay(p,pl);const d=A.def,pw=A.pw;
+function ninja(p,o){const h=njZone(p).find(x=>x.id===o.n),A=G.cb?.atks.find(x=>x.id===o.a),i=A&&byId(o.a);if(!h||!i||isBlocked(G.cb,A))return;const f=njF(h),pl=f&&(!f.a[1]||fit(i,f.a[1],p))&&planPay(p,parseCost(f.a[0]));if(!pl)return;doPay(p,pl);abilityUsed(p,h,null,{});const d=A.def,pw=A.pw;
   log(p.i,`${vai(p)?p.name+' returns':'You return'} ${card(i).n} to ${vai(p)?'their':'your'} hand: ${f.a[1]?'':'ninjutsu, '}${card(h).n} enters tapped and attacking.`,'q');move(i,'hand');const r=move(h,'bf',{c:p.i,tap:1});if(!r)return;G.cb.atks.push(pw!=null?{id:r.id,def:d,pw}:{id:r.id,def:d});etb(r)}
 function aiNinja(p){for(let k=0;k<3;k++){const O=njOpts(p);let b=null,bs=0;for(const o of O){const s=val(njZone(p).find(x=>x.id===o.n))-val(byId(o.a));if(s>bs){bs=s;b=o}}if(!b)return;ninja(p,b)}}
 function unbl(){ // "attacks and isn't blocked" triggers; returns how many were queued

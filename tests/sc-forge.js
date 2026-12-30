@@ -123,7 +123,7 @@ T('Metallurgic Summonings: Construct as big as the spell, return from the gravey
 // amass puts counters on the Army you have since request 38; the text reader reads it
 A('Dreadhorde Invasion amasses (amass,1,Zombie)', auto('Dreadhorde Invasion') && E.find('Dreadhorde Invasion').fx.some(f => f.op === 'amass'));
 // found by playing the same cards in Forge: computed token sizes, "one or more colors"
-for (const n of ['Reach of Shadows', 'Ugin\'s Construct']) A(n + ' asks', !auto(n));
+for (const n of ['Reach of Shadows', 'Ugin\'s Construct']) A(n + ' takes only something colored', auto(n) && E.find(n).fx.some(f => f.a.some(x => /^nonColorless/.test(x))));
 A('Barad-dûr: amass Orcs X puts X counters (amass,x,Orc), no computed token size', auto('Barad-dûr') && E.find('Barad-dûr').fx.some(f => f.op === 'amass' && f.a[0] === 'x'));
 A('no automatic card makes a token whose computed size it does not name', !E.NAMES.some(n => auto(n) && E.find(n).fx.some(f => f.op === 'O' && f.a[4] !== 'size' && /[a-z*]/i.test(E.TOK[+f.a[1]]?.p || '') && !E.TOK[+f.a[1]].fx.some(x => x.tr === 'N' && x.op === 'p'))));
 T('tapped artifacts and creatures only', () => {

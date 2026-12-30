@@ -63,7 +63,7 @@ function anthems0(i,r){
       const read=w.split(/[./]/).filter(t=>/^(n?kw.|fly|nofly|dfd)$/.test(t)).map(t=>t.endsWith('fly')?'F':t.at(-1));
       (pending??=[]).push({s,f,read,keys:k||''});continue;
     }
-    if(!w||costHit(c,w,P,i))addAnthem(i,P,r,s,f);
+    if(w==='Q'?inPair(s,i):!w||costHit(c,w,P,i))addAnthem(i,P,r,s,f);
   }}
   for(const f of i.gx?[...c.fx,...i.gx.map(pfx)]:c.fx)if(f.tr==='N'&&f.op==='B'&&(!f.cnd||cond(f.cnd,P,i))){const v=x=>x[0]==='-'?-(num(x.slice(1),P,i)||0):num(x,P,i)||0;r.p+=v(f.a[0]);r.q+=v(f.a[1]);grantStatic(r,i,i,f.a[2])}
   for(const s of atts(i))if(card(s).t.includes('Treasure')&&stat(G.players[s.c],'gem').length)r.p+=2;

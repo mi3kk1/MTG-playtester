@@ -27,7 +27,7 @@ function grantedTriggers(i){
     if(f.tr!=='N'||f.op!=='gt')continue;
     const [F,rule,other,scope]=f.a,P=G.players[s.c];
     if(other&&s.id===i.id)continue;
-    if(F==='X'?s.at!==i.id:scope==='C'?!(i.cmd&&i.o===s.c&&card(i).cr&&(!F||fit(i,F,P))):scope!=='A'&&s.c!==i.c||!fit(i,F,P))continue;
+    if(F==='X'?s.at!==i.id:F==='Q'?!inPair(s,i):scope==='C'?!(i.cmd&&i.o===s.c&&card(i).cr&&(!F||fit(i,F,P))):scope!=='A'&&s.c!==i.c||!fit(i,F,P))continue;
     if(f.cnd&&!cond(f.cnd,P,s)||!survivesLoss(i,'gt',s.layerStamp))continue;
     // "only once each turn" is counted for each source of the ability
     r.push(sh2(rule).replace('o1!9','o1!g'+s.id));

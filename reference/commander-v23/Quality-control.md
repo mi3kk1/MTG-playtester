@@ -568,3 +568,16 @@ Fixed while merging (tests in `tests/server/learning-292.test.mjs` and `tests/sc
 - Older: a land that is a creature could not be chosen for "exile target creature you control, then return it" (Cloudshift, Ephemerate), neither by a person nor by a computer. Common since earthbend and awaken.
 
 Open: the table asks for the right opponent for each encore token, but the server also takes another one from a tampered browser (same as `atk` with other "must attack" rules).
+
+## Check of version 24.51 (requests 300 to 308, PR 43)
+
+Checked at c76241f. All changed cards were compared with their texts. Tried in addition, with people at the table: Wolfir Silverheart with a partner that is stolen or leaves, Deadeye Navigator, Tandem Lookout, Battlemage's Bracers, Kurkesh, Chandra's Regulator, Rowan's and Elspeth's Talent, Lithoform Engine with and without an ability to copy, Scientist Supreme, Harsh Mentor and Burning-Tree Shaman with abilities, equip, cycling and mana, Ugin with X = 2, Bolas's Citadel with an X spell and with too little life, Deeproot Historian with and without a land card, Sylvan Library from the view of an opponent, Lotus Vale with one untapped land.
+
+Fixed while merging (tests in `tests/server/learning-300.test.mjs` and `tests/sc-learning-300-engine.js`):
+
+- Older: an ability is known by its cost (`tr`). When another card gave a permanent an ability with the same cost as its own, one activation did both: Chandra Nalaar with Elspeth's Talent, Prodigal Sorcerer paired with Stern Mentor. `withGranted` in `actions.js` marks the second one (`a|T|2`, `L+1z`); the same ability from two cards is offered once.
+- A person's equip was no activated ability for Harsh Mentor, Kurkesh and the others. It counts now and can be copied.
+- For abilities that can't be copied (unearth, ninjutsu, the computer's equip) nobody is asked to pay for a copy.
+- Scientist Supreme and Kirol could copy waiting effects any number of times each turn, because `o1` is only used up on the way to the stack.
+
+Open: a person's copy of a waiting effect can't be answered by opponents (named in the PR). "If ~ would enter, sacrifice …" is always paid when possible, there is no question whether to let the land go.

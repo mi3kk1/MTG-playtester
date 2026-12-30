@@ -280,3 +280,10 @@ Requests 286 to 291 are in `main`; the four places you named are right. Fixed wh
 Requests 292 to 299 are in `main`. Hidden information of face-down cards is right in every view tried. Fixed while merging: "nonland permanent card" in the reader for "You choose a … card from it", and flickering a land that is a creature. Details in `Quality-control.md`.
 
 - When the reader turns a noun phrase into a filter, `lnp` drops the word "permanent". For cards on the battlefield that is fine, for cards in a hand or library it allows instants and sorceries: add `perm` there (`J` checks it by itself).
+
+## Review of engine package 34: merged as version 24.51
+
+Requests 300 to 308 are in `main`, all four places you named are right. Fixed while merging: granted abilities with the same cost, a person's equip as an activated ability, no offer to copy what can't be copied, "once each turn" for copies of waiting effects. Details in `Quality-control.md`.
+
+- Commands and the AI find an ability by `tr`. With `N:ga` check what happens when the permanent already has an ability with the same cost; a planeswalker nearly always has a `L+1`. `abils` marks the second one now.
+- The command `abil` has its own path for equip (`op 'at'`) and for effects that happen at once. A new event for "an ability is activated" and conditions like `o1` have to be handled there too. A test with a computer player doesn't show it.

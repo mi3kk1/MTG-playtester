@@ -18,13 +18,14 @@ function aiInstants(ev,i){
   return false;
 }
 function bestLand(p,L){
+  L=L.filter(i=>!entryShort(p,i));
   const have=p.bf.filter(i=>card(i).mana).map(i=>card(i).mana.c).join(''),need={};
   for(const h of[...p.hand,...p.cmd])for(const s of card(h).c.pips)for(const x of s)need[x]=(need[x]||0)+1;
   const sc=i=>{const c=card(i),m=c.mana?.c||'';let s=c.mana?1:.5;for(const x of m)s+=(need[x]?1:0)*(have.includes(x)?.4:3);if(c.kw.includes('t'))s+=G.round<3?.5:-.6;return s+c.fx.length*.1};
   return [...L].sort((a,b)=>sc(b)-sc(a))[0];
 }
 function playLand(p,i,f,pay){
-  p.land++;if(i.xp?.one!=null)clearOne(i.xp.one);const gl=p.gy.includes(i)&&gyLand(p,i)===2&&stat(p,'sp').find(({s,f})=>s.spt!==G.turns&&fit(i,f.a[0],p));const n=move(i,'bf',f?{f:1,pay,c:p.i}:{pay,c:p.i});if(gl){gl.s.spt=G.turns;if(gl.f.a[1])n.spx=1}G.plg=1;log(p.i,`${vai(p)?p.name+' plays':'You play'} ${card(n).n}.`,'q');
+  p.land++;if(i.xp?.one!=null)clearOne(i.xp.one);const gl=p.gy.includes(i)&&gyLand(p,i)===2&&stat(p,'sp').find(({s,f})=>s.spt!==G.turns&&fit(i,f.a[0],p));const n=move(i,'bf',f?{f:1,pay,c:p.i}:{pay,c:p.i});if(!n){G.plg=0;log(p.i,`${card(i).n} doesn't enter.`,'q');return}if(gl){gl.s.spt=G.turns;if(gl.f.a[1])n.spx=1}G.plg=1;log(p.i,`${vai(p)?p.name+' plays':'You play'} ${card(n).n}.`,'q');
   const fe=card(n).fx.find(f=>f.tr[0]==='a'&&/T.*s/.test(f.tr)&&f.op==='R'&&f.a[1]==='b');
   if(p.ai&&fe&&!card(n).mana){const L=p.lib.filter(x=>card(x).land&&fit(x,fe.a[2]||'Basic',p));if(!searchRule(p)){const b=bestLand(p,L);move(n,'gy');searched(p);if(b){if(/p1/.test(fe.tr))hurt(p,1,card(n).n);const r=move(b,'bf',{tap:fe.a[3]==='u'?0:1});etb(r)}shuffle(p.lib);G.plg=0;return}}
   etb(n);G.plg=0;
@@ -154,9 +155,28 @@ let NCc=null;const ncaL=()=>{const k=bfKey();if(NCc?.g!==G||NCc.k!==k)NCc={g:G,k
 /* 2: none of its activated abilities, 1: only its mana abilities (a[2]=n, Damping Matrix), 0: all */const noAct=i=>{const L=ncaL();let r=0;if(L.length)for(const{s,f}of L)if((f.a[1]==='A'||s.c!==i.c)&&(f.a[3]!=='t'||G.active===s.c)&&fit(i,f.a[0],G.players[i.c])){if(f.a[2]!=='n')return 2;r=1}return r};
 // Conspicuous Snoop (N:snp,FILTER): has the activated abilities of the top library card while it matches
 const snpF=i=>{const f=card(i).fx.find(f=>f.tr==='N'&&f.op==='snp'),p=f&&G.players[i.c],t=p?.lib[0];return t&&t.k!==HIDK&&fit(t,f.a[0],p)?card(t).fx.filter(g=>g.tr[0]==='a'):[]};
-const abils=i=>{const n=noAct(i);return n===1?abils0(i).filter(f=>f.op==='M'):n?[]:abils0(i)};const abils0=i=>card(i).cr&&ncaOn(i.c)?[]:[...ulkF(i),...snpF(i),...[...card(i).fx,...grants(i)].filter(f=>'aLq'.includes(f.tr[0])),...atts(i).flatMap(s=>card(s).fx.filter(f=>f.tr[0]==='G').map(f=>({...f,tr:f.tr.slice(1)})))];
+// Activated abilities on the card and those other cards give it. An ability is known by its tr (all its effects share it), so a
+// given one with the same cost as another gets a mark of its own: a third part (a|T|2), for loyalty a letter (L+1z).
+// The same ability from two cards is offered once. Mana abilities stay as they are.
+function withGranted(i){
+  const act=f=>'aLq'.includes(f.tr[0]),L=card(i).fx.filter(act),from=[],G0=grants(i,from),groups=new Map();
+  G0.forEach((f,k)=>{if(!act(f))return;if(f.op==='M'){L.push(f);return}const key=from[k]+' '+f.tr;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(f)});
+  if(!groups.size)return L;
+  const same=(A,B)=>A.length===B.length&&A.every((f,k)=>f.op===B[k].op&&f.a.join()===B[k].a.join()&&f.cnd===B[k].cnd),seen=new Map();
+  for(const g of groups.values()){
+    const tr=g[0].tr;
+    if(!seen.has(tr)){const own=L.filter(f=>f.tr===tr&&f.op!=='M');seen.set(tr,own.length?[own]:[])}
+    const S=seen.get(tr);
+    if(S.some(x=>same(x,g)))continue;
+    S.push(g);
+    const n=S.length;
+    L.push(...(n<2?g:g.map(f=>({...f,tr:tr[0]==='L'?tr.replace(/[a-z]$/,'')+String.fromCharCode(124-n):tr.split('|').concat('','').slice(0,2).join('|')+'|'+n}))));
+  }
+  return L;
+}
+const abils=i=>{const n=noAct(i);return n===1?abils0(i).filter(f=>f.op==='M'):n?[]:abils0(i)};const abils0=i=>card(i).cr&&ncaOn(i.c)?[]:[...ulkF(i),...snpF(i),...withGranted(i),...atts(i).flatMap(s=>card(s).fx.filter(f=>f.tr[0]==='G').map(f=>({...f,tr:f.tr.slice(1)})))];
 function aiCycle(p){if(lands(p)<3&&G.round<5)return false;for(const h of p.hand)for(const f of card(h).fx)if(f.tr[0]==='y'&&f.tr.length>1&&(!f.cnd||cond(f.cnd,p,h))){const c=card(h);if(c.land?lands(p)<5:c.cmc<=lands(p)+1)continue;const [m,e]=f.tr.slice(1).split('|'),x=extras(e),pl=withPay({ab:h},()=>exOk(p,x,h.id)&&planPay(p,abilityCost(p,h,f,parseCost(m))));if(!pl||x.sac||x.life&&p.life<8+x.life)continue;doPay(p,pl);exPay(p,x,h.id);cyc(p,h,f);return true}return false}
-function cyc(p,h,f){const c=card(h);if(f.op==='D'||f.op==='R'){evp('cy',p);for(const q of alive())evp('cyA',q,{xc:p.i})}{const xz=/^(sus|plt|fts)$/.test(f.op);move(h,xz?'ex':'gy',xz?{force:1}:{})}log(p.i,`${vai(p)?p.name+' uses':'You use'} ${f.op==='sus'?'Suspend':f.op==='U'?'Transmute':f.op==='D'||f.op==='R'?'Cycling':'the ability from hand'}: ${c.n}.`);queue(p,{...h},c.fx.filter(g=>g.tr===f.tr&&f.tr!=='y').map(g=>({...g,pay:null})),{x:h.cx});queue(p,{...h},c.fx.filter(g=>g.tr==='y'),{x:h.cx})}
+function cyc(p,h,f){const c=card(h);if(f.op==='D'||f.op==='R'){evp('cy',p);for(const q of alive())evp('cyA',q,{xc:p.i})}{const xz=/^(sus|plt|fts)$/.test(f.op);move(h,xz?'ex':'gy',xz?{force:1}:{})}log(p.i,`${vai(p)?p.name+' uses':'You use'} ${f.op==='sus'?'Suspend':f.op==='U'?'Transmute':f.op==='D'||f.op==='R'?'Cycling':'the ability from hand'}: ${c.n}.`);queue(p,{...h},c.fx.filter(g=>g.tr===f.tr&&f.tr!=='y').map(g=>({...g,pay:null})),{x:h.cx});queue(p,{...h},c.fx.filter(g=>g.tr==='y'),{x:h.cx});abilityUsed(p,{...h,c:p.i},c.fx.filter(g=>g.tr===f.tr&&f.tr!=='y').map(g=>({...g,pay:null})),{x:h.cx})}
 // "Activate only during your upkeep" (uky): a computer player uses these before drawing, one at a time, but keeps its mana for a card it could cast this turn
 const upkeepOnly=f=>(f.cnd||'').split('&').includes('uky');
 function aiUpkeep(p){
@@ -177,7 +197,8 @@ function aiUpkeep(p){
   if(!b)return false;
   const src={...b.i};log(p.i,`${p.name} activates ${card(src).n}.`);
   const sac=payAbil(p,b.i,b.a),g=G.nid++;
-  queue(p,src,b.F,{sac,g,x:b.a.x,activated:true});
+  const it={sac,g,x:b.a.x,activated:true};
+  queue(p,src,b.F,it);abilityUsed(p,src,b.F,it);
   return true;
 }
 function aiAct(p){
@@ -213,7 +234,7 @@ function aiAct(p){
   if(!b)return aiCycle(p);
   if(b.h&&b.pay.gk==='Un')unearth(p,b.h,b.pay.pl);
   else if(b.h)cast(p,b.h,{pay:b.pay,x:b.pay.x,alt:b.alt,sacs:b.sacs,em:b.em});
-  else if(b.h2){payAbil(p,b.i,b.a);const h=byId(b.h2);if(h&&byId(b.i.id))attach(b.i,h)}
-  else{const src={...b.i},tr=b.f.tr,F=(p.gy.some(x=>x.id===b.i.id)?gyAb(b.i):abils(b.i)).filter(f=>f.tr===tr);log(p.i,`${p.name} activates ${card(src).n}.`);const u=payAbil(p,b.i,b.a);const g=G.nid++;if(b.a.dc)((G.cx??={})[g]={dc:b.a.dc});queue(p,src,F,{sac:u,g,x:b.a.x,activated:true})}
+  else if(b.h2){payAbil(p,b.i,b.a);abilityUsed(p,b.i,null,{});const h=byId(b.h2);if(h&&byId(b.i.id))attach(b.i,h)}
+  else{const src={...b.i},tr=b.f.tr,F=(p.gy.some(x=>x.id===b.i.id)?gyAb(b.i):abils(b.i)).filter(f=>f.tr===tr);log(p.i,`${p.name} activates ${card(src).n}.`);const u=payAbil(p,b.i,b.a);const g=G.nid++;if(b.a.dc)((G.cx??={})[g]={dc:b.a.dc});{const it={sac:u,g,x:b.a.x,activated:true};queue(p,src,F,it);abilityUsed(p,src,F,it)}}
   return true;
 }

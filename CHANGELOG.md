@@ -12,6 +12,15 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.51 (2026-12-30)
+
+- 77 more cards run by themselves, among them Mox Diamond, Sylvan Library, Scroll Rack, Bolas's Citadel, Isochron Scepter, Rings of Brighthearth, Lotus Vale, Deadeye Navigator, Ugin, the Spirit Dragon, Wrenn and Six and Ghalta, Stampede Tyrant.
+- Soulbond works: when the creature or another one enters, you are asked whom to pair it with.
+- Strionic Resonator, Lithoform Engine and the like copy abilities with new targets, and cards see when a player activates an ability (Harsh Mentor, Burning-Tree Shaman).
+- "Discard up to two cards, then draw that many" asks once for the cards.
+- An ability that another card gives has its own button, even when it costs the same as one of the permanent's own abilities. Until now both happened at once.
+- "One or more colors" no longer includes colorless permanents (Ugin, Eye of the Storms, Devourer of Destiny).
+
 ## 24.50 (2026-12-30)
 
 - About 240 more cards run by themselves, among them Sunfall, Secret Plans, Cryptic Coat, Thieving Amalgam, Hooded Hydra, Scroll of Fate, Planar Outburst, Shattering Spree and Avatar Kyoshi, Earthbender.

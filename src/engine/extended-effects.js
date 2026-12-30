@@ -500,7 +500,7 @@ function apply1(f,p,src,n,it){ // true = done
     // imp,FILTER: you may exile such a card from your hand, imprinted on this permanent (Chrome Mox)
     case'imp':{
       const s=byId(src.id),L=p.hand.filter(i=>!a[0]||fit(i,a[0],p)).sort((x,y)=>hv(p,x)-hv(p,y));if(!s||!L.length)break;
-      const auto=p.hand.length>2&&card(L[0]).col?0:L.length,k=rulePick(p,['imp',src.id],`${sn}: exile a card from your hand?`,[...L.map(i=>card(i).n),'None'],auto,null,[...L.map(cardChoice),null]);
+      const auto=p.hand.length>2&&card(L[0]).col||/^Instant/.test(a[0])?0:L.length,k=rulePick(p,['imp',src.id],`${sn}: exile a card from your hand?`,[...L.map(i=>card(i).n),'None'],auto,null,[...L.map(cardChoice),null]);
       if(k>=L.length)break;
       const i=L[k];move(i,'ex',{force:1});const w=where(i.id);if(w?.z==='ex'){w.c.av=src.id;w.c.avo=src.objectId??s.objectId}log(p.i,`${sn}: ${card(i).n} is exiled.`,'q');break}
     case'j8':{
@@ -521,7 +521,10 @@ function apply1(f,p,src,n,it){ // true = done
     case'ncs':p.ncs=G.turns;break;
     case'zar':{const i=f.tgs||f.tg!=null?where(f.tgs?f.tgs[0]:f.tg)?.c:L().sort((x,y)=>val(y)-val(x))[0];if(!i)break;const r=move(i,'bf',{c:p.i,tap:1});if(r){r.eot='h';log(p.i,`${sn} puts ${card(r).n} onto the battlefield.`,p.i!==HU?'bad':'');joinAttack(p,[r],it,src,it.def);etb(r)}break}
     case'grp':{const i=L().sort((x,y)=>hv(p,y)-hv(p,x))[0];if(i){log(p.i,`${sn}: ${card(i).n} to the hand of ${vnm(G.players[i.o])}.`);move(i,'hand',{force:1})}break}
-    case'dar':{const C=p.ai?p.hand.filter(h=>hv(p,h)<2.2):L(),k=C.length;for(const h of[...C])move(h,a[1]==='lib'?'lib':'gy');log(p.i,`${sn}: ${k} ${a[1]==='lib'?'to the bottom of the library':'discarded'}, ${k+ +a[0]} drawn.`);draw(p,k+ +a[0]);break}
+    case'scr':rackSwap(f,p,src,it,sn);break;
+    case'syl':sylvan(f,p,src,it,sn);break;
+    case'cci':castImprinted(f,p,src,it,sn);break;
+    case'dar':{const C=(p.ai?p.hand.filter(h=>hv(p,h)<2.2):L()).slice(0,a[2]?+a[2]:99),k=C.length;for(const h of[...C])move(h,a[1]==='lib'?'lib':'gy');log(p.i,`${sn}: ${k} ${a[1]==='lib'?'to the bottom of the library':'discarded'}, ${k+ +a[0]} drawn.`);draw(p,k+ +a[0]);break}
     case'drr':{const w=where(src.id),h=where(it.dr);if(w?.z!=='gy'||h?.z!=='hand')break;move(h.c,'top',{force:1});for(let k=+a[0];k-->0&&p.lib.length;)move(p.lib[0],'gy',{force:1});const x=where(src.id);if(x)move(x.c,'hand');log(p.i,`Dredge: ${sn} to hand, ${a[0]} milled.`);break}
     case'cbn':{const i=p.cmd[0];if(i){p.cmd.splice(0,1);p.hand.push(i);log(p.i,`${card(i).n} is put into hand.`)}break}
     case'xld':p.land-=N(a[0]);log(p.i,`${sn}: ${N(a[0])} additional land${N(a[0])>1?'s':''} this turn.`,'q');break;
@@ -652,6 +655,8 @@ function apply1(f,p,src,n,it){ // true = done
       for(const i of L)if(i&&isIncubator(i)){i.t=tokIx('{Phyrexian~0/0~~~Token Artifact Creature Phyrexian');i.layerStamp=nextLayerStamp();X.tg={...info(i),o:i.o};log(p.i,`The Incubator transforms into a ${pow(i)}/${tou(i)} Phyrexian.`,p.i!==HU?'bad':'');queue(G.players[i.c],i,fl(i,'tfi'),{subj:info(i)})}
       refreshLayers();break;
     }
+    case'sbp':pairUp(f,p,src,it,sn);break;
+    case'cab':copyAbility(f,p,src,it,sn,N);break;
     // ecr: encore. For each opponent a copy of the exiled card that has to attack that opponent this turn
     case'ecr':for(const q of foes(p)){
       const had=new Set(p.bf.map(i=>i.id));
