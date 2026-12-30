@@ -123,6 +123,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **24.49 changes and new groups (2026-12-30):** all 158 automatic cards whose data changed since 24.35 match their text (loot triggers as one optional `epl`, flicker filters, `!f` first-time conditions, "you may" mills and bounces, damage to opponent or planeswalker as `K,Fp`, Support with `oth`). New groups read: "… this way" (75), "Then if …" (19), "target player and each creature that player controls" (6), the Genju land auras (6), all right. Played Chandra, Flame's Fury −8 with three players: the 10 damage and the creature wipe hit the same player.
+
 - **Random games on 24.49 (2026-12-30):** `tests/rnd.js` ran 25 games with 5,000 different cards: no errors, every game ended. The earlier saved checks (graveyard to hand, removal targets, counterspells) show only the already explained outliers; the scan of 51 "target … you don't control / an opponent controls" removal and tap lines found only R82.
 
 - **Counters on "target creature you control" (2026-12-30, 24.49):** 370 lines; a positive `P,N,T` without a side is limited to your own creatures by the AI (`ctAim`) and the interface (`okT` in `ui-board.js`), so the 140 lines without `Y` are right.
