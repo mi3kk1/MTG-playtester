@@ -19,7 +19,9 @@ function lput(n,k,w,X){ // "put N K counters on W"
   else if(q=lnp(w)){if(!/c/.test(q.ts))return k!=='p1'&&/target/.test(w)?null:null;flt=q.flt==='Creature'?'':q.flt;if(/target/.test(w))W='T';else if(/^each /.test(w))W=q.who==='Y'?q.other?'O':'A':q.who==='O'?'Q':null;if(W==='T'&&/^up to (two|three)/.test(w))mx=ln(w.match(/^up to (two|three)/)[1])}
   if(!W)return null;const neg=k==='m1';if(k==='p1'||neg){if(neg&&!/^\d+$|^x$/.test(n))return null;return['P,'+(neg?'-':'')+n+','+W+(flt||mx?','+flt:'')+(mx?','+mx:'')]}
   if(k==='loy')return null;if((W==='S'||W==='I')&&!CTG.test(k)){X&&(X.qn=k);return['qc,'+n]}if(mx)return null;return[`ct,${k},${n},${W}${flt?','+flt:''}`]}
+const flickOne=(flt,s)=>`e,1,,${flt||'Permanent'}${/under your control/i.test(s)?',,y':''}`; // the text says whose control the card returns under
 function lnp(s){
+  /* "a basic Plains, Swamp, or Forest card": every one of the types is basic */if(/^(?:an? |up to \w+ )?basic (?:plains|island|swamp|mountain|forest)(?:,? (?:(?:and\/)?or )?(?:plains|island|swamp|mountain|forest))+ cards?$/i.test(s)){const q=lnp(s.replace(/\bbasic /i,''));if(q)q.flt=q.flt.split('/').map(x=>'Basic.'+x).join('/');return q}
   let c0=s.match(/^(.*?) with (?:a|one or more) (?:(\+1\/\+1|[−-]1\/[−-]1) )?counters? on (?:it|them)$/i);if(c0){const q=lnp(c0[1]);if(!q)return null;const f=c0[2]?c0[2][0]==='+'?'p1c':'m1c':'ctr';return{...q,flt:q.flt.split('/').map(x=>(x?x+'.':'')+f).join('/')}}
   let t=s.toLowerCase().trim().replace(/^(target|a|an|each|all|up to (?:one|two|three|x)(?: other)?(?: target)?|any number of|one or more|any|the) /,'').replace(/^target /,''),who='A',other=0,m,ad=[];
   t=t.replace(/\b(non-?\w+), (?=non-?\w+)/g,'$1 ');t=t.replace(/^([a-z ]+?) (you control|your opponents control|an opponent controls|you don't control) (with(?:out)? [^,]+|that (?:was dealt|dealt) damage this turn|that attacked this turn)$/,'$1 $3 $2');
@@ -64,6 +66,26 @@ function lcount(s){s=s.toLowerCase().trim().replace(/[.]$/,'');let m;
   // lane: red, green and multicolor spells
   // lane: other permanents
   /* engine counts (Card-learning-engine.md, request 21): domain, colors of mana spent */if(/^(?:the number of )?basic land types? among lands you control$/.test(s))return'domain';if(/^(?:the number of )?colors? of mana spent to cast (?:it|~|this spell|this creature)$/.test(s))return'spentColors';
+  /* request 210 */{const w=s.replace(/^the number of /,'');
+    if(/^(?:the|that) result$|^the total of those results$/.test(w))return'roll';if(w==='the other result')return'roll2';if(/^the difference between (?:those|the) results$/.test(w))return'rollDiff';
+    if(/^opponents? you(?:'ve)? attacked this turn$/.test(w))return'foesHit';
+    if(/^the amount of mana spent to cast (?:it|~|this spell)$/.test(w))return'manaIt';
+    if(/^the amount of mana spent to cast that spell$/.test(w))return'manaEv';
+    if(/^creatures? that died under your control this turn$/.test(w))return'diedMine';
+    if(/^cards? you(?:'ve)? discarded this turn$/.test(w))return'discardedTurn';
+    if(/^experience counters? you have$/.test(w))return'pex';
+    if(m=w.match(/^card types? among cards in (your|all|your opponents'|all graveyards'?) ?graveyards?$/))return{your:'typesMine',all:'typesAll',"your opponents'":'typesOpp'}[m[1]]||null;
+    if(/^the (?:greatest )?mana value of a commander you own on the battlefield or in the command zone$/.test(w))return'cmdMV';
+    if(/^the greatest mana value among your commanders$/.test(w))return'cmdMVany';
+    if(/^creatures? attacking you$/.test(w))return'foesOnMe';
+    if(/^(?:the total number of )?cards in all players' hands$/.test(w))return'handsAll';
+    if(/^(?:colors? that spell is|of that spell's colors)$/.test(w))return'colsEv';
+    if(/^times? you've cast (?:your|a) commander from the command zone this game$/.test(w))return'cct';
+    if(/^cards in defending player's hand$/.test(w))return'dfHand';if(/^cards in event player's hand$/.test(w))return'evHand';if(m=w.match(/^cards in event player's hand minus (\d+)$/))return'evHand+-'+m[1];
+    if(m=w.match(/^(cards|.+? cards?) in your opponents' graveyards$/)){if(m[1]==='cards')return'ogy.Card';const q=lnp(m[1]);return q&&!q.other&&q.flt&&!/[!:;#,+*]/.test(q.flt)?'ogy.'+q.flt.replace(/\.Card\b/g,''):null}
+    if(m=w.match(/^(.+?) (defending|event) player controls$/)){const q=lnp(m[1]);return q&&!q.other&&q.flt&&q.who==='A'&&!/[!:;#,+*]/.test(q.flt)?(m[2]==='event'?'evc.':'dfc.')+q.flt:null}
+    if(m=w.match(/^the greatest (toughness|mana value|power) among (.+?) you control$/)){const q=lnp(m[2]+' you control');return q&&!q.other&&q.flt&&!/[!:;#,+*]/.test(q.flt)&&(m[1]==='mana value'||m[1]==='toughness'&&q.ts==='c')?(m[1]==='toughness'?'tgh.':'h')+q.flt:m[1]==='power'&&m[2]==='creatures'?'gp':null}
+  }
   /* requests 86, 90 and 74 */
   if(/^(?:the number of )?permanents? you own that your opponents control$/.test(s))return'alent';
   if(/^your life total$/.test(s))return'lifeTotal';
@@ -80,7 +102,7 @@ function lcount(s){s=s.toLowerCase().trim().replace(/[.]$/,'');let m;
   if(/^creatures? (?:it|~) devoured$/.test(s))return'dvk';if(m=s.match(/^(?:the number of )?(.+?) that entered (?:the battlefield )?under your control this turn$/)){const q=lnp(m[1]);return q&&q.who!=='O'&&!/[!:;,]/.test(q.flt)?'etn.'+q.flt:null}  if(/^(the number of )?cards in your hand$/.test(s))return'hn';if(/^creatures? in your party$/.test(s))return'pty';if(m=s.match(/^your devotion to (white|blue|black|red|green)$/))return'v'+({white:'W',blue:'U',black:'B',red:'R',green:'G'})[m[1]];if(/^(the number of )?(your )?opponents?( you have)?$/.test(s))return'fo';
   if(/^(?:the amount of )?life you(?:'ve)? gained this turn$/.test(s))return'lg';
   if(/^creatures? that died this turn$|^the number of creatures that died this turn$/.test(s))return'dn';
-  if(/^(its|that creature's) power$/.test(s))return'tp';if(/^(its|that creature's) toughness$/.test(s))return'tt';if(/^~'s power$/.test(s))return'op';if(/^(its|that (?:card|spell|creature)'s) mana value$/.test(s))return'tm';if(m=s.match(/^the target's (mana value|power|toughness)$/))return{'mana value':'Tm',power:'Tp',toughness:'Tt'}[m[1]];if(/^the sacrificed (?:creature|artifact|permanent|enchantment)'s mana value$/.test(s))return'sm';if(/^the sacrificed creature's power$/.test(s))return'sp';if(/^the sacrificed creature's toughness$/.test(s))return'st';
+  if(/^(its|that creature's) power$/.test(s))return'tp';if(/^(its|that creature's) toughness$/.test(s))return'tt';if(/^~'s power$/.test(s))return'op';if(/^~'s toughness$/.test(s))return'oq';if(/^(its|that (?:card|spell|creature)'s) mana value$/.test(s))return'tm';if(m=s.match(/^the target's (mana value|power|toughness)$/))return{'mana value':'Tm',power:'Tp',toughness:'Tt'}[m[1]];if(/^the sacrificed (?:creature|artifact|permanent|enchantment)'s mana value$/.test(s))return'sm';if(/^the sacrificed creature's power$/.test(s))return'sp';if(/^the sacrificed creature's toughness$/.test(s))return'st';
   {const q=s.match(/^(?:the number of )?(\+1\/\+1|[a-z]+)? ?counters? on (~|it|this \w+)$/);if(q){const k=q[1]&&lck(q[1]);return!q[1]?'cs':k==='p1'?'c1':k&&CTG.test(k)?'c:'+k:k?'qc':null}}
   if(/^(the )?(life lost|damage dealt|life gained) this way$/.test(s))return'@';if(/^the greatest power among creatures you control$/.test(s))return'gp';if(/^(?:the number of )?attacking creatures?$/.test(s))return'aCreature.atkr';if(m=s.match(/^other attacking (.+?)s?$/)){const q=lnp(m[1]);if(q&&q.who!=='O'&&!/[!:;#]/.test(q.flt))return'oat.'+(q.flt||'Creature')}if(/^(?:the number of )?cards? you've drawn this turn$/.test(s))return'dwn';
   if(m=s.match(/^the total mana value of (.+?) you control$/)){const q=lnp(m[1]+' you control');if(q&&!q.other&&!/[!:;#,]/.test(q.flt))return'M'+q.flt}
@@ -525,6 +547,55 @@ function lcoin(t0){
   }
   return{fx:out,pay:m[2]?'~|':''};
 }
+/* Dice (request 210): "Roll a d20." with a table (the rows are joined to the line before as "⟦1!9⟧ text"), "where X is the
+   result", "If the result is 3 or less, …". → {fx,pay} or null. The die is an instruction of its own; what depends on it
+   has the condition ?>roll!A!B, read on resolution. */
+const DIE="(?:a|an|two|three|four|x) (?:d\\d+|(?:four|six|eight|ten|twelve|twenty|\\d+)-sided (?:die|dice))",FACES={four:4,six:6,eight:8,ten:10,twelve:12,twenty:20};
+function lroll(t0){
+  const t=t0.trim().replace(/\s+/g,' ').replace(/’/g,"'");
+  const m=t.match(new RegExp('^(?:(.+?)(?:\\. (?:then )?|,? then |,? and ))?(you may )?roll ('+DIE+')( and choose one result| and ignore the (?:lower|lowest) roll)?(?: and (add|subtract) ([^.⟦]+?))?(?:\\.|,? then |(?= ?⟦)|$)(.*)$','i'));
+  if(!m||m[1]&&(m[2]||/\b(?:if|when|whenever|you may|unless|choose|for each|at the beginning)\b|⟦|\broll/i.test(m[1]))||/\broll/i.test(m[7].replace(/\bif you roll(?:ed)? (?:a|an) (?=\d)/gi,'')))return null;
+  const how=m[3].toLowerCase(),cnt=how.split(' ')[0],faces=(how.match(/d(\d+)/)||[])[1]||FACES[how.match(/(\w+)-sided/)[1]]||how.match(/(\d+)-sided/)[1],out=[];
+  let pre='',add='';
+  if(m[1]){pre=m[1][0].toUpperCase()+m[1].slice(1)+'.';const r=leff(pre);if(!r.ok||r.pay||r.cnd||!r.fx.length)return null;out.push(...r.fx)}
+  if(m[5]){add=lcount(m[6]);if(!add||/[,!]/.test(add))return null;if(/^s/i.test(m[5]))add='-'+add}
+  const mode=!m[4]?'':/choose/i.test(m[4])?'c':'h';
+  if(mode==='c'&&cnt!=='two')return null;
+  out.push(`die,${faces},${/^an?$/.test(cnt)?'1':ln(cnt)},${mode},${add}`.replace(/(?:,1)?,*$/,''));
+  let last=null,prev='',tok=null;
+  const eff=s=>{
+    s=s.trim().replace(/\.?$/,'.');
+    // "Create two of those tokens": the token of the row before
+    const k=tok=s.match(/\bCreate an? ([^.]+?) creature token( with [^.]+)?\./i)||tok;
+    s=s.replace(/^Create (two|three|four|five) of those tokens\.$/i,(x,n)=>k?`Create ${n} ${k[1]} creature tokens${k[2]||''}.`:x);
+    prev=s;
+    s=s.replace(/\bthat much (life|damage)\b/i,(x,w)=>`X ${w}`).replace(/^(.*\bX (?:life|damage)\b.*)\.$/,(x,b)=>/where X is/.test(b)||!/that much/i.test(prev)?x:b+', where X is the result.');
+    if(!pre)s=s.replace(/^it (gets|gains|deals|enters)\b/i,'~ $1');
+    s=s.replace(/^you create /i,'Create ').replace(/^create a number of (.+? tokens? with [a-z, ]+?) equal to (.+?)\.$/i,'Create X $1, where X is $2.').replace(/^put a number of (.+? counters? on (?:~|it)) equal to (.+?)\.$/i,(x,b,c)=>`Put X ${pre?b:b.replace(/\bit$/,'~')}, where X is ${c}.`);
+    s=s.replace(/\b(gets) an additional /i,'$1 ');s=s[0].toUpperCase()+s.slice(1);
+    if(/^you may /i.test(s)||/\b(?:this process|instead|the chosen|this way)\b/i.test(s)||/\bif\b/i.test(s))return null;
+    if(/\b(?:that|those|they|them|their)\b/i.test(s.replace(/\bthat result\b|\bthose results\b|\bthat(?:'s| are) (?:tapped and attacking|a copy)\b|\b(?:they|their) controls?\b|\beach (?:player|opponent)\b[^.]*\btheir\b/gi,'')))return null;
+    const r=leff(s);
+    if(!r.ok||r.pay||r.cnd||!r.fx.length||/^add\b/i.test(s)||r.fx.some(x=>/^[!?]|^M,/.test(x)||/:/.test(x)&&!/^O,/.test(x)))return null;
+    return r.fx};
+  const put=(c,body)=>{const L=[];for(const s of [body])if(s.trim()){const r=eff(s);if(!r)return false;L.push(...r)}if(!L.length)return false;out.push(...L.map(x=>c?'?>'+c+':'+x:x));return true};
+  const [plain,...rows]=m[7].trim().split(/ ?⟦/);
+  for(const row of rows){const q=row.match(/^(\d+)!(\d*|\+)⟧ (.+)$/);if(!q)return null;const to=q[2]==='+'?'':q[2]||q[1];
+    if(!put(`roll!${q[1]}${to?'!'+to:''}`,q[3]))return null}
+  if(rows.length&&plain.trim())return null;
+  for(const s of plain.trim().split(/(?<=\.)\s+/)){
+    if(!s.trim())continue;
+    let k,c='',body=s;
+    if(k=s.match(/^(?:If the result is|If you roll(?:ed)? an?|On an?) (\d+)(?: or (\d+)|( or (?:less|lower|fewer))|( or (?:greater|higher|more)))?, (.+)$/i)){
+      if(k[2]&&+k[2]!==+k[1]+1)return null;
+      c=k[3]?`roll!!${k[1]}`:k[4]?`roll!${k[1]}`:`roll!${k[1]}!${k[2]||k[1]}`;body=k[5];last=c}
+    else if(k=s.match(/^Otherwise, (.+)$/i)){if(!last)return null;c='^'+last;body=k[1]}
+    else last=null;
+    if(/^then /i.test(body))body=body.slice(5);
+    if(!put(c,body))return null}
+  if(out.at(-1).startsWith('die,')&&t.length>60)return null;
+  return{fx:out,pay:m[2]?'~|':''};
+}
 function lxpl(t0){
   // "Each opponent exiles the top card of their library", nothing more: like milling, into exile
   const e=t0.trim().match(/^(each opponent|each player|that player|target opponent|target player|defending player) exiles the top (?:(\w+) cards|card) of their library\.?$/i);
@@ -759,7 +830,7 @@ function lphE(s0,X){
   if(m=s.match(/^(~ deals \d+ damage to target creature)\. that creature becomes (\w+) until end of turn$/i)){const S=look(m[2]),r=S&&one(m[1],/^K,/);return r&&[...r,`lok,Z,${S}`]}
   return null;
 }
-var LCL_CNT=0;function lcl(s,X){const sv=LCL_CNT;LCL_CNT=0;const r=lphE(s,X)||lcl0(s,X)||lpvE(s)||lrvE(s,X);const bad=LCL_CNT;LCL_CNT=sv;return bad&&r?null:r}
+var LCL_CNT=0;function lcl(s,X){/* "that player mills X cards, where X is the number of cards in their hand": the player of the trigger */if(/\b(?:that player|defending player)\b/i.test(s)&&!/\btarget|\beach (?:player|opponent)/i.test(s)&&/\b(?:number of|for each) /i.test(s)){const DP=!/\bthat player\b/i.test(s);s=s.replace(/((?:number of|for each) (?:[a-z-]+ )*?cards?) in (?:their|that player's) hand\b/i,(_,c)=>/(?:number of|for each) cards?$/i.test(c)?c.replace(/card$/,'cards')+(DP?" in defending player's hand":" in event player's hand"):_).replace(/((?:number of|for each) [^.,]+?) (?:that player controls|they control)\b/i,DP?'$1 defending player controls':'$1 event player controls')}const sv=LCL_CNT;LCL_CNT=0;const r=lphE(s,X)||lcl0(s,X)||lpvE(s)||lrvE(s,X);const bad=LCL_CNT;LCL_CNT=sv;return bad&&r?null:r}
 // the target of the one targeting effect in r may not be ~ itself: oth in its filter; null when no filter slot is known
 function othT(r){
   if(!r)return null;const SL={p:[4,'Creature'],P:[2,'Creature'],K:[4,''],t:[1,''],ut:[0,''],S:[2,''],h:[1,''],J:[2,''],ct:[3,'Creature']};let n=0;
@@ -783,13 +854,21 @@ function lplay(s,X){
     if(!/until end of turn/i.test(s)||m[1]==='it')return null;const x=m[5]?lcount(m[5]):null;if(/x/i.test(m[2]+m[3])&&m[5]&&!x)return null;
     const v=y=>/x/i.test(y)?(x||'x'):y,w=/^c/i.test(m[1])?'A':m[1]==='~'?'S':'T',k=m[4]?lkw(m[4]):'';if(k==null||w!=='A'&&/x/i.test(m[2]+m[3]))return null;
     return[`bpt,${v(m[2])},${v(m[3])},${w}`,...(k?[w==='A'?'B,0,0,'+k:w==='S'?'b,0,0,'+k:'p,0,0,'+k+',Z']:[])]}
+  // several at once: "exile up to two target creatures you control, then return those cards to the battlefield [tapped] under …"
+  if(m=s.match(/^exile (up to )?(two|three|x|any number of) (other )?(target .+? you control)(?:,? then return|\. return) (?:those cards|them|those permanents) to the battlefield( tapped)? under (their owner's|their owners'|your) control( at the beginning of the next end step)?$/i)){
+    q=lnp(m[4].replace(/^target /i,'').replace(/^(.+?), (.+?),? and\/or /i,'$1, $2, or '));
+    if(!q||/[!:;,@#]/.test(q.flt))return null;
+    const F=[q.flt==='Permanent'?'':q.flt,m[3]?'oth':''].filter(Boolean);
+    if(F.length>1&&/\//.test(F[0]))return null;
+    return[`e,1,,${F.join('.')||'Permanent'},${({two:2,three:3,x:'x'})[m[2].toLowerCase()]||'*'},${m[5]?'t':''}${/^your/i.test(m[6])?'y':''}${m[7]?'z':''}`.replace(/,+$/,'')];
+  }
   if(m=s.match(/^destroy target artifact or enchantment and up to one other target artifact or enchantment$/i))return['K,ae,d,2,,Artifact/Enchantment'];
   /* "another target X", "target X other than ~", "up to one other target X": read it as "target X", then keep ~ out of the choice with oth (request 40) */
   if(/\banother target\b|\bother target\b|\btarget [^.,]+? other than ~/i.test(s)){
     if((s.match(/\btarget\b/gi)||[]).length>1&&!/^target creature you control fights another target creature/i.test(s)||/\btarget (?:player|opponent)\b|\bany other target\b/i.test(s))return undefined;
     const t=s.replace(/\banother target\b/gi,x=>x[0]==='A'?'Target':'target').replace(/\b(up to (?:one|two|three)) other target\b/gi,'$1 target').replace(/(\btarget [^.,]+?) other than ~/i,'$1');
     if(/\bother target\b/i.test(t))return undefined;
-    /* blink: e,1 with a filter; the exile and return pair (rbi) would return the trigger's subject instead of the target */if(m=t.match(/^exile (?:up to one )?target (creature|permanent|nonland permanent) you (?:control|own),? (?:then|and) return (?:it|that card) to the battlefield under (?:its owner's|your) control$/i))return['e,1,,'+(/creature/i.test(m[1])?'Creature.oth':'oth')];return othT(lcl(t,X))}
+    /* blink: e,1 with a filter; the exile and return pair (rbi) would return the trigger's subject instead of the target */if(m=t.match(/^exile (?:up to one )?target (creature|permanent|nonland permanent) you (?:control|own),? (?:then|and) return (?:it|that card) to the battlefield under (?:its owner's|your) control$/i))return[flickOne(/creature/i.test(m[1])?'Creature.oth':'oth',t)];return othT(lcl(t,X))}
   /* damage divided at will, any targets (request 30) */
   if(m=W0.match(/^(?:~|it|he|she) deals (\w+) damage divided as you choose among (one or two|one, two, or three|any number of|up to (?:two|three|four)) target (.+)$/i)){n=ln(m[1]);const k=/any/i.test(m[2])?'':/^one or/i.test(m[2])?2:/^one,/i.test(m[2])?3:{two:2,three:3,four:4}[m[2].split(' ')[2].toLowerCase()];q=lnp(m[3]);if(!q||q.ts!=='c'||q.other||/[!:;#,]/.test(q.flt)||wh&&!/^x$/i.test(n))return null;n=/^x$/i.test(n)?cx:n;const w=q.flt.replace(/^Creature$/,''),o=q.who==='O'?'opp':q.who==='Y'?'mine':'',fl=o?(w||'Creature').split('/').map(x=>x+'.'+o).join('/'):w;return n&&/^(\d+|x|n?[A-Za-z][\w./]*)$/i.test(n)?['divide,'+n+','+k+',c'+(fl?','+fl:'')]:null}
   if(m=W0.match(/^(?:~|it|he|she) deals (\w+) damage divided as you choose among (one or two|one, two, or three|any number of|up to (?:two|three|four)) targets$/i)){n=ln(m[1]);const k=/any/i.test(m[2])?'':{one:m[2].length>10?3:2,two:2,three:3,four:4}[m[2].split(' ')[/^up/i.test(m[2])?2:0].toLowerCase().replace(',','')];if(wh&&!/^x$/i.test(n))return null;n=/^x$/i.test(n)?cx:n;return n&&/^(\d+|x|n?[A-Za-z][\w./]*)$/i.test(n)?['divide,'+n+(k?','+k:'')]:null}
@@ -911,6 +990,8 @@ function lcl0(s,X){if(/gtspec/.test(s))return lgrantE(s,X);
   // "Add an amount of {G} equal to …" (Marwyn, Karametra's Acolyte)
   if(m=s.match(/^add an amount of \{([wubrgc])\} equal to (.+)$/i)){const k=lcount(m[2]);return k?[`M,${m[1].toUpperCase()},${k}`]:null}
   // bite: one creature deals damage equal to its power to another
+  if(/^target creature you control deals damage equal to its power to another target creature$/i.test(s))return['F,C,,1,,A'];
+  /* cdm (request 210): that creature hits everything else */if(m=s.match(/^(?:choose (target [^.]*?creature you control)\. it|(target [^.]*?creature you control)) deals damage equal to its power to each other creature( and each opponent)?$/i)){const q=lnp(m[1]||m[2]);return q&&!q.other&&q.who==='Y'&&!/[!:;#,]/.test(q.flt)?[`cdm,${q.flt==='Creature'?'':q.flt},${m[3]?',O':''}`]:null}
   if(/^target creature you control deals damage equal to its power to (?:target|up to one target) creature(?: or planeswalker)?(?: you don't control| an opponent controls)$/i.test(s))return['F,C,,1'];
   // amount suffix
   if(m=s.match(/^search your library for up to X basic land cards, where X is the number of (.+?)[,.] put (?:them|those cards) onto the battlefield tapped(?:, then shuffle)?$/i)){const c=lcount(m[1]);return c?[`R,${c},b,Basic`]:null}
@@ -918,7 +999,7 @@ function lcl0(s,X){if(/gtspec/.test(s))return lgrantE(s,X);
   else if(m=s.match(/^(.*?) (?:cards |life |damage )?equal to (.+?)( to [^.]+)?$/i)){cnt=lcount(m[2]);if(!cnt)return null;const h=m[1],w=m[3]||'',ct=m[2];
     if(m=h.match(/^(?:you )?(gain|lose|draw|mill)$/i))return[({gain:'H,',lose:'L,',draw:'D,',mill:'I,'})[m[1].toLowerCase()]+cnt+(/gain/i.test(m[1])?'':',Y')];
     if(m=h.match(/^(each opponent|target (?:player|opponent)|each player|that player|its controller) (loses|mills|gains|draws)$/i)){const a=lwho(m[1]);return a&&m[2]!=='gains'?[({loses:'L,',mills:'I,',draws:'D,'})[m[2].toLowerCase()]+cnt+','+a]:null}
-    /* "~ deals damage equal to its power": its = ~, not a target (and ~ may be sacrificed as the cost), so not read */if(/^(~|this creature) deals$/i.test(h)&&/^its (power|toughness)$/i.test(ct.trim()))return null;
+    /* "~ deals damage equal to its power": its = ~, not a target; the engine knows its last power when it is gone */if(/^(~|this creature) deals$/i.test(h)&&(m=ct.trim().match(/^its (power|toughness)$/i)))cnt=m[1].toLowerCase()==='power'?'op':'oq';
     if(/^(~|it|that creature|this creature) deals$/i.test(h)&&w)return ldmg(cnt,w.slice(4));return null}
   const N=v=>{const k=ln(v);if(k==null)return null;if(!cnt)return k;LCL_CNT=0;return k==='1'||k==='x'?cnt:cnt+'*'+k};
   /* a second amount: X takes the count too ("draw X cards and lose X life, where X is …"), a number stays */const NX=v=>{const k=ln(v);return k==='x'&&cnt?(LCL_CNT=0,cnt):k};
@@ -975,7 +1056,7 @@ function lcl0(s,X){if(/gtspec/.test(s))return lgrantE(s,X);
   /* amass grows the Army you already control; the engine can only make a new token, so amass doesn't read (card-learning request) */
   // destroy, exile, return
   if(R('(destroy|exile) (?:up to (one|two|three|x) )?(?:other |another )?(target .+)')){const upN=m[2]?N(m[2].toLowerCase()):1;if(upN==null)return null;m[2]=m[3];if(/graveyard/.test(L)){if(/^exile target (?:player|opponent)'s graveyard$/.test(L))return['G,P'];if(/^exile (?:up to one )?target card from (?:a|an opponent's|target player's) graveyard$/.test(L))return['G,1'];return null}
-    if(/you control, then return/.test(L)){q=lnp(m[2].replace(/, then return.*/,''));if(!q||/[!:;,@#]/.test(q.flt))return null;const F=[q.flt,/^\w+ (?:up to one )?(?:other|another) /i.test(s)?'oth':''].filter(Boolean).join('.');return['e,1'+(F&&F!=='Creature'&&F!=='Permanent'?',,'+F:'')]}
+    if(/you control, then return/.test(L)){q=lnp(m[2].replace(/, then return.*/,''));if(!q||/[!:;,@#]/.test(q.flt))return null;const F=[q.flt,/^\w+ (?:up to one )?(?:other|another) /i.test(s)?'oth':''].filter(Boolean).join('.');return[flickOne(F,s)]}
     let un='';if(/ until (?:~|this (?:creature|enchantment|artifact|permanent)) leaves the battlefield$/i.test(L)){if(/^des/i.test(m[1]))return null;m[2]=m[2].replace(/ until (?:~|this \w+) leaves the battlefield$/i,'');un=',,U'}
     q=lnp(m[2]);if(q?.who==='O')un=un?',O,U':',O';if(q?.who==='Y'){if(un||q.other||/(other|another) target|^you may/.test(L))return null;un=',Y'}return q?[`K,${q.ts},${/des/i.test(m[1])?'d':'x'},${upN},,${/^(Creature|Artifact|Enchantment|Planeswalker|Land|\/)*$/.test(q.flt)?'':q.flt}${un}`]:null}
   if(R("return the exiled (?:card|cards|permanent|creature) to (the battlefield under (?:its|their) owners?'s? control|(?:its|their) owners?'s? hands?)"))return[/hand/i.test(m[1])?'rx,h':'rx'];
@@ -1007,7 +1088,7 @@ function lcl0(s,X){if(/gtspec/.test(s))return lgrantE(s,X);
     if(!/target/.test(w)&&!/[!:;]/.test(q.flt)&&(q.who==='Y'||/^(attacking|blocking) /.test(w))&&/creature|s$|s you control$|^each \w+ you control$/.test(w)){const ot=/^(other|each other|all other) /.test(w);const F=q.flt.split('/').map(x=>x==='Creature'?'':x.replace('Creature.','').replace('.Creature','')).join('/'),z=/^attacking /.test(w)?'atkr':/^blocking /.test(w)?'blkr':'';const G2=[...new Set([z,...F.split('.')].filter(Boolean))].join('.');if(!/\//.test(F)||!z)return[`B,${c(a)},${c(b)},${k}${G2||ot?','+G2:''}${ot?',o':''}`]}
     return all?(q.who==='Y'&&q.flt==='Creature'?[`B,${c(a)},${c(b)},${k}${/^other /.test(w)?',,o':''}`]:null):/target/.test(w)?(pF(q)==null?null:[`p,${c(a)},${c(b)},${k}${pF(q)}`]):null}
   if(R('(.+?) gains? (.+?) until end of turn')){const k=lkw(m[2]);if(!k)return null;const w=m[1].toLowerCase();if(/^(~|it|this creature|that creature)$/.test(w))return[`b,0,0,${k}${w==='it'?',I':w==='that creature'?',C':''}`];q=lnp(w)||lnp(m[1]);return!q?null:/target/.test(w)?(pF(q)==null?null:[`p,0,0,${k}${pF(q)}`]):q.who==='Y'&&q.flt==='Creature'?[`B,0,0,${k}${/^other /.test(w)?',,o':''}`]:q.who==='Y'&&/^(other )?\w+s you control$/.test(w)&&/^[A-Z][a-z]+(\.Creature)?$/.test(q.flt)&&!/^(Artifact|Enchantment|Land|Planeswalker|Permanent|Battle)$/.test(q.flt)?[`B,0,0,${k},${q.flt.replace('.Creature','')}${/^other /.test(w)?',o':''}`]:null}
-  if(m=s.match(new RegExp('^put '+LNR+' '+LKI+' counters? on (.+)$','i'))){const r=lput(N(m[1]),m[2],m[3],X);if(r)return r;return null}
+  if(m=s.match(new RegExp('^put '+LNR+' '+LKI+' counters? on (.+)$','i'))){/* the count is the number of targets: "… on each of up to X target creatures, where X is …" */if(cnt&&ln(m[1])!=='x'&&/^each of up to x /i.test(m[3])){const r=lput(ln(m[1]),m[2],m[3],X);if(!r||r.length!==1||!/,x$/.test(r[0]))return null;LCL_CNT=0;return[r[0].replace(/,x$/,','+cnt)]}const r=lput(N(m[1]),m[2],m[3],X);if(r)return r;return null}
   if(m=s.match(/^distribute (two|three|four|five) \+1\/\+1 counters among (?:one, two, or three|one or two|any number of) target (.+)$/i)){q=lnp(m[2]);return q?[`P,${ln(m[1])},T,${q.flt==='Creature'?'':q.flt},${/one or two/i.test(s)?2:ln(m[1])},d`]:null}
   if(m=s.match(/^double the number of \+1\/\+1 counters on (.+)$/i)){const w=m[1].toLowerCase();if(/^(~|this creature)$/.test(w))return['dbc,S'];if(w==='it')return['dbc,I'];if(/^that creature$/.test(w))return['dbc,J'];q=lnp(w);return q?[`dbc,${/target/.test(w)?'T':/^each/.test(w)?'A':'S'}${q.flt!=='Creature'?','+q.flt:''}`]:null}
   if(m=s.match(/^proliferate (twice|three times|x times)$/i))return['pr,'+({twice:2,'three times':3,'x times':(LCL_CNT=0,cnt||'x')})[m[1].toLowerCase()]];
@@ -1052,7 +1133,7 @@ function lcl0(s,X){if(/gtspec/.test(s))return lgrantE(s,X);
     return[`O,${n},${tokSpec(ty,p[1]+'/'+p[2],c,k,'Token '+(/artifact/.test(d)?'Artifact ':'')+(/enchantment creature$/.test(d)?'Enchantment ':'')+'Creature '+ty)},Y${tf}`]}
   if(m=s.match(/^create a token that's a copy of (target .+?), except it has haste and "at the beginning of the end step, (sacrifice|exile) ~\.?"$/i)){q=lnp(m[1].toLowerCase());return q&&!/[!:;]/.test(q.flt)?[`cp,${q.who==='Y'?'T':'A'},${q.flt},${/sac/i.test(m[2])?'s':'x'},H,,`]:null}
   if(R("create a token that's a copy of (equipped|enchanted) creature(?:, except (?:the token|it) isn't legendary(?: if (?:equipped|enchanted) creature is legendary)?)?(\\. (?:that token|it) gains haste)?"))return[`cp,X,,,${m[2]?'H':''},,`];if(R("create a token that's a copy of (.+)")){const w=m[1].toLowerCase();if(/^(~|it|this creature)$/.test(w))return['cp,S,,,,,'];q=/except|,/.test(w)?null:lnp(w);return q?[`cp,${q.who==='Y'?'T':'A'},${q.flt},,,,`]:null}
-  if(R('exile (?:another )?(target .+? you control), then return (?:it|that card|that permanent) to the battlefield(?: under (?:its owner\'s|your|their owner\'s) control)?')){q=lnp(m[1]);if(!q||/[!:;,@#]/.test(q.flt))return null;const F=[q.flt,/^exile another /i.test(s)?'oth':''].filter(Boolean).join('.');return['e,1'+(F&&F!=='Creature'&&F!=='Permanent'?',,'+F:'')]}
+  if(R('exile (?:another )?(target .+? you control), then return (?:it|that card|that permanent) to the battlefield(?: under (?:its owner\'s|your|their owner\'s) control)?')){q=lnp(m[1]);if(!q||/[!:;,@#]/.test(q.flt))return null;const F=[q.flt,/^exile another /i.test(s)?'oth':''].filter(Boolean).join('.');return[flickOne(F,s)]}
   if(R('transform ~')||R('transform it'))return['tf'];
   return null}
 const cap1=s=>s.replace(/(^|\s)\w/g,x=>x.toUpperCase());
@@ -1061,9 +1142,10 @@ function ldmg(n,w){w=w.toLowerCase().trim();let q;{const d=w.match(/^(.+?) and (
   if(/^any target$|^any other target$/.test(w))return[`K,cpf,#${n},1,,`];if(/^target player or planeswalker$/.test(w))return[`K,fp,#${n},1,,`];const p=lwho(w.replace(/ or planeswalker$/,''));if(p)return[`L,${n},${p},d`];/* damage, not loss of life: lifelink, prevention and damage triggers see it */
   if(/^target /.test(w)||/^up to one target/.test(w)){if(/\b(?:target|or|one) (?:player|opponent)\b|\bplayer or\b|\bopponent or\b/.test(w))return[`K,cpf,#${n},1,,`];q=lnp(w);return q&&[`K,${q.ts},#${n},1,,${/^(Creature|Planeswalker|\/)*$/.test(q.flt)?'':q.flt}${q.who==='O'?',O':q.who==='Y'?',Y':''}`]}
   if(/^each /.test(w)){q=lnp(w);if(!q||q.other&&!/^each other (creature|creature you control|creature your opponents control)$/.test(w)||!/c/.test(q.ts))return null;const F=q.who==='Y'?[q.flt==='Creature'?'':q.flt,'mine'].filter(Boolean).join('.'):q.flt==='Creature'?'':q.flt;if(q.who==='Y'&&/\//.test(q.flt))return null;return[`W,${q.ts.replace(/[^cp]/g,'')},#${n},${q.who==='O'?'O':'A'},${F}${q.other?',o':''}`]}return null}
-const QT=s=>'?,'+s.replace(/,/g,'‚').replace(/;/g,';').replace(/[\t\n]/g,' ').slice(0,260);
+const QT=s=>'?,'+s.replace(/ ?⟦(\d+)!(\d*|\+)⟧ /g,(_,a,b)=>` ${a}${b==='+'||!b?b:'–'+b}: `).replace(/,/g,'‚').replace(/;/g,';').replace(/[\t\n]/g,' ').slice(0,260);
 // whole effect text → {fx, ok}
 function leff(t){
+  if(/\broll (?:a|an|two|three|four|x) (?:d\d|\S+-sided)/i.test(t)){const r=lroll(t);if(r)return{fx:r.fx,ok:1,cnd:'',pay:r.pay||undefined}}
   /* request 98: "Exile target X. Return it to the battlefield under its owner's control at the beginning of the next end step" is one instruction for the engine (K …,E, read in lplay) */
   t=t.replace(/\b(exile (?:up to one )?(?:another |other )?target [^.]+?)\. (?:if you do, )?return (?:it|that card|that permanent|the exiled card) to the battlefield under (?:its|their) owner's control at the beginning of the next end step/gi,'$1 blinkedtonextend');
   /* "create a number of 1/1 … tokens equal to …" = "create X 1/1 … tokens, where X is …" */t=t.trim().replace(/^create a number of (.+? tokens?) equal to (.+?)\.?$/i,'Create X $1, where X is $2.');
@@ -1280,6 +1362,7 @@ function ltrig0(s){
   if(R('you attack(?: with one or more creatures)?'))return['k2'];if(R('you attack with (two|three|four|five) or more creatures'))return['k2?na!'+ln(m[1])];if(R('(?:a|an) (.+?) you control attacks alone')){q=lnp(m[1]);return q&&q.who!=='O'&&!/[!:;?]/.test(q.flt)?['k='+q.flt+'?al']:null}if(R('(?:a|an|another|one or more|one or more other) (.+?) you control attacks?')){q=lnp(m[1]);return q&&[/one or more/i.test(t)?(q.flt==='Creature'?'k2':'k2='+q.flt):'k='+q.flt+o]}
   if(R('(?:a|one or more) (.+?) you control deals? combat damage to (?:a player|an opponent)')){q=lnp(m[1]);return q&&['H='+q.flt]}
   if(R(`${me} becomes monstrous`))return['mo'];if(R('(?:you put )?one or more \\+1\\/\\+1 counters(?: are put)? on (.+)')){const w=m[1];if(/^(~|it)$/.test(w))return null;const o2=/^another/i.test(w);q=lnp(w);return q&&[(o2?'pco=':'pc=')+(q.flt==='caepl'?'':q.flt)+o]}
+  if(R('you roll one or more dice'))return['rl'+o];if(R('you roll a die'))return['rle'+o];if(R('you roll a (\\d+)(?: or (higher|greater|more|\\d+))?(?: on a die)?'))return['rle?roll!'+m[1]+(!m[2]?'!'+m[1]:/\d/.test(m[2])?'!'+m[2]:'')+(o?o.replace('?','&'):'')];
   if(R('you win a coin flip'))return['fw'+o];if(R('you lose a coin flip'))return['fl'+o];if(R('a player wins a coin flip'))return['fwA'+o];if(R('a player loses a coin flip'))return['flA'+o];if(R('you clash and win|you win a clash'))return['cw'+o];if(R('you clash'))return['clh'+o];
   if(R('you gain life'))return['lg'+o];if(R('you lose life'))return['ll'+o];if(R('you sacrifice (?:a|an|another|one or more) (.+)')){q=lnp(m[1]);return q&&['X='+q.flt+o]}
   if(R('you draw a card'))return['wd'+o];if(R('you draw your second card each turn'))return['w2'];if(R('an opponent draws a card(?: except.*)?'))return['wO'];if(R('you discard (?:a|one or more) cards?'))return['wx'+o];if(R('an opponent discards a card'))return['wxO'+o];if(R('you cast a spell during an opponent\'s turn'))return['c=?^my'];if(R(`${me} enters or leaves`))return['e','lv'];
@@ -1468,6 +1551,8 @@ function learn(d){
   // mana spent on the spell: the condition goes to the front, where the reader looks for it
   o=o.replace(/(When ~ enters, )sacrifice it unless ((?:\{[WUBRG]\})+) was spent to cast it\./g,'$1if no $2 was spent to cast it, sacrifice it.');
   o=o.replace(/(^|\n|\. )([A-Z~][^.\n{]*) if (\{[WUBRG]\}) was spent to cast ~\.(?= |\n|$)/g,(m,a,b,c)=>/ unless | instead\b/.test(b)?m:`${a}If ${c} was spent to cast ~, ${b[0].toLowerCase()+b.slice(1)}.`);
+  o=o.replace(/ *\n(\d+)(?:[—–-](\d+)|(\+))? \| /g,(x,b,c,d)=>` ⟦${b}!${c||d||''}⟧ `); // the rows of a dice table belong to the line before
+  o=o.replace(/( Activate only [^.\n⟦]*\.)( ⟦[^\n]*)/g,(x,a,b)=>b.trimEnd()+a); // the rows first, then the restriction, where the reader looks for it
   const lines=o.split('\n').map(x=>x.trim()).filter(Boolean),fx=[],ab=[];
   /* "target creature that player controls": read like "an opponent controls" when scopeTargets then narrows every target to that player */
   if(!d.scoped)lines.forEach((l,i)=>{
@@ -1694,6 +1779,7 @@ function lstat0(l,d){let m,q,k;let s=l.replace(/\.$/,'');/* who can't block whom
   // lane: red, green and multicolor spells
   // lane: other permanents
   if(/^~ enters with a \+1\/\+1 counter on it for each color of mana spent to cast it$/i.test(s))return{fx:['N:e,spentColors']};
+  if(/^If you would roll one or more dice, instead roll that many dice plus one and ignore the lowest roll$/i.test(s.replace(/\.$/,'')))return{fx:['N:rlx']};
   if(/^Sunburst$/i.test(s))return{fx:/Creature/.test(d.t)?['N:e,spentColors']:['N:e,spentColors,qc','N:qn,charge']};
   if(/^A deck can have any number of cards named ~$/.test(s))return{fx:[]};
   if(/^As ~ enters, you may pay 3 life\. If you don't, it enters tapped$/.test(s))return{fx:['N:t,$3']};

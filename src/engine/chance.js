@@ -1,4 +1,4 @@
-// Coin flips and clashes. The outcome is kept for the rest of the ability: X.won is 1 or 0, X.fw and X.fl count the
+// Coin flips, clashes and dice. The outcome is kept for the rest of the ability: X.won is 1 or 0, X.fw and X.fl count the
 // flips that were won and lost. Later effects of the same ability read it with the conditions won, lost (?>won:…) and
 // fwn!N, or with the counts fwn and fln.
 
@@ -64,4 +64,29 @@ function clash(f,p,src,X,it,sn){
     evp('clh',q,{clw:w?1:0,xc:o.i});
     if(w)evp('cw',q,{clw:1,xc:o.i});
   }
+}
+
+/* die,FACES,N,MODE,ADD: roll N dice (default 1). MODE: empty = the total, h/l = keep the highest/lowest, c = you choose one of two.
+   ADD: an amount that is added ("roll a d20 and add …"), -AMOUNT subtracts. X.roll is the result; X.roll2 the other die of a choice,
+   X.rollDiff the difference between two. Later effects of the ability read them as amounts and with roll!A!B.
+   N:rlx: "roll that many dice plus one and ignore the lowest roll". Triggers: rl (you rolled one or more dice), rle (each die). */
+function rollDice(f,p,src,X,it,N,sn){
+  const faces=+f.a[0]||6,mode=f.a[2]||'',n=Math.max(0,Math.min(99,f.a[1]?N(f.a[1])??0:1));
+  if(!n)return void(X.roll=0);
+  const spare=stat(p,'rlx').length,all=Array.from({length:n+spare},()=>1+Math.floor(rnd()*faces));
+  const kept=[...all];
+  for(let k=0;k<spare;k++)kept.splice(kept.indexOf(Math.min(...kept)),1);
+  const total=kept.reduce((a,b)=>a+b,0),hi=Math.max(...kept),lo=Math.min(...kept);
+  let v=mode==='h'?hi:mode==='l'?lo:total;
+  if(mode==='c'){
+    v=hi;
+    if(hi!==lo&&rulePick(p,['die',src?.id,it?.g],`${sn}: which result do you choose?`,[`${hi} (the other is ${lo})`,`${lo} (the other is ${hi})`],0)===1)v=lo;
+    X.roll2=v===hi?lo:hi;
+  }
+  X.rollDiff=hi-lo;
+  const add=f.a[3]||'',by=add?num(add.replace(/^-/,''),p,it)||0:0;
+  X.roll=v+(add[0]==='-'?-by:by);
+  log(p.i,`${sn}: ${vai(p)?p.name+' rolls':'You roll'} ${n===1?`${[8,11,18].includes(v)?'an':'a'} ${v} on a d${faces}`:`${kept.join(' and ')} on ${n} d${faces}`}${spare?` (${all.join(', ')})`:''}${by?`, with the bonus ${X.roll}`:''}.`,'q');
+  evp('rl',p,{xc:p.i,amt:hi,roll:v});
+  for(const x of kept)evp('rle',p,{xc:p.i,amt:x,roll:x});
 }

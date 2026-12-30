@@ -212,6 +212,7 @@ function apply1(f,p,src,n,it){ // true = done
     case'ltk':lookTop(f,p,src,X,it,N,sn);break;
     case'lt1':lookOne(f,p,src,X,it,N,sn);break;
     case'coin':flipCoins(f,p,src,X,it,N,sn);break;
+    case'die':rollDice(f,p,src,X,it,N,sn);break;
     case'an':{const i=byId(src.id);if(!i)break;const[P,Q]=a[0].split('/');animatePermanent(i,[P,Q,a[1]||'',a[2]||'',...(a[3]?[a[3]]:[])].join('~'));log(p.i,`${card(i).n} becomes a ${P}/${Q} creature until end of turn.`);break}
     case'gr':for(const i of p.bf)if(fit(i,a[0],p))(i.gx??=[]).push(sh2(a[1]));log(p.i,`${sn}: ${a[0]||'Your cards'} gain an ability until end of turn.`);break;
     case'hi':{const i=t||(a[1]==='Z'?byId(X.tg?.id):p.ai?p.bf.filter(x=>canAtk(x)).sort((x,y)=>pow(y)-pow(x))[0]:null);if(i)(i.gx??=[]).push('h:D,'+(a[0]||'@')+',Y');break}
@@ -383,6 +384,18 @@ function apply1(f,p,src,n,it){ // true = done
         p.bf.filter(i=>canAtk(i)).sort((x,y)=>pow(y)-pow(x)).slice(0,N(w));
       for(const i of L0)(i.gx??=[]).push(sh2(a[1]).replace('o1!9','o1!g'+src.id));
       log(p.i,`${sn}: ${group(L0.map(i=>card(i).n))||'nobody'} ${L0.length>1?'gain':'gains'} an ability until end of turn.`);
+      break;
+    }
+    // cdm,FILTER,GROUP,O: target creature you control deals damage equal to its power to each other creature (that fits
+    // GROUP) and, with O, to each opponent. That creature is the source, all at once.
+    case'cdm':{
+      if(!t||t.c!==p.i||!fit(t,a[0]||'Creature',p))break;
+      const n=pow(t);
+      if(n<=0){log(p.i,`${card(t).n} deals no damage.`,'q');break}
+      const L=all().filter(i=>i!==t&&card(i).cr&&(!a[1]||fit(i,a[1],p)));
+      log(p.i,`${card(t).n} deals ${n} damage to each other creature${a[2]==='O'?' and each opponent':''}.`,'bad');
+      together(()=>{for(const i of L)if(byId(i.id)===i)creatureHits(t,i,schad(p,t,G.players[i.c],i,n,0))});
+      if(a[2]==='O')for(const q of foes(p))dmgP(q,n,p,t,card(t).n);
       break;
     }
     case'par':{let k=0;for(const q of alive())if(q.lib[0]&&!card(q.lib[0]).land)k++;log(p.i,`${sn}: ${k} nonland cards revealed.`);if(k)token(p,+a[0],k);for(const q of alive())draw(q,1);break}

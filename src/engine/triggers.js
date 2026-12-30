@@ -85,6 +85,7 @@ function queue(p,src,fs,it={}){
     fs=fs.map(f=>f.op==='U'&&f.a[2]==='namedSelf'?{...f,a:f.a.map((x,j)=>j===2?'name:'+encodeURIComponent(card(src).n).replaceAll('.','%2E'):x)}:f);
   if(fs.some(f=>f.cnd)){const C={};fs=fs.filter(f=>!f.cnd||f.cnd[0]==='>'||(C[f.cnd]??=cond(f.cnd,p,src,it)))}
   if(!fs.length||p.dead)return;
+  if(src?.spent&&it.paid==null&&fs.some(f=>f.a?.some(x=>typeof x==='string'&&x.includes('manaIt'))))it={...it,paid:paidMana(src.spent)}; // the source may be gone on resolution
   // A rule that works from the graveyard ("if ~ is in your graveyard, you may pay …") is checked again on
   // resolution, and only then is its cost offered (CR 603.4). See lateGate.
   if(fs.some(fromGY)&&fs.every(lateOk))

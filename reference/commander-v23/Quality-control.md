@@ -394,3 +394,11 @@ Changed while merging:
 - Tavern Brawler: the bonus from the exiled card has no number in an upkeep trigger. It is not automatic any more (`grantRule` in `learn.js`).
 
 Open: Displace and Illusionist's Stratagem ("up to two target creatures") flicker only one, although they are automatic. "Combat damage to a player or planeswalker" (Storm the Citadel, Sygg) covers the player only.
+
+## Check of version 24.36 (requests 210 and 211, R75–R77, PR 28)
+
+Checked at f903f8a. All changed cards were compared with their texts. Tried in addition with a person: Ghostly Flicker, Ephemerate and Cloudshift on a creature owned by someone else, forbidden targets for Cloudshift and Brago, lifelink in a fight and with Chandra's Ignition, Emissary of Hope and Citadel of Pain against one of several opponents, Contact Other Plane.
+
+Changed while merging: a restriction that stands before a dice table was lost. Loathsome Troll could be activated on the battlefield instead of from the graveyard, Wizard's Spellbook at any time. `learn.js` now puts the rows before "Activate only …" (`sc-learning-210-engine.js`).
+
+Open: a person may choose fewer than "two target" permanents (Ghostly Flicker, Gone Fishing, Temporal Tribulation say exactly two).

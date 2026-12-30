@@ -264,6 +264,8 @@ Test each encoding against the merged card with a positive and a negative case. 
 | 207 | `S:I,each:lsz*.5,T` (Traumatize), `h:L,each:lifeTotal+1*.5,X` (Virtus the Veiled) |
 | 208 | `N:hab` (Thousand-Year Elixir) |
 | 209 | `N:gt,,e:D@1@Y,,C` (Candlekeep Sage; `@` for the commas of the inner rule), `N:gt,Sliver,e:D@1@Y,,A` (Dormant Sliver), `N:gt,X,dpS?xo:D@1@Y` (Snake Umbra: `X` = what it is attached to), `S:p,2,0,;S:gxt,Z,dS:rbi@t@@o` (Supernatural Stamina) |
+| 210 | `S:cdm,,,O` (Chandra's Ignition), `k:die,20;k?>roll!1!9:O,1,45,Y;k?>roll!10!19:O,2,45,Y;k?>roll!20!20:O,3,45,Y` (Hoarding Ogre), `S:die,12,2,c;S:W,c,#roll,A,;S:O,roll2,45,Y` (Reckless Endeavor), `rle?roll!5:b,roll,roll,` (Steel Squirrel). `^roll!A!B` ("otherwise") is false without a roll |
+| 211 | `h:e,1,,nonLand,*` (Brago), `S:e,1,,Artifact/Creature/Land,2,y` (Ghostly Flicker), `e:e,1,,Land,3,t` (Gandalf), `S:e,1,,Permanent,2,z` (Temporal Tribulation). Without `y` the owner gets the card back |
 
 `psh`: TO and FROM are joined with `&`: empty everything, `Y` you, `P` players, `S` this card, `H` the attached creature, `Z` the earlier target (without a target: the card itself), else a filter where `.mine` and `.opp` are seen from the shield's controller; FROM `?FILTER` or `?any` is a source of your choice. KIND `c` combat, `n` noncombat. AMOUNT empty all, `1x` the next time, `N`. THEN `H` life, `P` +1/+1 counters, `D` the source's controller draws, `M` opponents mill, `O<token>` tokens. `sd`: AMOUNT, whose source (`A Y O a S`), to whom (`A Y O`), KIND, source filter, permanent filter (`-` players only, `@h` attached, `@s` this card), `o` not this card, THEN. All of this is read from the text; write it yourself only for the rest.
 

@@ -12,6 +12,15 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.36 (2026-12-30)
+
+- Dice work: the game rolls, reads the table and reacts to "whenever you roll". For example Ancient Copper Dragon, Ancient Gold Dragon, Contact Other Plane, Hoarding Ogre, Herald of Hadar, Valiant Endeavor and Pixie Guide.
+- Several permanents can be flickered at once: Brago, Ghostly Flicker, Displace, Illusionist's Stratagem, Temporal Tribulation, Gandalf, Shadow's Foe.
+- Fixed: a flickered card returns to its owner, unless the card says "under your control" (Cloudshift, Restoration Angel). "Target creature" no longer offers other permanents.
+- More amounts are counted for you, for example opponents attacked this turn, mana spent, cards in that player's hand, card types in graveyards: Memory Deluge, Viseling, Stinging Study, Nighthawk Scavenger, Jirina Kudro, Emrakul's cost, Crystal, Inhuman Princess.
+- Chandra's Ignition works, with the creature as the source. Lifelink now also counts in fights and similar damage.
+- Fixed: "another target creature" and support never choose the card itself (Ezuri, Relief Captain, Gladehart Cavalry). Caldera Pyremaw gets its counter before it deals damage.
+
 ## 24.35 (2026-12-30)
 
 - Cards that give others a triggered ability work: Slivers (Harmonic, Thorncaster, Opaline, Tempered Sliver), Backgrounds (Agent of the Iron Throne, Passionate Archaeologist, Popular Entertainer), Auras and Equipment (Snake Umbra, Livewire Lash), and spells like Supernatural Stamina, Feign Death or Undying Malice.

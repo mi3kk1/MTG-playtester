@@ -172,3 +172,12 @@ For you:
 - Flicker for several targets: Displace and Illusionist's Stratagem are automatic but take one creature instead of up to two; Gandalf, Shadow's Foe needs up to three and "tapped".
 - An amount "that card's mana value" after "exile the top card" (`im`, then `tm`) has no value in triggers. Tavern Brawler needs it.
 - R75 of Opus 2.
+
+## Review of engine package 19: merged as version 24.36
+
+Requests 210, 211 and R75 to R77 are in `main`; dice, `cdm` and the flicker of several permanents are right. Changed while merging: "Activate only …" before a dice table was swallowed (Loathsome Troll, Wizard's Spellbook), see `Quality-control.md`.
+
+For you:
+- R78 to R81 of Opus 2 (R78 needs a trigger key for "player or planeswalker").
+- `e,1,,FILTER,2` means "up to two". Ghostly Flicker, Gone Fishing and Temporal Tribulation say exactly two.
+- "That card's mana value" after `im` in triggers (Tavern Brawler), as you planned.
