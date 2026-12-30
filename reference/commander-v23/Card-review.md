@@ -122,6 +122,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Artifact and enchantment sample seed 9001 (2026-12-30):** 16 of 2,940 automatic noncreature artifacts and enchantments read in full (Jace's Sanctum, Thopter Foundry, Celestial Armor, Scroll of Origins, Witch's Mist, Sadistic Glee …), all right.
+
 - **Target counts (2026-12-30):** 191 "destroy / exile / return (up to) one / two / three / X target …" carry the right count; the variable ones use per-opponent (`eo`), counters (`qc`), gift or kicker (`k2/1`, `kk`) or a graveyard count (Aether Burst) as the text says.
 
 - **Gain control (2026-12-30):** 87 lines: until end of turn (`S,…,e`, 49), for good (`S,…,` / `gcm` / `apc,S`, 27), for as long as you control / ~ remains (`S,…,c` / `b`, `wt`, 11) right.
