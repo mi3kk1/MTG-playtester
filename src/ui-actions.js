@@ -163,9 +163,11 @@ function pop() {
                           ? 'Warp (until end of turn): '
                           : f.a[1] === 'off'
                             ? 'Offering: '
-                            : f.a[1]
-                              ? `As ${f.a[1]}: `
-                              : 'Instead: ') + costT(...f.a[0].split('|')),
+                            : f.a[1] === 'emg'
+                              ? 'Emerge: '
+                              : f.a[1]
+                                ? `As ${f.a[1]}: `
+                                : 'Instead: ') + costT(...f.a[0].split('|')),
               `${id} data-aw="${n}"${z.ok ? '' : ' disabled'}`
             )
           );

@@ -1,6 +1,14 @@
 // Layer 1 (CR 707.2). Copy only the current face and explicit copy
 // exceptions. Never snapshot counters, text changes or derived views.
-const copyFields=['k','k0','f','t2','copyCustom','copyDown','copyKW','noc','copyVehicle','bp','bq','prt','copyNL','copyAddT','copyFx','copyName','copyLeg','ck'];
+const copyFields=['k','k0','f','t2','copyCustom','copyDown','copyKW','noc','copyVehicle','bp','bq','prt','copyNL','copyAddT','copyFx','copyName','copyLeg','ck','copyCol','copyAddC','copySub'];
+// What a copy of i needs once i itself is gone (a token, or a permanent that was a copy): last known information.
+function copyValues(i){
+  const r={};
+  for(const k of ['t','cu','vr','copyColor','copyType',...copyFields])if(i[k]!=null)r[k]=i[k];
+  return r;
+}
+// The object of a trigger or effect to copy: its last known values if it was a token or a copy, otherwise the card wherever it is now.
+const copySource=u=>!u?null:u.lk??(u.id!=null&&where(u.id)?.c)??null;
 const faceDownCopy=mkCard('\t\tCreature\t2/2');
 function copyInto(i,o,temporary=false){
   if(i===o)return;
@@ -29,6 +37,9 @@ function copyInto(i,o,temporary=false){
     if(o.copyFx)i.copyFx=structuredClone(o.copyFx);
     if(o.copyName)i.copyName=o.copyName;
     if(o.copyLeg)i.copyLeg=1;
+    if(o.copyCol!=null)i.copyCol=o.copyCol;
+    if(o.copyAddC)i.copyAddC=o.copyAddC;
+    if(o.copySub)i.copySub=o.copySub;
   }
 }
 // Copy exceptions written after a copy operation, joined by '+' (CR 707.9):
@@ -36,6 +47,7 @@ function copyInto(i,o,temporary=false){
 // c:N = N additional +1/+1 counters (a loyalty counter instead if it's a planeswalker), c:X = X of the spell.
 // For a permanent that becomes a copy (bcp): self = it has this ability, nm = its name stays, leg = it's legendary in addition,
 // pt:N/N = that power and toughness, x:RULE = one more rule (@ for its commas).
+// col:WU = those colors instead (C: colorless), cad:B = those colors in addition, sub:Type Type = those creature types instead of its own.
 // The counters are placed as it enters; the rest stays part of the copy.
 function copyExcept(i,ex,it,own){
   if(!i||!ex)return;
@@ -47,6 +59,9 @@ function copyExcept(i,ex,it,own){
     else if(e.startsWith('pt:')){i.prt=1;[i.bp,i.bq]=e.slice(3).split('/').map(Number)}
     else if(e.startsWith('x:'))i.copyFx=[...(i.copyFx||[]),plainFx(pfx(sh2(e.slice(2))))];
     else if(e.startsWith('t:'))i.copyAddT=[...new Set([...(i.copyAddT||'').split(' '),...e.slice(2).split(' ')].filter(Boolean))].join(' ');
+    else if(e.startsWith('col:'))i.copyCol=e.slice(4);
+    else if(e.startsWith('cad:'))i.copyAddC=(i.copyAddC||'')+e.slice(4);
+    else if(e.startsWith('sub:'))i.copySub=e.slice(4);
     else if(e.startsWith('u:'))grantUntilCleanup(i,e.slice(2));
     else if(e.startsWith('k:'))i.copyKW=(i.copyKW||'')+e.slice(2);
     else if(e.startsWith('c:')){const n=e[2]==='X'?+(it?.x||0):+e.slice(2);if(n>0){if(card(i).loy!=null&&!card(i).cr)i.loy=(i.loy??+card(i).loy)+n;else put(i,'p1',n)}}
@@ -72,13 +87,16 @@ function restoreCopy(i){
 }
 const copiedViews=new WeakMap();
 function copyView(i,c){
-  if(i.copyColor==null&&!i.copyType&&!i.copyKW&&!i.copyVehicle&&!i.prt&&!i.copyNL&&!i.copyAddT&&!i.copyFx&&!i.copyName&&!i.copyLeg)return c;
-  const key=[i.copyKW,i.copyVehicle,i.bp,i.bq,i.copyColor??'-',i.copyType,i.copyNL?1:0,i.copyAddT||'',i.copyName||'',i.copyLeg?1:0,i.copyFx?JSON.stringify(i.copyFx):''].join('|');
+  if(i.copyColor==null&&!i.copyType&&!i.copyKW&&!i.copyVehicle&&!i.prt&&!i.copyNL&&!i.copyAddT&&!i.copyFx&&!i.copyName&&!i.copyLeg&&i.copyCol==null&&!i.copyAddC&&!i.copySub)return c;
+  const key=[i.copyKW,i.copyVehicle,i.bp,i.bq,i.copyColor??'-',i.copyType,i.copyNL?1:0,i.copyAddT||'',i.copyName||'',i.copyLeg?1:0,i.copyFx?JSON.stringify(i.copyFx):'',i.copyCol??'-',i.copyAddC||'',i.copySub||''].join('|');
   let views=copiedViews.get(c);
   if(!views)copiedViews.set(c,views=new Map());
   if(!views.has(key)){
     const v={...c,kw:c.kw+(i.copyKW||'')};
     if(i.copyColor!=null)v.col=i.copyColor==='C'?'':i.copyColor;
+    if(i.copyCol!=null)v.col=i.copyCol==='C'?'':i.copyCol;
+    if(i.copyAddC)v.col=[...new Set([...(v.col||''),...i.copyAddC])].join('');
+    if(i.copySub){const own=new Set(ctyp(c));v.t=v.t.split(' ').filter(w=>!own.has(w)).join(' ')+' '+i.copySub}
     if(i.copyType&&!v.t.split(' ').includes(i.copyType))v.t+=' '+i.copyType;
     if(i.copyNL&&v.leg){v.t=v.t.split(' ').filter(w=>w!=='Legendary').join(' ');v.leg=false}
     if(i.copyAddT)for(const w of i.copyAddT.split(' '))if(!v.t.split(' ').includes(w)){v.t+=' '+w;if(w==='Creature')v.cr=true}
