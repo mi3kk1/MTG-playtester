@@ -11,6 +11,7 @@ const TABLE=(()=>{
   const on=()=>WQ.matches&&U.view==='game'&&!!G&&!!$('.game');
   const TB=(a,t,x='')=>`<button type="button" class="tb" data-a="${a}" ${x}>${t}</button>`;
   const ch=(t,x='',tt='')=>`<span class="tch${x?' '+x:''}"${tt?` title="${esc(tt)}"`:''}>${t}</span>`;
+  const topChip=p=>topShown(p)&&p.lib[0]&&p.lib[0].k!==HIDK?[ch('Top: '+esc(card(p.lib[0]).n),'','This player plays with the top card of their library revealed')]:[];
 
   // ---- playmat: a preset, or a picture of the player's own that stays in this browser (IndexedDB), never sent anywhere
   let matUrl=null;
@@ -171,7 +172,7 @@ const TABLE=(()=>{
   // ---- opponents: piles, "taking turn", and a large view of the board while the pointer is on it
   // header: name and seat symbol large, life large; below it chips for hand, mana, library, graveyard, exile and markers;
   // the lands as a short list right of the cards: one small icon per land, turned when tapped
-  function foeChips(p){const cd=cdOf(p),tcd=cdBy(p),R=[ch(`Hand ${p.hand.length}`),ch(`Mana ${avail(p)}`,'','Mana this player can still produce'),ch(`Library ${p.lib.length}`),
+  function foeChips(p){const cd=cdOf(p),tcd=cdBy(p),R=[ch(`Hand ${p.hand.length}`),ch(`Mana ${avail(p)}`,'','Mana this player can still produce'),ch(`Library ${p.lib.length}`),...topChip(p),
       TB('zone',`Grave ${p.gy.length}`,`data-p="${p.i}" data-z="gy"`),TB('zone',`Exile ${p.ex.length}`,`data-p="${p.i}" data-z="ex"`),...(p.ph?.length?[TB('zone',`Phased out ${p.ph.length}`,`data-p="${p.i}" data-z="ph"`)]:[])];
     for(const[x,y]of stateMarks(p))R.push(ch(x,'',cap(y)));
     if(G.mon===p.i)R.push(ch('♛ Monarch'));if(G.ini===p.i)R.push(ch('Initiative'));if(p.dg)R.push(ch(esc(DGN[p.dg.d].R[p.dg.r][0])));
@@ -207,7 +208,7 @@ const TABLE=(()=>{
   function big(p){
     const L=p.bf.filter(i=>card(i).land&&!card(i).cr),C=p.bf.filter(i=>card(i).cr).sort((a,b)=>val(b)-val(a)),cd=cdOf(p),tcd=cdBy(p);
     const sec=(t,h)=>h?`<section><h3>${t}</h3><div class="tzr">${h}</div></section>`:'';
-    const R=[ch(`${p.hand.length} in hand`),ch(`Library ${p.lib.length}`),ch(`${avail(p)} mana open`)];
+    const R=[ch(`${p.hand.length} in hand`),ch(`Library ${p.lib.length}`),...topChip(p),ch(`${avail(p)} mana open`)];
     if(p.pm?.poison)R.push(ch(`☠ ${p.pm.poison}/10 poison`,'bad'));if(p.pm?.energy)R.push(ch(`⚡ ${p.pm.energy} energy`));if(p.pm?.experience)R.push(ch(`XP ${p.pm.experience}`));
     for(const[x,y]of stateMarks(p))R.push(ch(x,'',cap(y)));
     if(G.mon===p.i)R.push(ch('♛ Monarch'));if(G.ini===p.i)R.push(ch('Initiative'));if(cd)R.push(ch(`${cd}/21 commander damage taken`));if(tcd)R.push(ch(`${tcd}/21 commander damage to you`,'bad'));

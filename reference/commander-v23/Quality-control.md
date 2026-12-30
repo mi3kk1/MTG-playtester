@@ -464,3 +464,17 @@ Fixed while merging (tests in `sc-learning-231-engine.js`):
 - `xnm` (Surgical Extraction, Test of Talents, Crumble to Dust and others) searched the library in spite of Mindlock Orb. It asks `startSearch` now; graveyard and hand are still searched.
 
 Open: Burning-Rune Demon, Jace, Architect of Thought and the emblem of Garruk, Caller of Beasts search without asking these rules. Under Aven Mindcensor, `xnm` still looks through the whole library.
+
+## Check of version 24.43 (requests 238 to 252, PR 35)
+
+Checked at 6e4ea53. All changed cards were compared with their texts. Tried in addition, with people at the table: Winota attacking one of three opponents; Chrome Mox returned to the hand and cast again; Song of the Dryads on a commander; Jace, Architect of Thought with four libraries; Innkeeper's Talent with Venerated Rotpriest; Oath of Teferi with Elspeth; Future Sight seen from three seats, a land and a spell from the top; Torment of Hailfire with X=2; One with the Multiverse twice in a turn; Stormchaser's Talent up to level 3.
+
+Fixed while merging (tests in `sc-learning-238-engine.js` and `learning-238.test.mjs`):
+
+- A Chrome Mox that left the battlefield and came back still made mana from the card exiled the first time. The exiled card now also remembers the object (`avo`).
+- The Chain Veil marked only the planeswalkers on the battlefield. By its ruling it also counts for those that arrive later in the turn; the count is kept on the player (`lux`).
+- Burning-Rune Demon put a single card into the hand if only one was found. The text says "exactly two … If you do": now nothing moves.
+- Poison, energy and experience given by hand went through Vorinclex and the like: an opponent's Vorinclex made +1 impossible. The tool sets exactly one now.
+- Older defect, found by a random game: with a second card in hand that costs Phyrexian mana, the choice of lands (`score` in `mana.js`) could stop with "p.bf is not iterable". The step was rejected.
+
+Open: a creature put onto the battlefield attacking (Winota and all older ones) attacks the same opponent as the creature that caused it; the rules let its controller choose. For counters on permanents, `cm` and `chf` still go by who controls the permanent, not by who puts them there; only counters on players know that (`by` in `putP`).

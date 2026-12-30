@@ -31,7 +31,7 @@ function startSearch(p,sn){
   const seen=most<Infinity?new Set(p.lib.slice(0,most).map(i=>i.id)):null;
   const agent=searchRules(p,['sag'])[0];
   searched(p);
-  return {by:agent?G.players[agent.s.c]:null,src:agent?.s,look:()=>seen?p.lib.filter(i=>seen.has(i.id)):[...p.lib]};
+  return {by:agent?G.players[agent.s.c]:null,src:agent?.s,look:()=>seen?p.lib.filter(i=>seen.has(i.id)):[...p.lib],lookIn:q=>q.lib.slice(0,most)}; // lookIn: another player's library, before anything left it
 }
 // One card is found among L. must: the text names no quality, so a card has to be found. auto(L): the computer's pick for its own search.
 function findCard(p,V,L,sn,key,must,auto){

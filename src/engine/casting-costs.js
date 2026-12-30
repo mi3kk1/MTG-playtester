@@ -26,6 +26,7 @@ const costHit=(c,flt,p,i,partial)=>!flt||flt.split('/').some(a=>!a||a.split('.')
   if(m==='atkopp'){const a=i&&p&&G.cb?.atks.find(x=>x.id===i.id);return !!a&&a.def!==p.i&&a.pw==null} // attacking one of your opponents
   if(/^if[A-Z]/.test(m))return !p?.ai||costHit(c,m.slice(2),p,i); // "counter target spell if it's blue": any target is legal for a person, the effect checks it (request 230)
   if(m==='goaded')return !!i&&i.id!=null&&goaders(i).length>0;
+  if(m==='nhand')return !!i&&i.id!=null&&where(i.id)?.z!=='hand'; // a spell cast from anywhere other than the hand
   if(m==='fresh')return !!i&&i.ent===G.turns; // it entered this turn
   if(m==='enchanted'||m==='unenchanted')return (!!i&&atts(i).some(x=>card(x).aura))===(m==='enchanted');
   if(m==='non@')return !(p&&isT(c,p.typ)); // not of the chosen type
@@ -42,6 +43,10 @@ function attacksPlayer(i,p,walkers){
   return !!w&&card(w).loy!=null;
 }
 const isTok=i=>i.t!=null||!!i.cu&&!i.k||!!i.tk;
+/* the spells a player cast this turn, for "the first creature spell you cast each turn" (condition fst!FILTER!N: the next one
+   that fits is the Nth). A face-down spell is kept without its name, since every player's list is public. */
+const noteCast=(p,i,back)=>{const L=p.csl&&p.csl.t===G.turns?p.csl.L:[];p.csl={t:G.turns,L:[...L,i.vr==='fd'?{fd:1}:{k:i.k,...(i.vr&&{vr:i.vr}),...(i.t!=null&&{t:i.t}),...(back&&{f:1})}]}};
+const castSoFar=(p,flt)=>!p.csl||p.csl.t!==G.turns?0:p.csl.L.filter(x=>costHit(x.fd?FDSPELL:x.f?card(x).back||card(x):card(x),flt,p)).length;
 const fit=(i,flt,p)=>costHit(card(i),flt,p,i);
 const total=(o,x=0)=>o.cost.pips.length+Math.max(0,o.cost.g+o.extra+(o.cost.x||0)*x);
 function normalTiming(p){
@@ -118,6 +123,8 @@ const gyLand=(p,i)=>card(i).land&&(stat(p,'lg').length?1:stat(p,'sp').some(({s,f
 const canPayLife=(p,n)=>!n||p.life>=n+(p.ai?8:0)&&!lifeFixed(p)&&!noLifeOrSacrifice(); // a computer player keeps some life
 const xpOk=(p,i)=>{const x=i.xp;if(!x||x.p!==p.i)return false;if(x.flt&&(card(i).land||!fit(i,x.flt,p)))return false;if(x.ws&&(x.ws===2?!byId(x.s):byId(x.s)?.c!==p.i)||x.pl&&!card(i).land&&!canPayLife(p,card(i).cmc)||x.ue&&G.turns>=x.t&&['end','cleanup'].includes(G.step))return false;if(x.t==='k')return G.active===p.i&&p.atkd?.t===G.turns&&!!p.atkd?.tok;if(x.nt!=null&&(G.turns<=x.nt||x.so&&(G.active!==p.i||G.stack.length)))return false;if(x.t==='e')return G.active===p.i&&p.snt===G.turns&&!!byId(x.s);return x.t==null||G.turns<=x.t};
 const xpL=p=>G.players.flatMap(q=>[...q.ex,...q.gy].filter(i=>i.xp&&xpOk(p,i)||q===p&&(i.im===G.turns||i.imE>=G.turns||i.preparedBy!=null&&preparedSource(i)?.c===p.i)));
+// N:ltop,R: the top card of that library is revealed to everyone (Future Sight)
+const topShown=p=>stat(p,'ltop').some(({f})=>f.a[0]==='R');
 const topOk=(p,i)=>stat(p,'tp').some(({f})=>fit(i,f.a[0],p));
 const escL=(p,i)=>{if(card(i).land)return null;if(p.fcl===G.turns)return{k:'gc'};const s=stat(p,'esc').find(({f})=>fit(i,f.a[0],p));if(s)return{k:'Es',cost:card(i).cost+'|&G!!'+s.f.a[2]};if(p.esc?.t===G.turns&&fit(i,p.esc.flt,p))return{k:'Es',cost:p.esc.cost};return null};
 const gyInfo=(p,i)=>card(i).gy||(i.fbk===G.turns&&!card(i).land?{k:'Fl',cost:card(i).cost+'|'}:null)||(i.gc===G.turns?{k:'gc'}:null)||escL(p,i)||(G.active===p.i&&!card(i).land&&card(i).perm&&stat(p,'sp').some(({s,f})=>s.spt!==G.turns&&fit(i,f.a[0],p))?{k:'sp'}:null)||(card(i).t.includes('Artifact')&&p.bf.some(s=>card(s).fx.some(f=>f.op==='ua'))?{k:'Un',cost:'1BR|'}:null);
@@ -169,7 +176,7 @@ function sprPay(p,i,c,s,co,md){const M=mdL(c),go=K=>{let C=co.cost;for(const k o
   let R=[],b=null;for(const k of O){const r=go([...R,k].sort());if(r){R=r.md;b=r}}return b}
 const altX=f=>f.fcs?{fcs:f.fcs}:f.a[1]==='surge'?{surge:true}:f.a[1]==='bw'?{bw:1}:f.a[1]==='fd'?{fd:1}:f.a[1]==='dash'?{dash:1}:f.a[1]==='ev'?{ev:1}:f.a[1]==='warp'?{warp:1}:f.a[1]==='blitz'?{blz:1}:f.a[1]==='off'||f.a[1]==='emg'?{}:{pt:f.a[1]};
 // N:fcs,COST,FLT,FLAGS: you may pay COST (empty: nothing) rather than the mana cost of spells that fit FLT.
-// Flags: h only from your hand, x only from exile, 1 once each turn, m only during your turn, A for every player.
+// Flags: h only from your hand, H from your hand or library, x only from exile, 1 once each turn, m only during your turn, A for every player.
 // @c in COST: the colors of the spell ("discard a card that shares a color with that spell").
 function freeCosts(c,p,i){
   const L=[],z=where(i.id)?.z;
@@ -177,7 +184,7 @@ function freeCosts(c,p,i){
   for(const s of all())if(card(s).fcs)for(const f of card(s).fx){
     if(f.op!=='fcs'||f.tr!=='N')continue;
     const [C,flt='',w='']=f.a;
-    if(s.c!==p.i&&!w.includes('A')||w.includes('h')&&z!=='hand'||w.includes('x')&&z!=='ex'||w.includes('m')&&G.active!==p.i||w.includes('1')&&s.fct===G.turns)continue;
+    if(s.c!==p.i&&!w.includes('A')||w.includes('h')&&z!=='hand'||w.includes('H')&&z!=='hand'&&z!=='lib'||w.includes('x')&&z!=='ex'||w.includes('m')&&G.active!==p.i||w.includes('1')&&s.fct===G.turns)continue;
     if(f.cnd&&!cond(f.cnd,G.players[s.c],s)||flt&&!fit(i,dynF(flt,p,s),p))continue;
     if(C.includes('@c')&&!c.col)continue;
     const cost=C.replace('@c',[...c.col].map(k=>Object.keys(CW).find(w=>CW[w]===k)).join('/'));

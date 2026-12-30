@@ -41,6 +41,8 @@ const tapReady=i=>has(i,'H')||G.players[i.c].bf.some(s=>card(s).fx.some(f=>f.tr=
 // "If you tap a permanent for mana, it produces twice as much of that mana instead" (N:mmul,2). Extra mana from
 // other rules (Mirari's Wake, Wild Growth) isn't produced by the permanent and isn't multiplied.
 const manaTimes=p=>stat(p,'mmul').reduce((k,{f})=>k*(+f.a[0]||1),1);
+// the cards exiled with a permanent (imprint); one that left and came back is a new object without them. N:imc: it taps for one mana of any of their colors (Chrome Mox, request 249)
+const imprinted=i=>G.players.flatMap(q=>q.ex.filter(x=>x.av===i.id&&(x.avo==null||x.avo===i.objectId)));
 function sources(p){
   const granted=landGrants(p.i);
   const r=[],ex=p.bf.flatMap(s=>card(s).fx.filter(f=>f.tr==='N'&&f.op==='g'));
@@ -52,8 +54,9 @@ function sources(p){
     if(ln&&c.land)m={c:'WUBRG',n:m?.n||'1',f:m?.f||''};{const w=atts(i).flatMap(s=>card(s).fx.filter(f=>f.op==='isw'))[0];if(w)m={c:w.a[0]||'B',n:'1',f:''}} // "Enchanted land is a Swamp/Island …" (N:isw[,color])
     if(c.land)for(const s of atts(i))for(const f of card(s).fx)if(f.op==='lm'&&(!m||/^\d+$/.test(m.n)))m={c:[...new Set((m?.c||'')+f.a[0])].join(''),n:String(Math.max(+(m?.n||1),+(f.a[1]||1))),f:m?.f||''}; // an Aura: enchanted land has "{T}: Add …" (N:lm,colors,amount)
     if(add.length)m={c:[...new Set((m?.c||'')+add.map(t=>LC[t]).join(''))].join(''),n:m?.n||'1',f:m?.f||''};
+    {const im=c.fx.some(f=>f.op==='imc')&&imprinted(i);if(im!==false){if(!im)continue;const C=[...new Set(im.flatMap(x=>[...card(x).col]))].join('');if(!C)continue;m={c:C,n:'1',f:''}}}
     if(!m||i.tap||i.held?.length||(c.cr&&i.sick&&!tapReady(i)))continue;
-    {const rs=c.fx.find(f=>f.tr==='N'&&f.op==='mrs');if(rs&&!(PAYC&&(PAYC.ab?rs.a[1]&&(rs.a[1]==='*'||fit(PAYC.ab,rs.a[1],p)):fit(PAYC,rs.a[0],p)))){if(!rs.a[2])continue;m={...m,c:rs.a[2]}}} // mana that may only be spent on some spells (a[2]: what it adds for anything else) // mana that may only be spent on some spells
+    {const rs=c.fx.find(f=>f.tr==='N'&&f.op==='mrs');if(rs&&!(PAYC&&(PAYC.ab?rs.a[1]&&(rs.a[1]==='*'||fit(PAYC.ab,rs.a[1],p)):fit(PAYC,rs.a[0],p)))){if(!rs.a[2])continue;m={...m,c:rs.a[2],n:rs.a[3]||m.n}}} // mana that may only be spent on some spells (a[2]: what it adds for anything else) // mana that may only be spent on some spells
     const mq=c.fx.find(f=>f.op==='mq');if(mq&&!cond(mq.a[0],p,i)){if(!mq.a[1])continue;m={...m,c:mq.a[1]}}
     // "If CONDITION, add … instead": N:mif,CONDITION,COLORS,AMOUNT
     for(const f of c.fx)if(f.op==='mif'&&cond(f.a[0],p,i))m={...m,c:f.a[1]||m.c,n:f.a[2]};
@@ -117,7 +120,7 @@ function smartManaPlan(p,pips,g,S,base){
   function score(pl){
     const used=new Set(pl.tap),pool={...pl.pool};
     if(!p.ai)for(const k in pl.over)pool[k]=(pool[k]||0)+pl.over[k];
-    const after={pool,life:p.life-pl.life};
+    const after={...p,hand:undefined,pool,life:p.life-pl.life}; // no hand: nothing is noted as paid here
     let count=0;
     for(const goal of goals){
       const next=planP(after,goal.pips,goal.generic,goal.src.filter(s=>!used.has(s.i.id)));
@@ -245,14 +248,15 @@ function tapForMana(p,i){
 }
 // Rules on the source of mana that look at what the mana is spent on. They are noted with the mana when it is
 // made (manaOrigin), because the source may be gone when it is spent.
-const isRider=f=>f.tr==='msp'||f.tr==='N'&&(f.op==='mrc'||f.op==='mrk');
+const isRider=f=>f.tr==='msp'||f.tr==='N'&&(f.op==='mrc'||f.op==='mrk'||f.op==='mru');
 const riderText=f=>f.tr+(f.flt!=null?'='+f.flt:'')+(f.cnd?'?'+f.cnd:'')+':'+[f.op,...f.a].join(',');
 const riderSources=spent=>[...new Map((spent?.sources||[]).filter(x=>x.rules).map(x=>[x.id,x])).values()];
 // "If that mana is spent on …": N:mrc,FILTER,N (it enters with N more +1/+1 counters) and N:mrk,FILTER,KEYWORDS
-// (it has them until end of turn).
+// (it has them until end of turn). N:mru,FILTER: that spell can't be countered (Cavern of Souls, request 243).
 function manaRiders(p,i,c,it){
   for(const m of riderSources(it.spent))for(const f of m.rules.map(parseFx)){
     if(f.tr!=='N'||!costHit(c,f.a[0],p,i))continue;
+    if(f.op==='mru'){it.nc=1;continue}
     const r=it.rider??={n:0,k:''};
     if(f.op==='mrk')r.k+=f.a[1];
     else r.n+=num(f.a[1]||'1',p,{id:m.id,subj:{id:i.id}})||0;

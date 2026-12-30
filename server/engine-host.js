@@ -381,10 +381,11 @@ const HOST = (() => {
         q.hand = q.hand.map(hid);
         q.tr = q.tr.map(t => ({ id: t.id, n: t.n, s: t.s, f: { tr: t.f.tr, op: t.f.op, a: [] }, it: byId(t.it?.subj?.id) ? { subj: { id: t.it.subj.id } } : {} })); // what triggered it, if it is on the battlefield
       }
+      const shownTop = topShown(q); // everybody sees the top card of that library
       const open = q.lib.filter(i => offered.has(i.id));
       if (q.i === seat && pk === 'all') q.lib = byName(q.lib); // searching: every card, but not their order
       else if (open.length) q.lib = [...byName(open), ...q.lib.filter(i => !offered.has(i.id)).map(hid)];
-      else q.lib = q.lib.map((i, j) => q.i === seat && j < top ? i : hid(i));
+      else q.lib = q.lib.map((i, j) => (q.i === seat && j < top) || (j === 0 && shownTop) ? i : hid(i));
       for (const i of [...q.bf, ...(q.ph || [])]) if (i.vr === 'fd' && (i.c ?? q.i) !== seat) { i.k = HIDK; delete i.k0; delete i.copyRestore; }  // face-down creatures (morph, disguise)
       if (q.etl && q.i !== seat) for (const i of q.etl.L) if (i.vr === 'fd') i.k = HIDK;
       for (const i of q.ex) if (i.fdx != null && i.fdx !== seat) i.k = HIDK;        // exiled face down: only who exiled it

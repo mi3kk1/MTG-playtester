@@ -107,6 +107,7 @@ function num(s,p,it){if(it?.ty!=null&&p&&p.typ!==it.ty){const o=p.typ;p.typ=it.t
     }
     if(s.startsWith('foesHand.'))return foes(p).filter(q=>q.hand.length>=+F).length; // opponents with N or more cards in hand
     if(s.startsWith('gpw.'))return Math.max(0,...p.bf.filter(i=>card(i).cr&&fit(i,F,p)).map(pow)); // greatest power among your …
+    if(s==='ocd')return foes(p).filter(q=>q.cdt===G.turns).length; // opponents dealt combat damage this turn
     if(s==='spc')return p.sp||0; // spells you cast this turn
     if(s==='gpo')return Math.max(0,...p.bf.filter(i=>card(i).cr&&i.id!==it?.id).map(pow)); // … among your other creatures
     if(s==='toMyGY')return p.cdg||0; // creatures, tokens too, put into your graveyard from the battlefield this turn

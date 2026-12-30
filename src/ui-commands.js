@@ -895,8 +895,9 @@ const CM = {
   pm(a) {
     const p = G.players[a.p];
     if (!p) return;
-    if (a.n > 0) putP(p, a.k, 1);
-    else p.pm[a.k] = Math.max(0, (p.pm[a.k] || 0) - 1);
+    // by hand means exactly one: no card may double or halve it
+    const m = marks(p);
+    m[a.k] = Math.max(0, (m[a.k] || 0) + (a.n > 0 ? 1 : -1));
   },
   concede() {
     const p = ME();

@@ -6,8 +6,8 @@ function sourceFilter(flt,id){
 }
 const dynF=(flt,p,it)=>flt?sourceFilter(flt,it?.c?.id??it?.id).replace(/#([\w@]+(?:[*+]-?\d+)?)/g,(_,c)=>num(c,p,it)??0):flt;
 const tgo=x=>typeof x==='string'?{tf:+x.slice(1),tg:null}:{tg:x,tf:null};
-const NOLOOP=new Set(['pk','dg','dev','kd','e','mo','fof','fg','fc','zx','cpg','gsh','brd','brw','kpa','dar','gxt','mbs']);
-const landMax=p=>1+all().reduce((a,s)=>a+card(s).fx.filter(f=>f.tr==='N'&&f.op==='xl'&&(f.a[1]==='A'||s.c===p.i)).reduce((b,f)=>b+ +f.a[0],0),0);
+const NOLOOP=new Set(['pk','dg','dev','kd','e','mo','fof','fg','fc','zx','cpg','gsh','brw','kpa','dar','gxt','mbs']);
+const landMax=p=>1+all().reduce((a,s)=>a+card(s).fx.filter(f=>f.tr==='N'&&f.op==='xl'&&(f.a[1]==='A'||s.c===p.i)&&(!f.cnd||cond(f.cnd,G.players[s.c],s))).reduce((b,f)=>b+ +f.a[0],0),0);
 const stat=(p,op)=>withEm(p).flatMap(s=>card(s).fx.filter(f=>f.tr==='N'&&f.op===op&&(!f.cnd||cond(f.cnd,p,s))).map(f=>({s,f})));
 const sh2=s=>s.replace(/@/g,',');
 /* changes when a permanent enters or leaves (cache key for whole-table scans) */const bfKey=()=>G.an+'/'+G.players.map(q=>q.bf.length+':'+(q.bf.at(-1)?.id??'')).join(',');
@@ -15,7 +15,7 @@ let GAc=null;const gaAll=()=>{const k=bfKey();if(GAc?.g!==G||GAc.k!==k)GAc={g:G,
 const grants=i=>{const r=[];const P=G.players[i.c];for(const s of[...withEm(P),...gaAll().filter(s=>s.c!==i.c)])for(const f of card(s).fx)if(f.op==='ga'&&f.tr==='N'&&f.a[0]!=='X'&&(s.c===i.c||f.a[3]==='A')&&fit(i,f.a[0],P)&&!(f.a[2]&&s.id===i.id))r.push(pfx(sh2(f.a[1])));/* a[3]=A: "All Slivers have …" reaches every player's Slivers */for(const s of atts(i))for(const f of card(s).fx)if(f.op==='ga'&&f.tr==='N'&&f.a[0]==='X')r.push(pfx(sh2(f.a[1]))); // X: the enchanted or equipped creature
   for(const g of i.gx||[])r.push(pfx(g));return r};
 // ward: additional cost for opponents' targets
-function wardOf(i){const c=card(i);let f=c.fx.find(f=>f.op==='wd'&&f.tr==='N');if(f)return f.a[0];const P=G.players[i.c];for(const s of P.bf)for(const g of card(s).fx)if(g.op==='wa'&&fit(i,g.a[0],P)&&!(g.a[2]&&s.id===i.id))return g.a[1];return null}
+function wardOf(i){const c=card(i);let f=c.fx.find(f=>f.op==='wd'&&f.tr==='N');if(f)return f.a[0];const P=G.players[i.c];for(const s of P.bf)for(const g of card(s).fx)if(g.op==='wa'&&(!g.cnd||cond(g.cnd,P,s))&&fit(i,g.a[0],P)&&!(g.a[2]&&s.id===i.id))return g.a[1];return null}
 // N:tgc,N: spells your opponents cast that target ~ cost {N} more. cast: it is a spell being cast, no ability and no copy.
 function wardPay(p,id,dry,cast){
   const i=id!=null&&byId(id);
@@ -172,13 +172,12 @@ function pool(f,p,it){const X=cxo(it);switch(f.op){
   case'dg':{const F=dynF(f.a[4],p,it);return p.lib.slice(0,num(f.a[0],p,it)||0).filter(i=>!F||fit(i,F,p))}
   case'fg':return(f.a[0]==='X'?[G.players[it?.xc??it?.subj?.c??-1]].filter(Boolean):f.a[0]==='Y'?[p]:foes(p)).flatMap(q=>q.gy).filter(i=>!card(i).land&&fit(i,dynF(f.a[1],p,it),p));
   case'fc':return p.hand.filter(i=>!card(i).land&&!K(card(i),'C','S').length&&fit(i,dynF(f.a[0],p,it),p));
-  case'crf':return[...p.gy.filter(i=>fit(i,f.a[0],p)),...p.bf.filter(i=>fit(i,f.a[0],p)&&i.id!==it?.id)];case'brd':return p.lib.filter(i=>card(i).n!=='Burning-Rune Demon');case'eva':return p.hand.filter(i=>card(i).aura&&card(i).cmc<=(it?.x||0));
+  case'crf':return[...p.gy.filter(i=>fit(i,f.a[0],p)),...p.bf.filter(i=>fit(i,f.a[0],p)&&i.id!==it?.id)];case'eva':return p.hand.filter(i=>card(i).aura&&card(i).cmc<=(it?.x||0));
   case'zx':return p.gy.filter(i=>card(i).inst);
   case'cpg':return p.gy.filter(i=>fit(i,dynF(f.a[0],p,it),p));
   case'grp':return G.players.flatMap(q=>q.gy).filter(i=>i.gd===G.turns);
   case'xgy':return foes(p).flatMap(q=>q.gy).filter(i=>fit(i,f.a[0],p));
   case'nrf':return G.players.flatMap(q=>q.gy).filter(i=>card(i).cr||card(i).loy!=null);
-  case'j8':return alive().flatMap(q=>q.lib).filter(i=>!card(i).land);
   case'zar':return(G.players[it?.def??-1]?.hand||[]).filter(i=>card(i).cr);
   case'dar':return p.hand.filter(h=>h.id!==it?.id);
   case'gsh':return p.gy}return[]}

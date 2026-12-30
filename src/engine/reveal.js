@@ -151,6 +151,12 @@ function exileCastNow(f,p,src,X,it,N,sn){
     for(const id of L){move(where(id).c,'ex',{force:1});if(where(id)?.z==='ex')ids.push(id)}
   }
   const open=()=>ids.map(id=>where(id)).filter(w=>w?.z==='ex').map(w=>w.c),ok=i=>{const c=card(i);return!c.land&&!tried.has(i.id)&&(!flt||fit(i,flt,p))&&(!cnd||(cnd.startsWith('le')?c.cmc<=limit:c.cmc<limit))};
+  castFromExile(p,ids,src,it,sn,ok,most,tried);
+  if(rest)for(const i of shuffle(open()))move(i,rest==='g'?'gy':rest==='h'?'hand':'lib',{force:1});
+}
+// the player may cast those exiled cards (at most `most` of them that are ok) right now without paying
+function castFromExile(p,ids,src,it,sn,ok=i=>!card(i).land&&!tried.has(i.id),most=Infinity,tried=new Set()){
+  const open=()=>ids.map(id=>where(id)).filter(w=>w?.z==='ex').map(w=>w.c);
   for(let n=0;n<most;n++){
     const L=open().filter(ok).sort((x,y)=>card(y).cmc-card(x).cmc);
     if(!L.length)break;
@@ -160,7 +166,6 @@ function exileCastNow(f,p,src,X,it,N,sn){
     freeCast(p,L[o]);
     tried.add(L[o].id);
   }
-  if(rest)for(const i of shuffle(open()))move(i,rest==='g'?'gy':rest==='h'?'hand':'lib',{force:1});
 }
 /* rva,WHO,THEN: each of those players reveals the top card of their library; it stays there. rv.FILTER counts the
    revealed cards that fit. THEN l: the player loses life equal to its mana value; h: and puts it into their hand. */

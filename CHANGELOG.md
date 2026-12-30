@@ -12,6 +12,16 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.43 (2026-12-30)
+
+- 54 more cards run by themselves, among them Tymna, Winota, Selvala, Cavern of Souls, Jeweled Lotus, Chrome Mox, Guardian Project, Ad Nauseam, Tainted Pact, Torment of Hailfire, Oath of Teferi, The Chain Veil, One with the Multiverse, Song of the Dryads and Future Sight.
+- Class cards gain their levels one after the other, and each ability counts only from its level on.
+- "The first creature spell you cast each turn" and "the second spell" are counted for costs and flash.
+- If a player plays with the top card of their library revealed, everybody sees it next to the library number.
+- Vorinclex and Innkeeper's Talent also change counters that players get (poison, energy, experience).
+- Counters you give a player by hand are always exactly one.
+- Fixed: with a card for Phyrexian mana in hand, casting another spell could fail.
+
 ## 24.42 (2026-12-30)
 
 - 77 more cards run by themselves, among them Opposition Agent, Aven Mindcensor, Leonin Arbiter, Stranglehold, Archivist of Oghma, Omniscience, Fist of Suns, Dream Halls, As Foretold, Leovold, Shadowspear, Glacial Chasm, Silent Arbiter and Forbid.

@@ -221,3 +221,11 @@ Requests 231 to 237 are in `main`. `startSearch` and `findCard` are clean, and n
 
 - An amount that counts something on the card itself has to work in `dS` and `lv` too: the card is gone by then, only `it.subj` (from `info`) still knows it.
 - For you, small: `brd`, `jc1` and the search of Garruk's emblem don't go through `startSearch` yet.
+
+## Review of engine package 26: merged as version 24.43
+
+Requests 238 to 252 are in `main`; thank you for `brd`, `j8` and `xnm`. Fixed while merging: Chrome Mox after coming back, The Chain Veil for later planeswalkers, Burning-Rune Demon with one card, player counters by hand. Details in `Quality-control.md`.
+
+- Card ids stay the same through a zone change. Whatever belongs to one stay on the battlefield (imprint) has to compare `objectId` as well.
+- "For each X you control, you may … this turn" changes a rule for the player. Keep it on the player, not on the permanents that are there at that moment.
+- For you: "enters attacking" (`dg` with `a`, `pa`, `bre`, `zar`, `J`) should ask whom to attack when there is more than one opponent, and `ctMore` should know who puts the counters there, like `putP`.
