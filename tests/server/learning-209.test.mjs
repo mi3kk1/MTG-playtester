@@ -94,3 +94,18 @@ test('Passionate Archaeologist: the person chooses the opponent, and only for sp
   settle(H);
   expect(H.G.players.map(p => p.life)).toEqual([40, 40, 34, 40]);
 });
+
+test('Ruin Ghost: the person can only flicker an own land, and it comes back untapped', () => {
+  const H = table(), g = put(H, 0, 'Ruin Ghost'), land = put(H, 0, 'Island', 'bf', { tap: 1 }), bear = put(H, 0, 'Grizzly Bears'), theirs = put(H, 1, 'Island');
+  pool(H);
+  act(H, 0, 'abil', { id: g.id, tr: H.card(g).fx.find(f => f.op === 'e').tr, o: {} });
+  settle(H);
+  const t = first(H);
+  for (const i of [bear, theirs]) act(H, 0, 'tg', { t: t.id, id: i.id });
+  expect(first(H)?.id).toBe(t.id);
+  act(H, 0, 'tg', { t: t.id, id: land.id });
+  settle(H);
+  expect(first(H)).toBeUndefined();
+  expect(H.G.players[0].bf.find(i => i.k === 'Island').tap).toBeFalsy();
+  expect(H.G.players[0].bf.find(i => i.k === 'Grizzly Bears').objectId).toBe(bear.objectId);
+});

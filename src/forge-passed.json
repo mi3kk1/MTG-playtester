@@ -244,7 +244,7 @@
  "Prophetic Bolt": "|S:K,cpf,#4,1,,;S:dg,4,1,hand,bot",
  "Protocol Knight": "|e:t,c,opp;e?>ctl!Knight!1!o:ct,stun,1,Z",
  "Psychic Whorl": "|S:Q,2,T;S?>ctl!Rat!1:v,2",
- "Quantum Entanglement": "f|e~1W|:e,1;z~1W|:e,1",
+ "Quantum Entanglement": "f|e~1W|:e,1,,Creature;z~1W|:e,1,,Creature",
  "Quirion Dryad": "|c=White/Blue/Black/Red:P,1,S",
  "Ral's Outburst": "|S:K,cpf,#3,1,,;S:dg,2,1,hand,gy",
  "Rally to Battle": "|S:B,1,3,;S:n,Creature",

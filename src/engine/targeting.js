@@ -167,9 +167,15 @@ function aim(p,fs,it){ // the AI picks targets
       f.tgs=foes(p).flatMap(q=>q.bf).filter(i=>matches(i,f.a[0])&&fit(i,f.a[1],p)&&!has(i,'X')&&(!i.tap||f.a[3]==='freeze')&&!prot(i,it))
         .sort((a,b)=>val(b)-val(a)).slice(0,+f.a[2]).map(i=>i.id);
     }
+    else if(f.op==='e'&&f.a[3]){ // several: tokens would be gone, so only what does something on entering
+      const filter=dynF(f.a[2]||'Creature',p,it),n=f.a[3]==='*'?99:numAI(f.a[3],p,it);
+      const L=p.bf.filter(i=>!isTok(i)&&fit(i,filter,p)&&!prot(i,it)&&(fl(i,'e').length||i.o!==p.i&&/y/.test(f.a[4]||'')))
+        .sort((a,b)=>fl(b,'e').length-fl(a,'e').length||val(b)-val(a)).slice(0,n);
+      if(L.length)f.tgs=L.map(i=>i.id);else f.tg=-1;
+    }
     else if(f.op==='e'&&f.a[2]){
       const filter=dynF(f.a[2],p,it);
-      f.tg=p.bf.filter(i=>!card(i).land&&fit(i,filter,p)&&!prot(i,it))
+      f.tg=p.bf.filter(i=>(!card(i).land||/\bLand\b|^(Permanent|oth)\b/.test(f.a[2]))&&fit(i,filter,p)&&!prot(i,it))
         .sort((a,b)=>fl(b,'e').length-fl(a,'e').length||val(b)-val(a))[0]?.id;
     }
     else if(f.op==='fz'){const t=bestTarget(p,{a:['c','x']},it);if(t)f.tg=t.i.id}

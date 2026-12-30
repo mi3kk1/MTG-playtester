@@ -112,4 +112,8 @@ check('Livewire Lash and Opaline Sliver: becoming a target',()=>{
   const y=put('Opaline Sliver');go(q,'Murder');assert(!on(y));assert.equal(p.hand.length,1);
   put('Grizzly Bears');go(q,'Murder');assert.equal(p.hand.length,1,'no Sliver');
 });
+check('Ruin Ghost: the computer flickers a land of its own',()=>{
+  const g0=put('Ruin Ghost'),l=put('Island',p,'bf',{tap:1}),f=E.card(g0).fx.find(f=>f.op==='e');put('Grizzly Bears');
+  assert.equal(E.aim(p,[f],{g:g.nid++,id:g0.id})[0].tg,l.id);
+});
 console.log(tests+' tests');

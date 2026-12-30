@@ -165,3 +165,32 @@ test("Reckless Endeavor and Pixie Guide: the extra die is ignored before the per
   expect(names(H, 1)).toEqual([]);
   expect(names(H, 0).length).toBe(9);
 });
+
+test('211 Displace: a person chooses up to two of their own creatures while casting, both draw', () => {
+  const H = table(), walls = [0, 1, 2].map(() => put(H, 0, 'Wall of Omens')), theirs = put(H, 1, 'Wall of Omens'), ring = put(H, 0, 'Sol Ring');
+  cast(H, 'Displace');
+  settle(H);
+  expect(H.G.stack.length).toBe(1);
+  const t = first(H).id;
+  for (const ids of [walls.map(i => i.id), [walls[0].id, theirs.id], [walls[0].id, ring.id], [walls[0].id, walls[0].id]]) {
+    act(H, 0, 'pk', { t, ids });
+    expect(first(H)?.id).toBe(t);
+  }
+  act(H, 0, 'pk', { t, ids: [walls[0].id, walls[1].id] });
+  settle(H);
+  expect(H.G.players[0].hand.length).toBe(2);
+  expect(names(H, 0)).toEqual(['Sol Ring', 'Wall of Omens', 'Wall of Omens', 'Wall of Omens']);
+});
+
+test("211 Gandalf, Shadow's Foe: up to three lands return tapped", () => {
+  const H = table(), L = [0, 1, 2, 3].map(() => put(H, 0, 'Forest'));
+  cast(H, "Gandalf, Shadow's Foe");
+  settle(H);
+  while (first(H) && first(H).f.op !== 'e') H.drive();
+  act(H, 0, 'pk', { t: first(H).id, ids: L.slice(1).map(i => i.id) });
+  settle(H);
+  const F = H.G.players[0].bf.filter(i => i.k === 'Forest');
+  expect(F.length).toBe(4);
+  expect(F.filter(i => i.tap).length).toBe(3);
+  expect(H.G.players[0].hand.length).toBe(3);
+});

@@ -1617,6 +1617,6 @@ T('Aquatic Ingress: two creatures get +1/+0 and can’t be blocked', () => {
 }, true);
 T('Exact target counts and unread amounts still ask', () => {
   const open = new Set(require('fs').readFileSync('cards.txt', 'utf8').split('\n').map(l => l.split('\t')).filter(f => f[9]).map(f => f[0]));
-  for (const k of ['Candlekeep Inspiration', "Oko's Hospitality", 'Symbiosis', 'Hearts on Fire', 'Fiery Justice', 'Hide on the Ceiling', 'Temporal Tribulation']) A(k, open.has(k));
+  for (const k of ['Candlekeep Inspiration', "Oko's Hospitality", 'Symbiosis', 'Hearts on Fire', 'Fiery Justice', 'Hide on the Ceiling']) A(k, open.has(k));
 });
 console.log(bad ? bad + ' failed' : 'all ok');

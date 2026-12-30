@@ -74,6 +74,7 @@ module.exports={
 // back of Skycoach Conductor: "Exile target non-Pilot creature you control, then return that card"; the data had any creature you control
 "All Aboard":`S:e,1,,Creature.nonPilot`,
 "Blood Tribute":`S:L,each:lifeTotal+1*.5,To;S?kik:H,a`,
+"Gandalf, Shadow's Foe":`e:e,1,,Land,3,t;n=Land:D,1,Y;n=Land:P,1,S`,
 "Klauth's Will":`S:!W,c,#x,A,Creature.nofly;S:!K,ae,d,x,,Artifact/Enchantment;N:mx,c`,
 "Elvish Archivist":`n=Artifact?ob&o1:P,2,S;n=Enchantment?ob&o1!2:D,1,Y`,
 "Marionette Apprentice":`e:!P,1,S;e:!O,1,{Servo~,Y;dY=Artifact/Creature?oth:L,1,O`,
@@ -2814,7 +2815,7 @@ module.exports={
 "Obscura Charm":`S:!J,1,Y,multi.lt4,t;S:!C,i,;S:!K,cp,d,1,,Creature.lt4/Planeswalker.lt4`,
 "Ulamog's Dreadsire":`a|T:O,1,245,Y;N:wd,|&S!perm.mv1!1`,
 "Sharpshooter Elf":`N:p,nCreature;e:K,c,#op,1,,Creature.fly,O`,
-"Restoration Angel":`e:e,1,,nonAngel.Creature`,
+"Restoration Angel":`e:e,1,,nonAngel.Creature,,y`,
 "Icewind Stalwart":`e:e,1,,nonWarrior.Creature`,
 "Marauding Mako":`y2|:D,1,Y;wx?ob:P,@,S`,
 "Scrounging Skyray":`y2|:D,1,Y;wx?ob:P,@,S`,

@@ -12,6 +12,14 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.35 (2026-12-30)
+
+- Cards that give others a triggered ability work: Slivers (Harmonic, Thorncaster, Opaline, Tempered Sliver), Backgrounds (Agent of the Iron Throne, Passionate Archaeologist, Popular Entertainer), Auras and Equipment (Snake Umbra, Livewire Lash), and spells like Supernatural Stamina, Feign Death or Undying Malice.
+- Fixed: 22 cards gave swampwalk instead of the landwalk in their text, for example Master of the Pearl Trident, Burrowing and Ivy Dancer.
+- Fixed: "Whenever this creature deals damage to an opponent" works for every damage, not only in combat: Thieving Magpie, Hypnotic Specter, Nicol Bolas, Looter il-Kor.
+- Fixed: "that player discards, mills or sacrifices" after combat damage hits the damaged player: Akki Underminer, Greater Harvester, Shriekgeist, Demon of Loathing.
+- Fixed: fear on Jhessian Zombies and Dust Elemental, shadow on Shadow Rift, shroud on Gigapede and Helix Pinnacle. Roalesk proliferates twice, Arcbound Slasher lets you choose for riot, Ruin Ghost works on lands.
+
 ## 24.34 (2026-12-30)
 
 - Fixed: abilities like "target creature gains haste" (Boros Guildmage, Bant Battlemage) offered only your own creatures. You can choose any creature now; where the card says "you control", only yours.
