@@ -118,6 +118,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **"Each other …" on permanents (2026-12-30):** 40 "put a counter on / deal damage to / tap each other creature …" lines exclude the card itself (`P,1,O`, `P,-1,Q`, own tap ops); 94 "~ gets +N/+N for each …" self bonuses carry the right per-item value.
+
 - **"Equipped / enchanted creature gets +N/+N for each …" (2026-12-30):** 38 lines: counted thing (artifacts, lands of a type, counters, Auras attached, "other" enchantments) and per-item value (`*2`, `0` for +N/+0) right.
 
 - **Keyword actions with numbers (2026-12-30):** 158 "investigate (twice) / amass N / bolster N / adapt N" lines carry the right count (Clue token `33`, Tivit through its vote).
