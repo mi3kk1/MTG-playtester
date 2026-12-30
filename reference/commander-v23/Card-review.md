@@ -119,6 +119,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Changed data on 24.35 (2026-12-30):** all 62 automatic cards whose data changed since 24.34 (the R67 to R74 fixes plus Escape Protocol, Scrollshift, Temmet, Apocalypse Runner, Roalesk, Serpent Generator's token …) match their text; no new defects from the fixes. Relentless Dead now excludes itself, but R11 (mana value X) is still open.
+
 - **Newly automatic on 24.35 (2026-12-30):** all 54 cards read in full: granted triggers (Slivers, "Commander creatures you own have …", Auras and Equipment, "until end of turn, target creature gains 'When this creature dies, return it …'" with tapped / +1/+1 counter / to hand), right except R78 (Storm the Citadel). Played: goad with "target creature an opponent controls" never takes your own creature (Bothersome Quasit, Vengeful Ancestor).
 
 - **"Each other …" on permanents (2026-12-30):** 40 "put a counter on / deal damage to / tap each other creature …" lines exclude the card itself (`P,1,O`, `P,-1,Q`, own tap ops); 94 "~ gets +N/+N for each …" self bonuses carry the right per-item value.
