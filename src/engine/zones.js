@@ -288,7 +288,20 @@ function checkWinners(why){
   else if(G.net&&!a.some(q=>!q.ai))G.over={win:false,why,w:-1}; // online: the game goes on while a human is still in it
 }
 // "becomes tapped": the permanent's own triggers and those of auras on it
-function btEv(p,i){queue(p,i,fl(i,'bt'));if(G.at)for(const s of atts(i))queue(G.players[s.c],s,fl(s,'xbt'),{subj:info(i),xc:i.c})}
+// (btA=FILTER, each one; bt1=FILTER, one or more at once) those of every other permanent. at: 1 while attackers are declared.
+function btEv(p,i,at){tapMany([i],at)}
+function tapMany(L,at){
+  if(!L.length)return;
+  for(const i of L){queue(G.players[i.c],i,fl(i,'bt'));if(G.at)for(const s of atts(i))queue(G.players[s.c],s,fl(s,'xbt'),{subj:info(i),xc:i.c})}
+  for(const q of alive())for(const s of withEm(q)){
+    if(!card(s).aB&&!s.gx&&!grantedTriggers(s).length||!onDuty(s))continue;
+    const A=fl(s,'btA'),B=fl(s,'bt1');
+    if(A.length)for(const i of L)queue(q,s,A.filter(f=>fit(i,f.flt,q)),{subj:info(i),xc:i.c,decl:at?1:0});
+    if(B.length)queue(q,s,B.filter(f=>L.some(i=>fit(i,f.flt,q))),{decl:at?1:0});
+  }
+}
+// taps the untapped ones of these cards and tells everyone
+function tapAll(L){const T=L.filter(i=>i&&!i.tap);for(const i of T)i.tap=1;tapMany(T);return T.length}
 function preventPlayerHit(p,n,src){
   if((G.pva||[]).some(x=>x.t===G.turns&&(x.w==='ycy'&&x.p===p.i||src==='combat damage'&&(x.w==='Pc'||x.w==='yP'&&x.p===p.i)))){log(p.i,`Damage to ${nm(p)} is prevented.`,'q');return true}
   if(p.bf.some(i=>card(i).fx.some(f=>f.op==='S'&&f.tr==='N'))){log(p.i,`Damage prevented, ${n*2} cards milled.`);for(let k=n*2;k-->0&&p.lib.length;)move(p.lib[0],'gy',{force:1});return true}

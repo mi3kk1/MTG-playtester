@@ -165,7 +165,7 @@ function hurtCr(t,n,late,s){
   if(n<=0)return false;
   t.damageTurn=G.turns;
   if(isSource(s)&&has(s,'D'))t.deathHit=true;
-  if(isSource(s)&&(has(s,'n')||has(s,'o')||card(s).fx.some(f=>f.tr==='N'&&f.op==='wither')))put(t,'m1',n);else t.dmg=(t.dmg||0)+n;
+  if(isSource(s)&&(has(s,'n')||has(s,'o')||card(s).fx.some(f=>f.tr==='N'&&f.op==='wither')))put(t,'m1',n,'',s.c);else t.dmg=(t.dmg||0)+n;
   if(s?.id!=null){if(t.dbt!==G.turns){t.dbt=G.turns;t.dby=[]}if(!t.dby.includes(s.id))t.dby.push(s.id)}
   if(t.dmg>tou(t)&&!(G.exd??=[]).includes(t.c))G.exd.push(t.c);
   if(late){late.push([t,n]);return true}
@@ -173,16 +173,18 @@ function hurtCr(t,n,late,s){
 }
 // umbra armor: the aura is destroyed instead and the damage is removed
 function umbra(i){const a=atts(i).find(s=>card(s).aura&&card(s).fx.some(f=>f.op==='umb'&&f.tr==='N'));if(!a)return false;i.dmg=0;log(a.c,`${card(a).n} is destroyed instead of ${card(i).n} (umbra armor).`);move(a,'gy');return true}
-function enrage(t,n){const p=G.players[t.c],u=info(t),it={subj:u,amt:n};if((G.ed||0)>60)throw new Error('Event nesting exceeded');G.ed=(G.ed||0)+1;queue(p,t,fl(t,'dd').filter(f=>f.flt==null),it);for(const s of atts(t))queue(G.players[s.c],s,fl(s,'xdd'),{...it,xc:p.i});for(const s of withEm(p))if(onDuty(s))queue(p,s,fl(s,'dd').filter(f=>f.flt!=null&&fit(t,f.flt,p)),it);G.ed--}
+function enrage(t,n){const p=G.players[t.c],u=info(t),it={subj:u,amt:n};if((G.ed||0)>60)throw new Error('Event nesting exceeded');G.ed=(G.ed||0)+1;queue(p,t,fl(t,'dd').filter(f=>f.flt==null),it);for(const s of atts(t))queue(G.players[s.c],s,fl(s,'xdd'),{...it,xc:p.i});for(const s of withEm(p))if(onDuty(s))queue(p,s,fl(s,'dd').filter(f=>f.flt!=null&&fit(t,f.flt,p)),it);wounded(t,it);G.ed--}
+// ddA=FILTER: any permanent is dealt damage, a planeswalker or battle too
+function wounded(t,it){for(const q of alive())for(const s of withEm(q))if((card(s).aB||s.gx)&&onDuty(s))queue(q,s,fl(s,'ddA').filter(f=>fit(t,f.flt,q)),{...it,xc:t.c})}
 function strike(i,m,p,it,sn,n){
   const c=card(i),me=i.c===HU&&p.i!==HU;
   if(m==='o'){if(sn)log(p.i,`${c.n} phases out.`,me?'bad':'');phaseOut([i]);return}
   if(m==='d'&&has(i,'I')){if(sn)log(p.i,`${c.n} is indestructible.`);return}
-  if(m[0]==='#'){const z=SRC&&byId(SRC.id),d=schad(p,SRC,G.players[i.c],i,n??numAI(m.slice(1),p,it),0);if(sn)log(p.i,`${sn}: ${d} damage to ${c.n}.`,me?'bad':'');if(d<=0)return 0;i.dmt=G.turns;if(c.loy!=null)i.loy-=d;else if(c.bat)take(i,'defense',d);else{hurtCr(i,d,undefined,z||SRC)}if(z&&has(z,'L'))gain(p,d);return d}
+  if(m[0]==='#'){const z=SRC&&byId(SRC.id),d=schad(p,SRC,G.players[i.c],i,n??numAI(m.slice(1),p,it),0);if(sn)log(p.i,`${sn}: ${d} damage to ${c.n}.`,me?'bad':'');if(d<=0)return 0;i.dmt=G.turns;if(c.loy!=null||c.bat){const it2={subj:info(i),amt:d};if(c.loy!=null)i.loy-=d;else take(i,'defense',d);wounded(i,it2)}else{hurtCr(i,d,undefined,z||SRC)}if(z&&has(z,'L'))gain(p,d);return d}
   if(m[0]==='~'){const[x,y]=m.slice(1).split('/').map(Number);i.mp=(i.mp||0)+x;i.mq=(i.mq||0)+y;if(sn)log(p.i,`${sn}: ${c.n} gets ${x<0?'−'+-x:'+'+x}/${y<0?'−'+-y:'+'+y}.`,me?'bad':'');return}
   if(m[0]==='-'){const d=n??numAI(m.slice(1),p,it);i.mp=(i.mp||0)-d;i.mq=(i.mq||0)-d;if(sn)log(p.i,`${sn}: ${c.n} gets −${d}/−${d}.`,me?'bad':'');return}
   if(m==='d'&&c.cr&&umbra(i))return;
-  if(m==='d'&&(i.rg&&i.nrt!==G.turns&&!(SRC&&card(SRC)?.fx.some(f=>f.op==='nrg'&&f.tr==='N'))||cnt(i,'shield'))){const sh=cnt(i,'shield');if(sh)take(i,'shield',1);else{i.rg--;i.tap=1;i.dmg=0}log(i.c,`${c.n} survives (${sh?'shield counter':'regeneration'}).`);return}
+  if(m==='d'&&(i.rg&&i.nrt!==G.turns&&!(SRC&&card(SRC)?.fx.some(f=>f.op==='nrg'&&f.tr==='N'))||cnt(i,'shield'))){const sh=cnt(i,'shield');if(sh)take(i,'shield',1);else{i.rg--;tapAll([i]);i.dmg=0}log(i.c,`${c.n} survives (${sh?'shield counter':'regeneration'}).`);return}
   if(sn&&(G.net?i.c!==p.i:me))stOf(i.c).rem++;
   if(sn)log(p.i,`${sn} ${{d:'destroys',x:'exiles',h:'returns to hand:',s:'shuffles away:',t:'puts on top of the library:',q:'sacrifices'}[m]} ${c.n}.`,me?'bad':'');
   if(m==='q')sacr(i);else move(i,{d:'gy',x:'ex',h:'hand',s:'lib',t:'top'}[m]);

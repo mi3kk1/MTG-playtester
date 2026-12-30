@@ -229,3 +229,11 @@ Requests 238 to 252 are in `main`; thank you for `brd`, `j8` and `xnm`. Fixed wh
 - Card ids stay the same through a zone change. Whatever belongs to one stay on the battlefield (imprint) has to compare `objectId` as well.
 - "For each X you control, you may … this turn" changes a rule for the player. Keep it on the player, not on the permanents that are there at that moment.
 - For you: "enters attacking" (`dg` with `a`, `pa`, `bre`, `zar`, `J`) should ask whom to attack when there is more than one opponent, and `ctMore` should know who puts the counters there, like `putP`.
+
+## Review of engine package 27: merged as version 24.44
+
+Requests 253 to 259 are in `main`; `joinAttack`, `tapAll` and the counters by seat do what I asked for. Fixed while merging: Aphelia (7171 life), Ether, "target opponent or planeswalker" on six cards, and exchanges with a target that became illegal. Details in `Quality-control.md`.
+
+- After adding tokens, look through the new token lines themselves: Aphelia's wrong number stood there in plain sight, but no card line showed it.
+- A new operation with targets has to ask for hexproof and protection again when it resolves. `checkTargets` only sees whether the permanent is still the same object.
+- "{T}, Exile this: Add …" isn't covered by the mana flags. `merge.js` adds `tm:xs`, so for such cards nothing is left to do.

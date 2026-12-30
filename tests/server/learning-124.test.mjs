@@ -110,7 +110,7 @@ test('120 nothing is offered once the card has left the graveyard', () => {
   expect(H.G.players[0].bf.some(i => i.tap)).toBe(false);
 });
 
-test('120 Warcry Phoenix joins an attack of three creatures, tapped and attacking the same player', () => {
+test('120 Warcry Phoenix joins an attack of three creatures, tapped and attacking the player its controller names', () => {
   for (const n of [2, 3]) {
     const H = table(), A = [];
     put(H, 0, 'Warcry Phoenix', 'gy');
@@ -120,10 +120,12 @@ test('120 Warcry Phoenix joins an attack of three creatures, tapped and attackin
     settle(H);
     if (n < 3) { expect(H.G.prompts.some(P => P.t === 'rulePick')).toBe(false); continue; }
     pick(H, 'Pay');
+    for (let j = 0; j < 4 && !H.G.prompts.length; j++) H.drive();
+    pick(H, 'D'); // an opponent nobody attacked so far
     let seen;
     for (let j = 0; j < 4 && !seen; j++) { seen = H.G.players[0].bf.find(i => i.k === 'Warcry Phoenix'); if (!seen) H.drive(); }
     expect(!!seen.tap).toBe(true);
-    if (H.G.cb) expect(H.G.cb.atks.find(a => a.id === seen.id)?.def).toBe(2);
+    if (H.G.cb) expect(H.G.cb.atks.find(a => a.id === seen.id)?.def).toBe(3);
   }
 });
 

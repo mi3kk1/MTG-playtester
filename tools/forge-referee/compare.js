@@ -127,6 +127,7 @@ function withTargets(fx, plan, slots) {
       const k = ob.indexOf(ob.find(x => x.join() === s.join())), both = ob.length > 1 ? [ob[Math.max(0, k - 1)][0], ob[Math.max(1, k)][0]] : s.length > 1 ? s : null;
       if (both) { h.me = idOf(both[0]); s = [both[1]]; }
     }
+    if (f.op === 'swc' && f.a[0] !== 'S' && s && !isPlayer(s[0])) s = slots.flatMap(x => x.split('+')).filter(x => x && !isPlayer(x)); // an exchange needs both permanents
     if (!s) return h;
     delete h.tg; delete h.tf;
     const many = h.tgs; delete h.tgs;

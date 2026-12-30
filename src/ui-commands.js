@@ -131,6 +131,8 @@ const CM = {
   },
   trdrop(a) {
     const t0 = trOf(a.t);
+    // "up to one target … if you don't make an exchange, sacrifice": without a target it still resolves
+    if (t0?.f.op === 'swc' && t0.f.a[4] === 'x' && !t0.f.tgs) return CM.pk({ t: a.t, ids: [] });
     // a rule about searching: the engine leads through the search (engine/search.js)
     if (a.peek != null && t0 && 'RU'.includes(t0.f.op)) {
       if (searchRule(ME())) return CM.tr(a);
@@ -207,6 +209,12 @@ const CM = {
       )
         return;
     }
+    if (
+      t.f.op === 'swc' &&
+      multi(t)?.two &&
+      (a.ids.length !== 2 || !swapOrder(ME(), swapFor(t.f, t.s), a.ids.map(byId)))
+    )
+      return;
     if (isGy(t.f) && a.ids.length) {
       const spec = multi(t),
         L = spec?.L || cand(t.f, t);
@@ -218,7 +226,8 @@ const CM = {
         return;
     }
     const n = a.ids.length;
-    if (!n && !['dg', 'pk', 'eva', 'brw', 'kpa', 'dar'].includes(t.f.op)) return dropTr(t);
+    if (!n && !(t.f.op === 'swc' && t.f.a[4] === 'x') && !['dg', 'pk', 'eva', 'brw', 'kpa', 'dar'].includes(t.f.op))
+      return dropTr(t);
     if (a.one && typeof a.ids[0] === 'number') doTr(t, { tg: a.ids[0], ctl: byId(a.ids[0])?.c });
     else doTr(t, { tgs: a.ids, ctl: byId(a.ids[0])?.c });
   },
@@ -1143,7 +1152,7 @@ const H = {
     const n = M.ids.length,
       sp = M.sp,
       t = M.t;
-    if (n < sp.min || n > sp.max) return;
+    if (n < sp.min || n > sp.max || (sp.two && !swapOrder(ME(), swapFor(t.f, t.s), M.ids.map(byId)))) return;
     U.mode = null;
     U.dlg = null;
     U.sel = null;

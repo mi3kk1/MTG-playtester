@@ -478,3 +478,14 @@ Fixed while merging (tests in `sc-learning-238-engine.js` and `learning-238.test
 - Older defect, found by a random game: with a second card in hand that costs Phyrexian mana, the choice of lands (`score` in `mana.js`) could stop with "p.bf is not iterable". The step was rejected.
 
 Open: a creature put onto the battlefield attacking (Winota and all older ones) attacks the same opponent as the creature that caused it; the rules let its controller choose. For counters on permanents, `cm` and `chf` still go by who controls the permanent, not by who puts them there; only counters on players know that (`by` in `putP`).
+
+## Check of version 24.44 (requests 253 to 259, PR 36)
+
+Checked at 36e7342. All changed cards were compared with their texts. Tried in addition, with people at the table: Winota choosing between three opponents; Switcheroo, Gilded Drake and Kitsune, also against a hexproof creature; Finale of Devastation from the graveyard and from the library; two Galvanic Iterations in a row; Glimpse of Nature; Chocobo Camp and Birds of Paradise; Lifetap while an opponent pays with Forests; Chandra's Flame Wave; Infested Thrinax; Garruk, Curse Breaker; Vraska's Stoneglare; Primal Vigor together with Vorinclex of two players.
+
+Fixed while merging (tests in `sc-learning-253-engine.js`):
+
+- Aphelia made a player lose 7171 life: that is the reader's internal placeholder for "half their life". The amount stood in a quoted ability, where it was never replaced (`halfRule` in `learn.js`).
+- Ether stayed on the battlefield. `tm:xs` exiles it when it is tapped for mana.
+- Ral, Storm Conduit and five older automatic cards could only aim at an opponent, although the text says "target opponent or planeswalker". They use `K,Fp` now.
+- `swc` exchanged a permanent that had gained hexproof or protection after it was targeted.

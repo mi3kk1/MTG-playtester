@@ -38,7 +38,7 @@ function revealUntil(f,p,src,X,it,N,sn){
       if(dest==='g'){move(i,'gy');continue}
       const c=dest[0]==='y'?p:q,tap=/[ta]/.test(dest.slice(1)),x=move(i,'bf',{c:c.i,tap:tap?1:0});
       if(!x)continue;
-      if(dest.includes('a')&&G.cb?.p===c.i){const d=it?.def??G.cb.atks[0]?.def;if(d!=null)G.cb.atks.push({id:x.id,def:d})}
+      if(dest.includes('a'))joinAttack(c,[x],it,src);
       got.push(x);
     }
     if(rest==='s'){q.lib=shuffle([...q.lib]);log(q.i,`${vai(q)?q.name+' shuffles':'You shuffle'}.`,'q')}

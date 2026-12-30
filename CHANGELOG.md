@@ -12,6 +12,15 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.44 (2026-12-30)
+
+- About 118 more cards run by themselves, among them Glimpse of Nature, Galvanic Iteration, Magda, Finale of Devastation, Gilded Drake, Oko's Hospitality, Sanctum of All, Garruk, Curse Breaker, Jace, Cunning Castaway and Death Pits of Rath.
+- Effects such as "whenever you cast a creature spell this turn" or "when you next cast an instant" stay until their time is over, even if their source is gone.
+- Two permanents can change sides. You choose both, and only pairs that fit are accepted.
+- "Search your library and/or graveyard": you choose where to look, and the library is only shuffled if you searched it.
+- If a creature enters the battlefield attacking, you choose whom it attacks.
+- Damage to "target opponent or planeswalker" can be aimed at a planeswalker on Ral, Storm Conduit, Fireblade Artist and four more cards.
+
 ## 24.43 (2026-12-30)
 
 - 54 more cards run by themselves, among them Tymna, Winota, Selvala, Cavern of Souls, Jeweled Lotus, Chrome Mox, Guardian Project, Ad Nauseam, Tainted Pact, Torment of Hailfire, Oath of Teferi, The Chain Veil, One with the Multiverse, Song of the Dryads and Future Sight.
