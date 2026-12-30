@@ -328,8 +328,8 @@ function apply1(f,p,src,n,it){ // true = done
     case'wc':{const C=p.gy.filter(i=>!card(i).land),i=C.length&&pick(C);if(!i)break;log(p.i,`${sn} exiles ${card(i).n} at random and copies it.`);move(i,'ex',{force:1});if(!K(card(i),'C','S').length)castCopy(p,i.k);break}
     case'cpa':for(const i of p.bf.filter(i=>fit(i,a[0],p))){if(p.bf.length>80)break;const y={id:G.nid++,o:p.i,c:p.i,tk:1,eot:a[1],kx:a[2]};if(i.t!=null)y.t=i.t;else{y.k=i.k;if(i.f)y.f=1}p.bf.push(y);etb(y)}log(p.i,`${sn} copies everything that matches.`);break;
     case'nx':p.nx=1;log(p.i,`${sn}: the next spell costs less.`,'q');break;
-    case'xt':{const i=p.lib[0];X.exiledMV=i?card(i).cmc:0;if(i){move(i,'ex',{force:1});log(p.i,`${sn} exiles ${card(i).n}.`,'q')}break}
-    case'xi':for(const q of whoP(a[1],p,f,it)){const k=N(a[0]);for(let j=0;j<k&&q.lib.length;j++){X.exiledMV=card(q.lib[0]).cmc;move(q.lib[0],'ex',{force:1})}log(p.i,`${sn}: ${k} cards of ${vnm(q)} exiled.`,q.i?'':'bad')}break;
+    case'xt':{const i=p.lib[0];X.exiledMV=i?card(i).cmc:0;if(i){recordExile(X,i);move(i,'ex',{force:1});log(p.i,`${sn} exiles ${card(i).n}.`,'q')}break}
+    case'xi':for(const q of whoP(a[1],p,f,it)){const k=N(a[0]);for(let j=0;j<k&&q.lib.length;j++){X.exiledMV=card(q.lib[0]).cmc;recordExile(X,q.lib[0]);move(q.lib[0],'ex',{force:1})}log(p.i,`${sn}: ${k} cards of ${vnm(q)} exiled.`,q.i?'':'bad')}break;
     case'tsh':for(const q of foes(p)){let s=0,k=0;while(q.lib.length&&s<20){s+=card(q.lib[0]).cmc;k++;move(q.lib[0],'ex',{force:1})}log(p.i,`${sn}: ${k} cards of ${vnm(q)} exiled.`,q.i?'':'bad')}break;
     case'sr':{const y=p.tr[0];if(y){p.tr.splice(1,0,{...y,id:G.nid++,f:{...y.f},it:{...y.it}});log(p.i,`${sn} copies the effect of ${y.n}.`)}else log(p.i,`${sn}: none of your effects is waiting right now.`,'q');break}
     case'cs':{const y=csPick(p,a[0],src,sn);if(y){for(let k=a[1]?N(a[1]):1;k-->0;){G.stack.push({...y,spent:undefined,p:p.i,fx:y.priced?y.fx.map(f=>({...f})):p.ai?aim(p,card(y.c).fx.filter(f=>f.tr==='S'),y):y.p===p.i||y.ann?y.fx:undefined,ok:0,id:G.nid++,c:{...y.c,id:G.nid++},copy:1,sh:0,g:G.nid++});announceCopy(p,G.stack.at(-1));mgc(p,card(y.c));log(p.i,`${sn} copies ${card(y.c).n}.`)}}else log(p.i,`${sn}: no matching spell of yours on the stack.`,'q');break}
@@ -343,7 +343,8 @@ function apply1(f,p,src,n,it){ // true = done
     case'an':{const i=byId(src.id);if(!i)break;const[P,Q]=a[0].split('/');animatePermanent(i,[P,Q,a[1]||'',a[2]||'',...(a[3]?[a[3]]:[])].join('~'));log(p.i,`${card(i).n} becomes a ${P}/${Q} creature until end of turn.`);break}
     case'gr':for(const i of p.bf)if(fit(i,a[0],p))(i.gx??=[]).push(sh2(a[1]));log(p.i,`${sn}: ${a[0]||'Your cards'} gain an ability until end of turn.`);break;
     case'hi':{const i=t||(a[1]==='Z'?byId(X.tg?.id):p.ai?p.bf.filter(x=>canAtk(x)).sort((x,y)=>pow(y)-pow(x))[0]:null);if(i)(i.gx??=[]).push('h:D,'+(a[0]||'@')+',Y',...(a[2]?['hW:D,'+(a[0]||'@')+',Y']:[]));break}
-    case'fz':if(a[0]==='m'){const i=byId(src?.id);if(i){i.frz=1;log(p.i,`${card(i).n} doesn’t untap during the next untap step.`)}break}if(t||f.auto){if(a[0]!=='n')tapAll([t]);t.frz=1;if(a[0]==='s')t.fzb=src.id;log(p.i,`${sn} taps ${card(t).n}, it doesn’t untap next turn.`,t.c?'':'bad')}break;
+    case'fz':if(a[0]==='m'){const i=byId(src?.id);if(i){i.frz=1;log(p.i,`${card(i).n} doesn’t untap during the next untap step.`)}break}if(t||f.auto){if(a[0]!=='n')tapAll([t]);t.frz=1; // a[1]: what can be the target, creatures of others without it (request 290)
+     if(a[0]==='s')t.fzb=src.id;log(p.i,`${sn} taps ${card(t).n}, it doesn’t untap next turn.`,t.c?'':'bad')}break;
     case'pt':if(p.ai)for(let k=N(a[0]);k-->0&&p.hand.length;)move(worst(p),'top');else G.prompts.push({t:'top',h:p.i,n:Math.min(N(a[0]),p.hand.length),s:sn});break;
     case'rj':{const i=byId(it.subj?.id);if(i)move(i,'hand');break}
     case'nh':{ // nh: hexproof, nh,s: hexproof and shroud

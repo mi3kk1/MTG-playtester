@@ -15,7 +15,7 @@ g.active=0;cast('Lightning Bolt','Mountain');A('…a counter for a red spell',qc
 cast('Opt','Island');A('…none for a blue spell (near miss)',qc(sh)===2,qc(sh));
 // one side has a condition ("during your turn"), or the effect is unknown: the card keeps asking
 A('Voice of Resurgence keeps asking',!!E.find('Voice of Resurgence').un);
-A('Old Rutstein keeps asking (unknown effect beside known triggers)',!!E.find('Old Rutstein').un);
+A('Old Rutstein is read completely: a condition on each token (request 286)',!E.find('Old Rutstein').un&&E.find('Old Rutstein').fx.filter(f=>/^>evn!ml\./.test(f.cnd||'')).length===6);
 A("Shrine of Piercing Vision keeps asking (the database's draw is not the card's look at X)",!!E.find('Shrine of Piercing Vision').un);
 
 // engine counts from Card-learning-engine.md: "for each color of mana spent to cast it" (spentColors), domain

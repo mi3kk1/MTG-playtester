@@ -100,7 +100,7 @@
  "Eldrazi Repurposer": "|cs:O,1,9,Y;dS:O,1,9,Y",
  "Electric Eel": "|e:L,1,Y,d;aRR|:b,2,0,;aRR|:L,1,Y,d",
  "Elephant-Mandrill": "R|e:O,1,{Food~~~~,A;bc:b,O.Artifact,O.Artifact,",
- "Emergency Eject": "|S:K,caep,d,1,,nonLand;S:O,1,{Lander~~~~,Z",
+ "Emergency Eject": "|S:K,caep,d,1,,nonLand;S:O,1,{Lander~~~~,C",
  "Empyreal Voyager": "FT|h:spm,energy,@,Y",
  "Empyrial Armor": "|N:K,+;N:A,hn,hn,,",
  "End the Festivities": "|S:W,cp,#1,O,;S:L,1,O,d",

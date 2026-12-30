@@ -223,8 +223,12 @@ function wasHitBy(id,q){
   const live=byId(id);
   return G.hits.L.some(h=>h.id===id&&h.q===q&&(!live||(live.objectId??0)===h.o));
 }
+// request 286: the cards one instruction exiled, for "if a creature card was exiled this way" (amount xl.FILTER)
+const cardSeen=i=>({id:i.id,k:i.k,o:i.o,c:i.o});
+function recordExile(X,i){(X.xl??=[]).push(cardSeen(i))}
+const seenThisWay=(L,F,p)=>(L||[]).filter(i=>!F||i.k&&fit({id:-1,k:i.k,o:i.o,c:i.o},F,p)).length;
 function recordDiscard(X,i){
-  (X.dc??=[]).push(info(i));
+  (X.dc??=[]).push({...info(i),k:i.k});
   X.discarded=(X.discarded||0)+1;
 }
 function effectSacrifice(i,group){

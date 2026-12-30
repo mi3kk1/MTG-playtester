@@ -329,6 +329,11 @@ Test each encoding against the merged card with a positive and a negative case. 
 | 282 | `q1\|:at,=Knight.Creature` (Steelclaw Lance) |
 | 284 | `h:lsg,X` (Phage the Untouchable), `a…\|Ts:lsg,T` (Door to Nothingness) |
 | 285 | `u:rmc,qc,1;u?>^cn!oil!1:lgm` (Archfiend of the Dross), `S:O,1,TOKEN,Y;S?>mor!Creature:i` (Pulse of the Tangle) |
+| 286 | `u:im,2;u?>evn!xl.Land!1:O,1,TOKEN,Y` (Bonehoard Dracosaur), `u:rvt,,hand;u:L,mvShown,Y` (Dark Confidant), `S:G,P,Creature;S:H,xl.*3` (Crypt Incursion) |
+| 287 | `L-8:K,fp,#10,1,,;L-8:apc,#10,,V` (Chandra Nalaar), `S:ply,To;S:D,tn.tapped.Creature,Y` (Theft of Dreams) |
+| 288 | `N:xe,Planeswalker,1,loy` (Oath of Gideon), `aGU\|:emb,{…N:xe‚Creature‚1},,t` (Zameck Guildmage) |
+| 289 | `e:fz,,perm` (Frost Titan), `L+1:fz,n,perm` (Ajani Vengeant) |
+| 290 | `N:nj,UB,,z` (Yuriko, the Tiger's Shadow) |
 
 `psh`: TO and FROM are joined with `&`: empty everything, `Y` you, `P` players, `S` this card, `H` the attached creature, `Z` the earlier target (without a target: the card itself), else a filter where `.mine` and `.opp` are seen from the shield's controller; FROM `?FILTER` or `?any` is a source of your choice. KIND `c` combat, `n` noncombat. AMOUNT empty all, `1x` the next time, `N`. THEN `H` life, `P` +1/+1 counters, `D` the source's controller draws, `M` opponents mill, `O<token>` tokens. `sd`: AMOUNT, whose source (`A Y O a S`), to whom (`A Y O`), KIND, source filter, permanent filter (`-` players only, `@h` attached, `@s` this card), `o` not this card, THEN. All of this is read from the text; write it yourself only for the rest.
 
@@ -355,3 +360,5 @@ Build with `node tools/build.mjs`. Run `bun test tests/server/learning-27.test.m
 `N:acl`: FILTER empty every ability you activate, `@x` the permanent it is attached to, `gy` creature cards in your graveyard. WHO `A` everybody's. FLAGS: `0` may drop below one mana, `m` not for mana abilities, `y` cycling only, `*` cycling as well. COST in `N:abr` is the printed cost of the ability it belongs to, for a card with several. Ask `abilityCost(p,i,f,cost,x)` for what an ability costs, never `parseCost` alone.
 
 `N:bea,P/Q,TYPES,COLORS,HOW,FILTER` on an Aura or Equipment. P/Q is a base value and may be empty. TYPES are added, a leading `=` replaces the creature types. COLORS replace the colors (`C` colorless), a leading `+` adds them. HOW `w`: it isn't a planeswalker. FILTER: only while the permanent itself fits.
+
+"This way": an ability keeps lists of what it exiled (`xl`), discarded (`dc`) and milled (`ml`) in its record. An effect that exiles cards has to call `recordExile(X,i)` before the move, so that a token or a card with changed characteristics is still counted as what it was. Conditions about these lists start with `>` and use `evn!`, not `num!`: `num!` doesn't see the record of the ability.

@@ -154,8 +154,8 @@ function soleTarget(entry){
 }
 
 // apc,ACTS,FILTER,WHO: everything of one player that fits (creatures without a filter). WHO: T target player,
-// To target opponent, else as in whoP (X, F, P, U, O …). ACTS, joined with +, happen in this order:
-//   t tap · u untap · z doesn't untap during its controller's next untap step · g goad · S gain control for good
+// To target opponent, V the player or the controller of the planeswalker targeted before, else as in whoP (X, F, P, U, O …). ACTS, joined with +, happen in this order:
+//   t tap · u untap · z doesn't untap during its controller's next untap step · g goad · o phases out · S gain control for good
 //   p/X/Y/KEYWORDS until end of turn · c/KIND/N counters · d x h s destroy, exile, hand, library · #N damage · -N −N/−N
 const perPlayer=s=>typeof s==='string'&&s.startsWith('each:');
 function boardOf(p,f,it,q){
@@ -175,6 +175,7 @@ function boardAct(act,L,p,src,it){
     }});
     return;
   }
+  if(kind==='o'){phaseOut(L.filter(i=>byId(i.id)===i));return}
   const dp=kind==='p'?boardSize(x[0],p,it):0,dq=kind==='p'?boardSize(x[1],p,it):0;
   if(kind==='t')tapAll(L.filter(i=>byId(i.id)===i));
   for(const i of L){
@@ -195,11 +196,11 @@ function boardWorth(p,f,it,q){
     for(const i of L){
       let v=0; // the harm for q
       if(kind==='t')v=i.tap?0:card(i).cr?.6:.3;
-      else if(kind==='z')v=.8;
+      else if(kind==='z'||kind==='o')v=.8;
       else if(kind==='u')v=i.tap?-.5:0;
       else if(kind==='g')v=mine?1:.6;
       else if(kind==='S')v=mine?0:val(i)*1.5;
-      else if(kind==='p'){const a=boardSize(x[0],p,it),b=boardSize(x[1],p,it);v=b<0&&tou(i)-(i.dmg||0)+b<=0?val(i):-(a+b)*.3}
+      else if(kind==='p'){const a=boardSize(x[0],p,it),b=boardSize(x[1],p,it);v=b<0&&tou(i)-(i.dmg||0)+b<=0?val(i):-(a+b)*.3+(x[2]?.includes('j')?i.tap||G.active!==p.i?0:.5:x[2]?.includes('A')?.2:0)}
       else if(kind==='c'){const k=num(x[1]||'1',p,it)||0;v=x[0]==='m1'?tou(i)<=k?val(i):k*.8:x[0]==='stun'?.8:-k*.8}
       else if(kind[0]==='#'||kind[0]==='-'){const k=num(kind.slice(1),p,it)||0;v=tou(i)-(i.dmg||0)<=k?val(i):k*(kind[0]==='-'?.3:.1)}
       else v=kind==='d'&&has(i,'I')?0:val(i)*(kind==='h'?.6:1);
@@ -208,9 +209,11 @@ function boardWorth(p,f,it,q){
   }
   return sum;
 }
-function boardAim(p,f,it){
+// rest: the other effects of the instruction, which may go on with the same player
+function boardAim(p,f,it,rest=[]){
   const Q=alive().filter(q=>mayAim(p,q)&&(q!==p||!foeOnly(f)));
-  return Q.length?Q.reduce((a,b)=>boardWorth(p,f,it,b)>boardWorth(p,f,it,a)?b:a):null;
+  const worth=q=>boardWorth(p,f,it,q)+followWorth(p,rest,it,q);
+  return Q.length?Q.reduce((a,b)=>worth(b)>worth(a)?b:a):null;
 }
 
 function lastingEffect(f,p,src,n,it){
