@@ -153,10 +153,10 @@ function boardAct(act,L,p,src,it){
     return;
   }
   const dp=kind==='p'?boardSize(x[0],p,it):0,dq=kind==='p'?boardSize(x[1],p,it):0;
+  if(kind==='t')tapAll(L.filter(i=>byId(i.id)===i));
   for(const i of L){
-    if(byId(i.id)!==i)continue;
-    if(kind==='t'){if(!i.tap){i.tap=1;btEv(G.players[i.c],i)}}
-    else if(kind==='u')unt(i);
+    if(byId(i.id)!==i||kind==='t')continue;
+    if(kind==='u')unt(i);
     else if(kind==='z')i.frz=1;
     else if(kind==='g'){if(card(i).cr)goad(i,p.i)}
     else if(kind==='S')gainControl(i,p.i,'',src);

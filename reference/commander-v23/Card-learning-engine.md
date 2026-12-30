@@ -304,6 +304,13 @@ Test each encoding against the merged card with a positive and a negative case. 
 | 249 | `e:imp,nonArtifact.nonLand;N:imc` (Chrome Mox) |
 | 251 | `N:ltop;N:tp,;N:fcs,\|,,1mH` (One with the Multiverse) |
 | 252 | `S:epl,O,,u,E@caep@1@Y@nonLand\|\|Q@1@Y,,L@3@Y,x` (Torment of Hailfire) |
+| 253 | `k:O,2,14,Y,a` (Hero of Bladehold): a person names the opponent |
+| 254 | `N:cm,Creature,x2,,A` (Primal Vigor), `N:cm,,x2,*,P` (Vorinclex) |
+| 255 | `S:emb,<c=Creature:D,1,Y>,,t` (Glimpse of Nature), `S:emb,<c=Instant/Sorcery:cs>,,t1` (Galvanic Iteration), `L-4:emb,<kO=Creature:b,2,2,T,J>,,u` (Garruk, Curse Breaker) |
+| 256 | `btA=Creature.opp:P,1,S` (Gideon's Avenger), `bt1=Merfolk.nontoken.mine:O,1,…` (Deeproot Pilgrimage), `ddA=Creature:sj,d` (Death Pits of Rath), `bkA=Creature:L,1,X,d` (Heat of Battle) |
+| 257 | `cs,Instant/Sorcery,2` (Complete the Circuit), `srd,1` (Chocobo Camp) |
+| 258 | `S:slg,Creature.lt#x+1,b` (Finale of Devastation), `e:slg,nm_Command%20Tower,h` (Tower Winder) |
+| 259 | `S:swc,Creature,Creature,AA` (Switcheroo), `u:swc,nonLand,nonLand,YO,m` (Puca's Mischief), `e:swc,S,Creature,AO,,x` (Gilded Drake) |
 
 `psh`: TO and FROM are joined with `&`: empty everything, `Y` you, `P` players, `S` this card, `H` the attached creature, `Z` the earlier target (without a target: the card itself), else a filter where `.mine` and `.opp` are seen from the shield's controller; FROM `?FILTER` or `?any` is a source of your choice. KIND `c` combat, `n` noncombat. AMOUNT empty all, `1x` the next time, `N`. THEN `H` life, `P` +1/+1 counters, `D` the source's controller draws, `M` opponents mill, `O<token>` tokens. `sd`: AMOUNT, whose source (`A Y O a S`), to whom (`A Y O`), KIND, source filter, permanent filter (`-` players only, `@h` attached, `@s` this card), `o` not this card, THEN. All of this is read from the text; write it yourself only for the rest.
 
@@ -320,3 +327,5 @@ The K flag `N` applies the same effect to all others with the target's name (`Nc
 In the rules part of a token description `,` `;` `@` `:` are written `‚` `¶` `¤` `¦`, and a mana ability comes first as `mana=C:n:flags`. `tokIx` treats two tokens as the same only when their rules are equal, too. Emblems have no activated abilities on the table: a card whose emblem has one keeps asking.
 
 Build with `node tools/build.mjs`. Run `bun test tests/server/learning-27.test.mjs` from the root and `node ../tests/sc-learning-27.js` from src. These tests inject rules in isolated games. For a Forge data refresh run `node tools/face-colors.cjs <forge-checkout>` before rebuilding. Preserve the existing token order.
+
+`swc`: SIDES are two letters, one for each filter: `Y` yours, `O` an opponent's, `A` anyone's, `N` neither owned nor controlled by you. RELATION: `t` a shared card type, `p` a permanent type, `a` artifact or creature, `d` different controllers, `m` the second one's mana value isn't higher, `w` its power isn't. `x`: up to one target, and this card is sacrificed when nothing was exchanged; the ability resolves even if its target is gone.

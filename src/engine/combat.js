@@ -9,6 +9,16 @@ const noAttack=(i,d,walkers)=>G.players[d].bf.some(s=>(s.k==null||s.t!=null||s.f
   card(s).fx.some(f=>f.tr==='N'&&f.op==='ncat'&&(!walkers||f.a[1]==='p')&&fit(i,f.a[0],G.players[d])&&(!f.cnd||cond(f.cnd,G.players[d],s))));
 const nay=(i,d)=>nayBoth(i,d)||noAttack(i,d);
 const nayAll=i=>{const F=foes(G.players[i.c]);return F.length>0&&F.every(q=>nay(i,q.i))&&!atkW(G.players[i.c]).some(w=>card(byId(w.id)).bat||!nayBoth(i,w.d))};
+/* Creatures that enter attacking: their controller chooses which player, planeswalker or battle each one attacks (CR 508.4),
+   `fix` is the seat when the card names it ("attacking that player"). A computer player joins the attack that caused it. */
+function joinAttack(p,L,it,src,fix){
+  L=L.filter(i=>i&&byId(i.id));if(G.cb?.p!==p.i||!L.length)return;
+  const live=d=>d!=null&&G.players[d]&&!G.players[d].dead,def=[fix,it?.def,G.cb.atks[0]?.def,foes(p)[0]?.i].find(live);if(def==null)return;
+  const O=[{def},...foes(p).filter(q=>q.i!==def).map(q=>({def:q.i})),...atkW(p).map(w=>({def:w.d,pw:w.id}))],T=O.map(o=>o.pw!=null?card(byId(o.pw)).n:G.players[o.def].name);
+  const ask=(what,k,more=[])=>rulePick(p,['joinAttack',src?.id??0,k],`${what} attacking. Whom?`,[...T,...more],0);
+  let all=0;if(fix==null&&L.length>1)all=ask(`${L.length} creatures enter`,'all',['Choose for each one']);
+  for(const i of L)G.cb.atks.push({id:i.id,...O[fix!=null?0:all<O.length&&L.length>1?all:ask(`${card(i).n} enters`,i.id)]});
+}
 const canAtk=i=>card(i).cr&&!nayAll(i)&&!i.tap&&!has(i,'7')&&atuOk(i)&&!(G.players[i.c].sp>0&&all().some(s=>s.c!==i.c&&card(s).fx.some(f=>f.tr==='N'&&f.op==='arb')))&&(!i.sick||has(i,'H'))&&!(has(i,'d')&&i.adf!==G.turns&&!card(i).fx.some(f=>f.tr==='N'&&f.op==='adq'&&(!f.cnd||cond(f.cnd,G.players[i.c],i))))&&!locked(i,'a')&&!G.players[i.c].bf.some(s=>card(s).nya)&&!(!has(i,'F')&&!has(i,'w')&&all().some(s=>card(s).fx.some(f=>f.op==='St')));
 // N:ub,FILTER — "can't be blocked by FILTER" ('>' = creatures with greater power)
 const ubBy=(a,b)=>fl(a,'N').some(f=>f.op==='ub'&&(!f.cnd||cond(f.cnd,G.players[a.c],a))&&(f.a[0]==='>'?pow(b)>pow(a):f.a[0]==='<'?pow(b)<pow(a):costHit(card(b),f.a[0],null,b)));
@@ -69,7 +79,7 @@ function noBlockT(a){
 // N:mb,K: this creature can block K additional creatures each combat
 const mbN=i=>card(i).fx.reduce((a,f)=>f.tr==='N'&&f.op==='mb'?a+(+f.a[0]||0):a,0)+(i.mbt?.t===G.turns?i.mbt.n:0);
 const canBlock=(b,a)=>!noBlockRule(b,a)&&!card(b).fx.some(f=>f.tr==='N'&&f.op==='blockBelow'&&pow(a)>=+f.a[0])&&!(G.nob===G.turns)&&!(b.nbs&&b.nbs.t===G.turns&&b.nbs.id===a.id)&&!((has(a,'5')||has(b,'5'))&&has(a,'5')!==has(b,'5'))&&!(has(a,'6')&&!has(b,'6'))&&!(card(b).unl&&b.p1>0)&&!ubBy(a,b)&&!(has(a,'q')&&isTok(b))&&!(has(a,'y')&&!card(b).t.includes('Spirit'))&&!(has(a,'x')&&tou(b)>=3)&&!(has(a,'g')&&G.mon===b.c)&&!(a.ring&&pow(b)>pow(a))&&!b.tap&&card(b).cr&&!(has(a,'w')&&(G.players[b.c].bf.some(i=>card(i).t.includes('Island'))||all().some(s=>card(s).fx.some(f=>f.tr==='N'&&f.op==='l'&&f.a[0]==='Island'&&f.a[1]==='A'))))&&!(has(a,'S')&&!costHit(card(b),SEA4))&&!protL(a).some(f=>costHit(card(b),f.a[0],null,b))&&!has(b,'j')&&!locked(b,'b')&&!has(a,'0')&&!(has(a,'s')&&swampy(G.players[b.c]))&&!(has(b,'E')&&!has(a,'F'))&&!Object.keys(LWK).some(k=>has(a,k)&&walkT(G.players[b.c],LWK[k]))&&!(has(a,'i')&&!card(b).t.includes('Artifact')&&![...card(a).col].some(x=>card(b).col.includes(x)))&&!(has(a,'8')&&!card(b).t.includes('Artifact')&&!card(b).col.includes('B'))&&!(has(a,'F')&&!has(b,'F')&&!has(b,'R'));
-function kiCrew(p){for(const i of[...p.bf])for(const f of card(i).fx)if(f.op==='cw'&&!i.ac&&!i.tap&&!i.sick){const C=crew(p,i,+f.a[0]);if(C&&C.reduce((a,id)=>{const x=byId(id);return a+(x.sick?0:pow(x))},0)<numAI(card(i).p,p,i)){for(const id of C)byId(id).tap=1;i.cwl=C;apply(f,p,i,undefined,{})}}}
+function kiCrew(p){for(const i of[...p.bf])for(const f of card(i).fx)if(f.op==='cw'&&!i.ac&&!i.tap&&!i.sick){const C=crew(p,i,+f.a[0]);if(C&&C.reduce((a,id)=>{const x=byId(id);return a+(x.sick?0:pow(x))},0)<numAI(card(i).p,p,i)){tapAll(C.map(byId));i.cwl=C;apply(f,p,i,undefined,{})}}}
 function aiAttack(p){
   if(smart(p))return kiAttack(p);kiCrew(p);const L=pure(()=>pickAtk(p));if(!L)return false;declare(p,L);return true}
 function pickAtk(p){
@@ -139,7 +149,7 @@ function declare(p,atks){
   for(const a of atks){const o=byId(a.id),k=o.id+':'+(o.objectId??0);if(!p.atkd.L.includes(k))p.atkd.L.push(k);if(isTok(o))p.atkd.tok=1;o.atn={t:G.turns,n:o.atn?.t===G.turns?o.atn.n+1:1}} // every creature declared as an attacker this turn
   for(const a of atks)if(a.pw==null&&a.def!==p.i&&!(p.atkd.foes??=[]).includes(a.def))p.atkd.foes.push(a.def); // opponents attacked this turn, not their planeswalkers
  
-  for(const a of atks){const i=byId(a.id);if(!has(i,'V')){i.tap=1;btEv(p,i)}}
+  {const T=atks.map(a=>byId(a.id)).filter(i=>!has(i,'V')&&!i.tap);for(const i of T)i.tap=1;tapMany(T,1)}
   for(const a of atks){
     const i=byId(a.id);
     if(!i||!card(i).fx.some(f=>f.tr==='N'&&f.op==='enlist'))continue;
@@ -305,7 +315,10 @@ function blocked(){ // triggers on blocking
     queue(p,a,fl(a,'bl').filter(f=>f.flt==null),it);for(const s of withEm(p))queue(p,s,fl(s,'bl').filter(f=>f.flt!=null&&fit(a,f.flt,p)),it);
     if(has(a,'h'))for(const b of B)if(!has(b,'h')){b.mp=(b.mp||0)-1;b.mq=(b.mq||0)-1;log(p.i,`Flanking: ${card(b).n} gets -1/-1.`,'q')}
     for(const b of B)queue(p,a,fl(a,'bb').filter(f=>!f.flt||fit(b,f.flt,p)),{subj:info(b),def:d,xc:b.c});
-    for(const b of B){queue(G.players[b.c],b,fl(b,'bk').filter(f=>!f.flt||fit(a,f.flt,G.players[b.c])),{subj:info(a),xc:b.c});for(const s of atts(b))queue(G.players[s.c],s,fl(s,'xb'),{subj:info(b),xc:b.c})}}}
+    for(const b of B){queue(G.players[b.c],b,fl(b,'bk').filter(f=>!f.flt||fit(a,f.flt,G.players[b.c])),{subj:info(a),xc:b.c});for(const s of atts(b))queue(G.players[s.c],s,fl(s,'xb'),{subj:info(b),xc:b.c})}}
+  // bkA=FILTER: every blocking creature once, whoever controls it and however many attackers it blocks
+  const B=[...new Set(Object.values(cb.bl).flat())].map(byId).filter(Boolean);
+  if(B.length)for(const q of alive())for(const s of withEm(q))if((card(s).aB||s.gx)&&onDuty(s))for(const b of B)queue(q,s,fl(s,'bkA').filter(f=>fit(b,f.flt,q)),{subj:info(b),xc:b.c})}
 // combat rows: per attacker, what goes to blockers (b.z), what it takes (x), what reaches the player (p) and how much of that is trample (t)
 const kRows=cb=>cb.atks.map(a=>{const i=byId(a.id),L=cb.bl[a.id]||[];const w=a.pw!=null?byId(a.pw):null;return i&&{id:a.id,n:card(i).n,k:pow(i)+'/'+tou(i),d:a.def,...(a.pw!=null?{w:a.pw,wn:w?card(w).n:'—'}:{}),p:0,t:0,x:0,g:isBlocked(cb,a)?1:0,b:L.map(byId).filter(Boolean).map(b=>({id:b.id,n:card(b).n,z:0}))}}).filter(Boolean);
 // The summary of a combat covers both damage steps (CR 510.4): the regular step goes on with the rows of the first-strike step.
@@ -331,7 +344,7 @@ function kampfV(){const cb=G.cb;if(!cb)return[];return pure(()=>{
   for(const r of R){if(tot.has(r.id))r.tot=1;for(const b of r.b)if(tot.has(b.id))b.tot=1}return R})}
 const kSum=(L,f)=>{const m=new Map();for(const b of L)m.set(b.n,(m.get(b.n)||0)+b[f]);return[...m].filter(x=>x[1])};
 // combat damage to an attacked planeswalker or battle: loyalty or defense counters go, a creature (an animated planeswalker) is also damaged
-function dmgW(t,n,s,late){const c=card(t);if(c.loy!=null){t.loy-=n;/* hw=FILTER: a creature of yours deals combat damage to a planeswalker */const P=G.players[s.c],X={subj:info(t),xc:t.c,amt:n};for(const z of withEm(P))queue(P,z,fl(z,'hw').filter(f=>fit(s,f.flt,P)),X)}if(c.bat)take(t,'defense',n);if(c.loy!=null||c.bat)hitPlace(t,n,s,c);if(c.cr&&hurtCr(t,n,late,s)&&has(s,'D')&&!has(t,'I'))t.dmg=999}
+function dmgW(t,n,s,late){const c=card(t);if(!c.cr&&(c.loy!=null||c.bat)&&n>0)wounded(t,{subj:info(t),amt:n});if(c.loy!=null){t.loy-=n;/* hw=FILTER: a creature of yours deals combat damage to a planeswalker */const P=G.players[s.c],X={subj:info(t),xc:t.c,amt:n};for(const z of withEm(P))queue(P,z,fl(z,'hw').filter(f=>fit(s,f.flt,P)),X)}if(c.bat)take(t,'defense',n);if(c.loy!=null||c.bat)hitPlace(t,n,s,c);if(c.cr&&hurtCr(t,n,late,s)&&has(s,'D')&&!has(t,'I'))t.dmg=999}
 // "… deals combat damage to a player or planeswalker" (hW, xhW; watchers of your creatures: hwp=) and "… or battle" (hB, xhB, hwb=)
 function hitPlace(t,n,s,c){
   const P=G.players[s.c],k=c.loy!=null?'W':'B',def=G.cb?.atks.find(a=>a.id===s.id)?.def??t.c,X={subj:info(s),xc:def,def,amt:n};

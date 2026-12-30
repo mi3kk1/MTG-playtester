@@ -36,7 +36,9 @@ function grantedTriggers(i){
 }
 const NOGT=[];
 // every rule that can hold a trigger of this card: printed, until end of turn, granted
-const trigRules=i=>{const g=grantedTriggers(i);return i.gx||g.length?[...card(i).fx,...(i.gx||[]).map(pfx),...g.map(pfx)]:card(i).fx};
+// the chosen creature of a passing effect (wtg in its filters)
+const boundRules=i=>card(i).fx.map(f=>f.flt?.includes('wtg')?{...f,flt:f.flt.replace(/\bwtg\b/g,'obj:'+i.wt)}:f);
+const trigRules=i=>{if(i.wt!=null)return boundRules(i);const g=grantedTriggers(i);return i.gx||g.length?[...card(i).fx,...(i.gx||[]).map(pfx),...g.map(pfx)]:card(i).fx};
 const fl=(i,tr)=>{
   if(tr==='N')return i.gx?[...card(i).fx,...i.gx.map(pfx)].filter(f=>f.tr===tr):card(i).fx.filter(f=>f.tr===tr);
   const L=trigRules(i);
@@ -140,6 +142,11 @@ function queue(p,src,fs,it={}){
   const repeated=it.repeated;if(repeated){it={...it};delete it.repeated}
   if(!repeated&&fs.some(f=>f.cnd)){const C={};fs=fs.filter(f=>!f.cnd||f.cnd[0]==='>'||(C[f.cnd]??=cond(f.cnd,p,src,it)))}
   if(!fs.length||p.dead)return;
+  if(src?.once&&!it.db){ // only the first time: all its parts for the same event
+    const e=it.sid??it.subj?.id??-1;
+    if(src.did==null){src.did=e;p.em=(p.em||[]).filter(x=>x.id!==src.id)}
+    else if(src.did!==e)return;
+  }
   if(/^[demnlx]/.test(fs[0].tr)&&triggerSilenced(p,src,fs[0],it))return;
   if(src?.spent&&it.paid==null&&fs.some(f=>f.a?.some(x=>typeof x==='string'&&x.includes('manaIt'))))it={...it,paid:paidMana(src.spent)}; // the source may be gone on resolution
   // A rule that works from the graveyard ("if ~ is in your graveyard, you may pay …") is checked again on

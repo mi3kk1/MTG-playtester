@@ -499,7 +499,7 @@ module.exports={
 "Walking Skyscraper":`N:r,nCreature.mod;N?ut:B,0,0,X`,
 // ---------- Well-known counter cards ----------
 "Doubling Season":`N:cm,,x2,*;N:tdb`,
-"Primal Vigor":`N:cm,Creature,x2;N:tdb,A`,
+"Primal Vigor":`N:cm,Creature,x2,,A;N:tdb,A`,
 "Parallel Lives":`N:tdb`,
 "Anointed Procession":`N:tdb`,
 "Vorinclex, Monstrous Raider":`N:cm,,x2,*,P;N:chf`,

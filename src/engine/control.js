@@ -67,6 +67,62 @@ function giveAway(f,p,t,src,X,it,sn){
   X.tg=info(i);
   gainControl(i,q.i,until,src);
 }
+// swc,FIRST,SECOND,SIDES,RELATION,FLAGS: exchange control of two permanents (request 259, CR 701.12). FIRST is S for this
+// card (then only SECOND is a target) or a filter; SIDES says whose they are: two letters of Y yours, O an opponent's,
+// A anyone's, N neither owned nor controlled by you. RELATION: t they share a card type, p a permanent type, a an artifact
+// or creature type; d different players control them; m the second one's mana value isn't higher, w its power isn't.
+// FLAGS: x up to one target, and this card is sacrificed when nothing was exchanged.
+const SHARED={t:['Artifact','Battle','Creature','Enchantment','Kindred','Land','Planeswalker'],p:['Artifact','Battle','Creature','Enchantment','Land','Planeswalker'],a:['Artifact','Creature']};
+function swapFits(p,f,i,k){
+  const side=(f.a[2]||'AA')[k],flt=f.a[k];
+  return (side==='A'||(side==='Y')===(i.c===p.i))&&(side!=='N'||i.o!==p.i)&&(!flt||fit(i,flt,p));
+}
+// "another": this card itself doesn't fit
+const swapFor=(f,id)=>id==null?f:{...f,a:f.a.map((x,k)=>k<2&&x?sourceFilter(x,id):x)};
+function swapPair(p,f,x,y){ // may x be the first and y the second?
+  if(!x||!y||x.id===y.id||!swapFits(p,f,x,0)||!swapFits(p,f,y,1))return false;
+  const rel=f.a[3]||'',T=SHARED[rel];
+  if(T)return T.some(t=>costHit(card(x),t,p,x)&&costHit(card(y),t,p,y));
+  return rel==='d'?x.c!==y.c:rel==='m'?card(y).cmc<=card(x).cmc:rel==='w'?pow(y)<=pow(x):true;
+}
+const swapOrder=(p,f,[x,y])=>swapPair(p,f,x,y)?[x,y]:swapPair(p,f,y,x)?[y,x]:null;
+// what an exchange is worth to a computer player, with the permanents it would choose
+function swapAim(p,f0,it){
+  const f=swapFor(f0,it?.id);
+  const self=it?.id!=null?byId(it.id):null,free=i=>!prot(i,it)&&(i.c===p.i||!has(i,'X')),best={v:0,ids:[]};
+  const theirs=all().filter(i=>i.c!==p.i&&free(i)).map(i=>[val(i),i]).sort((a,b)=>b[0]-a[0]);
+  if(f.a[0]==='S'){
+    if(!self)return best;
+    const y=theirs.find(([,i])=>swapFits(p,f,i,1));
+    if(!y||self.c!==p.i)return best;
+    const v=y[0]-(f.a[4]==='x'?0:val(self));
+    return v>0?{v,ids:[y[1].id]}:best;
+  }
+  const mine=p.bf.filter(free).map(i=>[val(i),i]).sort((a,b)=>a[0]-b[0]).slice(0,12);
+  for(const [vy,y] of theirs.slice(0,12))for(const [vx,x] of mine){
+    if(vy-vx<=best.v)break;
+    const L=swapOrder(p,f,[x,y]);
+    if(L){best.v=vy-vx;best.ids=L.map(i=>i.id)}
+  }
+  return best;
+}
+function exchangeControl(f0,p,t,src,it,sn){
+  const f=swapFor(f0,src.id);
+  const s=byId(src.id),self=s&&(src.objectId==null||s.objectId===src.objectId)?s:null;
+  let L=null;
+  if(f.a[0]==='S'){const y=t||(f.tgs?byId(f.tgs[0]):null);if(self&&y&&y!==self&&swapFits(p,f,y,1))L=[self,y]}
+  else if(f.tgs?.length===2)L=swapOrder(p,f,f.tgs.map(byId));
+  const [x,y]=L||[];
+  if(x&&x.c!==y.c&&!G.players[x.c].dead&&!G.players[y.c].dead){
+    const [a,b]=[x.c,y.c];
+    gainControl(x,b,'',src);gainControl(y,a,'',src);
+    log(p.i,`${sn}: ${card(x).n} and ${card(y).n} change sides.`,'q');
+    return true;
+  }
+  log(p.i,`${sn}: nothing is exchanged.`,'q');
+  if(f.a[4]==='x'&&self&&self.c===p.i)sacr(self);
+  return false;
+}
 // how much a computer player gains or loses by it
 function massControlGain(p,f,it){
   const [who='A',flt='',mode='']=f.a,V=(L,k)=>L.reduce((s,i)=>s+val(i)*k(i),0),fits=i=>(!flt||fit(i,flt,p))&&(who!=='Y'||i.o===p.i);
