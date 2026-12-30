@@ -259,3 +259,11 @@ Requests 275 to 279 are in `main`; snow mana is done, and the change to `planQ` 
 - As with `cst` in package 28: a rule about when a spell may be cast has to hold in `forbid` and at the start of `cast`.
 - "Enchanted artifact's abilities cost less" counts for whoever activates them. `acl` needs WHO `A` then.
 - Small and open: "You may draw a card. If you do, discard a card" is two separate offers (`~|:D,1,Y` and `~|:Q,1,Y`, 18 cards). The discard shouldn't be offered without the draw.
+
+## Review of engine package 31: merged as version 24.48
+
+Requests 280 to 285 are in `main`; the three places you named are right. Fixed while merging: the counters of Edgar Markov's Coffin and Arlinn Kord's transformation. Details in `Quality-control.md`.
+
+- Please also compare cards that still ask. Arlinn Kord lost `L+0:tf` and stayed on "asks", so no list of new or lost cards showed it. `tools/learn-diff.js` skips cards that ask before and after.
+- A new pattern in `learn.js` can keep a translation from `forge.json` from being used, because it only answers for the exact old sentence.
+- A condition or effect that names a counter after "transform it" is read on the new face. `kq` looks at both faces now.

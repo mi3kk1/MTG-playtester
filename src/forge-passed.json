@@ -327,7 +327,7 @@
  "Take to the Streets": "|S:B,2,2,;S:B,1,1,V,Citizen.Creature",
  "Tectonic Hazard": "|S:W,c,#1,O,;S:L,1,O,d",
  "Tenacity": "|S:B,1,1,L;S:n,Creature",
- "Tend the Sprigs": "|S:R,1,b,Basic;S?>ctl!Land/Treefolk!7:O,1,{Treefolk~3/4~G~R~Token Creature Treefolk,Y",
+ "Tend the Sprigs": "|S:R,1,b;S?>ctl!Land/Treefolk!7:O,1,{Treefolk~3/4~G~R~Token Creature Treefolk,Y",
  "Terminal Criticism": "|S:K,cp,d,1,,Blue.Creature/Red.Creature/Blue.Planeswalker/Red.Planeswalker;S:H,1",
  "Terror Tide": "|S:W,c,-gperm,A,",
  "Test of Loyalty": "|S:!G,1;S:!!D,1,Y;S:!h,1,Creature,h",

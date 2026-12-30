@@ -1,6 +1,6 @@
 // ---------- Counters ----------
 // p1 = +1/+1 counters (negative: −1/−1), loy = loyalty, lo = chapter, qc = the card's own counters, ct = all others by name (stun, shield, finality, charge …; single letters = keyword counters)
-const kq=(i,k)=>k.length>2&&card(i).qn===k?'qc':k==='lore'&&lastChapter(card(i))?'lo':k; // the card's own kind of counter (charge, spore …)
+const kq=(i,k)=>k.length>2&&(card(i).qn===k||card0(i).back&&(card0(i).qn===k||card0(i).back.qn===k))?'qc':k==='lore'&&lastChapter(card(i))?'lo':k; // the card's own kind of counter (charge, spore …), or that of its other face: counters stay when it transforms
 // the number of a Saga's final chapter, 0 for everything without chapter abilities
 const lastChapter=c=>Math.max(0,...(c.fx||[]).map(f=>+(/^C(\d+)$/.exec(f.tr)||[])[1]||0));
 const cnt=(i,k)=>!i?0:(k=kq(i,k),0)||k==='p1'?Math.max(0,i.p1||0):k==='m1'?Math.max(0,-(i.p1||0)):k==='loy'||k==='lo'||k==='qc'?i[k]||0:i.ct?.[k]||0;

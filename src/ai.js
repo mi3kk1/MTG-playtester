@@ -62,7 +62,7 @@ function moves0(p,inst){
   for(const i of[...p.bf,...p.gy.filter(i=>card(i).fx.some(f=>f.tr[0]==='g'&&f.tr!=='gl'))]){const on=p.bf.includes(i),seen=new Set();const A=on?abils(i):gyAb(i);for(const f of A){if(seen.has(f.tr)||['cw','?','et','sr','cs'].includes(f.op))continue;seen.add(f.tr);if(A.every(g=>g.tr!==f.tr||idleAb(g,own,p,i)))continue;
     if(A.some(g=>g.tr===f.tr&&g.op==='xcm'&&g.a[0]==='-')&&fxScore(p,{tr:f.tr,op:'xcm',a:['-'],m:0},{id:i.id})<2)continue; // another combat: once the attackers are tapped
     if(!own&&(f.tr[0]!=='a'||card(i).fx.some(f=>f.op==='sor')))continue;if(!abil(p,i,f))continue;
-    if(f.op==='at'){if(i.used)continue;for(const x of p.bf.filter(x=>card(x).cr&&x.id!==i.at&&x.id!==i.id&&(f.a[0]!=='leg'||card(x).leg)&&canEquip(x,i)).sort((x,y)=>val(y)-val(x)).slice(0,3))R.push({k:'a',id:i.id,tr:f.tr,h:x.id});continue}
+    if(f.op==='at'){if(i.used)continue;for(const x of p.bf.filter(x=>card(x).cr&&x.id!==i.at&&x.id!==i.id&&equipFits(f,x,p)&&canEquip(x,i)).sort((x,y)=>val(y)-val(x)).slice(0,3))R.push({k:'a',id:i.id,tr:f.tr,h:x.id});continue}
     const T=!f.m&&'KS'.includes(f.op)?targetsFor(p,f,{...i},3):[];if(T.length)for(const t of T)R.push({k:'a',id:i.id,tr:f.tr,t});else R.push({k:'a',id:i.id,tr:f.tr})}}
   return R}
 function doMove(p,m,o={}){

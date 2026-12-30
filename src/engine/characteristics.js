@@ -64,6 +64,7 @@ function layer7(i,toughness){
     if(hum>=0&&hum>stamp&&(!setter||hum>=setter.stamp))setter={stamp:hum,p:1,q:1};
   }
   if(i.auraPT&&(!setter||i.auraPT.stamp>=setter.stamp))setter=i.auraPT;
+  if(i.wearPT&&(!setter||i.wearPT.stamp>=setter.stamp))setter=i.wearPT;
   if(i.setPT&&(!setter||i.setPT.stamp>=setter.stamp))setter=i.setPT;
   if(i.an&&i.anStamp&&(!setter||i.anStamp>setter.stamp)){
     const [p,q]=i.an.split('~');

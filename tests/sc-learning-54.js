@@ -68,7 +68,7 @@ check('69 no non-token copy after removal',()=>{
 });
 check('70 both Academy Wall parts trigger only once',()=>{
   put('Academy Wall');E.cast(p,put('Opt',p,'hand'));
-  assert.deepEqual(g.stack.at(-1).fx.map(f=>f.op),['D','Q']);flush();
+  assert.deepEqual(g.stack.at(-1).fx.map(f=>f.op+' '+f.a),['epl Y,,m,D@1@Y,Q@1@Y']);flush();
   E.cast(p,put('Opt',p,'hand'));assert.equal(g.stack.length,1);
 });
 check('71 infect instead of life loss or marked damage',()=>{

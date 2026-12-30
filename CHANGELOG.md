@@ -12,6 +12,15 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.48 (2026-12-30)
+
+- About 145 more cards run by themselves, among them the Zendikons, Ensoul Artifact, Tezzeret the Seeker, Tezzeret, Agent of Bolas, Liliana, the Last Hope, Liliana Vess, Vraska, Golgari Queen and Phage the Untouchable.
+- Auras and Equipment can turn a land or artifact into a creature and change types, colors, base power and toughness.
+- "Equip Knight {1}", "Equip commander {3}" and Job select work.
+- "You may draw a card. If you do, discard a card" is one question. Without the draw there is no discard any more.
+- "Do A. Then if …, do B" checks the condition after A. Thing in the Ice transforms with the right spell.
+- "That player loses the game" works, and Platinum Angel protects from it.
+
 ## 24.47 (2026-12-30)
 
 - Snow mana works: {S} is paid only with mana from snow permanents, whatever its color. Icehide Golem, Arcum's Astrolabe, Boreal Centaur and about 30 others had a wrong cost before. Faceless Haven runs by itself again.

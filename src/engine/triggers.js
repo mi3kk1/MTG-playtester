@@ -362,6 +362,7 @@ function attach(i,h){G.at=1;const aimed=i.aimed;delete i.aimed; // its host beca
     if(oldHost&&oldHost!==h)syncAuras(oldHost);
     syncAuras(h);
   }
+  if(card(i).bea||h.wear)syncWear();
   if(card(i).aura&&h.c===i.c&&!aimed)queue(G.players[h.c],h,fl(h,'hr'));log(i.c,`${card(i).n} → ${card(h).n}.`,h.c===HU&&i.c!==HU?'bad':'');sba()}
 // deaths of one event (a board wipe, one round of state-based actions): {s:snapshot,c:controller}. Not part of G.
 let LBK=null;const together=fn=>{

@@ -84,6 +84,44 @@ function chosenTypeView(c,type){
   if(!M.has(type))M.set(type,{...c,t:c.t+' '+type});
   return M.get(type);
 }
+// N:bea,P/Q,TYPES,COLORS,HOW,FILTER on an Aura or Equipment: what the permanent it is attached to is meanwhile (request 281).
+// TYPES are added ("Creature Ooze"); with = in front they replace its creature types. COLORS replace its colors (C colorless),
+// with + in front they are added. HOW: w isn't a planeswalker. FILTER: only while the permanent fits by itself.
+const mainTypes=new Set(['Artifact','Creature','Enchantment','Land','Planeswalker','Battle']),wearViews=new WeakMap();
+function wearView(c,s){
+  if(!wearViews.has(c))wearViews.set(c,new Map());
+  const M=wearViews.get(c);
+  if(!M.has(s)){
+    const [types,col,how]=s.split(','),fresh=types[0]==='=',T=(fresh?types.slice(1):types).split(' ').filter(Boolean);
+    let W=c.t.split(' ').filter(Boolean);
+    const k=W.lastIndexOf('Creature'),cr=c.cr||T.includes('Creature');
+    if(fresh&&k>=0)W=W.filter((x,j)=>j<=k||nonCreatureTypes.has(x));
+    if(how.includes('w'))W=W.filter(x=>x!=='Planeswalker');
+    W=W.filter(x=>x!=='Creature');
+    for(const x of T)if(mainTypes.has(x)&&x!=='Creature'&&!W.includes(x))W.push(x);
+    if(cr)W.push('Creature',...c.t.split(' ').slice(k<0?1e3:k+1).filter(x=>W.includes(x)&&!nonCreatureTypes.has(x)));
+    W=W.filter((x,j)=>W.lastIndexOf(x)===j);
+    for(const x of T)if(!mainTypes.has(x)&&!W.includes(x))W.push(x);
+    M.set(s,{...c,cr,t:W.join(' '),land:W.includes('Land'),...(cr&&c.p==null?{p:'0',q:'0'}:{}),...(how.includes('w')?{loy:undefined}:{}),
+      ...(col?{col:col==='C'?'':col[0]==='+'?[...new Set((c.col||'')+col.slice(1))].join(''):col}:{})});
+  }
+  return M.get(s);
+}
+// Read again whenever something is attached and in every check of state-based actions; the later timestamp decides the base values.
+function syncWear(){
+  let hosts;
+  if(G.at)for(const s of all())if(s.at!=null&&card(s).bea){const h=byId(s.at);if(h)((hosts??=new Map()).get(h)||hosts.set(h,[]).get(h)).push(s)}
+  for(const i of all()){
+    if(!i.wear&&!hosts?.has(i))continue;
+    delete i.wear;delete i.wearPT;
+    for(const s of(hosts?.get(i)||[]).sort((a,b)=>(a.layerStamp||0)-(b.layerStamp||0)))for(const f of card(s).fx){
+      const p=G.players[s.c],[size,types='',col='',how='',flt]=f.a;
+      if(f.tr!=='N'||f.op!=='bea'||f.cnd&&!cond(f.cnd,p,s)||flt&&!fit(i,flt,p))continue;
+      if(types||col||how)(i.wear??=[]).push([types,col,how].join(','));
+      if(size){const [P,Q=P]=size.split('/').map(v=>/^\d+$/.test(v)?+v:Math.max(0,num(v,p,s)||0));i.wearPT={stamp:s.layerStamp||0,p:P,q:Q}}
+    }
+  }
+}
 const lookViews=new WeakMap();
 function lookView(c,s){
   if(!lookViews.has(c))lookViews.set(c,new Map());
@@ -112,6 +150,7 @@ function card(i){
   if(i.armyTypes)derived={...derived,t:derived.t+' '+i.armyTypes.join(' ')};
   if(i.colPlus)derived={...derived,col:[...new Set((derived.col||'')+i.colPlus)].join('')}; // "is black in addition to its other colors"
   if(base?.itc&&derived.cr&&derived.fx.length)derived=chosenTypeView(derived,G?.players[i.c]?.typ);
+  if(i.wear)for(const s of i.wear)derived=wearView(derived,s);
   if(i.lok)for(const e of i.lok)if(e.t==null||e.t===G?.turns)derived=lookView(derived,e.s);
   if(i.kwPlus)derived={...derived,kw:[...new Set((derived.kw||'')+i.kwPlus)].join('')}; // "it gains haste" without an end
   if(i.eotTypes&&i.eotTypes.t===G?.turns&&derived.cr)derived={...derived,t:derived.t+' '+i.eotTypes.L.join(' ')}; // bpt,P,Q,A,FILTER,TYPE until end of turn

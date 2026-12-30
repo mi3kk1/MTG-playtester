@@ -3156,4 +3156,11 @@ module.exports={
 "Ajani Unyielding":`L+2:dg,3,99,hand,bot,perm.nonLand;L-2:K,c,x,1,,;L-2:epl,Z,,,H@tp;L-9:P,5,A;L-9:ct,loy,5,O,Planeswalker`,
 "Primary Research":`e:J,1,Y,perm.nonLand.lt4;z?lgy:D,1,Y`,
 "Sun-Blessed Healer":{kw:`L`,fx:`e?kik:J,1,Y,perm.nonLand.lt3;N:kk,1W,`},
+// planeswalkers (request 283)
+"Arlinn Kord":{fx:`L+1:p,2,2,VH;L+0:O,1,{Wolf~2/2~G~~Token Creature Wolf,Y;L+0:tf`,un:1},
+"Jace, the Living Guildpact":`L+1:ltk,Y,2,g1;L-3:K,caep,h,1,,nonLand;L-8:hgl,A;L-8:D,7,Y`,
+"Liliana Vess":`L+1:Q,1,T;L-2:U,t,1,;L-8:J,9,A,Creature`,
+"Tezzeret, Artifice Master":`L+1:O,1,{Thopter~1/1~~F~Token Artifact Creature Thopter,Y;L+0?>^ctl!Artifact!3:D,1,Y;L+0?>ctl!Artifact!3:D,2,Y;L-9:emb,{Emblem Tezzeret~~~~Emblem~z¦U‚b‚1‚perm`,
+"Huatli, Radiant Champion":`L+1:ct,loy,nCreature,S;L-1:p,nCreature,nCreature,;L-8:emb,{Emblem Huatli~~~~Emblem~n=Creature¦D‚1‚Y`,
+"Nissa, Nature's Artisan":`L+3:H,3;L-4:dg,2,2,bf,hand,Land;L-12:B,5,5,T`,
 };

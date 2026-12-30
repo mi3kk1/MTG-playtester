@@ -528,3 +528,16 @@ Fixed while merging (tests in `sc-learning-275-engine.js` and `learning-275.test
 - Reductions that stop at one mana are applied before the others. The player may choose the order (601.2f), and this one is never worse.
 
 The entry "snow mana" of the check of 24.46 is done. Open: for "You may draw a card. If you do, discard a card" (The Celestus and 17 older cards) a person who doesn't draw is still offered the discard. The computer may use Rowan or Will for a discount of 0.
+
+## Check of version 24.48 (requests 280 to 285, PR 40)
+
+Checked at 99b4feb. All changed cards were compared with their texts. Tried in addition, with people at the table: Zendikons on an own and on an opponent's land, with Vindicate, Boomerang, Wrath of God and Naturalize on the Aura; Harmonious Emergence with Vindicate, Murder and 4 damage; Illusory Wrappings with a counter and Giant Growth; I Am Iron Man on an opponent's creature; Coral Net with and without a hand; Chalice of Life at 49 and 48 life; Vorpal Sword; Ninja's Blades with its Hero; Robe of the Archmagi and Unstable Molecule Suit on the right and the wrong creature; Oracle's Vault; Power Taint; Vraska, Golgari Queen; Liliana Vess.
+
+The three places to look at are right: the grouping of "whenever you cast" triggers in `stack.js`, `anthems.js` for Auras on noncreature permanents, and `card(i)` with `i.wear`. A permanent that leaves the battlefield loses `wear`.
+
+Fixed while merging (tests in `sc-learning-280-engine.js`):
+
+- Edgar Markov's Coffin kept its bloodline counters after transforming. Named counters are now also found on the other face (`kq` in `counters.js`).
+- Arlinn Kord didn't transform any more after making the Wolf. The new reading of "Until end of turn, up to one target creature …" kept Forge's translation from being used. She has a rule by hand now; her back still asks.
+
+Open: Nissa, Nature's Artisan says "put all land cards", but a person may choose fewer.
