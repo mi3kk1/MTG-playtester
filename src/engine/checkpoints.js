@@ -27,6 +27,7 @@ function sba(){
     if(G.spellEnds)return;
   }
   if(G.players.some(p=>!p.dead&&!p.ai&&p.tr.some(t=>t.nst || t.f?.tr==='S'))) return;
+  if(G.stack.length)crimes();
   G.checking=true;
   try {
     for(let n=0; n<1000; n++){

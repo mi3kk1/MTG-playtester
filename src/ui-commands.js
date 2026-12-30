@@ -215,6 +215,12 @@ const CM = {
       (a.ids.length !== 2 || !swapOrder(ME(), swapFor(t.f, t.s), a.ids.map(byId)))
     )
       return;
+    if (t.f.op === 'eqa' && a.ids.length) {
+      const it = { ...t.it, id: t.s },
+        r = attachSplit(ME(), t.f, a.ids.map(byId), it);
+      if (!r) return;
+      t.f.eh = r.host.id;
+    }
     if (isGy(t.f) && a.ids.length) {
       const spec = multi(t),
         L = spec?.L || cand(t.f, t);
@@ -1152,7 +1158,13 @@ const H = {
     const n = M.ids.length,
       sp = M.sp,
       t = M.t;
-    if (n < sp.min || n > sp.max || (sp.two && !swapOrder(ME(), swapFor(t.f, t.s), M.ids.map(byId)))) return;
+    if (
+      n < sp.min ||
+      n > sp.max ||
+      (sp.two && !swapOrder(ME(), swapFor(t.f, t.s), M.ids.map(byId))) ||
+      (sp.go && !sp.go(M.ids))
+    )
+      return;
     U.mode = null;
     U.dlg = null;
     U.sel = null;

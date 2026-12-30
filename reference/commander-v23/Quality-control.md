@@ -489,3 +489,14 @@ Fixed while merging (tests in `sc-learning-253-engine.js`):
 - Ether stayed on the battlefield. `tm:xs` exiles it when it is tapped for mana.
 - Ral, Storm Conduit and five older automatic cards could only aim at an opponent, although the text says "target opponent or planeswalker". They use `K,Fp` now.
 - `swc` exchanged a permanent that had gained hexproof or protection after it was targeted.
+
+## Check of version 24.45 (requests 260 to 269, PR 37)
+
+Checked at c545f70. All changed cards were compared with their texts. Tried in addition, with people at the table: Magnetic Theft against ward; Kor Outfitter declined; Armory Automaton with an opponent's Equipment; Pacifism, Lightning Bolt and Giant Growth as crimes; Terror of the Peaks as a target; Spirit Link, Armadillo Cloak, Curiosity, Sigil of Sleep, Elder Mastery and Guilty Conscience in combat; Umezawa's Jitte with two blockers and with double strike; Ashnod's Intervention and exile; Urza's Sylex exiled by an opponent's kind of spell; Atraxa's Skitterfang; Live Long and Prosper. Computer players: Oko, Tyvar, Kumena, Butcher of the Horde, Auriok Windwalker, Stasis Cell.
+
+Fixed while merging (tests in `sc-learning-260-engine.js`):
+
+- `cst` was not asked when an effect casts a spell while it resolves. Under Teferi, Time Raveler an opponent could still cast through cascade, discover or suspend. Such a spell is never cast at sorcery speed (`timeBan(p,1)` in `cast`).
+- Forsaken Miner asked for {B} for the copy on the battlefield too, where the payment did nothing. `evp` no longer triggers `bre` there.
+
+Open: `atx` taxes attacks on a planeswalker too, although Ghostly Prison, Propaganda and Summon: Yojimbo only protect the player (older; right for Forbidding Spirit). In one of seven runs of `u-phone.js` an opponent's full field was cut off at 350x844 for one turn; the phone layout wasn't changed here, and the other six runs were clean.

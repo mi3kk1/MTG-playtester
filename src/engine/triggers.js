@@ -56,11 +56,11 @@ function combatBegins(p){
 }
 // still a permanent, or an emblem, which never leaves
 const onDuty=s=>G.players[s.c]?.em?.includes(s)||where(s.id)?.z==='bf';
-function evp(tr,p,it={}){if(tr==='bc'&&G.bk2?.length)lgiB();if((G.ed||0)>60)throw new Error('Event nesting exceeded');G.ed=(G.ed||0)+1;for(const s of[...p.gy])if(card(s).gR)queue(p,s,fl(s,tr).filter(f=>f.op==='bre'||fromGY(f)),{...it});for(const s of withEm(p))if(fl(s,tr).length&&onDuty(s)){if(tr==='gl'){if(s.gla===G.an)continue;const L=fl(s,tr).filter(f=>fit(it.gf,f.flt,p));if(L.length){s.gla=G.an;queue(p,s,L,{subj:it.subj})}continue}queue(p,s,fl(s,tr),{...it})}G.ed--}
+function evp(tr,p,it={}){if(tr==='bc'&&G.bk2?.length)lgiB();if((G.ed||0)>60)throw new Error('Event nesting exceeded');G.ed=(G.ed||0)+1;for(const s of[...p.gy])if(card(s).gR)queue(p,s,fl(s,tr).filter(f=>f.op==='bre'||fromGY(f)),{...it});for(const s of withEm(p))if(fl(s,tr).length&&onDuty(s)){if(tr==='gl'){if(s.gla===G.an)continue;const L=fl(s,tr).filter(f=>fit(it.gf,f.flt,p));if(L.length){s.gla=G.an;queue(p,s,L,{subj:it.subj})}continue}queue(p,s,fl(s,tr).filter(f=>f.op!=='bre'),{...it})}G.ed--}
 function ev(tr,p,i,u,it={}){if((G.ed||0)>60)throw new Error('Event nesting exceeded');G.ed=(G.ed||0)+1;for(const s of[...p.gy])if(card(s).gR)queue(p,s,fl(s,tr).filter(f=>(f.op==='bre'||fromGY(f))&&fit(i,f.flt,p)),{...it,subj:u});for(const s of withEm(p)){if(!onDuty(s))continue;queue(p,s,fl(s,tr).filter(f=>fit(i,f.flt,p)&&!(s.atp!=null&&s.atp!==i.c)),{...it,subj:u})}G.ed--}
 const payable=(p,f,src)=>{if(f.pay[0]==='^'&&!f.tgs)return reanL(p,f,{...src}).some(i=>i.id!==src.id)&&exOk(p,extras(f.pay.split('|')[1]),src.id)?{first:1}:null;const x=extras(f.pay.split('|')[1]),pl=planPay(p,parseCost(payStr(p,f)));if(!pl||!exOk(p,x,src.id)||x.fl.includes('x'))return null;return{pl,ex:x}};
 function aiSac(p,s,self){if(s.pair)return sacPair(p,s)||[];return sacPool(p,s,self).sort((a,b)=>val(a)-val(b)).slice(0,s.n)}
-const isAb=f=>/^[aqgGL]/.test(f.tr),onStk=f=>!/^[SNo]/.test(f.tr)&&!['M','cln','ben','mlm'].includes(f.op);
+const isAb=f=>/^[aqgGL]/.test(f.tr),onStk=f=>!/^[SNo]/.test(f.tr)&&!['M','cln','ben','mlm'].includes(f.op)&&!(f.op==='ckw'&&f.a[2]==='e');
 function resolvingCondition(f){
   return f.tr==='S'&&f.cnd&&f.cnd[0]!=='>'?{...f,cnd:'>'+f.cnd}:f;
 }
@@ -75,7 +75,7 @@ const CAUSES={
   k:/^(?:k|k2|kE|kOw?|kYw?|kW|kp|kpW|kpYw?|kpOw?|kqO|kA|ka[OPC]?|xk)$/,
   d:/^(?:d[SYAO]|xd|dbd|lv|lb|xlv)$/,
   e:/^(?:e|n|nA|m|mq)$/,
-  h:/^(?:h|H|Hc|HO|xh|hpE|dpS)$/,
+  h:/^(?:h|H|Hc|HO|xh|xhp|hpE|dpS)$/,
   c:/^(?:[cC]A?2?|mg|hr)$/,
   g:/^lg$/,
   w:/^(?:wd|w2|wO2?)$/,
@@ -86,7 +86,7 @@ const CAUSES={
 let DYING=null;
 const lateRules=(cause,key)=>cause!=='d'||!LBK&&!DYING?[]:[...(LBK?.rules||[]),...(DYING?[DYING]:[])].filter(s=>card(s)[key]&&where(s.id)?.z!=='bf');
 // riot is a choice as the creature enters, not a triggered ability
-const riot=(src,f0)=>f0.tr==='e'&&f0.m===1&&(f0.op==='P'||f0.op==='b')&&(L=>L.some(f=>f.op==='P'&&f.a[1]==='S')&&L.some(f=>f.op==='b'&&f.a[2]==='H'))(card(src).fx.filter(f=>f.tr==='e'&&f.m===1));
+const riot=(src,f0)=>f0.op==='ckw'&&f0.a[2]==='e'||f0.tr==='e'&&f0.m===1&&(f0.op==='P'||f0.op==='b')&&(L=>L.some(f=>f.op==='P'&&f.a[1]==='S')&&L.some(f=>f.op==='b'&&f.a[2]==='H'))(card(src).fx.filter(f=>f.tr==='e'&&f.m===1));
 function triggerSilenced(p,src,f0,it){
   const cause='ed'.split('').find(k=>CAUSES[k].test(f0.tr));
   if(!cause||!onStk(f0)||riot(src,f0))return false;
@@ -107,7 +107,7 @@ function extraTriggers(p,src,f0,it){
   for(const {s,f} of [...stat(p,'xtr'),...late]){
     const [cause='',kinds='',own='',flags='']=f.a,u=cause==='k'&&f0.tr==='k'||f0.tr==='e'?it.subj??info(src):it.subj;
     if(cause&&!CAUSES[cause].test(f0.tr))continue;
-    if(cause==='h'&&f0.tr==='dpS'&&!/Damage$/.test(G.step||''))continue;
+    if(cause==='h'&&/^(?:dpS|xhp)$/.test(f0.tr)&&!/Damage$/.test(G.step||''))continue;
     if(cause==='d'&&(!u?.t?.includes('Creature')||!isTok(src)&&/^l|^xl/.test(f0.tr)&&where(u.id)?.z!=='gy'))continue;
     if(cause==='k'&&flags.includes('m')&&G.active!==p.i)continue;
     if(cause!=='k'&&flags.includes('m')&&(u?.c??p.i)!==p.i)continue;
@@ -275,7 +275,7 @@ function finishedSagas(){
 }
 // what an Aura can be put on, as the effect a person chooses for
 const auraTarget=c=>{const k=enchants(c);return{tr:'e',op:'at',a:[k?.a[0]==='L'||k?.a[0]==='l'?'l':k?.a[0]==='P'?'P':'','',k?.a[4]||'',k?.a[5]||'']}};
-function hostile(c){const k=c.fx.find(f=>f.op==='K'&&f.tr==='N');return k?.a[0]==='-'||c.fx.some(f=>f.op==='cta'||f.op==='lza')||c.fx.some(f=>f.op==='A'&&(/^-/.test(f.a[0])||/[ab]/.test(f.a[3]||'')||f.a[2]?.includes('e')))||c.fx.some(f=>/^x(?:[ukz]|dr)/.test(f.tr)&&f.op==='L')}
+function hostile(c){const k=c.fx.find(f=>f.op==='K'&&f.tr==='N');return k?.a[0]==='-'||c.fx.some(f=>f.op==='cta'||f.op==='lza')||c.fx.some(f=>f.op==='A'&&(/^-/.test(f.a[0])||/[ab]/.test(f.a[3]||'')||f.a[2]?.includes('e')))||c.fx.some(f=>/^x(?:[ukz]|dr)/.test(f.tr)&&f.op==='L'||/^xh[ac]$/.test(f.tr)&&(f.op==='sj'||f.op==='L'&&f.a[1]==='X'))}
 // the best host for a computer player's Aura, only among the permanents it may enchant
 // aimed: for an Aura spell, which targets its host (an Aura put onto the battlefield doesn't, so shroud is no obstacle)
 function auraHost(p,i,aimed){

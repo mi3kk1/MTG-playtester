@@ -311,6 +311,15 @@ Test each encoding against the merged card with a positive and a negative case. 
 | 257 | `cs,Instant/Sorcery,2` (Complete the Circuit), `srd,1` (Chocobo Camp) |
 | 258 | `S:slg,Creature.lt#x+1,b` (Finale of Devastation), `e:slg,nm_Command%20Tower,h` (Tower Winder) |
 | 259 | `S:swc,Creature,Creature,AA` (Switcheroo), `u:swc,nonLand,nonLand,YO,m` (Puca's Mischief), `e:swc,S,Creature,AO,,x` (Gilded Drake) |
+| 260 | `e:eqa,Equipment.mine,Creature.mine,,o` (Kor Outfitter), `k:eqa,Equipment,S,*` (Armory Automaton) |
+| 261 | `a1\|:ckw,FDL,S` (Assassin Initiate) |
+| 262 | `cri?o1:P,1,S` (Vadmir, New Blood), `N?crime:B,2,0,` (Slickshot Vault-Buster) |
+| 263 | `xhc:qc,2` (Umezawa's Jitte), `xha:H,@` (Spirit Link), `xhp?xo:D,1,Y` (Curiosity) |
+| 264 | `N:tgc,0,3` (Terror of the Peaks), `N:tga,Creature.fly,2` (Jubilant Skybonder), `a\|&T!Merfolk!1!o:b,0,0,0` (Kumena) |
+| 266 | `N:cst,s,O` (Teferi, Time Raveler), `N:cst,m,A` (Dosan) |
+| 267 | `S:tgp,Creature,A,shape,Snake/1/1/G` (Snakeform) |
+| 268 | `S:K,c,yT,1,,` (Misleading Motes), `dS~\|:tlb,3;exS~\|:tlb,3` (God-Eternal Oketra) |
+| 269 | `N:eqd,1,oth` (Bladehold War-Whip), `L+1:ez,utl,2` (Teferi, Hero of Dominaria) |
 
 `psh`: TO and FROM are joined with `&`: empty everything, `Y` you, `P` players, `S` this card, `H` the attached creature, `Z` the earlier target (without a target: the card itself), else a filter where `.mine` and `.opp` are seen from the shield's controller; FROM `?FILTER` or `?any` is a source of your choice. KIND `c` combat, `n` noncombat. AMOUNT empty all, `1x` the next time, `N`. THEN `H` life, `P` +1/+1 counters, `D` the source's controller draws, `M` opponents mill, `O<token>` tokens. `sd`: AMOUNT, whose source (`A Y O a S`), to whom (`A Y O`), KIND, source filter, permanent filter (`-` players only, `@h` attached, `@s` this card), `o` not this card, THEN. All of this is read from the text; write it yourself only for the rest.
 

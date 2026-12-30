@@ -237,3 +237,10 @@ Requests 253 to 259 are in `main`; `joinAttack`, `tapAll` and the counters by se
 - After adding tokens, look through the new token lines themselves: Aphelia's wrong number stood there in plain sight, but no card line showed it.
 - A new operation with targets has to ask for hexproof and protection again when it resolves. `checkTargets` only sees whether the permanent is still the same object.
 - "{T}, Exile this: Add …" isn't covered by the mana flags. `merge.js` adds `tm:xs`, so for such cards nothing is left to do.
+
+## Review of engine package 28: merged as version 24.45
+
+Requests 260 to 269 are in `main`. Re-checking hexproof and protection on resolution, as asked last time, is done in `eqa`. Fixed while merging: spells cast by an effect under Teferi, and Forsaken Miner on the battlefield. Details in `Quality-control.md`.
+
+- A rule about when or from where spells may be cast has two places: `forbid` for normal casting and the start of `cast` for free casting by an effect.
+- `bre` works from the graveyard only. New trigger events should leave it out for permanents (`evp` does so now).

@@ -655,7 +655,7 @@ function askCost(ex, self, txt, go) {
     p = ME();
   if (ex.sac?.pair) for (const flt of ex.sac.flt.split('/')) st.push({ ty: 'S', z: 'bf', flt, n: 1, pair: ex.sac });
   else if (ex.sac) st.push({ ty: 'S', z: 'bf', flt: ex.sac.flt, n: ex.sac.n, o: ex.sac.o });
-  if (ex.tapc) st.push({ ty: 'T', z: 'bf', flt: ex.tapc.flt, n: ex.tapc.n });
+  if (ex.tapc) st.push({ ty: 'T', z: 'bf', flt: ex.tapc.flt, n: ex.tapc.n, o: ex.tapc.o });
   if (ex.ret) st.push({ ty: 'R', z: 'bf', flt: ex.ret.flt, n: ex.ret.n });
   if (ex.gyx) st.push({ ty: 'G', z: 'gy', flt: ex.gyx.flt, n: ex.gyx.n });
   if (ex.zx) st.push({ ty: 'Z', z: 'bf', flt: ex.zx.flt, n: ex.zx.n, o: 1 });

@@ -42,10 +42,38 @@ function apnapSeats(start = G.active) {
   }
   return seats;
 }
+// cri: "whenever you commit a crime" (request 262, CR 700.13): a spell or ability of yours targets an opponent, a spell,
+// ability or permanent an opponent controls or a card in an opponent's graveyard. Looked at once for each, when it waits
+// on the stack with all its targets. A copy targets nothing new.
+function crimes() {
+  for (const it of [...G.stack]) {
+    if (it.crd || it.copy) continue;
+    const p = G.players[it.p];
+    if (!p || !p.ai && p.tr.some(t => t.ann === it.id)) continue; // still choosing
+    const foe = k => k != null && k !== p.i,
+      ids = (it.fx || []).flatMap(f => f ? [...(f.tgs || []), f.tg, f.tf != null ? 'P' + f.tf : null] : []);
+    const w = it.ctr ?? (it.trig ? it.it?.ctr : null);
+    if (w == null && ids.every(id => id == null)) continue; // nothing is targeted (yet)
+    it.crd = 1;
+    if (ids.some(id => {
+      if (typeof id === 'string') return foe(+id.slice(1));
+      if (id == null || id < 0) return false;
+      const x = where(id);
+      return x && (x.z === 'bf' ? foe(x.c.c) : x.z === 'gy' && foe(x.c.o));
+    }) || w != null && foe(G.stack.find(s => s.id === w)?.p)) commitCrime(p, it.it?.g ?? it.id);
+  }
+}
+function commitCrime(p, key) {
+  if (p.crk === key) return; // another step of the same ability
+  p.crk = key;
+  p.crT = G.turns;
+  evp('cri', p);
+}
 function prepareStack() {
   // A skipped or declined last instruction can leave the queue without apply().
   if(G.spellEnds||G.afterChoices)sba();
   soleTarget(G.stack.at(-1));
+  crimes();
   if (!G.pendingTriggers) return;
   const seats = apnapSeats(), batch = [];
   G.pendingTriggers = false;

@@ -17,6 +17,13 @@ function setStats(i,p,q){
   i.setPT.p=p-dp;i.setPT.q=q-dq;
 }
 function setBasePT(i,p,q){i.bt={t:G.turns,stamp:nextLayerStamp(),p,q}}
+// "loses all abilities and becomes a green Elk creature with base power and toughness 3/3": SPEC TYPE/P/Q/COLORS, for good or until end of turn
+function reshape(i,spec,forGood){
+  const [type,P,Q,col='']=spec.split('/'),stamp=nextLayerStamp();
+  (i.lok??=[]).push({...(!forGood&&{t:G.turns}),s:'b'+type+'/'+col});
+  if(forGood){i.setPT={stamp,p:+P,q:+Q};i.noAb=stamp;delete i.gx}
+  else{i.bt={t:G.turns,stamp,p:+P,q:+Q};i.nul=G.turns;i.nulStamp=stamp}
+}
 function layer7(i,toughness){
   const c=card(i);
   if(!c.cr)return 0;
@@ -49,6 +56,7 @@ const KWN={d:'defender',F:'flying',R:'reach',T:'trample',D:'deathtouch',L:'lifel
 function survivesLoss(i,k,stamp=0){
   if(G.layers&&stamp<=G.layers.hum&&byId(i.id)===i&&card(i).cr)return false;
   if(i.nul===G.turns&&k!=='j'&&stamp<=(i.nulStamp||0))return false;
+  if(i.noAb!=null&&k!=='j'&&stamp<=i.noAb)return false; // for good (request 267)
   if((i.vr==='z'||i.vr==='m')&&stamp<(i.auraStamp||0))return false;
   if(i.alk?.[k]!=null&&stamp<=i.alk[k])return false;
   return !(i.lkw?.t===G.turns&&i.lkw.k.includes(k)&&stamp<=(i.lkw.at?.[k]||0));
