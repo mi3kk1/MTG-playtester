@@ -120,6 +120,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Other players' actions (2026-12-30):** about 200 "whenever a player / an opponent casts, draws, discards, attacks, cycles, sacrifices, loses life" triggers use the right side (`C` vs `cA`, `cA2=opp` vs `cA2=`, `wO`, `wxO`, `kpY`, `cyA`, `XA`, `olz`).
+
 - **Commander conditions (2026-12-30):** lieutenant and "if you control a commander" (`?cmd`, `?ctl!cmd!1`, 17 cards), the six "if you control a commander as you cast this spell, you may choose both / all" spells (`N:mx,c`), and "for each time you've cast your commander from the command zone" (`cct`, 6 cards) right.
 
 - **Back faces and adventure halves sample (2026-12-30):** 14 of the 533 automatic `>` rows read in full (werewolves with day/night, transform triggers, adventures, omens, Mishra's "choose three"), all right.
