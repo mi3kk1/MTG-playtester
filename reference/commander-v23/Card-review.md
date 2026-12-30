@@ -120,6 +120,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **"… that creature" combat triggers and returns (2026-12-30):** 25 "destroy / return that creature" block and damage triggers carry "at end of combat" exactly when the text says it (`sj,d,e`); 34 "return it to the battlefield (tapped) (under your / its owner's control) (with a counter)" match (`rbi`). Other "that player" triggers without a target use `X` / `P`, except R79.
+
 - **Who draws, discards, mills, loses, gains, sacrifices (2026-12-30):** "target player / target opponent / each player / each opponent / that player" against the player field of `D`, `Q` (discard), `I` (mill), `L`, `H`, `E`: about 650 lines right, except R79. Aura and Equipment "that player" triggers otherwise use `X`.
 
 - **Changed data on 24.35 (2026-12-30):** all 62 automatic cards whose data changed since 24.34 (the R67 to R74 fixes plus Escape Protocol, Scrollshift, Temmet, Apocalypse Runner, Roalesk, Serpent Generator's token …) match their text; no new defects from the fixes. Relentless Dead now excludes itself, but R11 (mana value X) is still open.
