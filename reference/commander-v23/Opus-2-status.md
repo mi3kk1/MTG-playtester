@@ -74,3 +74,5 @@ Also checked on 2026-12-28 (commit `229cb1b`): the patterns "each other creature
 - Don't merge the PRs yourself; Opus 4 merges after the review.
 
 2026-12-30, checked against main 24.49: R61 and R75 to R81 are fixed. Still open for Opus 3: R11 (Relentless Dead, mana value X) and R82 (new: Closing Statement can destroy your own creature or planeswalker). Details in `Card-review.md` on `eicler/card-review-2`.
+
+2026-12-30, checked against main 24.50: R82 is fixed. Still open for Opus 3: R11 (Relentless Dead, mana value X). The 254 newly automatic and 18 changed cards were checked by sample and in full respectively, no new defects.
