@@ -120,6 +120,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Cast-trigger conditions (2026-12-30):** "during an opponent's turn" (`?^my`), "during your turn" (`?my`), "from exile" (`?fex`), "from your graveyard", "from anywhere other than your hand" (`?nh`), "that targets a creature (you control)" (`?stg!Creature(!Y)`), "that targets only ~" and first / second spell each turn right (about 80 cards).
+
 - **Own damage triggers (2026-12-30):** about 270 "whenever ~ deals (combat) damage to …" use the matching key: combat to a player `h`, combat to a creature `hcr`, any damage to a player `dpS`, to an opponent `dpS?xo` (only R78 remains: planeswalkers).
 
 - **Random-card games (2026-12-30, `main` 24.35):** `tests/rnd.js` for 200 seconds: 26 four-player games with 5,200 different random cards, no engine errors, one game without an end inside the round limit.
