@@ -144,6 +144,7 @@ function aim(p,fs,it){ // the AI picks targets
     else if(f.op==='lkw'&&f.a[1]!=='S'){const c=foes(p).flatMap(q=>q.bf).filter(i=>card(i).cr&&[...f.a[0]].some(k=>has(i,k))&&!has(i,'X')).sort((x,y)=>val(y)-val(x))[0];if(c)f.tg=c.id}
     else if(f.op==='nbl'){const n=numAI(f.a[0]||'1',p,it)||1;if(n>1){f.tgs=foes(p).flatMap(q=>q.bf).filter(i=>card(i).cr&&!i.tap&&!has(i,'X')).sort((x,y)=>pow(y)-pow(x)).slice(0,n).map(i=>i.id);if(f.tgs[0]!=null)f.tg=f.tgs[0]}else{const t=bestTarget(p,{a:['c','x']},it);if(t)f.tg=t.i.id}}
     else if(f.op==='swc'){const {ids}=swapAim(p,f,it);if(f.a[0]==='S')f.tg=ids[0]??-1;else f.tgs=ids}
+    else if(f.op==='eqa'){const {ids,eh}=attachAim(p,f,it);f.eh=eh;if(f.a[0]==='S'||f.a[0]==='J'||/^[SJE]$/.test(f.a[1])&&f.a[2]!=='*')f.tg=ids[0]??-1;else f.tgs=ids}
     else if(f.op==='swp'&&f.a[0]==='T'){const t=swpT(p);if(t)f.tg=t.id}
     else if(f.op==='bku'){const me=it?.id!=null&&byId(it.id),L=p.bf.filter(i=>card(i).cr&&i.id!==me?.id&&!i.sick&&!i.tap).sort((x,y)=>pow(y)-pow(x));f.tg=(G.active===p.i&&L[0]?L[0]:me||L[0])?.id} // backup: on a creature that can still attack this turn, else on itself
     else if(f.op==='frp'&&f.a[1]==='T')f.tf=topT(p).i;

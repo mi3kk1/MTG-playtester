@@ -310,11 +310,16 @@ function lastingEffect(f,p,src,n,it){
       if(found.length)log(p.i,`${sn}: ${vai(p)?p.name+'’s':'your'} creatures have ${found.map(k=>k==='>'?'skulk':KWN[k]||k).join(', ')} until end of turn.`,'q');
       break;
     }
-    // Choose one of these keywords; your creatures gain it.
+    // ckw,KEYS,WHO,HOW: choose one of these keywords (+ a +1/+1 counter). WHO gains it until end of turn: '' your creatures,
+    // S this card, Z the target, J the trigger's creature, X the attached creature, N the new token; HOW c: as a counter,
+    // e: the counter it enters with. (request 261)
     case'ckw':{
-      const keys=[...a[0]],k=keys[rulePick(p,['chooseKeyword',src.id,it.g],sn+' — choose an ability',keys.map(k=>KWN[k]||k),keys.length-1)];
-      for(const i of p.bf)if(card(i).cr)grantUntilCleanup(i,k);
-      log(p.i,`${sn}: creatures ${vai(p)?p.name+' controls':'you control'} gain ${KWN[k]||k} until end of turn.`,'q');break;
+      const self=byId(src.id),L=!a[1]?p.bf.filter(i=>card(i).cr):[a[1]==='S'?(self&&(src.objectId==null||self.objectId===src.objectId)?self:null):byId({Z:X.tg?.id,J:it.subj?.id,X:self?.at,N:X.tok}[a[1]])].filter(Boolean);
+      if(!L.length)break;
+      const keys=[...a[0]],how=a[2]||'',name=k=>k==='+'?'+1/+1':KWN[k]||k,main=keywordChoice(p,L,keys);
+      const k=keys[rulePick(p,['chooseKeyword',src.id,it.g],sn+' — choose '+(how?'a counter':'an ability'),keys.map(name),main)];
+      for(const i of L)if(how)put(i,k==='+'?'p1':k,1);else grantUntilCleanup(i,k);
+      log(p.i,how?`${card(L[0]).n} gets a ${name(k)} counter.`:`${sn}: ${a[1]?card(L[0]).n+' gains':'creatures '+(vai(p)?p.name+' controls':'you control')+' gain'} ${name(k)} until end of turn.`,'q');break;
     }
     // Flip a coin for each permanent that fits; those with tails are destroyed.
     case'cfw':{

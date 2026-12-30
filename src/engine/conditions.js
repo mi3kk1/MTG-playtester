@@ -38,6 +38,7 @@ function cond(c,p,s,it){
     case'eachlife':return alive().every(q=>q.life<=+a[1]);
     case'anylife':return alive().some(q=>q.life<=+a[1]); // a player has N or less life
     case'endY':return G.active===p.i&&G.step==='end';
+    case'crime':return p.crT===G.turns; // you committed a crime this turn
     case'night':return G.dn==='night';
     case'ttou':return p.bf.filter(i=>card(i).cr).reduce((n,i)=>n+Math.max(0,tou(i)),0)>=+a[1]; // total toughness
     case'nfd':return!it?.fd; // not the first card of that player's draw step

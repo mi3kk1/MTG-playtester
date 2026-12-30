@@ -172,7 +172,7 @@ function cast(p,i,o={}){
 // anyone can respond. Each choice waits in p.tr like the effects of a resolving spell, marked with the spell's stack
 // id (ann). The answer is kept on the spell: it.fx carries the targets, so everyone sees them, and it.ann what else was said.
 const announceOps=new Set(['K','P','p','b','Q','L','F','t','D','G','S','E','I','H','J','h','ut','cp','ct','dbc','pvn','nbl','pc','fz','rg','gd','bpt',
-  'swp','shuffleGY','tou','rt','lkw','nby','nbs','mbk','hi','ana','anv','shc','kd','nrt','gxt','cdm','dpw','xse','zg','ncO','e','lookHand','tn','xp','lac','wkt','mva','mc','at','k','rsk','tgp','apc','ru','pst','lse','lsx','bcp','frp','ply','gcm','dnt','swc','xfc','xpl','xcn','nbk','ltk','una','Z']);
+  'swp','shuffleGY','tou','rt','lkw','nby','nbs','mbk','hi','ana','anv','shc','kd','nrt','gxt','cdm','dpw','xse','zg','ncO','e','lookHand','tn','xp','lac','wkt','mva','mc','at','k','rsk','tgp','apc','ru','pst','lse','lsx','bcp','frp','ply','gcm','dnt','swc','eqa','xfc','xpl','xcn','nbk','ltk','una','Z']);
 // the creature type a computer player names when creatures of every other type are hit: the one that keeps most of
 // its own side and least of the others'
 function sparedType(p){
@@ -192,7 +192,7 @@ function spellEffects(it){
 function announces(t){ // is this waiting effect chosen for while casting?
   const f=t.f,why=untargetedChoices[t.n]||'';
   if(f.op==='mo')return !f.pay&&!t.pw;
-  if(f.pay||!announceOps.has(f.op)||f.op==='e'&&f.a[0]!=='1')return false;
+  if(f.pay||!announceOps.has(f.op)||f.op==='e'&&f.a[0]!=='1'||f.op==='eqa'&&(f.a[3]||'').includes('n'))return false;
   if(why.includes('g')&&'Jh'.includes(f.op)||why.includes('p')&&f.op==='cp'||why.includes('u')&&f.op==='ut'||why.includes('k')&&f.op==='k')return false;
   return typeof choosesTarget==='function'&&choosesTarget(t);
 }

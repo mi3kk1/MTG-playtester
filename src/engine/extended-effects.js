@@ -427,6 +427,7 @@ function apply1(f,p,src,n,it){ // true = done
     case'xcn':exileCastNow(f,p,src,X,it,N,sn);break;
     case'gcm':massControl(f,p,src,X,it,sn);break;
     case'swc':exchangeControl(f,p,t,src,it,sn);break;
+    case'eqa':attachByEffect(f,p,t,X,it,src,sn);break;
     case'own':returnToOwners(f,p,src);break;
     case'ply':break; // only chooses the player (X.tp)
     case'dnt':giveAway(f,p,t,src,X,it,sn);break;

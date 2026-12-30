@@ -611,6 +611,7 @@ function cond(c,p,s,it){
     case'eachlife':return alive().every(q=>q.life<=+a[1]);
     case'anylife':return alive().some(q=>q.life<=+a[1]); // a player has N or less life
     case'endY':return G.active===p.i&&G.step==='end';
+    case'crime':return p.crT===G.turns; // you committed a crime this turn
     case'night':return G.dn==='night';
     case'ttou':return p.bf.filter(i=>card(i).cr).reduce((n,i)=>n+Math.max(0,tou(i)),0)>=+a[1]; // total toughness
     case'nfd':return!it?.fd; // not the first card of that player's draw step
@@ -2241,6 +2242,64 @@ function ctlSync(cleaning=false){
     break;
   }
 }
+// eqa,WHAT,ONTO,N,FLAGS: attach something to a creature through an effect (request 260, CR 701.3). WHAT: S this card, J the
+// permanent the trigger is about, or a filter for target Equipment and Auras. ONTO: S this card, J the creature the trigger
+// is about, E the creature this card is attached to, or a filter for the target. N: how many of WHAT, * any number.
+// FLAGS: o "up to one", n nothing is targeted (the choice is made while it resolves).
+const FIXED=/^[SJE]$/;
+function attachEnd(f,k,it){ // the permanent a fixed end of the effect means, or null when it isn't there anymore
+  const w=f.a[k],me=it?.id!=null?byId(it.id):null;
+  const same=x=>{const i=byId(x?.id);return i&&(x.objectId==null||(i.objectId??0)===x.objectId)?i:null};
+  return w==='S'?me:w==='E'?(me?.at!=null?byId(me.at)||null:null):w==='J'?(it?.subj?same(it.subj):me):null;
+}
+const attachFits=(p,f,i,k,it)=>fit(i,dynF(f.a[k],p,it),p)&&(!k||card(i).cr);
+// may this permanent be chosen for one end of the effect? The other end, if it is fixed, has to go with it.
+function attachPick(p,f,i,it){
+  const [W,H]=[0,1].map(k=>FIXED.test(f.a[k])),w=W&&attachEnd(f,0,it),h=H&&attachEnd(f,1,it);
+  if(W&&!w||H&&!h||!(f.a[3]||'').includes('n')&&(prot(i,it)||i.c!==p.i&&has(i,'X')))return false;
+  const gear=!W&&i!==h&&attachFits(p,f,i,0,it)&&(!h||i.at!==h.id&&canHold(h,i)),host=!H&&i!==w&&attachFits(p,f,i,1,it)&&(!w||w.at!==i.id&&canHold(i,w));
+  return gear||host;
+}
+// the chosen permanents, split into what is attached and what it is attached to; null when they don't go together
+function attachSplit(p,f,L,it){
+  const W=FIXED.test(f.a[0]),H=FIXED.test(f.a[1]),w=W&&attachEnd(f,0,it),h=H&&attachEnd(f,1,it),max=f.a[2]==='*'?99:+(f.a[2]||1);
+  if(W&&!w||H&&!h)return null;
+  if(W&&H)return{gear:[w],host:h};
+  const ok=(gear,host)=>host&&gear.length>0&&gear.length<=max&&!gear.includes(host)&&(H||attachFits(p,f,host,1,it))&&gear.every(i=>(W||attachFits(p,f,i,0,it))&&canHold(host,i))?{gear,host}:null;
+  if(W)return L.length===1?ok([w],L[0]):null;
+  if(H)return ok(L,h);
+  const tries=f.eh!=null?L.filter(i=>i.id===f.eh):L;
+  for(const x of tries){const r=ok(L.filter(i=>i!==x),x);if(r)return r}
+  return null;
+}
+// what a computer player would attach, and what that is worth to it
+function attachAim(p,f,it){
+  const none={v:0,ids:[]},W=FIXED.test(f.a[0]),H=FIXED.test(f.a[1]),w=W&&attachEnd(f,0,it),h=H&&attachEnd(f,1,it);
+  if(W&&!w||H&&!h)return none;
+  const targeted=!(f.a[3]||'').includes('n'),free=i=>!targeted||!prot(i,it)&&(i.c===p.i||!has(i,'X'));
+  const bad=i=>card(i).aura&&hostile(card(i)),max=f.a[2]==='*'?99:+(f.a[2]||1);
+  const gears=W?[w]:p.bf.filter(i=>free(i)&&attachFits(p,f,i,0,it)&&!bad(i));
+  if(!gears.length)return none;
+  const worth=(i,g)=>i&&card(i).cr?(val(i)+(has(i,'F')?1:0)+(G.active===p.i&&i.c===p.i&&(i.sick||i.tap)?-1.5:0))*((i.c===p.i)===!bad(g)?1:-1):0;
+  const hosts=H?[h]:all().filter(i=>card(i).cr&&free(i)&&attachFits(p,f,i,1,it)).sort((a,b)=>val(b)-val(a)).slice(0,24);
+  let best=none;
+  for(const x of hosts){
+    const L=gears.filter(g=>g!==x&&g.at!==x.id&&canHold(x,g)).map(g=>({g,v:worth(x,g)-worth(g.at!=null&&byId(g.at),g)-.5})).filter(y=>y.v>0).sort((a,b)=>b.v-a.v).slice(0,max);
+    const v=L.reduce((s,y)=>s+y.v,0);
+    if(v>best.v)best={v,ids:[...W?[]:L.map(y=>y.g.id),...H?[]:[x.id]],eh:H?null:x.id};
+  }
+  return best;
+}
+function attachByEffect(f,p,t,X,it0,src,sn){
+  const s=byId(src.id),it={...it0,id:s&&(src.objectId==null||s.objectId===src.objectId)?s.id:-1};
+  const targeted=!(f.a[3]||'').includes('n');
+  // hexproof or protection gained in the meantime: that target is illegal, the rest still happens (CR 608.2b)
+  const legal=i=>!targeted||!(prot(i,{...it,id:src.id,c:it.c??src})||i.c!==p.i&&has(i,'X'));
+  const L=(f.tgs?f.tgs.map(byId):[t]).filter(i=>i&&legal(i)),r=attachSplit(p,f,L,it);
+  if(!r){log(p.i,`${sn}: nothing is attached.`,'q');return}
+  for(const g of r.gear)if(g.at!==r.host.id)attach(g,r.host);
+  X.tg=info(r.host);
+}
 // a battle without defense counters is defeated: a Siege is exiled and its controller casts it transformed for free
 function defeat(i){const c=card(i),p=G.players[i.c];log(p.i,`${c.n} is defeated.`);if(!/\bSiege\b/.test(c.t)||!c.back||isTok(i)){move(i,'gy');return}move(i,'ex');const w=where(i.id);if(w?.z!=='ex'||p.dead)return;if(G.sim){move(w.c,'bf',{c:p.i,f:1});return}freeCast(p,w.c,{f:1})} // the AI's look-ahead sees the back face at once
 // a battle whose protector is gone gets a new one, or goes to the graveyard
@@ -2270,6 +2329,7 @@ function sba(){
     if(G.spellEnds)return;
   }
   if(G.players.some(p=>!p.dead&&!p.ai&&p.tr.some(t=>t.nst || t.f?.tr==='S'))) return;
+  if(G.stack.length)crimes();
   G.checking=true;
   try {
     for(let n=0; n<1000; n++){
@@ -2497,14 +2557,14 @@ function fxScore0(p,f,it){
   const a=f.a,n=numAI(a[0],p,it);
   switch(f.op){
     case'tgp':{const t=grantAim(p,f,it);return t?a[2]==='lock'?Math.min(4,val(t)*.6):a[2]==='type'?(p.bf.some(s=>card(s).fx.some(g=>g.tr[0]==='a'&&g.op==='S'))?2:.2):a[2]==='anim'&&t.c!==p.i?val(t):a[2]==='look'?.05:1.5:0}case'epl':{if((a[2]||'').includes('u')){const no=eplFx((a[5]||'').replace(/^\^/,'')),W=a[0][0]==='T'?(f.tf!=null?[G.players[f.tf]]:[lifeAim(p,f,it)].filter(Boolean)):whoP(a[0],p,f,it);return W.reduce((s,q)=>s+(q===p?-1:.45)*(a[5][0]==='^'?lifeLossWorth(q,no[0].a[0]):-eplWorth(q,no[0],it)),0)}const g=(q,L)=>L.reduce((s,e)=>s+eplWorth(q,e,it),0),L=eplFx(a[3]),M=a[2]||'';let s=0;const W0=a[0]==='c'?foes(p).slice(0,1):a[0]==='T'?(f.tf!=null?[G.players[f.tf]]:[lifeAim(p,f,it)].filter(Boolean)):a[0]==='G'?[]:whoP(a[0],p,f,it);for(const q of M.includes('n')?alive().filter(q=>!W0.includes(q)):M.includes('b')?[p,...W0]:W0)if(!a[1]||cond(a[1],q,byId(it?.id),it)){const v=g(q,L);s+=(q===p?1:-.5)*(M.includes('m')?Math.max(0,v):v);if(a[4]?.[0]==='^')s+=.4*g(p,eplFx(a[4].slice(1)));if(a[5]&&a[5][0]!=='^')s+=.5}return s}case'pho':case'lok':case'flg':return 0;case'dtd':return .4;case'rgy':return p.gy.filter(i=>fit(i,a[1],p)).length?Math.min(n||1,3)*(a[2]==='h'?1.3:3):0;case'frp':return a[1]==='Y'?-1.5:a[1]==='T'?2.5:.3;case'bcp':{if((a[4]||'')[0]==='J')return .8;const i=copyAim(p,f,it);return i?Math.min(6,copyGain(p,f,i,it?.id)):-1}case'gyx':return .5;case'pst':case'lse':case'lsx':return whoP(a[0],p,f.a[0]==='T'?{...f,tf:f.tf??lifeAim(p,f,it)?.i}:f,it).reduce((s,q)=>s+lifeWorth(p,f,q,it),0);case'xnm':return .6;
-    case'srd':return n*.75;case'slg':{const F=dynF(a[0],p,it);return p.gy.some(i=>!F||fit(i,F,p))||!searchBarred(p)&&p.lib.some(i=>!F||fit(i,F,p))?3:0}case'swc':return swapAim(p,f,it).v;case'gcm':return massControlGain(p,f,it);case'own':return all().reduce((s,i)=>s+(i.c!==i.o?val(i)*(i.o===p.i?1:i.c===p.i?-1:0):0),0);case'ply':return 0;
+    case'srd':return n*.75;case'slg':{const F=dynF(a[0],p,it);return p.gy.some(i=>!F||fit(i,F,p))||!searchBarred(p)&&p.lib.some(i=>!F||fit(i,F,p))?3:0}case'swc':return swapAim(p,f,it).v;case'eqa':return Math.min(4,attachAim(p,f,it).v);case'gcm':return massControlGain(p,f,it);case'own':return all().reduce((s,i)=>s+(i.c!==i.o?val(i)*(i.o===p.i?1:i.c===p.i?-1:0):0),0);case'ply':return 0;
     case'dnt':{if(a[0]!=='T'){const i=a[0]==='S'?byId(it?.id):null;return i?-val(i):0}const L=p.bf.filter(i=>!a[2]||fit(i,a[2],p)).map(val);return L.length?-Math.min(...L):-1}
     case'die':return .05;case'cdm':{const c=f.tg!=null?byId(f.tg):cdmAim(p,f,it);return c?cdmWorth(p,f,c):-1}
     case'nbk':return G.active===p.i&&!G.nbr?.some(r=>r.s===it?.id)&&G.step!=='postcombatMain'?1.1:.1;case'xpl':return n*(f.a[5]?.includes('f')?2:1.1)*(f.a[2]?1/Math.max(1,n):1)*(f.a[0]==='O'?foes(p).length:1);case'ltk':return /^see/.test(f.a[2]||'see')?.1:.7;case'lt1':return 1.3;case'dsl':return -.4;case'cla':return .3;case'coin':return .05;case'xcn':return Math.max(1,n)*(f.a[3]==='1'?2/Math.max(1,n)+.3:.9);case'xfc':return a[4]==='w'?(a[0]==='Y'?3:-2):a[4]==='p'?1.4:a[0]==='O'?2.5*foes(p).length:3;
     case'apc':{const Q=/^T/.test(a[2])?[boardAim(p,f,it)]:whoP(a[2],p,f,it);return Q.reduce((s,q)=>s+(q?boardWorth(p,f,it,q):0),0)}
     case'nsr':return p.hand.some(h=>fit(h,a[0],p)&&card(h).cmc>lands(p)-2)&&num(a[1],p,it)>0?1.5:0;
     case'xup':return 1;
-    case'ckw':return G.active===p.i&&!G.cb&&p.bf.some(canAtk)?1.5:0;
+    case'ckw':return a[2]?2:a[1]==='S'?(G.active===p.i&&!G.cb&&byId(it?.id)&&canAtk(byId(it.id))?1:0):G.active===p.i&&!G.cb&&p.bf.some(canAtk)?1.5:0;
     case'ueq':return -1;
     // another combat after this main phase only helps creatures that already attacked and are untapped with it
     case'xcm':return a[0]!=='-'?2:G.active===p.i&&G.step==='postcombatMain'?p.bf.filter(i=>i.tap&&i.atk===G.turns).reduce((n,i)=>n+Math.max(0,pow(i)),0)*.7:-6;
@@ -2534,7 +2594,14 @@ function imp(it){ // how important is a spell on the stack?
   for(const f of c.fx){if(f.m)continue;if(f.op==='W'||f.op==='X')s+=3.5;else if('JUSZ'.includes(f.op))s+=2;else if(f.op==='K'||f.op==='D')s+=.8;else if(f.op==='L'&&f.a[1]!=='Y')s+=numAI(f.a[0],p,it)*.35;else if(f.op==='N'||f.op==='B')s+=1}
   return s;
 }
-
+// ckw: the keyword a computer player takes, as a place in the list. One that the creatures don't have yet and that helps now:
+// evasion and damage while it attacks, protection otherwise.
+function keywordChoice(p,L,keys){
+  const attack=G.active===p.i&&['upkeep','draw','precombatMain','beginCombat'].includes(G.step),i=L[0],big=pow(i)>=3;
+  const W=attack?{2:9,F:7,I:5,M:4,L:big?6:3,T:big?5:2,H:i.sick?8:0,D:3,X:2,1:3,V:2,'+':3,5:6}:{I:9,X:8,'+':6,F:6,L:5,2:5,D:4,V:4,M:3,1:3,T:3,H:0,R:2};
+  const worth=k=>k!=='+'&&L.every(x=>has(x,k))?-1:W[k]??1;
+  return keys.reduce((b,k,n)=>worth(k)>worth(keys[b])?n:b,0);
+}
 // ---------- Effects ----------
 const WI={E:2,Q:1,L:1,I:1,D:1};
 const hits0=(f,it,k=HU)=>{ // does the effect hit you (seat k)?
@@ -2681,6 +2748,7 @@ function aim(p,fs,it){ // the AI picks targets
     else if(f.op==='lkw'&&f.a[1]!=='S'){const c=foes(p).flatMap(q=>q.bf).filter(i=>card(i).cr&&[...f.a[0]].some(k=>has(i,k))&&!has(i,'X')).sort((x,y)=>val(y)-val(x))[0];if(c)f.tg=c.id}
     else if(f.op==='nbl'){const n=numAI(f.a[0]||'1',p,it)||1;if(n>1){f.tgs=foes(p).flatMap(q=>q.bf).filter(i=>card(i).cr&&!i.tap&&!has(i,'X')).sort((x,y)=>pow(y)-pow(x)).slice(0,n).map(i=>i.id);if(f.tgs[0]!=null)f.tg=f.tgs[0]}else{const t=bestTarget(p,{a:['c','x']},it);if(t)f.tg=t.i.id}}
     else if(f.op==='swc'){const {ids}=swapAim(p,f,it);if(f.a[0]==='S')f.tg=ids[0]??-1;else f.tgs=ids}
+    else if(f.op==='eqa'){const {ids,eh}=attachAim(p,f,it);f.eh=eh;if(f.a[0]==='S'||f.a[0]==='J'||/^[SJE]$/.test(f.a[1])&&f.a[2]!=='*')f.tg=ids[0]??-1;else f.tgs=ids}
     else if(f.op==='swp'&&f.a[0]==='T'){const t=swpT(p);if(t)f.tg=t.id}
     else if(f.op==='bku'){const me=it?.id!=null&&byId(it.id),L=p.bf.filter(i=>card(i).cr&&i.id!==me?.id&&!i.sick&&!i.tap).sort((x,y)=>pow(y)-pow(x));f.tg=(G.active===p.i&&L[0]?L[0]:me||L[0])?.id} // backup: on a creature that can still attack this turn, else on itself
     else if(f.op==='frp'&&f.a[1]==='T')f.tf=topT(p).i;
@@ -3908,7 +3976,7 @@ function evp(tr,p,it={}){if(tr==='bc'&&G.bk2?.length)lgiB();if((G.ed||0)>60)thro
 function ev(tr,p,i,u,it={}){if((G.ed||0)>60)throw new Error('Event nesting exceeded');G.ed=(G.ed||0)+1;for(const s of[...p.gy])if(card(s).gR)queue(p,s,fl(s,tr).filter(f=>(f.op==='bre'||fromGY(f))&&fit(i,f.flt,p)),{...it,subj:u});for(const s of withEm(p)){if(!onDuty(s))continue;queue(p,s,fl(s,tr).filter(f=>fit(i,f.flt,p)&&!(s.atp!=null&&s.atp!==i.c)),{...it,subj:u})}G.ed--}
 const payable=(p,f,src)=>{if(f.pay[0]==='^'&&!f.tgs)return reanL(p,f,{...src}).some(i=>i.id!==src.id)&&exOk(p,extras(f.pay.split('|')[1]),src.id)?{first:1}:null;const x=extras(f.pay.split('|')[1]),pl=planPay(p,parseCost(payStr(p,f)));if(!pl||!exOk(p,x,src.id)||x.fl.includes('x'))return null;return{pl,ex:x}};
 function aiSac(p,s,self){if(s.pair)return sacPair(p,s)||[];return sacPool(p,s,self).sort((a,b)=>val(a)-val(b)).slice(0,s.n)}
-const isAb=f=>/^[aqgGL]/.test(f.tr),onStk=f=>!/^[SNo]/.test(f.tr)&&!['M','cln','ben','mlm'].includes(f.op);
+const isAb=f=>/^[aqgGL]/.test(f.tr),onStk=f=>!/^[SNo]/.test(f.tr)&&!['M','cln','ben','mlm'].includes(f.op)&&!(f.op==='ckw'&&f.a[2]==='e');
 function resolvingCondition(f){
   return f.tr==='S'&&f.cnd&&f.cnd[0]!=='>'?{...f,cnd:'>'+f.cnd}:f;
 }
@@ -3934,7 +4002,7 @@ const CAUSES={
 let DYING=null;
 const lateRules=(cause,key)=>cause!=='d'||!LBK&&!DYING?[]:[...(LBK?.rules||[]),...(DYING?[DYING]:[])].filter(s=>card(s)[key]&&where(s.id)?.z!=='bf');
 // riot is a choice as the creature enters, not a triggered ability
-const riot=(src,f0)=>f0.tr==='e'&&f0.m===1&&(f0.op==='P'||f0.op==='b')&&(L=>L.some(f=>f.op==='P'&&f.a[1]==='S')&&L.some(f=>f.op==='b'&&f.a[2]==='H'))(card(src).fx.filter(f=>f.tr==='e'&&f.m===1));
+const riot=(src,f0)=>f0.op==='ckw'&&f0.a[2]==='e'||f0.tr==='e'&&f0.m===1&&(f0.op==='P'||f0.op==='b')&&(L=>L.some(f=>f.op==='P'&&f.a[1]==='S')&&L.some(f=>f.op==='b'&&f.a[2]==='H'))(card(src).fx.filter(f=>f.tr==='e'&&f.m===1));
 function triggerSilenced(p,src,f0,it){
   const cause='ed'.split('').find(k=>CAUSES[k].test(f0.tr));
   if(!cause||!onStk(f0)||riot(src,f0))return false;
@@ -4284,7 +4352,7 @@ function sourceFilter(flt,id){
 }
 const dynF=(flt,p,it)=>flt?sourceFilter(flt,it?.c?.id??it?.id).replace(/#([\w@]+(?:[*+]-?\d+)?)/g,(_,c)=>num(c,p,it)??0):flt;
 const tgo=x=>typeof x==='string'?{tf:+x.slice(1),tg:null}:{tg:x,tf:null};
-const NOLOOP=new Set(['pk','dg','dev','kd','e','mo','fof','fg','fc','zx','cpg','gsh','brw','kpa','dar','gxt','mbs','swc']);
+const NOLOOP=new Set(['pk','dg','dev','kd','e','mo','fof','fg','fc','zx','cpg','gsh','brw','kpa','dar','gxt','mbs','swc','eqa']);
 const landMax=p=>1+all().reduce((a,s)=>a+card(s).fx.filter(f=>f.tr==='N'&&f.op==='xl'&&(f.a[1]==='A'||s.c===p.i)&&(!f.cnd||cond(f.cnd,G.players[s.c],s))).reduce((b,f)=>b+ +f.a[0],0),0);
 const stat=(p,op)=>withEm(p).flatMap(s=>card(s).fx.filter(f=>f.tr==='N'&&f.op===op&&(!f.cnd||cond(f.cnd,p,s))).map(f=>({s,f})));
 const sh2=s=>s.replace(/@/g,',');
@@ -4893,6 +4961,7 @@ function apply1(f,p,src,n,it){ // true = done
     case'xcn':exileCastNow(f,p,src,X,it,N,sn);break;
     case'gcm':massControl(f,p,src,X,it,sn);break;
     case'swc':exchangeControl(f,p,t,src,it,sn);break;
+    case'eqa':attachByEffect(f,p,t,X,it,src,sn);break;
     case'own':returnToOwners(f,p,src);break;
     case'ply':break; // only chooses the player (X.tp)
     case'dnt':giveAway(f,p,t,src,X,it,sn);break;
@@ -5415,11 +5484,16 @@ function lastingEffect(f,p,src,n,it){
       if(found.length)log(p.i,`${sn}: ${vai(p)?p.name+'’s':'your'} creatures have ${found.map(k=>k==='>'?'skulk':KWN[k]||k).join(', ')} until end of turn.`,'q');
       break;
     }
-    // Choose one of these keywords; your creatures gain it.
+    // ckw,KEYS,WHO,HOW: choose one of these keywords (+ a +1/+1 counter). WHO gains it until end of turn: '' your creatures,
+    // S this card, Z the target, J the trigger's creature, X the attached creature, N the new token; HOW c: as a counter,
+    // e: the counter it enters with. (request 261)
     case'ckw':{
-      const keys=[...a[0]],k=keys[rulePick(p,['chooseKeyword',src.id,it.g],sn+' — choose an ability',keys.map(k=>KWN[k]||k),keys.length-1)];
-      for(const i of p.bf)if(card(i).cr)grantUntilCleanup(i,k);
-      log(p.i,`${sn}: creatures ${vai(p)?p.name+' controls':'you control'} gain ${KWN[k]||k} until end of turn.`,'q');break;
+      const self=byId(src.id),L=!a[1]?p.bf.filter(i=>card(i).cr):[a[1]==='S'?(self&&(src.objectId==null||self.objectId===src.objectId)?self:null):byId({Z:X.tg?.id,J:it.subj?.id,X:self?.at,N:X.tok}[a[1]])].filter(Boolean);
+      if(!L.length)break;
+      const keys=[...a[0]],how=a[2]||'',name=k=>k==='+'?'+1/+1':KWN[k]||k,main=keywordChoice(p,L,keys);
+      const k=keys[rulePick(p,['chooseKeyword',src.id,it.g],sn+' — choose '+(how?'a counter':'an ability'),keys.map(name),main)];
+      for(const i of L)if(how)put(i,k==='+'?'p1':k,1);else grantUntilCleanup(i,k);
+      log(p.i,how?`${card(L[0]).n} gets a ${name(k)} counter.`:`${sn}: ${a[1]?card(L[0]).n+' gains':'creatures '+(vai(p)?p.name+' controls':'you control')+' gain'} ${name(k)} until end of turn.`,'q');break;
     }
     // Flip a coin for each permanent that fits; those with tails are destroyed.
     case'cfw':{
@@ -5700,7 +5774,7 @@ function cast(p,i,o={}){
 // anyone can respond. Each choice waits in p.tr like the effects of a resolving spell, marked with the spell's stack
 // id (ann). The answer is kept on the spell: it.fx carries the targets, so everyone sees them, and it.ann what else was said.
 const announceOps=new Set(['K','P','p','b','Q','L','F','t','D','G','S','E','I','H','J','h','ut','cp','ct','dbc','pvn','nbl','pc','fz','rg','gd','bpt',
-  'swp','shuffleGY','tou','rt','lkw','nby','nbs','mbk','hi','ana','anv','shc','kd','nrt','gxt','cdm','dpw','xse','zg','ncO','e','lookHand','tn','xp','lac','wkt','mva','mc','at','k','rsk','tgp','apc','ru','pst','lse','lsx','bcp','frp','ply','gcm','dnt','swc','xfc','xpl','xcn','nbk','ltk','una','Z']);
+  'swp','shuffleGY','tou','rt','lkw','nby','nbs','mbk','hi','ana','anv','shc','kd','nrt','gxt','cdm','dpw','xse','zg','ncO','e','lookHand','tn','xp','lac','wkt','mva','mc','at','k','rsk','tgp','apc','ru','pst','lse','lsx','bcp','frp','ply','gcm','dnt','swc','eqa','xfc','xpl','xcn','nbk','ltk','una','Z']);
 // the creature type a computer player names when creatures of every other type are hit: the one that keeps most of
 // its own side and least of the others'
 function sparedType(p){
@@ -5720,7 +5794,7 @@ function spellEffects(it){
 function announces(t){ // is this waiting effect chosen for while casting?
   const f=t.f,why=untargetedChoices[t.n]||'';
   if(f.op==='mo')return !f.pay&&!t.pw;
-  if(f.pay||!announceOps.has(f.op)||f.op==='e'&&f.a[0]!=='1')return false;
+  if(f.pay||!announceOps.has(f.op)||f.op==='e'&&f.a[0]!=='1'||f.op==='eqa'&&(f.a[3]||'').includes('n'))return false;
   if(why.includes('g')&&'Jh'.includes(f.op)||why.includes('p')&&f.op==='cp'||why.includes('u')&&f.op==='ut'||why.includes('k')&&f.op==='k')return false;
   return typeof choosesTarget==='function'&&choosesTarget(t);
 }
@@ -6799,7 +6873,7 @@ function targetsFor(p,f,it,n){const L=[];if(!'KS'.includes(f.op)||f.a[5]==='Y')r
 const moves=(p,inst)=>pure(()=>moves0(p,inst));
 // effects a computer player gains nothing from: flash for this turn, a color or land type, and, in its own main phase, phasing out its own permanents
 // also: a copy of something that is no better, a life exchange that does not help, protection while nothing threatens, and a promise for a creature that is not about to die
-const idleAb=(f,own,p,i)=>f.op==='clv'&&!p.bf.some(x=>card(x).loy!=null&&x.lu===G.turns)||f.op==='lka'||f.op==='nbk'&&(!own||G.step==='postcombatMain'||!!G.nbr?.some(r=>r.s===i.id)||f.a[1]==='S'&&!canAtk(i))||f.op==='ply'||f.op==='una'||f.op==='dnt'||f.op==='gcm'&&massControlGain(p,f,i)<=1||f.op==='own'&&!all().some(x=>x.c!==x.o&&x.o===p.i)||f.op==='bcp'&&(f.a[4]||'')[0]!=='J'&&!copyAim(p,f,i)||f.op==='lsx'&&lifeWorth(p,f,lifeAim(p,f,i)||p,i)<2||f.op==='pst'&&!f.a[1].includes('z')&&!lifeDanger(p)||own&&(f.op==='dtd'||f.op==='p'&&f.a[0]==='0'&&f.a[1]==='0'&&!f.a[2])||f.op==='flg'||f.op==='lok'||f.op==='tgp'&&f.a[2]==='look'||own&&(f.op==='pho'||f.op==='K'&&f.a[1]==='o'&&f.a[5]==='Y');
+const idleAb=(f,own,p,i)=>f.op==='eqa'&&attachAim(p,f,i).v<1||f.op==='clv'&&!p.bf.some(x=>card(x).loy!=null&&x.lu===G.turns)||f.op==='lka'||f.op==='nbk'&&(!own||G.step==='postcombatMain'||!!G.nbr?.some(r=>r.s===i.id)||f.a[1]==='S'&&!canAtk(i))||f.op==='ply'||f.op==='una'||f.op==='dnt'||f.op==='gcm'&&massControlGain(p,f,i)<=1||f.op==='own'&&!all().some(x=>x.c!==x.o&&x.o===p.i)||f.op==='bcp'&&(f.a[4]||'')[0]!=='J'&&!copyAim(p,f,i)||f.op==='lsx'&&lifeWorth(p,f,lifeAim(p,f,i)||p,i)<2||f.op==='pst'&&!f.a[1].includes('z')&&!lifeDanger(p)||own&&(f.op==='dtd'||f.op==='p'&&f.a[0]==='0'&&f.a[1]==='0'&&!f.a[2])||f.op==='flg'||f.op==='lok'||f.op==='tgp'&&f.a[2]==='look'||own&&(f.op==='pho'||f.op==='K'&&f.a[1]==='o'&&f.a[5]==='Y');
 function moves0(p,inst){
   const R=[],own=G.active===p.i&&!inst;
   for(const h of[...p.hand,...p.cmd,...p.gy.filter(h=>gyInfo(p,h)),...(p.lib[0]&&topOk(p,p.lib[0])?[p.lib[0]]:[])]){
@@ -7104,10 +7178,37 @@ function apnapSeats(start = G.active) {
   }
   return seats;
 }
+// cri: "whenever you commit a crime" (request 262, CR 700.13): a spell or ability of yours targets an opponent, a spell,
+// ability or permanent an opponent controls or a card in an opponent's graveyard. Looked at once for each, when it waits
+// on the stack with all its targets. A copy targets nothing new.
+function crimes() {
+  for (const it of [...G.stack]) {
+    if (it.crd || it.copy) continue;
+    const p = G.players[it.p];
+    if (!p || !p.ai && p.tr.some(t => t.ann === it.id)) continue; // still choosing
+    it.crd = 1;
+    const foe = k => k != null && k !== p.i,
+      ids = (it.fx || []).flatMap(f => f ? [...(f.tgs || []), f.tg, f.tf != null ? 'P' + f.tf : null] : []);
+    const w = it.ctr ?? (it.trig ? it.it?.ctr : null);
+    if (ids.some(id => {
+      if (typeof id === 'string') return foe(+id.slice(1));
+      if (id == null || id < 0) return false;
+      const x = where(id);
+      return x && (x.z === 'bf' ? foe(x.c.c) : x.z === 'gy' && foe(x.c.o));
+    }) || w != null && foe(G.stack.find(s => s.id === w)?.p)) commitCrime(p, it.it?.g ?? it.id);
+  }
+}
+function commitCrime(p, key) {
+  if (p.crk === key) return; // another step of the same ability
+  p.crk = key;
+  p.crT = G.turns;
+  evp('cri', p);
+}
 function prepareStack() {
   // A skipped or declined last instruction can leave the queue without apply().
   if(G.spellEnds||G.afterChoices)sba();
   soleTarget(G.stack.at(-1));
+  crimes();
   if (!G.pendingTriggers) return;
   const seats = apnapSeats(), batch = [];
   G.pendingTriggers = false;
