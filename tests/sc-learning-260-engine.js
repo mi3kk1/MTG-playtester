@@ -152,6 +152,10 @@ check('268: second, third, top or bottom of the owner\'s library; tokens vanish;
   q.bf=[];x=put('Shivan Dragon',q);
   full(p);spell('Isolation at Orthanc',p);assert.equal(g.stack.at(-1).fx[0].tg,x.id);put('Shalai, Voice of Plenty',q);flush();assert.equal(zone(x),'bf');
 });
+check('268: a commander goes to the command zone instead',()=>{
+  const x=put('Shivan Dragon',q,'bf',{cmd:1}),n=q.lib.length;q.tax={};
+  say('K',['c','y3','1','',''],p,put('Opt',p,'gy'),{tg:x.id});assert.equal(q.cmd.length,1);assert.equal(q.lib.length,n);
+});
 check('268: third from the top after dying or exile, not after a bounce',()=>{
   for(const [z,ok] of [['gy',1],['ex',1],['hand',0]]){
     p.bf=[];p.lib.length=5;const e=put('God-Eternal Oketra');E.move(e,z);E.sba();flush();
@@ -172,5 +176,9 @@ check('269: at the next end step, once, whoever\'s turn it is (Teferi, Hero of D
   assert.equal(g.ez.length,1);g.active=1;g.step='end';g.tasks=[{t:'end',p:1}];
   for(let k=0;k<5&&g.ez.length;k++)E.advance();
   assert.match(JSON.stringify(g.log),/2 lands untapped/);assert.equal(g.ez.length,0);
+});
+check('R61: Elvish Champion helps every other Elf, whoever controls it',()=>{
+  const c=put('Elvish Champion'),x=put('Llanowar Elves'),y=put('Llanowar Elves',q);
+  assert.deepEqual([c,x,y].map(E.pow),[2,2,2]);
 });
 console.log(tests,'tests passed');

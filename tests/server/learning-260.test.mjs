@@ -154,6 +154,18 @@ test('268 the owner, not the caster, chooses top or bottom', () => {
     expect(JSON.stringify(H.view(2).G ?? H.view(2))).not.toContain('"id":' + x.id + ',"k":"Shivan'); // the library stays hidden
   }
 });
+test('268 the owner of a commander may choose the command zone, or leave it third from the top', () => {
+  for (const zone of [true, false]) {
+    const H = table(), x = put(H, 1, 'Shivan Dragon', 'bf', { cmd: 1 }), o = put(H, 0, 'Teferi, Hero of Dominaria', 'bf', { loy: 4 });
+    H.G.players[1].cmd = [];
+    activate(H, o, 'L-3'); if (first(H)) answer(H, 'tg', { id: x.id }); drive(H);
+    const P = H.G.prompts[0]; expect(P.t).toBe('rulePick'); expect(P.h).toBe(1);
+    pick(H, 1, P.options.findIndex(o => /command zone/i.test(o) === zone)); calm(H);
+    const q = H.G.players[1];
+    expect(q.cmd.length).toBe(zone ? 1 : 0);
+    expect(q.lib.findIndex(i => i.id === x.id)).toBe(zone ? -1 : 2);
+  }
+});
 test('268 "you may put it into the library": the person can leave the card in the graveyard', () => {
   for (const yes of [true, false]) {
     const H = table(), e = put(H, 0, 'God-Eternal Oketra');

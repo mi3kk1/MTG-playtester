@@ -50,10 +50,11 @@ function crimes() {
     if (it.crd || it.copy) continue;
     const p = G.players[it.p];
     if (!p || !p.ai && p.tr.some(t => t.ann === it.id)) continue; // still choosing
-    it.crd = 1;
     const foe = k => k != null && k !== p.i,
       ids = (it.fx || []).flatMap(f => f ? [...(f.tgs || []), f.tg, f.tf != null ? 'P' + f.tf : null] : []);
     const w = it.ctr ?? (it.trig ? it.it?.ctr : null);
+    if (w == null && ids.every(id => id == null)) continue; // nothing is targeted (yet)
+    it.crd = 1;
     if (ids.some(id => {
       if (typeof id === 'string') return foe(+id.slice(1));
       if (id == null || id < 0) return false;

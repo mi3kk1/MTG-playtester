@@ -898,7 +898,7 @@ module.exports={
 "Bestial Menace":`S:O,1,{Snake~1/1~G~~Token Creature Snake,Y;S:O,1,{Wolf~2/2~G~~Token Creature Wolf,Y;S:O,1,{Elephant~3/3~G~~Token Creature Elephant,Y`,
 "Thor Odinson":`c=nonCreature:b,2,2,`,
 "Goblin King":`N:N,Goblin,1,1,Q,o,A`,
-"Elvish Champion":`N:N,Elf,1,1,K,o`,
+"Elvish Champion":`N:N,Elf,1,1,K,o,A`,
 "Rest in Peace":`e:G,A;N:Y,A`,
 "Mogg Squad":`N:B,-aCreature+-1,-aCreature+-1,`,
 "Warpath":`S:W,c,#3,A,Creature.blkr/Creature.bkd`,

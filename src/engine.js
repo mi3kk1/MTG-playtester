@@ -3479,13 +3479,14 @@ function wounded(t,it){for(const q of alive())for(const s of withEm(q))if((card(
 // Into the library at a certain place (request 268): 2 or 3 = second or third from the top; T, 2B: the player `by` chooses the
 // top or the bottom, or second from the top or the bottom
 const LIBPLACE={y2:'2',y3:'3',yT:'T',yB:'2B'};
+// a commander's owner may choose the command zone instead (CR 903.9b), so it isn't always in the library afterwards
 function libraryPlace(i,how,by,sn){
   const own=G.players[i.o],name=card(i).n;
   if(how==='T'||how==='2B'){
     const high=how==='T'?'On top':'Second from the top';
     how=rulePick(by,['libraryPlace',i.id,i.objectId??0,G.an],sn+' — '+name,[high,'On the bottom'],isTok(i)||val(i)>1.5===(by===own)?0:1)?'b':how==='T'?'1':'2';
   }
-  const had=new Set(own.lib.map(x=>x.id)),r=move(i,how==='b'?'lib':'top',{force:1}),k=own.lib.findIndex(x=>!had.has(x.id));
+  const had=new Set(own.lib.map(x=>x.id)),r=move(i,how==='b'?'lib':'top'),k=own.lib.findIndex(x=>!had.has(x.id));
   if(k===0&&+how>1){const [x]=own.lib.splice(0,1);own.lib.splice(+how-1,0,x)}
   if(k>=0)log(own.i,`${sn}: ${name} goes ${{b:'on the bottom',1:'on top',2:'second from the top',3:'third from the top'}[how]} of ${vai(own)?own.name+'’s':'your'} library.`,'q');
   return r;
@@ -7258,10 +7259,11 @@ function crimes() {
     if (it.crd || it.copy) continue;
     const p = G.players[it.p];
     if (!p || !p.ai && p.tr.some(t => t.ann === it.id)) continue; // still choosing
-    it.crd = 1;
     const foe = k => k != null && k !== p.i,
       ids = (it.fx || []).flatMap(f => f ? [...(f.tgs || []), f.tg, f.tf != null ? 'P' + f.tf : null] : []);
     const w = it.ctr ?? (it.trig ? it.it?.ctr : null);
+    if (w == null && ids.every(id => id == null)) continue; // nothing is targeted (yet)
+    it.crd = 1;
     if (ids.some(id => {
       if (typeof id === 'string') return foe(+id.slice(1));
       if (id == null || id < 0) return false;
