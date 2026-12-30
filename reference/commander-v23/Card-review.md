@@ -122,6 +122,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Tutor destinations (2026-12-30):** 288 "search your library for … put it onto the battlefield / into your hand / on top / into your graveyard" use the matching destination in `R`.
+
 - **Mass +N/+N and −N/−N until end of turn (2026-12-30):** 326 lines: creatures you control (`B`), other (`o`), attacking / blocking (`atkr`, `blkr`), with flying, all creatures (`W,…,A`), your opponents' / you don't control (`W,…,O`), target player's / target opponent's (`apc,…,T/To`) right.
 
 - **Mass damage (2026-12-30):** 309 "deals N damage to each creature / each other creature / each opponent / each player / each creature with(out) flying / you don't control" lines carry the right side (`A`, `O`, `o`, `mine`) and filter (`fly`, `nofly`).
