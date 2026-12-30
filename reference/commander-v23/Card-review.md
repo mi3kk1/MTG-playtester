@@ -123,6 +123,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Random games on 24.49 (2026-12-30):** `tests/rnd.js` ran 25 games with 5,000 different cards: no errors, every game ended. The earlier saved checks (graveyard to hand, removal targets, counterspells) show only the already explained outliers; the scan of 51 "target … you don't control / an opponent controls" removal and tap lines found only R82.
+
 - **Counters on "target creature you control" (2026-12-30, 24.49):** 370 lines; a positive `P,N,T` without a side is limited to your own creatures by the AI (`ctAim`) and the interface (`okT` in `ui-board.js`), so the 140 lines without `Y` are right.
 
 - **main 24.49 (2026-12-30):** R61, R75 to R81 checked fixed in the data (Elvish Champion `A`, Support and Ezuri `oth`, Necromancy prompt, Storm the Citadel `hW`, Destructive Urge and Larceny `X`, the optional bounce and mill triggers `~`). R11 is still open: Relentless Dead has no mana value X check. 1,413 cards are newly automatic since 24.35; two random samples (seeds 2449 and 777, 36 cards: Jolrael, Terror of the Peaks, Kitsune, Tempt with Discovery, Lost Jitte, Lightfoot Rogue, Eye of Nidhogg, Cloudkill …) all right.
