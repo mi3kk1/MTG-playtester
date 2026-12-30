@@ -214,3 +214,10 @@ Requests 226 to 230 are in `main`. `targetsGone` is right in principle, but it a
 - An operation with a player target has to be in `isPl` (`ui-board.js`) and in `aim` (`targeting.js`), otherwise it does nothing without a message. `spm` was missing in both.
 - If a sentence is followed by "If …, instead …", the first part must not run by itself while the whole text is asked too (Court of Ambition).
 - Rules of a higher Class level must not count from level 1 (`N:sd` on Artist's Talent, taken out again; its cost reduction still does).
+
+## Review of engine package 25: merged as version 24.42
+
+Requests 231 to 237 are in `main`. `startSearch` and `findCard` are clean, and nothing hidden reaches the other players. Fixed while merging: Vexing Sphinx (`qc` of a card that is gone) and `xnm`, which ignored rules about searching.
+
+- An amount that counts something on the card itself has to work in `dS` and `lv` too: the card is gone by then, only `it.subj` (from `info`) still knows it.
+- For you, small: `brd`, `jc1` and the search of Garruk's emblem don't go through `startSearch` yet.

@@ -172,6 +172,7 @@ function queue(p,src,fs,it={}){
       zielA(p,byId(f.tg));
       if(!wardPay(p,f.tg))entry.wardFailed=true;
     }
+    if(!aimPlayers(p,shares))entry.wardFailed=true;
     return;
   }
   if(!p.ai){const gs={};let mo=null;for(const f of fs){const g=f.pay?(gs[f.pay]??=G.nid++):0;
@@ -185,9 +186,10 @@ function queue(p,src,fs,it={}){
   const c0={...src,...it,id:src.id},tf=aim(p,fs,c0);if(G.fix?.id===src.id){const f=tf.find(f=>'KS'.includes(f.op));if(f){f.tg=G.fix.tg;f.tf=G.fix.tf;if(f.tgs)f.tgs=null}}for(const f of tf){if(f.tg!=null&&!wardPay(p,f.tg))f.tg=f.tgs=null;for(const id of f.tgs||(f.tg!=null?[f.tg]:[]))if(typeof id==='number')zielA(p,byId(id))}
   if(!tf.length)return;
   if(tf[1]?.needsTarget&&tf[0].tg==null)return;
+  const warded=!aimPlayers(p,tf);
   // triggered and activated abilities go on the stack (spell effects, statics and mana abilities don't), so players can respond
-  if(onStk(tf[0])||tf.some(f=>hits0(f,{p:p.i,it})))G.stack.push(markAbility({id:G.nid++,p:p.i,c:{...src},trig:1,ab:isAb(tf[0])?1:0,fx:tf,ai:0,it}));
-  else runFx(p,src,tf,{...it,id:src.id})
+  if(onStk(tf[0])||tf.some(f=>hits0(f,{p:p.i,it})))G.stack.push(markAbility({id:G.nid++,p:p.i,c:{...src},trig:1,ab:isAb(tf[0])?1:0,fx:tf,ai:0,it,...(warded&&{wardFailed:true})}));
+  else if(!warded)runFx(p,src,tf,{...it,id:src.id})
 }
 const needT2=f=>f.a.includes('T')||f.op==='cp'&&/^[AT]?$/.test(f.a[0]||'');
 const trigs=fl;

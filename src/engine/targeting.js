@@ -5,7 +5,7 @@ const hits0=(f,it,k=HU)=>{ // does the effect hit you (seat k)?
   switch(f.op){
     case'K':case'S':{const t=f.tg!=null&&byId(f.tg);return f.tf===k||!!(t&&t.c===k)}
     case'W':return me.bf.some(i=>matches(i,f.a[0])&&(!f.a[3]||fit(i,f.a[3],me)));case'X':return true;
-    case'E':case'Q':{const w=f.a[WI[f.op]];return(w==='O'||w==='A'||f.tf===k||(w==='X'&&(it.it?.xc??it.it?.subj?.c)===k)||(w==='P'&&(it.it?.xc??G.active)===k)||(w==='F'&&it.it?.def===k))&&(f.op==='Q'?me.hand.length>0:me.bf.some(i=>matches(i,f.a[0])&&(!f.a[3]||fit(i,f.a[3],me))))}
+    case'E':case'Q':{const w=f.a[WI[f.op]];return(w==='O'||w==='A'||f.tf===k||(w==='X'&&(it.it?.xc??it.it?.subj?.c)===k)||(w==='P'&&(it.it?.xc??G.active)===k)||(w==='F'&&it.it?.def===k))&&(f.op==='Q'?me[f.a[2]==='g'?'gy':'hand'].length>0:me.bf.some(i=>matches(i,f.a[0])&&(!f.a[3]||fit(i,f.a[3],me))))}
     case'G':return ('AO'.includes(f.a[0])||f.tf===k)&&me.gy.length>0;
     case'L':return f.tf===k||f.a[1]==='P'&&(it.it?.xc??G.active)===k;
     default:return false;

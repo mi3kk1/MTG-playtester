@@ -453,3 +453,14 @@ Fixed while merging (tests in `sc-learning-226-engine.js` and `learning-226.test
 - Artist's Talent dealt 2 extra damage from level 1. It asks for that again.
 
 Open: "No more than N creatures can block" (Silent Arbiter and others still ask); delayed effects (`dly`) don't use the stack; rules of higher Class levels count from the start on cards that ask (Artist's Talent, cost reduction).
+
+## Check of version 24.42 (requests 231 to 237, PR 34)
+
+Checked at f372ad1. All changed cards were compared with their texts. Tried in addition, with people at the table: Path to Exile against Mindlock Orb, Opposition Agent and Archivist of Oghma; a fetch land under Aven Mindcensor and Opposition Agent (both sides of the choice, the other two players see nothing); playing the exiled land; Omniscience and the emblem of Tamiyo; Vicious Offering and Goblin Barrage with kicker, Walk the Aeons with buyback; Deepcavern Imp's echo; The Fire Nation Drill; Fiend of the Shadows; Nicol Bolas, God-Pharaoh; Unsettled Mariner without mana.
+
+Fixed while merging (tests in `sc-learning-231-engine.js`):
+
+- Vexing Sphinx was automatic but drew nothing: `qc` found no card once it had died. `info` keeps the number of its own counters (`oc`) and `qc` reads it.
+- `xnm` (Surgical Extraction, Test of Talents, Crumble to Dust and others) searched the library in spite of Mindlock Orb. It asks `startSearch` now; graveyard and hand are still searched.
+
+Open: Burning-Rune Demon, Jace, Architect of Thought and the emblem of Garruk, Caller of Beasts search without asking these rules. Under Aven Mindcensor, `xnm` still looks through the whole library.

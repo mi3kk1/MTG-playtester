@@ -9,7 +9,7 @@ const noAttack=(i,d,walkers)=>G.players[d].bf.some(s=>(s.k==null||s.t!=null||s.f
   card(s).fx.some(f=>f.tr==='N'&&f.op==='ncat'&&(!walkers||f.a[1]==='p')&&fit(i,f.a[0],G.players[d])&&(!f.cnd||cond(f.cnd,G.players[d],s))));
 const nay=(i,d)=>nayBoth(i,d)||noAttack(i,d);
 const nayAll=i=>{const F=foes(G.players[i.c]);return F.length>0&&F.every(q=>nay(i,q.i))&&!atkW(G.players[i.c]).some(w=>card(byId(w.id)).bat||!nayBoth(i,w.d))};
-const canAtk=i=>card(i).cr&&!nayAll(i)&&!i.tap&&!has(i,'7')&&atuOk(i)&&!(G.players[i.c].sp>0&&all().some(s=>s.c!==i.c&&card(s).fx.some(f=>f.tr==='N'&&f.op==='arb')))&&(!i.sick||has(i,'H'))&&!(has(i,'d')&&i.adf!==G.turns&&!card(i).fx.some(f=>f.tr==='N'&&f.op==='adq'&&(!f.cnd||cond(f.cnd,G.players[i.c],i))))&&!locked(i,'a')&&!(!has(i,'F')&&!has(i,'w')&&all().some(s=>card(s).fx.some(f=>f.op==='St')));
+const canAtk=i=>card(i).cr&&!nayAll(i)&&!i.tap&&!has(i,'7')&&atuOk(i)&&!(G.players[i.c].sp>0&&all().some(s=>s.c!==i.c&&card(s).fx.some(f=>f.tr==='N'&&f.op==='arb')))&&(!i.sick||has(i,'H'))&&!(has(i,'d')&&i.adf!==G.turns&&!card(i).fx.some(f=>f.tr==='N'&&f.op==='adq'&&(!f.cnd||cond(f.cnd,G.players[i.c],i))))&&!locked(i,'a')&&!G.players[i.c].bf.some(s=>card(s).nya)&&!(!has(i,'F')&&!has(i,'w')&&all().some(s=>card(s).fx.some(f=>f.op==='St')));
 // N:ub,FILTER — "can't be blocked by FILTER" ('>' = creatures with greater power)
 const ubBy=(a,b)=>fl(a,'N').some(f=>f.op==='ub'&&(!f.cnd||cond(f.cnd,G.players[a.c],a))&&(f.a[0]==='>'?pow(b)>pow(a):f.a[0]==='<'?pow(b)<pow(a):costHit(card(b),f.a[0],null,b)));
 /* nbk,BLOCKER,ATTACKER,BLOCKER SIDE,ATTACKER SIDE (request 195): "BLOCKER can't block ATTACKER". Each of the two is empty (any
@@ -224,7 +224,24 @@ function combatHit(watch,s,t,n,pass){
 }
 const group=L=>{const m={};for(const n of L)m[n]=(m[n]||0)+1;return Object.entries(m).map(([n,q])=>q>1?`${q}× ${n}`:n).join(', ')};
 // "all creatures able to block it do so" (kw Y) and "must be blocked if able" (kw k): applied to the declared blocks of every defender
-function blReq(){if(!G.cb)return;const bl=G.cb.bl,on=b=>Object.keys(bl).find(k=>bl[k].includes(b.id)),off=b=>{const k=on(b);if(k!=null)bl[k]=bl[k].filter(x=>x!==b.id)};
+// N:blm,N: no more than N creatures can block each combat (all defending players together, in turn order)
+const blockMax=()=>Math.min(Infinity,...all().flatMap(s=>card(s).blm?card(s).fx.filter(f=>f.tr==='N'&&f.op==='blm').map(f=>+f.a[0]):[]));
+function blockersLeft(){
+  const n=blockMax();
+  return n===Infinity?n:n-new Set(Object.values(G.cb.bl).flat()).size;
+}
+function capBlocks(){
+  const max=blockMax();
+  if(max===Infinity)return;
+  const bl=G.cb.bl,n=G.players.length,turn=i=>(i.c-G.cb.p+n)%n;
+  const L=[...new Set(Object.values(bl).flat())].map(byId).filter(Boolean).sort((a,b)=>turn(a)-turn(b)),out=new Set(L.slice(max).map(i=>i.id));
+  if(!out.size)return;
+  for(const k in bl)bl[k]=bl[k].filter(id=>!out.has(id));
+  for(const k in bl){const A=byId(+k),need=A&&has(A,'3')?3:A&&has(A,'M')?2:1;if(bl[k].length&&bl[k].length<need)bl[k]=[]}
+  log(G.cb.p,`Only ${max} creature${max===1?'':'s'} can block each combat.`,'q');
+}
+function blReq(){if(!G.cb)return;capBlocks();blReq1();capBlocks()}
+function blReq1(){const bl=G.cb.bl,on=b=>Object.keys(bl).find(k=>bl[k].includes(b.id)),off=b=>{const k=on(b);if(k!=null)bl[k]=bl[k].filter(x=>x!==b.id)};
   for(let pass=0;pass<2;pass++){for(const a of G.cb.atks){const A=byId(a.id),d=G.players[a.def];if(!A||!d||d.dead||!(has(A,'Y')||has(A,'k')))continue;const able=d.bf.filter(b=>card(b).cr&&!b.tap&&!has(b,'j')&&canBlock(b,A));
     if(has(A,'Y')){for(const b of able){const k=on(b);if(k!=null&&(+k===A.id||(byId(+k)&&has(byId(+k),'Y'))))continue;off(b);(bl[A.id]??=[]).push(b.id);log(d.i,`${card(b).n} has to block ${card(A).n}.`,'q')}}
     else if(!(bl[A.id]||[]).length&&able.length){const b=able.find(b=>on(b)==null)||[...able].sort((x,y)=>val(x)-val(y))[0];off(b);(bl[A.id]??=[]).push(b.id);log(d.i,`${card(b).n} has to block ${card(A).n}.`,'q')}}
@@ -236,6 +253,7 @@ const swpT=p=>foes(p).flatMap(q=>q.bf).filter(i=>card(i).cr&&!has(i,'X')&&powR(i
 const a0swp=(p,f)=>f.a[0]==='T'&&swpT(p)?4:0;
 // Smart skips only the declaration UI. The blockers step and priority still run.
 function hasBlockChoice(d){
+  if(blockersLeft()<1)return false;
   return G.cb.atks.some(({id,def})=>{
     if(def!==d.i)return false;
     const a=byId(id);

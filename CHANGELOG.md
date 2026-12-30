@@ -12,6 +12,13 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.42 (2026-12-30)
+
+- 77 more cards run by themselves, among them Opposition Agent, Aven Mindcensor, Leonin Arbiter, Stranglehold, Archivist of Oghma, Omniscience, Fist of Suns, Dream Halls, As Foretold, Leovold, Shadowspear, Glacial Chasm, Silent Arbiter and Forbid.
+- Rules about searching a library count for every search. If one applies to you, the game leads you through the search instead of opening the library.
+- Kicker, buyback, echo and cumulative upkeep can cost something other than mana. You choose what you sacrifice or discard.
+- Cards that count their own counters when they die (Vexing Sphinx) look at the counters they had.
+
 ## 24.41 (2026-12-30)
 
 - About 140 more cards run by themselves, many of them often played: Rhystic Study, Orcish Bowmasters, Notion Thief, Hullbreacher, Narset, Drannith Magistrate, Grafdigger's Cage, Mana Drain, the Pacts, Kenrith, Kinnan, Mox Opal, Show and Tell, Court of Ambition.

@@ -284,6 +284,13 @@ Test each encoding against the merged card with a positive and a negative case. 
 | 228 | `uO:epl,X,,u,E@c@1@Y,,^L@2@X@d` (Mogis), `xu:epl,X,,u,E@caep@1@Y@nonLand\|\|Q@1@Y,,L@3@Y` (Torment of Scarabs), `cA=Creature:epl,X,,u,pm@1,,E@caepl@1@Y` (Aether Barrier) |
 | 229 | `N:spd;N?mxs:B,0,0,2` (Burnout Bashtronaut), `z:D,speed,Y` (The Speed Demon), `N:spd;N:mif,mxs,C,2` (Muraganda Raceway) |
 | 230 | `S:dly,u,pct,3UU` (Pact of Negation), `S:C,A,;S:dly,m,M,C,Tm` (Mana Drain, the amount is fixed when it resolves), `S:!C,A,,ifBlue;S:!K,caepl,d,1,,ifBlue` (Pyroblast), `N:alo,F` (Colossus Hammer) |
+| 231 | `N:sno,A,2` (Leonin Arbiter), `N:sft,O,4` (Aven Mindcensor), `N:sag` (Opposition Agent), `S:sno` (Shadow of Doubt), `srO:H,1;srO:D,1,Y` (Archivist of Oghma) |
+| 232 | `N:atm,1,A;N:blm,1` (Silent Arbiter), `N:nya` (Glacial Chasm) |
+| 233 | `zty:D,1,Y` (Leovold), `N:wa,,1;N:wdp,1` (Unsettled Mariner) |
+| 234 | `N:fcs,\|,,h` (Omniscience), `N:fcs,WUBRG\|` (Fist of Suns), `N:fcs,\|&D!1!@c,,A` (Dream Halls), `u:qc,1;N:qn,time;N:fcs,\|,lt#qc+1,1` (As Foretold), `N:c,,3,N` (Defense Grid) |
+| 235 | `N:kk,\|&S!Land!1,b` (Constant Mists), `N:kk,2B\|&D!1!Creature,`, `N:cu,\|p2` (Glacial Chasm), `N:ec,\|&D!1` (Rakdos Headliner) |
+| 236 | `e:Q,1,To,x` (Skullcap Snail), `a\|T:Q,1,T,g` (Relic of Progenitus), `h:Q,1,X,x,,p` (Fiend of the Shadows) |
+| 237 | `a1\|:lka,XI,,O` (Shadowspear), `S:lka,I,Creature/Vehicle,A` (Spectacular Pileup) |
 
 `psh`: TO and FROM are joined with `&`: empty everything, `Y` you, `P` players, `S` this card, `H` the attached creature, `Z` the earlier target (without a target: the card itself), else a filter where `.mine` and `.opp` are seen from the shield's controller; FROM `?FILTER` or `?any` is a source of your choice. KIND `c` combat, `n` noncombat. AMOUNT empty all, `1x` the next time, `N`. THEN `H` life, `P` +1/+1 counters, `D` the source's controller draws, `M` opponents mill, `O<token>` tokens. `sd`: AMOUNT, whose source (`A Y O a S`), to whom (`A Y O`), KIND, source filter, permanent filter (`-` players only, `@h` attached, `@s` this card), `o` not this card, THEN. All of this is read from the text; write it yourself only for the rest.
 

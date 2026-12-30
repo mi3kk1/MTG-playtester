@@ -231,7 +231,8 @@ function lastingEffect(f,p,src,n,it){
     case'xnm':{
       const x=X.tg,q=x&&G.players[a[0]==='O'?x.o??x.c:x.c];
       if(!q||q.dead||!x.n||x.fd)break;
-      const L=['gy','hand','lib'].flatMap(z=>q[z].filter(i=>card(i).n===x.n)),hand=L.filter(i=>q.hand.includes(i)).length;
+      const V=startSearch(p,sn); // a rule about searching stops only the library
+      const L=(V?['gy','hand','lib']:['gy','hand']).flatMap(z=>q[z].filter(i=>card(i).n===x.n)),hand=L.filter(i=>q.hand.includes(i)).length;
       together(()=>{for(const i of L)move(i,'ex',{force:1})});
       shuffle(q.lib);
       log(p.i,`${sn}: ${L.length} more ${x.n} exiled from ${nm(q)==='you'?'your':q.name+'’s'} graveyard, hand and library.`,q.i===HU&&p.i!==HU?'bad':'q');
