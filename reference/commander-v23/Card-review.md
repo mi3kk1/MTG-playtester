@@ -120,6 +120,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Destroy / exile sides (2026-12-30):** every "destroy / exile target … an opponent controls / you don't control / defending player controls / you control" line carries the matching side (`O`, `defp`, `mine`).
+
 - **Bounce sides (2026-12-30):** about 200 "return … to its owner's hand" lines: "an opponent controls / you don't control / your opponents control" carry `O` (28), "you control" use `k` or `mine` (31, "another" with `o`), the rest any side.
 
 - **Cost reducers (2026-12-30):** 54 "affinity for …" (`N:r,n…`, including snow lands, tokens, artifact creatures), convoke (67), improvise (14), delve (17), undaunted (`N:r,fo`) right. Assist (9 cards) is not modelled; casting without help is always legal, so nothing goes wrong.
