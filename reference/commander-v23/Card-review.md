@@ -118,6 +118,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Conditional enter triggers (2026-12-30):** about 115 "when ~ enters, if …" lines carry their condition: cast (`?cst`), cast from your hand (`?fh`), kicked (`?kik`), raid (`?rd`), cast during your main phase (`?mp`), an opponent has more lands / lost life (`?lt`, `?oll`), you control N … (`?ctl`).
+
 - **Flash permissions (2026-12-30):** 27 "you may cast … as though they had flash" lines: type filters (`fls,Creature`, `Sorcery`, `hist`, `Aura/Equipment` …), "this turn" (`flg`) and "if you pay {2} more" (`flashCost,2`) right, except R77.
 
 - **Self exclusion (2026-12-30):** "whenever another … enters" (`n`, `nA` skip the card itself in `triggers.js:103`), "another … dies / leaves / attacks" (`?oth`), 122 "Sacrifice another …" costs (`&S!…!o`) and 15 "return another target … card from your graveyard" all exclude the card itself.
