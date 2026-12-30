@@ -120,6 +120,8 @@ R8 to R15 were found on 2026-12-28. On main at version 24.20, R8, R9, R10 and R1
 
 ## Checked and fine
 
+- **Back faces and adventure halves sample (2026-12-30):** 14 of the 533 automatic `>` rows read in full (werewolves with day/night, transform triggers, adventures, omens, Mishra's "choose three"), all right.
+
 - **Planeswalker sample (2026-12-30):** 14 of the 63 automatic planeswalkers read in full (Elspeth Tirel, Teferi, Temporal Archmage, The Wandering Emperor, Koth, Tyvar, Dakkon …), all right. Played: Domri, City Smasher's −8 puts three counters only on your creatures.
 
 - **X spells (2026-12-30):** all 252 automatic cards with X in their cost and in their text use X in their effect.
