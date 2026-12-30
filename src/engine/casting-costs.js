@@ -42,7 +42,7 @@ function attacksPlayer(i,p,walkers){
 }
 const isTok=i=>i.t!=null||!!i.cu&&!i.k||!!i.tk;
 const fit=(i,flt,p)=>costHit(card(i),flt,p,i);
-const total=o=>o.cost.pips.length+Math.max(0,o.cost.g+o.extra);
+const total=(o,x=0)=>o.cost.pips.length+Math.max(0,o.cost.g+o.extra+(o.cost.x||0)*x);
 function normalTiming(p){
   return G.active===p.i&&!G.stack.length&&!G.cb&&(G.mine===p.i+1||p.ai&&['precombatMain','postcombatMain','main1','main2'].includes(G.step));
 }
@@ -68,14 +68,16 @@ function preparePermanent(i){
   const copy={id:G.nid++,objectId:nextObject(),k:c.n,c:p.i,o:p.i,f:1,preparedBy:i.id,preparedObject:i.objectId};
   p.ex.push(copy);i.prepared=copy.id;
 }
-function costOf(p,i,alt){
-  const c=card(i);
-  if(alt)return{cost:parseCost(alt),extra:0};
-  if(i.xp?.fc!=null&&(p.ex.includes(i)||where(i.id)?.z==='ex'))return{cost:parseCost(i.xp.fc||'0'),extra:0};
-  let extra=i.cmd&&p.cmd.includes(i)?(p.tax[i.id]||0):0,cost=c.c;
+// An alternative cost (alt: overload, evoke, flashback, madness …) takes the place of the mana cost only: the commander tax,
+// increases and reductions still apply (CR 118.9d). fd: cast face down, a colorless creature spell without a name.
+const FDSPELL={n:'',t:'Creature',cr:true,perm:true,col:'',ci:'',kw:'',cmc:0,fx:[],c:{g:0,pips:[],x:0,cmc:0}};
+function costOf(p,i,alt,fd){
+  const c=fd?FDSPELL:card(i);
+  let extra=i.cmd&&p.cmd.includes(i)?(p.tax[i.id]||0):0,cost=alt?parseCost(alt):i.xp?.fc!=null&&(p.ex.includes(i)||where(i.id)?.z==='ex')?parseCost(i.xp.fc||'0'):c.c;
   for(const s of all())for(const f of card(s).fx)if(f.op==='c'&&(f.a[2]==='A'||(f.a[2]==='Y')===(s.c===p.i))&&(f.a[0]==='chosen'?s.chosenColor&&c.col.includes(s.chosenColor):costHit(c,f.a[0],G.players[s.c],i))&&(!f.cnd||cond(f.cnd,G.players[s.c],s))){const x=f.a[1];extra+=x[0]==='-'?-(num(x.slice(1),G.players[s.c],s)||0):num(x,G.players[s.c],s)||0}
-  // a reduction takes generic mana, the commander tax included, but never more than there is (CR 601.2f, 118.7)
-  const cut=n=>{extra-=Math.max(0,Math.min(cost.g+extra,n))};
+  // A reduction takes generic mana: the tax, X, kicker and other additional costs included. `total` and `planPay`
+  // stop at zero once everything is added up (CR 601.2f, 118.7), so extra may be lower than the printed generic mana here.
+  const cut=n=>{extra-=Math.max(0,n)};
   if(p.nx)cut(p.bf.filter(i=>card(i).t.includes('Artifact')).length);if(stat(p,'kl').length&&((c.aura&&!/^[PlL]/.test(c.fx.find(f=>f.op==='K'&&f.tr==='N')?.a[0]||''))||c.fx.some(f=>f.tr==='S'&&(f.op==='p'||f.op==='K'&&f.a[0].includes('c')))))cut(2);
   for(const f of c.fx)if(f.tr==='N'&&f.op==='r'&&(!f.cnd||cond(f.cnd,p,i))){
     let n=num(f.a[0],p,i)||0;
@@ -87,9 +89,12 @@ function costOf(p,i,alt){
   }
   if(i.xp?.af)cut(p.bf.filter(x=>fit(x,'Artifact',p)).length);
   if(p.nsr&&p.nsr.t===G.turns)for(const r of p.nsr.L)if(fit(i,r.flt,p))cut(r.n);
-  extra+=flashFee(p,i);
+  if(!fd)extra+=flashFee(p,i);
   if(i.xp?.any)cost={...cost,g:cost.g+cost.pips.length,pips:[]};return{cost,extra};
 }
+// one cost with everything added, for a price that is offered later (madness, miracle)
+const flat=o=>{const g=Math.max(o.cost.x?-99:0,o.cost.g+o.extra);return{...o.cost,g,cmc:g+o.cost.pips.length}};
+const flatCost=(p,i,alt)=>flat(costOf(p,i,alt));
 // tap a source by hand: the mana goes to the pool, untapping takes it back
 const feePlan=(p,s,S)=>planP(p,[],s.fee,(S||sources(p)).filter(x=>!x.fee));
 function tapMana(p,i,o={}){
@@ -119,7 +124,7 @@ function unearth(p,i,pl){doPay(p,pl);const r=move(i,'bf',{c:p.i});if(!r)return;r
 // disturb casts the back face
 const castFace=(i,gk)=>gk==='Di'&&card(i).back?{...i,f:1}:i;
 function gyCast(p,i){if(splitSecondActive())return null;const g=gyInfo(p,i);if(!g)return null;if(['Un','Em','Et'].includes(g.k)&&!cond('srs',p,i))return null; /* unearth, embalm, eternalize: only as a sorcery */if(g.k==='sp'){const c=canCast(p,i),s=stat(p,'sp').find(({s,f})=>s.spt!==G.turns&&fit(i,f.a[0],p)),x=s?.f.a[2]?extras(s.f.a[2].slice(1)):null;if(x&&!exOk(p,x,i.id))return null;return c&&{...c,gk:'sp',...(x?{ex:x}:{})}}if(g.k==='gc'){if(g.flt&&p.bf.filter(x=>fit(x,g.flt,p)).length<(g.cnt||1))return null;const c=canCast(p,i);return c&&{...c,gk:'gc'}}
-  const [m,e]=g.cost.split('|'),x=extras(e);if(!exOk(p,x,i.id))return null;if(g.k==='Ha'){const C=parseCost(m),q=planPay(p,C);if(q)return{pl:q,x:0,gk:'Ha',ex:x};for(const h of p.bf.filter(h=>card(h).cr&&!h.tap).sort((a,b)=>pow(a)-pow(b))){h.tap=1;const y=planPay(p,C,-Math.min(C.g,pow(h)));h.tap=0;if(y)return{pl:y,x:0,gk:'Ha',ex:x,tp:[h.id]}}return null}const pl=planPay(p,parseCost(m));return pl?{pl,x:0,gk:g.k,ex:x}:null}
+  const [m,e]=g.cost.split('|'),x=extras(e);if(!exOk(p,x,i.id))return null;const co=['Un','Em','Et'].includes(g.k)?{cost:parseCost(m),extra:0}:costOf(p,castFace(i,g.k),m||'0');/* the first three are abilities */if(g.k==='Ha'){const C=flat(co),q=planPay(p,C);if(q)return{pl:q,x:0,gk:'Ha',ex:x};for(const h of p.bf.filter(h=>card(h).cr&&!h.tap).sort((a,b)=>pow(a)-pow(b))){h.tap=1;const y=planPay(p,C,-Math.min(C.g,pow(h)));h.tap=0;if(y)return{pl:y,x:0,gk:'Ha',ex:x,tp:[h.id]}}return null}const pl=planPay(p,co.cost,co.extra);return pl?{pl,x:0,gk:g.k,ex:x}:null}
 const addL=c=>{const f=c.fx.find(f=>f.op==='ac');if(!f)return null;const L=f.a[0].split('/|').map((s,k)=>extras((k?'|'+s:s).split('|')[1]));if(f.a[1])L.push({...extras(''),m:f.a[1]});return L}; // m: mana paid instead of the additional cost
 const addc=(c,k)=>{const L=addL(c);return L?L[k||0]:null};
 const addCost=(a,b,n=1)=>{const r={g:a.g,pips:[...a.pips],x:a.x,cmc:a.cmc};for(let k=0;k<n;k++){r.g+=b.g;r.pips.push(...b.pips);r.cmc+=b.cmc}return r};
@@ -162,7 +167,7 @@ const altOf=(c,p,i)=>{const L=c.fx.filter(f=>f.tr==='N'&&f.op==='aw');if(morphOf
   if(p.hand.includes(i))for(const{f}of stat(p,'warp'))if(fit(i,f.a[0],p)){L.push({tr:'N',op:'aw',a:[f.a[1]+'|','warp']});break}
   const o=c.fx.find(f=>f.op==='off');if(o){const C=c.c,seen=new Set();for(const s of p.bf.filter(x=>fit(x,o.a[0],p)).sort((a,b)=>card(b).cmc-card(a).cmc)){const k=card(s).n;if(seen.has(k)||seen.size>5)continue;seen.add(k);const g=Math.max(0,C.g-card(s).cmc);L.push({tr:'N',op:'aw',a:[(g?'('+g+')':'')+C.pips.map(x=>x.length>1?`(${x})`:x).join('')+`|&S!id:${s.id}!1`,'off']})}}
   return L};
-function forbid(p,c){if(p.rd===G.turns){const s=all().find(s=>s.c!==p.i&&card(s).fx.some(f=>f.tr==='N'&&f.op==='arb'));if(s)return s}if(p.nco!=null&&p.nco===G.turns)return G;if(p.ncs===G.turns&&p.sp>0)return p.bf.find(i=>card(i).fx.some(f=>f.op==='ncs'))||p.bf[0];if(G.ncp>=G.turns&&(c.cr||c.loy!=null))return G;/* N:ycs: opponents can't cast spells during your turn (Grand Abolisher) */if(G.active!==p.i&&G.active>=0){const s=G.players[G.active]?.bf.find(s=>card(s).fx.some(f=>f.op==='ycs'&&f.tr==='N'&&(!f.cnd||cond(f.cnd,G.players[s.c],s))));if(s)return s}/* N:one,[n],A|Y: can't cast more than one (noncreature) spell each turn */if(p.sp>0)for(const s of all())for(const f of card(s).fx)if(f.op==='one'&&f.tr==='N'&&(f.a[1]==='A'||s.c===p.i)&&(f.a[0]==='n'?!c.cr&&p.spn>0:1))return s;/* N:nc,FLT: opponents can't cast FLT; N:nc,FLT,Y: you can't */for(const s of all())for(const f of card(s).fx)if(f.op==='nc'&&f.tr==='N'&&(f.a[1]==='Y'?s.c===p.i:s.c!==p.i)&&costHit(c,f.a[0])&&(!f.cnd||cond(f.cnd,G.players[s.c],s)))return s;return null}
+function forbid(p,c){if(p.rd===G.turns){const s=all().find(s=>s.c!==p.i&&card(s).fx.some(f=>f.tr==='N'&&f.op==='arb'));if(s)return s}if(p.nco!=null&&p.nco===G.turns)return G;if(p.ncs===G.turns&&p.sp>0)return p.bf.find(i=>card(i).fx.some(f=>f.op==='ncs'))||p.bf[0];if(G.ncp>=G.turns&&(c.cr||c.loy!=null))return G;/* N:ycs: opponents can't cast spells during your turn (Grand Abolisher) */if(G.active!==p.i&&G.active>=0){const s=G.players[G.active]?.bf.find(s=>card(s).fx.some(f=>f.op==='ycs'&&f.tr==='N'&&(!f.cnd||cond(f.cnd,G.players[s.c],s))));if(s)return s}/* N:one,[n],A|Y: can't cast more than one (noncreature) spell each turn */if(p.sp>0)for(const s of all())for(const f of card(s).fx)if(f.op==='one'&&f.tr==='N'&&(f.a[1]==='A'||s.c===p.i)&&(f.a[0]==='n'?!c.cr&&p.spn>0:1))return s;/* N:nc,FLT: opponents can't cast FLT; N:nc,FLT,Y: you can't */for(const s of all())for(const f of card(s).fx)if(f.op==='nc'&&f.tr==='N'&&(f.a[1]==='A'||(f.a[1]==='Y'?s.c===p.i:s.c!==p.i))&&costHit(c,f.a[0])&&(!f.cnd||cond(f.cnd,G.players[s.c],s)))return s;return null}
 // can it be cast? o: {kick, ac}
 // CR 702.61. Generated from Oracle text by tools/build.mjs, also extended
 // when a newly looked-up card is taught. An ability from the same source
@@ -190,7 +195,7 @@ function canCast1(p,i,alt,o={}){
   if(targetMissing(p,i))return null;
   const L=addL(c);let r=null,ex=null;if(L){for(const x of(o.ac!=null?[L[o.ac]]:L))if(x&&exOk(p,x,i.id)){ex=x;if(!x.m)break;r=canCast0(p,i,alt,{...o,exm:x.m});if(r)break}if(!ex)return null}
   if(!ex?.m)r=canCast0(p,i,alt,o);
-  if(!r&&!alt&&(p.ai||o.checkAlternatives))for(const f of altOf(c,p,i)){const[m,e]=f.a[0].split('|'),x=extras(e);if(f.cnd&&!cond(f.cnd,p,i))continue;if(!exOk(p,x,i.id))continue;const pl=planPay(p,parseCost(m));if(pl){r={pl,x:0,ex:x,...altX(f)};break}}
+  if(!r&&!alt&&(p.ai||o.checkAlternatives))for(const f of altOf(c,p,i)){const[m,e]=f.a[0].split('|'),x=extras(e);if(f.cnd&&!cond(f.cnd,p,i))continue;if(!exOk(p,x,i.id))continue;const co=costOf(p,i,m||'0',f.a[1]==='fd'),pl=planPay(p,co.cost,co.extra);if(pl){r={pl,x:0,ex:x,...altX(f)};break}}
   if(r&&c.fx.some(f=>f.op==='xlf')){if(noLifeOrSacrifice()||lifeFixed(p))return null;let b=0,bs=0;const f=c.fx.find(f=>f.op==='W');if(!f&&p.ai)b=Math.max(0,Math.min(8,Math.floor(p.life/3)));if(f)for(let x=1;x<=Math.min(15,p.life-5);x++){const s=wipeDelta(p,f,{x})-x*.35;if(s>bs){bs=s;b=x}}if(p.ai&&!b)return null;r={...r,x:b||1,xl:1}}
   return r&&{...r,ex:r.ex||ex}}
 // N:targetLess,<filter>,<generic amount> is for a single K target. A
@@ -225,7 +230,7 @@ function canCast0(p,i,alt,o={}){
   const c=card(i);
   if(!alt&&c.kw.includes('z')&&hasCmd(p))return{free:1};
   let {cost,extra}=costOf(p,i,alt),x=0;if(o.exm)cost=addCost(cost,parseCost(o.exm));const sp0=!alt&&spr(c);if(sp0)return sprPay(p,i,c,sp0,{cost,extra},o.md);const kk=!alt&&kickOf(c);if(kk&&(p.ai||o.kick)){const kc=parseCost(kk.a[0]);for(let n=o.kick||(kk.a[1]==='m'?6:1);n>0;n--){const pl=planPay(p,addCost(cost,kc,n),extra);if(pl)return{pl,x:0,kick:n};if(o.kick)return null}}
-  if(cost.x){x=Math.max(0,Math.floor((avail(p)-cost.cmc-extra)/cost.x));if(!x)return null}
+  if(cost.x){x=Math.max(0,Math.floor((avail(p)-cost.pips.length-cost.g-extra)/cost.x));if(!x)return null}
   const pl=planPay(p,cost,extra,x);
   if(pl)return{pl,x};
   if(c.kw.includes('v')){const G0=p.gy.filter(h=>h.id!==i.id);for(let n=1;n<=Math.min(cost.g+Math.max(0,extra),G0.length);n++){const q=planPay(p,cost,extra-n,x);if(q)return{pl:q,x,dv:G0.sort((a,b)=>dvv(a)-dvv(b)).slice(0,n).map(h=>h.id)}}}

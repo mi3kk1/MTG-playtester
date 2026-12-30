@@ -122,7 +122,7 @@ function move(i,z,o={}){
   }
   if(taker){log(taker.s.c,`${c.n} is exiled instead of dying (${card(taker.s).n}).`,'q');if(taker.f.a[1])token(G.players[taker.s.c],/^\d+$/.test(taker.f.a[1])?+taker.f.a[1]:tokIx(taker.f.a[1]),1)}
   if(i.dtd)laterDeath(i.dtd,ctrl,u,died&&c.cr);
-  if(died){if(c.cr){G.died=(G.died||0)+1;ctrl.cdd=(ctrl.cdd||0)+1}fireDeath(snap,ctrl,u,A);if(LBK){LBK.push({s:snap,c:ctrl.i});if(c.xtr||c.nbt)(LBK.rules??=[]).push(snap)}
+  if(died){if(c.cr){G.died=(G.died||0)+1;ctrl.cdd=(ctrl.cdd||0)+1;if(snap.o!=null){const own=G.players[snap.o];own.cdg=(own.cdg||0)+1;if(!isTok(snap))own.cdn=(own.cdn||0)+1}}fireDeath(snap,ctrl,u,A);if(LBK){LBK.push({s:snap,c:ctrl.i});if(c.xtr||c.nbt)(LBK.rules??=[]).push(snap)}
     if(un&&where(i.id)?.z==='gy'){
       // a commander dies into the graveyard; its owner may put it into the command zone (rule 903.9a). Left in the
       // graveyard, undying or persist returns it. The computer always lets it return; a person is asked.
@@ -148,13 +148,13 @@ function enter(n,x,o={}){
 }
 const ttO=(n,p)=>foes(p).some(q=>q.bf.some(s=>card(s).fx.some(f=>f.op==='tto'&&fit(n,f.a[0],p))));
 // madness: the discarded card waits in exile; it is cast for its madness cost or put into the graveyard
-function madness(p,n,cost){const c=parseCost(cost),nm=card(n).n;c.cmc??=c.g+c.pips.length;if(p.dead){madGy(n);return}
+function madness(p,n,cost){const c=flatCost(p,n,cost),nm=card(n).n;c.cmc??=c.g+c.pips.length;if(p.dead){madGy(n);return}
   if(p.ai){const pl=planPay(p,c);if(pl){log(p.i,`${p.name} casts ${nm} for its madness cost.`,'q');cast(p,n,{pay:{pl},x:0});return}madGy(n);return}
   G.prompts.push({t:'mad',h:p.i,id:n.id,c,s:nm,k:cost})}
 // miracle: the first card drawn this turn may be cast right away for its miracle cost
 // miracle with {X}: X is the largest amount the player can pay, as for normal casts
 function mirPay(p,c){if(!c.x){const pl=planPay(p,c);return pl&&{pl,x:0}}for(let x=Math.floor((avail(p)-c.cmc)/c.x);x>0;x--){const pl=planPay(p,c,0,x);if(pl)return{pl,x}}return null}
-function miracle(p,h,cost){const c=parseCost(cost),nm=card(h).n;c.cmc??=c.g+c.pips.length;
+function miracle(p,h,cost){const c=flatCost(p,h,cost),nm=card(h).n;c.cmc??=c.g+c.pips.length;
   if(p.ai){const q=mirPay(p,c),f=card(h).fx.filter(f=>f.tr==='S');if(q&&!card(h).land&&f.reduce((a,f)=>a+fxScore(p,f,{}),0)>0){log(p.i,`${p.name} reveals ${nm} and casts it for its miracle cost${q.x?` with X=${q.x}`:''}.`,'q');cast(p,h,{pay:{pl:q.pl},x:q.x})}return}
   G.prompts.push({t:'mad',mir:1,h:p.i,id:h.id,c,s:nm,k:cost})}
 // undying / persist: back onto the battlefield with a +1/+1 or -1/-1 counter
@@ -193,7 +193,7 @@ function replaceDraw(p){
 }
 function draw(p,n){
   for(let k=0;k<n;k++){if(!p.lib.length){if(!p.dead&&stat(p,'lmw').length){apply({tr:'N',op:'win',a:[]},p,stat(p,'lmw')[0].s,undefined,{});return}if(!p.dead)p.failedDraw=1;return}if(replaceDraw(p))continue;
-    const dh=p.lib.shift();dh.objectId=nextObject();p.hand.push(dh);if(G.active>=0&&!p.dead){p.dw=(p.dw||0)+1;if(p.dw===1&&!G.sim){const mr=card(dh).fx.find(f=>f.op==='mir'&&f.tr==='N');if(mr)miracle(p,dh,mr.a[0])}evp('wd',p);if(p.dw===2){evp('w2',p);for(const q of foes(p))evp('wO2',q,{xc:p.i})}for(const q of foes(p))evp('wO',q,{xc:p.i})}}
+    const dh=p.lib.shift();dh.objectId=nextObject();p.hand.push(dh);if(G.active>=0&&!p.dead){p.dw=(p.dw||0)+1;if(p.dw===1&&!G.sim){const mr=card(dh).fx.find(f=>f.op==='mir'&&f.tr==='N');if(mr)miracle(p,dh,mr.a[0])}const fd=G.step==='draw'&&G.active===p.i&&p.dst!==G.turns?1:0;if(fd)p.dst=G.turns;evp('wd',p,{fd});if(p.dw===2){evp('w2',p);for(const q of foes(p))evp('wO2',q,{xc:p.i})}for(const q of foes(p))evp('wO',q,{xc:p.i,fd})}}
 }
 // N:ncl: you can't lose and your opponents can't win; N:ncl,O: your opponents can't lose; N:nwn: you can't win
 const cantLose=p=>pState(p,'g')||stat(p,'ncl').some(({f})=>f.a[0]!=='O')||foes(p).some(q=>stat(q,'ncl').some(({f})=>f.a[0]==='O'));

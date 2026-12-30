@@ -13,7 +13,7 @@ function token(p,t,n,tap,size,made){
   for(const i of r)recordEntry(p,i);
   if((G.td||0)>=60)throw new Error('Nested token events exceed engine budget');
   G.td=(G.td||0)+1;
-  try{for(const i of r){evp('tc',p,{subj:info(i)});arrive(i);queue(p,i,fl(i,'e'),{subj:info(i)})}}
+  try{for(const i of r){ev('tc',p,i,info(i));arrive(i);queue(p,i,fl(i,'e'),{subj:info(i)})}}
   finally{G.td--}
   return r;
 }

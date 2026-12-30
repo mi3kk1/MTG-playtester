@@ -988,7 +988,6 @@ module.exports={
 "Spirit of the Aldergard":`e:R,1,h,Snow.Land;N:B,nSnow+-1,0,`,
 "Tezzeret's Gatebreaker":`e:dg,5,1,hand,bot,Blue/Artifact;a5U|Ts:B,0,0,0`,
 "Quandrix Apprentice":`mg:dg,3,1,hand,bot,Land`,
-"Leela, Sevateem Warrior":`wO:?,put a +1/+1 counter on Leela unless this is the first card that player draws in their draw step.`,
 "Angelic Benediction":`k=Creature?al:p,1,1,,J;k=Creature?al:t,c`,
 "Nefarox, Overlord of Grixis":`k=Creature?al:p,1,1,,J;k?al:E,c,1,F,Creature`,
 "Ant-Man, Reformed Rogue":`c=Green:b,1,0,T;c=Blue:b,-1,0,;c=Blue:?,Ant-Man can't be blocked this turn.;h:D,1,Y`,
@@ -2968,4 +2967,12 @@ module.exports={
 "Leonin Shikari":{fx:`N:ist,q`},
 "Ultron, Artificial Malevolence":{fx:`n=nontoken.Artifact~2|:cp,J;n=nontoken.Artifact~2|:?,if the token isn't a creature‚ it becomes a 2/2 Robot Villain creature in addition to its other types.`,un:1},
 "Krothuss, Lord of the Deep":{fx:`k:cp,A,atkr.Creature.oth,,,,,a;k:?,if that creature is a Kraken‚ Leviathan‚ Octopus‚ or Serpent‚ create a second tapped and attacking copy of it.`,un:1},
+"Siege Dragon":`e:W,c,d,O,Wall;k?^dfc!Wall:W,c,#2,F,nofly`,
+// requests 217 and 218
+"Plaguecrafter":`e:E,cp,1,A,,d`,
+"Caller of the Claw":`e:O,diedMineNt,{Bear~2/2~G~~Token Creature Bear,Y`,
+"Thickest in the Thicket":`e:P,Tp,T;z?>top!Creature!p:D,2,Y`,
+"Leela, Sevateem Warrior":`wO?nfd:P,1,S`,
+"Xyris, the Writhing Storm":`h:D,@,Y;h:D,@,X;wO?nfd:O,1,{Snake~1/1~G~~Token Creature Snake,Y`,
+"Chandra, Flame's Fury":`L+1:K,cpf,#2,1,;L-2:K,c,#4,1,;L-2:L,2,Z,d;L-8:L,10,T,d;L-8:W,c,#10,X`,
 };

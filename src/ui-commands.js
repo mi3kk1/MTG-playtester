@@ -813,7 +813,8 @@ const CM = {
     if (!w || !v || (noLifeOrSacrifice() && !card(v).land)) return;
     const was = v.tap;
     v.tap = 1;
-    const pl = planPay(ME(), card(w.c).c, -card(v).cmc);
+    const co = costOf(ME(), w.c),
+      pl = planPay(ME(), co.cost, co.extra - card(v).cmc);
     v.tap = was;
     if (pl) cast(ME(), w.c, { pay: { pl }, x: 0, sacs: a.g.S, em: 1 });
   },

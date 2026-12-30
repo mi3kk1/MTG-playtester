@@ -99,7 +99,7 @@ function triggerSilenced(p,src,f0,it){
 function extraTriggers(p,src,f0,it){
   if(f0.tr==='N'||f0.tr==='S'||f0.tr==='cs'||f0.tr==='ctr'||/^[aLqoyg]/.test(f0.tr)||!onStk(f0))return 0;
   if(riot(src,f0)||where(src.id)?.z==='gy'&&fromGY(f0))return 0; // not an ability of a permanent
-  if(/(^|&)o1(?=!|&|$)/.test(f0.cnd||''))return 0; // "triggers only once each turn" stays once
+  if(/(^|&)o1(?!!f)(?=!|&|$)/.test(f0.cnd||''))return 0; // "triggers only once each turn" stays once
   let n=0;
   const late=lateRules(CAUSES.d.test(f0.tr)?'d':'','xtr').filter(s=>s.c===p.i).flatMap(s=>card(s).fx.filter(f=>f.op==='xtr'&&(!f.cnd||cond(f.cnd,p,s))).map(f=>({s,f})));
   for(const {s,f} of [...stat(p,'xtr'),...late]){
@@ -147,7 +147,7 @@ function queue(p,src,fs,it={}){
   if(fs.some(fromGY)&&fs.every(lateOk))
     fs=fs.map(f=>fromGY(f)?{...f,cnd:null,again:f.cnd.replace(/^>/,''),pay:null,...(f.pay&&{price:f.pay})}:f);
   // double triggers (Harmonic Prodigy, Wayta)
-  if(!it.db&&!riot(src,fs[0])&&fs[0].tr!=='S'&&!/^[aLqoy]/.test(fs[0].tr)&&!/(^|&)o1(?=!|&|$)/.test(fs[0].cnd||''))for(const{s,f}of stat(p,'db'))if((!f.a[0]||fit(src,f.a[0],p)&&s.id!==src.id)&&(!f.a[1]||f.a[1]===fs[0].tr)&&(!f.a[2]||f.a[2].split('/').some(x=>(it.subj?.t||'').includes(x))))queue(p,src,fs,{...it,db:1,g:null});
+  if(!it.db&&!riot(src,fs[0])&&fs[0].tr!=='S'&&!/^[aLqoy]/.test(fs[0].tr)&&!/(^|&)o1(?!!f)(?=!|&|$)/.test(fs[0].cnd||''))for(const{s,f}of stat(p,'db'))if((!f.a[0]||fit(src,f.a[0],p)&&s.id!==src.id)&&(!f.a[1]||f.a[1]===fs[0].tr)&&(!f.a[2]||f.a[2].split('/').some(x=>(it.subj?.t||'').includes(x))))queue(p,src,fs,{...it,db:1,g:null});
   if(!it.db&&(p.bf.some(s=>card(s).xtr)||DYING||LBK?.rules))for(let n=extraTriggers(p,src,fs[0],it);n>0;n--)queue(p,src,fs,{...it,db:1,repeated:1,g:null});
   it={...it,g:it.g??G.nid++,sourceName:card(src).n};
   // "Counter that spell" on a cast trigger names no target, and its open clauses are handled by hand.

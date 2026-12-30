@@ -97,6 +97,22 @@ function num(s,p,it){if(it?.ty!=null&&p&&p.typ!==it.ty){const o=p.typ;p.typ=it.t
     const q=kind==='dfc'?defender(it):eventPlayer(it); // of the defending player, of "that player"
     return q?q.bf.filter(i=>fit(i,F,q)).length:kind==='dfc'?0:null;
   }
+  // request 218
+  if(typeof s==='string'&&!/[+*]/.test(s)){
+    const F=s.slice(s.indexOf('.')+1);
+    if(s.startsWith('evg.')||s.startsWith('dfg.')){ // cards in the graveyard of "that player" or the defending player
+      const q=s[0]==='d'?defender(it):eventPlayer(it);
+      return q?F==='Card'?q.gy.length:q.gy.filter(i=>fit(i,F,q)).length:null;
+    }
+    if(s.startsWith('foesHand.'))return foes(p).filter(q=>q.hand.length>=+F).length; // opponents with N or more cards in hand
+    if(s.startsWith('gpw.'))return Math.max(0,...p.bf.filter(i=>card(i).cr&&fit(i,F,p)).map(pow)); // greatest power among your …
+    if(s==='spc')return p.sp||0; // spells you cast this turn
+    if(s==='gpo')return Math.max(0,...p.bf.filter(i=>card(i).cr&&i.id!==it?.id).map(pow)); // … among your other creatures
+    if(s==='toMyGY')return p.cdg||0; // creatures, tokens too, put into your graveyard from the battlefield this turn
+    if(s==='diedNt')return G.players.reduce((n,q)=>n+(q.cdn||0),0); // nontoken creatures that died this turn
+    if(s==='diedMineNt')return p.cdn||0; // nontoken creatures of yours put into your graveyard from the battlefield this turn
+    if(s==='mvMilled')return (cxo(it).ml||[]).reduce((n,id)=>{const w=where(id);return n+(w?card(w.c).cmc:0)},0);
+  }
   if(s==='mvDiscarded')return cxo(it).dc?.at(-1)?.mv??0;
   if(s==='targetHand')return G.players[it?.tf??cxo(it).tp]?.hand.length??null;
   if(typeof s==='string'&&s.startsWith('diff!')){
