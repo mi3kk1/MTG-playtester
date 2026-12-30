@@ -12,6 +12,17 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.38 (2026-12-30)
+
+- Fixed: taxes and reductions count for alternative costs, too: evoke, dash, overload, flashback, madness, miracle, emerge, face-down and cards you may cast from exile without paying. Sphere of Resistance and Thalia tax them, Goblin Electromancer makes flashback cheaper, the commander tax comes on top.
+- Fixed: a cost reduction covers {X} and the kicker as well, for example Blaze with Ruby Medallion.
+- Fixed: many effects with "if …" at the end of the sentence ignored the condition: Triumph of Ferocity, High Score, Inga Rune-Eyes, Compelling Deterrence, Field of the Dead, Queen Marchesa.
+- "… if you control …. Otherwise, …" is decided once: Gravelighter, Cosmos Elixir, HYDRA Troopers, Regal Sliver, Unholy Annex.
+- Cards that look at "that player's" hand work by themselves: Lavaborn Muse, Asylum Visitor, Davriel, Ghirapur Orrery, Storm Seeker, Runeflare Trap.
+- More amounts are counted for you: Fresh Meat, Caller of the Claw, Wolfcaller's Howl, Heed the Mists, Primalcrux, Volrath the Fallen.
+- Fixed: Xyris and Leela no longer count the card an opponent draws for the turn. Gouged Zealot and Lord of Shatterskull Pass damage only the defending player's creatures.
+- "For the first time each turn" can trigger an additional time, for example Aurelia, the Warleader with Isshin.
+
 ## 24.37 (2026-12-30)
 
 - "That ability triggers an additional time" works: Yarok, Teysa Karlov, Isshin, Veyran, Drivnod, Delney, Elesh Norn, Mother of Machines, Katara, the Fearless and more. So do cards that stop triggers: Torpor Orb, Hushbringer, Tocatli Honor Guard.

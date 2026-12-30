@@ -412,3 +412,11 @@ Changed while merging (`triggers.js`, `zones.js`, tests in `sc-learning-212-engi
 - Riot is a choice while the creature enters. Torpor Orb took it away, Yarok and (before this version) Panharmonicon gave it twice.
 
 Open: "for the first time each turn" is stored like "only once each turn" and isn't doubled (Desert Were-Worm, Raphael). With Panharmonicon a person is asked twice what a Clone copies. Reductions don't lower the X part of a cost, and alternative costs ignore reductions (`costOf`).
+
+## Check of version 24.38 (requests 216–219, PR 30)
+
+Checked at 80d5ab7. All changed cards were compared with their texts, and `costOf` was read together with every place that uses it. Tried in addition with a person: evoke, overload, morph, flashback and a free cast from exile under Sphere of Resistance or Thalia (one land too few, exactly enough), HYDRA Troopers, Dowsing Device, Leela in an opponent's draw step. On the engine: Regal Sliver with and without the monarch, Unholy Annex, miracle with {X} and a reduction, a miracle that can't be paid under Thalia, kicker and delve with a reduction, Aurelia attacking twice in one turn. No defect, nothing changed while merging.
+
+This settles two open points of version 24.37: "for the first time each turn" can be doubled, and reductions cover X and alternative costs.
+
+Open: the emerge button starts from the printed mana cost, not from the emerge cost (Elder Deep-Fiend, Wretched Gryff; older, the emerge cost is not in the data). "Then that player discards" after returning a permanent to its owner's hand looks at its controller (Compelling Deterrence), which differs only for a stolen permanent.

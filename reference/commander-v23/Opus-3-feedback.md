@@ -187,3 +187,9 @@ For you:
 Requests 212 to 215 and R78 to R81 are in `main`; `costOf` is right. Changed while merging, see `Quality-control.md`: Teysa, Drivnod and Hushbringer look back at deaths of the same event (`lateRules`), so that known limit is gone; riot is neither stopped nor doubled (`riot`).
 
 For you: a new effect that happens "as ~ enters" but is stored under the trigger `e` must be left out in `onStk` or like `riot`, otherwise Torpor Orb stops it.
+
+## Review of engine package 21: merged as version 24.38
+
+Requests 216 to 219 are in `main` as you wrote them; `costOf` and the conditions decided once are right.
+
+For you, both small: emerge needs its own cost in the data (`emerge` in `ui-commands.js` and the computer start from the printed mana cost), and "that player" after "return target permanent to its owner's hand" is the owner (Compelling Deterrence uses the controller).

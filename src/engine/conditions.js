@@ -1,8 +1,19 @@
 // conditions of individual cards
 // "only once each turn" is remembered on the permanent: o1 for its first such ability, o1!2 for the second, …
+// o1!f: "for the first time each turn", which an effect may let trigger an additional time
 const onceKey=n=>n?'oc'+n:'oc';
+// >#COND: decided once per resolution, so "E1 if C. Otherwise, E2" and an effect with several parts don't look again after the first one happened (request 217)
+function condKept(c,p,s,it){
+  return c.slice(1).split('&').every(part=>{
+    const m=part.match(/^(\^?)#(.+)$/);if(!m)return cond(part,p,s,it);
+    const kept=cxo(it).kept??={},key=p.i+' '+m[2];
+    kept[key]??=cond(m[2],p,s,it)?1:0;return !!kept[key]!==!!m[1];
+  });
+}
 function cond(c,p,s,it){
-  if(c[0]==='>')c=c.slice(1);if(c.includes('&'))return c.split('&').every(x=>cond(x,p,s,it));if(c.startsWith('^roll!')&&(cxo(it).roll??it?.roll)==null)return false;/* "otherwise" needs a roll */if(c[0]==='^')return!cond(c.slice(1),p,s,it);const more=(f)=>{const d=G.players[it?.def??it?.xc??-1];return!!d&&alive().every(q=>q===d||f(d)>f(q))};
+  if(c[0]==='>')c=c.slice(1);
+  if(/^\^?#/.test(c)){const no=c[0]==='^',k=c.slice(no?2:1),v=cxo(it).kept?.[p.i+' '+k]??cond(k,p,s,it);return !!v!==no}
+  if(c.includes('&'))return c.split('&').every(x=>cond(x,p,s,it));if(c.startsWith('^roll!')&&(cxo(it).roll??it?.roll)==null)return false;/* "otherwise" needs a roll */if(c[0]==='^')return!cond(c.slice(1),p,s,it);const more=(f)=>{const d=G.players[it?.def??it?.xc??-1];return!!d&&alive().every(q=>q===d||f(d)>f(q))};
   const a=c.split('!');switch(a[0]){
     case'chs':return !!s&&(byId(s.id)||s).anchor===a[1]; // the anchor word chosen as it entered
     case'omore':return foes(p).some(q=>countOf(q,a[1])>=countOf(p,a[1])+ +(a[2]||1)); // an opponent controls more of these than you (at least N more)
@@ -12,10 +23,23 @@ function cond(c,p,s,it){
     case'foeNo':return foes(p).some(q=>!q.bf.some(i=>fit(i,a[1],q)));
     case'ocast':return foes(p).some(q=>(q.sp||0)>=+a[1]);
     case'odrew':return foes(p).some(q=>(q.dw||0)>=+a[1]);
+    // request 217: top!FILTER!K you control the one with the greatest K (p power, q toughness, m mana value) on the battlefield, or one tied for it
+    case'top':{const v=i=>a[2]==='m'?card(i).cmc:a[2]==='q'?tou(i):pow(i),L=all().filter(i=>fit(i,a[1],G.players[i.c])&&(a[2]==='m'||card(i).cr));
+      return L.length>0&&L.some(i=>i.c===p.i&&v(i)===Math.max(...L.map(v)))}
+    case'evn':{const v=num(a.slice(1,-1).join('!'),p,it||s);return v!=null&&v>=+a.at(-1)} // an amount of "that player" is N or more
+    case'evmon':return G.mon!=null&&G.mon===eventPlayer(it||{})?.i; // that player is the monarch
+    case'evact':return G.active===eventPlayer(it||{})?.i;
+    case'evcmd':return !!eventPlayer(it||{})?.bf.some(i=>i.cmd);
+    case'plost':return G.players.some(q=>(q.lost||0)>=+a[1]); // a player lost N or more life this turn
+    case'olost':return foes(p).some(q=>(q.lost||0)>=+a[1]);
+    case'omon':return G.mon!=null&&G.mon!==p.i&&!G.players[G.mon]?.dead;
+    case'olifeless':return foes(p).some(q=>q.life<p.life); // you have more life than an opponent
+    case'eachlife':return alive().every(q=>q.life<=+a[1]);
     case'anylife':return alive().some(q=>q.life<=+a[1]); // a player has N or less life
     case'endY':return G.active===p.i&&G.step==='end';
     case'night':return G.dn==='night';
     case'ttou':return p.bf.filter(i=>card(i).cr).reduce((n,i)=>n+Math.max(0,tou(i)),0)>=+a[1]; // total toughness
+    case'nfd':return!it?.fd; // not the first card of that player's draw step
     case'firstCombat':return!(G.cbn?.t===G.turns&&G.cbn.n>1); // the first combat phase of the turn
     case'olife':return foes(p).some(q=>q.life>p.life);
     case'ohand':return foes(p).some(q=>q.hand.length>p.hand.length);

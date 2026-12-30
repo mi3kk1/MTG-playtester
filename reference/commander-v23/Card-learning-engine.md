@@ -270,6 +270,10 @@ Test each encoding against the merged card with a positive and a negative case. 
 | 213 | `N:xtr,e` (Yarok), `N:xtr,d` (Teysa), `N:xtr,c,Instant/Sorcery,,m` (Veyran), `N?eqp:xtr,,,@a` (Cloud), `N:nbt,ed,Creature,A` (Hushbringer), `N:nbt,e,,O` (Elesh Norn) |
 | 214 | `a3RR\|?srs:n,Creature;a3RR\|?srs:xcm,-` (Aggravated Assault), `k2?firstCombat:n,Creature.atkr;k2?firstCombat:xcb,-` (Karlach) |
 | 215 | `hW:D,1,Y` (Psychic Frog), `e~\|:k,1,Permanent,,o` (Aviary Mechanic), `S~\|:I,2,Y` (Another Chance), `S:e,1,,Permanent,2,zm` (Temporal Tribulation) |
+| 216 | `c=Instant?o1!f:…` ("for the first time each turn": the doublers skip it) |
+| 217 | `e?>#die:D,1,Y;e?>^#die:E,c,1,A,` (Gravelighter), `u?>top!Creature!p:D,1,Y` (Triumph of Ferocity), `uO?^evn!evHand!3:L,2,X,d` (Paupers' Cage) |
+| 218 | `S:O,toMyGY,115,Y` (Fresh Meat), `e:O,diedMineNt,77,Y` (Caller of the Claw), `u:O,foesHand.4,78,Y` (Wolfcaller's Howl) |
+| 219 | `e:E,cp,1,A,,d` (Plaguecrafter), `S:L,3,T,d;S:W,c,#1,X,` (Radiating Lightning), `N?icb:nc,,A` (Basandra), `tc=Creature?ob:qc,1` (Staff of the Storyteller) |
 
 `psh`: TO and FROM are joined with `&`: empty everything, `Y` you, `P` players, `S` this card, `H` the attached creature, `Z` the earlier target (without a target: the card itself), else a filter where `.mine` and `.opp` are seen from the shield's controller; FROM `?FILTER` or `?any` is a source of your choice. KIND `c` combat, `n` noncombat. AMOUNT empty all, `1x` the next time, `N`. THEN `H` life, `P` +1/+1 counters, `D` the source's controller draws, `M` opponents mill, `O<token>` tokens. `sd`: AMOUNT, whose source (`A Y O a S`), to whom (`A Y O`), KIND, source filter, permanent filter (`-` players only, `@h` attached, `@s` this card), `o` not this card, THEN. All of this is read from the text; write it yourself only for the rest.
 
