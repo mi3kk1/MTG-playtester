@@ -76,3 +76,5 @@ Also checked on 2026-12-28 (commit `229cb1b`): the patterns "each other creature
 2026-12-30, checked against main 24.49: R61 and R75 to R81 are fixed. Still open for Opus 3: R11 (Relentless Dead, mana value X) and R82 (new: Closing Statement can destroy your own creature or planeswalker). Details in `Card-review.md` on `eicler/card-review-2`.
 
 2026-12-30, checked against main 24.50: R82 is fixed. Still open for Opus 3: R11 (Relentless Dead, mana value X). The 254 newly automatic and 18 changed cards were checked by sample and in full respectively, no new defects.
+
+2026-12-30, whole games on main 24.50: about 70 four-player computer games checked after every step (life, commander damage, poison, toughness, lethal damage, legend rule, land drops) and 98 online games in the server soak test: no rule violations, errors or stalls. Details in `Card-review.md` on `eicler/card-review-2`.
