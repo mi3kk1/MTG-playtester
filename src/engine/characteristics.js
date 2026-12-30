@@ -1,4 +1,27 @@
 const lands=p=>p.bf.filter(i=>card(i).land).length;
+// Effects "until your next turn" (request 271): the last argument yn of an effect. LASTING is the seat whose next turn ends them
+// while such an effect resolves; i.ynt holds them on the permanent: {c:seat,p,q,k:keywords,l:lost keywords,stamp}.
+let LASTING=null;
+function boost(i,p,q,keys){
+  if(LASTING!=null){if(p||q)(i.ynt??=[]).push({c:LASTING,p,q})}
+  else{i.mp=(i.mp||0)+p;i.mq=(i.mq||0)+q}
+  grantUntilCleanup(i,keys);
+}
+function endLasting(p){
+  for(const i of[...all(),...phasedOut()]){
+    if(i.ynt){
+      i.ynt=i.ynt.filter(e=>e.c!==p.i&&!G.players[e.c].dead);
+      if(!i.ynt.length)delete i.ynt;
+    }
+    if(i.anu&&(i.anu.c===p.i||G.players[i.anu.c].dead)){
+      delete i.an;delete i.anStamp;
+      if(i.anu.spec){i.anp=i.an=i.anu.spec;i.anpStamp=i.anStamp=i.anu.stamp}
+      else{delete i.anp;delete i.anpStamp}
+      delete i.anu;
+    }
+  }
+}
+const lastingEnd=()=>LASTING==null?'until end of turn':'until '+(vai(G.players[LASTING])?G.players[LASTING].name+'’s':'your')+' next turn';
 const star=(v,i)=>{if(/^-?\d+$/.test(v))return +v;const f=card(i).fx.find(f=>f.tr==='N'&&f.op==='p');if(f)return (num(f.a[0],G.players[i.c],i)||0)+(parseInt(v)||0);return (i.star??Math.max(1,card(i).cmc))+(parseInt(v)||0)};
 // "for as long as ~ remains tapped": a tie names its source and the source's tap session (wtn)
 const wtOn=e=>{const x=e&&byId(e.s);return!!x&&!!x.tap&&x.wtn===e.n},wtB=(i,k)=>{let s=0;for(const e of i.wtp)if(wtOn(e))s+=k?e.q:e.p;return s};
@@ -7,6 +30,10 @@ function nextLayerStamp(){return G.layerSeq=(G.layerSeq||0)+1}
 function animatePermanent(i,spec){
   i.an=spec;
   i.anStamp=nextLayerStamp();
+  if(LASTING!=null){
+    i.anu={c:LASTING,...(i.anu?{spec:i.anu.spec,stamp:i.anu.stamp}:{spec:i.anp,stamp:i.anpStamp})};
+    i.anp=i.an;i.anpStamp=i.anStamp;
+  }
 }
 // Set by hand ("Set" in a card's menu): the creature has this power and toughness now. Kept as a base value in layer 7b, so
 // counters and bonuses that come or go later still count, and a later effect that sets the base replaces it.
@@ -44,7 +71,7 @@ function layer7(i,toughness){
   }
   const base=toughness?setter?.q??i.bq??star(c.q,i):setter?.p??i.bp??star(c.p,i);
   // 7c includes counters and duration-bound modifiers.
-  return base+(i.p1||0)+(toughness?(i.mq||0)+a.q:(i.mp||0)+a.p)+(i.wtp?wtB(i,toughness):0);
+  return base+(i.p1||0)+(toughness?(i.mq||0)+a.q:(i.mp||0)+a.p)+(i.wtp?wtB(i,toughness):0)+(i.ynt?i.ynt.reduce((n,e)=>n+((toughness?e.q:e.p)||0),0):0);
 }
 const powR=i=>layer7(i,false),touR=i=>layer7(i,true);
 // Keep negative power. Only damage assignment floors it at zero.
@@ -59,15 +86,18 @@ function survivesLoss(i,k,stamp=0){
   if(i.noAb!=null&&k!=='j'&&stamp<=i.noAb)return false; // for good (request 267)
   if((i.vr==='z'||i.vr==='m')&&stamp<(i.auraStamp||0))return false;
   if(i.alk?.[k]!=null&&stamp<=i.alk[k])return false;
+  if(i.ynt?.some(e=>e.l?.includes(k)&&stamp<=e.stamp))return false;
   return !(i.lkw?.t===G.turns&&i.lkw.k.includes(k)&&stamp<=(i.lkw.at?.[k]||0));
 }
 function grantUntilCleanup(i,keys){
   if(!keys)return;
+  if(LASTING!=null){(i.ynt??=[]).push({c:LASTING,k:keys,stamp:nextLayerStamp()});return}
   i.kw=(i.kw||'')+keys;
   const stamp=nextLayerStamp();
   for(const k of keys)(i.kwStamp??={})[k]=stamp;
 }
 function loseKeywords(i,keys){
+  if(LASTING!=null){(i.ynt??=[]).push({c:LASTING,l:keys,stamp:nextLayerStamp()});return}
   if(i.lkw?.t!==G.turns)i.lkw={t:G.turns,k:'',at:{}};
   const stamp=nextLayerStamp();
   i.lkw.k+=keys;
@@ -83,6 +113,7 @@ function has(i,k,partial){
   if(i.ct?.[k]>0&&survivesLoss(i,k,i.counterStamp?.[k]))return true;
   if(i.wtp?.some(e=>e.k?.includes(k)&&wtOn(e)&&survivesLoss(i,k,e.stamp)))return true;
   if(i.an&&i.an.split('~')[2]?.includes(k)&&survivesLoss(i,k,i.anStamp))return true;
+  if(i.ynt?.some(e=>e.k?.includes(k)&&survivesLoss(i,k,e.stamp)))return true;
   if(card(i).kw.includes(k)&&survivesLoss(i,k,i.vr==='z'?i.auraStamp:0))return true;
   return (i.kx||'').includes(k)&&survivesLoss(i,k)||(partial||anthems(i)).k.includes(k);
 }

@@ -13,6 +13,14 @@ function grantTarget(p,f,i,self){
   const [flt,who]=f.a;
   return (who[0]==='A'||(who[0]==='Y')===(i.c===p.i))&&(i.c===p.i||!has(i,'X'))&&!(who[1]==='o'&&i.id===self)&&(!flt||fit(i,flt,p));
 }
+const becomesFit=(p,f,i)=>(f.a[7]!=='Y'||i.c===p.i)&&(i.c===p.i||f.a[0][0]!=='T'||!has(i,'X'))&&(!f.a[6]||fit(i,f.a[6],p));
+// the computer animates its own permanents: for good the one that costs it least, for a turn one that can attack
+function becomeAim(p,f,it){
+  const L=p.bf.filter(i=>becomesFit(p,f,i)&&!card(i).cr&&!prot(i,it)),good=(f.a[5]||'').includes('p');
+  const quick=(f.a[2]||'').includes('H'),ready=L.filter(i=>!i.tap&&(!i.sick||quick));
+  const M=good?L:G.active===p.i&&!G.cb?ready:[];
+  return M.sort((x,y)=>(good?(x.sick?1:0)-(y.sick?1:0):0)||val(x)-val(y))[0]||null;
+}
 // the permanent a computer player chooses, null if none is worth it
 function grantAim(p,f,it){
   const self=it?.id,L=all().filter(i=>grantTarget(p,f,i,self)&&!prot(i,it)),best=(M,v=val)=>M.length?M.reduce((a,b)=>v(b)>v(a)?b:a):null;
@@ -214,6 +222,32 @@ function lastingEffect(f,p,src,n,it){
         for(const act of a[0].split('+'))boardAct(act,L,p,src,{...it,id:src?.id});
         log(p.i,`${sn}: ${L.length} permanent${L.length===1?'':'s'} of ${nm(q)}.`,q.i===HU&&p.i!==HU?'bad':'q');
       }
+      break;
+    }
+    // bcr,WHO,P/Q,KEYWORDS,TYPES,COLORS,HOW,FILTER,SIDE,RULE (request 272): becomes a creature. WHO: S this, Z the permanent named before, E the enchanted one,
+    // T a target (T3 up to three), A all; HOW: p for good, else until end of turn; n only if it isn't a creature, m you may, z not for X = 0. TYPES * is every
+    // creature type, = in front replaces the other types. RULE is a quoted ability, only until end of turn.
+    case'bcr':{
+      const who=a[0][0],how=a[5]||'',L=how.includes('z')&&!(it.x>0)?[]:who==='S'?[here()]:who==='E'?[byId(byId(src?.id)?.at)]:who==='Z'?[byId(X.tg?.id)]:who==='A'?all().filter(i=>becomesFit(p,f,i)):[f.tg!=null?byId(f.tg):p.ai?becomeAim(p,f,{...it,id:src.id}):null];
+      const [P,Q=P]=a[1].split('/').map(v=>/^\d+$/.test(v)?+v:Math.max(0,num(v,p,it)||0));
+      for(const i of L){
+        if(!i||who==='T'&&(!becomesFit(p,f,i)||prot(i,{...src,c:p.i}))||how.includes('n')&&card(i).cr)continue;
+        // "you may have it become …": a computer player only wants it on its own turn, before combat
+        if(how.includes('m')&&!rulePick(p,['become',src.id,i.id,G.an],`${sn} — ${card(i).n} becomes a ${P}/${Q} creature?`,['No','Yes'],G.active===p.i&&!G.cb&&(!i.sick||has(i,'H'))?1:0))continue;
+        animatePermanent(i,[P,Q,a[2]||'',a[3]||'',...(a[4]?[a[4]]:[])].join('~'));
+        if(how.includes('p')&&LASTING==null){i.anp=i.an;i.anpStamp=i.anStamp;delete i.anu}
+        if(a[8])(i.gx??=[]).push(sh2(a[8]));
+        if(who==='T')X.tg={...info(i),o:i.o};
+        log(p.i,`${sn&&i.id!==src.id?sn+': ':''}${card(i).n} becomes a ${P}/${Q} creature${how.includes('p')&&LASTING==null?'':' '+lastingEnd()}.`,i.c===HU&&p.i!==HU?'bad':'q');
+      }
+      refreshLayers();
+      break;
+    }
+    // dtn,FILTER,WHO: detain everything that fits
+    case'dtn':{
+      const L=all().filter(i=>fit(i,a[0],p)&&(a[1]!=='O'||i.c!==p.i));
+      for(const i of L)(i.held??=[]).push(p.i);
+      if(L.length)log(p.i,`${sn}: ${group(L.map(i=>card(i).n))} can’t attack, block or use activated abilities until ${vai(p)?p.name+'’s':'your'} next turn.`,L.some(i=>i.c===HU)?'bad':'q');
       break;
     }
     case'tgp':{

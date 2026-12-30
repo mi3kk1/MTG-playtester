@@ -3039,4 +3039,11 @@ module.exports={
 "Éowyn, Lady of Rohan":`bc:p,0,0,;bc?>^tgf!equipped:ckw,1V,Z;bc?>tgf!equipped:p,0,0,1V,Z;N:eqd,1`,
 "Vrondiss, Rage of Ancients":`dd:O,1,{Dragon Spirit~5/4~RG~~Token Creature Dragon Spirit~hda¦ss,Y;rl~|:dsl,1`,
 "Intimidation Campaign":`e:L,1,O;e:H,1;e:D,1,Y;cri~|:i`,
+"Fracture":`S:K,aepl,d,1,,Artifact/Enchantment/Planeswalker`,
+"Otawara, Soaring City":`N:abr,nLegendary.Creature;y3U|:K,acepl,h,1,,Artifact/Creature/Enchantment/Planeswalker`,
+"Faceless Haven":{fx:`aSSS|:bcr,S,4/3,V,*`,un:1},
+"A-Faceless Haven":{fx:`aSSS|:bcr,S,3/3,V,*`,un:1},
+"Ajani Unyielding":`L+2:dg,3,99,hand,bot,perm.nonLand;L-2:K,c,x,1,,;L-2:epl,Z,,,H@tp;L-9:P,5,A;L-9:ct,loy,5,O,Planeswalker`,
+"Primary Research":`e:J,1,Y,perm.nonLand.lt4;z?lgy:D,1,Y`,
+"Sun-Blessed Healer":{kw:`L`,fx:`e?kik:J,1,Y,perm.nonLand.lt3;N:kk,1W,`},
 };

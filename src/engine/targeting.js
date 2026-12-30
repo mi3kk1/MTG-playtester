@@ -141,7 +141,7 @@ function aim(p,fs,it){ // the AI picks targets
     else if(f.op==='mbk'){const me=byId(it?.id),c=me&&foes(p).flatMap(q=>q.bf).filter(i=>card(i).cr&&!i.tap&&!has(i,'X')&&pow(me)>=tou(i)).sort((x,y)=>val(y)-val(x))[0];if(c)f.tg=c.id}
     else if(f.op==='nbk'&&f.a[1]==='T'){const c=p.bf.filter(i=>card(i).cr&&(!f.a[4]||fit(i,f.a[4],p))&&!prot(i,it)&&f.a[5]!=='O').sort((x,y)=>(canAtk(y)||isAtkE(y))-(canAtk(x)||isAtkE(x))||pow(y)-pow(x))[0];if(c)f.tg=c.id}
     else if(f.op==='nbs'){const c=foes(p).flatMap(q=>q.bf).filter(i=>card(i).cr&&!i.tap&&!has(i,'X')).sort((x,y)=>tou(y)-tou(x))[0];if(c)f.tg=c.id}
-    else if(f.op==='lkw'&&f.a[1]!=='S'){const c=foes(p).flatMap(q=>q.bf).filter(i=>card(i).cr&&[...f.a[0]].some(k=>has(i,k))&&!has(i,'X')).sort((x,y)=>val(y)-val(x))[0];if(c)f.tg=c.id}
+    else if(f.op==='lkw'&&!f.a[1]){const c=foes(p).flatMap(q=>q.bf).filter(i=>card(i).cr&&[...f.a[0]].some(k=>has(i,k))&&!has(i,'X')).sort((x,y)=>val(y)-val(x))[0];if(c)f.tg=c.id}
     else if(f.op==='nbl'){const n=numAI(f.a[0]||'1',p,it)||1;if(n>1){f.tgs=foes(p).flatMap(q=>q.bf).filter(i=>card(i).cr&&!i.tap&&!has(i,'X')).sort((x,y)=>pow(y)-pow(x)).slice(0,n).map(i=>i.id);if(f.tgs[0]!=null)f.tg=f.tgs[0]}else{const t=bestTarget(p,{a:['c','x']},it);if(t)f.tg=t.i.id}}
     else if(f.op==='swc'){const {ids}=swapAim(p,f,it);if(f.a[0]==='S')f.tg=ids[0]??-1;else f.tgs=ids}
     else if(f.op==='eqa'){const {ids,eh}=attachAim(p,f,it);f.eh=eh;if(f.a[0]==='S'||f.a[0]==='J'||/^[SJE]$/.test(f.a[1])&&f.a[2]!=='*')f.tg=ids[0]??-1;else f.tgs=ids}
@@ -152,7 +152,8 @@ function aim(p,fs,it){ // the AI picks targets
     else if(f.op==='bcp'&&(f.a[4]||'')[0]!=='J')f.tg=copyAim(p,f,it)?.id??-1;
     else if(f.op==='cln'&&f.a[2]==='t'){const c=all().filter(i=>i.id!==it?.id&&fit(i,f.a[0],p)&&(i.c===p.i||!has(i,'X'))&&!prot(i,it)).sort((x,y)=>val(y)-val(x))[0];if(c)f.tg=c.id}
     else if(f.op==='at'&&f.tg==null&&!f.a[0]){const me=it?.id!=null&&byId(it.id);if(me&&card(me).t.includes('Equipment')){const x=p.bf.filter(i=>card(i).cr&&i.id!==me.id&&canEquip(i,me)).sort((a,b)=>val(b)-val(a))[0];if(x)f.tg=x.id}}
-    else if(f.op==='tgp'){const c=grantAim(p,f,it);if(c)f.tg=c.id}
+    else if(f.op==='bcr'){if(f.a[0][0]==='T'){const c=becomeAim(p,f,it),n=+f.a[0].slice(1)||1;if(c){f.tg=c.id;if(n>1)f.tgs=[c,...p.bf.filter(i=>i!==c&&becomesFit(p,f,i)&&!card(i).cr&&!i.tap&&(!i.sick||(f.a[2]||'').includes('H'))&&!prot(i,it))].slice(0,n).map(i=>i.id)}}}
+    else if(f.op==='tgp'){const c=grantAim(p,f,it);if(c)f.tg=c.id;if(c&&f.a[2]==='lock'&&+f.a[3]>1)f.tgs=all().filter(i=>i.c!==p.i&&grantTarget(p,f,i,it?.id)&&!prot(i,it)).sort((x,y)=>val(y)-val(x)).slice(0,+f.a[3]).map(i=>i.id)}
     else if(f.op==='lookHand')f.tf=foes(p).filter(q=>!pHx(q)).sort((a,b)=>threat(b)-threat(a))[0]?.i;
     else if(f.op==='shuffleGY'&&f.a[0]==='T')f.tf=foes(p).find(q=>!pHx(q))?.i;
     else if(f.op==='G'&&!'AO'.includes(f.a[0])){const L=foes(p).filter(q=>f.a[0]!=='1'||q.gy.some(i=>fit(i,f.a[1],p))),q=L.sort((a,b)=>gv(b)-gv(a))[0];if(q)f.tf=q.i}

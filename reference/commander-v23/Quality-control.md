@@ -500,3 +500,17 @@ Fixed while merging (tests in `sc-learning-260-engine.js`):
 - Forsaken Miner asked for {B} for the copy on the battlefield too, where the payment did nothing. `evp` no longer triggers `bre` there.
 
 Open: `atx` taxes attacks on a planeswalker too, although Ghostly Prison, Propaganda and Summon: Yojimbo only protect the player (older; right for Forbidding Spirit). In one of seven runs of `u-phone.js` an opponent's full field was cut off at 350x844 for one turn; the phone layout wasn't changed here, and the other six runs were clean.
+
+## Check of version 24.46 (requests 270 to 274, PR 38)
+
+Checked at 27c2446 (2dee15c plus a longer time limit for the server job). All changed cards were compared with their texts. Tried in addition, with people at the table: the abilities that Raging Ravine, Spawning Pool, Wandering Fumarole and Lavaclaw Reaches gain; Sarkhan as a Dragon under Lightning Bolt and attacking; Nissa, Vital Force; Waker of the Wilds with X; Commodore Guff's targets; Garruk's -4/-1; Norn's Annex together with Ghostly Prison and an attack on a planeswalker; Naturalize and Cyclonic Rift against an artifact land; Emeria's Call. Computer players: 14 of the new permanents in a turn of their own, Sylvan Awakening.
+
+`matches` in `values.js`: right. I went through all cards whose data name artifact, enchantment and planeswalker without lands. Only Fracture and Otawara don't say "nonland".
+
+Fixed while merging (tests in `sc-learning-270-engine.js`):
+
+- Sarkhan, the Dragonspeaker lost loyalty to damage while he was a Dragon. A view that replaces the types (`=`) has no loyalty any more.
+- Fracture and Otawara couldn't take an artifact land or an animated land. They name their types in the filter now.
+- Faceless Haven asks again: its cost can't be paid correctly, see below.
+
+Open: **snow mana.** `parseCost` reads {S} as {C}, so about 35 cards with {S} in a cost take colorless mana from any source and refuse a Snow-Covered Forest. Older, and given to Opus 3. The server command `atk` accepts a permanent that can't attack (only with a tampered browser; the page doesn't offer it).

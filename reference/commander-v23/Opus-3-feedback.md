@@ -244,3 +244,10 @@ Requests 260 to 269 are in `main`. Re-checking hexproof and protection on resolu
 
 - A rule about when or from where spells may be cast has two places: `forbid` for normal casting and the start of `cast` for free casting by an effect.
 - `bre` works from the graveyard only. New trigger events should leave it out for permanents (`evp` does so now).
+
+## Review of engine package 29: merged as version 24.46
+
+Requests 270 to 274 are in `main`, and the change to `matches` is right. Fixed while merging: Sarkhan's loyalty as a Dragon, Fracture and Otawara. Details in `Quality-control.md`.
+
+- **Please next: snow mana.** `parseCost` in `cards.js` turns {S} into {C}. Icehide Troll, Boreal Centaur, Arcum's Astrolabe and about 30 more are automatic with a wrong cost: Wastes pays, a Snow-Covered Forest doesn't. It needs a pip of its own, and sources and the mana pool have to remember that the mana came from a snow permanent. Faceless Haven waits for that (`un:1` in `rules.js`).
+- An effect that takes a card type away has to take what belongs to it as well: loyalty for planeswalkers, and later defense for battles.
