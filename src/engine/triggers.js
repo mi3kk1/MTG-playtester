@@ -223,12 +223,8 @@ function devour(p,i,n,F){const L=p.bf.filter(x=>x.id!==i.id&&(F?fit(x,F,p):card(
   if(!p.ai){G.prompts.unshift({t:'sac',ts:F?'acdelp':'c',flt:F||'',n:L.length,any:1,dv:i.id,dvn:n,no:i.id,h:p.i,s:`${card(i).n}: devour ${n}, sacrifice any number of other creatures`});return}
   const S=L.filter(x=>!x.cmd&&!card(x).t.includes('Legendary')&&(F&&F!=='Creature'?isTok(x):isTok(x)?pow(x)+tou(x)<=2*n+1:pow(x)+tou(x)<2*n&&val(x)<2));devoured(p,i,n,S.map(x=>x.id))}
 function devoured(p,i,n,ids){let k=0;for(const id of ids){const x=byId(id);if(!x||x.id===i.id||x.c!==p.i)continue;sacr(x);k++}const j=byId(i.id);if(j)j.dvk=k;if(k&&j){put(j,'p1',k*n);log(p.i,`${card(j).n} devours ${k} creature${k>1?'s':''} and gets ${k*n} +1/+1 counter${k*n>1?'s':''}.`,'q')}}
-function etb(i,it={}){
-  i.layerStamp=nextLayerStamp();
-  if(globalRules.has(i.k))refreshLayers();
-  if(dnB(i)){if(!G.dn)dnSet('day');else i.f=G.dn==='night'?1:0}else if(!G.dn&&card(i).fx.some(f=>f.tr==='N'&&f.op==='mkd'))dnSet('day');
-  if(i.vr==='bw'&&!all().some(x=>x.id!==i.id&&card(x).cr))delete i.vr; // bestow without a creature to enchant: it enters as a creature
-  const p=G.players[i.c],c=card(i);if(!where(i.id))return;
+// "as this enters, choose": a color, a card name, one of two words, a player. A Clone does it as the card it becomes (cln).
+function entryChoices(p,i,c){
   const colorChoice=c.fx.find(f=>f.tr==='N'&&f.op==='chooseColor');
   if(colorChoice&&!i.chosenColor){
     // N:chooseColor,R: "choose a color other than red". For mana a computer looks at its own deck, otherwise at the opponents.
@@ -249,6 +245,15 @@ function etb(i,it={}){
     i.anchor=anchor.a[rulePick(p,['anchor',i.id,i.objectId],c.n+' — choose one',anchor.a,best)];
     log(p.i,`${c.n}: ${vai(p)?p.name+' chooses':'you choose'} ${i.anchor}.`);
   }
+  choosePlayer(p,i,c);
+}
+function etb(i,it={}){
+  i.layerStamp=nextLayerStamp();
+  if(globalRules.has(i.k))refreshLayers();
+  if(dnB(i)){if(!G.dn)dnSet('day');else i.f=G.dn==='night'?1:0}else if(!G.dn&&card(i).fx.some(f=>f.tr==='N'&&f.op==='mkd'))dnSet('day');
+  if(i.vr==='bw'&&!all().some(x=>x.id!==i.id&&card(x).cr))delete i.vr; // bestow without a creature to enchant: it enters as a creature
+  const p=G.players[i.c],c=card(i);if(!where(i.id))return;
+  entryChoices(p,i,c);
   if(c.mode==='Pre'&&c.fx.some(f=>f.tr==='N'&&f.op==='prepared'))preparePermanent(i);
   it={...it,g:null};
   recordEntry(p,i);

@@ -763,3 +763,13 @@ Fixed:
 Open:
 - While the prompt for a discard is open, the server still accepts the next part of the same spell (`tr`) from a tampered browser, for example the draw of Pyretic Charge before its discard. The page asks in the right order.
 - "Attacks that player if able" (Ruhan, Raving Dead, the Goblin of Legion Warboss) is offered by the page, but the server also takes another attack, as with the other "must attack" rules.
+
+## Check of version 24.65 (requests 375 to 380, PR 57)
+
+Tried at the table as a person, besides the tests of the package: about 45 situations, among them Minds Aglow and Mana-Charged Dragon with two paying players; Excavation Technique and Transforming Flourish with and without copies; True-Name Nemesis against a sweeper, a removal spell, a bounce and a Clone; Stuffy Doll blinked, copied as a token and under Blasphemous Act; Saskia, Sewer Nemesis, Black Vise above and below four cards, Haunting Apparition; Rousing Refrain, Festering March, Chronomantic Escape; Detritivore and Riftmarked Knight in exile down to the last counter; The Eleventh Doctor and The Wedding of River Song with the hands of the others hidden; Kang Prime, Oath of Druids for another player, Unexpectedly Absent on a token, Compulsive Research, Everlasting Torment, Twilight Drover.
+
+Fixed:
+- A Clone that entered as True-Name Nemesis or Stuffy Doll chose no player and had no protection. Older: the same with a chosen color (Quirion Elves) and with "choose one of two words". `entryChoices` in `triggers.js` holds all choices "as this enters"; `etb` and `cln` both use it.
+
+Open:
+- A Clone of a card with "choose a creature type" (`N:cct`) still doesn't ask.

@@ -52,6 +52,9 @@ function num(s,p,it){if(it?.ty!=null&&p&&p.typ!==it.ty){const o=p.typ;p.typ=it.t
   if(s==='fln')return cxo(it).fl||0;
   if(s==='roll'||s==='roll2'||s==='rollDiff'){const v=cxo(it)[s]??(s==='roll'?it?.roll:null);return v!=null?Math.max(0,v):p.ai?3:null} // before the roll the computer reckons with 3
   if(s==='mvShown')return cxo(it).shownMV??0; // the card rvt revealed (request 289)
+  if(s==='jf')return cxo(it).jf??(p.ai?Math.max(0,avail(p)-1):null); // mana paid with join forces
+  if(typeof s==='string'&&s.startsWith('cj.')&&!/[+*]/.test(s))return chosenAmount(s,it);
+  if(s==='revealed')return cxo(it).revealed||0; // cards ru turned over
   if(s==='mvExiled')return cxo(it).exiledMV??0;
   if(s==='discarded'||s==='sacrificed')return cxo(it)[s]||0;
   if(s==='wkNontoken')return cxo(it).wkNontoken||0;

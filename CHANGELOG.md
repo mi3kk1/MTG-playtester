@@ -12,6 +12,14 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.65 (2026-12-31)
+
+- 93 more cards run by themselves, among them Oath of Druids, True-Name Nemesis, Saskia the Unyielding, Stuffy Doll, The Rack, Black Vise, Unexpectedly Absent, Rhythm of the Wild, Mass Polymorph and The Tenth Doctor.
+- Join forces: every player says how much mana to pay. Demonstrate: you decide whether to copy the spell and which opponent copies it too.
+- Cards that say "as this enters, choose a player" ask you, also when a Clone enters as such a card. A Clone now chooses a color, too (Quirion Elves).
+- Suspend with X, time travel, and spells that exile themselves with time counters work.
+- Computer players draw cards themselves with "target player draws" (Ancestral Recall) instead of giving them to an opponent.
+
 ## 24.64 (2026-12-31)
 
 - 131 more cards run by themselves, most of them with an ability at the beginning of a step, among them Aether Vial, Agent of Treachery, Greasefang, Okiba Boss, Legion Warboss, Demonic Pact, Mechanized Production, Wilhelt, the Rotcleaver and Ruhan of the Fomori.

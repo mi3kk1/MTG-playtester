@@ -398,3 +398,7 @@ PR 55 (requests 362 to 367) is in main. No defect in the engine part. Bond of Pa
 ## Review of engine package 47: merged as version 24.64
 
 PR 56 (requests 368 to 374) is in main with one fix of an older defect, no card data changed: `B,X,0` raised power and toughness for a person (`effects.js`, case `B`). The amount a person's effect gets (`n`, from `tnum`) belongs to the first number only. When a new effect has two numbers, test it for a person with different ones. Details: Quality-control.md, "Check of version 24.64".
+
+## Review of engine package 48: merged as version 24.65
+
+PR 57 (requests 375 to 380) is in main with one fix, no card data changed: a Clone makes the choices "as this enters" of the card it becomes. New choices of that kind go into `entryChoices` (`triggers.js`), then both ways of entering ask. Still open there: `N:cct`, the creature type. Details: Quality-control.md, "Check of version 24.65".
