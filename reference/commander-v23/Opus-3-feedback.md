@@ -390,3 +390,7 @@ PR 54 (requests 357 to 361 and the cards reported for 24.61) is in main with two
 - `pk` checks the chosen cards of `dg` and `pk` against the filter.
 
 From the list for 24.61 only Silumgar Sorcerer is left. Details: Quality-control.md, "Check of version 24.62".
+
+## Review of engine package 46: merged as version 24.63
+
+PR 55 (requests 362 to 367) is in main. No defect in the engine part. Bond of Passion from the 24.61 list now uses `ntg` (hand rule in `rules.js`, test in `learning-362.test.mjs`). When a new filter word closes a gap, also look at cards that already run without asking: a search for ", any other target" and "another target" among the released cards finds them. Details: Quality-control.md, "Check of version 24.63".

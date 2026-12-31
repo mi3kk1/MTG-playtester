@@ -12,6 +12,13 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.63 (2026-12-31)
+
+- 108 more cards run by themselves, among them Arc Trail, Cone of Flame, Savage Swipe, Hunt the Weak, Adeline, Resplendent Cathar, Alesha, Who Smiles at Death, Hydroid Krasis, Genesis Hydra, Zaxara, the Exemplary, Finale of Revelation, Ob Nixilis Reignited and Wound Reflection.
+- "Another target" is enforced: a spell such as Arc Trail or Bond of Passion can't hit the same creature or player twice.
+- When a spell lets one of your creatures fight, you choose that creature yourself.
+- Gifts work: promise an opponent a card or a token while casting, and the spell does more (Into the Flood Maw, Dawn's Truce, Starforged Sword).
+
 ## 24.62 (2026-12-31)
 
 - 96 more cards run by themselves, for example Muldrotha, Kess, Karador, Yawgmoth's Will, Danitha, Haakon, Diluvian Primordial, Toshiro Umezawa, Anafenza and Thought-Knot Seer.

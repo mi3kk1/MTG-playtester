@@ -27,6 +27,7 @@ const costHit=(c,flt,p,i,partial)=>!flt||flt.split('/').some(a=>!a||a.split('.')
   if(m.startsWith('name:'))return encodeURIComponent(c.n).replaceAll('.','%2E')===m.slice(5);
   if(m==='atkopp'){const a=i&&p&&G.cb?.atks.find(x=>x.id===i.id);return !!a&&a.def!==p.i&&a.pw==null} // attacking one of your opponents
   if(/^if[A-Z]/.test(m))return !p?.ai||costHit(c,m.slice(2),p,i); // "counter target spell if it's blue": any target is legal for a person, the effect checks it (request 230)
+  if(m==='ntg')return true; // "another target": what the earlier targets rule out is checked where targets are chosen (notAimed, aim0)
   if(/^n?is_/.test(m))return !!i&&m.slice(m.indexOf('_')+1).split('_').includes(''+(i.x0??i.id))===(m[0]==='i'); // one of these objects (wayFilter)
   if(m==='goaded')return !!i&&i.id!=null&&goaders(i).length>0;
   if(m==='nhand')return !!i&&i.id!=null&&where(i.id)?.z!=='hand'; // a spell cast from anywhere other than the hand
@@ -38,6 +39,10 @@ const costHit=(c,flt,p,i,partial)=>!flt||flt.split('/').some(a=>!a||a.split('.')
   if(m==='fromMyGr')return !!i&&(i.ff==='gy'||i.cff==='gy')&&i.o===p?.i;
   if(m==='gyLib')return i?.gz==='lib'+G.turns; // put into the graveyard from the library this turn
   if(m==='gyNbf'){const g=/^([a-z]+)(\d+)$/.exec(i?.gz||'');return !!g&&+g[2]===G.turns&&g[1]!=='bf'} // from anywhere but the battlefield
+  if(m==='gyTurn'){const g=/^([a-z]+)(\d+)$/.exec(i?.gz||'');return !!g&&+g[2]===G.turns} // put into the graveyard this turn
+  if(m==='noctr')return !i||!allC(i); // no counters
+  if(m==='nop1c')return !(i?.p1>0);
+  if(m==='cyc')return c.fx.some(f=>f.tr[0]==='y'&&f.op!=='sus'&&f.op!=='fts'); // it has a cycling ability
   if(m==='fresh')return !!i&&i.ent===G.turns; // it entered this turn
   if(m==='enchanted'||m==='unenchanted')return (!!i&&atts(i).some(x=>card(x).aura))===(m==='enchanted');
   if(m==='non@')return !(p&&isT(c,p.typ)); // not of the chosen type
@@ -224,11 +229,11 @@ const castFace=(i,gk)=>gk==='Di'&&card(i).back?{...i,f:1}:i;
 function gyCast(p,i,o={}){if(splitSecondActive())return null;const g=gyInfo(p,i);if(!g)return null;if(['Un','Em','Et'].includes(g.k)&&(!cond('srs',p,i)||nameBanned(i)))return null; /* unearth, embalm, eternalize: only as a sorcery */if(g.k==='sp'){
     const x=g.r.a[2]?extras(g.r.a[2].slice(1)):null;
     if(x&&!exOk(p,x,i.id))return null;
-    const c=varyPlan(p,x,o.ch,i.id,()=>canCast(p,i,null,{ch:o.ch})),ex=c&&bothCosts(c.ex,x);
+    const c=varyPlan(p,x,o.ch,i.id,()=>canCast(p,i,null,{ch:o.ch,x0:!p.ai})),ex=c&&bothCosts(c.ex,x);
     return c&&ex!==false?{...c,gk:'sp',gr:gyRef(g.r),...(ex?{ex}:{})}:null;
   }
   const gr=g.enters&&{gr:{F:g.enters}};
-  if(g.k==='gc'){const c=canCast(p,i);return c&&{...c,gk:'gc',...gr}}
+  if(g.k==='gc'){const c=canCast(p,i,null,{x0:!p.ai});return c&&{...c,gk:'gc',...gr}}
   const [m,e]=g.cost.split('|');let x=extras(e);if(!exOk(p,x,i.id))return null;if(x.vary&&!(x=varyFill(p,x,i,card(i).fx.filter(f=>f.tr==='S'),o.ch)))return null;const co=['Un','Em','Et'].includes(g.k)?{cost:parseCost(m),extra:0}:costOf(p,castFace(i,g.k),m||'0');/* the first three are abilities */if(g.k==='Ha'){const C=flat(co),q=planPay(p,C);if(q)return{pl:q,x:0,gk:'Ha',ex:x};for(const h of p.bf.filter(h=>card(h).cr&&!h.tap).sort((a,b)=>pow(a)-pow(b))){h.tap=1;const y=planPay(p,C,-Math.min(C.g,pow(h)));h.tap=0;if(y)return{pl:y,x:0,gk:'Ha',ex:x,tp:[h.id]}}return null}const C=co.cost,n=C.x?Math.max(0,Math.min(maxX(p,card(i)),Math.floor((avail(p)-C.pips.length-C.g-co.extra)/C.x))):0,pl=varyPlan(p,x,o.ch,i.id,()=>planPay(p,C,co.extra,n)); // n: the most for {X}
   return pl?{pl,x:x.varied||n,gk:g.k,ex:x,...gr}:null}
 const addL=c=>{const f=c.fx.find(f=>f.op==='ac');if(!f)return null;const L=f.a[0].split('/|').map((s,k)=>extras((k?'|'+s:s).split('|')[1]));if(f.a[1])L.push({...extras(''),m:f.a[1]});return L}; // m: mana paid instead of the additional cost
@@ -425,7 +430,7 @@ function pricedTargets(p,i,adjust=0){
   const c=card(i),rule=c.fx.find(f=>f.tr==='N'&&f.op==='targetLess');
   if(!rule)return null;
   const targets=c.fx.filter(f=>f.tr==='S'&&f.op==='K');
-  if(targets.length!==1||+targets[0].a[2]!==1||!rule.a[0]||!/^\d+$/.test(rule.a[1]))return [];
+  if(targets.length!==1||+targets[0].a[2]!==1||!rule.a[0]||!/^-?\d+$/.test(rule.a[1]))return [];
   const co=costOf(p,i),list=[];
   for(const t of all()){
     if(!costTargetLegal(p,i,targets[0],t))continue;
@@ -451,7 +456,7 @@ function canCast0(p,i,alt,o={}){
   const c=card(i);
   if(!alt&&c.kw.includes('z')&&hasCmd(p))return{free:1};
   let {cost,extra}=costOf(p,i,alt),x=0;if(o.less)extra-=o.less;if(o.exm)cost=addCost(cost,parseCost(o.exm));const sp0=!alt&&spr(c);if(sp0)return sprPay(p,i,c,sp0,{cost,extra},o.md);const kk=!alt&&kickOf(c);if(kk&&(p.ai||o.kick)){const{mana:kc,ex:ke}=kickCost(kk);if(ke){if(exOk(p,ke,i.id)&&(o.kick||kickWorth(p,ke))){const pl=withTeam(p,ke,o.ch?.tw,()=>varyPlan(p,ke,o.ch,i.id,()=>planPay(p,addCost(cost,kc,1),extra)));if(pl)return{pl,x:0,kick:1,ex:ke}}if(o.kick)return null}else if(o.kick||!cost.x)for(let n=o.kick||('mr'.includes(kk.a[1]||'-')?6:kk.a[1]==='s'?Math.min(7,spellTargets(p,i,c)-1):1);n>0;n--){const pl=planPay(p,addCost(cost,kc,n),extra);if(pl)return{pl,x:0,kick:n};if(o.kick)return null}}
-  if(cost.x){x=Math.max(0,Math.floor((avail(p)-cost.pips.length-cost.g-extra)/cost.x));x=Math.min(x,maxX(p,c));if(!x)return null}
+  if(cost.x){x=Math.max(0,Math.floor((avail(p)-cost.pips.length-cost.g-extra)/cost.x));x=Math.min(x,maxX(p,c));if(!x&&!o.x0)return null}/* o.x0: a person may choose X = 0 */
   const pl=planPay(p,cost,extra,x);
   if(pl)return{pl,x};
   if(c.kw.includes('v')){const G0=p.gy.filter(h=>h.id!==i.id);for(let n=1;n<=Math.min(cost.g+Math.max(0,extra),G0.length);n++){const q=planPay(p,cost,extra-n,x);if(q)return{pl:q,x,dv:G0.sort((a,b)=>dvv(a)-dvv(b)).slice(0,n).map(h=>h.id)}}}

@@ -728,7 +728,7 @@ Fixed:
 - Older, and needed by Delay: a creature cast from suspend had no haste.
 
 Open:
-- Bond of Passion ("any other target") accepts the creature that it takes control of. There is no filter yet for "not the first target of this spell"; Arc Trail and similar cards ask for that reason.
+- Bond of Passion ("any other target") accepts the creature that it takes control of (fixed in 24.63).
 - Excess damage to the controller (flag `C`) together with an effect that doubles damage splits first and doubles then. That is one of the allowed orders; the player isn't asked.
 
 ## Check of version 24.62 (requests 357 to 361, PR 54)
@@ -742,4 +742,13 @@ Fixed:
 Open:
 - Silumgar Sorcerer offers no sacrifice without a creature spell to counter.
 - A person can't cast an X spell from the graveyard with X = 0 when there is no mana for X = 1.
-- A person who chooses a card with `fg` that can't be paid for loses the choice (the log says so).
+- A person who chooses a card with `fg` that can't be paid for loses the choice (since 24.63 only cards that can be paid for are offered).
+
+## Check of version 24.63 (requests 362 to 367, PR 55)
+
+Tried at the table as a person, besides the tests of the package: about 55 situations, among them Arc Trail with the same creature or player twice and with the second target chosen first; Rushing River, Falling Timber and Toils of Night and Day; Savage Punch and Venom Blast with the same creature, and with no other one; Cosmic Hunger against a planeswalker; Into the Flood Maw, Kitnap, Dewdrop Cure and Starforged Sword with and without a gift; Zaxara with Hangarback Walker, Hydroid Krasis, Genesis Hydra, Finale of Revelation with X = 3 and 10, Hydra Broodmaster; Vanish into Eternity without the mana for its extra cost; Demanding Dragon with and without a creature to sacrifice; Desolation Giant, Damning Verdict, Scourge of Fleets, Deathbringer Regent; Consuming Vapors, Phthisis and Parting Thoughts; Adeline with three opponents. The computer played all cards of the package in random games.
+
+Fixed:
+- Bond of Passion uses the new filter word `ntg`, so its damage can't go to the creature it takes.
+
+The three changed older tests are adaptations: two expected cards to ask that run now, one expected an unpayable card to be offered.
