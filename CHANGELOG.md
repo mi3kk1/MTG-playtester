@@ -12,6 +12,10 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.67 (2026-12-31)
+
+- Computer players think for a shorter time on crowded tables: at most about 0.5 instead of 0.8 seconds per decision. On small tables nothing changes, and in 60 comparison games they won as often as before.
+
 ## 24.66 (2026-12-31)
 
 - 80 more cards run by themselves, among them Mimic Vat, Duplicant, Myr Welder, Parallax Wave, Helvault, Hedonist's Trove, Lobelia, Rogue Class, Palace Jailer, Tragic Arrogance, Duneblast, Expressive Iteration and Vial Smasher the Fierce.

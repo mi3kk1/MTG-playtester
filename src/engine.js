@@ -9441,7 +9441,8 @@ function finishCombatStep(){
 // on huge boards the AI no longer works everything out and plays by simple rules instead
 const smart=p=>!G.sim&&p.ai&&(p.sm??G.opts.lvl>0)&&G.players.reduce((a,q)=>a+q.bf.length,0)<260;
 const cl=x=>{if(x===null||typeof x!=='object')return x;if(Array.isArray(x)){const r=new Array(x.length);for(let i=0;i<x.length;i++)r[i]=cl(x[i]);return r}const r={};for(const k in x)r[k]=cl(x[k]);return r};
-let NS=0,DL=0;const uhr=()=>performance.now(),frist=(ms,p)=>{DL=uhr()+ms*(G.opts.lvl>1&&!OLD(p)?1.6:1)},spaet=()=>uhr()>DL; // think for at most this long
+const THINK=.6; // share of the thinking time below that computer players use: 1 = up to 0.8 s per decision, .6 = up to 0.48 s
+let NS=0,DL=0;const uhr=()=>performance.now(),frist=(ms,p)=>{DL=uhr()+ms*(G.opts.lvl>1&&!OLD(p)?1.6:1)*THINK},spaet=()=>uhr()>DL; // think for at most this long
 // evaluation weights, tuned in comparison games
 let KP={wA:.2,wB:.5,hand:1.6,mana:.1,life:4.5,risk:26,tempo:.45,thr:.12,land:7,rsv:1.5,big:.75};const KV={};const KQ=()=>KV[G.sm]||KP;
 // KV[name]={...KP,old:1} with p.sm=name plays without the newer improvements, for comparison games
