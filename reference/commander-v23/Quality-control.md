@@ -670,3 +670,18 @@ Open:
 - The same gap exists for targets on the battlefield: an ability with a target there can still be activated without one.
 - If the target card leaves the graveyard in response, a person's ability still carries out the rest. A computer's doesn't.
 - Dawnhand Dissident: its two abilities (blight 1 and blight 2) share one cost in the data and run together.
+
+## Check of version 24.58 (requests 336 to 341, PR 50)
+
+"When you do", blight, evidence, forage, teamwork, optional additional costs. All 94 changed cards were compared with their texts.
+
+Tried at the table as a person, besides the tests of the package: Timeline Inquiry and Cruel Alliance with and without teamwork, HULK SMASH! and Atlantis Attacks with both modes (and both modes without the cost: refused), Draconic Roar with a Dragon in hand and without one, Voltage Surge, Bogslither's Embrace with both costs, Evershrike's Gift from the graveyard, Spiral into Solitude, The Balrog of Moria with two opponents, Chaos Spewer, Shadow Urchin, the ward of Axebane Ferox with and without a full graveyard, Ancient Bronze Dragon, Cryptex.
+
+Fixed:
+- Ancient Bronze Dragon, Wurmskin Forger and Szarel put counters only on creatures of their controller. Their texts name any target creature (`A` at the end of `P`).
+- Dawnhand Dissident had its two old abilities without the cost besides the two new ones. The old ones are gone; the card still asks for its third ability.
+
+Open:
+- "If you revealed a Dragon card or controlled a Dragon as you cast this spell": a person who controls a Dragon has to pick the additional cost to get the bonus.
+- A computer pays an optional additional cost when it is cheap, without weighing the gain.
+- A kicked "choose both" spell can be cast although one mode has no target.

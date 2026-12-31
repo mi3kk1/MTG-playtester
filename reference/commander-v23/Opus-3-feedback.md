@@ -323,3 +323,7 @@ PR 48 (requests 326 to 331) is in main. No defect found and nothing changed by u
 ## Review of engine package 40: merged as version 24.57
 
 PR 49 (requests 332 to 335) is in main with one fix: for a person, a required target card in a graveyard wasn't required, so the rest of the effect came for free (Deathrite Shaman, Klothys, Necrogenesis, Shamble Back). `gyShort` in `targeting.js` stops this for spells, abilities and triggers. For new mechanics with "target … Then do more", please also test the person with nothing to target. Also open: Dawnhand Dissident's two abilities share one cost in the data. Details: Quality-control.md, "Check of version 24.57".
+
+## Review of engine package 41: merged as version 24.58
+
+PR 50 (requests 336 to 341) is in main. The engine part needed no change. Three cards could put counters only on their controller's creatures although the text says "target creature(s)" (Ancient Bronze Dragon, Wurmskin Forger, Szarel): inside `wyd` the reader doesn't add the `A` that it adds elsewhere. Dawnhand Dissident kept its old abilities without a cost next to the new ones; when a cost becomes readable, please check that the old `x` entry goes away. Details: Quality-control.md, "Check of version 24.58".

@@ -668,6 +668,20 @@ function askCost(ex, self, txt, go) {
   if (ex.hx) st.push({ ty: 'H', z: 'hand', flt: ex.hx.flt, n: ex.hx.n });
   if (ex.any === 1) st.push({ ty: 'M', z: 'bf', flt: ex.anyo ? 'Creature' : '', n: 1, o: ex.anyo });
   if (ex.each) st.push({ ty: 'K', z: 'bf', flt: 'Creature.p1c', n: ex.each });
+  if (ex.blight) st.push({ ty: 'bl', z: 'bf', flt: 'Creature', n: 1 });
+  if (ex.evidence != null)
+    st.push({
+      ty: 'ev',
+      z: 'gy',
+      flt: '',
+      n: 99,
+      of: 'evidence',
+      sum: ex.evidence,
+      fits: L => evidenceFits(L, ex.evidence)
+    });
+  if (ex.forage) st.push({ ty: 'fo', z: 'gy', flt: '', n: 3, of: 'forage', fits: L => forageFits(p, L) });
+  if (ex.team != null)
+    st.push({ ty: 'tw', z: 'bf', flt: 'Creature', n: 99, of: 'team', sum: ex.team, fits: L => teamFits(L, ex.team) });
   if (ex.disc && !ex.drnd) st.push({ ty: 'D', z: 'hand', flt: ex.dfl, n: ex.disc });
   const got = { S: null, D: null };
   const nx = () => {
@@ -690,7 +704,8 @@ function askCost(ex, self, txt, go) {
       }
     };
     if (q.pair) U.mode.not = got.S || [];
-    if (q.z === 'gy') U.mode.L = p.gy.filter(i => fit(i, q.flt, p) && i.id !== self);
+    if (q.z === 'gy')
+      U.mode.L = [...(q.of === 'forage' ? foods(p) : []), ...p.gy.filter(i => fit(i, q.flt, p) && i.id !== self)];
     if (q.z === 'bf') {
       const L = p.bf.filter(okC);
       if (L.length && L.every(i => isTok(i) && !i.p1 && card(i) === card(L[0])) && q.n <= L.length)
@@ -710,7 +725,7 @@ function castMe(i, o = {}, xv) {
     top = G.stack.at(-1);
   let counter;
   if (!o.alt && K(c, 'C', 'S').length) {
-    let choices = counterTargets(c);
+    let choices = counterTargets(c, modalCtr(c) ? null : !!o.kick);
     // a cost that depends on the target: only what can be paid for
     if (c.fx.some(f => f.op === 'counterLess') && !o.free)
       choices = choices.filter(t => withCountered(t, () => payFor(i, o.alt, o.f, o).ok));

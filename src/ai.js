@@ -70,7 +70,7 @@ function doMove(p,m,o={}){
   const w=where(m.id);if(!w)return false;const i=w.c;
   if(m.k==='c'){const ig=w.z==='gy',pay=ig?gyCast(p,i):canCast(p,i,m.alt);if(!pay)return false;if(pay.gk==='Un'){unearth(p,i,pay.pl);return true}
     let fx;if(m.t||o.ctr!=null){const c=card(i),it={x:pay.x,self:i,kick:pay.kick};fx=aim(p,c.fx.filter(f=>f.tr==='S'&&f.op!=='C'&&!(o.ctr!=null&&f.m)),it);if(m.t){const f=fx.find(f=>'KS'.includes(f.op));if(f){f.tg=m.t.tg;f.tf=m.t.tf;if(f.tgs)f.tgs=[m.t.tg,...f.tgs.filter(x=>x!==m.t.tg)].slice(0,f.tgs.length)}}}
-    cast(p,i,{pay,x:pay.x,alt:m.alt,fx,ctr:o.ctr});if(o.ctr!=null){const u=card(i).fx.find(f=>f.op==='C')?.a[1];if(u)G.stack.at(-1).un=numAI(u,p)}return true}
+    cast(p,i,{pay,x:pay.x,alt:m.alt,fx,ctr:o.ctr});if(o.ctr!=null){const u=(counterOf(card(i),pay.kick)||card(i).fx.find(f=>f.op==='C'))?.a[1];if(u)G.stack.at(-1).un=numAI(u,p)}return true}
   const F=(w.z==='gy'?gyAb(i):abilsFor(p,i)).filter(f=>f.tr===m.tr),a=F.length&&abil(p,i,F[0]);if(!a)return false;
   if(m.h!=null){payAbil(p,i,a);abilityUsed(p,i,null,{});const h=byId(m.h);if(h&&byId(i.id))attach(i,h);return true}
   const src={...i};log(p.i,`${p.name} activates ${card(src).n}.`);const u=payAbil(p,i,a),g=G.nid++;if(a.dc)((G.cx??={})[g]={dc:a.dc});

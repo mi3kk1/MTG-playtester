@@ -183,6 +183,16 @@ function apply1(f,p,src,n,it){ // true = done
       else if(X.tg&&!X.tgGone&&where(X.tg.id)?.z!=='bf')laterDeath([later],G.players[X.tg.c]||p,{...X.tg},where(X.tg.id)?.z!=='ex');
       break;
     }
+    case'wyd':{ // requests 336 and 337: "EFFECT. When you do, …" is a trigger of its own, and its targets are chosen only now
+      const own=byId(src.id),same=own&&(own.objectId??0)===(src.objectId??own.objectId??0);
+      const done={m:(X.ml||[]).length>0,b:!!same&&ctMore(own,'p1',1)>0,x:!!X.leftSource}[a[0]]??true;
+      if(!done)break;
+      const {tg,tl,tgGone,lostSource,spellZone,leftSource,...known}=X,g=G.nid++;
+      (G.cx??={})[g]=structuredClone(known);
+      const {tgs,repeated,db,...event}=it||{};
+      queue(p,{...src},a.slice(1).map(x=>({...pfx('wy'+sh2(x))})),{...event,g,...(src.once&&{db:1})});
+      break;
+    }
     case'gyx':{ // J: exile the card of the creature that died; X: every card in its controller's graveyard
       if(a[0]==='X'){const q=whoP('X',p,f,it)[0];if(!q)break;const L=[...q.gy];together(()=>{for(const i of L)move(i,'ex')});if(L.length)log(p.i,`${sn}: ${nm(q)==='you'?'your':q.name+'’s'} graveyard is exiled.`);break}
       const w=it?.subj?.id!=null&&where(it.subj.id);
@@ -509,6 +519,17 @@ function apply1(f,p,src,n,it){ // true = done
     case'kpa':{const ok=(q,L)=>{const K0=[];for(const y of['c','p','a','e']){const b=L.filter(i=>!K0.includes(i)&&matches(i,y)&&!card(i).land).sort((x,z)=>val(z)-val(x))[0];if(b)K0.push(b)}return K0};
       for(const q of alive()){const M=q.bf.filter(i=>!card(i).land),pk=q===p&&f.tgs?f.tgs.map(byId).filter(Boolean):M,keep=ok(q,pk);for(const i of M)if(!keep.includes(i)&&byId(i.id))sacr(i)}log(p.i,`${sn}: each player keeps at most one artifact, one creature, one enchantment and one planeswalker.`,'bad');break}
     case'nop':break;
+    case'blt':{ // blt,N,WHO: blight N as an effect: that player puts N -1/-1 counters on a creature they control
+      const n=N(a[0]);if(!(n>0))break;
+      for(const q of whoP(a[1]||'Y',p,f,it)){
+        const L=q.bf.filter(i=>card(i).cr).sort((x,y)=>blightLoss(x,n)-blightLoss(y,n));
+        if(!L.length)continue;
+        const k=q.ai||L.length<2?0:rulePick(q,['blight',src.id,L.map(i=>i.id)],`${sn} — blight ${n}: choose a creature`,L.map(i=>card(i).n+' #'+i.id),0,null,L.map(cardChoice));
+        log(q.i,`${vai(q)?q.name+' blights':'You blight'} ${n}: ${card(L[k]).n}.`,'q');
+        put(L[k],'m1',n);
+      }
+      break;
+    }
     // --- permission to play cards
     case'xp':{const q=a[1]==='X'?G.players[it.xc??-1]:a[1]==='T'?(f.tf!=null?G.players[f.tf]:top(p)):p;if(!q||q.dead)break;const T=a[2]==='*'?null:a[2]==='e'||a[2]==='k'?a[2]:a[2]==='n'?G.turns+alive().length:G.turns,R=[];for(let k=N(a[0]);k-->0&&q.lib.length;){const i=q.lib[0],id=i.id;move(i,'ex',{force:1});const w=where(id);if(w){w.c.av=src.id;w.c.xp={p:p.i,t:T,s:src.id,...(a[3]?{any:1}:{})};R.push(card(w.c).n)}}if(R.length)log(p.i,`${sn}: ${group(R)} in exile, ${vai(p)?p.name:'you'} can play ${R.length>1?'them':'it'}${a[2]==='0'?' (this turn only)':a[2]==='n'?' (until the end of your next turn)':''}.`,q!==p&&!q.i?'bad':'');break}
     case'xpz':{const w=where(X.tg?.id);if(w?.z==='ex')w.c.xp={p:p.i,t:null,s:src.id,any:1};break}

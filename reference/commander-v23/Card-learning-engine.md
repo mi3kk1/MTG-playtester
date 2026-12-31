@@ -416,3 +416,9 @@ Build with `node tools/build.mjs`. Run `bun test tests/server/learning-27.test.m
 `apl,COUNT,WHO,OP,…`: up to COUNT target players (WHO `A` anyone, `O` opponents), then the effect once for each, with `T` for that player. With a third argument `=FILTER` the effect happens once, and `x` is how many matching permanents these players control together. A person answers with `pk` and seats (`P1`).
 
 `xdv` is known only while the effect happens, since it counts the targets that are still legal. `applyEffect` therefore throws away a number that was read before.
+
+`wyd,MODE,FX…`: "when you do". Every FX is `COND:OP@ARG@…` (`@` for commas). The effects are queued as a trigger of their own (`wy`) with a copy of the record of the ability, without its targets: what was milled or rolled is still known. An effect that sacrifices or exiles the card itself sets `X.leftSource`, for MODE `x`.
+
+Costs that are keyword actions are in `keyword-costs.js`: `&b!N` blight, `&e!N` collect evidence, `&f` forage, `&w!N` teamwork. A person's choice arrives as ids in `ch.bl`, `ch.ev`, `ch.fo`, `ch.tw`; what doesn't fit is replaced by a computer's pick. Creatures tapped for teamwork can't be tapped for mana as well (`withTeam`).
+
+`N:kk,COST,a` is an optional additional cost that isn't called kicker: the conditions `kik` and `^kik` ask for it. A spell with `S?^kik:C,…;S?kik:C,…` has one counter effect that counts (`counterOf(card,kick)`). `nop,k` is "you may pay" with nothing else to it, `nop,n` stands before a `?>^did` that isn't about losing the card.

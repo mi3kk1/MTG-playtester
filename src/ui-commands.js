@@ -1529,7 +1529,7 @@ const H = {
   },
   costok() {
     const M = U.mode;
-    if (M?.ids.length === M.n) M.done(M.ids);
+    if (M && costFits(M)) M.done(M.ids);
   },
   cancel() {
     const M = U.mode;

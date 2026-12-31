@@ -115,7 +115,7 @@ function pop() {
           m.push(
             B(
               'cast',
-              `${squad ? 'Squad ×' + n : kk.a[1] === 's' ? `Strive, ${n + 1} targets` : kk.a[1] === 'm' ? 'kicked ' + n + '×' : kk.a[1] === 'r' ? 'Replicate ×' + n : kk.a[1] === 'w' ? 'With awaken' : c.n === 'Tooth and Nail' || kk.a[1] === 'e' ? 'With entwine' : kk.a[1] === 'g' ? 'With gift' : kk.a[1] === 'f' ? 'Both halves (fuse)' : kk.a[1] === 'o' ? 'With offspring' : kk.a[1] === 'b' ? 'With buyback' : 'With kicker'}, ${z.n} mana${kickCost(kk).ex ? ', ' + costT('', '|' + kk.a[0].split('|')[1]).replace(/^free/, '') : ''}`,
+              `${squad ? 'Squad ×' + n : kk.a[1] === 's' ? `Strive, ${n + 1} targets` : kk.a[1] === 'm' ? 'kicked ' + n + '×' : kk.a[1] === 'r' ? 'Replicate ×' + n : kk.a[1] === 'w' ? 'With awaken' : c.n === 'Tooth and Nail' || kk.a[1] === 'e' ? 'With entwine' : kk.a[1] === 'g' ? 'With gift' : kk.a[1] === 'f' ? 'Both halves (fuse)' : kk.a[1] === 'a' ? 'With the additional cost' : kk.a[1] === 'o' ? 'With offspring' : kk.a[1] === 'b' ? 'With buyback' : 'With kicker'}, ${z.n} mana${kickCost(kk).ex ? ', ' + costT('', '|' + kk.a[0].split('|')[1]).replace(/^free/, '') : ''}`,
               `${id} data-kick="${n}"${z.ok ? '' : ' disabled'}`
             )
           );
@@ -491,8 +491,8 @@ function dlg() {
         i => !M.flt2 || card(i).n.toLowerCase().includes(M.flt2.toLowerCase())
       ),
       n = M.ids.length,
-      ok = n >= sp.min && n <= sp.max;
-    return `<div class="dlg"><div class="in"><div class="row"><h2 style="flex:1">${esc(cs ? M.txt : M.n)}</h2>${B(cs ? 'costok' : 'pkok', n || sp.min ? `Confirm (${n}${sp.max < 90 ? '/' + sp.max : ''})` : 'Continue without a choice', ok ? '' : 'disabled', 1)}${cs || sp.first ? B('cancel', 'Cancel') : ''}</div><p>${esc(cs ? `Choose ${M.n}.` : cap(sp.first ? `choose ${sp.min > 1 ? sp.min + ' targets' : 'a target'}, then pay: ` + costT(...M.f.pay.split('|')) + '. Then: ' + fxT(M.f) : fxT(M.f)))}</p>${sp.flt ? `<input id="flt" data-c="flt" placeholder="Filter by name" aria-label="Filter" value="${esc(M.flt2 || '')}">` : ''}<div class="g">${A.map(i => cardEl(i, { ok: sp.L.includes(i), pk: M.ids.includes(i.id) })).join('') || '<p class="dim">No cards.</p>'}</div></div></div>`;
+      ok = cs && M.fits ? costFits(M) : n >= sp.min && n <= sp.max;
+    return `<div class="dlg"><div class="in"><div class="row"><h2 style="flex:1">${esc(cs ? M.txt : M.n)}</h2>${B(cs ? 'costok' : 'pkok', n || sp.min ? `Confirm (${n}${sp.max < 90 ? '/' + sp.max : ''})` : 'Continue without a choice', ok ? '' : 'disabled', 1)}${cs || sp.first ? B('cancel', 'Cancel') : ''}</div><p>${esc(cs ? (M.of === 'evidence' ? `Exile cards with total mana value ${M.sum} or more (now ${manaSum(M.ids.map(id => where(id).c))}).` : M.of === 'forage' ? 'Exile three cards from your graveyard or sacrifice a Food.' : `Choose ${M.n}.`) : cap(sp.first ? `choose ${sp.min > 1 ? sp.min + ' targets' : 'a target'}, then pay: ` + costT(...M.f.pay.split('|')) + '. Then: ' + fxT(M.f) : fxT(M.f)))}</p>${sp.flt ? `<input id="flt" data-c="flt" placeholder="Filter by name" aria-label="Filter" value="${esc(M.flt2 || '')}">` : ''}<div class="g">${A.map(i => cardEl(i, { ok: sp.L.includes(i), pk: M.ids.includes(i.id) })).join('') || '<p class="dim">No cards.</p>'}</div></div></div>`;
   }
   const d = U.dlg;
   if (!d) return '';

@@ -12,6 +12,14 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.58 (2026-12-31)
+
+- 76 more cards run by themselves, for example Ancient Bronze Dragon, The Balrog of Moria, High Perfect Morcant, Silumgar's Scorn, Draconic Roar and Maddening Cacophony.
+- **Blight, collect evidence, forage and teamwork** work as costs. You choose the creature, the cards or the Food yourself.
+- Optional additional costs ("you may behold a Dragon", "you may sacrifice an artifact") are offered when you cast the spell, and "instead" effects and "choose both instead" follow them.
+- "When you do, …" is a trigger of its own: you choose its targets only after the first part has happened.
+- Szarel, Genesis Shepherd, Wurmskin Forger and Ancient Bronze Dragon can put their counters on anybody's creatures, as their texts say.
+
 ## 24.57 (2026-12-31)
 
 - 83 more cards run by themselves, most of them with target cards in graveyards, for example Deathrite Shaman, The Scarab God, Klothys, Lion Sash and Loaming Shaman.
