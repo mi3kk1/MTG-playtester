@@ -107,6 +107,7 @@ function loseKeywords(i,keys){
 }
 function grantStatic(r,i,s,keys){
   if(!keys)return;
+  if(keys.startsWith('xw:'))keys=linkedKeys(s,keys.slice(3));
   for(const k of keys)if(survivesLoss(i,k,s.layerStamp))r.k+=k;
 }
 function has(i,k,partial){

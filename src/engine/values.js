@@ -31,6 +31,7 @@ function num(s,p,it){if(it?.ty!=null&&p&&p.typ!==it.ty){const o=p.typ;p.typ=it.t
     return owner?atts(owner).filter(x=>card(x).t.split(' ').includes(s.split('.')[0].slice(1))).length:0;
   }
   if(typeof s==='string'&&s.startsWith('each:'))return num(s.slice(5),p,it); // counted for each player on their own (perPlayer)
+  if(typeof s==='string'&&/^xw(\.[^+*]*|Types|MVs|Pow)$/.test(s))return exiledAmount(s,it,p); // cards exiled with the source
   if(s==='nmt')return cxo(it).nmh||0; // cards with the chosen name found by the effect before
   if(s==='domain'){
     const lands=p.bf.filter(i=>card(i).land);

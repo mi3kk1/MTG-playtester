@@ -26,6 +26,8 @@ Edit the smallest relevant file here. The ordered list in [build.cjs](build.cjs)
 | Coin flips and clashes | chance.js |
 | Join forces, demonstrate, the chosen player | shared-choices.js |
 | Time counters, suspend from other places, time travel | suspend.js |
+| Cards exiled with a permanent and what it does with them later | exile-links.js |
+| Choices among cards and permanents while an effect resolves | card-picks.js |
 | Cast, counter, resolve, priority, APNAP | stack.js, priority.js |
 | Lands, activation, attacks and blocks | actions.js, combat.js |
 | Turn setup, cleanup, rollback, game loop | turns.js, advance.js |

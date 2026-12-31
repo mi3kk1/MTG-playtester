@@ -97,7 +97,8 @@ function exileUntil(f,p,src,X,it,N,sn){
    UNTIL: 0 this turn, n end of your next turn, z your next end step, u your next turn begins, d only during your next turn,
    w as long as you control the source, b as long as the source is on the battlefield, * as long as they stay in exile,
    c only right now, without paying.
-   OPTS: a mana of any type, f without paying, l pay life equal to the mana value instead, d face down (only you may look at them), o only one of them, s shuffle first. */
+   OPTS: a mana of any type, f without paying, l pay life equal to the mana value instead, d face down (only you may look at them), o only one of them, s shuffle first,
+   q no permission (another effect gives it), n with d: nobody may look at them. */
 function playWindow(p,code){
   let k=1;
   for(let s=nextP(orderSeat());s!==p.i&&k<=G.players.length;s=nextP(s))k++;
@@ -137,13 +138,13 @@ function exilePlay(f,p,src,X,it,N,sn){
     got.length=0;if(!look&&K1)choose(there);else got.push(...there);
     for(const i of there){
       i.av=src.id;
-      if(down)i.fdx=p.i;
-      if(got.includes(i))i.xp={p:p.i,s:src.id,...playWindow(p,until),...(has('a')&&{any:1}),...((has('f')||has('l'))&&{fc:'0'}),...(has('l')&&{pl:1}),...(flt&&{flt}),...(group1!=null&&{one:group1})};
+      if(down)i.fdx=has('n')?-1:p.i;
+      if(!has('q')&&got.includes(i))i.xp={p:p.i,s:src.id,...playWindow(p,until),...(has('a')&&{any:1}),...((has('f')||has('l'))&&{fc:'0'}),...(has('l')&&{pl:1}),...(flt&&{flt}),...(group1!=null&&{one:group1})};
     }
     // face down: the line may not tell the others whether it is a card that can be cast
     const names=down?`${there.length} card${there.length===1?'':'s'} face down`:group(there.map(i=>card(i).n)),free=down?got:got.filter(fits),many=free.length>1;
     const what=down?(many?'them':'it'):has('o')&&many?'one of them':free.length<there.length?group(free.map(i=>card(i).n)):many?'them':'it';
-    const may=free.length?`; ${vai(p)?p.name:'you'} may ${flt?'cast':'play'} ${what}${down&&flt?` if ${many?'they are':'it is a'} spell${many?'s':''}`:''} (${until==='0'?'this turn':WINDOW_T[until]})`:'';
+    const may=free.length&&!has('q')?`; ${vai(p)?p.name:'you'} may ${flt?'cast':'play'} ${what}${down&&flt?` if ${many?'they are':'it is a'} spell${many?'s':''}`:''} (${until==='0'?'this turn':WINDOW_T[until]})`:'';
     log(p.i,`${sn}: ${names} in exile${q===p?'':` from ${q.i===HU?'your library':'the library of '+q.name}`}${may}.`,q!==p&&q.i===HU?'bad':'');
   }
 }

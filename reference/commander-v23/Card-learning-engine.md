@@ -530,3 +530,22 @@ Conditions: `died!N!FILTER` (creatures that died this turn), `mayh` (this card w
 **Smaller ones (380).** `slf[,FILTER]` each creature deals damage to itself, `gyr` a random card of your graveyard, `N:wth` all damage as though from wither, triggers `lA` (any permanent leaves) and `f1A` (each player's first main phase), `K,…,Et` returns tapped at the next end step, `yb` and `yx` as places in the library (bottom, beneath the top X cards), `Q@1@Y@@Land` in `epl` ("unless they discard a land card").
 
 **Fixed on the way.** "Target player draws" was aimed at an opponent by computers (Ancestral Recall, Inspiration and about 55 others); they now draw themselves unless that would empty their library. A token that was exiled by "exile all" now counts for "exiled this way" (Sunfall).
+
+## Requests 381–385: cards exiled with a permanent, choices while an effect resolves
+
+**"Exiled with ~" (381, exile-links.js).** Every card that an effect of a source exiles knows that source: `x.xl` is its id, `x.xlo` its objectId (set in `move`, zones.js). A permanent that left and came back is a new object without those cards. `exiledWith(source, FILTER, player)` lists them.
+
+- `xr,N|all,FILTER,TO,FLAGS,MARKS`: they go to the owner's hand (`h`), graveyard (`g`), library bottom (`b`) or enter under the owner's (`o`) or your (`y`) control. FLAGS: `r` at random, `m` you may, `i` only cards you own, `x` not the ones this effect has just exiled, `X` the same and only if it did exile one, `t` tapped. MARKS are the flags of `J`; `g` makes 1/1 flying Spirits.
+- `xcs,N|all,FILTER,FLAGS,eqN|leN`: cast them without paying (`r` random, `i` your own, `c` copies). `xpu,FILTER,FLAGS,UNTIL`: you may play them this turn (`o` one of them, `p` choose it now, `f` free, `a` any mana). `xcp,FILTER,END,KEYWORDS,EXCEPT`: a token copy.
+- `N[?COND]:xps,FILTER,FLAGS`: you may play them for as long as the permanent is there and COND holds (`1`: one spell each turn). `N:xab,FILTER[,WHO]`: the permanent, or each of your WHO, has their activated abilities. `N:xsz`: power, toughness and creature types of the last one (Duplicant). `N:xnc`: opponents can't cast spells with their names. `N:B,0,0,xw:KEYS`: the abilities KEYS that one of them has.
+- `xgc,FILTER,WHO,FLAGS` exiles a card you choose from a graveyard without a target, `xhd` your hand face down, `xsj` the card of the event. `xpl` has the options `q` (no permission) and `n` (with `d`: nobody may look); `Q,…,x,FILTER,,f` exiles face down.
+- Amounts `xw.FILTER`, `xwTypes`, `xwMVs`, `xwPow`. Conditions `xrl`, `xrn`, `xra`: a land, a nonland, any card was moved by the `xr` before. "If you do" after a sacrifice of the source is `?>left`.
+- `G,Y[,FILTER]` exiles your own graveyard, no target.
+
+**Choosing cards and permanents (382, card-picks.js).** `ltp,PLACES`: the top cards, one for each letter (`h` hand, `t` top, `b` bottom, `x` exile and playable this turn, `g` graveyard). `kro,FILTER,N,d|x`: choose up to N, the rest is destroyed or exiled. `kpo`: Tragic Arrogance.
+
+**Creatures of the opponents (383).** `tff,TOKEN`: a token for each of them, each fights a different one. `lba,WHO,TYPE/P/Q/COLORS`: they lose all abilities until end of turn. `nbn,WHO`: they can't block until your next turn.
+
+**Commanders, monarch, foreign hands (384).** `cmh,WHO` returns commanders to the command zone. `mxb` after an exile effect: the card returns when an opponent becomes the monarch (`G.mxb`, checked with the state-based actions). `fch[,FILTER]`: look at that player's hand, you may cast a spell from it without paying.
+
+**Smaller ones (385).** `rdo,N`: damage to an opponent chosen at random or a planeswalker of that player. `cs,e` copies the spell of the trigger. `N:xe,FILTER,N,KIND,,TYPES`: they also enter with those types.
