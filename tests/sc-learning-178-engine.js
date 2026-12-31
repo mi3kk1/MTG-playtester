@@ -200,7 +200,9 @@ check('181 the mana stays through the steps and is gone at end of turn, other ma
   assert.equal(p.pool.R,3);assert.equal(p.pool.G,3);
   const before={...p.pool};
   g.tasks=[{t:'end2',p:p.i}];
-  E.advance();
+  // only into the next turn: a whole computer game can end in a turn in which Ventmaw has just attacked again
+  for(let n=0;n<50&&g.turns===3;n++)E.advance(1);
+  assert(g.turns>3);E.advance(5);
   assert(!p.pool.R&&!p.pool.G&&!p.pool.U,'gone after the turn '+JSON.stringify([before,p.pool]));
 });
 

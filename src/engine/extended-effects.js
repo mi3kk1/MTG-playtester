@@ -54,13 +54,13 @@ const eplAll=e=>e.a[0]==='9'||e.a[0]==='all';
 // can that player do it at all ("each opponent who can't …")?
 const eplCan=(q,e,it)=>e.op==='lp'?q.life>=(num(e.a[0],q,it)??1)&&!noLifeOrSacrifice():e.op==='pm'?!!planPay(q,eplCost(e)):EPL_ZONE[e.op]&&(!eplAll(e)||e.op==='Q')?eplPool(q,e,it).length>0:true;
 function eplText(q,e,it){
-  const a=e.a,n=e.op==='nto'?1:eplAll(e)?9:num(a[0],q,it)??1,// "Land.Plains/Land.Island": Plains or Island
-    F=x=>(x||'').split('/').map(y=>{const W=y.split('.').filter(w=>/^[A-Z]/.test(w)),B=W.filter(w=>/^(Plains|Island|Swamp|Mountain|Forest)$/.test(w));return B.length?B.join(' '):W.join(' ').toLowerCase()}).filter(Boolean).join(' or ');
+  const a=e.a,n=e.op==='nto'?1:eplAll(e)?9:num(a[e.op==='E'?1:0],q,it)??1,// "Land.Plains/Land.Island": Plains or Island
+    F=x=>(x||'').split('/').map(y=>{const W=y.split('.').filter(w=>/^[A-Z]/.test(w)),B=W.filter(w=>/^(Plains|Island|Swamp|Mountain|Forest)$/.test(w));return B.length?B.join(' '):!W.length&&y==='token'?y:W.join(' ').toLowerCase()}).filter(Boolean).join(' or ');
   switch(e.op){
     case'O':return`create ${n===1?'a':n} ${TOK[+a[1]].n} token${n===1?'':'s'}`;
     case'lp':return`pay ${n} life`;case'pm':return`pay ${symbols(a[0]).map(s=>`{${s}}`).join('')}`;case'cpy':return'copy this spell';
     case'L':return`lose ${n} life`;
-    case'E':return`sacrifice ${n===1?'a':n} ${F(a[3])||({c:'creature',a:'artifact',e:'enchantment',l:'land'})[a[0]]||'permanent'}`;
+    case'E':{const w=F(a[3])||({c:'creature',a:'artifact',e:'enchantment',l:'land'})[a[0]]||'permanent';return`sacrifice ${n===1?/^[aeiou]/i.test(w)?'an':'a':n} ${w}`}
     case'J':return`return ${eplAll(e)?'all':n===1?'a':n} ${F(a[2])||'creature'} card${n===1?'':'s'} from your graveyard to the battlefield`;
     case'h':return`return ${eplAll(e)?'all':n===1?'a':n} ${F(a[1])} card${n===1?'':'s'} from your graveyard to your hand`.replace('  ',' ');
     case'R':return`search your library for ${n===1?'a':'up to '+n} ${a[2]?F(a[2]):'basic land'} card${n===1?'':'s'}`;

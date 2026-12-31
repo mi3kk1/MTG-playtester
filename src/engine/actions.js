@@ -110,7 +110,7 @@ function abil1(p,i,f,o={}){
   }
   if(C.x)C=abilityCost(p,i,f,printed,X);
   const pl=ok&&planPay(p,C,0,X);i.tap=was;
-  return pl?{pl,limitKey:limit?f.tr:null,tap:fl.includes('T'),sac:fl.includes('s'),exs:fl.includes('E'),oth:fl.includes('x'),life:x.life,S:x.sac,D:x.disc,ex:{...x,life:0},x:C.x||x.ctr&&/&C!X/.test(f.tr)?X:undefined,rq:(fl.match(/Q(\d+)/)||[])[1]}:null;
+  return pl?{pl,limitKey:limit?f.tr:null,tap:fl.includes('T'),...(fl.includes('T')&&manaActivation(f)&&{forMana:f}),sac:fl.includes('s'),exs:fl.includes('E'),oth:fl.includes('x'),life:x.life,S:x.sac,D:x.disc,ex:{...x,life:0},x:C.x||x.ctr&&/&C!X/.test(f.tr)?X:undefined,rq:(fl.match(/Q(\d+)/)||[])[1]}:null;
 }
 function aiSaddle(p){for(const i of p.bf)for(const f of card(i).fx)if(f.op==='sdl'&&i.sad!==G.turns&&canAtk(i)){const C=crew(p,i,+f.a[0]);if(C&&C.every(id=>!canAtk(byId(id))||pow(byId(id))<2)){tapAll(C.map(byId));i.sad=G.turns;log(p.i,`${card(i).n} is being saddled.`,'q')}}}
 // who crews a Vehicle: weak creatures or ones that just entered go first
@@ -124,7 +124,7 @@ function payAbil(p,i,a,S,D){ // returns info about what was sacrificed
     uses[a.limitKey]={turn:G.turns,n:last?.turn===G.turns?last.n+1:1};
   }
   if(a.cw){tapAll(a.cw.map(byId));i.cwl=a.cw}
-  if(a.pl)doPay(p,a.pl);if(a.tap){i.tap=1;btEv(p,i)}i.used=(i.used||0)+1;if(a.loy!=null){i.loy+=a.loy;i.lun=i.lu===G.turns?(i.lun||1)+1:1;i.lu=p.loyT=G.turns}if(a.rq)i.qc-=+a.rq;if(a.life)hurt(p,a.life,card(i).n);let u=null;
+  if(a.pl)doPay(p,a.pl);if(a.tap){i.tap=1;btEv(p,i);if(a.forMana)abilityTapsForMana(p,i,a.forMana)}i.used=(i.used||0)+1;if(a.loy!=null){i.loy+=a.loy;i.lun=i.lu===G.turns?(i.lun||1)+1:1;i.lu=p.loyT=G.turns}if(a.rq)i.qc-=+a.rq;if(a.life)hurt(p,a.life,card(i).n);let u=null;
   if(a.ex){const r=exPay(p,a.ex,i.id,{S,D,R:a.R,T:a.T,G:a.G,M:a.M});u=r.sac||null;a.dc=r.dc}
   if(a.sac){const qc=cnt(i,'qc');u={...sacr(i),qc}}if(a.exs)move(i,'ex',{force:1});sba();return u}
 function spellScore(p,i,x){

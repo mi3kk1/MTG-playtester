@@ -18,9 +18,12 @@ function transferControl(i,seat){
   }
   log(seat,`${vai(q)?q.name+' takes':'You take'} ${card(i).n}.`,from.i===HU?'bad':'');
 }
+// An effect until end of turn, or until the end of its controller's next turn, is over in this cleanup step
+const controlEnds=e=>!!e.untilCleanup||e.nextTurn!=null&&G.active===e.seat&&G.turns>e.nextTurn;
 function gainControl(i,seat,mode,src,session){
   const e={seat,stamp:nextLayerStamp()};
   if(mode==='e'||mode==='u')e.untilCleanup=true;
+  if(mode==='N')e.nextTurn=G.turns; // until the end of your next turn
   if(mode==='c'||mode==='b'||session){
     const s=byId(src?.id);
     if(!s||src.objectId!=null&&s.objectId!==src.objectId)return;
@@ -152,7 +155,7 @@ function ctlSync(cleaning=false){
     for(const i of targets){
       const aura=auras.get(i);
       if(i.controlEffects)i.controlEffects=i.controlEffects.filter(e=>{
-        if(G.players[e.seat]?.dead||cleaning&&e.untilCleanup)return false;
+        if(G.players[e.seat]?.dead||cleaning&&controlEnds(e))return false;
         if(e.s==null)return true;
         const x=byId(e.s);
         return x&&x.objectId===e.objectId&&(e.n==null||wtOn(e));

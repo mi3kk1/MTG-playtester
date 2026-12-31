@@ -607,3 +607,19 @@ Fixed while merging:
 - Restricted mana in the pool pays colored costs before free mana does.
 
 Open: Karn's first ability holds until your next turn, but its line in the log says "until end of turn".
+
+## Check of version 24.54 (requests 317 to 320, PR 46)
+
+Checked at a19d14b. All changed cards were compared with their texts. Tried in addition, with people at the table: Mana Flare and Manabarbs with a tap by hand, a second tap and a spell paid automatically, Forbidden Orchard with each choice of player, Forsaken Monument with Sol Ring, Wastes and Yavimaya Coast, Contamination with six kinds of sources, Naked Singularity, Virtue of Strength, Treasure Nabber, Price of Glory, Vorinclex, Extraplanar Lens, Elvish Guidance, Overgrowth, Market Festival, Winter's Night, Barbflare Gremlin, Savage Firecat, The Sentry, Yawgmoth Demon, Devouring Sugarmaw and Ravenous Vampire.
+
+Fixed while merging (tests in `tests/server/learning-317.test.mjs`):
+
+- A land with a cost in its mana ability (Nykthos, Castle Garenbrig, `a2|T:M`) wasn't tapped for mana as far as Manabarbs, Mana Flare, Contamination and Auras such as Overgrowth were concerned. `abilityTapsForMana` in `mana.js` does it when the cost is paid.
+- Two rules for one land (Naked Singularity and a Tropical Island): the first one counted. Its controller can use the mana as either color now (`manaSwap`).
+- "You may sacrifice an artifact" asked for as many artifacts as the player had ("sacrifice 6 artifact"). The question took the letter of the kind for the amount; one was sacrificed all the same. Tokens are named, too.
+- Snowfall also added a free {U} for anything. It only asks now.
+- Prompts of cards that still ask (Mana Web, War's Toll) said "that creature" instead of "that land".
+
+Open: with Contamination a land that would make no mana at all (Gaea's Cradle without creatures) makes {B}. A computer always declines to exile a land for Extraplanar Lens. A permanent that is sacrificed for a mana ability with a cost keeps its own colors next to `N:mrp`.
+
+Test 181 in `tests/sc-learning-178-engine.js` failed about once in 200 runs: it let the computers play on to the end of the game, and the game could end in a turn in which Savage Ventmaw had just made new mana. It stops in the next turn now.

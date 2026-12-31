@@ -200,7 +200,7 @@ function aim(p,fs,it){ // the AI picks targets
     }
     else if(f.op==='fz'){const t=bestTarget(p,{a:f.a[1]?['caepl','x','1','',f.a[1]]:['c','x']},it);if(t)f.tg=t.i.id}
     else if(f.op==='H'&&f.a[1]==='T')f.tf=foeOnly(f)?foes(p).filter(q=>!pHx(q)).sort((a,b)=>threat(a)-threat(b))[0]?.i:p.i;
-    else if(f.op==='O'&&f.a[2]==='T')f.tf=foes(p).filter(q=>!pHx(q)).sort((a,b)=>threat(a)-threat(b))[0]?.i;
+    else if(f.op==='O'&&f.a[2]==='T')f.tf=!foeOnly(f)?p.i:foes(p).filter(q=>!pHx(q)).sort((a,b)=>threat(a)-threat(b))[0]?.i;
     else if((f.op==='L'||f.op==='E'||f.op==='Q'||f.op==='I')&&f.a[WI[f.op]]==='T')f.tf=f.op==='L'?(foes(p).find(q=>q.life<=numAI(f.a[0],p,it)&&!pHx(q))||topT(p)).i:topT(p).i;
   }
   return r;

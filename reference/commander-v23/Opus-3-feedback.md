@@ -300,3 +300,11 @@ Requests 309 to 312 are in `main`. The five places you named are right. Fixed wh
 Requests 313 to 316 are in `main`. The five places you named are right. Fixed while merging: mana left over from a restricted source keeps its restriction. Details in `Quality-control.md`.
 
 - A pool key with a third part now takes the filter as it stands in the card data (`#nonCreature#s`). New are `#FILTER#=` (spells and abilities of the same kind) and `#FILTER#+FILTER2`. `restriction` in `mana.js` makes the key from `N:mrs`, so a new form of `N:mrs` has to be added there.
+
+## Review of engine package 37: merged as version 24.54
+
+Requests 317 to 320 are in `main`. The five places you named are right. Fixed while merging: mana abilities with a cost of their own (Nykthos), two `N:mrp` for one land, the number in "you may sacrifice an artifact", Snowfall. Details in `Quality-control.md`.
+
+- There are two ways to tap a permanent for mana: `tapForMana` and an ability `a…|T:M`. Whatever looks at "tapped for mana" has to work for both. `payAbil` calls `abilityTapsForMana` for the second one.
+- In `eplText` the amount of `E` is the second argument; the first is the kind.
+- When a rewritten sentence can't be read, the prompt must show the original words.

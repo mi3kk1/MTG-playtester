@@ -12,6 +12,13 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.54 (2026-12-31)
+
+- 52 more cards run by themselves, among them Mana Flare, Heartbeat of Spring, Forbidden Orchard, Manabarbs, Contamination, Virtue of Strength, Forsaken Monument, Extraplanar Lens, Overgrowth, Vorinclex, Voice of Hunger and Treasure Nabber.
+- Additional mana comes in the right amount and color, for the right players, and also when a land such as Nykthos has a cost for its mana ability.
+- Cards see when a land or an artifact is tapped for mana. Such a tap can't be taken back in the same turn.
+- "Target opponent creates a token" asks for the opponent. A computer keeps the token of "target player creates …" for itself.
+
 ## 24.53 (2026-12-30)
 
 - 66 more cards run by themselves, among them Chain of Vapor, Chain Lightning, Memory Plunder, Sevinne's Reclamation, Anger of the Gods, Whip of Erebos, Faith's Fetters, Paralyze, Dance of the Dead and Samurai of the Pale Curtain.

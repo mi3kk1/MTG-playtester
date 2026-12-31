@@ -304,6 +304,13 @@ for(const l of A.split('\n')){
     const y=r.fx.find(y=>{const j=y.indexOf(':');if(y.slice(0,j)!==tr)return false;const b=y.slice(j+1).split(',');if(b[0]!==a[0])return false;const D=[];for(let q=0;q<Math.max(a.length,b.length);q++)if((a[q]||'')!==(b[q]||''))D.push(q);
       return D.length>=1&&D.length<=2&&D.every(q=>J.includes(q)&&!a[q]&&!!b[q]&&!/atkr|blkr/.test(b[q]))});
     if(y){fx[k]=y;gs['empty argument from text']=(gs['empty argument from text']||0)+1}}}
+  // "target opponent creates …": the database gives the token to the controller of a target (C), which such an ability doesn't have
+  for(let k=fx.length-1;k>=0;k--){const m=fx[k].match(/^([^:]*):!*O,([^,]*),([^,]*),C(?:,[^,]*)?$/);if(!m)continue;
+    const y=r.fx.find(x=>{const n=x.match(/^([^:]*):!*O,([^,]*),([^,]*),To?(?:,t)?$/);return n&&(n[1]===m[1]||m[1]==='dS'&&n[1]==='lv')&&n[2]===m[2]});if(!y||fx.some((x,j)=>j<k&&/^[^:]*:!*[Kk],/.test(x)&&x.split(':')[0]===m[1]))continue;
+    if(fx.includes(y))fx.splice(k,1);else fx[k]=y;gs['token for the target player from text']=(gs['token for the target player from text']||0)+1}
+  // additional mana (N:g, N:xm): the text says how much, which color, whose permanents and when; the database only knows that there is some
+  {const isM=x=>/^N(?:\?[^:]*)?:(?:g|xm)(?:,|$)/.test(x),T=r.fx.filter(isM),D=fx.filter(isM);
+  if(T.length&&T.join(';')!==D.join(';')&&!r.un.some(x=>/for (?:mana|\{C\})/.test(x))){const at=D.length?fx.indexOf(D[0]):fx.length;for(const x of D)fx.splice(fx.indexOf(x),1);fx.splice(at,0,...T);gs['additional mana from text']=(gs['additional mana from text']||0)+1}}
   // the text reader understood the whole Aura or Equipment and found its grant (N:ga,X …): the database's empty Aura bonus goes
   if(!r.un.length&&!un&&r.fx.some(x=>/^N:ga,X,/.test(x))&&!r.fx.includes('N:A,0,0,,')){for(let k;(k=fx.indexOf('N:A,0,0,,'))>=0;)fx.splice(k,1);for(const y of r.fx)if(/^N:ga,X,/.test(y)&&!fx.includes(y))fx.push(y);gs['granted ability from text']=(gs['granted ability from text']||0)+1}
   /* "Enchanted/Equipped creature doesn't untap …" (N:A,0,0,e,): the keyword joins the database's bonus for the host, or stands alone */if(r.fx.includes('N:A,0,0,e,')){const A=fx.map((x,k)=>[x,k]).filter(([x])=>/^N:A,-?\d+,-?\d+,[^,]*,$/.test(x));if(A.length===1){const[x,k]=A[0],a=x.split(',');if(!a[3].includes('e')){a[3]+='e';fx[k]=a.join(',')}}else if(!A.length)fx.push('N:A,0,0,e,');gs['does not untap from text']=(gs['does not untap from text']||0)+1}
