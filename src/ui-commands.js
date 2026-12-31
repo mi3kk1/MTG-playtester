@@ -88,9 +88,10 @@ function pickModes(t, ids, done) {
   if (done) ME().tr.unshift(t);
   const s = byId(t.s);
   if (s && card(s).fx.some(f => f.op === 'mxu')) {
-    const O = ids.map(n => t.opts[n][0].op);
-    for (const o of O) muAdd(s, o);
-    for (const y of ME().tr) if (y !== t && y.s === t.s && y.opts) y.opts = y.opts.filter(x => !O.includes(x[0].op));
+    const O = ids.map(n => modeKey(t.opts[n][0]));
+    for (const n of ids) muAdd(s, t.opts[n][0]);
+    for (const y of ME().tr)
+      if (y !== t && y.s === t.s && y.opts) y.opts = y.opts.filter(x => !O.includes(modeKey(x[0])));
     ME().tr = ME().tr.filter(y => y === t || !y.opts || y.opts.length);
   }
   if (t.ann) announceAnswer(ME(), t, { modes: ids });
@@ -265,6 +266,7 @@ const CM = {
     if (!t) return;
     if ((t.f.op === 'ut' && +t.f.a[1] > 1) || (t.f.op === 't' && +t.f.a[2] > 0)) return;
     if (isGy(t.f) && !cand(t.f, t).some(i => i.id === a.id)) return; // only a card that is offered: the right graveyard, the right kind
+    if ((t.f.op === 'pa' || t.f.op === 'pl') && !ME().hand.some(i => i.id === a.id && handFits(i, t.f, t))) return;
     if (a.me != null) t.f.me = a.me;
     if (!legalPick(t, a.id)) return;
     doTr(t, { tg: a.id, ...(a.me != null ? { me: a.me } : {}), ...(a.ctl ? { ctl: byId(a.id)?.c } : {}) });

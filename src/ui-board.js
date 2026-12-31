@@ -43,7 +43,7 @@ function multi0(t){const f=t.f,p=G.players[HU],it={...t.it,x:t.x,id:t.s},N=s=>nu
     case'tgp':return f.a[2]==='lock'&&+f.a[3]>1?{z:'bf',L:all().filter(i=>okT(i,f,t)),max:+f.a[3],min:0}:null;
     case'nbl':{const n=N(f.a[0]);return n>1?{z:'bf',L:all().filter(i=>okT(i,f,t)),max:n,min:0}:null}
     case'K':{const n=N(f.a[2]);if(f.a[2]==='eo')return{z:'bf',L:all().filter(i=>i.c!==HU&&okT(i,f,t)),max:n,min:0,ctl:1};return n>1?{z:'bf',L:all().filter(i=>okT(i,f,t)),max:n,min:0,pl:f.a[0].includes('f'),dc:f.a[6]==='D'}:n<1?{z:'bf',L:[],max:0,min:0}:null}
-    case'pa':case'pl':{const n=N(f.a[0]),L=p.hand.filter(i=>fit(i,f.a[1],p)&&(f.op==='pl'?card(i).land:card(i).perm));return n>1?{z:'dlg',L,max:n,min:0}:null}
+    case'pa':case'pl':{const n=N(f.a[0]),L=p.hand.filter(i=>fit(i,dynF(f.a[1],p,it),p)&&(f.op==='pl'?card(i).land:card(i).perm));return n>1?{z:'dlg',L,max:n,min:0}:null}
     case'p':{const n=f.a[5]?N(f.a[5]):0;return f.a[5]?{z:'bf',L:n>0?all().filter(i=>okT(i,f,t)):[],max:n,min:0}:null}
     case'ct':{const n=f.a[2]==='T'?N(f.a[5]):1;return n>1?{z:'bf',L:all().filter(i=>okT(i,f,t)),max:n,min:0}:null}
     case'P':{const n=f.a[1]==='T'?N(f.a[3]):1;return n!==1?{z:'bf',L:all().filter(i=>okT(i,f,t)),max:n,min:0}:null}case'kpa':return{z:'bf',L:p.bf.filter(i=>!card(i).land),max:4,min:0};case'gxt':return/^[SZJYA]$/.test(f.a[0])?null:{z:'bf',L:p.bf.filter(i=>card(i).cr),max:N(f.a[0]),min:0};case'mbs':return{z:'bf',L:p.bf.filter(i=>fit(i,'Myr',p)&&!i.tap&&i.id!==t.s),max:99,min:0};case'nbl':return{z:'bf',L:all().filter(i=>okT(i,f,t)),max:+f.a[0]||1,min:0};case'S':return f.a[3]?/^[ef]o$/.test(f.a[3])?{z:'bf',L:all().filter(i=>okT(i,f,t)),max:foes(p).length,min:0,dc:1}:{z:'bf',L:all().filter(i=>okT(i,f,t)),max:N(f.a[3]),min:0}:null;
@@ -86,7 +86,7 @@ function ask(t){const f=t.f,p=ME(),x=chosenFor(t);if(!t.ann&&wayWait(t)==='srch'
   if(f.op==='pl')return p.hand.some(h=>card(h).land&&fit(h,f.a[1],p))?'tgt':'-';
   if(f.op==='lookHand'&&!alive().some(q=>lookHandOk(p,f,q)))return'-';
   if(isPl(f)||(f.op==='K'&&f.a[0].includes('f')))return'tgt';
-  if(f.op==='pa')return p.hand.some(h=>fit(h,f.a[1],p)&&card(h).perm)?'tgt':'-';
+  if(f.op==='pa')return p.hand.some(h=>fit(h,dynF(f.a[1],p,{...t?.it,id:t?.s}),p)&&card(h).perm)?'tgt':'-';
   if(needT(f))return all().some(i=>okT(i,f,t))||f.op==='k'&&f.a[2]==='!'||f.op==='sux'?'tgt':'-';
   if(f.op==='Q'&&f.a[1]==='Y')return p[f.a[2]==='g'?'gy':'hand'].length?'':'-';if(f.op==='drr')return'';if(f.op==='pds')return pdZ(ME())?'':'-';
   return f.op==='nec'||f.op==='wld'||f.op==='wmf'||tnum(t)==null?'num':''}
@@ -532,7 +532,8 @@ function mine(p=ME()){ // the board in the large area: yours, or the one you swi
   const C=p.bf.filter(i=>card(i).cr),L=p.bf.filter(i=>card(i).land&&!card(i).cr),Z=[...(L.length?[{k:'l',n:'lands',s:'lands',L}]:[]),...zones(p)];
   if(p.ph?.length)Z.push({k:'ph',n:'phased out',s:'phased',L:[],h:`<button data-a="zone" data-p="${p.i}" data-z="ph">Phased out ${p.ph.length}</button>`});
   return`<div class="r1">${groups(C).map(bfCard).join('')}</div><div class="r2">${Z.map(z=>`<section class="zn z-${z.k}"><h3 title="${z.n}"><b>${z.n}</b><i>${z.s}</i></h3><div>${z.h||groups(z.L).map(bfCard).join('')}</div></section>`).join('')}</div>`}
-const hOk=i=>{const f=U.mode.f,p=ME();return f.op==='pa'?fit(i,f.a[1],p)&&card(i).perm:f.op==='pl'&&card(i).land&&fit(i,f.a[1],p)};
+const handFits=(i,f,t)=>{const p=ME(),F=dynF(f.a[1],p,{...t?.it,id:t?.s});return f.op==='pa'?fit(i,F,p)&&card(i).perm:f.op==='pl'&&card(i).land&&fit(i,F,p)};
+const hOk=i=>handFits(i,U.mode.f,U.mode.t);
 // what the player can still do this turn, as one short line under "Your turn"
 function nextHint(p){
   if(p.tr.length)return'';

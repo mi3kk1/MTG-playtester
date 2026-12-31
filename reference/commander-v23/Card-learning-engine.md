@@ -498,3 +498,19 @@ Conditions: `died!N!FILTER` (creatures that died this turn), `mayh` (this card w
 **Amounts, conditions, filters (367).** `spf.TYPE` mana spent from permanents of a type, `evx` X of the spell that triggered, `fmh` opponents with more cards in hand, `tgSacrificed` total toughness sacrificed this way, `Tc` counters on the target. Condition `fpl` you were the starting player; `oth` inside `num!…` means "other than this". Filter words: `gyTurn` put into the graveyard this turn, `noctr`, `nop1c`, `cyc`. `tpo,FILTER,Y` taps your own. `dg` with `shuf` shuffles the rest in.
 
 `c` triggers whose later part uses the new token (`N`) stay one ability (Zaxara). "When you cast this" triggers know X for a person too. A person can choose X = 0 for a spell cast from the graveyard, and `fg` with `p` offers only the cards that can be paid for.
+
+## Requests 368–374: abilities at the beginning of a step
+
+**Modes never chosen again (368).** `N:mxu` forgets the chosen modes at the end of the turn, `N:mxu,e` never does ("choose one that hasn't been chosen": Demonic Pact, Henrika). The key of a mode is the operation with its arguments (`i.mu.L`), so two modes with the same operation are two modes.
+
+**Kinship (369).** `u:kin,EFFECTS[,FILTER]`: look at the top card; if it shares a creature type with this creature (or fits FILTER), you may reveal it and EFFECTS (written as in `epl`) happen. Only the player who looks sees the card.
+
+**Attack at random, control by comparison (370).** `rop[,n]`: this creature attacks an opponent chosen at random this combat if able (`n`: one it didn't attack in your last combat, otherwise tap it). `ctm,WHAT[,low]`: the player with the most (`low`: least) `life`, `hand` or permanents of a filter gains control of this permanent; a tie for the most changes nothing, a tie for the least is decided by the controller. `lpw`: destroy the creature with the least power, `N:nos,FILTER,A`: sacrifice this when no such permanent is on the battlefield at all.
+
+**Payments of "unless you …" (371).** New in `epl` with mode `u`: `pm@COST@AMOUNT` (the cost that many times), `mil@N`, `ygy@N@FILTER@ex|bot[@top]` (cards from your graveyard), `rct@KIND@N` (counters of this permanent), `en@N` (energy); `E@…@o` leaves out the source. `cdr@N`: the controller of the ability draws. `dss` destroys this permanent; the condition `left` asks whether it went.
+
+**Reveal and cast (372).** `rvt,FILTER,cast,bot` (Descendants' Path), fourth argument `rep`: repeat while the card fits (Countryside Crusher). `dpw,A`: all creatures you control (Unnatural Growth).
+
+**Amounts, conditions, filters (373).** Amounts `foesLost`, `descended`, `untappedStart` (lands untapped as the turn began). Conditions `newc`, `hfb` (a permanent went to your hand this turn), `evfd` (an opponent of that player was dealt damage), `tgp1!N`, `left`, `sameN!N!FILTER` (N permanents of one name). Filter words `natkd`, `nfresh`, `gyBf`, `shy` (shares a creature type with a creature you control), `dcy`, `ndcy` (has or hasn't decayed). `pa` accepts an amount in its filter (`Creature.eq#qc`), and `k,1,FILTER,,self` may return the source itself.
+
+**Tokens that lacked an ability (374).** `TOKFIX` in `src/merge.js` adds changeling, decayed, toxic 1, prowess and "can't block" to five token lines. Cards that made these tokens were automatic before, but their tokens were plain creatures.

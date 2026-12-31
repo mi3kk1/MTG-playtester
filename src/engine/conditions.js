@@ -17,6 +17,11 @@ function cond(c,p,s,it){
   const a=c.split('!');switch(a[0]){
     case'slf':{const i=byId(s?.id);return!!i&&fit(i,a[1],p)} // this permanent fits a filter
     case'cfg':return it?.from==='gy'||it?.fz==='gy'; // this spell was cast from a graveyard
+    case'newc':return !!(s&&byId(s.id))?.sick; // it came under your control this turn
+    case'hfb':return p.hfb===G.turns; // a permanent was put into your hand from the battlefield this turn
+    case'evfd':{const q=eventPlayer(it||{});return !!q&&foes(q).some(x=>x.dmgd>0)} // an opponent of that player was dealt damage this turn
+    case'tgp1':{const i=byId(cxo(it).tg?.id);return !!i&&(i.p1||0)>=+a[1]} // the target has N or more +1/+1 counters now
+    case'left':return !!cxo(it).leftSource; // this permanent was destroyed or sacrificed by the ability
     case'nmt':return (cxo(it).nmh||0)>0; // a card with the chosen name was found
     case'nolib':return!p.lib.length; // your library has no cards in it
     case'chs':return !!s&&(byId(s.id)||s).anchor===a[1]; // the anchor word chosen as it entered
@@ -54,9 +59,9 @@ function cond(c,p,s,it){
     case'olife':return foes(p).some(q=>q.life>p.life);
     case'ohand':return foes(p).some(q=>q.hand.length>p.hand.length);
     case'xmore':{const q=G.players[it?.xc??-1];return !!q&&!q.dead&&countOf(q,a[1])>countOf(p,a[1])} // that player controls more than you
-    case'sameLand':{ // N or more lands with the same name
+    case'sameLand':case'sameN':{ // N or more lands (permanents that fit a[2]) with the same name
       const n={};
-      return p.bf.some(i=>card(i).land&&(n[card(i).n]=(n[card(i).n]||0)+1)>=+a[1]);
+      return p.bf.some(i=>(a[0]==='sameN'?i.vr!=='fd'&&fit(i,a[2],p):card(i).land)&&(n[card(i).n]=(n[card(i).n]||0)+1)>=+a[1]);
     }
     case'fst':return castSoFar(p,a[1])===(+a[2]||1)-1; // request 239: the next such spell is the Nth you cast this turn
     // request 244: the creature of the event has greater power than every other creature; it shares no name with another creature you control or a creature card in your graveyard
