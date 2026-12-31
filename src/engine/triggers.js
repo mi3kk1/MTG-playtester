@@ -249,6 +249,7 @@ function etb(i,it={}){
     i.anchor=anchor.a[rulePick(p,['anchor',i.id,i.objectId],c.n+' — choose one',anchor.a,best)];
     log(p.i,`${c.n}: ${vai(p)?p.name+' chooses':'you choose'} ${i.anchor}.`);
   }
+  choosePlayer(p,i,c);
   if(c.mode==='Pre'&&c.fx.some(f=>f.tr==='N'&&f.op==='prepared'))preparePermanent(i);
   it={...it,g:null};
   recordEntry(p,i);

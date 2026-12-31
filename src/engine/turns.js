@@ -86,7 +86,7 @@ function startTurn(p,x){
   delayed(p,'u');if(p.dead)return;
   returnAtUpkeep(p);
   for(const i of[...p.ex])if(i.rbd){delete i.rbd;log(p.i,`${card(i).n} rebounds.`,'q');freeCast(p,i)}
-  for(const i of[...p.ex])if(i.sus){i.sus--;log(p.i,`${card(i).n}: ${i.sus} time counters left.`,'q');if(!i.sus){delete i.sus;freeCast(p,i,{sus:1})}}
+  for(const i of[...p.ex])if(i.sus>0)timeOff(p,i);
 }
 function drawStep(p){
   emptyMana();
@@ -106,6 +106,7 @@ function firstMain(p){
   for(const i of[...p.bf])if(lastChapter(card(i)))put(i,'lo',1);
   delayed(p,'m');
   evp('f1',p);
+  for(const q of alive())evp('f1A',q,{xc:p.i}); // "at the beginning of each player's first main phase"
 }
 function phase(k,p){ // upkeep and end step with everyone involved
   evp(k,p);for(const q of alive()){evp(k+'A',q,{xc:p.i});if(q!==p)evp(k+'O',q,{xc:p.i});

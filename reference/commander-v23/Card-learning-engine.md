@@ -514,3 +514,19 @@ Conditions: `died!N!FILTER` (creatures that died this turn), `mayh` (this card w
 **Amounts, conditions, filters (373).** Amounts `foesLost`, `descended`, `untappedStart` (lands untapped as the turn began). Conditions `newc`, `hfb` (a permanent went to your hand this turn), `evfd` (an opponent of that player was dealt damage), `tgp1!N`, `left`, `sameN!N!FILTER` (N permanents of one name). Filter words `natkd`, `nfresh`, `gyBf`, `shy` (shares a creature type with a creature you control), `dcy`, `ndcy` (has or hasn't decayed). `pa` accepts an amount in its filter (`Creature.eq#qc`), and `k,1,FILTER,,self` may return the source itself.
 
 **Tokens that lacked an ability (374).** `TOKFIX` in `src/merge.js` adds changeling, decayed, toxic 1, prowess and "can't block" to five token lines. Cards that made these tokens were automatic before, but their tokens were plain creatures.
+
+## Requests 375–380: choices with other players, suspend, reveal until
+
+**Join forces (375).** `jf`: starting with you, each player may pay any amount of mana; the total is the amount `jf`. Computers pay all they can for their own spell and nothing for somebody else's.
+
+**Demonstrate (376).** `cs:dm`: you may copy the spell; if you do, an opponent you choose copies it too. That player chooses their own targets. A computer makes no copy of a removal spell, because it would aim both at the same permanent.
+
+**The chosen player (377).** `N:chp,A|O,HINT`: as this enters, choose a player or an opponent (HINT helps computers: an amount `cj.…`, with `-` the lowest). Then `J` is that player as WHO (also in `sd` and `mhs`), `chp` the condition "the player of this event is the chosen one", `cj.hand`, `cj.gy.FILTER` and `cj.FILTER` are amounts, and `N:prp` is protection from that player (block, damage, targets, Auras). A trigger that resolves after its source has left still knows the player.
+
+**Time counters (378).** `S:sus,N` on a spell exiles it with N time counters as it resolves (not if it was countered). `yX…|:sus,x` is suspend X, X can't be 0. Triggers in exile: `tmo` for each time counter removed, `tml` for the last one. `ttr[,N]` is time travel, `sxt,N|mv,FILTER` gives the cards this effect exiled N time counters (or as many as their mana value), `sxh,N|mv,FILTER,WHO` lets a player exile a card from their hand that way.
+
+**Reveal until (379).** `ru` puts cards into exile with time counters (`sN`), lets the player choose hand or battlefield (`H`) or battlefield or the rest (`B`), puts the rest into the hand (`h`), and sets the amounts `revealed` and `revealedMV`. The filter may contain `#amount`. The condition `gone` asks whether the effect before really exiled or destroyed something.
+
+**Smaller ones (380).** `slf[,FILTER]` each creature deals damage to itself, `gyr` a random card of your graveyard, `N:wth` all damage as though from wither, triggers `lA` (any permanent leaves) and `f1A` (each player's first main phase), `K,…,Et` returns tapped at the next end step, `yb` and `yx` as places in the library (bottom, beneath the top X cards), `Q@1@Y@@Land` in `epl` ("unless they discard a land card").
+
+**Fixed on the way.** "Target player draws" was aimed at an opponent by computers (Ancestral Recall, Inspiration and about 55 others); they now draw themselves unless that would empty their library. A token that was exiled by "exile all" now counts for "exiled this way" (Sunfall).

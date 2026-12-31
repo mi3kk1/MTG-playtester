@@ -497,3 +497,9 @@ Since 2026-12-23 card learning may change engine files again, as a pull request 
 | 372 | Opus 3 (done, in main) | `rvt` cast/rep, `dpw,A` | reveal and cast, repeat; doubled on every combat | 5 | Descendants' Path, Countryside Crusher, Unnatural Growth |
 | 373 | Opus 3 (done, in main) | amounts, conditions, filter words | see Card-learning-engine.md | 60 | Mechanized Production, Aether Vial, Antagonism |
 | 374 | Opus 3 (done, in main) | `TOKFIX` | tokens without their ability (decayed, changeling, toxic, prowess) | 24 | Jadar, Wilhelt, Crib Swap |
+| 375 | Opus 3 (done, waits for review) | `jf` | join forces | 7 | Minds Aglow, Alliance of Arms, Mana-Charged Dragon |
+| 376 | Opus 3 (done, waits for review) | `cs:dm` | demonstrate | 6 | Replication Technique, Creative Technique |
+| 377 | Opus 3 (done, waits for review) | `N:chp`, `J`, `cj.…`, `N:prp` | the player chosen as a permanent enters | 14 | The Rack, Saskia, True-Name Nemesis, Stuffy Doll |
+| 378 | Opus 3 (done, waits for review) | `sus` in spells, `tmo`, `tml`, `ttr`, `sxt`, `sxh` | time counters, suspend X, time travel | 30 | Inspiring Refrain, Aeon Chronicler, The Tenth Doctor |
+| 379 | Opus 3 (done, waits for review) | `ru` places and amounts, condition `gone` | reveal cards until … | 20 | Mass Polymorph, Oath of Druids, Reality Scramble |
+| 380 | Opus 3 (done, waits for review) | `slf`, `gyr`, `N:wth`, `lA`, `f1A`, `yb`, `yx` | smaller parts | 16 | Wave of Reckoning, Everlasting Torment, Unexpectedly Absent |

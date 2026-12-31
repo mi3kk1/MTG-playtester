@@ -4,7 +4,10 @@
    card, the earlier target or the card of the event: ct shares a creature type, card shares a card type, gt / lt / le1
    higher, lower or at most one higher mana value.
    DEST: h hand, g graveyard, b battlefield, y battlefield under your control; t tapped, a attacking as well.
-   REST: b bottom in a random order, g graveyard, s shuffled into the library, x exile. MOD may: you may do it. */
+   sN exile with N time counters and suspend; with H after b or y you may put it onto the battlefield, otherwise into the
+   hand, with B otherwise it stays with the rest.
+   REST: b bottom in a random order, g graveyard, s shuffled into the library, x exile, h hand. MOD may: you may do it.
+   Afterwards: revealed is the number of cards turned over, mvRevealed the mana value of those that fit. */
 function revealFits(flt,p,ref){
   const [plain,rel]=flt.split('~');
   if(!rel)return i=>fit(i,plain,p);
@@ -22,8 +25,8 @@ function revealUntil(f,p,src,X,it,N,sn){
   const [who='Y',flt='',count='',dest='h',rest='b',mod='']=f.a,want=count===''?1:N(count);
   if(!(want>0))return;
   if(mod==='may'&&rulePick(p,['reveal',src?.id,f.ax??0],sn+': reveal cards until you find one?',['Yes','No'],0)===1)return;
-  const fits=revealFits(flt,p,it?.sac??X.tg??it?.subj),got=[];
-  X.revealed=0;
+  const fits=revealFits(dynF(flt,p,it),p,it?.sac??X.tg??it?.subj),got=[];
+  X.revealed=0;X.revealedMV=0;
   for(const q of whoP(who==='To'?'T':who,p,f,it)){
     if(!q||q.dead)continue;
     const hits=[],others=[];
@@ -31,10 +34,15 @@ function revealUntil(f,p,src,X,it,N,sn){
     X.revealed+=hits.length+others.length;
     const n=hits.length+others.length;
     log(q.i,`${sn}: ${vai(q)?q.name+' reveals':'You reveal'} ${n} card${n===1?'':'s'}: ${hits.length?hits.map(i=>card(i).n).join(', '):'none fits'}.`,'q');
-    if(rest==='g'||rest==='x')for(const i of others)move(i,rest==='g'?'gy':'ex',{force:1});
+    X.revealedMV+=hits.reduce((s,i)=>s+card(i).cmc,0);
+    // "you may put that card onto the battlefield"
+    const no=/[HB]/.test(dest)?hits.filter(i=>rulePick(p,['revealPut',src?.id,it?.g,i.id],`${sn}: ${card(i).n}`,['Put it onto the battlefield',dest.includes('H')?'Put it into your hand':'Leave it with the rest'],p.ai&&card(i).aura&&!auraHost(p,i)?1:0,null,[cardChoice(i),cardChoice(i)])===1):[];
+    if(dest.includes('B'))for(const i of no){hits.splice(hits.indexOf(i),1);others.push(i)}
+    if(rest==='g'||rest==='x'||rest==='h')for(const i of others)move(i,{g:'gy',x:'ex',h:'hand'}[rest],{force:1});
     if(rest==='b'){const L=new Set(others);q.lib=[...q.lib.filter(i=>!L.has(i)),...shuffle(others)]}
     for(const i of hits){
-      if(dest==='h'){move(i,'hand');continue}
+      if(dest==='h'||dest.includes('H')&&no.includes(i)){move(i,'hand');continue}
+      if(dest[0]==='s'){move(i,'ex',{force:1});suspendCard(i,+dest.slice(1),sn);continue}
       if(dest==='g'){move(i,'gy');continue}
       const c=dest[0]==='y'?p:q,tap=/[ta]/.test(dest.slice(1)),x=move(i,'bf',{c:c.i,tap:tap?1:0});
       if(!x)continue;
@@ -119,6 +127,7 @@ function exilePlay(f,p,src,X,it,N,sn){
     };
     if(look)choose(flt==='nonLand'&&!most?top:top.filter(fits)); // "exile one of them … you may cast it": it can be a land
     const out=(look?got:top).map(i=>i.id),rest=look?top.filter(i=>!got.includes(i)):[];
+    if(top.length&&out.length)X.exiledMV=card(where(out[0]).c).cmc;
     for(const id of out)move(where(id).c,'ex',{force:1});
     if(pick.endsWith('g'))for(const i of rest)move(i,'gy',{force:1});
     else if(rest.length){const L=new Set(rest);q.lib=[...q.lib.filter(i=>!L.has(i)),...shuffle(rest)]}

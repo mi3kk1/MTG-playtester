@@ -12,7 +12,7 @@ const eplFx=s=>s.split('&&').map(x=>{const[op,...a]=x.split('@');return{tr:'S',o
 function eplPool(q,e,it){
   if(e.op==='pch')return q.bf.filter(i=>card(i).cr);
   if(e.op==='E')return sacrificeBanned(q)?[]:q.bf.filter(i=>matches(i,e.a[0])&&(!e.a[3]||fit(i,dynF(e.a[3],q,it),q))&&!(e.a[4]==='o'&&i.id===it?.sid));
-  if(e.op==='Q')return q.hand;
+  if(e.op==='Q')return e.a[3]&&!e.a[2]?q.hand.filter(i=>fit(i,e.a[3],q)):q.hand; // Q@1@Y@@Land: a land card
   const F=dynF(e.a[e.op==='J'?2:e.op==='nto'?0:1]||'',q,it);
   if(e.op==='pa')return q.hand.filter(i=>card(i).perm&&(!F||fit(i,F,q)));
   if(e.op==='J')return q.gy.filter(i=>card(i).perm&&(F?fit(i,F,q):card(i).cr));
@@ -59,6 +59,7 @@ function eplText(q,e,it){
     F=x=>(x||'').split('/').map(y=>{const W=y.split('.').filter(w=>/^[A-Z]/.test(w)),B=W.filter(w=>/^(Plains|Island|Swamp|Mountain|Forest)$/.test(w));return B.length?B.join(' '):!W.length&&y==='token'?y:W.join(' ').toLowerCase()}).filter(Boolean).join(' or ');
   if(DUTY[e.op])return DUTY[e.op].text(e);
   if(e.op==='pm'&&a[1]){const c=eplCost(e,q,it),s=(c.g||!c.pips.length?`{${c.g}}`:'')+symbols(a[0]).filter(x=>!/^\d+$/.test(x)).map(x=>`{${x}}`).join('').repeat(a[1]?Math.max(0,num(a[1],q,{...it,id:it?.sid??it?.id})||0):1);return`pay ${s}`}
+  if(e.op==='Q'&&a[3])return`discard ${n===1?'a':n} ${F(a[3])} card${n===1?'':'s'}`;
   switch(e.op){
     case'cdr':return`let the controller draw ${a[0]==='1'?'a card':a[0]+' cards'}`;case'tf':return'transform it';
     case'O':return`create ${n===1?'a':n} ${TOK[+a[1]].n} token${n===1?'':'s'}`;
@@ -83,7 +84,7 @@ function eplRun(L,q,src,it,sn,by){
     if(DUTY[e.op]){DUTY[e.op].run(q,e,src,it,sn);continue}
     if(e.op==='cdr'){draw(by,+e.a[0]);continue}
     if(e.op==='pm'){const pl=planPay(q,eplCost(e,q,it));if(pl){doPay(q,pl);log(q.i,`${sn}: ${q.name} pays ${eplText(q,e,it).slice(4)}.`,'q')}continue}
-    if(!EPL_ZONE[e.op]||eplAll(e)||q.ai&&(e.op==='E'||e.op==='Q')||e.op==='Q'&&e.a[2]){apply0(e,q,src,undefined,it);continue}
+    if(!EPL_ZONE[e.op]||eplAll(e)||q.ai&&(e.op==='E'||e.op==='Q'&&!e.a[3])||e.op==='Q'&&e.a[2]){apply0(e,q,src,undefined,it);continue}
     for(let k=num(e.op==='nto'||e.op==='pch'?'1':e.a[e.op==='E'?1:0],q,it)??1;k-->0;){
       const pool=eplPool(q,e,it);if(!pool.length)break;
       const kinds=new Map();for(const i of pool){const t=EPL_ZONE[e.op]==='battlefield'?permKey(i):card(i).n;if(!kinds.has(t))kinds.set(t,i)}
@@ -372,7 +373,7 @@ function apply1(f,p,src,n,it){ // true = done
       for(const i of (ZB==='t'?[]:left))move(i,Z[ZB],{force:1});
       break}
     case'tx':{const q=G.players[it.subj?.c??it.xc??-1],k=N(a[0]),e={tr:f.tr,op:a[1],a:a.slice(2)};if(!q||q.dead)break;if(q.ai){const pl=planPay(q,{g:k,pips:[],x:0});if(pl&&rnd()<(G.round<5?.3:.55)){doPay(q,pl);log(q.i,`${q.name} pays ${k} for ${sn}.`,'q')}else apply(e,p,src,undefined,it)}else G.prompts.push({t:'tax',h:q.i,n:k,s:sn,p:p.i,src:{...src},f:e,it:{...it}});break}
-    case'dm':{const q=foes(p).sort((x,y)=>gv(x)-gv(y))[0];if(q){log(p.i,`${sn}: ${q.name} gets a copy as well.`);for(const g of card(src).fx.filter(g=>g.tr==='S'&&g.op!=='dm'))apply({...g,pay:null},q,src,undefined,{g:G.nid++})}const F=card(src).fx.filter(g=>g.tr==='S'&&g.op!=='dm');queue(p,src,F,{g:G.nid++});break}
+    case'dm':demonstrate(f,p,src,X,it,sn);break;
     // "Search your library for exactly two cards not named ~ that have different names. An opponent chooses one of them for your hand, the other goes to the graveyard."
     case'brd':{
       const V=startSearch(p,sn),got=[];if(!V)break;
@@ -453,7 +454,8 @@ function apply1(f,p,src,n,it){ // true = done
     case'obs':{const q=f.tf!=null?G.players[f.tf]:foes(p).sort((x,y)=>y.ex.length-x.ex.length)[0];if(!q)break;for(let j=0;j<4&&q.lib.length;j++)move(q.lib[0],'ex',{force:1});const C=q.ex.filter(i=>card(i).land);for(const i of C){const r=move(i,'bf',{c:p.i});if(r)etb(r)}log(p.i,`${sn}: ${C.length} lands of ${vnm(q)}.`,q.i?'':'bad');break}
     case'plt':case'fts':{const w=where(src.id),i=w?.c;if(!i||w.z==='bf'||w.z==='lib')break;if(w.z!=='ex')move(i,'ex',{force:1});const x=where(src.id);if(x){x.c.xp={p:p.i,t:null,nt:G.turns,fc:f.op==='plt'?'0':a[0],so:f.op==='plt'?1:0};if(f.op==='fts')x.c.fdx=p.i}log(p.i,f.op==='plt'?`${sn} is plotted: it can be cast for free on a later turn.`:`${vai(p)?p.name:'You'} foretell${vai(p)?'s':''} a card.`,'q');break}
     case'adf':{const i=t||byId(src.id);if(i){i.adf=G.turns;log(p.i,`${card(i).n} can attack this turn as though it didn't have defender.`,'q')}break}
-    case'sus':{const w=where(src.id);const i=w?.c;if(i){move(i,'ex',{force:1});const x=where(src.id);if(x)x.c.sus=+a[0];log(p.i,`${sn} is in exile with ${a[0]} time counters.`)}break}
+    case'slf':selfDamage(f,p,src,it,sn);break;case'gyr':randomReturn(f,p,sn);break;case'jf':joinForces(f,p,src,X,it,sn);break;case'ttr':timeTravel(f,p,src,it,sn);break;case'sxt':suspendExiled(f,p,X,N,sn);break;case'sxh':suspendFromHand(f,p,src,X,it,N,sn);break;
+    case'sus':{if(f.tr==='S'){X.spellZone='ex';X.spellSus=+a[0];break} /* the resolving spell itself */const w=where(src.id);const i=w?.c;if(i){move(i,'ex',{force:1});const x=where(src.id);const k=a[0]==='x'?it?.x||0:+a[0];if(x&&k>0)x.c.sus=k;log(p.i,`${sn} is in exile with ${k} time counters.`)}break}
     case'frp': // "Lands you control don't untap during your next untap step", those that come later too (CR 611.2c); A: these permanents now
       if(a[1]==='A'){for(const i of all())if(fit(i,a[0],p))i.frz=1;log(p.i,`${sn}: ${a[0].includes('atkr')?'attacking creatures':'those permanents'} don’t untap next time.`,'q');break}
       for(const q of whoP(a[1],p,f,it)){(q.fru??=[]).push(a[0]);log(p.i,`${sn}: ${nm(q)==='you'?'your':q.name+'’s'} ${a[0].toLowerCase().replaceAll('/','s and ')}s don’t untap during the next untap step.`,q.i===HU?'bad':'q')}
