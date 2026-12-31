@@ -1528,7 +1528,7 @@ function lcl0(s,X){if(/gtspec/.test(s))return lgrantE(s,X);{const b=lboard(s,X)|
   if(R('regenerate (?:~|this \\w+)'))return['rg'];if(R('regenerate (?:it|that creature)'))return['rg,Z'];if(R('regenerate (?:enchanted|equipped) creature'))return['rg,X'];
   if(R('regenerate (another )?(target .+)')){q=lnp(m[2]);return q&&!/[a-z]{3,}\d|#/.test(q.flt)?[`rg,T,${q.flt==='Creature'?'':q.flt}${m[1]?',o':''}`]:null}
   if(R('regenerate (?:each|all) (.+? you control)')){q=lnp(m[1]);return q&&q.who==='Y'?[`rg,A,${q.flt==='Creature'?'':q.flt}`]:null}
-  if(R('goad (?:it|that creature|them|those creatures)'))return['gd,Z'];
+  if(R('goad (?:it|that creature)'))return['gd,Z'];
   if(R('goad (target .+)')){q=lnp(m[1]);return q&&/^(Creature|[A-Z][a-z]+(\.[A-Za-z]+)*)$/.test(q.flt)&&q.who!=='Y'?[`gd,T,${q.flt==='Creature'?'':q.flt}`]:null}
   if(R("goad (?:each|all) creatures? (?:your opponents control|you don't control)"))return['gd,O'];
   if(R('destroy that creature at end of combat'))return['sj,d,e'];if(m=s.match(/^tap all (other )?(.+?)( your opponents control)?$/i)){q=lnp(m[2]);if(q&&!/[!:;,]/.test(q.flt)&&q.who==='A'&&!/target|chosen/.test(m[2]))return[`tpo,${q.flt},${m[3]?'':'A'},${m[1]?'o':''}`]}if(R("return that creature to its owner's hand at end of combat"))return['sj,h,e'];if(R("that creature doesn't untap during its controller's next untap step"))return['sj,f'];if(R("~ doesn't untap during (?:its controller's|your) next untap step"))return['fz,m'];if(R("sacrifice (?:it|~) unless you return (an untapped|a|an) (Plains|Island|Swamp|Mountain|Forest|non-Lair land|land) you control to its owner's hand")){const T=m[2]==='non-Lair land'?'Land.nonLair':m[2]==='land'?'Land':m[2];return[`k,1,${T}${/untapped/.test(m[1])?'.untapped':''},!`]}if(R('sacrifice (?:it|~) unless you pay ((?:\\{[0-9WUBRGC]\\})+)'))return[`su,${lcost(m[1])}`];if(R("tap that creature(?:\\. it| and it) doesn't untap during its controller's next untap step"))return['sj,z'];if(R('destroy that creature'))return['sj,d'];
@@ -1910,6 +1910,96 @@ function lself(t){
   if(m=s.match(/^([^\u2022"]+)(?:\.|,? and) you skip your next turn$/i)){const e=leff(m[1]+'.');return e.ok&&!e.pay&&!e.cnd?{...e,fx:[...e.fx,'skt,Y']}:null}
   return null;
 }
+// Several targets. "Any number of target players each …" is apl,COUNT,WHO,EFFECT; "Tap up to two target creatures. Put a stun
+// counter on each of them.": the sentences after the targets are read as if there were one, and ech repeats them for each target.
+const MANYAT={K:2,p:5,P:3,ut:1,t:2,nbl:0,J:0,h:0,ct:5,dbc:2,e:3},MANYN={'any number of':'99','one or two':'2','one, two, or three':'3','up to one or two':'2','x':'x','up to x':'x'};
+const MANYRX=/\b(any number of|one or two|one, two, or three|up to (?:one|two|three|four|five|six|seven|eight|ten|x)|two|three|four|five|x) ((?:other )?target )/i;
+let MANY=0,STRIVE='';
+function lmany(t){
+  if(MANY||!/\btarget\b/i.test(t)||/["\u27e6\u2022]|\btarget (?:[\w-]+ ){0,3}(?:spells?|abilit(?:y|ies))\b/i.test(t))return null;
+  MANY=1;try{return lmany0(t.trim().replace(/\.?$/,'.'))}finally{MANY=0}
+}
+const lone=x=>{const r=leff(x);return r.ok&&!r.pay&&!r.cnd&&r.fx.length&&!r.fx.some(y=>/^!*\?|^[^,]*:/.test(y))?r.fx:null};
+const upper=x=>x.replace(/^\w/,y=>y.toUpperCase());
+function lseats(t){
+  let m,n,w,e;
+  if(m=t.match(/^(any number of|up to two|up to three|one or two) target (players|opponents) each (.+)\.$/i)){
+    n=m[1];w=m[2];e=m[3].replace(/^(\w+)/,(x,v)=>/^(mill|draw|discard|lose|gain|sacrifice)$/i.test(v)?v+'s':'\u0000');
+    if(e.includes('\u0000')||/\. /.test(e))return null;
+    const r=lone('Target player '+e+'.');
+    if(r?.length!==1||!/^(?:I|D|Q|L|H|E),/.test(r[0])||!r[0].split(',').includes('T'))return null;
+    e=r[0];
+  }else if(m=t.match(/^exile (any number of) target (players|opponents)' graveyards\.$/i)){n=m[1];w=m[2];e='G,P'}
+  else return null;
+  return[`apl,${MANYN[n.toLowerCase()]||ln(n.replace(/^up to /i,''))},${/^o/i.test(w)?'O':'A'},${e}`];
+}
+function lmany0(t){
+  {const m=t.match(/^(exile|return|destroy) (target|enchanted) creature and all Auras attached to (?:it|that creature)( to their owners' hands)?\.$/i);
+    if(m&&/^r/i.test(m[1])===!!m[3]){const k={e:'x',r:'h',d:'d'}[m[1][0].toLowerCase()];return{fx:[/^t/i.test(m[2])?`K,c,${k},1,,,,A`:`enx,${k},A`],ok:1,cnd:''}}}
+  t=t.replace(/^choose (.+? target [^.]+?)\. (?=(?:until end of turn, )?(?:each of (?:those|them)|those|they|put|double|for each|untap|tap|goad)\b)/i,(w,x)=>`\u0001${x}. `);
+  // "choose two target creatures. Tap those creatures": tap two target creatures
+  t=t.replace(/\u0001([^.]+)\. (tap|untap|destroy|exile|goad) (?:those (?:creatures|permanents|lands|artifacts)|them)(?=\.)/i,(w,x,v)=>v+' '+x[0].toLowerCase()+x.slice(1));
+  const S=t.replace(/\.$/,'').split(/\. /);
+  for(let k=0;k<S.length;k++){
+    const head=k?lone(upper(S.slice(0,k).join('. '))+'.'):[];if(!head)return null;
+    const seats=lseats(S[k]+'.');
+    if(seats){const rest=k+1<S.length?/\b(?:they|those players|that player)\b/i.test(S[k+1])?null:lone(S.slice(k+1).join('. ')+'.'):[];return rest&&{fx:[...head,...seats,...rest],ok:1,cnd:''}}
+    let q=S[k].match(MANYRX);if(!q)continue;
+    const w=q[1].toLowerCase(),n=w==='any number of'&&STRIVE?'kk+1':MANYN[w]||String(ln(w.replace(/^up to /,''))||'');if(!n||n==='1')return null;
+    let one=S[k].replace(MANYRX,(x,a,b)=>'up to three '+b),tail='';
+    // "distribute three counters among … target creatures, then double …"
+    const th=one.match(/^(.+?), then (.+)$/i);if(th&&/\b(?:them|those)\b/i.test(th[2])){one=th[1];tail=upper(th[2])}
+    const aur=/ and all Auras attached to them\b/i.test(one);if(aur)one=one.replace(/ and all Auras attached to them\b/i,'');
+    const after=[tail,...S.slice(k+1)].filter(Boolean),noun=(one.match(/target (?:[\w-]+ )*?(creature|permanent|land|artifact|enchantment)s?\b/i)||[])[1]?.toLowerCase();
+    if(!noun&&after.length)return null;
+    let base;
+    if(one[0]==='\u0001'){ // "choose two target creatures": the effect itself comes from the sentences behind it
+      if(!after.length)return null;
+      const bad=/\b(?:stun|can't|don't|doesn't|-\d|damage|goad)\b|^tap\b/i.test(after.join('. '));
+      const f=lone(upper(one.slice(1))+(bad?' each get -1/-0 until end of turn.':' each get +1/+0 until end of turn.'));
+      if(f?.length!==1||f[0].split(',')[0]!=='p')return null;
+      base=f.map(x=>x.replace(/^p,(-?)\d,/,'p,$10,'));
+    }else base=lone(upper(one)+'.')||/^distribute /i.test(one)&&lone(upper(one).replace(/up to three (?=(?:other )?target)/i,'any number of ')+'.');
+    if(base?.length!==1)return null;
+    const a=base[0].split(','),op=a[0].replace(/^!+/,''),at=MANYAT[op];
+    if(at==null)return null;
+    if(op==='P'&&a[5]==='d'){if(n!=='99')a[4]=n==='x'?'x':String(Math.min(+n,+(a[1])||+n))}
+    else if(a[at+1]!=='3')return null;else a[at+1]=n;
+    if(aur){if(op!=='K'||a.length>7&&a[7])return null;while(a.length<7)a.push('');a[7]='A'}
+    if(op==='P'&&a[2]==='T'&&!a[6]&&!/ you control\b/i.test(one)){while(a.length<6)a.push('');a[6]='A'}
+    const fx=[a.join(',')];
+    if(!after.length)return{fx:[...head,...fx],ok:1,cnd:''};
+    const r=lthose(after,noun,op);
+    return r&&{fx:[...head,...fx,...r],ok:1,cnd:''};
+  }
+  return null;
+}
+// what happens to each of the targets, in the order of the sentences
+function lthose(S,noun,op){
+  const N=`(?:those (?:other )?(?:creatures|permanents|lands|artifacts|cards)|them)`,out=[];
+  for(let s of S){
+    const s0=s;s=s.replace(/^then /i,'');
+    if(!/\b(?:they|them|those)\b/i.test(s)){const r=lseats(s+'.')||(/\b(?:it|its|that)\b/i.test(s)?null:lone(upper(s)+'.'));if(!r)return null;out.push(...r);continue}
+    let u='',lead='';if(/^until end of turn, /i.test(s)){s=s.replace(/^until end of turn, /i,'');u=' until end of turn'}
+    s=s.replace(new RegExp(`^for each of ${N}, `,'i'),'').replace(new RegExp(`\\beach of ${N}`,'i'),'it').replace(new RegExp(`\\b(?:those (?:creatures|permanents|lands|artifacts)|they)(?: each)? (gain|get|have|deal|become|can't|don't)\\b`,'i'),(w,v)=>'it '+(/n't/.test(v)?v.replace("don't","doesn't"):v==='have'?'has':v+'s'))
+      .replace(new RegExp(`\\b${N}(?=$| at | until | under | to )`,'i'),'it').replace(/\btheir (controller|owner)s?'?s? /i,"its $1's ").replace(/untap steps\b/i,'untap step');
+    if(/\b(?:they|them|those|their)\b/i.test(s))return null;
+    s=upper(s+u);
+    // the bases give the reader one object to refer to
+    if(/^it can't block this turn$/i.test(s)){out.push('ech,nbl,1');continue}
+    const dm=s.match(/^~ deals (\d+) damage to it$/i);if(dm){out.push(`ech,K,caepl,#${dm[1]},1`);continue}
+    if(/^double the number of \+1\/\+1 counters on it$/i.test(s)){out.push('ech,dbc,Z');continue}
+    let r=null;
+    for(const[b,f]of[['Tap target '+noun+'.','t'],['Target creature gets +1/+1 until end of turn.','p'],['Untap target '+noun+'.','ut']]){
+      const B=lone(b),R=B&&lone(b+' '+s+'.');
+      if(R&&R.length>B.length&&B.every((x,k)=>x===R[k])){const T=R.slice(B.length);if(T.every(x=>/,[ZI](?:,|$)/.test(x)&&!/@/.test(x))){r=T.map(x=>x.replace(/,I(?=,|$)/,',Z'));break}}
+      if(f==='t'&&R?.length===1&&R[0]==='fz'||f==='t'&&R?.length===1&&/^fz,/.test(R[0])){r=['fz,n'];break}
+    }
+    if(!r)return null;
+    out.push(...r.map(x=>'ech,'+x));
+  }
+  return out;
+}
 function leffTop(t){
   if(/ loses? .*until end of turn|^until end of turn, .* loses /i.test(t)){const w=lloss(t);if(w)return w}
   if(/~|skip your next turn/i.test(t)){const w=lself(t);if(w)return w}
@@ -1934,6 +2024,8 @@ function leffTop(t){
     const x=r.fx[0].slice(2).replace(/\u201a/g,',').replace(/^have (.+?) become /,'$1 becomes ').replace(/\. If you do, (that|it)\b/,(w,y)=>'. '+y[0].toUpperCase()+y.slice(1)).replace(/^./,x=>x.toUpperCase()),b=lbec(x);
     if(b)return{...b,cnd:r.cnd,pay:r.pay};
   }
+  {const w=lmany(t);if(w)return w}
+  if(r.fx?.length===1&&r.fx[0].startsWith('?,')&&(r.cnd||r.pay)){const w=lmany(upper(r.fx[0].slice(2).replace(/\u201a/g,',')));if(w)return{...w,cnd:r.cnd,pay:r.pay}}
   return r;
 }
 function leffAll(t){
@@ -2545,6 +2637,7 @@ function lgrantE(s,X){
   return[...fx,...g.G.map(x=>`gxt,${who},${x}${all&&q.flt!=='Creature'?','+q.flt:''}`)];
 }
 function learn(d){
+  STRIVE=/more to cast for each target beyond the first/.test(d.o||'')?'s':'';
   LXC=/X/.test(d.cost||'')&&!/where X is/.test(d.o||'');
   LINKED=/exiled (?:with|cards)\b|repeat this process/i.test(d.o||''); // later abilities ask for the exiled cards
   {const w=(d.o||'').replace(/Whenever (?:~|this creature|[^.\n]{0,40}?) becomes the target of a spell or ability an opponent controls, counter that spell or ability unless its controller pays (\{\d+\}|\d+ life)\./,(x,c)=>/ (?:or another|you control) /.test(x.split(', counter')[0].replace(/an opponent controls/,''))||!(/^Whenever (?:~|this creature)/.test(x)||d.n&&x.startsWith('Whenever '+d.n+' becomes'))?x:/life/.test(c)?'Ward\u2014Pay '+c+'.':'Ward '+c);if(w!==d.o)d={...d,o:w}}
@@ -2657,6 +2750,8 @@ function learn(d){
       if(!w||leg||q?.flt&&!/[!:;#,+*@]/.test(q.flt)&&!/planeswalker/i.test(w)){const F=`q${lcost(m[2])}|:at${leg?',leg':w?',='+q.flt:''}`;fx.push(F);ab.push({tr:[F.slice(0,F.indexOf(':'))],fx:[F],ok:1,txt:l});continue}}
     // Champion a Goblin; Replicate {1}{R}; Awaken 3—{4}{U}; Encore {3}{B} (requests 292, 293, 294 and 296)
     if(m=l.match(/^Champion an? (.+)$/)){const q=lnp('another '+m[1]+' you control');if(q?.flt&&!/[!:;,]/.test(q.flt)){const L=['e:sux,'+q.flt+',,x','lv:rx'];fx.push(...L);ab.push({tr:['e','lv'],fx:L,ok:1,txt:l});continue}}
+    // Strive: the price of each target beyond the first; the effect has kk+1 targets
+    if(spell&&(m=l.match(/^(?:Strive [\u2014-] )?(?:~|This spell) costs ((?:\{[0-9WUBRGC]+\})+) more to cast for each target beyond the first\.?$/))){const F=`N:kk,${lcost(m[1])},s`;fx.push(F);ab.push({tr:['N'],fx:[F],ok:1,txt:l});continue}
     if(spell&&(m=l.match(/^Replicate ((?:\{[0-9WUBRGC]+\})+)$/))){const L=[`N:kk,${lcost(m[1])},r`,'cs?kik:cq,kk'];fx.push(...L);ab.push({tr:['N','cs'],fx:L,ok:1,txt:l});continue}
     if(spell&&(m=l.match(/^Awaken (\d+)\s*[—-]\s*((?:\{[0-9WUBRGC]\})+)$/))){const c=lcostMore(d.cost,lcost(m[2]));if(c){const L=[`N:kk,${c},w`,`S?kik:bcr,T,0/0,H,Elemental,,p,Land,Y,,${m[1]}`];fx.push(...L);ab.push({tr:['N','S'],fx:L,ok:1,txt:l});continue}}
     // Soulbond (request 300): "both creatures have flying", "each of those creatures gets +2/+2" or has an ability in quotes

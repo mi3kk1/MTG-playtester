@@ -181,7 +181,7 @@ const CM = {
   pk(a) {
     const t = trOf(a.t);
     if (!t) return;
-    if (t.f.op === 'ut' || (t.f.op === 't' && +t.f.a[2] > 0)) {
+    if (t.f.op === 'ut' || (t.f.op === 't' && t.f.a[2])) {
       const spec = multi(t);
       if (
         !spec ||
@@ -193,6 +193,15 @@ const CM = {
         return;
     }
     if (!Array.isArray(a.ids)) return;
+    if (t.f.op === 'apl') {
+      const spec = multi(t);
+      if (
+        a.ids.length > spec.max ||
+        new Set(a.ids).size !== a.ids.length ||
+        !a.ids.every(id => /^P\d$/.test(id) && spec.seats.includes(+id.slice(1)))
+      )
+        return;
+    }
     if (eachFoe(t.f)) {
       const { L } = multi(t),
         seats = a.ids.map(id => where(id)?.c[t.f.op === 'J' ? 'o' : 'c']);

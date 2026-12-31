@@ -368,6 +368,12 @@ Test each encoding against the merged card with a positive and a negative case. 
 | 323 | `S:tgp,Creature,A,shape,/0/1/` (Humble), `e:t,c,opp;e:lab,Z,///` (Merfolk Trickster), `a|&D!1:lab,S,Human/1/1/` (Chromium, the Mutable). Without a color in SPEC the colors stay |
 | 324 | `S:skt,Y` (Meditate), `a|p4?any:dss` (Aether Storm), `n=Land:dpw,S` (Tifa Lockhart). An activated `i` ("return ~ to its owner's hand") no longer finds the card in another zone |
 | 325 | `N:bea,,,,e` (Runed Stalactite) |
+| 326 | `N:kk,2R,s;S:cp,T,Creature,x,H,,,,,,kk+1` (Twinflame). `spellTargets(p,i,c)` says how many targets a computer has, it pays for no more |
+| 327 | `S:t,c,,2;S:ech,ct,stun,1,Z` (Rime Chill), `S:K,c,x,kk+1;S:ech,O,1,395,Z` (Hour of Need: the token goes to the controller of what was exiled) |
+| 328 | `aX\|T:ut,Land,x` (Candelabra of Tawnos), `S:P,3,T,,3,d,A;S:ech,dbc,Z` (Biogenic Upgrade) |
+| 329 | `S:apl,99,A,H,6,T` (Hunters' Feast), `S:apl,kk+1,O,=Creature,O,x,68,Y` (Call the Coppercoats) |
+| 330 | `S:mco,1,,Creature.nonLegendary` (Cytoshape) |
+| 331 | `S:K,cpf,#xdv,kk+1` (Fireball), `S:K,c,h,1,,,,A` (Hubris) |
 
 `psh`: TO and FROM are joined with `&`: empty everything, `Y` you, `P` players, `S` this card, `H` the attached creature, `Z` the earlier target (without a target: the card itself), else a filter where `.mine` and `.opp` are seen from the shield's controller; FROM `?FILTER` or `?any` is a source of your choice. KIND `c` combat, `n` noncombat. AMOUNT empty all, `1x` the next time, `N`. THEN `H` life, `P` +1/+1 counters, `D` the source's controller draws, `M` opponents mill, `O<token>` tokens. `sd`: AMOUNT, whose source (`A Y O a S`), to whom (`A Y O`), KIND, source filter, permanent filter (`-` players only, `@h` attached, `@s` this card), `o` not this card, THEN. All of this is read from the text; write it yourself only for the rest.
 
@@ -400,3 +406,9 @@ Build with `node tools/build.mjs`. Run `bun test tests/server/learning-27.test.m
 `cpy` copies the spell that is resolving. It has left the stack by then, so `resolveEntry` keeps it in `G.rsp`, only for cards with `cpy` (flag `c.cpy`). Whoever follows the `epl` controls the copy and chooses its targets; the copy wasn't cast, so `cfg` is false for it.
 
 `N:A` on an Aura: the untap lock `e` is a keyword (fourth argument), the others are flags (fifth argument): `a` attack, `b` block, `c` crew, `x` all activated abilities, `m` all but mana abilities.
+
+`ech,OP,…`: the effect once for each target of the last effect that had targets (`X.tl` in the record of the ability, written by `noteTargets`). Write `Z` where the target stands. What has left the battlefield is passed on as it was (`lk`), so `O` finds its controller, while an effect on the permanent itself does nothing. If a computer picks without targets (`J`), the effect has to write `X.tl` itself.
+
+`apl,COUNT,WHO,OP,…`: up to COUNT target players (WHO `A` anyone, `O` opponents), then the effect once for each, with `T` for that player. With a third argument `=FILTER` the effect happens once, and `x` is how many matching permanents these players control together. A person answers with `pk` and seats (`P1`).
+
+`xdv` is known only while the effect happens, since it counts the targets that are still legal. `applyEffect` therefore throws away a number that was read before.

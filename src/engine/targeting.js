@@ -69,6 +69,23 @@ function lifeWorth(p,f,q,it){
 // attackers that are not blocked yet would bring this player to 0
 const lifeDanger=q=>!!G.cb&&G.cb.atks.reduce((s,a)=>{const i=a.def===q.i&&byId(a.id);return s+(i&&!(G.cb.bl?.[a.id]||[]).length?pow(i):0)},0)>=q.life;
 const lifeAim=(p,f,it)=>alive().filter(q=>mayAim(p,q,it)&&(q!==p||!foeOnly(f))).sort((x,y)=>lifeWorth(p,f,y,it)-lifeWorth(p,f,x,it))[0];
+// apl,COUNT,WHO,OP,…: up to COUNT target players (WHO O: opponents) each get the effect; with =FILTER instead of OP the
+// effect behind it happens once with X = the matching permanents those players control
+const aplFits=(p,f,q,it)=>mayAim(p,q,it)&&(f.a[1]!=='O'||q!==p);
+const aplSum=f=>f.a[2][0]==='='?f.a[2].slice(1):null;
+const aplOne=(f,q)=>({tr:f.tr,op:f.a[2],a:f.a.slice(3),tf:q.i});
+function aimSeats(p,f,it){
+  const n=numAI(f.a[0],p,it)||0,F=aplSum(f),L=alive().filter(q=>aplFits(p,f,q,it));
+  if(F)return L.map(q=>[q,q.bf.filter(i=>fit(i,F,q)).length]).filter(x=>x[1]).sort((x,y)=>y[1]-x[1]).slice(0,n).map(x=>x[0]);
+  return L.filter(q=>(q===p)==='DH'.includes(f.a[2])).sort((x,y)=>threat(y)-threat(x)).slice(0,n);
+}
+// mco,COUNT,FILTER,CHOICE: target creatures become a copy of one on the battlefield that is chosen on resolution
+const mcoBest=(p,f)=>all().filter(i=>fit(i,f.a[2]||'Creature',p)&&!(card(i).leg&&i.c===p.i)).sort((x,y)=>val(y)-val(x))[0];
+// how many targets a computer player has for a spell that costs more for each one (N:kk,…,s)
+function spellTargets(p,i,c){
+  const L=aim(p,c.fx.filter(f=>f.tr==='S').map(f=>({...f})),{id:-1,p:p.i,c:{...i},kick:8,x:0});
+  return Math.max(1,...L.map(f=>f.tgs?.length||1));
+}
 // bcp: the permanent to copy
 const copyTarget=(p,f,i,self)=>!(f.a[4]!=='M'&&i.id===self)&&(f.a[1]!=='Y'||i.c===p.i)&&(f.a[1]!=='O'||i.c!==p.i)&&(i.c===p.i||!has(i,'X'))&&(!f.a[0]||fit(i,f.a[0],p));
 // what becoming a copy of i is worth to a computer player
@@ -131,8 +148,8 @@ function aim(p,fs,it){ // the AI picks targets
       const L=all().filter(i=>card(i).cr&&!prot(i,it)&&(i.c===p.i?left(i)>n:!has(i,'X')&&left(i)<=n));
       f.tg=L.sort((x,y)=>(y.c!==p.i)-(x.c!==p.i)||val(y)-val(x))[0]?.id??-1;
     }
-    else if(f.op==='K'){const t=bestTarget(p,f,it);if(f.a[0].includes('f')&&f.a[1][0]==='#'){const n=numAI(f.a[1].slice(1),p,it),q=foes(p).find(q=>q.life<=n&&!pHx(q));if(q||!t)f.tf=(q||topT(p)).i}if(t&&f.tf==null&&f.a[2]==='eo'){const g={...f,a:[...f.a]};g.a[2]='1';f.tgs=[];for(const q of foes(p)){const y=bestTarget(p,g,it,i=>i.c===q.i);if(y)f.tgs.push(y.i.id)}f.tg=f.tgs[0]??null;if(!f.tgs.length)f.tgs=null}else if(t&&f.tf==null){f.tg=t.i.id;const k=numAI(f.a[2]||'1',p,it);if(k>1){f.tgs=[f.tg];while(f.tgs.length<k){const y=bestTarget(p,{...f,no:f.tgs},it);if(!y)break;f.tgs.push(y.i.id)}}}}
-    else if(f.op==='S'){const t=bestTarget(p,{a:[f.a[0],'x','1','',f.a[2]||'']},it);if(t)f.tg=t.i.id;if(t&&f.a[3]){f.tgs=[];for(const q of foes(p)){const y=bestTarget(p,{a:[f.a[0],'x','1','',f.a[2]||'']},it,i=>i.c===q.i);if(y)f.tgs.push(y.i.id)}}}
+    else if(f.op==='K'){const t=bestTarget(p,f,it);if(f.a[0].includes('f')&&f.a[1][0]==='#'){const n=numAI(f.a[1].slice(1),p,it),q=foes(p).find(q=>q.life<=n&&!pHx(q));if(q||!t)f.tf=(q||topT(p)).i}if(t&&f.tf==null&&f.a[2]==='eo'){const g={...f,a:[...f.a]};g.a[2]='1';f.tgs=[];for(const q of foes(p)){const y=bestTarget(p,g,it,i=>i.c===q.i);if(y)f.tgs.push(y.i.id)}f.tg=f.tgs[0]??null;if(!f.tgs.length)f.tgs=null}else if(t&&f.tf==null){f.tg=t.i.id;const k=numAI(f.a[2]||'1',p,it);if(k===0)f.tg=-1;if(k>1){f.tgs=[f.tg];while(f.tgs.length<k){const y=bestTarget(p,{...f,no:f.tgs},it);if(!y)break;f.tgs.push(y.i.id)}}}}
+    else if(f.op==='S'){const t=bestTarget(p,{a:[f.a[0],'x','1','',f.a[2]||'']},it);if(t)f.tg=t.i.id;if(t&&f.a[3]&&!/^[ef]o$/.test(f.a[3])){const k=numAI(f.a[3],p,it)||0;f.tgs=[];for(let y=t;y&&f.tgs.length<k;y=bestTarget(p,{a:[f.a[0],'x','1','',f.a[2]||''],no:f.tgs},it))f.tgs.push(y.i.id)}else if(t&&f.a[3]){f.tgs=[];for(const q of foes(p)){const y=bestTarget(p,{a:[f.a[0],'x','1','',f.a[2]||'']},it,i=>i.c===q.i);if(y)f.tgs.push(y.i.id)}}}
     else if(f.op==='ru'&&/^T/.test(f.a[0]))f.tf=topT(p).i;
     else if(f.op==='ply'&&/^T/.test(f.a[0])&&r.some(g=>followsPlayer(g))){
       // "draw a card for each tapped creature target opponent controls": the player who gives the most
@@ -170,7 +187,7 @@ function aim(p,fs,it){ // the AI picks targets
     else if(f.op==='lookHand')f.tf=foes(p).filter(q=>!pHx(q)).sort((a,b)=>threat(b)-threat(a))[0]?.i;
     else if(f.op==='shuffleGY'&&f.a[0]==='T')f.tf=foes(p).find(q=>!pHx(q))?.i;
     else if(f.op==='G'&&!'AO'.includes(f.a[0])){const L=foes(p).filter(q=>f.a[0]!=='1'||q.gy.some(i=>fit(i,f.a[1],p))),q=L.sort((a,b)=>gv(b)-gv(a))[0];if(q)f.tf=q.i}
-    else if(ctWho(f)==='T'){const L=ctAim(p,f,it),k=f.op==='P'?numAI(f.a[3]||'1',p,it):f.op==='ct'&&f.a[5]?+f.a[5]:1;if(k<1)f.tg=-1;else if(L[0]){f.tg=L[0].id;if(k>1&&L.length>1&&f.a[4]!=='d')f.tgs=L.slice(0,k).map(i=>i.id)}}
+    else if(ctWho(f)==='T'){const L=ctAim(p,f,it),k=f.op==='P'?numAI(f.a[3]||'1',p,it):f.op==='ct'&&f.a[5]?numAI(f.a[5],p,it):f.op==='dbc'&&f.a[2]?numAI(f.a[2],p,it):1;if(k<1)f.tg=-1;else if(L[0]){f.tg=L[0].id;if(k>1&&L.length>1&&f.a[4]!=='d')f.tgs=L.slice(0,k).map(i=>i.id)}}
     else if(f.op==='P'&&f.a[1]==='G')f.tf=f.a[0][0]==='-'?topT(p).i:p.i;
     else if(f.op==='D'&&f.a[1]==='T'&&f.a[2]!=='Y'){
       f.tf=foes(p).filter(q=>!pHx(q)).sort((a,b)=>threat(a)-threat(b))[0]?.i;
@@ -181,10 +198,16 @@ function aim(p,fs,it){ // the AI picks targets
       f.tg=f.tgs[0]??-1;
     }
     else if(f.op==='apc'&&/^T/.test(f.a[2]))f.tf=boardAim(p,f,it,r)?.i;
-    else if(f.op==='t'&&+f.a[2]>0){
+    else if(f.op==='t'&&f.a[2]){
       f.tgs=foes(p).flatMap(q=>q.bf).filter(i=>matches(i,f.a[0])&&fit(i,f.a[1],p)&&!has(i,'X')&&(!i.tap||f.a[3]==='freeze')&&!prot(i,it))
-        .sort((a,b)=>val(b)-val(a)).slice(0,+f.a[2]).map(i=>i.id);
+        .sort((a,b)=>val(b)-val(a)).slice(0,numAI(f.a[2],p,it)||0).map(i=>i.id);
     }
+    else if(f.op==='ut'&&f.a[1])f.tgs=p.bf.filter(i=>fit(i,f.a[0],p)&&!prot(i,it)&&(i.tap||r.some(g=>g.op==='ech')))
+      .sort((x,y)=>(y.tap||0)-(x.tap||0)||(card(y).mana?1:0)-(card(x).mana?1:0)||val(y)-val(x)).slice(0,numAI(f.a[1],p,it)||0).map(i=>i.id);
+    else if(f.op==='cp'&&f.a[9]&&/^[AT]$/.test(f.a[0]))f.tgs=(f.a[0]==='A'?all():p.bf).filter(i=>fit(i,dynF(f.a[1],p,it),p)&&!prot(i,it)&&(i.c===p.i||!has(i,'X')))
+      .sort((x,y)=>val(y)-val(x)).slice(0,numAI(f.a[9],p,it)||1).map(i=>i.id);
+    else if(f.op==='apl')f.tgs=aimSeats(p,f,it).map(q=>'p'+q.i);
+    else if(f.op==='mco'){const best=mcoBest(p,f);f.tgs=best?p.bf.filter(i=>i!==best&&fit(i,f.a[1]||'Creature',p)&&!prot(i,it)&&val(i)+1<val(best)).sort((x,y)=>val(x)-val(y)).slice(0,numAI(f.a[0],p,it)||0).map(i=>i.id):[]}
     else if(f.op==='e'&&f.a[3]){ // several: tokens would be gone, so only what does something on entering
       const filter=dynF(f.a[2]||'Creature',p,it),n=f.a[3]==='*'?99:numAI(f.a[3],p,it);
       const L=p.bf.filter(i=>!isTok(i)&&fit(i,filter,p)&&!prot(i,it)&&(fl(i,'e').length||i.o!==p.i&&/y/.test(f.a[4]||'')))

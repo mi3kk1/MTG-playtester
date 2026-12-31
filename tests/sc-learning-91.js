@@ -108,7 +108,7 @@ T('only the matching target is cheaper', () => {
   p.pool = { B: 2 };
   A('a legendary creature', E.canCast(p, i, null, { target: a.id }));
   A('not another one', !E.canCast(p, i, null, { target: b.id }));
-  A('two targets ask', E.find('Rime Chill').un);
+  A('two targets are read', !E.find('Rime Chill').un && E.find('Rime Chill').fx.some(f => f.op === 't' && f.a[2] === '2'));
 });
 T('before attackers', () => {
   const i = put('Lu Su, Wu Advisor');
