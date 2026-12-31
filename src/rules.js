@@ -3257,4 +3257,10 @@ module.exports={
 "Cathartic Parting":`S:K,ae,s,1,,,O;S:G,1,,Y,4,,s`,
 "Rotten Reunion":`S:G,1,,,u;S:O,1,223,Y;N:f,Fl,1B|`,
 "Puppet Raiser":{fx:`z:G,1,Creature,Y,u;z?>evn!xl.!1:?,seek a creature card with mana value equal to the exiled card’s mana value plus one. It perpetually gains menace.`,un:1},
+"Thornvault Forager":{fx:`a3G|T:U,h,1,Squirrel;a|T&f:M,WUBRG,2`,mana:"G:1:"},
+"Extract a Confession":`N:kk,|&e!6,a;S?^kik:E,c,1,O,Creature;S?kik:E,c,1,O,,p`,
+"Analyze the Pollen":`N:kk,|&e!8,a;S?^kik:R,1,h;S?kik:U,h,1,Creature/Land`,
+"Too Evil to Stay Dead":`N:kk,|&w!4,a;S?^kik:J,1,Y,Creature.lt5;S?kik:J,1,Y,Creature`,
+"Burning Curiosity":`N:kk,|&b!1,a;S?^kik:im,2,,n;S?kik:im,3,,n`,
+"Shadow Urchin":`k:blt,1,Y;dY=Creature.ctr:im,tca,,e`,
 };

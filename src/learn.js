@@ -1547,7 +1547,7 @@ function lcl0(s,X){if(/gtspec/.test(s))return lgrantE(s,X);{const b=lboard(s,X)|
   if(R("return (?:all|each) (.+?) to (?:its|their) owners?'s? hands?")&&!/graveyard/.test(L)){q=lnp(m[1]);return q&&!q.other?[`W,${q.ts},h,${q.who==='O'?'O':'A'},${/^(Creature|Artifact|Enchantment|Planeswalker|\/)*$/.test(q.flt)?'':q.flt}`]:null}
   if(R("return (a|another) (.+? you control) to (?:its|their) owner's hand")){q=lnp(m[2]);return q&&[`k,1,${q.flt||'Permanent'}${/^an/i.test(m[1])?',,o':''}`]}/* k without a filter means a land */
   if(R('(?:put|shuffle) (target .+?) (on (?:the )?top of|on (?:the )?bottom of|into) (?:its|their) owner\'s library')){q=lnp(m[1]);return q&&!(q.who==='Y'&&q.other)?[`K,${q.ts},${/top/.test(m[2])?'t':'s'},1,,${q.flt}${q.who==='O'?',O':q.who==='Y'?',Y':''}`]:null}
-  if(R('sacrifice (?:~|it|this \\w+)'))return['ss'];if(R('exile ~'))return['xs'];
+  if(R('sacrifice (?:~|it|this \\w+)'))return['ss'];if(R('exile ~'))return['xs'];if(R('(you|each opponent|each player) blights? (\\d+)')||R('()blight (\\d+)'))return[`blt,${m[2]},${{'each opponent':'O','target opponent':'To','each player':'A'}[(m[1]||'').toLowerCase()]||'Y'}`];
   /* "(you may) have target creature get +N/+N until end of turn" says "target creature gets ..." (the "you may" is read before) */if(m=s.match(/^have (target creature|~) get ([+-]\d+\/[+-]\d+ until end of turn)$/i)){const r=lcl0(m[1]+' gets '+m[2],X);if(r)return r}
   /* "exile ~, then return it to the battlefield transformed under your control" (saga chapters): xtf */if(/^exile ~, then return it to the battlefield transformed under (?:your|its owner's) control$/i.test(s))return['xtf'];
   /* "Counter target spell. If that spell is countered this way, exile it / put it on top of / on the bottom of / into its owner's library or hand instead": destination a[3] (Card-learning-engine.md, request 19) */
@@ -2066,7 +2066,53 @@ function lthose(S,noun,op){
   }
   return out;
 }
+// "EFFECT. When you do, …" (requests 336 and 337): the second part is a trigger of its own (wyd). Its first field says what must
+// have happened: m cards were milled, b ~ is there to get the counter, x ~ itself was sacrificed or exiled, empty: always.
+// "You may blight 1." or "You may pay {2}. If you don't, blight 2.": the cost alone, or with what happens to those who don't pay
+function lmayKey(t){
+  const m=t.match(/^you may (blight \d+|collect evidence \d+|forage|pay (?:\{[0-9WUBRGC]\})+)\.(?: If you don't, ([^.]+)\.)?$/i),c=m&&(m[2]||!/^pay/i.test(m[1]))&&lpay(m[1]);if(!c)return null;
+  const R=m[2]?/\b(?:it|that|they)\b/i.test(m[2])?null:lone(upper(m[2])+'.'):[];
+  return R&&{fx:['?~'+c+':nop,'+(m[2]?'n':'k'),...R.map(x=>'?>^did:'+x)],ok:1,cnd:''};
+}
+function lwyd(t){
+  const m=t.match(/^([\s\S]+?\.) When you do, ([\s\S]+)$/);if(!m||/\bWhen you do\b|["\u2022]/.test(m[1]+m[2]))return null;
+  const may=/^you may /i.test(m[1]),first=m[1].replace(/^you may /i,'').replace(/^\w/,x=>x.toUpperCase()),own=/^(?:Sacrifice|Exile) (?:it|~)\.$/.test(first);
+  if(/ may /.test(first)||/^(?:Pay|Discard|Tap|Remove|Reveal|Collect|Blight|Forage|Exert) /.test(first)||/^Sacrifice /.test(first)&&!own)return null;
+  let L=leff(first);if(!L.ok||L.pay||L.cnd||!L.fx.length)return null;
+  const last=L.fx[L.fx.length-1],mode=/^!*I,[^,]*,Y/.test(last)?'m':/^P,[^,]*,S(,|$)/.test(last)?'b':/^(?:ss|xs)$/.test(last)?'x':/^O,|^die,/.test(last)&&!/,(?:T|O|A|X)\b/.test(last)?'':null;
+  if(mode==null||L.fx.some(x=>/^!/.test(x)))return null;
+  let s=m[2].replace(/\bthe amassed\b/,'the amassed');
+  if(/\b(?:that (?!many|much|player)|those|this way|copied)\b/i.test(s))return null;
+  if(/\bits?\b/i.test(s)&&mode!=='x'&&mode!=='b'&&/^its?\b/i.test(s))return null;
+  if(/^attach\b/i.test(s)||may&&/^Sac/.test(first))return null;
+  if(mode==='x'||mode==='b')s=s.replace(/^it (deals|gains|gets|fights)\b/i,'~ $1');
+  const R=leff(s.replace(/^\w/,x=>x.toUpperCase()));
+  if(!R.ok||R.pay||!R.fx.length||R.fx.some(x=>/^!|^\?,|@|\u00a7|^[^,{]*:/.test(x))||/,/.test(R.cnd||''))return null;
+  return{fx:[...L.fx,'wyd,'+mode+','+R.fx.map(x=>(R.cnd||'')+':'+x.replace(/,/g,'@')).join()],ok:1,cnd:'',pay:may?'~|':undefined};
+}
+// "A. If ~ was kicked, B" for a spell (request 341): "instead B" replaces A, "that creature also gains …" goes on with A's target
+function lkick(t){
+  t=t.replace(/(^|\. )(?:Then )?([^.]+?) unless ~ was kicked\./,(w,a,b)=>a+'If ~ wasn\'t kicked, '+b[0].toLowerCase()+b.slice(1)+'.').replace(/(^|\. )(?:Also )?([^.]+?) if ~ was kicked\./,(w,a,b)=>a+'If ~ was kicked, '+b[0].toLowerCase()+b.slice(1)+'.');
+  const m=t.match(/^([\s\S]+?\.) If ~ (was|wasn't) kicked, (instead )?([^.]+?)( instead)?\.$/);if(!m||/\bwas kicked\b/.test(m[1]+m[4]))return null;
+  const A=lone(m[1]);if(!A||A.some(x=>x[0]==='!'))return null;
+  const yes=m[2]==='was'?'?kik:':'?^kik:',no=m[2]==='was'?'?^kik:':'?kik:';
+  if(/\b(?:another|other|any number of|up to \w+) (?:other )?target\b/i.test(m[4]))return null;
+  let b=m[4].replace(/\b(that creature|those creatures|it) also\b/,'$1').replace(/^it deals\b/,'~ deals');
+  if(m[3]||m[5]){
+    const aim=m[1].match(/\btarget (?:creature|spell|permanent)\b(?: you control| you don't control| an opponent controls)?(?= (?:gets|gains|phases|can't|unless)\b|\.)/i);
+    if(aim&&!/\. /.test(m[1]))b=b.replace(/\bthat (?:creature|spell|permanent)\b/,aim[0].toLowerCase());
+    if(/\b(?:that|those|them|this way|it)\b/i.test(b))return null;
+    const B=lone(upper(b)+'.');
+    return B&&!B.some(x=>x[0]==='!')?{fx:[...A.map(x=>no+x),...B.map(x=>yes+x)],ok:1,cnd:''}:null;
+  }
+  let B=/\b(?:that|those|its?|them)\b/i.test(b)?null:lone(upper(b)+'.');
+  if(!B){const w=lone(m[1]+' '+upper(b)+'.');B=w&&w.length>A.length&&A.every((x,j)=>x===w[j])?w.slice(A.length):null}
+  if(B&&/\btarget\b/i.test(m[1])&&/\bthat (?:creature|permanent|spell)'s controller\b/.test(b))B=B.map(x=>x.replace(/^((?:L|D|Q|H),[^,]*,)X(?=,|$)/,'$1Z'));
+  return B&&!B.some(x=>x[0]==='!')?{fx:[...A,...B.map(x=>yes+x)],ok:1,cnd:''}:null;
+}
 function leffTop(t){
+  {const w=/ When you do, /.test(t)&&lwyd(t);if(w)return w}
+  {const w=/^you may (?:blight|collect|forage|pay )/i.test(t)&&lmayKey(t);if(w)return w}
   if(/ loses? .*until end of turn|^until end of turn, .* loses /i.test(t)){const w=lloss(t);if(w)return w}
   if(/~|skip your next turn/i.test(t)){const w=lself(t);if(w)return w}
   {const w=lelse(t);if(w)return w}
@@ -2090,6 +2136,7 @@ function leffTop(t){
     const x=r.fx[0].slice(2).replace(/\u201a/g,',').replace(/^have (.+?) become /,'$1 becomes ').replace(/\. If you do, (that|it)\b/,(w,y)=>'. '+y[0].toUpperCase()+y.slice(1)).replace(/^./,x=>x.toUpperCase()),b=lbec(x);
     if(b)return{...b,cnd:r.cnd,pay:r.pay};
   }
+  {const w=/ kicked\b/.test(t)&&lkick(t);if(w)return w}
   {const w=lgraves(t);if(w)return w}
   {const w=lmany(t);if(w)return w}
   if(r.fx?.length===1&&r.fx[0].startsWith('?,')&&(r.cnd||r.pay)){const w=lmany(upper(r.fx[0].slice(2).replace(/\u201a/g,',')));if(w)return{...w,cnd:r.cnd,pay:r.pay}}
@@ -2148,7 +2195,7 @@ function leffAll(t){
   X.part=/\.\s+\S/.test(t);for(const s of t.split(/(?<=\.)\s+/)){if(!s.trim())continue;{const d=ldelay(s,out);if(d!=null){if(d)out.push(d);continue}}{const b=t.slice(0,t.indexOf(s));EPC=/^For each /i.test(s)&&/\b(?:destroy|exile)\b/i.test(b)&&!/ graveyard/i.test(b)?'G':b?eplBefore(b):''}if(EPC==='G'){const g=lepl(s,X);if(g){out.push(...g);continue}}
     if(/^(if|unless|otherwise|for each|choose|each time|until|whenever|when|at the)\b/i.test(s))return may0?{fx:[QT(t)],ok:0,pay,cnd}:{fx:[...out,QT(t)],ok:0,part:out.length,pay,cnd};
     {const nx=t.slice(t.indexOf(s)+s.length).trim();if(/^each \w+ may\b|^that player may\b/i.test(s)&&/^(?:If|For each|Each (?:other )?(?:player|opponent) who|They|Then|When)\b/.test(nx))return may0?{fx:[QT(t)],ok:0,pay,cnd}:{fx:[...out,QT(t)],ok:0,part:out.length,pay,cnd}}/* what depends on the answer belongs to the question */
-    let r=lcl(s,X);if(!r){const ps=s.split(/, then |,? and then | and (?=(?:you |each |target |draw|gain|lose|create|put|mill|discard|scry|surveil|untap|tap|goad|amass|~|it ))|, (?=(?:draw|create|then|scry|surveil))/i);if(ps.length>1){/* "gain X life and put X counters …, where X is …": every part with X gets the count */const tl=s.match(/,? where X is [^.]+\.?$/i);if(tl)for(let i=0;i<ps.length-1;i++)if(/\bX\b/.test(ps[i]))ps[i]=ps[i].replace(/\.?$/,'')+tl[0];const a=ps.map((x,i)=>{/* "each player may discard their hand and draw …": a part that leaves out its subject belongs to that player */const L0=LEPL;if(ps[i+1]&&!/^(?:you|each|target|~|it)\b/i.test(ps[i+1]))LEPL=1;try{return lcl(x,X)}finally{LEPL=L0}});if(a.every(Boolean))r=a.flat()}}
+    let r=lcl(s,X);if(!r){const ps=s.split(/, then |,? and then | and (?=(?:you |each |target |draw|gain|lose|create|put|mill|discard|scry|surveil|untap|tap|goad|amass|blight|~|it ))|, (?=(?:draw|create|then|scry|surveil))/i);if(ps.length>1){/* "gain X life and put X counters …, where X is …": every part with X gets the count */const tl=s.match(/,? where X is [^.]+\.?$/i);if(tl)for(let i=0;i<ps.length-1;i++)if(/\bX\b/.test(ps[i]))ps[i]=ps[i].replace(/\.?$/,'')+tl[0];const a=ps.map((x,i)=>{/* "each player may discard their hand and draw …": a part that leaves out its subject belongs to that player */const L0=LEPL;if(ps[i+1]&&!/^(?:you|each|target|~|it)\b/i.test(ps[i+1]))LEPL=1;try{return lcl(x,X)}finally{LEPL=L0}});if(a.every(Boolean))r=a.flat()}}
     if(!r)return{fx:[QT(t)],ok:0,pay,cnd};
     // "destroy target creature. Its controller loses 2 life": the controller of that target (Z), not of the source (X)
     if(/^(?:its|that creature's|that permanent's) controller\b/i.test(s)&&/\btarget (?:creature|permanent|artifact|enchantment|land|nonland permanent|planeswalker)/i.test(t.slice(0,t.indexOf(s))))r=r.map(x=>/^(L|D|Q|H),[^,]*,X(,|$)/.test(x)?x.replace(/^((?:L|D|Q|H),[^,]*,)X/,'$1Z'):x);
@@ -2194,6 +2241,27 @@ function prF(t){if(/^everything$/i.test(t.trim()))return[''];const CL={white:'Wh
 function lpay(c){c=c.trim().replace(/\bfrom it$/i,'from ~').replace(/ and (?=(?:pay|exile|sacrifice|return|tap|discard|remove) |\d+ life$)/gi,', ').replace(/, (?=\d+ life$)/,', pay ').replace(/\bpay ((?:\{[0-9WUBRGC]\})+)/gi,'$1');
   if(/\bor (?:pay|discard|sacrifice|exile)\b|\{X\}|\bX\b/i.test(c))return null;const r=lac(c),m=r&&r.match(/^a([^|]*)\|([^&]*)(.*)$/);if(!m)return null;
   const q=m[2].match(/^(?:p(\d+))?(?:Q(\d+))?$/);if(!q)return null;return m[1]+'|'+(q[1]?'p'+q[1]:'')+m[3]+(q[2]?'&C!'+q[2]:'')}
+// "As an additional cost to cast ~, you may …" and teamwork (request 341): a kicker with a name of its own (N:kk,COST,a).
+// "If ~'s additional cost was paid", "If evidence was collected", "If a Dragon was beheld" … all ask whether it was paid.
+const KICKTWO=/^Choose one\. If (?:~|it) was kicked, choose (?:both|two) instead\./;
+function paidExtra(lines,fx,ab){
+  const k=lines.findIndex(l=>/^Teamwork \d+$|^(?:[A-Z][\w' ]+ \u2014 )?As an additional cost to cast ~, you may /.test(l));if(k<0)return;
+  const l=lines[k],m=l.match(/^(?:Teamwork (\d+)|(?:[A-Z][\w' ]+ \u2014 )?As an additional cost to cast ~, you may ([^.]+)\.)$/);if(!m)return;
+  let cost=m[2]||'';
+  // "reveal a Dragon card … If you revealed a Dragon card or controlled a Dragon as you cast ~" is the same choice as to behold one
+  const D=cost.match(/^reveal an? ([A-Z][a-z]+) card from your hand( or choose an? \1 you control)?$/),asCast=D&&new RegExp('\\byou revealed an? '+D[1]+' card or controlled an? '+D[1]+' as you cast ~','g');
+  const rest=lines.filter((x,j)=>j!==k);
+  if(D&&(D[2]||rest.some(x=>x.match(asCast))))cost='behold a '+D[1];
+  const c=m[1]?`|&w!${m[1]}`:lpay(cost);if(!c||/[&]C!/.test(c)||/x/.test(c.split('|')[1].split('&')[0]))return;
+  const out=rest.map(x=>{
+    let y=x.replace(/(?:~'s|\bits) additional cost was paid\b|\bevidence was collected\b|\ban? [A-Z][a-z]+(?: creature)? was beheld\b|(?:~|\bit)(?: was|'s) cast using teamwork\b/g,'~ was kicked');
+    if(asCast)y=y.replace(asCast,'~ was kicked');
+    return y.replace(/(^|\. )([^.]+?) instead if ~ was kicked\./g,(w,a,b)=>a+'If ~ was kicked, '+b[0].toLowerCase()+b.slice(1)+' instead.');
+  });
+  if(out.some(x=>/additional cost|\bevidence was|\bbeheld\b|teamwork|\byou revealed\b|\bthis way\b/i.test(x))||!out.some(x=>/~ was kicked/.test(x)))return;
+  const F=`N:kk,${c},a`;
+  lines.length=0;lines.push(...out);fx.push(F);ab.push({tr:['N'],fx:[F],ok:1,txt:l});
+}
 // what the second cost asks for on top of the first one, or null if it isn't simply more (awaken)
 function lcostMore(a,b){
   const x=parseCost(a||''),y=parseCost(b),P=[...y.pips];
@@ -2204,7 +2272,7 @@ function lac(c){let m='',fl='',ex=[],gyc=0;for(const p0 of c.split(/, (?:and )?/
     if(/^(\{[^}]+\})+$/.test(p)){for(const x of p.match(/\{[^}]+\}/g)){if(x==='{T}')fl+='T';else if(/^\{(Q|E)\}$/.test(x))return null;else m+=lcost(x)}}
     else if(/^sacrifice (~|this \w+)$/i.test(p))fl+='s';else if(r=p.match(/^pay (\d+) life$/i))fl+='p'+r[1];
     else if(r=p.match(/^sacrifice (a|an|another|two|three|four|five) (.+)$/i)){q=lnp(r[2]);if(!q)return null;ex.push(`&S!${q.flt||'Permanent'}!${ln(r[1])||1}${/another/i.test(r[1])||q.other||/^other /i.test(r[2])?'!o':''}`)}
-    else if(r=p.match(/^behold (a|an) ([A-Z][a-z]+)$/)){q=lnp(r[2]);if(!q||!q.flt||/[!:;&,.]/.test(q.flt))return null;ex.push(`&V!${q.flt}!1!b`)}else if(r=p.match(/^reveal (a|an) (.+?) card from your hand$/i)){q=lnp(r[2]+' card');if(!q||/[!:;&,]/.test(q.flt))return null;const F=q.flt.replace(/\.?Card$/,'').replace(/^Card\.?/,'');if(!F)return null;ex.push(`&V!${F}!1`)}else if(r=p.match(/^discard (a|an|two) cards? at random$/i))ex.push('&D!'+ln(r[1])+'!!r');else if(r=p.match(/^discard (a|an|two) (?:(\w+) )?cards?$/i)){let F='';if(r[2]){q=lnp(r[2]+' card');if(!q||/[!:;&]/.test(q.flt))return null;F=q.flt.replace(/\.?Card$/,'').replace(/^Card\.?/,'')}ex.push('&D!'+ln(r[1])+(F?'!'+F:''))}
+    else if(r=p.match(/^behold (a|an) ([A-Z][a-z]+(?: creature)?)$/)){q=lnp(r[2]);if(!q||!q.flt||/[!:;&,.]/.test(q.flt))return null;ex.push(`&V!${q.flt}!1!b`)}else if(r=p.match(/^reveal (a|an) (.+?) card from your hand$/i)){q=lnp(r[2]+' card');if(!q||/[!:;&,]/.test(q.flt))return null;const F=q.flt.replace(/\.?Card$/,'').replace(/^Card\.?/,'');if(!F)return null;ex.push(`&V!${F}!1`)}else if(r=p.match(/^discard (a|an|two) cards? at random$/i))ex.push('&D!'+ln(r[1])+'!!r');else if(r=p.match(/^discard (a|an|two) (?:(\w+) )?cards?$/i)){let F='';if(r[2]){q=lnp(r[2]+' card');if(!q||/[!:;&]/.test(q.flt))return null;F=q.flt.replace(/\.?Card$/,'').replace(/^Card\.?/,'')}ex.push('&D!'+ln(r[1])+(F?'!'+F:''))}
     else if(r=p.match(/^exile (a|an|one|two|three|four|five|six|seven) (?:(.+?) )?cards? from your graveyard$/i)){let F='';if(r[2]){q=lnp(r[2]+' card');if(!q||/[!:;&]/.test(q.flt))return null;F=q.flt.replace(/\.?Card$/,'').replace(/^Card\.?/,'')}ex.push(`&G!${F}!${ln(r[1])}`)}
     else if(r=p.match(/^return (a|an|two|three|four|five) (.+?) you control to (?:its|their) owner(?:'s|s') hand$/i)){q=lnp(r[2]);if(!q||/[!:;&]/.test(q.flt))return null;ex.push(`&R!${q.flt||'Permanent'}!${ln(r[1])}`)}
     else if(r=p.match(/^tap (a|an|two|three|four|five) untapped (.+?) you control$/i)){q=lnp(r[2]);if(!q||/[!:;&]/.test(q.flt))return null;ex.push(`&T!${q.flt||'Permanent'}!${ln(r[1])}`)}
@@ -2217,6 +2285,7 @@ function lac(c){let m='',fl='',ex=[],gyc=0;for(const p0 of c.split(/, (?:and )?/
     else if((r=p.match(/^mill (a card|\w+ cards)$/i))&&/^\d+$/.test(ln(r[1].split(' ')[0])||''))ex.push('&m!'+ln(r[1].split(' ')[0]));
     else if((r=p.match(/^exile the top (?:(\w+) cards|card) of your library$/i))&&/^\d+$/.test(r[1]?ln(r[1])||'':'1'))ex.push('&t!'+(r[1]?ln(r[1]):1));
     else if((r=p.match(/^put (\w+) -1\/-1 counters? on ~$/i))&&/^\d+$/.test(ln(r[1])||''))ex.push('&n!'+ln(r[1]));
+    else if(r=p.match(/^blight (\d+)$/i))ex.push('&b!'+r[1]);else if(r=p.match(/^collect evidence (\d+)$/i))ex.push('&e!'+r[1]);else if(/^forage$/i.test(p))ex.push('&f');
     else if(/^discard your hand$/i.test(p))ex.push('&A');
     else if(/^return ~ to its owner's hand$/i.test(p))ex.push('&h');
     else if(/^exile (?:~|this card) from your graveyard$/i.test(p)){fl+='E';gyc=1} // g offers it from the graveyard, E pays self-exile
@@ -2439,7 +2508,7 @@ function ltrig0(s){
   const me='(?:~|this \\w+)';if(R('(?:a|an|another) (.+?) you control with (power|toughness) (\\d+) or (less|greater) enters')){q=lnp(m[1]+' with '+m[2]+' '+m[3]+' or '+m[4]);return q&&q.who!=='O'&&!/[!:;]/.test(q.flt)?['n='+q.flt+o]:null}
   if(R(`${me} enters`))return['e'];if(R(`${me} enters or attacks`)||R(`${me} enters and whenever it attacks`))return['e','k'];if(R(`${me} enters or dies`))return['e','dS'];if(R(`${me} dies or is put into exile(?: from)?`))return['dS','exS'];if(R(`${me} is put into exile from`))return['exS'];if(R(`${me} dies`)||R(`${me} is put into a graveyard from`))return['dS'];
   if(R(`one or more \\+1/\\+1 counters are put on ${me}`))return['pcs'+o];if(R('one or more \\+1/\\+1 counters are put on (another )?(.+? you control)')){q=lnp(m[2]);if(q&&q.who!=='O'&&!/[!:;,]/.test(q.flt))return[(m[1]?'pco':'pc')+'='+(q.flt||'Permanent')]}
-  if(R(`you cast ${me}`))return['cs'];if(R(`${me} is put into a graveyard from anywhere`))return['pgs'];if(R(`you cast a spell that targets ${me}`))return['hr'];if(R(`${me} enters, if (?:it|~) was kicked`))return['e?kik'];if(R(`${me} blocks or becomes blocked by (?:a|an) (.+?)`)){q=lnp(m[1]);return q&&q.who==='A'&&/Creature/.test(q.flt)&&!/[!:;]/.test(q.flt)?['bk='+(q.flt==='Creature'?'':q.flt),'bb='+(q.flt==='Creature'?'':q.flt)]:null}if(R(`${me} blocks (?:a|an) (.+?)`)){q=lnp(m[1]);return q&&q.who==='A'&&/Creature/.test(q.flt)&&!/[!:;]/.test(q.flt)?['bk='+(q.flt==='Creature'?'':q.flt)]:null}if(R(`${me} becomes blocked by (?:a|an) (.+?)`)){q=lnp(m[1]);return q&&q.who==='A'&&/Creature/.test(q.flt)&&!/[!:;]/.test(q.flt)?['bb='+(q.flt==='Creature'?'':q.flt)]:null}if(R(`${me} blocks or becomes blocked`))return['bk','bl'];if(R(`${me} becomes tapped`))return['bt'];if(R(`${me} attacks while saddled`))return['k?sdl'];if(R(`${me} becomes the target of a spell`))return['zs'+o];if(R(`${me} becomes untapped`))return['bu'+o];if(R('you scry or surveil'))return['scr','svl'];if(R('you scry'))return['scr'];if(R('you surveil'))return['svl'+o];if(R('enchanted creature is dealt damage'))return['xdd'];if(R('enchanted land is tapped for mana'))return['xt'];if(R('you\'re dealt damage'))return['pdd'];if(R('enchanted creature becomes tapped'))return['xbt'];if(R('(?:a|an) (.+?) you control becomes blocked')){q=lnp(m[1]);return q&&q.who!=='O'&&/Creature|^[A-Z][a-z]+$/.test(q.flt)&&!/[!:;]/.test(q.flt)?['bl='+q.flt+o]:null}if(R('one or more cards leave your graveyard'))return['gl'];if(R('one or more (creature|artifact|land|enchantment) cards leave your graveyard'))return['gl='+cap1(m[1])];if(R(`a creature dealt damage by ${me} this turn dies`))return['dbd'+o];if(R(`${me} becomes the target of a spell or ability`))return['zsa'+o];if(R(`${me} becomes the target of a spell or ability an opponent controls`))return['zsa?xo'];if(R('an opponent loses life'))return['olz'];if(R(`${me} becomes the target of a spell or ability you control`))return['zsa?xy'+(o?'&o1':'')];if(R(`${me} becomes the target of a spell you control`))return['zs?xy'+(o?'&o1':'')];if(R(`${me} becomes the target of a spell an opponent controls`))return['zs?xo'];if(R(`${me} deals combat damage to a creature`))return['hcr'];if(R("the beginning of each player's draw step"))return['uA'];if(R(`${me} and at least (one|two|three|four) other creatures? attack`))return['k?na!'+(+ln(m[1])+1)];if(R(`${me} blocks`))return['bk'];if(R(`${me} becomes blocked`))return['bl'];if(R(`you cycle ${me}`)||R(`you cycle or discard ${me}`))return['y'];if(R(`${me} leaves`))return['lv'];if(R('you cast or copy an instant or sorcery spell'))return['mg'];if(R('the beginning of each combat'))return['bc','bcO'];
+  if(R(`you cast ${me}`))return['cs'];if(R('you collect evidence'))return['evd'];if(R('you forage'))return['frg'];if(R(`${me} is put into a graveyard from anywhere`))return['pgs'];if(R(`you cast a spell that targets ${me}`))return['hr'];if(R(`${me} enters, if (?:it|~) was kicked`))return['e?kik'];if(R(`${me} blocks or becomes blocked by (?:a|an) (.+?)`)){q=lnp(m[1]);return q&&q.who==='A'&&/Creature/.test(q.flt)&&!/[!:;]/.test(q.flt)?['bk='+(q.flt==='Creature'?'':q.flt),'bb='+(q.flt==='Creature'?'':q.flt)]:null}if(R(`${me} blocks (?:a|an) (.+?)`)){q=lnp(m[1]);return q&&q.who==='A'&&/Creature/.test(q.flt)&&!/[!:;]/.test(q.flt)?['bk='+(q.flt==='Creature'?'':q.flt)]:null}if(R(`${me} becomes blocked by (?:a|an) (.+?)`)){q=lnp(m[1]);return q&&q.who==='A'&&/Creature/.test(q.flt)&&!/[!:;]/.test(q.flt)?['bb='+(q.flt==='Creature'?'':q.flt)]:null}if(R(`${me} blocks or becomes blocked`))return['bk','bl'];if(R(`${me} becomes tapped`))return['bt'];if(R(`${me} attacks while saddled`))return['k?sdl'];if(R(`${me} becomes the target of a spell`))return['zs'+o];if(R(`${me} becomes untapped`))return['bu'+o];if(R('you scry or surveil'))return['scr','svl'];if(R('you scry'))return['scr'];if(R('you surveil'))return['svl'+o];if(R('enchanted creature is dealt damage'))return['xdd'];if(R('enchanted land is tapped for mana'))return['xt'];if(R('you\'re dealt damage'))return['pdd'];if(R('enchanted creature becomes tapped'))return['xbt'];if(R('(?:a|an) (.+?) you control becomes blocked')){q=lnp(m[1]);return q&&q.who!=='O'&&/Creature|^[A-Z][a-z]+$/.test(q.flt)&&!/[!:;]/.test(q.flt)?['bl='+q.flt+o]:null}if(R('one or more cards leave your graveyard'))return['gl'];if(R('one or more (creature|artifact|land|enchantment) cards leave your graveyard'))return['gl='+cap1(m[1])];if(R(`a creature dealt damage by ${me} this turn dies`))return['dbd'+o];if(R(`${me} becomes the target of a spell or ability`))return['zsa'+o];if(R(`${me} becomes the target of a spell or ability an opponent controls`))return['zsa?xo'];if(R('an opponent loses life'))return['olz'];if(R(`${me} becomes the target of a spell or ability you control`))return['zsa?xy'+(o?'&o1':'')];if(R(`${me} becomes the target of a spell you control`))return['zs?xy'+(o?'&o1':'')];if(R(`${me} becomes the target of a spell an opponent controls`))return['zs?xo'];if(R(`${me} deals combat damage to a creature`))return['hcr'];if(R("the beginning of each player's draw step"))return['uA'];if(R(`${me} and at least (one|two|three|four) other creatures? attack`))return['k?na!'+(+ln(m[1])+1)];if(R(`${me} blocks`))return['bk'];if(R(`${me} becomes blocked`))return['bl'];if(R(`you cycle ${me}`)||R(`you cycle or discard ${me}`))return['y'];if(R(`${me} leaves`))return['lv'];if(R('you cast or copy an instant or sorcery spell'))return['mg'];if(R('the beginning of each combat'))return['bc','bcO'];
   if(R(`${me} attacks`))return['k'+o];if(R('a spell or ability you control counters a spell'))return['ctr'];if(R(`${me} attacks or blocks`))return['k'+o,'bk'+o];if(R(`${me} attacks and isn't blocked`))return['ubk'];if(R(`${me} attacks alone`))return['k?al'];if(R(`${me} enters and at the beginning of your upkeep`))return['e','u'];if(R(`${me} enters or deals combat damage to (?:a player|an opponent)`))return['e','h'];if(R(`${me} deals combat damage to (?:a player|an opponent) or battle`))return['h'];if(R(`${me} deals (?:combat )?damage to (?:a player|an opponent|one or more players)(?: or planeswalker)?`))return['h'];if(R(`${me} is dealt damage`))return['dd'+o];if(R(`${me} is turned face up`))return['tu'];if(R(`${me} enters or transforms into ~`))return['e','tfi'];if(R(`${me} transforms into ~`))return['tfi'];
   if(R(`${me} or another (.+?) you control enters`)){q=lnp(m[1]);return q&&['e','n='+q.flt]}if(R(`${me} or another (.+?) you control dies`)){q=lnp(m[1]);return q&&['dS','dY='+(q.flt||'Creature')]}if(R(`${me} or another creature dies`))return['dS','dA=Creature'];
   if(R('(?:a|an|another|one or more|one or more other) (.+?) (?:enters? under your control|you control enters?)'))return f('n',m[1]);
@@ -2758,6 +2827,7 @@ function learn(d){
     const r=learn({...d,o:y,scoped:1});
     if(!r.un.length&&(scopeTargets(l,r.fx).join(';').match(/defp(?![./])/g)||[]).length===own)lines[i]=y;
   });
+  paidExtra(lines,fx,ab);
   /* once per game (exhaust, power-up) and twice each turn: N:limit,ACTIVATION,KIND, added when the ability itself is read (requests 32, 41) */
   const LIM=[];lines.forEach((l,i)=>{const m=l.match(/^(?:(Exhaust|Power-up) — )?(.+?)(?: Activate no more than (twice) each turn\.)?$/i);if(m&&(m[1]||m[3])){lines[i]=m[2];LIM.push([m[2],m[3]?'twice':m[1][0].toUpperCase()==='E'?'exhaust':'power'])}});let kw='',un=[],mana='';const spell=SPL.test(d.t);
   /* "This ability costs {1} less to activate for each …": N:abr counts for every ability of the card, so only when it has no second one */{const k=lines.findIndex(l=>/ This ability costs \{1\} less to activate for each [^.]+\./.test(l)),A=lines.filter(l=>/^(?:[^"“]*?\}|[^"“:]*~): (?!Add )/.test(l)||/^(?:Equip|Crew|Cycling|Reconfigure|Level up)\b/.test(l));if(k>=0&&A.length===1&&A[0]===lines[k]){const q=lines[k].match(/ This ability costs \{1\} less to activate for each ([^.]+)\./),c=lcount(q[1].replace(/^other /,''));const o=/^other /.test(q[1]);if(c&&(!o||/^n[A-Z][A-Za-z]*$/.test(c)&&d.t.includes(c.slice(1)))){lines[k]=lines[k].replace(q[0],'').replace(/^(Equip [^.]+)\.?$/,'$1').trim();fx.push('N:abr,'+c+(o?'+-1':''));ab.push({tr:['N'],fx:[fx.at(-1)],ok:1,txt:q[0].trim()})}}}
@@ -2789,7 +2859,7 @@ function learn(d){
       const plainPart=x=>/^!{0,2}[a-zA-Z]+(?:,|$)/.test(x)&&!/^\?/.test(x);
       e0=trs.every(t=>/^[aL][^?~]*$/.test(t))&&!e0.pay&&!e0.cnd.includes('>')&&e0.fx.every(plainPart)&&!e0.fx.some(x=>x[0]==='!')?{...e0,cnd:'',fx:e0.fx.map(x=>'?>'+e0.cnd.slice(1)+':'+x)}:{fx:[QT(txt)],ok:0};
     }
-    const k=trs.map(tr=>{const itW=/^x/.test(tr)?'X':/^(n|nA|m|k|H|dd|pc|pco|tc|bl|k[EYO]w?|HO|hY|btA|ddA|bkA)=/.test(tr)?'J':'S',e={...e0,fx:e0.fx.map(x=>/^!{0,2}(P,|ct,|dbc)/.test(x)?x.replace(/^(!{0,2}(?:P,[^,]+|ct,[^,]+,[^,]+|dbc)),I(?=,|$)/,'$1,'+itW):/^!{0,2}(?:b,[^,]*,[^,]*,[^,]*|us),[IC](?:,yn)?$/.test(x)?x.replace(/,[IC](?=(?:,yn)?$)/,itW==='J'?',J':''):/^!{0,2}tlb,.,I$/.test(x)?x.replace(/,I$/,itW==='J'?',J':''):/^!{0,2}eqa,/.test(x)?x.replace(/^(!{0,2}eqa,)I(?=,)/,'$1'+(itW==='X'?'?':itW)).replace(/^(!{0,2}eqa,[^,]*,)I(?=,|$)/,'$1'+(itW==='X'?'E':itW)):/^!{0,2}ckw,[^,]*,I/.test(x)?x.replace(/,I(?=,|$)/,','+itW):x)};const base=tr.replace(/\?.*$/,''),c0=(tr.match(/\?.*$/)||[''])[0],ec=e.cnd&&!/^[aL]/.test(tr)?e.cnd:'',c=c0&&ec?c0+'&'+ec.slice(1):c0||ec;return e.fx.map(x=>{const key=/^[aL]/.test(tr)?tr+(/^L/.test(tr)?e.pay||'':''):base+c+(e.pay||''),late=x.replace(/^(!{1,2})(\?>[^:]+:)/,'$2$1').match(/^\?(>[^:]+):(.+)$/);if(!late)return key+':'+x;const i=key.search(/~/),h=i<0?key:key.slice(0,i),r=i<0?'':key.slice(i),j=h.indexOf('?');return(j<0?h+'?'+late[1]:h.slice(0,j)+'?>'+h.slice(j+1)+'&'+late[1].slice(1))+r+':'+late[2]})}).flat();fx.push(...k);ab.push({tr:trs.map(t=>t.replace(/[=?~].*$/,'')),fx:k,ok:e0.ok,txt});if(!e0.ok)un.push(txt)};
+    const k=trs.map(tr=>{const itW=/^x/.test(tr)?'X':/^(n|nA|m|k|H|dd|pc|pco|tc|bl|k[EYO]w?|HO|hY|btA|ddA|bkA)=/.test(tr)?'J':'S',e={...e0,fx:e0.fx.map(x=>/^!{0,2}(P,|ct,|dbc)/.test(x)?x.replace(/^(!{0,2}(?:P,[^,]+|ct,[^,]+,[^,]+|dbc)),I(?=,|$)/,'$1,'+itW):/^!{0,2}(?:b,[^,]*,[^,]*,[^,]*|us),[IC](?:,yn)?$/.test(x)?x.replace(/,[IC](?=(?:,yn)?$)/,itW==='J'?',J':''):/^!{0,2}tlb,.,I$/.test(x)?x.replace(/,I$/,itW==='J'?',J':''):/^!{0,2}eqa,/.test(x)?x.replace(/^(!{0,2}eqa,)I(?=,)/,'$1'+(itW==='X'?'?':itW)).replace(/^(!{0,2}eqa,[^,]*,)I(?=,|$)/,'$1'+(itW==='X'?'E':itW)):/^!{0,2}ckw,[^,]*,I/.test(x)?x.replace(/,I(?=,|$)/,','+itW):x)};const base=tr.replace(/\?.*$/,''),c0=(tr.match(/\?.*$/)||[''])[0],ec=e.cnd&&!/^[aL]/.test(tr)?e.cnd:'',c=c0&&ec?c0+'&'+ec.slice(1):c0||ec;return e.fx.map(x=>{/* one part with its own optional cost (lmayKey), or for a kicked spell only (lkick) */{const w=x.match(/^\?(~[^:]+|\^?kik):(.+)$/);if(w&&!/^[aL]/.test(tr)&&!e.pay){const s=base+c;return(w[1][0]==='~'?s+w[1]:s+(s.includes('?')?'&':'?')+w[1])+':'+w[2]}}const key=/^[aL]/.test(tr)?tr+(/^L/.test(tr)?e.pay||'':''):base+c+(e.pay||''),late=x.replace(/^(!{1,2})(\?>[^:]+:)/,'$2$1').match(/^\?(>[^:]+):(.+)$/);if(!late)return key+':'+x;const i=key.search(/~/),h=i<0?key:key.slice(0,i),r=i<0?'':key.slice(i),j=h.indexOf('?');return(j<0?h+'?'+late[1]:h.slice(0,j)+'?>'+h.slice(j+1)+'&'+late[1].slice(1))+r+':'+late[2]})}).flat();fx.push(...k);ab.push({tr:trs.map(t=>t.replace(/[=?~].*$/,'')),fx:k,ok:e0.ok,txt});if(!e0.ok)un.push(txt)};
   for(let i=0;i<lines.length;i++){let l=lines[i],m,lim='';
     /* "Exhaust — COST: …" once per game, "Power-up — COST: …" once per game and cheaper the turn ~ entered: N:limit,<activation>,exhaust|power (request 41) */{const q0=l.match(/^(Exhaust|Power-up) — (?=[^:]+: )/);if(q0){lim=q0[1]==='Exhaust'?'exhaust':'power';l=l.slice(q0[0].length)}}
     /* boast: the restriction is only in reminder text, which is gone by now */if(/^Boast — [^:]+: /.test(l))l=l.replace(/^Boast — /,'').replace(/\s*$/,' Activate only if ~ attacked this turn and only once each turn.');
@@ -2797,11 +2867,11 @@ function learn(d){
     // choice with bullet points
     if(/(?:Choose (?:one|two|up to|any|one or)|Choose one)[^•]*—?$/i.test(l)&&/^•/.test(lines[i+1]||'')){const B=[];while(/^•/.test(lines[i+1]||''))B.push(lines[++i].replace(/^•\s*(?:[A-Z][\w' ]+ — )?/,''));
       /* "Choose one. X is …": the header defines X, which the modes would read as the mana X */if(/Choose [^—]*?\.\s*X is /i.test(l)){un.push(l+' '+B.join(' '));continue}
-      /* "Choose one. If …, choose two instead": the larger choice is not read (the commander case is N:mx,c) */if(/[Cc]hoose [^—]*\binstead\b/.test(l)&&!/If you control a commander(?: as you cast ~)?, you may choose both/.test(l)){un.push(l+' '+B.join(' '));continue}
+      /* "Choose one. If …, choose two instead": the larger choice is not read (the commander case is N:mx,c) */if(/[Cc]hoose [^—]*\binstead\b/.test(l)&&!/If you control a commander(?: as you cast ~)?, you may choose both/.test(l)&&!(spell&&KICKTWO.test(l)&&B.length>=2&&(B.length===2||/ choose two /.test(l)))){un.push(l+' '+B.join(' '));continue}
       /* "choose one that hasn't been chosen" (ever; the engine only remembers modes chosen this turn, N:mxu), "choose one at random" and "choose up to X / that many" have no mode count in the engine */if(/that hasn.t been chosen(?! this turn)|[Cc]hoose (?:one|two) at random|[Cc]hoose up to (?:x|that many)\b/i.test(l)){un.push(l+' '+B.join(' '));continue}
       /* the engine's modes have no optional cost and no condition of their own: such a mode stays unread (Lord Skitter's Butcher made the sacrifice free) */const E=B.map(b=>{const x=leff(b);return x.pay||x.cnd?{fx:[QT(b)],ok:0}:x}),e={fx:E.flatMap((x,j)=>x.ok?x.fx.map((y,k)=>(k?'!!':'!')+y):['!'+QT(B[j])]),ok:E.every(x=>x.ok)?1:0};
       /* "... this turn" is N:mxu, which remembers a mode by its first operation: only when those differ */if(/that hasn.t been chosen this turn/i.test(l)){const o1=E.map(x=>x.ok&&x.fx[0]?x.fx[0].split(',')[0]:'?');if(new Set(o1).size!==o1.length||o1.includes('?')){un.push(l+' '+B.join(' '));continue}if(!fx.includes('N:mxu'))fx.push('N:mxu')}
-      const h=l.replace(/,? ?Choose .*$/i,'').replace(/ —$/,'');let tr=spell?['S']:null;if(m=h.match(/^(?:When|Whenever|At) (.+)$/i))tr=ltrig(m[1]);else if(m=h.match(/^([^"]+):$/)){const c=lac(m[1]),q=l.match(/ Activate (?:this ability )?only [^.]+\./),z=q?lactr('x'+q[0]):{c:''};/* "Choose one. Activate only as a sorcery.": the restriction belongs to the cost */tr=c&&z&&[c+(z.c?'?'+z.c:'')]}if(tr){add(tr,e,l+' '+B.join(' '));if(/If you control a commander(?: as you cast ~)?, you may choose both/.test(l))fx.push('N:mx,c')}else un.push(l);continue}
+      const h=l.replace(/,? ?Choose .*$/i,'').replace(/ —$/,'');let tr=spell?['S']:null;if(m=h.match(/^(?:When|Whenever|At) (.+)$/i))tr=ltrig(m[1]);else if(m=h.match(/^([^"]+):$/)){const c=lac(m[1]),q=l.match(/ Activate (?:this ability )?only [^.]+\./),z=q?lactr('x'+q[0]):{c:''};/* "Choose one. Activate only as a sorcery.": the restriction belongs to the cost */tr=c&&z&&[c+(z.c?'?'+z.c:'')]}if(tr){add(tr,e,l+' '+B.join(' '));if(/If you control a commander(?: as you cast ~)?, you may choose both/.test(l))fx.push('N:mx,c');if(KICKTWO.test(l))fx.push('N:mx,k')}else un.push(l);continue}
     // "{cost}: Return ~ from your graveyard to the battlefield" is activated from the graveyard
     if(m=l.match(/^([^":]+): Return ~ from your graveyard to the battlefield( tapped)?( with a finality counter on it)?\.( Activate only as a sorcery\.)?$/)){const c=lac(m[1]);if(c&&/^[ag]/.test(c)){const f='g'+c.slice(1)+(m[4]?'?srs':'')+':bre,0,'+(m[2]?'t':'')+(m[3]?',f':'');fx.push(f);ab.push({tr:[f.split(':')[0].replace(/\?.*$/,'')],fx:[f],ok:1,txt:l});continue}}
     // "You may cast ~ as though it had flash if you pay {N} more to cast it" on any card, also instants and sorceries' sorcery-speed cousins (request 37)
@@ -2874,6 +2944,7 @@ function learn(d){
       /* "Whenever a creature you control enters, (you may [pay {1}. If you do,]) attach ~ to it" (request 119) */if(tr&&tr.every(x=>/^nA?(?:=|$)/.test(x))){const am=rest.match(/^(?:(you may )(?:pay ((?:\{[^}]+\})+)\. If you do, )?)?attach ~ to (?:it|that creature)\.?$/i);if(am){add(tr,{fx:['atl,S'],ok:1,pay:am[1]?'~'+(am[2]?lcost(am[2]):'')+'|':''},l);continue}}
       if(tr)[tr,rest]=attackedText(tr,rest);
       if(tr){if(/^(?:uA|uO|zA|zO|C|cA|wO|wA|drA|drO)(?![a-zA-Z])/.test(tr[0])&&tr.length===1)rest=rest.replace(/\b(deals \d+ damage) to them(?=[.,]|$)/,'$1 to that player');const w=lbody(tr,rest);if(w){if(w.fx){add(tr,w,l);continue}rest=w.t}}
+      if(tr&&/^When ~ (?:dies|is put into (?:a|your) graveyard)/.test(l))rest=rest.replace(/^((?:you may )?exile) it\. (?=When you do)/i,'$1 ~. ');
       if(tr){EPX=/^At the beginning of each (?:other )?(?:player|opponent)'s /i.test(l);const e=leff(rest);EPX=0;if(/return ~ from your graveyard to your hand/.test(rest))e.fx=e.fx.map(x=>x==='i'?'bre,h':x);add(tr,e,l)}else un.push(l);continue}
     // activated abilities
     // "{cost}, Discard ~: …" (channel and similar) is activated from the hand: trigger y…
@@ -3270,6 +3341,8 @@ if((m=s.match(/^As long as ([^,]+), (~|it) ((?:gets|has) .+)$/))&&(m[2]==='~'||!
     if(m[2]===m[3]||m[4]==='0'){const c=!own&&/\b(?:its|it)\b/.test(t)?null:lsize(t,d.n);
       if(c&&!/^(?:t[pmt]|T[pmt]|op|@|wk)$|[;]/.test(c)){const v=(m[2]==='-'?'-':'')+c;return{fx:[own?`N:B,${v},${m[4]==='0'?0:v}`:`N:A,${v},${m[4]==='0'?0:v},,`]}}}}
   if(/^You may cast ~ as though it had flash\. If you cast it any time a sorcery couldn't have been cast, the controller of the permanent it becomes sacrifices it at the beginning of the next cleanup step$/.test(s))return{kw:'f',fx:['N:sfl']};
+  if(m=s.match(/^~ enters with (.+?) on it if ~ was kicked$/))s='If ~ was kicked, ~ enters with '+m[1]+' on it';
+  if(/^If ~ was kicked, ~ can't be countered$/.test(s))return{fx:['N?kik:ucs']};
   if(m=s.match(/^If (.+), ~ can't be countered$/)){const c=lasl(m[1]);if(c&&!c.includes('&'))return{fx:[`N?${c}:ucs`]}}
   if(/^~ attacks each combat if able$/i.test(s))return{kw:'A'};if(/^~ can block only creatures with flying$/i.test(s))return{kw:'E'};if(/^~ doesn't untap during your untap step$/i.test(s))return{kw:'e'};
   if(/^While voting, you (?:get an additional vote|may vote an additional time)$/i.test(s))return{fx:['N:vx']};
@@ -3332,7 +3405,7 @@ if((m=s.match(/^As long as ([^,]+), (~|it) ((?:gets|has) .+)$/))&&(m[2]==='~'||!
   if(/^If you would draw a card while your library has no cards in it, you win the game instead$/i.test(s))return{fx:['N:lmw']};
   if(/^If you control a commander, you may cast (?:this spell|~) without paying its mana cost$/.test(s))return{fx:['N?cmd:aw,0|']};
   if(m=s.match(/^If you would gain life, you gain (twice that much life|that much life plus (\d+)) instead$/))return{fx:['N:lgm,'+(m[2]?'+'+m[2]:'x2')]};
-  if(/^You may choose not to untap ~ during your untap step$/i.test(s))return{fx:['N:nun']};  if(/^Ward—Discard a card$/i.test(s))return{kw:'W',fx:['N:wd,|&D!1']};if(m=s.match(/^Ward—Pay (\d+) life$/i))return{kw:'W',fx:['N:wd,|p'+m[1]]};
+  if(/^You may choose not to untap ~ during your untap step$/i.test(s))return{fx:['N:nun']};  if(m=s.match(/^Ward—(Collect evidence|Blight) (\d+)$/i))return{kw:'W',fx:[`N:wd,|&${/^B/i.test(m[1])?'b':'e'}!${m[2]}`]};if(/^Ward—Discard a card$/i.test(s))return{kw:'W',fx:['N:wd,|&D!1']};if(m=s.match(/^Ward—Pay (\d+) life$/i))return{kw:'W',fx:['N:wd,|p'+m[1]]};
   if(m=s.match(/^If ([^,]+), you may (?:pay ((?:\{[0-9WUBRGC]\})+) rather than pay ~'s mana cost|cast (?:this spell|~) without paying its mana cost)$/i)){const c=lasl(m[1]);return c?{fx:[`N?${c}:aw,${m[2]?lcost(m[2].toUpperCase()):'0'}|`]}:null}
   if(m=s.match(/^You may pay ((?:\{[0-9WUBRGCX]\})+) rather than pay ~'s mana cost$/i))return{fx:[`N:aw,${lcost(m[1].toUpperCase())}|`]};
   // "When ~ enters / At the beginning of your upkeep, sacrifice it unless you discard …, sacrifice …, return … you control": optional payment, then sacrifice if it wasn't paid (as The Gitrog Monster)

@@ -81,7 +81,7 @@ function cast(p,i,o={}){
     const target=byId(o.pay.target),f=card(i).fx.find(f=>f.tr==='S'&&f.op==='K');
     if(!target||!f||(target.objectId??0)!==o.pay.objectId||!costTargetLegal(p,i,f,target))return null;
   }
-  const requiredCounter=K(o.f?card(i).back:card(i),'C','S').find(f=>!f.m&&!f.cnd);
+  const requiredCounter=[counterOf(o.f?card(i).back:card(i),o.kick||o.pay?.kick)].find(f=>f&&(!f.cnd||KIK.test(f.cnd)));
   if(requiredCounter&&!o.alt&&!o.copy&&!ctrOk(requiredCounter,G.stack.find(s=>s.id===o.ctr)))return null;
   // o: {pay, x, alt, f(face), gk(from the graveyard), em(emerge)}
   if(o.pay?.fd&&morphOf(card(i)))i.vr='fd';G.an=(G.an||0)+1;const w=where(i.id),c=o.f?card(i).back:card(i);let sc=o.sacs||[];
@@ -132,7 +132,7 @@ function cast(p,i,o={}){
   else if(o.alt)it.alt=o.alt;
   if(o.ctr!=null){
     it.ctr=o.ctr;it.ctl=G.stack.find(s=>s.id===o.ctr)?.p;
-    const cost=c.fx.find(f=>f.tr==='S' && f.op==='C' && !f.m)?.a[1];
+    const cost=counterOf(c,it.kick)?.a[1];
     if(cost)it.un=num(cost,p,it);
   }
   if(p.ai&&c.perm)aimAura(p,it);
@@ -344,11 +344,13 @@ function targeted(tr,p,i){
 function foeSpellAims(p,i){const P=G.players[i.c];for(const s of [...P.bf])queue(P,s,fl(s,'zi').filter(f=>fit(i,f.flt,P)),{subj:info(i),xc:p.i})}
 const zielt=(p,i)=>{queue(G.players[i.c],i,fl(i,'zs'),{subj:info(i),xc:p.i});targeted('zts',p,i);zielA(p,i);if(i.c!==p.i)foeSpellAims(p,i)};
 /* a counter effect can hit this spell: its kind (a[0]) and an optional filter (a[2], "spell with mana value 2") */
+// "Counter target spell unless …. If ~ was kicked, counter it instead" (request 341): the counter effect that counts
+const KIK=/^\^?kik$/,counterOf=(c,kick)=>{const L=K(c,'C','S').filter(f=>!f.m);return L.find(f=>f.cnd===(kick?'kik':'^kik'))||L.find(f=>!KIK.test(f.cnd||''))};
 const ctrOk=(f,it)=>{if(!it||it.trig||it.ab)return false;const c=card(it.c),k=f.a[0];return(k==='A'||(k==='c'&&c.cr)||(k==='n'&&!c.cr)||(k==='i'&&(c.inst||c.sorc))||(k==='s'&&!c.cr&&!c.land))&&(!f.a[2]||costHit(c.c?.x&&it.x?{...c,cmc:c.cmc+it.x*c.c.x}:c,f.a[2],G.players[it.p],it.c))}; /* on the stack an X spell's mana value includes X */
 // a non-modal counter spell's instruction with a target of its own ("Return target permanent to its owner's hand")
 const otherCounterTarget=f=>f.tr==='S'&&!f.m&&('KSJt'.includes(f.op)||f.op==='ut'||f.op==='h'&&f.a[3]==='t'||'Pp'.includes(f.op)&&f.a.includes('T'));
-function counterTargets(c){
-  const modes=K(c,'C','S');
+function counterTargets(c,kick){ // kick undefined: with or without the kicker
+  const one=kick==null?null:counterOf(c,kick),modes=one?[one]:K(c,'C','S');
   return G.stack.filter(s=>modes.some(f=>ctrOk(f,s))).reverse();
 }
 function canCounter(q,it){
@@ -356,7 +358,7 @@ function canCounter(q,it){
   const L=[];
   for(const h of q.hand)for(const f of K(card(h),'C','S')){
     if(!ctrOk(f,it))continue;
-    const pay=withCountered(it,()=>canCast(q,h));if(pay)L.push({h,f,pay});
+    const pay=withCountered(it,()=>canCast(q,h));if(pay&&KIK.test(f.cnd||'')&&counterOf(card(h),pay.kick)!==f)continue;if(pay)L.push({h,f,pay});
   }
   return L.sort((a,b)=>card(a.h).cmc-card(b.h).cmc)[0]||null;
 }
@@ -505,7 +507,7 @@ function resolve1(){
   }
   const mdC=!p.ai&&!c.perm&&modalCtr(c); // a person's modal spell: "counter" is one of the modes, chosen when it resolves
   if(it.ctr!=null&&!mdC&&!it.counterPaid){
-    const fx=K(c,'C','S').find(f=>!f.m);
+    const fx=counterOf(c,it.kick);
     // Only a spell without any other target is removed for its illegal counter target (CR 608.2b).
     if(fx&&!ctrOk(fx,G.stack.find(s=>s.id===it.ctr))){
       if(!c.fx.some(otherCounterTarget)){
