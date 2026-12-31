@@ -63,7 +63,7 @@ function sweepX(p,i,f,most){
   return best;
 }
 // is X chosen for this ability: in its mana cost, or as a number of counters to remove?
-const asksX=f=>f.tr==='L-X'||/^[aq][^|]*X/.test(f.tr)||/^[aq].*&C!X/.test(f.tr);
+const asksX=f=>!VARYC.test(f.tr)&&(f.tr==='L-X'||/^[aq][^|]*X/.test(f.tr)||/^[aq].*&C!X/.test(f.tr));
 // how many stored counters buy a spell in hand that p can't pay for yet (null: none)
 function storedX(p,f,i,most,fee){
   if(f.op!=='M')return most||null;
@@ -110,11 +110,11 @@ function abil1(p,i,f,o={}){
     if(i.loy+d<0)return null;return{loy:d}}
   if(!/^[aqg]/.test(f.tr))return null;if(locked(i,'x')||f.op!=='M'&&locked(i,'m'))return null;
   if(f.cnd&&f.cnd[0]!=='>'&&!f.cnd.split('&').every(x=>/^o1(!|$)/.test(x)?i[onceKey(x.split('!')[1])]!==G.turns:cond(x,p,i)))return null; // o1 is only looked at here; it is used up when the ability is put on the stack
-  const [cs,e0]=f.tr.slice(1).split('|'),e=(e0||'').replace('pC','p'+ncol(p)),x=extras(e),fl=x.fl;if(fl.includes('x')&&p.ai)return null;if(fl.includes('b')&&(i.atk!==G.turns||i.used))return null;if(fl.includes('m')&&!(p.spd>=4))return null;{const v=fl.match(/v(\d)/);if(v&&(i.lv||1)!==+v[1])return null}
+  const [cs,e0]=f.tr.slice(1).split('|'),e=(e0||'').replace('pC','p'+ncol(p));let x=extras(e);const fl=x.fl;if(fl.includes('x')&&p.ai)return null;if(fl.includes('b')&&(i.atk!==G.turns||i.used))return null;if(fl.includes('m')&&!(p.spd>=4))return null;{const v=fl.match(/v(\d)/);if(v&&(i.lv||1)!==+v[1])return null}
   if(fl.includes('T')&&(i.tap||(card(i).cr&&i.sick&&!tapReady(i))))return null;
   {const q=fl.match(/[qQ](\d+)/);if(q&&!((i.qc||0)>=+q[1]))return null}if(f.op==='sdl'&&(i.sad===G.turns||G.active!==p.i))return null;if(f.op==='cw'||f.op==='sdl'){if(i.ac&&f.op==='cw')return null;const C=crew(p,i,+f.a[0]);if(!C)return null;return{pl:planPay(p,parseCost(cs)),cw:C}}
   if(p.ai&&!limit&&!fl.includes('v')&&(i.used||0)>=(x.sac?3:1))return null;
-  const was=i.tap;if(fl.includes('T'))i.tap=1;const ok=exOk(p,x,i.id);let C=parseCost(cs),X=0;if(limit==='power'&&i.ent===G.turns)C=powerCost(C,card(i).c);const printed=C;C=abilityCost(p,i,f,printed,o.x);
+  const was=i.tap;if(fl.includes('T'))i.tap=1;const ok=exOk(p,x,i.id);let C=parseCost(cs),X=0;if(x.vary){x=ok&&varyFill(p,x,i,card(i).fx.filter(g=>g.tr===f.tr),o.ch,C.x?Math.max(0,Math.floor((avail(p)-C.cmc)/C.x)):99);if(!x){i.tap=was;return null}X=x.varied;o={...o,x:X}}if(limit==='power'&&i.ent===G.turns)C=powerCost(C,card(i).c);const printed=C;C=abilityCost(p,i,f,printed,o.x);
   if(f.op==='et'&&f.a[0]==='y'&&G.active!==p.i)return null;if(f.op==='at'&&/^(leg$|=)/.test(f.a[0]||'')&&!p.bf.some(x=>x!==i&&card(x).cr&&equipFits(f,x,p)))return null;if(C.x){X=o.x??(p.ai&&f.op==='W'&&f.a[3]?.includes('#x')?sweepX(p,i,f,avail(p)-C.cmc):Math.max(0,avail(p)-C.cmc))}if(x.ctr?.n==='X'){
     // "Remove X counters from ~": a computer player takes what its next spell needs
     const most=cnt(i,x.ctr.k);
@@ -123,8 +123,8 @@ function abil1(p,i,f,o={}){
     x.ctr.n=X;C={...C,x:0};
   }
   if(C.x)C=abilityCost(p,i,f,printed,X);
-  const pl=ok&&planPay(p,C,0,X);i.tap=was;
-  return pl?{pl,limitKey:limit?f.tr:null,tap:fl.includes('T'),...(fl.includes('T')&&manaActivation(f)&&{forMana:f}),sac:fl.includes('s'),exs:fl.includes('E'),oth:fl.includes('x'),life:x.life,S:x.sac,D:x.disc,ex:{...x,life:0},x:C.x||x.ctr&&/&C!X/.test(f.tr)?X:undefined,rq:(fl.match(/Q(\d+)/)||[])[1]}:null;
+  const pl=ok&&varyPlan(p,x,o.ch?.T,()=>planPay(p,C,0,X));i.tap=was;
+  return pl?{pl,limitKey:limit?f.tr:null,tap:fl.includes('T'),...(fl.includes('T')&&manaActivation(f)&&{forMana:f}),sac:fl.includes('s'),exs:fl.includes('E'),oth:fl.includes('x'),life:x.life,S:x.sac,D:x.disc,ex:{...x,life:0},x:C.x||x.vary||x.ctr&&/&C!X/.test(f.tr)?X:undefined,rq:(fl.match(/Q(\d+)/)||[])[1]}:null;
 }
 function aiSaddle(p){for(const i of p.bf)for(const f of card(i).fx)if(f.op==='sdl'&&i.sad!==G.turns&&canAtk(i)){const C=crew(p,i,+f.a[0]);if(C&&C.every(id=>!canAtk(byId(id))||pow(byId(id))<2)){tapAll(C.map(byId));i.sad=G.turns;log(p.i,`${card(i).n} is being saddled.`,'q')}}}
 // who crews a Vehicle: weak creatures or ones that just entered go first

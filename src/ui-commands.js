@@ -193,6 +193,11 @@ const CM = {
         return;
     }
     if (!Array.isArray(a.ids)) return;
+    if (t.f.op === 'mny') {
+      const { L, min } = multi(t);
+      if (a.ids.length < min || new Set(a.ids).size !== a.ids.length || !a.ids.every(id => L.some(i => i.id === id)))
+        return;
+    }
     if (t.f.op === 'apl') {
       const spec = multi(t);
       if (
@@ -243,7 +248,11 @@ const CM = {
         return;
     }
     const n = a.ids.length;
-    if (!n && !(t.f.op === 'swc' && t.f.a[4] === 'x') && !['dg', 'pk', 'eva', 'brw', 'kpa', 'dar'].includes(t.f.op))
+    if (
+      !n &&
+      !(t.f.op === 'swc' && t.f.a[4] === 'x') &&
+      !['dg', 'pk', 'eva', 'brw', 'kpa', 'dar', 'mny'].includes(t.f.op)
+    )
       return dropTr(t);
     if (a.one && typeof a.ids[0] === 'number') doTr(t, { tg: a.ids[0], ctl: byId(a.ids[0])?.c });
     else doTr(t, { tgs: a.ids, ctl: byId(a.ids[0])?.c });
@@ -793,7 +802,7 @@ const CM = {
       abilityUsed(p, { ...j }, [{ tr: 'q', op: 'at', a: F[0].a }], it);
       return;
     }
-    const b = abil(p, j, F[0], { x: wholeX(a.x) });
+    const b = abil(p, j, F[0], { x: wholeX(a.x), ch: g });
     if (!b) return;
     const src = { ...j };
     log(HU, `You activate ${c.n}.`);
@@ -830,7 +839,7 @@ const CM = {
   gyc(a) {
     const w = where(a.id),
       g = a.g || {},
-      q = w && gyCast(ME(), w.c);
+      q = w && gyCast(ME(), w.c, { ch: g });
     if (!q) return;
     if (q.gk === 'Un') return unearth(ME(), w.c, q.pl);
     if (['Em', 'Et'].includes(q.gk)) {
