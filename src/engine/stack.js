@@ -406,7 +406,7 @@ function canAnswer(p){
     const c=card(h);
     if(!c.inst&&!c.fx.some(f=>f.op==='flashCost')&&!hasFlash(p,h))return false;
     return smartStackTarget(c)&&!!canCast(p,h,null,{checkAlternatives:true});
-  })||p.bf.some(i=>abils(i).some(f=>f.tr[0]==='a'&&!manaActivation(f)&&!card(i).fx.some(g=>g.op==='sor')&&!!abil(p,i,f)));
+  })||[...p.bf,...openAb(p)].some(i=>abilsFor(p,i).some(f=>f.tr[0]==='a'&&!manaActivation(f)&&!card(i).fx.some(g=>g.op==='sor')&&!!abil(p,i,f)));
 }
 function needMe(it,k=HU,available=()=>canAnswer(G.players[k])){
   if (G.priority && G.priority.id === it.id && G.priority.seat !== k) return false;

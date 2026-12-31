@@ -86,7 +86,7 @@ function chosenTypeView(c,type){
 }
 // N:bea,P/Q,TYPES,COLORS,HOW,FILTER on an Aura or Equipment: what the permanent it is attached to is meanwhile (request 281).
 // TYPES are added ("Creature Ooze"); with = in front they replace its creature types. COLORS replace its colors (C colorless),
-// with + in front they are added. HOW: w isn't a planeswalker. FILTER: only while the permanent fits by itself.
+// with + in front they are added. HOW: w isn't a planeswalker, e is every creature type. FILTER: only while the permanent fits by itself.
 const mainTypes=new Set(['Artifact','Creature','Enchantment','Land','Planeswalker','Battle']),wearViews=new WeakMap();
 function wearView(c,s){
   if(!wearViews.has(c))wearViews.set(c,new Map());
@@ -102,7 +102,7 @@ function wearView(c,s){
     if(cr)W.push('Creature',...c.t.split(' ').slice(k<0?1e3:k+1).filter(x=>W.includes(x)&&!nonCreatureTypes.has(x)));
     W=W.filter((x,j)=>W.lastIndexOf(x)===j);
     for(const x of T)if(!mainTypes.has(x)&&!W.includes(x))W.push(x);
-    M.set(s,{...c,cr,t:W.join(' '),land:W.includes('Land'),...(cr&&c.p==null?{p:'0',q:'0'}:{}),...(how.includes('w')?{loy:undefined}:{}),
+    M.set(s,{...c,cr,...(how.includes('e')&&cr?{chg:true}:{}),t:W.join(' '),land:W.includes('Land'),...(cr&&c.p==null?{p:'0',q:'0'}:{}),...(how.includes('w')?{loy:undefined}:{}),
       ...(col?{col:col==='C'?'':col[0]==='+'?[...new Set((c.col||'')+col.slice(1))].join(''):col}:{})});
   }
   return M.get(s);
@@ -129,10 +129,11 @@ function lookView(c,s){
   if(!M.has(s)){
     let v=c;
     if(s[0]==='c')v={...c,col:s[1]==='+'?[...new Set((c.col||'')+s.slice(2))].join(''):s==='cC'?'':s.slice(1)};
+    else if(s==='n')v=withoutAbilities(c);
     else if(s[0]==='b'){
       const [type,col]=s.slice(1).split('/'),words=c.t.split(' '),k=words.lastIndexOf('Creature');
       const t=k<0?words:words.filter((x,j)=>j<k||thingSubtypes.has(x)||BLT.test(x)||landSubtypes.has(x));
-      v={...withoutAbilities(c),cr:true,chg:false,col,t:[...t.filter(x=>x!=='Creature'),'Creature',type].join(' ')};
+      v={...withoutAbilities(c),cr:true,chg:false,col:col||c.col,t:[...t.filter(x=>x!=='Creature'),'Creature',type].join(' ')};
     }
     else if(c.land){
       const type=s.slice(1),t=c.t.split(' ').filter(x=>!BLT.test(x)&&!landSubtypes.has(x)).join(' ');

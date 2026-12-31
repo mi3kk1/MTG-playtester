@@ -768,7 +768,8 @@ const CM = {
     const p = ME(),
       j = where(a.id)?.c;
     if (!j) return;
-    const F = (where(j.id).z === 'gy' ? gyAb(j) : abils(j)).filter(f => f.tr === a.tr),
+    const z = where(j.id).z,
+      F = (z === 'gy' ? gyAb(j) : z === 'bf' ? abilsFor(p, j) : abils(j)).filter(f => f.tr === a.tr),
       g = a.g || {};
     if (!F.length || (splitSecondActive() && !F.every(manaActivation))) return;
     const c = card(j);
@@ -1737,7 +1738,7 @@ const H = {
     const w0 = where(+d.id),
       i = w0.c,
       p = ME(),
-      of = j => (where(j.id)?.z === 'gy' ? gyAb(j) : abils(j)),
+      of = j => (where(j.id)?.z === 'gy' ? gyAb(j) : where(j.id)?.z === 'bf' ? abilsFor(p, j) : abils(j)),
       F = of(i).filter(f => f.tr === d.tr),
       X = { x: U.x ?? undefined },
       a = abil(p, i, F[0], X);

@@ -44,12 +44,13 @@ function setStats(i,p,q){
   i.setPT.p=p-dp;i.setPT.q=q-dq;
 }
 function setBasePT(i,p,q){i.bt={t:G.turns,stamp:nextLayerStamp(),p,q}}
-// "loses all abilities and becomes a green Elk creature with base power and toughness 3/3": SPEC TYPE/P/Q/COLORS, for good or until end of turn
+// "loses all abilities and becomes a green Elk creature with base power and toughness 3/3": SPEC TYPE/P/Q/COLORS, for good or until end of turn.
+// Without TYPE and COLORS it stays what it is, without P it keeps its size ("loses all abilities until end of turn")
 function reshape(i,spec,forGood){
   const [type,P,Q,col='']=spec.split('/'),stamp=nextLayerStamp();
-  (i.lok??=[]).push({...(!forGood&&{t:G.turns}),s:'b'+type+'/'+col});
-  if(forGood){i.setPT={stamp,p:+P,q:+Q};i.noAb=stamp;delete i.gx}
-  else{i.bt={t:G.turns,stamp,p:+P,q:+Q};i.nul=G.turns;i.nulStamp=stamp}
+  if(type||col||forGood)(i.lok??=[]).push({...(!forGood&&{t:G.turns}),s:type||col?'b'+type+'/'+col:'n'});
+  if(forGood){if(P)i.setPT={stamp,p:+P,q:+Q};i.noAb=stamp;delete i.gx}
+  else{if(P)i.bt={t:G.turns,stamp,p:+P,q:+Q};i.nul=G.turns;i.nulStamp=stamp}
 }
 function layer7(i,toughness){
   const c=card(i);

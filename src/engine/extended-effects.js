@@ -484,7 +484,19 @@ function apply1(f,p,src,n,it){ // true = done
     case'sno':G.sno=G.turns;log(p.i,`${sn}: players can’t search libraries this turn.`,'q');break;
     // lka,KEYS,FLT,WHO: all matching permanents of your opponents (O) or of everyone (A) lose the abilities until end of turn
     case'lka':for(const i of a[2]==='A'?all():foes(p).flatMap(q=>q.bf))if(!a[1]||fit(i,a[1],p))loseKeywords(i,a[0]);log(p.i,`${sn}: ${a[1]?a[1].split('/')[0].toLowerCase()+'s':'permanents'} ${a[2]==='A'?'':'of the opponents '}lose ${[...a[0]].map(k=>KWN[k]||k).join(' and ')} until end of turn.`,'q');break;
-    case'lkw':{const t2=a[1]==='S'?byId(src.id):a[1]==='Z'?byId(X.tg?.id):t;if(t2){loseKeywords(t2,a[0]);log(p.i,`${card(t2).n} loses ${[...a[0]].map(k=>KWN[k]||k).join(' and ')} ${lastingEnd()}.`,'q')}break}
+    // lab,WHO,SPEC: it loses all abilities until end of turn (WHO: S this permanent, Z the target before, X the one that triggered,
+    // A every creature); SPEC as in reshape
+    case'lab':{
+      const one=id=>id==null?null:byId(id),L=(a[0]==='A'?all().filter(i=>card(i).cr):[one(a[0]==='S'?src.id:a[0]==='Z'?X.tg?.id:it?.subj?.id)]).filter(Boolean);
+      for(const i of L)reshape(i,a[1]||'///',false);
+      if(L.length)log(p.i,L.length>1?`${sn}: every creature ${shapeT(a[1]||'///')} until end of turn.`:`${card0(L[0]).n} ${shapeT(a[1]||'///')} until end of turn.`,'q');
+      break;
+    }
+    // dss: destroy this permanent itself
+    case'dss':{const i=byId(src.id);if(i)strike(i,'d',p,it||src,sn);break}
+    // skt,WHO: that player skips their next turn
+    case'skt':for(const q of whoP(a[0]||'Y',p,f,it)){q.skt=(q.skt||0)+1;log(p.i,`${vai(q)?q.name+' will skip their':'You will skip your'} next turn.`,q.i===HU?'bad':'q')}break;
+    case'lkw':{const t2=a[1]==='S'?byId(src.id):a[1]==='Z'?byId(X.tg?.id):a[1]==='X'?byId(it?.subj?.id):t;if(t2){loseKeywords(t2,a[0]);log(p.i,`${card(t2).n} loses ${[...a[0]].map(k=>KWN[k]||k).join(' and ')} ${lastingEnd()}.`,'q')}break}
     case'nbA':{let k=0;for(const i of all())if(card(i).cr&&(a[0]!=='O'||i.c!==p.i)&&(!a[1]||fit(i,a[1],p))){i.kw=(i.kw||'')+'j';k++}if(k)log(p.i,`${sn}: ${a[0]==='O'?'creatures your opponents control':'those creatures'} can’t block this turn.`,'q');break}
     case'nbl':for(const i of(f.tgs?f.tgs.map(byId):[t]).filter(Boolean)){grantUntilCleanup(i,f.a[1]==='a'?'7j':f.a[1]==='t'?'7':'j');log(p.i,`${card(i).n} can’t ${f.a[1]==='a'?'attack or block':f.a[1]==='t'?'attack':'block'} ${LASTING==null?'this turn':lastingEnd()}.`,'q')}break;
     case'rkc':for(const q of alive()){const k=q.bf.filter(i=>card(i).cr).length;if(k)for(const i of q.bf.filter(i=>card(i).cr))if(!q.dead)dmgP(q,1,q,i,sn);if(k)log(p.i,`${sn}: ${k} damage to ${nm(q)}.`,q.i?'':'bad')}break;
