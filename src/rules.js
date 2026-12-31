@@ -1007,6 +1007,7 @@ module.exports={
 "Woodland Guidance":`S:h,1,,h;S:cla,O;S?>won:n,Forest;S:xs`,
 "Spring Cleaning":`S:K,e,d,1,,;S:cla,O;S?>won:W,e,d,O,`,
 "Goblin Bomb":`a|xs:K,fp,#20,1,,;u~|:coin;u?>won~|:qc,1;u?>lost~|:rmc,qc,1;N:qn,fuse`,
+"Extraplanar Lens":`e~|:K,l,x,1,,,Y,L;N:g,imprint,*,A`,
 "Serene Heart":`S:W,e,d,A,Aura`,
 "Yuriko, Hope from the Shadows":`e:!p,-g,0,;e:!v,2`,
 "Free from Flesh":`S:p,2,2,;S:ct,oil,2,Z`,

@@ -40,16 +40,44 @@ let PAYC=null;const withPay=(i,fn)=>{const o=PAYC;PAYC=i;try{return fn()}finally
 const tapReady=i=>has(i,'H')||G.players[i.c].bf.some(s=>card(s).fx.some(f=>f.tr==='N'&&f.op==='hab'&&(f.a[0]!=='o'||s.id!==i.id)));
 // "If you tap a permanent for mana, it produces twice as much of that mana instead" (N:mmul,2). Extra mana from
 // other rules (Mirari's Wake, Wild Growth) isn't produced by the permanent and isn't multiplied.
-const manaTimes=p=>stat(p,'mmul').reduce((k,{f})=>k*(+f.a[0]||1),1);
+const manaTimes=(p,i)=>stat(p,'mmul').reduce((k,{f})=>f.a[1]&&!(i&&fit(i,f.a[1],p))?k:k*(+f.a[0]||1),1);
 // the cards exiled with a permanent (imprint); one that left and came back is a new object without them. N:imc: it taps for one mana of any of their colors (Chrome Mox, request 249)
 const imprinted=i=>G.players.flatMap(q=>q.ex.filter(x=>x.av===i.id&&(x.avo==null||x.avo===i.objectId)));
 // N:mrs,F,AB as the end of a pool key, for the mana such a source leaves over
 const restriction=([F,AB])=>F==='-'?`#${AB==='*'?'':AB}#a`:!AB?`#${F}#s`:AB==='*'?`#${F}#*`:AB===F?`#${F}#=`:`#${F}#+${AB}`;
+// N:g,FILTER,COLOR[,WHO[,C]]: "whenever you tap a land for mana, add an additional …". COLOR *: one of what it made. WHO A: whoever taps it
+// (Mana Flare). FILTER imprint: lands with the name of the exiled card (Extraplanar Lens). C: only when it was tapped for {C}.
+// The rules on the battlefield that change what p's mana sources make: {g, mrp, barbs}. It runs for every payment, so the printed
+// card is looked up first and the full view is built only where such a rule can be.
+const mayHave=(i,key)=>{const c=i.t!=null?TOK[i.t]:dbk(i.k);return !c||!!(c[key]||c.back?.[key]||c.front?.[key]||i.gx||i.textChanges)};
+function manaRules(p){
+  const r={g:[],mrp:[],barbs:[]};
+  for(const q of G.players)if(!q.dead)for(const s of q.em?.length?withEm(q):q.bf)if(mayHave(s,'xg')){
+    const c=card(s);if(!c.xg)continue;
+    for(const f of c.fx){
+      const k=f.tr==='N'?f.op:f.tr==='tmA'&&(f.op==='L'||f.op==='K')&&f.a[1]==='X'?'barbs':'';
+      if(!r[k])continue;
+      if(k!=='barbs'&&!(q===p||(k==='g'?f.a[2]==='A':f.a[2]!=='Y'))||f.cnd&&k!=='barbs'&&!cond(f.cnd,q,s))continue;
+      r[k].push({f,s,q});
+    }
+  }
+  return r;
+}
+function extraFor({f,s,q},i,c,basics){
+  const F=f.a[0];
+  if(F==='nonLand')return !c.land;
+  if(F==='Creature')return !!c.cr;
+  if(F==='perm')return true;
+  if(F==='imprint')return c.land&&imprinted(s).some(x=>card(x).n===c.n);
+  if(!F||/^[A-Z][a-z]+$/.test(F)&&F!=='Artifact')return c.land&&(!F||c.t.includes(F)||basics.includes(F));
+  return fit(i,F,q);
+}
+// N:mrp,FILTER,COLORS[,WHO[,1]]: "if a land is tapped for mana, it produces {B} instead of any other type" (a[3]: and amount), Contamination
 function sources(p){
   const granted=landGrants(p.i);
-  const r=[],ex=p.bf.flatMap(s=>card(s).fx.filter(f=>f.tr==='N'&&f.op==='g'));
+  const r=[],{g:ex,mrp:swaps,barbs}=manaRules(p);
   const ln=p.bf.some(s=>card(s).fx.some(f=>f.op==='ln'));const LC={Plains:'W',Island:'U',Swamp:'B',Mountain:'R',Forest:'G'};
-  const mul=manaTimes(p),gmL=stat(p,'gm'),nca=ncaOn(p.i),strict=noLifeOrSacrifice();for(const i of p.bf){const c=card(i);if(nca&&c.cr||noAct(i)===2||strict&&c.mana&&(c.mana.f.includes('s')&&!c.land||c.mana.f.includes('p')&&!c.mana.c.includes('C')))continue;let m=c.mana;
+  const MM=stat(p,'mmul').length,gmL=stat(p,'gm'),nca=ncaOn(p.i),strict=noLifeOrSacrifice();for(const i of p.bf){const c=card(i),mul=MM?manaTimes(p,i):1;if(nca&&c.cr||noAct(i)===2||strict&&c.mana&&(c.mana.f.includes('s')&&!c.land||c.mana.f.includes('p')&&!c.mana.c.includes('C')))continue;let m=c.mana;
     const chosen=i.chosenColor&&c.fx.find(f=>f.tr==='N'&&f.op==='chosenMana');
     if(chosen)m={c:[...new Set((chosen.a[1]||'')+i.chosenColor)].join(''),n:chosen.a[0]||'1',f:''}; // N:chosenMana,1,R: {R} or one mana of the chosen color
     if(gmL.length&&c.cr&&(!m||/^\d+$/.test(m.n))){const g=gmL.find(({f})=>fit(i,f.a[0],p));if(g&&(!m||+(g.f.a[2]||1)>+m.n))m={c:g.f.a[1],n:g.f.a[2]||'1',f:''};else if(g&&+(g.f.a[2]||1)===+m.n)m={...m,c:[...new Set(m.c+g.f.a[1])].join('')}}const add=c.land?granted(c):[];
@@ -62,17 +90,27 @@ function sources(p){
     const mq=c.fx.find(f=>f.op==='mq');if(mq&&!cond(mq.a[0],p,i)){if(!mq.a[1])continue;m={...m,c:mq.a[1]}}
     // "If CONDITION, add … instead": N:mif,CONDITION,COLORS,AMOUNT
     for(const f of c.fx)if(f.op==='mif'&&cond(f.a[0],p,i))m={...m,c:f.a[1]||m.c,n:f.a[2]};
+    const swap=swaps.find(({f,q})=>fit(i,f.a[0],q))?.f;if(swap){m={...m,c:swap.a[1],f:m.f.replace(/[dilohpz]/g,''),n:swap.a[3]?'1':m.n};if(/[WUBRGC]/.test(m.f))m.f=m.f.replace(/[WUBRGC]/g,'')+swap.a[1][0]}
     let n;const x=m.n.match(/^(.*?)-(\d+)$/);let bon=0,fee=0,full=0,pl='';
     if(m.f.includes('i')){const C=identityOf(p);if(C!=null)m={...m,c:C||'-'};if(m.c==='-'){if(!m.f.includes('C'))continue;m={...m,c:'C',n:'1',f:''}}}
     if(m.f.includes('h'))m={...m,c:p.mcol};if(c.t.includes('Treasure')&&stat(p,'gsp').length)m={...m,n:'2'};
-    for(const f of ex)if(f.a[0]==='nonLand'?!c.land:f.a[0]==='Creature'?c.cr:c.land&&(!f.a[0]||c.t.includes(f.a[0])||add.includes(f.a[0])))bon++;
-    let cc=m.c;if(x){const own=(m.f.match(/[WUBRGC]/g)||[]).join('');pl=[...new Set(own+add.map(t=>LC[t]).join(''))].join('');cc=m.f.includes('i')?m.c:c.mana?.c||m.c;if(own==='C')cc=cc.replace('C','')||'C';full=(num(x[1],p,{id:i.id})||0)*mul;fee=+x[2];if(full+bon<=fee&&pl&&!(full+bon===fee&&[...cc].some(k=>!pl.includes(k))))fee=full=0;else if(full<1)continue;n=fee?full:1;if(!fee)cc=pl}else n=(num(m.n,p,{id:i.id})??(p.ai?2:1))*mul;
-    const own=/\bSnow\b/.test(c.t)?n:0;n+=bon;if(c.land)for(const a of atts(i))for(const f of card(a).fx)if(f.op==='xm'){const k=f.a[0]==='chosen'?a.chosenColor:f.a[0];if(k){n++;cc=[...new Set(cc+k)].join('')}} // N:xm,chosen: the color chosen as the Aura entered
+    let alsoC=0,more='';for(const e of ex)if(extraFor(e,i,c,add)){if(e.f.a[3]==='C'){alsoC++;continue}bon++;if(/^[WUBRGC]+$/.test(e.f.a[1]||''))more+=e.f.a[1]}
+    if(alsoC&&m.c==='C'){bon+=alsoC;alsoC=0} // it can't make anything else
+    let cc=m.c;if(x){const own=(m.f.match(/[WUBRGC]/g)||[]).join('');pl=[...new Set(own+(swap?[]:add).map(t=>LC[t]).join(''))].join('');cc=swap||m.f.includes('i')?m.c:c.mana?.c||m.c;if(own==='C')cc=cc.replace('C','')||'C';full=(num(x[1],p,{id:i.id})||0)*mul;fee=+x[2];if(full+bon<=fee&&pl&&!(full+bon===fee&&[...cc].some(k=>!pl.includes(k))))fee=full=0;else if(full<1)continue;n=fee?full:1;if(!fee)cc=pl}else n=(num(m.n,p,{id:i.id})??(p.ai?2:1))*mul;
+    const own=/\bSnow\b/.test(c.t)?n:0;n+=bon;if(c.land)for(const a of atts(i))for(const f of card(a).fx)if(f.op==='xm'){const k=f.a[0]==='chosen'?a.chosenColor:f.a[0];if(k){n+=Math.max(0,num(f.a[1]||'1',G.players[a.c],{id:a.id})??1);cc=[...new Set(cc+k)].join('')}} // N:xm,chosen: the color chosen as the Aura entered
+    if(more)cc=[...new Set(cc+more)].join('');
     if(n<1)continue;
-    if(p.ht&&c.land&&c.t.includes('Island')){n+=p.ht;cc=[...new Set(cc+'U')].join('')}if(m.f.includes('o')){const O=producible(p,foes(p),false);if(!O)continue;cc=O}if(/l/i.test(m.f)){const O=producible(p,[p],m.f.includes('l'));if(!O)continue;cc=O}r.push({i,c:cc,n,...(only&&{only}),...(own&&{sn:own}),s:m.f.includes('s'),z:m.f.includes('z'),d:m.f.includes('d'),safe:m.f.split('d')[1]||'',...(fee?{fee,pl,pn:1+bon}:{})})}
-  return r.sort((a,b)=>a.s-b.s||(a.d||0)-(b.d||0)||a.c.length-b.c.length||a.n-b.n);
+    if(p.ht&&c.land&&c.t.includes('Island')){n+=p.ht;cc=[...new Set(cc+'U')].join('')}if(m.f.includes('o')){const O=producible(p,foes(p),false);if(!O)continue;cc=O}if(/l/i.test(m.f)){const O=producible(p,[p],m.f.includes('l'));if(!O)continue;cc=O}r.push({i,c:cc,n,...(swap&&{sw:1}),...(only&&{only}),...(own&&{sn:own}),s:m.f.includes('s'),z:m.f.includes('z'),d:m.f.includes('d'),safe:m.f.split('d')[1]||'',...(fee?{fee,pl,pn:1+bon}:{}),...(alsoC&&cc.includes('C')&&!fee?{alt:{c:'C',n:n+alsoC}}:{})})}
+  if(p.ai&&!G.sim&&barbs.length)return spareLife(p,r,barbs).sort(byUse);
+  return r.sort(byUse);
 }
-const avail=p=>{const S=sources(p);let a=S.reduce((a,s)=>a+(s.fee?0:s.n),0)+Object.keys(p.pool).filter(k=>manaUsable(p,k)).reduce((a,k)=>a+p.pool[k],0);for(const s of S.filter(s=>s.fee).sort((x,y)=>y.n-x.n))if(a>=s.fee&&s.n-s.fee>(s.pl?s.pn:0))a+=s.n-s.fee;else if(s.pl)a+=s.pn;return a};
+const byUse=(a,b)=>a.s-b.s||(a.d||0)-(b.d||0)||a.c.length-b.c.length||a.n-b.n;
+// A computer doesn't tap itself to death next to Manabarbs: it keeps the lands whose damage it can't afford.
+function spareLife(p,L,barbs){
+  let life=p.life-1;
+  return L.filter(s=>{const n=barbs.reduce((k,{f,q})=>k+(fit(s.i,f.flt,q)?+f.a[0]||1:0),0);if(n>life)return false;life-=n;return true});
+}
+const avail=p=>{const S=sources(p);let a=S.reduce((a,s)=>a+(s.fee?0:s.alt?.n||s.n),0)+Object.keys(p.pool).filter(k=>manaUsable(p,k)).reduce((a,k)=>a+p.pool[k],0);for(const s of S.filter(s=>s.fee).sort((x,y)=>y.n-x.n))if(a>=s.fee&&s.n-s.fee>(s.pl?s.pn:0))a+=s.n-s.fee;else if(s.pl)a+=s.pn;return a};
 const fits=(pip,c)=>[...pip].some(x=>x==='P'||x==='2'||c.includes(x));
 // returns a plan {tap:[ids],pool,life} or null
 function planPay(p,cost,extra=0,x=0){
@@ -227,7 +265,7 @@ function planP(p,pips0,g,src,act=[],prefer=null){
 }
 const snowMana=(p,k)=>Math.min(p.pool[k]||0,(p.manaOrigins?.[k]||[]).reduce((n,o)=>n+(o.sn?o.n:0),0));
 function planQ(p,pips0,g,src,act,prefer,snowy=false){
-  const usable=k=>manaUsable(p,k);
+  const usable=k=>manaUsable(p,k);src=[...src];
   // a land that pays for its own ability (Faceless Haven, Mutavault) is tapped last
   const own=s=>!!PAYC?.ab&&s.i.id===PAYC.ab.id;if(src.some(own))src=[...src.filter(s=>!own(s)),...src.filter(own)];
   const pool={...p.pool},use=[],fz=[];let life=0;const left=src.map(s=>s.n),leftS=src.map(s=>Math.min(s.sn||0,s.n));
@@ -236,6 +274,7 @@ function planQ(p,pips0,g,src,act,prefer,snowy=false){
   const debit=(key,pip,id,fee=false,sn)=>{if(p.hand)debits.push({key,pip,id,fee,...(sn!=null&&{sn})})};
   // one mana of a source: next to {S} its other mana goes first (only extra mana of a snow land isn't snow mana)
   const take=(j,pip,fee)=>{
+    if(src[j].alt&&!use.includes(j)&&(!pip||pip==='C')){src[j]={...src[j],...src[j].alt,alt:null};left[j]=src[j].n} // tapped for {C}, it gives more (Forsaken Monument)
     const sn=leftS[j]>0&&(pip==='S'||!snowy||left[j]<=leftS[j]);
     debit(src[j].c,pip,src[j].i.id,fee,sn);left[j]--;if(sn)leftS[j]--;
   };
@@ -261,7 +300,7 @@ function planQ(p,pips0,g,src,act,prefer,snowy=false){
       const fit=rest.filter(j=>left[j]<=g&&!src[j].s),pool1=fit.length?fit:rest.filter(j=>!src[j].s).length?rest.filter(j=>!src[j].s):rest;
       let j=prefer&&fit.length?fit.find(j=>!prefer.rank(src[j])):undefined;
       j??=fit.length?fit.reduce((a,b)=>left[b]>left[a]?b:a):pool1.reduce((a,b)=>left[b]<left[a]?b:a);
-      rest.splice(rest.indexOf(j),1);use.push(j);while(g>0&&left[j]>0){take(j,null,fee);g--}}
+      rest.splice(rest.indexOf(j),1);if(g>0&&left[j]>0){take(j,null,fee);g--}use.push(j);while(g>0&&left[j]>0){take(j,null,fee);g--}}
     return true};
   const ac=act.map(s=>s.c).join(''),late=act.length?pips.filter(q=>[...q].some(k=>ac.includes(k))):[];
   for(const q of pips)if(!late.includes(q)&&!pip1(q))return null;
@@ -284,6 +323,10 @@ function tapForMana(p,i){
   btEv(p,i);
   tmA(p,i);
   for(const s of atts(i))queue(G.players[s.c],s,fl(s,'xt'),{xc:p.i});
+  // tms: "whenever you tap ~ for mana" when it isn't a mana ability itself; tmA=FILTER: whenever anyone taps such a permanent for mana
+  const own=fl(i,'tms');if(own.length){i.pmx=G.turns;queue(p,i,own,{xc:p.i})} // pmx: something watched, so the tap can't be taken back
+  for(const q of alive())for(const s of q.em?.length?withEm(q):q.bf)if(mayHave(s,'aB')&&card(s).aB&&onDuty(s))
+  {const L=fl(s,'tmA').filter(f=>fit(i,f.flt,q));if(L.length){i.pmx=G.turns;queue(q,s,L,{subj:info(i),xc:p.i})}}
 }
 // Rules on the source of mana that look at what the mana is spent on. They are noted with the mana when it is
 // made (manaOrigin), because the source may be gone when it is spent.
