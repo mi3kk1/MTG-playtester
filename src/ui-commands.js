@@ -315,7 +315,7 @@ const CM = {
     // the chosen permanent may be needed for the mana: then another choice still pays
     if (!q) return payable(p, t.f, src) ? undefined : dropTr(t, 1);
     const xs = payXs(t.f),
-      x = xs ? askPayX(p, ex0, a.g, src.id, t.f) : null;
+      x = xs ? askPayX(p, ex0, a.g, src, t.f) : null;
     if (x) q = payable(p, t.f, src, a.g, x);
     doPay(p, q.pl);
     const e = exPay(p, q.ex, t.s, a.g || {});

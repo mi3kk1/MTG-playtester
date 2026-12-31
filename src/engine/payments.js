@@ -107,10 +107,10 @@ const payStr=(p,f)=>{let m=f.pay.split('|')[0].replace('^','');if(m==='T'){const
 const payXs=f=>f.pay[0]==='^'?0:(f.pay.split('|')[0].match(/X/g)||[]).length;
 const payCost=(p,f,n=0)=>{const c=parseCost(payStr(p,f));return n?{...c,g:c.g+n*payXs(f)}:c};
 const maxPayX=(p,x,g,self,f)=>{let n=0;while(n<200&&varyPlan(p,x,g,self,()=>planPay(p,payCost(p,f,n+1))))n++;return n};
-function askPayX(p,x,g,self,f){
+function askPayX(p,x,g,src,f){
   if(!payXs(f))return 0;
-  const m=maxPayX(p,x,g,self,f);
-  return m-rulePick(p,['payX',self],`${card(where(self)?.c||{k:'Forest'}).n} — choose X`,Array.from({length:m+1},(_,k)=>'X = '+(m-k)));
+  const m=maxPayX(p,x,g,src.id,f);
+  return m-rulePick(p,['payX',src.id],`${card(src).n} — choose X`,Array.from({length:m+1},(_,k)=>'X = '+(m-k)));
 }
 // the AI pays for "you may …, then"
 // Costs that need no choice: mill, exile the top cards, -1/-1 counters on ~, discard the hand, return ~ to hand (last, ~ leaves).
@@ -192,7 +192,7 @@ function lateGate(p,it,src,h){
     const x=extras(f.price.split('|')[1]),plan=varyPlan(p,x,null,src.id,()=>planPay(p,parseCost(payStr(p,{...f,pay:f.price}))));
     if(!plan||!exOk(p,x,src.id))return false;
     if(rulePick(p,['latePay',src.id,it.id],f.price==='|'?card(src).n+' — use its ability?':card(src).n+' — pay '+symbols(f.price.split('|')[0]).map(x=>'{'+x+'}').join('')+'?',[f.price==='|'?'Yes':'Pay','Decline'])===1)return false;
-    const g={pay:f.price},n=askPayX(p,x,null,src.id,g);
+    const g={pay:f.price},n=askPayX(p,x,null,src,g);
     if(payXs(g))h.x=n;
     doPay(p,n?varyPlan(p,x,null,src.id,()=>planPay(p,payCost(p,g,n))):plan);paid=exPay(p,x,src.id);
   }

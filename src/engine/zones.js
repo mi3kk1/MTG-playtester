@@ -90,8 +90,9 @@ function exiledInstead(i,c){
 }
 // N:Y,WHO[,FILTER[,FLAGS]]: cards that would be put into a graveyard from anywhere are exiled instead. WHO: A everyone's, Y your own, O your
 // opponents'. FLAGS: h not from the battlefield, t tokens as well (they don't die either). own: the seat whose graveyard it is.
+// A permanent that leaves is no longer in all(): its rule still counts for itself and for what leaves together with it (LBK.yx).
 function graveExiles(i,own,from){
-  for(const s of all())for(const f of card(s).fx){
+  for(const s of [...all(),...(from==='bf'?[i,...(LBK?.yx||[])]:[])])for(const f of card(s).fx){
     if(f.op!=='Y'||f.tr!=='N'||f.cnd&&!cond(f.cnd,G.players[s.c],s))continue;
     const [who,flt,F]=[f.a[0],f.a[1],f.a[2]||''];
     if(who!=='A'&&(who==='Y')!==(s.c===own)||isTok(i)&&!F.includes('t')||F.includes('h')&&from==='bf')continue;
@@ -136,6 +137,7 @@ function move(i,z,o={}){
     log(i.o,`${c.n} ${to==='shl'?'is shuffled into':to==='top'?'goes on top of':'goes on the bottom of'} the library instead of dying.`,'q');
   }
   if(z==='gy'&&graveExiles(i,i.o,from))z='ex';
+  if(LBK&&from==='bf'&&c.fx.some(f=>f.op==='Y'&&f.tr==='N'))(LBK.yx??=[]).push({...i});
   const taker=from==='bf'&&z==='gy'?exiledInstead(i,c):null;if(taker||from==='bf'&&z==='gy'&&(dieExiled(i,c)||hitExiled(i,c)))z='ex';
   /* per-turn marks: revolt, a nonland permanent left, a card left your graveyard, a creature card went to your graveyard */if(from==='bf'){ctrl.rvt=G.turns;if(!c.land)G.nlb=G.turns}if(z==='gy'&&c.cr&&!isTok(i))own.cgy=G.turns;
   if(from==='bf'){if(i.ra&&i.at!=null){const h=byId(i.at);if(h)sacr(h)}for(const s of A)if(byId(s.id))queue(G.players[s.c],s,fl(s,'xlv'),{subj:u,xc:ctrl.i});ev('lb',ctrl,i,u)}

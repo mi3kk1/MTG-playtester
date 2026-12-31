@@ -276,13 +276,16 @@ test('"when you do": no discard, no trigger', () => {
   expect(size(H, 0, 'hand')).toBe(2);
 });
 
-test('Abandon Hope: X cards are discarded, Forest stays', () => {
+test('Abandon Hope: X cards are discarded, the ones you choose', () => {
   const H = table(), h = many(H, 2, 'Forest', 'hand'), T = [put(H, 1, 'Hill Giant', 'hand'), put(H, 1, 'Shivan Dragon', 'hand'), put(H, 1, 'Forest', 'hand')];
   X(H, 'Abandon Hope', { D: ids(h) });
   settle(H);
   act(H, 0, 'tp', { t: first(H).id, p: 1 });
+  finish(H);
+  pick(H, 0, 'Forest');
+  pick(H, 0, 'Shivan Dragon');
   calm(H);
-  expect(T.map(i => at(H, i))).toEqual(['gy', 'gy', 'hand']);
+  expect(T.map(i => at(H, i))).toEqual(['hand', 'gy', 'gy']);
 });
 
 test('Nyssa: as many target creatures are tapped as artifacts were sacrificed', () => {

@@ -267,3 +267,10 @@ check('Thought-Knot Seer: a nonland card goes to exile, a card when it leaves',(
   assert.deepEqual(q.hand.map(i=>i.k),['Forest']);assert.equal(q.ex.length,1);assert.equal(n,2);
   const k=p.bf.find(i=>i.k==='Thought-Knot Seer');[q,r].forEach(x=>put('Shock',x,'lib'));const h=q.hand.length+r.hand.length;E.move(k,'hand');done();assert.equal(q.hand.length+r.hand.length,h+1);
 });
+check('Rest in Peace and what leaves together with it are exiled, not Leyline of the Void',()=>{
+  const a=put('Rest in Peace');E.move(a,'gy');assert.equal(zone(a),'ex');
+  const l=put('Leyline of the Void');E.move(l,'gy');assert.equal(zone(l),'gy');
+  const b=put('Hill Giant'),c=put('Rest in Peace',q),d=put('Hill Giant',r);stack('Planar Cleansing',p);done();
+  assert.deepEqual([b,c,d].map(zone),['ex','ex','ex']);
+  const e=put('Hill Giant');E.move(e,'gy');assert.equal(zone(e),'gy');
+});

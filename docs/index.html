@@ -5268,8 +5268,9 @@ function exiledInstead(i,c){
 }
 // N:Y,WHO[,FILTER[,FLAGS]]: cards that would be put into a graveyard from anywhere are exiled instead. WHO: A everyone's, Y your own, O your
 // opponents'. FLAGS: h not from the battlefield, t tokens as well (they don't die either). own: the seat whose graveyard it is.
+// A permanent that leaves is no longer in all(): its rule still counts for itself and for what leaves together with it (LBK.yx).
 function graveExiles(i,own,from){
-  for(const s of all())for(const f of card(s).fx){
+  for(const s of [...all(),...(from==='bf'?[i,...(LBK?.yx||[])]:[])])for(const f of card(s).fx){
     if(f.op!=='Y'||f.tr!=='N'||f.cnd&&!cond(f.cnd,G.players[s.c],s))continue;
     const [who,flt,F]=[f.a[0],f.a[1],f.a[2]||''];
     if(who!=='A'&&(who==='Y')!==(s.c===own)||isTok(i)&&!F.includes('t')||F.includes('h')&&from==='bf')continue;
@@ -5314,6 +5315,7 @@ function move(i,z,o={}){
     log(i.o,`${c.n} ${to==='shl'?'is shuffled into':to==='top'?'goes on top of':'goes on the bottom of'} the library instead of dying.`,'q');
   }
   if(z==='gy'&&graveExiles(i,i.o,from))z='ex';
+  if(LBK&&from==='bf'&&c.fx.some(f=>f.op==='Y'&&f.tr==='N'))(LBK.yx??=[]).push({...i});
   const taker=from==='bf'&&z==='gy'?exiledInstead(i,c):null;if(taker||from==='bf'&&z==='gy'&&(dieExiled(i,c)||hitExiled(i,c)))z='ex';
   /* per-turn marks: revolt, a nonland permanent left, a card left your graveyard, a creature card went to your graveyard */if(from==='bf'){ctrl.rvt=G.turns;if(!c.land)G.nlb=G.turns}if(z==='gy'&&c.cr&&!isTok(i))own.cgy=G.turns;
   if(from==='bf'){if(i.ra&&i.at!=null){const h=byId(i.at);if(h)sacr(h)}for(const s of A)if(byId(s.id))queue(G.players[s.c],s,fl(s,'xlv'),{subj:u,xc:ctrl.i});ev('lb',ctrl,i,u)}
@@ -8623,10 +8625,10 @@ const payStr=(p,f)=>{let m=f.pay.split('|')[0].replace('^','');if(m==='T'){const
 const payXs=f=>f.pay[0]==='^'?0:(f.pay.split('|')[0].match(/X/g)||[]).length;
 const payCost=(p,f,n=0)=>{const c=parseCost(payStr(p,f));return n?{...c,g:c.g+n*payXs(f)}:c};
 const maxPayX=(p,x,g,self,f)=>{let n=0;while(n<200&&varyPlan(p,x,g,self,()=>planPay(p,payCost(p,f,n+1))))n++;return n};
-function askPayX(p,x,g,self,f){
+function askPayX(p,x,g,src,f){
   if(!payXs(f))return 0;
-  const m=maxPayX(p,x,g,self,f);
-  return m-rulePick(p,['payX',self],`${card(where(self)?.c||{k:'Forest'}).n} — choose X`,Array.from({length:m+1},(_,k)=>'X = '+(m-k)));
+  const m=maxPayX(p,x,g,src.id,f);
+  return m-rulePick(p,['payX',src.id],`${card(src).n} — choose X`,Array.from({length:m+1},(_,k)=>'X = '+(m-k)));
 }
 // the AI pays for "you may …, then"
 // Costs that need no choice: mill, exile the top cards, -1/-1 counters on ~, discard the hand, return ~ to hand (last, ~ leaves).
@@ -8708,7 +8710,7 @@ function lateGate(p,it,src,h){
     const x=extras(f.price.split('|')[1]),plan=varyPlan(p,x,null,src.id,()=>planPay(p,parseCost(payStr(p,{...f,pay:f.price}))));
     if(!plan||!exOk(p,x,src.id))return false;
     if(rulePick(p,['latePay',src.id,it.id],f.price==='|'?card(src).n+' — use its ability?':card(src).n+' — pay '+symbols(f.price.split('|')[0]).map(x=>'{'+x+'}').join('')+'?',[f.price==='|'?'Yes':'Pay','Decline'])===1)return false;
-    const g={pay:f.price},n=askPayX(p,x,null,src.id,g);
+    const g={pay:f.price},n=askPayX(p,x,null,src,g);
     if(payXs(g))h.x=n;
     doPay(p,n?varyPlan(p,x,null,src.id,()=>planPay(p,payCost(p,g,n))):plan);paid=exPay(p,x,src.id);
   }
@@ -19538,7 +19540,7 @@ const CM = {
     // the chosen permanent may be needed for the mana: then another choice still pays
     if (!q) return payable(p, t.f, src) ? undefined : dropTr(t, 1);
     const xs = payXs(t.f),
-      x = xs ? askPayX(p, ex0, a.g, src.id, t.f) : null;
+      x = xs ? askPayX(p, ex0, a.g, src, t.f) : null;
     if (x) q = payable(p, t.f, src, a.g, x);
     doPay(p, q.pl);
     const e = exPay(p, q.ex, t.s, a.g || {});
