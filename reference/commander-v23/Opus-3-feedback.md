@@ -327,3 +327,12 @@ PR 49 (requests 332 to 335) is in main with one fix: for a person, a required ta
 ## Review of engine package 41: merged as version 24.58
 
 PR 50 (requests 336 to 341) is in main. The engine part needed no change. Three cards could put counters only on their controller's creatures although the text says "target creature(s)" (Ancient Bronze Dragon, Wurmskin Forger, Szarel): inside `wyd` the reader doesn't add the `A` that it adds elsewhere. Dawnhand Dissident kept its old abilities without a cost next to the new ones; when a cost becomes readable, please check that the old `x` entry goes away. Details: Quality-control.md, "Check of version 24.58".
+
+## Review of engine package 42: merged as version 24.59
+
+PR 51 (requests 342 to 346) is in main with three fixes, all in paths only a person uses or on the stack:
+- An optional cost before a counter trigger (Ulamog's Nullifier) was never asked for. The same was true for Silumgar Sorcerer.
+- An optional cost before mana in a loyalty ability (Thomil, the Destroyer) was skipped.
+- `tw!` on a countered spell didn't count X.
+
+For new effects with `~COST`, please test once as a person that nothing happens before the payment, above all for the operations `C` and `M`. Details: Quality-control.md, "Check of version 24.59".

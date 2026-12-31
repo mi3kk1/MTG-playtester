@@ -806,7 +806,11 @@ const CM = {
       F[0].op === 'cab' &&
       F[0].a[0] === 'T' &&
       waitingAbilities(p, F[0].a[1], j.id, F[0].a[3] === 't').length;
-    if (copiesWaiting || F.every(f => ['M', 'cw', 'et', 'sr', 'cs', 'rg', 'stn'].includes(f.op) && !needT(f))) {
+    // "You may sacrifice a creature. If you do, add {B}{B}{B}" waits for the payment
+    if (
+      copiesWaiting ||
+      F.every(f => ['M', 'cw', 'et', 'sr', 'cs', 'rg', 'stn'].includes(f.op) && !needT(f) && !f.pay)
+    ) {
       // "only once each turn" is normally used up on the way to the stack
       for (const x of (F[0].cnd || '').split('&')) if (/^o1(!|$)/.test(x)) cond(x, p, j);
       for (const f of F) apply(f, p, src, undefined, it);

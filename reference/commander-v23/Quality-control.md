@@ -685,3 +685,19 @@ Open:
 - "If you revealed a Dragon card or controlled a Dragon as you cast this spell": a person who controls a Dragon has to pick the additional cost to get the bonus.
 - A computer pays an optional additional cost when it is cheap, without weighing the gain.
 - A kicked "choose both" spell can be cast although one mode has no target.
+
+## Check of version 24.59 (requests 342 to 346, PR 51)
+
+What the target was, costs with a choice, processors, "you may exile it. If you do". All 96 changed cards were compared with their texts.
+
+Tried at the table as a person, besides the tests of the package: Academy Rector (also as a token), Gamekeeper, both Inames, Kellan, Driftgloom Coyote, Zephyr Sentinel, Gloomlance, Strider, Hidden Blade, Gore Vassal, Skullport Merchant (can't sacrifice itself), Highway Robbery without anything to pay, K'un-Lun Warrior with two ids for one cost, Emeritus of Ideation, Lim-Dûl's Paladin, Champion of Wits, Warren Pilferers, Ulamog's Reclaimer, Thomil.
+
+Fixed:
+- A person's "when ~ enters, you may PAY. If you do, counter target spell" countered without the payment and without the question (Ulamog's Nullifier; Silumgar Sorcerer and Overcharged Amalgam already before this package). `ask` in `ui-board.js` left before it looked at the cost.
+- Thomil's [0] made {B}{B}{B} for a person without the sacrifice: `abil` in `ui-commands.js` carries out mana effects at once and didn't look at a cost inside the effect.
+- "If that spell's mana value was 3 or less" (Reject Imperfection) left out X. `noteWas` gets the characteristics on the stack now.
+
+Open:
+- Mana from a loyalty ability is made at once instead of using the stack (older than this package).
+- Rooting Kavu and Lamplight Phoenix still ask for their second part.
+- An optional trigger cost is offered even when the effect has no legal target.

@@ -12,6 +12,13 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.59 (2026-12-31)
+
+- 89 more cards run by themselves, for example Boomerang Basics, Fading Hope, Academy Rector, Greenwarden of Murasa, Champion of Wits, Wasteland Strangler and Crypt Lurker.
+- Effects that look at what the target was ("If it was tapped, …", "If its mana value was 3 or less, …") are answered before the target leaves or changes.
+- "Sacrifice an artifact or discard a card" and "put a card an opponent owns from exile into that player's graveyard" work as costs. You choose what to pay with.
+- Fixed: Silumgar Sorcerer countered the spell without asking for the creature, or whether you want to.
+
 ## 24.58 (2026-12-31)
 
 - 76 more cards run by themselves, for example Ancient Bronze Dragon, The Balrog of Moria, High Perfect Morcant, Silumgar's Scorn, Draconic Roar and Maddening Cacophony.

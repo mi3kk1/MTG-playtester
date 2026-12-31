@@ -125,6 +125,9 @@ function num(s,p,it){if(it?.ty!=null&&p&&p.typ!==it.ty){const o=p.typ;p.typ=it.t
   // amounts for creatures whose size counts something (request 310)
   if(s==='exMine')return p.ex.length; // cards you own in exile
   if(s==='foeLifeMax')return Math.max(0,...foes(p).map(q=>q.life));
+  if(typeof s==='string'&&s.startsWith('tw!')){ // tw!FILTER!A!B: A if the target fitted before the effect, else B
+    const v=s.split('!');return num(cxo(it).tw?.[v[1]]?v[2]:v[3],p,it);
+  }
   if(typeof s==='string'&&s.startsWith('rest!')){ // rest!20!lifeMax: 20 minus the highest life total, below 0 too
     const [,a,b]=s.split('!'),x=num(a,p,it),y=num(b,p,it);
     return x==null||y==null?null:x-y;

@@ -56,7 +56,7 @@ const costFits=M=>M.fits?M.fits(M.ids.map(id=>where(id)?.c).filter(Boolean)):M.i
 const okC=i=>{const M=U.mode;return M?.k==='cost'&&M.z==='bf'&&i.c===HU&&!((M.ty==='T'||M.ty==='tw')&&i.tap)&&!(M.ty==='bl'&&noMinus(i))&&!(M.ty==='M'&&!anyKind(i))&&fit(i,M.flt==='Permanent'?'':M.flt,G.players[HU])&&!(M.o&&i.id===M.self)&&!M.not?.includes(i.id)&&(!M.pair||M.not.length>0||G.players[HU].bf.some(x=>x!==i&&fit(x,M.pair.flt.split('/')[1],G.players[HU])))};
 // number of an effect: false = no number, null = has to be asked
 function tnum(t){const f=t.f,p=G.players[HU],a=f.a;let s;switch(f.op){case'nec':s='1';break;case'h':case'pl':case'v':case'w':s=a[0];break;case'b':case'p':if(/^-\d+$/.test(a[0]))return false;s=a[0]==='0'?null:a[0].replace(/^-/,'');break;case'J':s=null;break;case'K':s=/^[#-]/.test(a[1])?a[1].slice(1):null;break;case'W':s=/^[#-]/.test(a[1])?a[1].slice(1):null;break;case'D':case'O':case'L':case'Q':case'I':s=a[0];break;case'P':s=a[0]==='its'?null:a[0].replace('-','');break;case'ct':s=a[1];break;case'H':s=a[0]==='a'?'a':a[0];break;case'E':s=a[1];break;case'B':s=a[0];break;case'M':s=a[1];break;default:s=null}
-  if(s==null||s.includes('targetHand')||f.op==='K'&&f.tgs||/^(t[ng]\.|each:)/.test(s))return false;if(s==='a')return G.drain??0;return num(s,p,{...t.it,x:t.x,id:t.s})}
+  if(s==null||s.includes('targetHand')||s.startsWith('tw!')/* depends on the target that is chosen next */||f.op==='K'&&f.tgs||/^(t[ng]\.|each:)/.test(s))return false;if(s==='a')return G.drain??0;return num(s,p,{...t.it,x:t.x,id:t.s})}
 // what a person chose for this effect when the spell was cast (announce in engine/stack.js)
 const chosenFor=t=>t.ann?null:t.chosen?.[t.f.ax];
 // a choice for a spell being cast: does this effect have targets to choose now?
@@ -65,7 +65,7 @@ function choosesTarget(t){const h=HU;HU=t.src?.c??HU;try{const k=ask(t);return k
 function ask(t){const f=t.f,p=ME(),x=chosenFor(t);
   if(t.modes)return'';
   if(x){if(x.skip||x.gone||f.cnd?.[0]==='>'&&!cond(f.cnd,p,byId(t.s)||t.src,{...t.it,id:t.s}))return'-';return tnum(t)==null?'num':''}
-  if(f.op==='C'&&!t.opts)return t.it?.ctr!=null&&G.stack.some(s=>s.id===t.it.ctr)?'':'-'; // a modal spell's counter mode: its target was chosen when it was cast
+  if(f.op==='C'&&!t.opts){if(!G.stack.some(s=>s.id===t.it?.ctr))return'-';if(!f.pay)return''} // a modal spell's counter mode: its target was chosen when it was cast
   if(f.cnd?.[0]==='>'&&!cond(f.cnd,p,byId(t.s)||t.src,{...t.it,id:t.s}))return'-';
   if(f.pay)return payable(p,f,byId(t.s)||t.src)?'pay':'-';
   if(f.op==='mo')return'mo';if(f.op==='fof')return p.lib.length?'fof':'-';
