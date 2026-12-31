@@ -12,6 +12,15 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.57 (2026-12-31)
+
+- 83 more cards run by themselves, most of them with target cards in graveyards, for example Deathrite Shaman, The Scarab God, Klothys, Lion Sash and Loaming Shaman.
+- You can choose several cards from graveyards at once. The game checks the number, "from a single graveyard" and limits such as "total mana value 3 or less".
+- "If it was a creature card, …", "Otherwise, …" and "for each creature card exiled this way" look at the cards that were really exiled.
+- "Up to one target card from a graveyard" may be left out, and the rest of the ability still happens (for example Immersturm Predator).
+- Spells and abilities that need a target card in a graveyard can't be used without one, and nothing is paid. Before, Shadowfeed or Cemetery Reaper gave their bonus anyway.
+- Fixed: a copy of a token (populate, Rootborn Defenses) could stop the game with an error since version 24.54.
+
 ## 24.56 (2026-12-31)
 
 - 87 more cards run by themselves, most of them spells and abilities with several targets, for example Fireball, Verdurous Gearhulk, Candelabra of Tawnos and Cauldron of Souls.

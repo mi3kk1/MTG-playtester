@@ -49,7 +49,8 @@ const restriction=([F,AB])=>F==='-'?`#${AB==='*'?'':AB}#a`:!AB?`#${F}#s`:AB==='*
 // (Mana Flare). FILTER imprint: lands with the name of the exiled card (Extraplanar Lens). C: only when it was tapped for {C}.
 // The rules on the battlefield that change what p's mana sources make: {g, mrp, barbs}. It runs for every payment, so the printed
 // card is looked up first and the full view is built only where such a rule can be.
-const mayHave=(i,key)=>{const c=i.t!=null?TOK[i.t]:dbk(i.k);return !c||!!(c[key]||c.back?.[key]||c.front?.[key]||i.gx||i.textChanges)};
+// A copy of a token has only t2, a custom token neither k nor t: then the full view decides.
+const mayHave=(i,key)=>{const c=i.copyDown||i.copyCustom||i.cu||i.vr?null:i.t2!=null?TOK[i.t2]:i.t!=null&&!i.ck?TOK[i.t]:i.k!=null?dbk(i.k):null;return !c||!!(c[key]||c.back?.[key]||c.front?.[key]||i.gx||i.copyFx||i.textChanges)};
 function manaRules(p){
   const r={g:[],mrp:[],barbs:[]};
   for(const q of G.players)if(!q.dead)for(const s of q.em?.length?withEm(q):q.bf)if(mayHave(s,'xg')){

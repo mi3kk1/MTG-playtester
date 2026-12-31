@@ -32,8 +32,31 @@ function eachFoeAim(p,f,it,q){
   if(f.op==='gd')return best(q.bf.filter(i=>card(i).cr&&fit(i,f.a[1],p)&&free(i)&&!goaders(i).includes(p.i)));
   return best(q.bf.filter(i=>matches(i,f.a[0])&&fit(i,f.a[1],p)&&free(i)&&!i.tap));
 }
-// cards G,1,FILTER,SIDE can exile: any graveyard, or only opponents' (O)
-const gyTargets=(p,f)=>(f.a[2]==='O'?foes(p):G.players).flatMap(q=>q.gy).filter(i=>fit(i,f.a[1],p));
+// G,1,FILTER,WHO,COUNT,SINGLE,TO: target cards in graveyards. WHO: O opponents, Y yours, X the event's player, p a target
+// player (one who can be targeted), empty anyone. COUNT: u up to one, N up to N, =N exactly N. SINGLE: all from one graveyard.
+// TO: empty exile, h owner's hand, t top of the library, b bottom, s shuffled into it
+const gySeats=(p,w,it)=>w==='O'?foes(p):w==='Y'?[p]:w==='X'?whoP('X',p,{a:[]},it).filter(Boolean):w==='p'?alive().filter(q=>mayAim(p,q,it)):G.players;
+const gyTargets=(p,f,it)=>gySeats(p,f.a[2],it).flatMap(q=>q.gy).filter(i=>fit(i,dynF(f.a[1],p,it),p));
+const gyCount=f=>(f.a[3]||'1').replace(/^=|^u$/,'')||'1';
+// Does an ability or spell that begins with required target cards in a graveyard have too few of them? Then it can't be
+// cast or activated, and a trigger is removed (CR 601.2c, 603.3d). Cards that still ask are left alone.
+function gyShort(p,src,f,it){
+  if(f?.op!=='G'||f.a[0]!=='1'||f.m||f.cnd?.[0]==='>'||/^[^=]/.test(f.a[3]||'')||card(src).un)return false;
+  if(it.x==null&&(f.a[1]||'').includes('#x'))return false; // X isn't chosen yet
+  const L=gyTargets(p,f,it).filter(i=>i.id!==src.id),n=+gyCount(f);
+  return f.a[4]?!L.some(i=>L.filter(x=>x.o===i.o).length>=n):L.length<n;
+}
+// what several cards from a graveyard have to be together: dn different names, dv different mana values, mvN total mana value
+// at most N, pwN total power at most N
+const gyWithin=(p,lim,L,it)=>{
+  if(lim==='dn'||lim==='dv')return new Set(L.map(i=>lim==='dn'?card(i).n:card(i).cmc)).size===L.length;
+  const most=num(lim.slice(2),p,it)??0;return L.reduce((s,i)=>s+(lim[0]==='m'?card(i).cmc:+card(i).p||0),0)<=most};
+// a computer exiles from opponents and moves its own cards
+function gyAim(p,f,it){
+  const n=numAI(gyCount(f),p,it)||0,mine=f.a[2]==='Y'||!!f.a[5]&&f.a[2]!=='O',L=gyTargets(p,f,it).filter(i=>i.id!==it?.id&&(i.o===p.i)===mine).sort((x,y)=>val(y)-val(x));
+  const worth=q=>L.filter(i=>i.o===q.i).slice(0,n).reduce((s,i)=>s+val(i)+.1,0),q=f.a[4]&&alive().sort((x,y)=>worth(y)-worth(x))[0],C=(q?L.filter(i=>i.o===q.i):L).slice(0,n);
+  return f.a[3]?.[0]==='='&&C.length<n?[]:C;
+}
 // cdm: which of its creatures the computer lets hit everything else, and what that is worth
 function cdmWorth(p,f,me){
   const n=pow(me);let v=0;
@@ -186,7 +209,8 @@ function aim(p,fs,it){ // the AI picks targets
     else if(f.op==='tgp'){const c=grantAim(p,f,it);if(c)f.tg=c.id;if(c&&f.a[2]==='lock'&&+f.a[3]>1)f.tgs=all().filter(i=>i.c!==p.i&&grantTarget(p,f,i,it?.id)&&!prot(i,it)).sort((x,y)=>val(y)-val(x)).slice(0,+f.a[3]).map(i=>i.id)}
     else if(f.op==='lookHand')f.tf=foes(p).filter(q=>!pHx(q)).sort((a,b)=>threat(b)-threat(a))[0]?.i;
     else if(f.op==='shuffleGY'&&f.a[0]==='T')f.tf=foes(p).find(q=>!pHx(q))?.i;
-    else if(f.op==='G'&&!'AO'.includes(f.a[0])){const L=foes(p).filter(q=>f.a[0]!=='1'||q.gy.some(i=>fit(i,f.a[1],p))),q=L.sort((a,b)=>gv(b)-gv(a))[0];if(q)f.tf=q.i}
+    else if(f.op==='G'&&f.a[0]==='1'){const L=gyAim(p,f,it).map(i=>i.id);f.tg=L[0]??-1;if(gyCount(f)!=='1')f.tgs=L}
+    else if(f.op==='G'&&!'AO'.includes(f.a[0])){const L=foes(p),q=L.sort((a,b)=>gv(b)-gv(a))[0];if(q)f.tf=q.i}
     else if(ctWho(f)==='T'){const L=ctAim(p,f,it),k=f.op==='P'?numAI(f.a[3]||'1',p,it):f.op==='ct'&&f.a[5]?numAI(f.a[5],p,it):f.op==='dbc'&&f.a[2]?numAI(f.a[2],p,it):1;if(k<1)f.tg=-1;else if(L[0]){f.tg=L[0].id;if(k>1&&L.length>1&&f.a[4]!=='d')f.tgs=L.slice(0,k).map(i=>i.id)}}
     else if(f.op==='P'&&f.a[1]==='G')f.tf=f.a[0][0]==='-'?topT(p).i:p.i;
     else if(f.op==='D'&&f.a[1]==='T'&&f.a[2]!=='Y'){

@@ -62,7 +62,14 @@ function apply0(f,p,src,n,it){
         if(a[1]==='d'?byId(i.id)!==i:!isTok(i)){X.wk++;if(!isTok(i))X.wkNontoken++}
       }});break}
     case'G':{const Q=a[0]==='A'?alive():a[0]==='O'?foes(p):f.tf!=null?[G.players[f.tf]]:[];
-      if(a[0]==='1'){const q=Q[0],i=f.tg!=null?where(f.tg)?.c:q&&q.gy.filter(x=>fit(x,a[1],p)).sort((x,y)=>val(y)-val(x))[0];if(i){X.tg=info(i);recordExile(X,i);move(i,'ex');log(p.i,`${sn} exiles ${card(i).n} from the graveyard.`,q.i===HU?'bad':'')}}
+      if(a[0]==='1'){
+        const w=f.tg!=null?where(f.tg):null,i=f.tg!=null?w?.z==='gy'&&w.c:Q[0]&&Q[0].gy.filter(x=>fit(x,a[1],p)).sort((x,y)=>val(y)-val(x))[0];
+        if(!i)break;
+        const q=G.players[i.o],to=a[5];X.tg=info(i);
+        if(!to){recordExile(X,i);move(i,'ex');log(p.i,`${sn} exiles ${card(i).n} from the graveyard.`,q.i===HU?'bad':'');break}
+        const n=card(i).n;move(i,to==='h'?'hand':to==='t'?'top':'lib');if(to==='s')shuffle(q.lib);
+        log(p.i,`${sn}: ${n} goes from the graveyard ${{h:'to its owner’s hand',t:'on top of its owner’s library',b:'on the bottom of its owner’s library',s:'into its owner’s library'}[to]}.`,'q');
+      }
       else for(const q of Q){const L=a[1]?q.gy.filter(i=>fit(i,a[1],p)):[...q.gy];if(L.length)log(p.i,a[1]?`${sn} exiles ${group(L.map(i=>card(i).n))} from the graveyard of ${vnm(q)}.`:`${sn} exiles the graveyard of ${vnm(q)} (${L.length}).`,q.i===HU?'bad':'');for(const i of L){recordExile(X,i);move(i,'ex')}}break}
     case'D':if(a[1]==='T'&&a[2]==='both'){
       const q=G.players[f.tf];if(!q||q===p||q.dead||pHx(q))break;
@@ -200,7 +207,7 @@ function apply0(f,p,src,n,it){
       break;
     }
     case'J':{if(a[0]==='eo'&&f.tg==null)break;let k=n??(a[0]==='9'?99:numAI(a[0],p,it));const got=[];
-      for(const q of a[1]==='E'?alive():[p]){let m=k;const ff={a:[a[0],a[1]==='E'?'Y':a[1],dynF(a[2],p,it)]};while(m-->0){const own=f.tg!=null&&q===p,i=own?(where(f.tg)?.z==='gy'?where(f.tg).c:null):reanT(q,ff);if(!i)break;
+      for(const q of a[1]==='E'?alive():[p]){let m=k;const ff={a:[a[0],a[1]==='E'?'Y':a[1],dynF(a[2],p,it)]};const took=[];while(m-->0){const own=f.tg!=null&&q===p,i=own?(where(f.tg)?.z==='gy'?where(f.tg).c:null):reanT(q,ff,a[10]?x=>gyWithin(p,a[10],[...took,x],it):null);if(!i)break;took.push(i);
         if(a[4]==='experience'){
           if(!q.gy.includes(i)||!card(i).cr)break;
           if(card(i).cmc>(q.pm?.experience||0)){
@@ -228,7 +235,7 @@ function apply0(f,p,src,n,it){
           if(f.tgs)f={...f,tgs:f.tgs.filter(eligible)};
           else if(f.tg!=null&&!eligible(f.tg))break;
         }
-      }let k=n??numAI(a[0],p,it);if(a[4]==='o'){const C=p.gy.filter(i=>fit(i,a[1],p)).sort((x,y)=>hv(p,x)-hv(p,y))[0];if(C){move(C,'hand');log(p.i,`${sn}: ${card(C).n} back to hand.`)}break}if(f.tgs){for(const id of f.tgs){const w=where(id);if(w?.z==='gy'){move(w.c,a[2]==='t'?'top':'hand');log(p.i,`${sn}: ${card(w.c).n} ${a[2]==='t'?'on top of the library':'back to hand'}.`)}}break}while(k-->0){const i=f.tg!=null&&where(f.tg)?.z==='gy'?where(f.tg).c:p.gy.filter(i=>fit(i,a[1],p)&&(a[3]!=='<'||card(i).cmc<(it.subj?.mv??99))).sort((x,y)=>hv(p,y)-hv(p,x))[0];if(!i)break;move(i,a[2]==='t'?'top':'hand');log(p.i,`${sn}: ${card(i).n} ${a[2]==='t'?'on top of the library':'back to hand'}.`);if(f.tg!=null)break}break}
+      }let k=n??numAI(a[0],p,it);if(a[4]==='o'){const C=p.gy.filter(i=>fit(i,a[1],p)).sort((x,y)=>hv(p,x)-hv(p,y))[0];if(C){move(C,'hand');log(p.i,`${sn}: ${card(C).n} back to hand.`)}break}if(f.tgs){for(const id of f.tgs){const w=where(id);if(w?.z==='gy'){move(w.c,a[2]==='t'?'top':'hand');log(p.i,`${sn}: ${card(w.c).n} ${a[2]==='t'?'on top of the library':'back to hand'}.`)}}break}const took=[];while(k-->0){const i=f.tg!=null&&where(f.tg)?.z==='gy'?where(f.tg).c:p.gy.filter(i=>fit(i,a[1],p)&&(!a[5]||gyWithin(p,a[5],[...took,i],it))&&(a[3]!=='<'||card(i).cmc<(it.subj?.mv??99))).sort((x,y)=>hv(p,y)-hv(p,x))[0];if(!i)break;took.push(i);move(i,a[2]==='t'?'top':'hand');log(p.i,`${sn}: ${card(i).n} ${a[2]==='t'?'on top of the library':'back to hand'}.`);if(f.tg!=null)break}break}
     case'i':{if(f.tr==='S'){X.spellZone='hand';break}const w=where(src.id);if(w&&/^a/.test(f.tr)&&(w.z!=='bf'||src.objectId!=null&&w.c.objectId!==src.objectId))break; /* an activated ability follows it only while it is still that permanent */if(w&&w.z!=='hand'&&w.z!=='lib'){move(w.c,'hand');log(p.i,`${sn} returns to hand.`)}break}
     case'v':for(let k=N(a[0]);k-->0&&p.lib.length;){const c=card(p.lib[0]);if(c.gy||(c.cr&&c.cmc>lands(p)+1)||(c.land&&lands(p)>5))move(p.lib[0],'gy',{force:1});else break}if(a[1]!=='n')evp('svl',p);break;
     case'w':{const c=p.lib[0]&&card(p.lib[0]);if(a[1]==='o')break;if(c&&(c.land?lands(p)>5:c.cmc>lands(p)+3))p.lib.push(p.lib.shift());if(a[1]!=='n')evp('scr',p);break}

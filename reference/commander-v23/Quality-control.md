@@ -654,3 +654,19 @@ Open:
 - "Distribute" divides evenly; a person can't choose another division.
 - "Two target creatures" can be cast with one target.
 - Waxmane Baku (still asks): the ki counters are not removed and only one creature is tapped.
+
+## Check of version 24.57 (requests 332 to 335, PR 49)
+
+Target cards in graveyards. All 119 changed cards were compared with their texts.
+
+Tried at the table as a person, besides the tests of the package: Deathrite Shaman (all three abilities), Klothys with a land, another card and no card, Necrogenesis, Lochmere Serpent with four and five cards, Deadeye Tracker, Carrion Locust, Immersturm Predator, Shamble Back, Sequence Engine with a wrong and a right X, The Scarab God, March from the Tomb, Orcus with too much mana value, Behold the Sinister Six! with two cards of one name, Loaming Shaman across two graveyards, Rooftop Percher, Skullsnatcher and Zombie Cannibal.
+
+Fixed:
+- **A required target card was not required for a person.** With empty graveyards Deathrite Shaman made mana, Necrogenesis a Saproling, Klothys gained 2 life and dealt 2 damage each turn, and Shamble Back could be cast. The older cards of this kind (Shadowfeed, Cemetery Reaper, Cremate) had the same gap. `gyShort` (`targeting.js`) is now asked before a spell is cast (`canCast1`, `payFor1`), before an ability is activated (`abil`) and when a trigger is queued. It looks only at effects that begin with the target card; "up to", modal effects and cards that still ask are left alone.
+- `targetsGone`: only the first effect decides, so that a computer's second ability on the same event isn't lost.
+- **A crash since 24.54 that was ours, not the package's:** `mayHave` (`mana.js`) looked up a copy of a token by a card name it doesn't have. With such a copy on the battlefield (populate, Rootborn Defenses, Determined Iteration) every payment failed. It showed up in random games because Selesnya Eulogist is automatic now.
+
+Open:
+- The same gap exists for targets on the battlefield: an ability with a target there can still be activated without one.
+- If the target card leaves the graveyard in response, a person's ability still carries out the rest. A computer's doesn't.
+- Dawnhand Dissident: its two abilities (blight 1 and blight 2) share one cost in the data and run together.

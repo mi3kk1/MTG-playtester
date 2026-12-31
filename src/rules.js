@@ -3249,4 +3249,12 @@ module.exports={
 "Paralyze":`N:K,-;e:tpx;N:A,0,0,e;xu:epl,X,,m,pm@4,^enx@u`,
 "Dance of the Dead":`e:J,1,A,Creature,at;N:A,1,1,e;xu:epl,X,,m,pm@1B,^enx@u`,
 "Increasing Vengeance":`N:f,Fl,3RR|;S?^cfg:cs,,1;S?cfg:cs,,2`,
+// target cards in graveyards (requests 332 to 335)
+"The Scarab God":`u:L,nZombie,O;u:w,nZombie;a2UB|:J,1,A,Creature,X,,,,,pt:4/4+col:B+sub:Zombie;dS:nes,J,h`,
+"Klothys, God of Destiny":`f1:G,1;f1?>evn!xl.Land!1:M,RG,1;f1?>^evn!xl.Land!1:H,2;f1?>^evn!xl.Land!1:L,2,O,d;N:god,RG,7`,
+"Lochmere Serpent":`aU|&S!Island!1:b,0,0,0;aB|&S!Swamp!1:H,1;aB|&S!Swamp!1:D,1,Y;gUB|?srs:G,1,,O,=5,1;gUB|?srs:bre,h`,
+"Faerie Macabre":`y|:G,1,,,2`,
+"Cathartic Parting":`S:K,ae,s,1,,,O;S:G,1,,Y,4,,s`,
+"Rotten Reunion":`S:G,1,,,u;S:O,1,223,Y;N:f,Fl,1B|`,
+"Puppet Raiser":{fx:`z:G,1,Creature,Y,u;z?>evn!xl.!1:?,seek a creature card with mana value equal to the exiled card’s mana value plus one. It perpetually gains menace.`,un:1},
 };

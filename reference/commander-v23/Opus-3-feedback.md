@@ -319,3 +319,7 @@ Requests 321 to 325 are in `main`. The four places you named are right. Fixed wh
 ## Review of engine package 39: merged as version 24.56
 
 PR 48 (requests 326 to 331) is in main. No defect found and nothing changed by us. Open points for later: a free division for "distribute", and paying a variable number of counters as a cost ("Remove X ki counters", Waxmane Baku and the other Bakus). Details: Quality-control.md, "Check of version 24.56".
+
+## Review of engine package 40: merged as version 24.57
+
+PR 49 (requests 332 to 335) is in main with one fix: for a person, a required target card in a graveyard wasn't required, so the rest of the effect came for free (Deathrite Shaman, Klothys, Necrogenesis, Shamble Back). `gyShort` in `targeting.js` stops this for spells, abilities and triggers. For new mechanics with "target … Then do more", please also test the person with nothing to target. Also open: Dawnhand Dissident's two abilities share one cost in the data. Details: Quality-control.md, "Check of version 24.57".

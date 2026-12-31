@@ -167,6 +167,7 @@ function queue(p,src,fs,it={}){
       targets.map(s=>({...cardChoice(s.c),stackId:s.id})));
     it.ctr=targets[k].id;
   }
+  if(fs[0].tr!=='S'&&!isAb(fs[0])&&gyShort(p,src,fs[0],{...it,id:src.id}))return;
   if(fs[0].op==='divide'&&fs[0].tr!=='S'){
     const shares=divideDamage(p,src,fs[0],it.x,it);
     if(!shares.length)return;
