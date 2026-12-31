@@ -26,6 +26,7 @@ const costHit=(c,flt,p,i,partial)=>!flt||flt.split('/').some(a=>!a||a.split('.')
   if(m.startsWith('name:'))return encodeURIComponent(c.n).replaceAll('.','%2E')===m.slice(5);
   if(m==='atkopp'){const a=i&&p&&G.cb?.atks.find(x=>x.id===i.id);return !!a&&a.def!==p.i&&a.pw==null} // attacking one of your opponents
   if(/^if[A-Z]/.test(m))return !p?.ai||costHit(c,m.slice(2),p,i); // "counter target spell if it's blue": any target is legal for a person, the effect checks it (request 230)
+  if(/^n?is_/.test(m))return !!i&&m.slice(m.indexOf('_')+1).split('_').includes(''+(i.x0??i.id))===(m[0]==='i'); // one of these objects (wayFilter)
   if(m==='goaded')return !!i&&i.id!=null&&goaders(i).length>0;
   if(m==='nhand')return !!i&&i.id!=null&&where(i.id)?.z!=='hand'; // a spell cast from anywhere other than the hand
   if(m==='fromGY'||m==='fromEX')return !!i&&i.id!=null&&where(i.id)?.z===(m==='fromGY'?'gy':'ex'); // a spell cast from there
@@ -187,7 +188,7 @@ function tapMana(p,i,o={}){
 const hasCmd=p=>p.bf.some(i=>i.cmd);
 const dvv=i=>card(i).cr?5+val(i):card(i).gy?4:card(i).land?0:1;
 // sacrifice and discard costs: 'T&S!Creature!3'
-function extras(str){const o={fl:'',sac:null,disc:0,life:0};const[a,...b]=(str||'').split('&');o.fl=a;const l=a.match(/p(\d+)/);if(l)o.life=+l[1];for(const x of b){const q=x.split('!');if(q[0]==='S')o.sac={flt:q[1],n:varyOf(o,'S',q[2]),o:!!q[3],...(q[4]&&{pair:1})};if(q[0]==='D'){o.disc=varyOf(o,'D',q[1]);if(q[2])o.dfl=q[2];if(q[3]==='r')o.drnd=1}if(q[0]==='T')o.tapc={flt:q[1],n:varyOf(o,'T',q[2]),...(q[3]&&{o:1})};if(q[0]==='R')o.ret={flt:q[1],n:varyOf(o,'R',q[2]),...(q[3]&&{o:1})};if(q[0]==='C')o.ctr={n:q[1]==='X'?'X':+q[1],k:q[2]||'qc'};if(q[0]==='c'){o.any=+q[1];o.anyo=q[2]?1:0}if(q[0]==='K')o.each=+q[1];if(q[0]==='E')o.en=+q[1];if(q[0]==='Z')o.zx={flt:q[1],n:+q[2]};if(q[0]==='H')o.hx={flt:q[1],n:varyOf(o,'H',q[2])};if(q[0]==='G')o.gyx={flt:q[1],n:varyOf(o,'G',q[2])};if(q[0]==='Y')o.ssf=1;/* m!N mill, t!N exile the top cards, n!N put -1/-1 counters on ~, A discard the hand, h return ~ to its owner's hand */if(q[0]==='m')o.mill=+q[1];if(q[0]==='t')o.topx=+q[1];if(q[0]==='n')o.m1=+q[1];if(q[0]==='A')o.hand=1;if(q[0]==='h')o.home=1;if(q[0]==='b')o.blight=+q[1];if(q[0]==='e')o.evidence=+q[1];if(q[0]==='f')o.forage=1;if(q[0]==='o')o.either={flt:q[1]==='Permanent'?'':q[1],dfl:q[2]||'',...(q[3]&&{o:1})};if(q[0]==='x')o.proc=+q[1];if(q[0]==='w')o.team=+q[1];if(q[0]==='V')o.rv={flt:q[1],n:+q[2]||1,b:q[3]==='b'}}return o}
+function extras(str){const o={fl:'',sac:null,disc:0,life:0};const[a,...b]=(str||'').split('&');o.fl=a;const l=a.match(/p(\d+)/);if(l)o.life=+l[1];for(const x of b){const q=x.split('!');if(q[0]==='S')o.sac={flt:q[1],n:varyOf(o,'S',q[2]),o:!!q[3],...(q[4]&&{pair:1})};if(q[0]==='D'){o.disc=varyOf(o,'D',q[1]);if(q[2])o.dfl=q[2];if(q[3]==='r')o.drnd=1}if(q[0]==='T')o.tapc={flt:q[1],n:varyOf(o,'T',q[2]),...(q[3]&&{o:1})};if(q[0]==='R')o.ret={flt:q[1],n:varyOf(o,'R',q[2]),...(q[3]&&{o:1})};if(q[0]==='C')o.ctr={n:q[1]==='X'||q[1]==='all'?q[1]:+q[1],k:q[2]||'qc'};if(q[0]==='c'){o.any=+q[1];o.anyo=q[2]?1:0}if(q[0]==='K')o.each=+q[1];if(q[0]==='E')o.en=+q[1];if(q[0]==='Z')o.zx={flt:q[1],n:+q[2]};if(q[0]==='H')o.hx={flt:q[1],n:varyOf(o,'H',q[2])};if(q[0]==='G')o.gyx={flt:q[1],n:varyOf(o,'G',q[2])};if(q[0]==='Y')o.ssf=1;/* m!N mill, t!N exile the top cards, n!N put -1/-1 counters on ~, A discard the hand, h return ~ to its owner's hand */if(q[0]==='m')o.mill=+q[1];if(q[0]==='t')o.topx=+q[1];if(q[0]==='n')o.m1=+q[1];if(q[0]==='A')o.hand=1;if(q[0]==='h')o.home=1;if(q[0]==='b')o.blight=+q[1];if(q[0]==='e')o.evidence=+q[1];if(q[0]==='f')o.forage=1;if(q[0]==='o')o.either={flt:q[1]==='Permanent'?'':q[1],dfl:q[2]||'',...(q[3]&&{o:1})};if(q[0]==='x')o.proc=+q[1];if(q[0]==='w')o.team=+q[1];if(q[0]==='V')o.rv={flt:q[1],n:+q[2]||1,b:q[3]==='b'}}return o}
 const sacPool=(p,s,self)=>p.bf.filter(i=>fit(i,s.flt==='Permanent'?'':s.flt,p)&&!(s.o&&i.id===self));
 const gyLand=(p,i)=>card(i).land&&(stat(p,'lg').length?1:stat(p,'sp').some(({s,f})=>s.spt!==G.turns&&fit(i,f.a[0],p))?2:0);
 const canPayLife=(p,n)=>!n||p.life>=n+(p.ai?8:0)&&!lifeFixed(p)&&!noLifeOrSacrifice(); // a computer player keeps some life
@@ -223,6 +224,37 @@ const ucnt=t=>!t.trig&&(card(t.c).kw.includes('U')||!!t.nc||card(t.c).fx.some(f=
   !!G.players[t.p].uct?.some(e=>e.t===G.turns&&!e.n&&fit(t.c,e.f,G.players[t.p]))||all().some(s=>card(s).fx.some(f=>f.op==='ucn'&&f.tr==='N'&&(f.a[1]==='A'||s.c===t.p)&&fit(t.c,f.a[0],G.players[t.p]))));
 // the "if it's blue" part of a target filter, checked while the effect is carried out
 const ifMiss=(flt,i)=>{const w=flt?.split('.').find(x=>/^if[A-Z]/.test(x));return !!w&&!fit(i,w.slice(2))};
+// Where a countered card goes: fx.a[3] is hand, top, lib, ex, or
+//   tb  the top or the bottom of its owner's library, p chooses
+//   xf  exile, and p may cast it without paying its mana cost for as long as it stays there (xF: play it)
+//   xc  exile, then p may cast it that way now
+//   xs  exile with three time counters, it has suspend
+//   bf  the battlefield under p's control
+// fx.a[4] is a filter for the spells this holds for, the others go to the graveyard.
+function counterTo(p,t,fx,sn,context){
+  let dest=fx?.a[3];
+  const x=t.c,c=card(x),was=context?.g!=null?cxo(context):null;
+  if(was)(was.cd??=[]).push({...x,id:-1,c:t.p});
+  if(dest&&fx.a[4]&&!fit(x,fx.a[4],p))dest='';
+  if(t.fb)return toZone(x,'ex');
+  if(dest==='bf'){
+    const i={id:x.id,objectId:nextObject(),k:x.k,o:x.o,c:x.o,...(x.cmd&&{cmd:1})};
+    G.players[x.o].ex.push(i);
+    const r=move(i,'bf',{c:p.i});
+    if(r){log(p.i,`${card(r).n} enters the battlefield under ${vai(p)?p.name+'’s':'your'} control.`,t.p===HU&&p.i!==HU?'bad':'q');etb(r)}
+    return;
+  }
+  if(dest==='tb')dest=rulePick(p,['counterTo',x.id,t.id],`${sn}: ${c.n}`,['On top of the library','On the bottom of the library'],t.p===p.i?0:1)?'lib':'top';
+  toZone(x,['hand','top','lib','ex'].includes(dest)?dest:/^x[fFcs]$/.test(dest||'')?'ex':'gy');
+  const w=where(x.id);
+  if(w?.z!=='ex'||!/^x[fFcs]$/.test(dest||''))return;
+  if(dest==='xs')w.c.sus=3;
+  else if(dest==='xc'){
+    const f=card(w.c),good=!f.land&&!K(f,'C','S').length&&pure(()=>spellScore(p,w.c))>0;
+    if(!f.land&&rulePick(p,['castFree',context?.id,context?.g,x.id],`${sn}: cast ${c.n} without paying its mana cost?`,['Cast it','Leave it in exile'],good?0:1)===0)freeCast(p,w.c);
+  }
+  else if(dest==='xF'||!card(w.c).land)w.c.xp={p:p.i,t:null,s:context?.id,fc:'0'};
+}
 function counterIt(p,sid,un,sn,fx,context,list){const k=G.stack.findIndex(s=>s.id===sid);if(k<0)return false;const t=G.stack[k],q=G.players[t.p];
   if(t.trig)return false;
   keepForCopies(t);
@@ -239,8 +271,7 @@ function counterIt(p,sid,un,sn,fx,context,list){const k=G.stack.findIndex(s=>s.i
   if(un&&q.ai){const pl=planPay(q,{g:un,pips:[],x:0});if(pl){doPay(q,pl);log(q.i,`${q.name} pays ${un}.`);return false}}
   remember();
   G.stack.splice(k,1);log(p.i,`${sn} counters ${card(t.c).n}.`,t.p===HU?'bad':'good');if(!t.trig)evp('ctr',p);if(G.net?t.p!==p.i:t.p===HU)stOf(t.p).ctr++;if(!t.copy){
-    const dest=fx?.a[3];
-    toZone(t.c,t.fb?'ex':['hand','top','lib','ex'].includes(dest)?dest:'gy');
+    counterTo(p,t,fx,sn,context);
   }
   return true}
 // a modal spell with "counter target spell" as one of several modes

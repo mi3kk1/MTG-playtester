@@ -432,3 +432,26 @@ More costs in `keyword-costs.js`: `&o!FILTER!CARDS[!o]` sacrifice a permanent or
 A cost with a number its player chooses (`variable-costs.js`): the count of `&S!…!N`, `&T`, `&D!N!…`, `&G`, `&H` and `&R` may be `x` (none or more) or `x1` (at least one). How many were chosen is the `x` of the spell or ability. With `{X}` in the mana cost both numbers are the same. `x-2` leaves X alone and makes the spell cost {2} less for each. `extras()` returns `vary`, and `varyFill` / `varyLess` turn it into a cost with a fixed number (`varied`), which `exPay` pays like any other. A person's choice comes as a list of ids in `ch.S`, `ch.T`, `ch.D`, `ch.G`, `ch.H`, `ch.R`; a list that repeats an id or holds one that doesn't fit is refused as a whole. Permanents tapped as a cost can't make mana for it (`varyPlan`). For `&D!x!!r` the marked cards only say how many are discarded at random. A computer player takes the number whose effect is worth most after the loss (`varyBest`, `varyWorth`).
 
 `mny,ACTION,FILTER,MIN`: any number of permanents or cards, chosen while the effect happens. ACTION: `s` sacrifice, `d` discard, `t` tap, `x` exile from your graveyard, `h` return to hand. The number is the amount `mn` (also `mn*2`, `mn+1`) for the rest of the ability, and `mn!N` is the condition "at least N". "When you do" is `wyd,,?mn!1:OP@…`. A counter spell can't use `mn` for its price: the price is set when it is cast (Rites of Refusal still asks).
+
+## Requests 350–356: what happened "this way"
+
+All amounts below read the shared record of one spell or ability (`cxo(it)`), so a later part sees what an earlier part did, also when a person carries out the parts one by one. Use them as amounts, or as a condition through `>evn!AMOUNT!N`.
+
+| Amount | Meaning |
+|---|---|
+| `exs`, `hd` | excess damage / damage dealt to permanents this way (CR 120.10: beyond lethal damage, 1 with deathtouch, or beyond loyalty or defense) |
+| `hq` | damage dealt to a player this way |
+| `kl.FILTER`, `kd.FILTER` | permanents destroyed this way / those of them that died (not exiled instead) |
+| `sl.FILTER`, `sk.FILTER` | permanents sacrificed this way / 1 if the permanent sacrificed as a cost fits |
+| `cd.FILTER` | spells countered this way |
+| `tk` | cards put into your hand by `dg` or `U,h` |
+| `rmd` | counters removed by `rmc` |
+| `dty`, `pwDiscarded`, `pwSacrificed` | card types among the discarded cards, power of the discarded card, total power sacrificed |
+
+Filter words are the usual ones, with `.mine` for "you controlled". `died` fits a card this effect destroyed (Zero Point Ballad), `nsac` a card that was not sacrificed this way (Deadly Brew).
+
+- `C` as `K`'s seventh or `F`'s seventh argument: excess damage goes to the controller instead (for `F` only with trample). `R` as `K`'s seventh or `W`'s sixth: what it damages can't be regenerated this turn.
+- `C,A,,,DEST[,FILTER]`: the countered card goes to `tb` (top or bottom), `xf` / `xF` (exile, cast / play it free while it stays there), `xc` (exile, then cast it free now), `xs` (exile with three time counters and suspend), `bf` (onto the battlefield under your control). `cas` counters all other spells. `slb` on a spell puts the spell itself on the bottom of the library.
+- Cost `&C!all!KIND` removes all counters, and X is their number.
+- `cp`'s fifth argument `half`: half the base power and toughness, rounded up.
+- A person can't carry out an effect that asks about "this way" before the earlier parts of the same ability, nor while a search for it is open.

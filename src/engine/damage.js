@@ -161,7 +161,19 @@ const npdS=(f,t,s)=>!f.a[1]||!!s&&(f.a[1]==='@bd'?(G.cb?.bl?.[s.id]||[]).include
 function isSource(s){return !!s&&(s.k!=null||typeof s.t==='number')}
 // Marks damage on a creature; false when it was prevented. Shields that also do something else still do it when damage can't be prevented (CR 615.12).
 // noncombat damage from the creature s itself (a fight, "deals damage equal to its power"): its lifelink counts
-function creatureHits(s,t,n){if(hurtCr(t,n,undefined,s)&&has(s,'L'))gain(G.players[s.c],n)}
+// Excess damage (CR 120.10): what goes beyond lethal damage, which is 1 from a source with deathtouch, or beyond the loyalty or defense.
+// lethalLeft is asked before the damage is dealt, noteExcess adds up what an effect dealt "this way" (amounts exs and hd).
+const CARDTYPES=['Artifact','Battle','Creature','Enchantment','Instant','Kindred','Land','Planeswalker','Sorcery'];
+function lethalLeft(t,s){
+  const c=card(t),L=[];
+  if(c.cr){const left=Math.max(0,tou(t)-(t.dmg||0));L.push(isSource(s)&&has(s,'D')?Math.min(left,1):left)}
+  if(c.loy!=null)L.push(Math.max(0,t.loy||0));
+  if(c.bat)L.push(cnt(t,'defense'));
+  return L.length?Math.min(...L):0;
+}
+function noteExcess(X,n,left){if(n>0){X.hd=(X.hd||0)+n;X.exs=(X.exs||0)+Math.max(0,n-left)}}
+// returns whether the damage was dealt
+function creatureHits(s,t,n){const hit=hurtCr(t,n,undefined,s);if(hit&&has(s,'L'))gain(G.players[s.c],n);return hit}
 function hurtCr(t,n,late,s){
   let npm;const np=()=>npm??=unpreventable(G.players[s?.c],s,!!late),stopped=()=>{log(t.c,`Damage to ${card(t).n} is prevented.`,'q');return false};
   if(pdTo(t,!!late)&&!np())return false;
@@ -213,7 +225,7 @@ function strike(i,m,p,it,sn,n){
   if(m==='o'){if(sn)log(p.i,`${c.n} phases out.`,me?'bad':'');phaseOut([i]);return}
   if(LIBPLACE[m]){if(sn&&(G.net?i.c!==p.i:me))stOf(i.c).rem++;libraryPlace(i,LIBPLACE[m],G.players[i.o],sn||'');return}
   if(m==='d'&&has(i,'I')){if(sn)log(p.i,`${c.n} is indestructible.`);return}
-  if(m[0]==='#'){const z=SRC&&byId(SRC.id),d=schad(p,SRC,G.players[i.c],i,n??numAI(m.slice(1),p,it),0);if(sn)log(p.i,`${sn}: ${d} damage to ${c.n}.`,me?'bad':'');if(d<=0)return 0;i.dmt=G.turns;if(c.loy!=null||c.bat){if(!placeHit(i,d,undefined,z||SRC))return 0;if(c.loy!=null)i.loy-=d;if(c.bat)take(i,'defense',d);if(!c.cr){wounded(i,{subj:info(i),amt:d});dealtBy(z,d)}}else{hurtCr(i,d,undefined,z||SRC)}if(z&&has(z,'L'))gain(p,d);return d}
+  if(m[0]==='#'){const z=SRC&&byId(SRC.id),d=schad(p,SRC,G.players[i.c],i,n??numAI(m.slice(1),p,it),0);if(sn)log(p.i,`${sn}: ${d} damage to ${c.n}.`,me?'bad':'');if(d<=0)return 0;i.dmt=G.turns;const left=lethalLeft(i,z||SRC);if(c.loy!=null||c.bat){if(!placeHit(i,d,undefined,z||SRC))return 0;if(c.loy!=null)i.loy-=d;if(c.bat)take(i,'defense',d);if(!c.cr){wounded(i,{subj:info(i),amt:d});dealtBy(z,d)}}else{if(!hurtCr(i,d,undefined,z||SRC))return 0}if(z&&has(z,'L'))gain(p,d);if(it?.g!=null)noteExcess(cxo(it),d,left);return d}
   if(m[0]==='~'){const[x,y]=m.slice(1).split('/').map(Number);boost(i,x,y);if(sn)log(p.i,`${sn}: ${c.n} gets ${x<0?'−'+-x:'+'+x}/${y<0?'−'+-y:'+'+y}.`,me?'bad':'');return}
   if(m[0]==='-'){const d=n??numAI(m.slice(1),p,it);i.mp=(i.mp||0)-d;i.mq=(i.mq||0)-d;if(sn)log(p.i,`${sn}: ${c.n} gets −${d}/−${d}.`,me?'bad':'');return}
   if(m==='d'&&c.cr&&umbra(i))return;
@@ -236,14 +248,21 @@ function wasHitBy(id,q){
 const cardSeen=i=>({id:i.id,k:i.k,o:i.o,c:i.o});
 function recordExile(X,i){(X.xl??=[]).push(cardSeen(i))}
 const seenThisWay=(L,F,p)=>(L||[]).filter(i=>!F||i.k&&fit({id:-1,k:i.k,o:i.o,c:i.o},F,p)).length;
+// The permanents destroyed (kl) or sacrificed (sl) this way as they were: amounts kl.FILTER, kd.FILTER (those that died) and sl.FILTER
+const goneSnap=i=>({...i,id:-1,x0:i.id,pw:pow(i)});
+function recordKill(X,snap){
+  const w=where(snap.x0);
+  (X.kl??=[]).push({...snap,...(w?.z!=='ex'&&{dd:1})});
+}
 function recordDiscard(X,i){
   (X.dc??=[]).push({...info(i),k:i.k});
   X.discarded=(X.discarded||0)+1;
 }
 function effectSacrifice(i,group){
-  const u=sacr(i);
+  const snap=group!=null&&byId(i.id)===i?goneSnap(i):null,u=sacr(i);
   if(group!=null&&u){
     const X=cxo({g:group});
+    if(snap)(X.sl??=[]).push(snap);
     X.sacrificed=(X.sacrificed||0)+1;
   }
 }

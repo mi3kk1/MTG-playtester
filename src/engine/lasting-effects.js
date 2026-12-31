@@ -175,8 +175,9 @@ function boardAct(act,L,p,src,it){
     const X=cxo(it); // "for each creature destroyed this way", as with W
     X.wk=X.wkNontoken=0;
     together(()=>{for(const i of L)if(byId(i.id)===i){
-      const token=isTok(i);
+      const token=isTok(i),snap=act==='d'?goneSnap(i):null;
       strike(i,act,p,it||src,null);
+      if(snap&&byId(i.id)!==i)recordKill(X,snap);
       if(act==='d'?byId(i.id)!==i:!token){X.wk++;if(!token)X.wkNontoken++}
     }});
     return;

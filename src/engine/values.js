@@ -123,6 +123,15 @@ function num(s,p,it){if(it?.ty!=null&&p&&p.typ!==it.ty){const o=p.typ;p.typ=it.t
     if(s==='mvMilled')return (cxo(it).ml||[]).reduce((n,id)=>{const w=where(id);return n+(w?card(w.c).cmc:0)},0);
   }
   // amounts for creatures whose size counts something (request 310)
+  if(typeof s==='string'&&s.startsWith('sk.'))return it?.sac?.sk&&fit(it.sac.sk,s.slice(3),p)?1:0; // the permanent sacrificed as a cost fits
+  if(s==='dty')return new Set((cxo(it).dc||[]).flatMap(i=>CARDTYPES.filter(t=>i.t?.split(' ').includes(t)))).size; // card types among the cards discarded this way
+  if(s==='hq')return cxo(it).hq||0; // damage dealt to a player this way
+  if(s==='exs')return cxo(it).exs||0; // excess damage dealt this way
+  if(s==='hd')return cxo(it).hd||0; // damage dealt to permanents this way
+  if(s==='rmd')return cxo(it).rmd||0; // counters removed this way
+  if(s==='tk')return cxo(it).tk||0; // cards put into your hand this way
+  if(s==='pwDiscarded')return cxo(it).dc?.at(-1)?.p??0;
+  if(s==='pwSacrificed')return(cxo(it).sl||[]).reduce((n,i)=>n+(i.pw||0),0);
   if(s==='mn')return cxo(it).mn??0; // how many were chosen for "any number" (mny)
   if(s==='exMine')return p.ex.length; // cards you own in exile
   if(s==='foeLifeMax')return Math.max(0,...foes(p).map(q=>q.life));
@@ -164,6 +173,7 @@ function num(s,p,it){if(it?.ty!=null&&p&&p.typ!==it.ty){const o=p.typ;p.typ=it.t
     if(s.startsWith('more.'))return foes(p).filter(q=>countOf(q,F)>countOf(p,F)).length;
     if(s.startsWith('ml.'))return (cxo(it).ml||[]).map(id=>where(id)).filter(w=>w?.z==='gy'&&fit(w.c,F,p)).length; // cards milled this way
     if(s.startsWith('xl.')||s.startsWith('dl.'))return seenThisWay(cxo(it)[s[0]==='x'?'xl':'dc'],F,p); // cards exiled / discarded this way (request 286)
+    if(/^(?:kl|kd|sl|cd)\./.test(s))return(cxo(it)[{kl:'kl',kd:'kl',sl:'sl',cd:'cd'}[s.slice(0,2)]]||[]).filter(i=>(s[1]!=='d'||s[0]==='c'||i.dd)&&(!F||fit(i,F,p))).length; // destroyed, died, sacrificed, countered this way
     if(s.startsWith('rv.'))return (cxo(it).rv||[]).map(id=>where(id)).filter(w=>w&&fit(w.c,F,p)).length; // cards revealed by rva
     if(s.startsWith('tg.'))return G.players[it?.tf??cxo(it).tp]?.gy.filter(i=>fit(i,F,p)).length??null; // in the target player's graveyard
     if(s.startsWith('gx.'))return [...p.gy,...p.ex.filter(i=>i.o===p.i&&i.fdx==null)].filter(i=>fit(i,F,p)).length; // yours in exile and in your graveyard

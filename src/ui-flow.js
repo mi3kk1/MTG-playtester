@@ -623,6 +623,13 @@ function doTr(t, x = {}, nv) {
     const w = where(x.tg);
     if (w) for (const o of p.tr) if (o.s === t.s && o.it.g === t.it.g) o.it = { ...o.it, subj: info(w.c) };
   }
+  // "you may A. If B happened this way, C": choosing to do A answers the "may", C isn't asked for again
+  if (t.f.pay === '|' && t.g)
+    for (const o of p.tr)
+      if (o.g === t.g && wayFx(o)) {
+        o.f = { ...o.f, pay: null };
+        o.g = 0;
+      }
   const f = { ...t.f, ...x, pay: null };
   if (trOnStk(t, x)) {
     // triggered and activated abilities go on the stack with their targets; they resolve in the order you handled them

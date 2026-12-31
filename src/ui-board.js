@@ -63,7 +63,14 @@ const chosenFor=t=>t.ann?null:t.chosen?.[t.f.ax];
 // a choice for a spell being cast: does this effect have targets to choose now?
 function choosesTarget(t){const h=HU;HU=t.src?.c??HU;try{const k=ask(t);return k==='tgt'||k==='multi'}finally{HU=h}}
 // what has to be decided for one of your effects? '' = runs automatically, '-' = not possible
-function ask(t){const f=t.f,p=ME(),x=chosenFor(t);
+// An effect that asks what happened "this way" waits for the earlier parts of its ability, and for a search that is still open.
+const WAYW=/(?:^|[!,@#:*])(?:exs|hd|hq|tk|rmd|dty|mn|pwDiscarded|mvDiscarded|pwSacrificed|(?:kl|kd|sl|cd|dl|xl|ml|rv)\.[^,!]*)(?=$|[!,@#:*+])/;
+const wayFx=t=>WAYW.test([t.f.cnd||'',...(t.f.a||[])].join(',').replace('>','!'));
+const wayWait=(t,p=ME())=>{
+  if(t.it?.g==null||!wayFx(t))return'';
+  return p.sqv&&p.sqg===t.it.g?'srch':p.tr.slice(0,Math.max(0,p.tr.indexOf(t))).some(o=>o.it?.g===t.it.g)?'part':'';
+};
+function ask(t){const f=t.f,p=ME(),x=chosenFor(t);if(!t.ann&&wayWait(t)==='srch')return'wait';
   if(t.modes)return'';
   if(x){if(x.skip||x.gone||f.cnd?.[0]==='>'&&!cond(f.cnd,p,byId(t.s)||t.src,{...t.it,id:t.s}))return'-';return tnum(t)==null?'num':''}
   if(f.op==='C'&&!t.opts){if(!G.stack.some(s=>s.id===t.it?.ctr))return'-';if(!f.pay)return''} // a modal spell's counter mode: its target was chosen when it was cast

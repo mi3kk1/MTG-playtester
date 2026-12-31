@@ -127,7 +127,7 @@ function sbaRound(){refreshLayers();ctlSync();syncWear();pairsEnd();protChk();
         log(i.c,card(i).n+' goes to the graveyard under the legend rule.','q');
         move(i,'gy');continue;
       }
-      if(card(i).bat&&!card(i).cr){defeat(i);continue}if(card(i).cr&&tou(i)>0&&umbra(i))continue;if(card(i).cr&&tou(i)>0&&i.rg){i.rg--;tapAll([i]);i.dmg=0;log(i.c,`${card(i).n} regenerates.`);continue}log(i.c,`${card(i).n} dies.`);move(i,'gy')}}})
+      if(card(i).bat&&!card(i).cr){defeat(i);continue}if(card(i).cr&&tou(i)>0&&umbra(i))continue;if(card(i).cr&&tou(i)>0&&i.rg&&i.nrt!==G.turns){i.rg--;tapAll([i]);i.dmg=0;log(i.c,`${card(i).n} regenerates.`);continue}log(i.c,`${card(i).n} dies.`);move(i,'gy')}}})
     return true;
   }
 }

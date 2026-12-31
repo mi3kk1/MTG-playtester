@@ -161,6 +161,8 @@ function lcount(s){s=s.toLowerCase().trim().replace(/[.]$/,'');let m;if(/^the (?
   if(/^(?:the number of )?cards in all graveyards$/.test(s))return'allGY';
   if((m=s.match(/^(?:the number of )?(.+? cards?) in all graveyards$/))&&!/named|types?\b|name\b|mana value/.test(m[1])){const q=lnp(m[1]);return q&&!q.other&&q.flt&&!/[!:;#,+*]/.test(q.flt)?'allGY.'+q.flt.replace(/\.Card\b/g,''):null}
   if(m=s.match(/^(?:the number of )?(.+?cards?) revealed this way$/)){const q=lnp(m[1]);return q&&!q.other&&q.flt&&!/[!:;,#+*]/.test(q.flt)?'rv.'+q.flt.replace(/\.Card\b/g,''):null}
+  if(LWAY.includes('e')&&/^(?:that excess damage|(?:the )?(?:amount of )?excess damage dealt(?: to (?:that creature|it))? this way)$/.test(s))return'exs'; // requests 350 to 356
+  if(LWAY.includes('k')&&(m=s.match(/^(?:the number of )?(.+?) (?:that were )?destroyed this way$/))&&(q=lnp(m[1]))&&!q.other&&q.who!=='O'&&!/[!:;,#+*]/.test(q.flt))return'kl.'+(/^permanents?$/.test(m[1])?'':q.flt);
   if(LVAR&&(m=s.match(/^(?:the number of )?(.+?) (?:sacrificed|discarded|exiled|tapped|returned)(?: to (?:your|their owner's) hand)? this way$/i))&&lvarNoun(m[1]))return'x';
   if(/^(?:the number of )?cards? discarded this way$/.test(s))return'discarded';
   if(LWAY&&(m=s.match(/^(?:the number of )?(.*?)(?:cards? )?(exiled|discarded|milled) this way$/))&&LWAY.includes(m[2][0]==='e'?'x':m[2][0])){ // request 286
@@ -1630,7 +1632,7 @@ function lcl0(s,X){if(/gtspec/.test(s))return lgrantE(s,X);{const b=lboard(s,X)|
 const cap1=s=>s.replace(/(^|\s)\w/g,x=>x.toUpperCase());
 const lwho=s=>({'each opponent':'O','your opponents':'O','each player':'A','target player':'T','target opponent':'T','you':'Y','that player':'X','defending player':'F','its controller':'X','each other player':'O','that creature\'s controller':'X'})[s.toLowerCase().trim()]||null;
 function ldmg(n,w){w=w.toLowerCase().trim();let q;{const d=w.match(/^(.+?) and (\d+) damage to (.+)$/);if(d){if(/other/.test(d[3]))return null;const x=ldmg(n,d[1]),y=ldmg(d[2],d[3]);return x&&y?[...x,...y]:null}}if(/ and /.test(w)){const a=w.split(/ and /).map(x=>ldmg(n,x));return a.every(Boolean)?a.flat():null}
-  if(/^any target$|^any other target$/.test(w))return[`K,cpf,#${n},1,,`];if(/^target player or planeswalker$/.test(w))return[`K,fp,#${n},1,,`];const p=lwho(w.replace(/ or planeswalker$/,''));if(p)return[`L,${n},${p},d`];/* damage, not loss of life: lifelink, prevention and damage triggers see it */
+  if(/^any target$|^any other target$/.test(w))return[`K,cpf,#${n},1,,${w==='any target'?'':'perm.oth'}`];if(/^target player or planeswalker$/.test(w))return[`K,fp,#${n},1,,`];const p=lwho(w.replace(/ or planeswalker$/,''));if(p)return[`L,${n},${p},d`];/* damage, not loss of life: lifelink, prevention and damage triggers see it */
   if(/^target /.test(w)||/^up to one target/.test(w)){if(/\b(?:target|or|one) (?:player|opponent)\b|\bplayer or\b|\bopponent or\b/.test(w))return[`K,cpf,#${n},1,,`];q=lnp(w);return q&&[`K,${q.ts},#${n},1,,${/^(Creature|Planeswalker|\/)*$/.test(q.flt)?'':q.flt}${q.who==='O'?',O':q.who==='Y'?',Y':''}`]}
   if(/^each /.test(w)){/* request 217: the creatures of the player of the trigger or of the defending player */const PL=w.match(/ (that|defending) player controls$/);q=lnp(w);if(!q||q.other&&!/^each other (creature|creature you control|creature your opponents control)$/.test(w)||!/c/.test(q.ts))return null;const F=q.who==='Y'?[q.flt==='Creature'?'':q.flt,'mine'].filter(Boolean).join('.'):q.flt==='Creature'?'':q.flt;if(q.who==='Y'&&/\//.test(q.flt))return null;return[`W,${q.ts.replace(/[^cp]/g,'')},#${n},${PL?PL[1]==='that'?'X':'F':q.who==='O'?'O':'A'},${F}${q.other?',o':''}`]}return null}
 const QT=s=>'?,'+s.replace(/ ?⟦(\d+)!(\d*|\+)⟧ /g,(_,a,b)=>` ${a}${b==='+'||!b?b:'–'+b}: `).replace(/,/g,'‚').replace(/;/g,';').replace(/[\t\n]/g,' ').slice(0,260);
@@ -1864,7 +1866,7 @@ function lany(t){
   return{fx:[A,...L.map(x=>c+x)],ok:1};
 }
 const LVX=/(?:^|[,#!-])x(?=$|[,*+!\/])/,LVXG=/((?:^|[,#!-]))x(?=$|[,*+!\/])/g;
-const lwayOf=fx=>[...new Set(fx.map(z=>z.replace(/^\?[^:]*:/,'')).map(z=>/^(?:G|xi|xt|im)(?:,|$)|^I,[^,]*,[^,]*,x|^Q,[^,]*,[^,]*,c,[^,]*,x/.test(z)?'x':/^I,/.test(z)?'m':/^Q,/.test(z)?'d':''))].join('');
+const lwayOf=fx=>[...new Set(fx.map(z=>z.replace(/^\?[^:]*:/,'')).map(z=>/^(?:G|xi|xt|im)(?:,|$)|^I,[^,]*,[^,]*,x|^Q,[^,]*,[^,]*,c,[^,]*,x/.test(z)?'x':/^I,/.test(z)?'m':/^Q,/.test(z)?'d':/^(?:K,[^,]*,#|F,C,,1)/.test(z)?'e':/^(?:[KW],[^,]*,d(?:,|$)|apc,d,)/.test(z)?'k':/^E,/.test(z)?'s':/^(?:dg,[^,]*,[^,]*,hand|U,h)(?:,|$)/.test(z)?'t':''))].join('');
 function lway(t){
   if(LWAY||!/\bthis way\b/i.test(t)||/["\u201c\u27e6\u2022]|\binstead\b|\bwould\b|\bchoose one\b|\bthose cards\b/i.test(t))return null;
   const S=t.trim().replace(/\.$/,'').split(/\. /);let k=S.findIndex(s=>/\bthis way\b/i.test(s));
@@ -1881,7 +1883,41 @@ function lway(t){
     for(let s of S.slice(k)){
       s=s.replace(/^Then /i,'');
       let m,c='',e=s;
-      if(m=s.match(/^If (no|an?|one or more|at least one|two|three|four)(?: or more)? (.*?)(?:cards? )?(?:was|were|is|are) (exiled|discarded|milled) this way, (.+)$/i)||s.match(/^If you (exile|exiled|discard|discarded|mill|milled) (no|an?|one or more|at least one|two|three|four)(?: or more)? (.*?)(?:cards? )?this way, (.+)$/i)){
+      if(!LWAY.length)return null;
+      // the last effect's flag R: what it dealt damage to can't be regenerated this turn
+      if(/^(?:A creature|Creatures) dealt damage this way can't be regenerated this turn$/i.test(s)){
+        const j=out.findIndex(z=>/^(?:K,[^,]*,#|W,[^,]*,#)/.test(z)),y=j>=0&&out[j].split(','),w=y&&(y[0]==='K'?7:6);
+        if(!y||y[w])return null;
+        while(y.length<w)y.push('');y[w]='R';out[j]=y.join(',');last=null;continue;
+      }
+      // "When you discard a nonland card this way, …": a trigger of its own
+      if(m=s.match(/^When you discard (?:a|an|one or more) (.*?)cards? this way, (.+)$/i)){
+        if(!rec.includes('d')||h.fx.some(z=>/^(?:\?[^:]*:)?Q,[^,]*,(?!Y)/.test(z))||/\b(?:it|its|those|them|they|their|that)\b/i.test(m[2]))return null;
+        let F='';if(m[1].trim()){const q=lnp(m[1].trim()+' card');if(!q||q.other||q.who!=='A'||!q.flt||/[!:;#,+*&]/.test(q.flt))return null;F=q.flt.replace(/\.Card\b/g,'')}
+        const r=leffAll(up(m[2])+'.');
+        if(!r.ok||r.cnd||r.pay||!r.fx.length||r.fx.some(z=>/^\?|^!|@/.test(z)))return null;
+        out.push('wyd,,'+r.fx.map(z=>`?evn!dl.${F}!1:`+z.replace(/,/g,'@')).join(','));last=null;continue;
+      }
+      if(m=s.match(/^If excess damage (?:was|is) dealt(?: to (that creature|a creature|that permanent|a permanent))? this way, (.+)$/i)){
+        if(!rec.includes('e')||/creature/.test(m[1]||'')&&h.fx.some(z=>/^K,(?!c,|cpf,)/.test(z)))return null;
+        c='evn!exs!1';e=m[2];last=c;
+      }
+      else if(m=s.match(/^If (?:that (creature|permanent|artifact|land|enchantment)|it) (dies|died|(?:is|was) destroyed|(?:is|was) put into a graveyard) this way, (.+)$/i)){
+        if(!rec.includes('k'))return null;
+        c=`evn!${/destroyed/.test(m[2])?'kl':'kd'}.!1`;e=m[3];last=c;
+      }
+      else if((m=s.match(/^If (you )(sacrificed) an? (.+?) this way, (.+)$/i))||(m=s.match(/^If an? ()(.+?) (?:was|is) (sacrificed|destroyed) this way, (.+)$/i))){
+        const y=!!m[1],v=(y?m[2]:m[3]).toLowerCase()[0]==='s'?'s':'k',w=y?m[3]:m[2],q=lnp(w);
+        if(!rec.includes(v)||!q||q.other||q.who!=='A'||/[!:;#,+*&]/.test(q.flt)||!q.flt&&!/^permanent$/i.test(w))return null;
+        c=`evn!${v}l.${[...(y?['mine']:[]),...(q.flt?[q.flt]:[])].join('.')}!1`;
+        if(y&&q.flt.includes('/'))c=`evn!${v}l.${q.flt.split('/').map(x=>x+'.mine').join('/')}!1`;
+        e=m[4];last=c;
+      }
+      else if(m=s.match(/^If you (?:didn't|don't) put a card into your hand this way, (.+)$/i)){
+        if(!rec.includes('t'))return null;
+        c='^evn!tk!1';e=m[1];last=c;
+      }
+      else if(m=s.match(/^If (no|an?|one or more|at least one|two|three|four)(?: or more)? (.*?)(?:cards? )?(?:was|were|is|are) (exiled|discarded|milled) this way, (.+)$/i)||s.match(/^If you (exile|exiled|discard|discarded|mill|milled) (no|an?|one or more|at least one|two|three|four)(?: or more)? (.*?)(?:cards? )?this way, (.+)$/i)){
         const y=/^(?:exile|discard|mill)/i.test(m[1]),n=(y?m[2]:m[1]).toLowerCase(),w=(y?m[3]:m[2]).trim(),v=V[(y?m[1]:m[3]).toLowerCase()];
         if(!rec.includes(v)||y&&v!=='x'&&h.fx.some(z=>/^(?:\?[^:]*:)?[QI],[^,]*,(?!Y)/.test(z)))return null; // "if you discarded": the engine doesn't tell whose card it was
         let F='';if(w){const q=lnp(w+' card');if(!q||q.other||q.who!=='A'||!q.flt||/[!:;#,+*&]/.test(q.flt))return null;F=q.flt.replace(/\.Card\b/g,'')}
@@ -1890,7 +1926,7 @@ function lway(t){
       else if(m=s.match(/^Otherwise, (.+)$/i)){if(!last)return null;c=last[0]==='^'?last.slice(1):'^'+last;e=m[1];last=null}
       else if(m=s.match(/^For each (.*?cards? (?:exiled|discarded|milled) this way), (.+)$/i)){if(/^(?:its|their|that)\b/i.test(m[2]))return null;e=m[2]+' for each '+m[1]}
       else if(!/\bthis way\b/i.test(s))last=null;
-      if(/\b(?:it|its|that|those|them|they|their|his|her)\b/i.test(e.replace(/\bthat many\b/i,'\u0001').replace(/\u0001/,()=>c?'that':'that')))return null;
+      if(/\b(?:it|its|that|those|them|they|their|his|her)\b/i.test(e.replace(/\bexcess damage dealt to that creature\b|\bthat excess damage\b/i,'').replace(/\bthat many\b/i,'\u0001').replace(/\u0001/,()=>c?'that':'that')))return null;
       const r=leffAll(up(e)+'.');
       if(!r.ok||r.cnd||r.pay||!r.fx.length||r.fx.some(z=>/^\?|^!/.test(z)))return null;
       if(c&&h.pay&&c[0]==='^')return null;
@@ -3177,6 +3213,7 @@ function lasl(w){w=w.toLowerCase().trim().replace(/^your team controls /,'you co
   /* request 285: conditions behind "Then if" */{let n;const N={a:1,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12},num=x=>N[x]||+x;
     if(n=w.match(/^(?:~|it) has no ([a-z]+) counters? on (?:it|~)$/))return'^cn!'+n[1]+'!1';
     if(n=w.match(/^there are (\w+) or more ([a-z]+) counters on (?:it|~)$/))return num(n[1])?'cn!'+n[2]+'!'+num(n[1]):null;
+    if(n=w.match(/^(?:~|it|this creature) (attacked|didn't attack) this turn$/))return n[1]==='attacked'?'atd':'^atd';
     if(n=w.match(/^(?:~|it) has (power|toughness) (\d+) or greater$/))return'slf!'+(n[1]==='power'?'pw':'tou')+n[2];
     if(w==='an opponent has more life than you')return'mor!life';
     if((n=w.match(/^an opponent controls more (creature|artifact|enchantment)s than you$/)))return'mor!'+n[1][0].toUpperCase()+n[1].slice(1);

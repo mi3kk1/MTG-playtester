@@ -562,7 +562,7 @@ function finishSpell(end){
   const z=end.z==='ex'&&!end.rb?'ex':dest||end.z;
   // "exile that card instead of putting it into your graveyard as it resolves. If you do, return it to your hand …"
   const back=end.back&&(z==='gy'||z==='ex'&&end.z==='ex'&&!end.rb);
-  toZone(end.c,back?'ex':z);
+  toZone(end.c,back?'ex':z==='bot'?'lib':z);
   if(back){const w=where(end.c.id);if(w?.z==='ex')(G.nes??=[]).push({id:w.c.id,object:w.c.objectId??0,z:'ex',p:end.back.p,act:'h',how:'',n:end.back.n})}
   if(dest==='lib')shuffle(G.players[end.c.o].lib);
   if(end.rb&&!dest){const w=where(end.c.id);if(w?.z==='ex')w.c.rbd=1}
