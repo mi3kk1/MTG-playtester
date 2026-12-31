@@ -106,7 +106,7 @@ function apply1(f,p,src,n,it){ // true = done
     case'pk':{const k=numAI(a[2]||'1',p,it),C=L().sort((x,y)=>a[3]==='bf'?val(y)-val(x):hv(p,y)-hv(p,x)).slice(0,k);X.did=C.length?1:0;for(const i of C){log(p.i,`${sn}: ${card(i).n} ${a[3]==='bf'?'enters the battlefield':a[3]==='top'?'goes on top of the library':'to hand'}.`);const r=move(i,a[3]||'hand',a[3]==='bf'?{c:p.i,tap:a[4]==='t'?1:0}:{force:1});if(r)etb(r)}break}
     case'dg':{const k=num(a[0],p,it)||0,top=p.lib.slice(0,k),m=numAI(a[1]||'1',p,it),C0=L().sort((x,y)=>p.ai?hv(p,y)-hv(p,x):0).slice(0,m);let C=C0;if(a[6]){let R=num(a[6],p,it)??0;C=C.filter(i=>card(i).cmc<=R&&(R-=card(i).cmc,1))}let got=0;
       for(const i of C){got++;if(a[2]==='cast'){freeCast(p,i);continue}const r=move(i,{hand:'hand',bf:'bf',top:'top',hx:'ex',ex:'ex',gy:'gy',xp:'ex'}[a[2]],a[2]==='bf'?{c:p.i,tap:(a[5]||'').includes('t')?1:0}:{force:1});if(a[2]==='bf'&&r&&(a[5]||'').includes('a')&&G.cb?.p===p.i&&card(r).cr){r.tap=1;joinAttack(p,[r],it,src)}if(a[2]==='bf'&&r&&a[7])grantUntilCleanup(r,a[7]);if(a[2]==='hx'){const w=where(i.id);if(w){w.c.av=src.id;w.c.fdx=p.i}}if(a[2]==='xp'){const w=where(i.id);if(w)w.c.xp={p:p.i,t:G.turns}}{const W={hand:'to hand',bf:'enters the battlefield',top:'to the top',gy:'to the graveyard',ex:'to exile',xp:'to exile, playable this turn'}[a[2]];log(p.i,a[2]==='hx'?`${sn} exiles a card face down.`:`${sn}: ${p.ai&&a[2]==='hand'?'a card':card(i).n} ${W}.`,undefined,a[2]==='hand'||a[2]==='top'?`${sn}: a card ${W}.`:undefined)}if(r)etb(r)}if(a[2]==='hand')X.tk=(X.tk||0)+got;
-      const rest=top.filter(i=>!C.includes(i)&&where(i.id)?.z==='lib');if(a[3]==='gy'||a[3]==='hand')for(const i of rest)move(i,a[3],{force:1});else if(a[3]!=='top'){p.lib=p.lib.filter(i=>!rest.includes(i));p.lib.push(...shuffle(rest))}break}
+      const rest=top.filter(i=>!C.includes(i)&&where(i.id)?.z==='lib');if(a[3]==='gy'||a[3]==='hand')for(const i of rest)move(i,a[3],{force:1});else if(a[3]!=='top'){p.lib=p.lib.filter(i=>!rest.includes(i));p.lib.push(...shuffle(rest));if(a[3]==='shuf')shuffle(p.lib)}break}
     // fg,WHO,FILTER,COUNT,FLAGS,COST: cast cards from graveyards now (flags: castNow; r one at random, exiled first)
     case'fg':{
       const F=a[3]||'',s=new Set();
@@ -516,7 +516,7 @@ function apply1(f,p,src,n,it){ // true = done
     case'kz':{const i=byId(X.tg?.id);if(i)strike(i,a[0],p,it||src,sn);break}
     case'dsl':{const i=byId(src.id);if(i)strike(i,'#'+a[0],p,it,sn);break} // it deals damage to itself
     case'dpw':{const i=a[0]==='S'?byId(src.id):t||(p.ai?ctAim(p,{op:'P',a:['1','T']},it)[0]:null);if(i){X.tg=info(i);const q=tou(i);i.mp=(i.mp||0)+pow(i);if(a[1]==='b')i.mq=(i.mq||0)+q;log(p.i,`${card(i).n} now has power ${pow(i)}${a[1]==='b'?` and toughness ${tou(i)}`:''}.`,'q')}break}
-    case'mbk':if(t){t.mbk={t:G.turns,id:src.id};log(p.i,`${card(t).n} blocks ${sn} this turn if able.`,'q')}break;
+    case'mbk':{const at=a[0]==='Z'?byId(f.me):src;if(t&&at&&t.id!==at.id){t.mbk={t:G.turns,id:at.id};log(p.i,`${card(t).n} blocks ${card(at).n} this turn if able.`,'q')}break} // Z: the earlier target of the same spell
     case'una':{const i=byId(src.id),h=i?.at!=null&&byId(i.at);if(!i||i.at==null)break;i.at=null;log(p.i,`${sn} comes off${h?' '+card(h).n:''}.`,'q');sba();break} // reconfigure: unattach it
     case'nbk':noBlockTurn(f,p,src,X,t,sn);break;
     case'nbs':if(t){t.nbs={t:G.turns,id:src.id};log(p.i,`${card(t).n} can’t block ${sn} this turn.`,'q')}break;

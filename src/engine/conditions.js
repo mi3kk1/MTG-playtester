@@ -22,7 +22,7 @@ function cond(c,p,s,it){
     case'chs':return !!s&&(byId(s.id)||s).anchor===a[1]; // the anchor word chosen as it entered
     case'omore':return foes(p).some(q=>countOf(q,a[1])>=countOf(p,a[1])+ +(a[2]||1)); // an opponent controls more of these than you (at least N more)
     // request 212: num!AMOUNT!N an amount is N or more; foe!FILTER!N one opponent controls N or more; ocast / odrew!N one opponent cast / drew N this turn
-    case'num':return(num(a.slice(1,-1).join('!'),p,s)||0)>=+a.at(-1);
+    case'num':return(num(a.slice(1,-1).join('!').replace(/\both\b/,()=>'no'+(s?.id??-1)),p,s)||0)>=+a.at(-1);
     case'foe':return foes(p).some(q=>q.bf.filter(i=>fit(i,a[1],q)).length>=+(a[2]||1));
     case'foeNo':return foes(p).some(q=>!q.bf.some(i=>fit(i,a[1],q)));
     case'ocst':return foes(p).some(q=>castSoFar(q,a[1])>0); // an opponent cast a spell that fits this turn
@@ -46,6 +46,7 @@ function cond(c,p,s,it){
     case'nomon':return G.mon==null; // there is no monarch
     case'emvgt':return (it?.subj?.mv??0)>(num(a.slice(1).join('!'),p,s)||0); // the mana value of the spell of this event is greater than …
     case'crime':return p.crT===G.turns; // you committed a crime this turn
+    case'fpl':return p.i===G.start; // you were the starting player
     case'night':return G.dn==='night';
     case'ttou':return p.bf.filter(i=>card(i).cr).reduce((n,i)=>n+Math.max(0,tou(i)),0)>=+a[1]; // total toughness
     case'nfd':return!it?.fd; // not the first card of that player's draw step

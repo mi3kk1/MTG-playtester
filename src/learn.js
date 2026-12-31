@@ -1452,7 +1452,7 @@ function lcl0(s,X){if(/gtspec/.test(s))return lgrantE(s,X);{const b=lboard(s,X)|
   // bite: one creature deals damage equal to its power to another
   if(/^target creature you control deals damage equal to its power to another target creature$/i.test(s))return['F,C,,1,,A'];
   /* cdm (request 210): that creature hits everything else */if(m=s.match(/^(?:choose (target [^.]*?creature you control)\. it|(target [^.]*?creature you control)) deals damage equal to its power to each other creature( and each opponent)?$/i)){const q=lnp(m[1]||m[2]);return q&&!q.other&&q.who==='Y'&&!/[!:;#,]/.test(q.flt)?[`cdm,${q.flt==='Creature'?'':q.flt},${m[3]?',O':''}`]:null}
-  if(/^target creature you control deals damage equal to its power to (?:target|up to one target) creature(?: or planeswalker)?(?: you don't control| an opponent controls)$/i.test(s))return['F,C,,1'];
+  if(/^target creature you control deals damage equal to its power to (?:target|up to one target) creature(?: or planeswalker)?(?: you don't control| an opponent controls)$/i.test(s))return[/or planeswalker/i.test(s)?'F,C,,1,,,,P':'F,C,,1'];
   // amount suffix
   if(m=s.match(/^search your library for up to X basic land cards, where X is the number of (.+?)[,.] put (?:them|those cards) onto the battlefield tapped(?:, then shuffle)?$/i)){const c=lcount(m[1]);return c?[`R,${c},b,Basic`]:null}
   let cnt=null;if(m=s.match(/^(.*?),? (?:where x is|for each) (.+)$/i)){cnt=lcount(m[2]);if(!cnt)return null;s=m[1];LCL_CNT=1}

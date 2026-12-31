@@ -249,7 +249,7 @@ const cardSeen=i=>({id:i.id,k:i.k,o:i.o,c:i.o});
 function recordExile(X,i){(X.xl??=[]).push(cardSeen(i))}
 const seenThisWay=(L,F,p)=>(L||[]).filter(i=>!F||i.k&&fit({id:-1,k:i.k,o:i.o,c:i.o},F,p)).length;
 // The permanents destroyed (kl) or sacrificed (sl) this way as they were: amounts kl.FILTER, kd.FILTER (those that died) and sl.FILTER
-const goneSnap=i=>({...i,id:-1,x0:i.id,pw:pow(i)});
+const goneSnap=i=>({...i,id:-1,x0:i.id,pw:pow(i),tu:tou(i)});
 function recordKill(X,snap){
   const w=where(snap.x0);
   (X.kl??=[]).push({...snap,...(w?.z!=='ex'&&{dd:1})});

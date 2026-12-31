@@ -160,8 +160,8 @@ test('Quistis Trepe: any graveyard, mana of any type, and nothing without mana',
     cost(H, { G: g });
     const n = hand(H);
     picks(H, [x]);
-    expect(first(H)).toBeDefined();
-    picks(H, [d]);
+    expect(!!first(H)).toBe(g === 3); // a card that can't be paid for isn't offered
+    if (g === 3) picks(H, [d]);
     expect(names(H, 1, 'ex')).toEqual(g === 3 ? ['Divination'] : []);
     expect(names(H, 1, 'gy').length).toBe(g === 3 ? 1 : 2);
     expect(hand(H)).toBe(g === 3 ? n + 2 : n);
@@ -172,6 +172,7 @@ test('Helmut Zemo: the counter only after casting', () => {
   for (const use of [true, false]) {
     const H = table(), h = put(H, 0, 'Helmut Zemo, Mastermind'), [d] = gy(H, 0, 'Divination');
     now(H, h).p1 = 3;
+    for (let n = 0; n < 3; n++) put(H, 0, 'Island');
     act(H, 0, 'atk', { A: [{ id: h.id, def: 1 }] });
     finish(H);
     pool(H);

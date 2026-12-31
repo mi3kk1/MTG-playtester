@@ -131,6 +131,7 @@ function withTargets(fx, plan, slots) {
     if (!s) return h;
     delete h.tg; delete h.tf;
     const many = h.tgs; delete h.tgs;
+    if (f.a) h.a = f.a.map(x => (typeof x === 'string' ? x.replace(/nis_[\d_]+/g, 'ntg') : x)); // "another target" was worked out for the computer's own targets
     if (isPlayer(s[0])) h.tf = seatOf(s[0]);
     else {
       const ids = s.map(idOf).filter(x => x != null);

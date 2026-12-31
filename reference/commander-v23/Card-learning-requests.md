@@ -484,3 +484,9 @@ Since 2026-12-23 card learning may change engine files again, as a pull request 
 | 359 | Opus 3 (done, in main) | `N:sp`, `gcs`, `N?…:f` | "Once during each of your turns, you may cast … from your graveyard" | 54 | Muldrotha, Kess, Karador, Danitha, Yawgmoth's Will, Haakon |
 | 360 | Opus 3 (done, in main) | op `fg` | "You may cast target instant or sorcery card from a graveyard" | 16 | Toshiro Umezawa, Quistis Trepe, Halo Forager, Diluvian Primordial |
 | 361 | Opus 3 (done, in main) | op `gcp` | "That card may be cast this turn" | 6 | Mission Briefing, Sins of the Past, Kethis |
+| 362 | Opus 3 (in review) | filter word `ntg` | "another target", also for players | 13 | Arc Trail, Cone of Flame, Incremental Growth, Steal Strength |
+| 363 | Opus 3 (in review) | `F,Z`, `mbk,Z` | the creature chosen before fights, bites or has to be blocked | 25 | Savage Swipe, Hunt the Weak, Joust, Cosmic Hunger |
+| 364 | Opus 3 (in review) | `N:kk,0,g`, `gf` | Gift: an opponent gets a card or a token, the spell does more | 14 | Into the Flood Maw, Dawn's Truce, Nocturnal Hunger |
+| 365 | Opus 3 (in review) | `O,…,ae`, `J` flag `A` | tapped and attacking each opponent, or from the graveyard | 2 | Adeline, Alesha |
+| 366 | Opus 3 (in review) | `N:ga` with `pr2` | "Cats you control have protection from Rats" | 1 | Hungry Lynx |
+| 367 | Opus 3 (in review) | amounts, conditions, filter words | see Card-learning-engine.md | 20 | Phthisis, Garna, Damning Verdict, Wojek Investigator |

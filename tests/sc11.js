@@ -1454,7 +1454,7 @@ T('"discard two cards unless you discard an X card" (thr) and an unread "unless"
   A('Thirst for Knowledge: thr,Artifact',E.find('Thirst for Knowledge').fx.some(f=>f.op==='thr'&&f.a[0]==='Artifact'));
   P.hand=[{id:id++,k:'Sol Ring',o:0,c:0},{id:id++,k:'Forest',o:0,c:0},{id:id++,k:'Island',o:0,c:0}];g.prompts=[];E.apply(E.find('Thirst for Knowledge').fx.find(f=>f.op==='thr'),P,P.bf[0]||put('Forest',0));
   const pr=g.prompts.find(x=>x.t==='disc');A('the human is asked for two cards or one artifact',pr&&pr.n===2&&pr.bl==='Artifact',JSON.stringify(g.prompts));g.prompts=[];
-  A('Compulsive Research asks',!!E.find('Compulsive Research').un);A('Demanding Dragon asks',!!E.find('Demanding Dragon').un);
+  A('Compulsive Research asks',!!E.find('Compulsive Research').un);A('Demanding Dragon: the opponent sacrifices a creature or takes 5',!E.find('Demanding Dragon').un&&E.find('Demanding Dragon').fx.some(f=>f.op==='epl'&&f.a[2]==='u'));
 });
 T('a spell whose database kept only part of it takes the rest from the text (Instill Infection, Last Breath); others ask',()=>{
   P.bf=[];for(let n=0;n<4;n++)put('Swamp',0);const b=put('Colossal Dreadmaw',1);const h={id:id++,k:'Instill Infection',o:0,c:0};P.hand=[h];P.lib=[{id:id++,k:'Forest',o:0,c:0}];const hn=1;

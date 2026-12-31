@@ -63,7 +63,7 @@ function castNow(p,i,F,cost){
   if(!F.includes('p')){freeCast(p,i,o);return true}
   const had=i.xp;
   i.xp={p:p.i,...(F.includes('y')&&{any:1}),...(cost&&{em:cost})};
-  const r=canCast(p,i);
+  const r=canCast(p,i,null,{x0:!p.ai});
   let x=r?.x||0,pay=r;
   if(r&&x&&card(i).c.x&&!p.ai){
     x-=rulePick(p,['castX',i.id],`${n} — choose X`,Array.from({length:x+1},(_,k)=>'X = '+(x-k)));
@@ -73,6 +73,14 @@ function castNow(p,i,F,cost){
   if(!pay?.pl&&!pay?.free){if(had)i.xp=had;else delete i.xp;log(p.i,`${n} can’t be cast.`,'q');return false}
   cast(p,i,{pay,x,...o});
   return true;
+}
+// a person only gets the cards offered that can be paid for
+function castable(p,i,f){
+  const F=f.a[3]||'';
+  if(p.ai||!F.includes('p'))return true;
+  const had=i.xp;
+  i.xp={p:p.i,...(F.includes('y')&&{any:1}),...(f.a[4]&&{em:f.a[4]})};
+  try{return !!canCast(p,i,null,{x0:1})}finally{if(had)i.xp=had;else delete i.xp}
 }
 // what the computer thinks of casting it now; it needn't wait for a better moment, as it would with a card in hand
 const castWorth=(p,i,F)=>{

@@ -482,3 +482,19 @@ Conditions: `died!N!FILTER` (creatures that died this turn), `mayh` (this card w
 `~X|` and `~XR|`: "you may pay {X}". A computer takes the amount that is worth most, a person is asked for it (`askPayX`). An effect of a card in a graveyard may end in `nes,S,b,t` (Prized Amalgam).
 
 `Q,N,WHO,c`: a person now chooses the card from the revealed hand.
+
+## Requests 362–367: another target, the chosen creature fights, gifts
+
+**"Another target" (362).** The filter word `ntg` in a later part of a spell or ability stands for "not one of the targets of the parts before". `aim0` replaces it with `nis_IDS` for a computer, `aimedBefore(t)` checks it for a person. Players count too (`f.nop`), so Arc Trail can't hit the same player twice. Effects of one ability share `cxo(it).aims`.
+
+**The chosen creature acts (363).** `Z` as the first argument of `F` (fight, bite) and of `mbk` is the target of the part before. `p,0,0,,,mine` before it only chooses the creature. `F`'s third argument `2` is damage equal to twice its power; the seventh is `P` ("creature or planeswalker"), `B` ("… or battle").
+
+**Gifts (364).** `N:kk,0,g` offers the gift like a kicker, `S?kik:gf[,TOKEN[,t]]` gives it: a card without TOKEN, otherwise that token (`t` tapped). Without the promise `?^kik` applies.
+
+**Attacking (365).** `O,N,TOKEN,Y,ae`: for each opponent, tokens tapped and attacking that player. `J`'s flag `A`: tapped and attacking.
+
+**Protection for a group (366).** `N:ga,FILTER,N:pr2@FROM` (Cats you control have protection from Rats).
+
+**Amounts, conditions, filters (367).** `spf.TYPE` mana spent from permanents of a type, `evx` X of the spell that triggered, `fmh` opponents with more cards in hand, `tgSacrificed` total toughness sacrificed this way, `Tc` counters on the target. Condition `fpl` you were the starting player; `oth` inside `num!…` means "other than this". Filter words: `gyTurn` put into the graveyard this turn, `noctr`, `nop1c`, `cyc`. `tpo,FILTER,Y` taps your own. `dg` with `shuf` shuffles the rest in.
+
+`c` triggers whose later part uses the new token (`N`) stay one ability (Zaxara). "When you cast this" triggers know X for a person too. A person can choose X = 0 for a spell cast from the graveyard, and `fg` with `p` offers only the cards that can be paid for.
