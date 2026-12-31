@@ -236,7 +236,9 @@ const CM = {
       if (
         a.ids.length > (spec?.max ?? 1) ||
         new Set(a.ids).size !== a.ids.length ||
-        !a.ids.every(id => L.some(i => i.id === id))
+        a.ids.length < (spec?.min ?? 0) ||
+        !a.ids.every(id => L.some(i => i.id === id)) ||
+        (spec && !picksFit(spec, a.ids))
       )
         return;
     }
@@ -284,7 +286,7 @@ const CM = {
     const t = trOf(a.t),
       i = where(a.id);
     if (!t || !i || (isGy(t.f) && !cand(t.f, t).some(c => c.id === a.id))) return;
-    if (t.f.op === 'G') {
+    if (t.f.op === 'G' && !t.f.a[5]) {
       if (t.ann) return doTr(t, { tg: a.id });
       dropTr(t);
       exileFromGy(t, a.id);
@@ -1376,6 +1378,7 @@ const H = {
       if (!M.sp.L.includes(i) && !M.sp.L.some(x => x.id === id)) return;
       M.ids = M.ids.includes(id) ? M.ids.filter(x => x !== id) : [...M.ids, id].slice(-M.sp.max);
       if (M.sp.own) M.ids = M.ids.filter((x, k, A) => A.findLastIndex(y => where(y).c.o === where(x).c.o) === k);
+      while (M.ids.length && (M.sp.same || M.sp.lim) && !picksFit(M.sp, M.ids)) M.ids.shift();
       if (M.sp.ctl) M.ids = M.ids.filter((x, k, A) => A.findLastIndex(y => where(y).c.c === where(x).c.c) === k);
       if (M.sp.dc)
         M.ids = M.ids.filter(

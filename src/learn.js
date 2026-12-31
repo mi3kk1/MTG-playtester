@@ -1341,6 +1341,7 @@ function lcl0(s,X){if(/gtspec/.test(s))return lgrantE(s,X);{const b=lboard(s,X)|
     /* "look at the top X cards of your library, where X is …. Put one of them into your hand and the rest on the bottom" */if(q=s.match(/^look at the top X cards of your library, where X is ([^.]+)\. put (one|two) of (?:them|those cards) into your hand and the rest (on the bottom of your library in (?:any|a random) order|into your graveyard)$/i)){const c=lcount(q[1]);return c?[`dg,${c},${ln(q[2])},hand,${/graveyard/i.test(q[3])?'gy':'bot'}`]:null}
     /* "look at the top card of your library. If it's a land card, you may put it onto the battlefield tapped": the card stays on top otherwise */if(q=s.match(/^(?:look at|reveal) the top card of your library\. if (?:it's|that card is) an? (.+?)(?: card)?, you may (?:reveal (?:it|that card) and )?put (?:it|that card) (into your hand|onto the battlefield( tapped)?)(?:\. (?:otherwise|if you don't(?: put (?:it|that card|the card) (?:into your hand|onto the battlefield))?), (you may )?put (?:it|that card) (on the bottom of your library|into your graveyard))?$/i)){if(q[4])return null;r=lnp(q[1]+' card');if(!r||!r.flt||/[!:;,@]/.test(r.flt))return null;const bf=/battlefield/i.test(q[2]);return[`dg,1,1,${bf?'bf':'hand'},${q[5]?/grave/i.test(q[5])?'gy':'bot':'top'},${/^permanent$/i.test(q[1])?'perm':r.flt==='caepl'?'':r.flt}${q[3]?',t':''}`]}
     if(q=s.match(/^look at target (player|opponent)'s hand$/i))return['lookHand,'+(/player/i.test(q[1])?'T':'O')];
+    {const g=lgy(s)||lgyLim(s);if(g)return X.imp?null:[g]}
     if(/^exile (?:all cards from target player's graveyard|target player's graveyard)$/i.test(s))return['G,P'];
     {let g;const F=x=>{const q=lnp(x);return q&&!q.other&&q.who==='A'&&q.flt&&!/[!:;#,+*]/.test(q.flt)?q.flt.replace(/\.Card\b/g,''):null};
      if(/^exile (?:all cards from )?(?:all opponents' graveyards|each opponent's graveyard)$/i.test(s))return['G,O'];
@@ -1536,7 +1537,7 @@ function lcl0(s,X){if(/gtspec/.test(s))return lgrantE(s,X);{const b=lboard(s,X)|
   if(R('discover (\\d+|x)'))return['dc,'+N(m[1])];
   /* amass grows the Army you already control; the engine can only make a new token, so amass doesn't read (card-learning request) */
   // destroy, exile, return
-  if(R('(destroy|exile) (?:up to (one|two|three|x) )?(?:other |another )?(target .+)')){const upN=m[2]?N(m[2].toLowerCase()):1;if(upN==null)return null;m[2]=m[3];if(/graveyard/.test(L)){if(/^exile target (?:player|opponent)'s graveyard$/.test(L))return['G,P'];if(/^exile (?:up to one )?target card from (?:a|an opponent's|target player's) graveyard$/.test(L))return['G,1'];return null}
+  if(R('(destroy|exile) (?:up to (one|two|three|x) )?(?:other |another )?(target .+)')){const upN=m[2]?N(m[2].toLowerCase()):1;if(upN==null)return null;m[2]=m[3];if(/graveyard/.test(L)){if(/^exile target (?:player|opponent)'s graveyard$/.test(L))return['G,P'];return null}
     if(/you control, then return/.test(L)){q=lnp(m[2].replace(/, then return.*/,''));if(!q||/[!:;,@#]/.test(q.flt))return null;const F=[q.flt,/^\w+ (?:up to one )?(?:other|another) /i.test(s)?'oth':''].filter(Boolean).join('.');return[flickOne(F,s)]}
     let un='';if(/ until (?:~|this (?:creature|enchantment|artifact|permanent)) leaves the battlefield$/i.test(L)){if(/^des/i.test(m[1]))return null;m[2]=m[2].replace(/ until (?:~|this \w+) leaves the battlefield$/i,'');un=',,U'}
     q=lnp(m[2]);if(q?.who==='O')un=un?',O,U':',O';if(q?.who==='Y'){if(un||q.other||/(other|another) target|^you may/.test(L))return null;un=',Y'}return q?[`K,${q.ts},${/des/i.test(m[1])?'d':'x'},${upN},,${/^(Creature|Artifact|Enchantment|Planeswalker|Land|\/)*$/.test(q.flt)?'':q.flt}${un}`]:null}
@@ -1915,6 +1916,71 @@ function lself(t){
 const MANYAT={K:2,p:5,P:3,ut:1,t:2,nbl:0,J:0,h:0,ct:5,dbc:2,e:3},MANYN={'any number of':'99','one or two':'2','one, two, or three':'3','up to one or two':'2','x':'x','up to x':'x'};
 const MANYRX=/\b(any number of|one or two|one, two, or three|up to (?:one|two|three|four|five|six|seven|eight|ten|x)|two|three|four|five|x) ((?:other )?target )/i;
 let MANY=0,STRIVE='';
+/* target cards in graveyards: exiled, to the owner's hand, or into, on top of or on the bottom of the library (G,1,FILTER,WHO,COUNT,SINGLE,TO) */
+function lgy(s){
+  let m,verb,n,what,wth='',from,to='';s=s.trim().replace(/\.$/,'');
+  const CNT="(?:(up to )?(one|two|three|four|five|six|seven|x|twice x|any number of) )?(?:other )?target (?:(.+? )??)cards?((?: other than| with)(?: .+?)?)?";
+  const FROM="(a|a single|graveyards|an opponent's|your|target player's|your opponents'|that player's|their|defending player's)(?: graveyards?)?";
+  let who0='';
+  if(m=s.match(new RegExp("^exile "+CNT+" from "+FROM+"$",'i'))){}
+  else if(m=s.match(/^target (player|opponent) shuffles (.+?) from their graveyard into their library$/i)){const k=('exile '+m[2]+' from your graveyard').match(new RegExp("^exile "+CNT+" from "+FROM+"$",'i'));if(!k)return null;who0=/opp/i.test(m[1])?'O1':'p1';m=k;to='s'}
+  else if(m=s.match(new RegExp("^shuffle "+CNT+" from (your) graveyard into your library$",'i')))to='s';
+  else if(m=s.match(new RegExp("^return "+CNT+" from (an opponent's) graveyard to their hand$",'i')))to='h';
+  else if(m=s.match(new RegExp("^put "+CNT+" from (your|an opponent's|target player's) graveyard on (?:top|the bottom) of (?:their|your) library(?: in any order)?$",'i')))to=/ on top /i.test(s)?'t':'b';
+  else return null;
+  const up=!!m[1],w=(m[2]||'').toLowerCase();what=(m[3]||'').trim();wth=(m[4]||'').trim();from=m[5].toLowerCase();
+  if(/graveyard/i.test(what+wth))return null;
+  n=!w?'1':w==='any number of'?'99':w==='twice x'?'x*2':ln(w);if(!n)return null;
+  let F='';if(what||wth){
+    if(/^other than a basic land card$/i.test(wth)&&!what)F='nonBasic/nonLand';
+    else{const q=lnp(((what?what+' ':'')+'card'+(wth?' '+wth:'')).replace(/^(?:Card )?/i,x=>x));if(!q||q.other||q.who!=='A'||/[!:;,+*]/.test(q.flt||''))return null;
+      F=/^permanent$/i.test(what)&&!wth?'perm':(q.flt||'').replace(/\.Card\b/g,'').replace(/^Card$/,'');if(!F)return null}}
+  const who=who0?who0[0]:/^an opp|^your opp/.test(from)?'O':from==='your'?'Y':from==='target player\'s'?'p':/^that|^their|^def/.test(from)?'X':'';
+  if(/^def/.test(from))return null;
+  const single=who0||from==='a single'||(from==='an opponent\'s'||from==='target player\'s')&&n!=='1'?'1':'';
+  const k=up?n==='1'?'u':n:n==='1'?'':n==='x'||n==='99'||n==='x*2'?n:'='+n;
+  if(to==='t'&&who==='Y')return`h,${n},${F},t`; // the older form for your own cards
+  return['G,1',F,who,k,single,to].join(',').replace(/,+$/,'');
+}
+/* "return up to three target creature cards with total mana value 3 or less from your graveyard to the battlefield": a limit for all of them together */
+function lgyLim(s){
+  const m=s.trim().replace(/\.$/,'').match(/^return (up to |)(two|three|four|five|six|x|any number of) target (?:(.+?) )?cards with (?:total (mana value|power) (\d+|x) or less|different (names|mana values)) from your graveyard to (the battlefield|your hand)$/i);if(!m)return null;
+  let F='';if(m[3]){const q=lnp(m[3]+' card');if(!q||q.other||q.who!=='A'||!q.flt||/[!:;,+*]/.test(q.flt))return null;F=/^permanent$/i.test(m[3])?'perm':q.flt.replace(/\.Card\b/g,'')}
+  const w=m[2].toLowerCase(),n=/^any/.test(w)?'99':ln(w),lim=m[4]?(/^m/i.test(m[4])?'mv':'pw')+m[5].toLowerCase():/^n/i.test(m[6])?'dn':'dv';
+  if(/hand/i.test(m[7]))return`h,${n},${F},h,,,${lim}`;
+  return F?`J,${n},Y,${F},,,,,,,,${lim}`:null;
+}
+/* "Exile target card from a graveyard. If it was a creature card, …": what follows looks at the exiled cards */
+function lgraves(t){
+  if(!/^(?:you may )?exile .*\bgraveyards?\b/i.test(t.trim())||/["\u201c\u27e6\u2022]|\binstead\b|\bwould\b|\bchoose one\b/i.test(t))return null;
+  const S=t.trim().replace(/\.$/,'').split(/\. /);let first=S.shift(),m;
+  if(m=first.match(/^(.+? graveyards?),? (?:and|then|, then) (.+)$/i)){first=m[1].replace(/,$/,'');S.unshift(m[2])}
+  let may=0;first=first.replace(/^you may /i,()=>(may=1,''));let g=lgy(first);if(!g||!/^G,1/.test(g)||g.split(',')[6])return null;
+  if(may){const a=g.split(',');while(a.length<5)a.push('');if(a[4]==='')a[4]='u';g=a.join(',')}
+  // COUNT stands behind op,1,FILTER,WHO
+  const one=(k=>!k||k==='u')(g.split(',')[4]||''),out=[g];let last=null;const keep=LWAY;LWAY='x';
+  try{
+    for(let s of S){
+      s=s.replace(/^then,? /i,'').replace(/^(.+?) (if (?:at least one|one or more|an?) .+? cards? (?:was|were) exiled this way)$/i,(w,x,y)=>y+', '+x[0].toLowerCase()+x.slice(1));let c='',e=s,q;
+      if(one&&(m=s.match(/^if (?:it|that card|the exiled card)(?: was|'s| is) an? (.+?) card, (.+)$/i))||(m=s.match(/^if (?:an?|at least one|one or more) (.+?) cards? (?:was|were) (?:exiled|put into exile) this way, (.+)$/i))){
+        q=lnp(m[1]+' card');if(!q||q.other||q.who!=='A'||!q.flt&&!/^permanent$/i.test(m[1])||/[!:;#,+*&]/.test(q.flt))return null;
+        c='evn!xl.'+(/^permanent$/i.test(m[1])?'perm':q.flt.replace(/\.Card\b/g,''))+'!1';e=m[2];last=c}
+      else if(m=s.match(/^if (?:you do|you exiled a card this way|a card (?:was exiled|is put into exile|was put into exile) this way), (.+)$/i)){c='evn!xl.!1';e=m[1];last=c}
+      else if(m=s.match(/^otherwise, (.+)$/i)){if(!last)return null;c='^'+last;e=m[1];last=null}
+      else if(m=s.match(/^for each (.*?cards? exiled this way), (.+)$/i)){if(/^(?:its|their|that)\b|\bit\b/i.test(m[2]))return null;e=m[2]+' for each '+m[1];last=null}
+      else last=null;
+      let r=null;
+      if(one&&(m=e.match(/^(?:that player|its owner) loses (\d+) life$/i)))r=[`L,${m[1]},Z`];
+      else if(one&&(m=e.match(/^its owner (creates .+)$/i))){const y=leffAll(m[1].replace(/^creates/i,'Create')+'.');if(y.ok&&!y.cnd&&!y.pay&&y.fx.length===1&&/^O,.*,Y$/.test(y.fx[0]))r=[y.fx[0].replace(/,Y$/,',Z')]}
+      else if(one&&(m=e.match(/^(?:you )?gain life equal to (?:its|that card's|the exiled card's) (toughness|power|mana value)$/i)))r=[`H,${{toughness:'Tt',power:'Tp','mana value':'Tm'}[m[1].toLowerCase()]}`];
+      else if(one&&(m=e.match(/^create X (.+? tokens?(?: with .+?)?), where X is (?:the exiled|that) card's (toughness|power|mana value)$/i))){const y=leffAll('Create X '+m[1]+'.');if(y.ok&&!y.cnd&&!y.pay&&y.fx.length===1&&/^O,x,/.test(y.fx[0]))r=[y.fx[0].replace(/^O,x,/,`O,${{toughness:'Tt',power:'Tp','mana value':'Tm'}[m[2].toLowerCase()]},`)]}
+      else if(!/\b(?:its|that|those|them|they|their|his|her)\b|\bit\b(?!s)/i.test(e.replace(/\bexiled this way\b/ig,''))){const y=leffAll(upper(e)+'.');if(y.ok&&!y.cnd&&!y.pay&&y.fx.length&&!y.fx.some(z=>/^\?|^!/.test(z)))r=y.fx}
+      if(!r)return null;
+      out.push(...r.map(z=>c?'?>'+c+':'+z:z));
+    }
+  }finally{LWAY=keep}
+  return{fx:out,ok:1,cnd:''};
+}
 function lmany(t){
   if(MANY||!/\btarget\b/i.test(t)||/["\u27e6\u2022]|\btarget (?:[\w-]+ ){0,3}(?:spells?|abilit(?:y|ies))\b/i.test(t))return null;
   MANY=1;try{return lmany0(t.trim().replace(/\.?$/,'.'))}finally{MANY=0}
@@ -2024,6 +2090,7 @@ function leffTop(t){
     const x=r.fx[0].slice(2).replace(/\u201a/g,',').replace(/^have (.+?) become /,'$1 becomes ').replace(/\. If you do, (that|it)\b/,(w,y)=>'. '+y[0].toUpperCase()+y.slice(1)).replace(/^./,x=>x.toUpperCase()),b=lbec(x);
     if(b)return{...b,cnd:r.cnd,pay:r.pay};
   }
+  {const w=lgraves(t);if(w)return w}
   {const w=lmany(t);if(w)return w}
   if(r.fx?.length===1&&r.fx[0].startsWith('?,')&&(r.cnd||r.pay)){const w=lmany(upper(r.fx[0].slice(2).replace(/\u201a/g,',')));if(w)return{...w,cnd:r.cnd,pay:r.pay}}
   return r;
@@ -3481,10 +3548,10 @@ function textScopes(text,fx){
   if(/^(?:[^"—\n]* — )?When(?:ever)? [^,\n]*\bsacrifices? (?:another|one or more other)\b/m.test(plain))
     edit(h=>/^XA?(?=[=?~]|$)/.test(h)&&!/\?(?:[^~]*&)?oth/.test(h),h=>({head:h.replace(/^(XA?(?:=[^?~]*)?)(\??)/,(w,x,q)=>x+'?oth'+(q?'&':''))}));
   // "target card from an opponent's graveyard", "target artifact card from a graveyard"
-  const g=[...plain.matchAll(/\btarget ((?:[a-z-]+ )?)card from (a|an opponent's) graveyard/gi)];
+  const g=[...plain.matchAll(/\b(up to one )?target ((?:[a-z-]+ )?)card from (a|an opponent's) graveyard/gi)];
   if(g.length){
-    const own=new Set(g.map(m=>m[1].trim()+'|'+m[2])),kind=ENCHANT_WORD[g[0][1].trim()];
-    if(own.size===1&&(kind||!g[0][1]))edit((h,a)=>a[0]==='G'&&a[1]==='1',(h,a)=>({a:['G','1',kind||'',g[0][2]==='a'?'':'O']}));
+    const own=new Set(g.map(m=>(m[1]||'')+m[2].trim()+'|'+m[3])),kind=ENCHANT_WORD[g[0][2].trim()];
+    if(own.size===1&&(kind||!g[0][2]))edit((h,a)=>a[0]==='G'&&a[1]==='1'&&a.length<3,(h,a)=>({a:['G','1',kind||'',g[0][3]==='a'?'':'O',g[0][1]?'u':'']}));
   }
   // "target creature an opponent controls can't block"
   if(/\btarget creatures? (?:an opponent controls|you don't control) can't block/.test(plain)&&!/\btarget creatures? can't block/.test(plain))

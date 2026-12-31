@@ -374,6 +374,10 @@ Test each encoding against the merged card with a positive and a negative case. 
 | 329 | `S:apl,99,A,H,6,T` (Hunters' Feast), `S:apl,kk+1,O,=Creature,O,x,68,Y` (Call the Coppercoats) |
 | 330 | `S:mco,1,,Creature.nonLegendary` (Cytoshape) |
 | 331 | `S:K,cpf,#xdv,kk+1` (Fireball), `S:K,c,h,1,,,,A` (Hubris) |
+| 332 | `S:G,1,,,3,1` (Decompose), `a4|T:G,1,,,=4,1` (Pestilent Cauldron). `G,1,FILTER,WHO,COUNT,SINGLE,TO`. WHO: `O` opponents, `Y` you, `X` the event's player, `p` a target player, empty anyone. COUNT: empty one, `u` up to one, `N` (also `x`, `99`, `x*2`) up to N, `=N` exactly N. SINGLE `1`: all from one graveyard. A computer exiles from opponents, moves its own cards, and does nothing without the cards that have to be there |
+| 333 | `S:G,1,,p,3,1,s` (Memory's Journey), `a|T:G,1,,O,,,h` (Forcemage Advocate). TO: empty exile, `h` owner's hand, `t` top, `b` bottom of the library, `s` shuffled in |
+| 334 | `e:G,1,,O;e?>evn!xl.Creature!1:L,1,Z` (Carrion Locust); `^evn!…` for "otherwise"; `Tt` is the exiled card's toughness |
+| 335 | `S:J,3,Y,Creature,,,,,,,,mv3` (Patch Up). `mvN` total mana value, `pwN` total power, `dn` different names, `dv` different mana values |
 
 `psh`: TO and FROM are joined with `&`: empty everything, `Y` you, `P` players, `S` this card, `H` the attached creature, `Z` the earlier target (without a target: the card itself), else a filter where `.mine` and `.opp` are seen from the shield's controller; FROM `?FILTER` or `?any` is a source of your choice. KIND `c` combat, `n` noncombat. AMOUNT empty all, `1x` the next time, `N`. THEN `H` life, `P` +1/+1 counters, `D` the source's controller draws, `M` opponents mill, `O<token>` tokens. `sd`: AMOUNT, whose source (`A Y O a S`), to whom (`A Y O`), KIND, source filter, permanent filter (`-` players only, `@h` attached, `@s` this card), `o` not this card, THEN. All of this is read from the text; write it yourself only for the rest.
 

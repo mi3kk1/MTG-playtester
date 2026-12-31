@@ -177,7 +177,7 @@
  "Layla Hassan": "1|e:h,1,hist,h;H=Assassin:h,1,hist,h",
  "Live Fast": "|S:D,2,Y;S:L,2,Y;S:spm,energy,2,Y",
  "Living Phone": "|dS:dg,5,1,hand,bot,pl3.Creature",
- "Lord Skitter, Sewer King": "|n=Rat:G,1;bc:O,1,{Rat~1/1~B~j~Token Creature Rat,Y",
+ "Lord Skitter, Sewer King": "|n=Rat:G,1,,O,u;bc:O,1,{Rat~1/1~B~j~Token Creature Rat,Y",
  "Lovisa Coldeyes": "|N:N,Warrior.Creature/Berserker.Creature/Barbarian.Creature,2,2,H,,A",
  "MACH-1, Swooping Scoundrel": "F|e?o1:v,1;lg?o1:v,1",
  "Magnetic Flux": "|S:B,0,0,F,Artifact.Creature",

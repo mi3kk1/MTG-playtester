@@ -616,7 +616,7 @@ function doTr(t, x = {}, nv) {
     if (i) attach(i, { pl: x.tf });
     return;
   }
-  if (early && t.f.op === 'G' && x.tg != null) return exileFromGy(t, x.tg);
+  if (early && t.f.op === 'G' && !t.f.a[5] && x.tg != null) return exileFromGy(t, x.tg);
   const h = { ...t.it, ctl: x.ctl ?? t.ctl, id: t.s };
   if (!early && !aimAt(t, x)) return;
   if ('Jh'.includes(t.f.op) && x.tg != null) {

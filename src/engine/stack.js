@@ -445,6 +445,8 @@ function abilityLog(p,it){
 // a computer player's spell or ability whose targets are all gone does nothing (CR 608.2b). One that never had a target
 // ("up to two target creatures", nobody there) carries out the rest.
 function targetsGone({fx,targetObjects}){
+  // target cards in a graveyard that have to be there (G,1 without "up to"): without any, nothing could be cast or triggered
+  if(!Object.keys(targetObjects||{}).length&&fx?.some(f=>f?.op==='G'&&f.a[0]==='1'&&f.tg===-1&&!/^[^=]/.test(f.a[3]||'')))return true;
   if(!Object.keys(targetObjects||{}).length||fx?.some(f=>f?.op==='swc'&&f.a[4]==='x'))return false; // swc…x: "this ability still resolves if its target becomes illegal"
   const aimed=(fx||[]).filter(f=>f.tg!=null||f.tf!=null||f.tgs);
   return aimed.length>0&&aimed.every(f=>f.tf==null&&(f.tgs?!f.tgs.length:f.tg===-1));
