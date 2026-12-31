@@ -86,7 +86,7 @@ function apply0(f,p,src,n,it){
         if(creature&&a[1]==='d'&&byId(i.id)!==i)X.wkBy[owner]=(X.wkBy[owner]||0)+1;
         if(a[1]==='d'||a[1]==='x'?byId(i.id)!==i:!isTok(i)){X.wk++;if(!isTok(i))X.wkNontoken++}
       }});break}
-    case'G':{const Q=a[0]==='A'?alive():a[0]==='O'?foes(p):f.tf!=null?[G.players[f.tf]]:[];
+    case'G':{const Q=a[0]==='A'?alive():a[0]==='O'?foes(p):a[0]==='Y'?[p]:f.tf!=null?[G.players[f.tf]]:[];
       if(a[0]==='1'){
         const w=f.tg!=null?where(f.tg):null,i=f.tg!=null?w?.z==='gy'&&w.c:Q[0]&&Q[0].gy.filter(x=>fit(x,a[1],p)).sort((x,y)=>val(y)-val(x))[0];
         if(!i)break;
@@ -144,9 +144,10 @@ function apply0(f,p,src,n,it){
         if(!L.length)break;
         const v=i=>a[2]==='x'?hv(q,i):card(i).cmc+val(i)*.1,best=L.reduce((b,i)=>v(i)<v(b)?i:b);
         const i=q.ai?best:L[rulePick(q,['exileOwn',src?.id??0,q.i,k],`${sn}: exile a card from your ${a[2]==='x'?'hand':'graveyard'}.`,L.map(i=>card(i).n),0,null,L.map(cardChoice))];
-        log(q.i,`${sn}: ${q.i===HU&&!G.net?'you exile':q.name+' exiles'} ${card(i).n}.`,'q');
+        log(q.i,`${sn}: ${q.i===HU&&!G.net?'you exile':q.name+' exiles'} ${a[4]==='f'?'a card face down':card(i).n}.`,'q');
         Object.assign(X,{exiledMV:card(i).cmc,exiledCr:!!card(i).cr});recordExile(X,i);
         move(i,'ex',{force:1});
+        if(a[4]==='f'&&where(i.id)?.z==='ex')where(i.id).c.fdx=p.i; // face down
         const w=a[4]==='p'&&where(i.id); // “you may play that card for as long as it remains exiled”
         if(w?.z==='ex')w.c.xp={p:p.i,s:src?.id};
       }
@@ -226,7 +227,7 @@ function apply0(f,p,src,n,it){
       log(p.i,`${sn}: ${vai(q)?q.name+' shuffles their':'you shuffle your'} hand and graveyard into the library.`,'q');
     }break;
     case'rmall':for(const i of all()){const k=cnt(i,a[0]);if(k)take(i,a[0],k)}break; // remove all counters of this kind from all permanents
-    case'xsj':{const w=it.subj&&where(it.subj.id);if(w?.z==='gy'){log(p.i,`${sn} exiles ${card(w.c).n}.`,'q');move(w.c,'ex',{force:1})}break} // exile the card that died
+    case'xsj':{const w=it.subj&&where(it.subj.id);if(w?.z==='gy'){recordExile(X,w.c);log(p.i,`${sn} exiles ${card(w.c).n}.`,'q');move(w.c,'ex',{force:1})}break} // exile the card that died
     case'hr':{ // return N cards at random from your graveyard to your hand
       for(let k=N(a[0]);k-->0;){
         const i=pick(p.gy.filter(x=>fit(x,a[1],p)));
@@ -257,7 +258,7 @@ function apply0(f,p,src,n,it){
           apply0({tr:f.tr,op:'cp',a:['=','',a[5]||'',a[6]||'','','',a[7]||'',a[8]||'',...(a[9]?[a[9]]:[])],of:o},p,src,undefined,it);
           if(own)break;continue;
         }
-        const x=move(i,'bf',{c:(a[3]||'').includes('O')?i.o:q.i,tap:/[tA]/.test(a[3]||'')?1:0});if(x){got.push(x);const z=a[3]||'';if(z.includes('A')){x.tap=1;joinAttack(p,[x],it,src)} /* A: tapped and attacking */if(z.includes('f'))rawC(x,'finality',1);if(z.includes('-'))rawC(x,'m1',1);if(z.includes('+'))put(x,'p1',1);if(z.includes('h'))x.kw='H';if(z.includes('H'))x.kwPlus='H';if(z.includes('4')){x.bp=x.bq=4;if(!card(x).cr)x.ac=x.acp=1}if(z.includes('z')){addTypes(x,['Zombie']);x.colPlus='B'}if(z.includes('v')&&card(x).t.includes('Vehicle'))x.ac=x.acp=1;if(z.includes('e'))x.eot='x';if(z.includes('x'))x.lvx=1;if(z.includes('y'))x.lvx=2;if(z.includes('a')){const s=byId(src.id);if(s){s.at=x.id;s.ra=1;G.at=1;if(z.includes('n')&&(G.active!==p.i||G.cb))x.eot='s'}}}if(own)break}}
+        const x=move(i,'bf',{c:(a[3]||'').includes('O')?i.o:q.i,tap:/[tA]/.test(a[3]||'')?1:0});if(x){got.push(x);markReturned(x,a[3]||'',p,src,it)}if(own)break}}
       if((a[3]||'').includes('a')&&!got.length){const s=byId(src.id);if(s)move(s,'gy')}
       if(got.length){if(!it.subj)it.subj=info(got[0]);X.tg??=info(got[0]);if(f.tg==null)X.tl=got.map(info);log(p.i,`${sn}: ${group(got.map(x=>card(x).n))} ${got.length>1?'enter':'enters'} the battlefield from the graveyard.`,p.i!==HU?'bad':'');for(const x of got)if(byId(x.id))etb(x)}break}
     case'h':{if(a[0]==='all'){for(const i of [...p.gy])if(fit(i,dynF(a[1],p,it),p))move(i,'hand');break}if(a[2]==='bottom'||a[2]==='ontop'){

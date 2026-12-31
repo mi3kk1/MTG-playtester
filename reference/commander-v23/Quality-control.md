@@ -773,3 +773,13 @@ Fixed:
 
 Open:
 - A Clone of a card with "choose a creature type" (`N:cct`) still doesn't ask.
+
+## Check of version 24.66 (requests 381 to 385, PR 58)
+
+Tried at the table as a person, besides the tests of the package: about 60 situations, among them Mimic Vat with two creatures dying at once, taken and declined; Parallax Wave and Helvault destroyed with cards of several owners in exile; Knowledge Vault, Bottled Cloister, Moonring Mirror and Kheru Mind-Eater with the hidden cards checked in every player's view; Hedonist's Trove, Colfenor's Plans (one spell each turn) and Circu's ban on names; Lobelia, Muse Vessel, Kaho, Izzet Chemister and Panoptic Mirror casting from exile; Steward of the Harvest and Myr Welder with abilities of exiled cards, mana too; Palace Jailer with another monarch before and without a target; Tragic Arrogance with artifact creatures; Telling Time with fewer than three cards in the library.
+
+Fixed:
+- Safe Haven returned its creatures without being sacrificed: in an optional price (`u~|...`) the flag `s` does nothing, the price "sacrifice ~" is `&Y`.
+
+Open:
+- The server commands `cast` and `land` still don't check the permission to play a card from exile (older finding): the page offers Theater of Horrors' cards only while the condition holds, a tampered browser could play them anyway.

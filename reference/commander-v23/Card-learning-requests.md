@@ -503,3 +503,8 @@ Since 2026-12-23 card learning may change engine files again, as a pull request 
 | 378 | Opus 3 (done, in main) | `sus` in spells, `tmo`, `tml`, `ttr`, `sxt`, `sxh` | time counters, suspend X, time travel | 30 | Inspiring Refrain, Aeon Chronicler, The Tenth Doctor |
 | 379 | Opus 3 (done, in main) | `ru` places and amounts, condition `gone` | reveal cards until … | 20 | Mass Polymorph, Oath of Druids, Reality Scramble |
 | 380 | Opus 3 (done, in main) | `slf`, `gyr`, `N:wth`, `lA`, `f1A`, `yb`, `yx` | smaller parts | 16 | Wave of Reckoning, Everlasting Torment, Unexpectedly Absent |
+| 381 | Opus 3 (done, in main) | `xr`, `xcs`, `xpu`, `xcp`, `xps`, `xab`, `xsz`, `xnc`, `xgc`, `xhd`, `xw.…` | cards exiled with a permanent | 66 | Mimic Vat, Colfenor's Plans, Duplicant, Parallax Wave |
+| 382 | Opus 3 (done, in main) | `ltp`, `kro`, `kpo` | choose cards or permanents, the rest goes elsewhere | 4 | Expressive Iteration, Duneblast, Tragic Arrogance |
+| 383 | Opus 3 (done, in main) | `tff`, `lba`, `nbn` | effects on the opponents' creatures | 3 | Ezuri's Predation, Taunt from the Rampart |
+| 384 | Opus 3 (done, in main) | `cmh`, `mxb`, `fch` | commanders home, until a new monarch, cast from another hand | 3 | Palace Jailer, Silent-Blade Oni, Leadership Vacuum |
+| 385 | Opus 3 (done, in main) | `rdo`, `cs,e`, `N:xe` with types | smaller parts | 3 | Vial Smasher the Fierce, Reflections of Littjara, Master Biomancer |

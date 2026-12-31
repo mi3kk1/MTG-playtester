@@ -12,6 +12,13 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.66 (2026-12-31)
+
+- 80 more cards run by themselves, among them Mimic Vat, Duplicant, Myr Welder, Parallax Wave, Helvault, Hedonist's Trove, Lobelia, Rogue Class, Palace Jailer, Tragic Arrogance, Duneblast, Expressive Iteration and Vial Smasher the Fierce.
+- A permanent remembers which cards it exiled: it can return them, let you play them, copy them or use their abilities. When it leaves and comes back it starts empty.
+- Cards exiled face down stay hidden: only the player who may look at them sees them, and some nobody sees (Bomat Courier).
+- "Choose which one stays" and "one into your hand, one on the bottom" ask you card by card.
+
 ## 24.65 (2026-12-31)
 
 - 93 more cards run by themselves, among them Oath of Druids, True-Name Nemesis, Saskia the Unyielding, Stuffy Doll, The Rack, Black Vise, Unexpectedly Absent, Rhythm of the Wild, Mass Polymorph and The Tenth Doctor.

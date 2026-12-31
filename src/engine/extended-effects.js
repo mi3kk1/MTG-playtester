@@ -146,6 +146,22 @@ function apply1(f,p,src,n,it){ // true = done
     }
     case'gcs':p.gcs=[...(p.gcs||[]).filter(e=>e.t===G.turns),{t:G.turns,a:[a[0]||'',(a[1]||'')+'a*',a[2]||'']}];log(p.i,`${sn}: ${vai(p)?p.name:'you'} can cast ${a[0]?'some':'any'} cards from the graveyard this turn.`,p.i!==HU?'bad':'');break;
     case'fc':{const i=L().sort((x,y)=>card(y).cmc-card(x).cmc)[0];if(i)freeCast(p,i);break}
+    case'xr':linkedReturn(f,p,src,X,it,N,sn);break;
+    case'ltp':spreadTop(f,p,src,it,sn);break;
+    case'kro':strikeRest(f,p,src,it,sn);break;
+    case'kpo':keepOneEach(p,src,it,sn);break;
+    case'tff':tokensFight(f,p,src,it,sn);break;
+    case'cmh':commandersHome(f,p,it,sn);break;
+    case'fch':castFromTheirHand(f,p,src,it,sn);break;
+    case'mxb':exileUntilMonarch(p,X);break;
+    case'lba':allLoseAbilities(f,p,it,sn);break;
+    case'nbn':noBlocksUntilNextTurn(f,p,it,sn);break;
+    case'rdo':randomFoeDamage(f,p,src,it,N,sn);break;
+    case'xgc':chooseGyExile(f,p,src,X,it,sn);break;
+    case'xcs':linkedCast(f,p,src,it,N,sn);break;
+    case'xpu':linkedPermit(f,p,src,X,it,sn);break;
+    case'xcp':linkedCopy(f,p,src,it,sn);break;
+    case'xhd':handExile(p,src,X,sn);break;
     case'zx':for(const i of L().slice(0,it.kick||0)){move(i,'ex',{force:1});const w=where(i.id);if(w)w.c.av=src.id;log(p.i,`${sn} exiles ${card(i).n}.`)}break;
     case'zc':for(const i of p.ex.filter(i=>i.av===src.id))if(!K(card(i),'C','S').length)castCopy(p,i.k);break;
     case'cpg':{const i=L().sort((x,y)=>val(y)-val(x))[0];if(!i)break;move(i,'ex',{force:1});const y={id:G.nid++,k:i.k,objectId:nextObject(),o:p.i,c:p.i,tk:1,sick:1,copyColor:a[2]??'B',copyType:a[3]??'Zombie'};if(a[1]){[y.bp,y.bq]=a[1].split('/').map(Number);y.prt=1}p.bf.push(y);log(p.i,`${sn}: copy of ${card(y).n}.`);etb(y);break}
@@ -403,7 +419,7 @@ function apply1(f,p,src,n,it){ // true = done
     case'xi':for(const q of whoP(a[1],p,f,it)){const k=N(a[0]);for(let j=0;j<k&&q.lib.length;j++){X.exiledMV=card(q.lib[0]).cmc;recordExile(X,q.lib[0]);move(q.lib[0],'ex',{force:1})}log(p.i,`${sn}: ${k} cards of ${vnm(q)} exiled.`,q.i?'':'bad')}break;
     case'tsh':for(const q of foes(p)){let s=0,k=0;while(q.lib.length&&s<20){s+=card(q.lib[0]).cmc;k++;move(q.lib[0],'ex',{force:1})}log(p.i,`${sn}: ${k} cards of ${vnm(q)} exiled.`,q.i?'':'bad')}break;
     case'sr':{const y=p.tr[0];if(y){p.tr.splice(1,0,{...y,id:G.nid++,f:{...y.f},it:{...y.it}});log(p.i,`${sn} copies the effect of ${y.n}.`)}else log(p.i,`${sn}: none of your effects is waiting right now.`,'q');break}
-    case'cs':{const y=csPick(p,a[0],src,sn);if(y){for(let k=a[1]?N(a[1]):1;k-->0;){G.stack.push({...y,spent:undefined,p:p.i,fx:y.priced?y.fx.map(f=>({...f})):p.ai?aim(p,card(y.c).fx.filter(f=>f.tr==='S'),y):y.p===p.i||y.ann?y.fx:undefined,ok:0,id:G.nid++,c:{...y.c,id:G.nid++},copy:1,sh:0,g:G.nid++});announceCopy(p,G.stack.at(-1));mgc(p,card(y.c));log(p.i,`${sn} copies ${card(y.c).n}.`)}}else log(p.i,`${sn}: no matching spell of yours on the stack.`,'q');break}
+    case'cs':{const y=a[0]==='e'?G.stack.find(s=>!s.trig&&s.ctr==null&&s.c?.id===it.subj?.id):csPick(p,a[0],src,sn)/* e: the spell of the trigger */;if(y){for(let k=a[1]?N(a[1]):1;k-->0;){G.stack.push({...y,spent:undefined,p:p.i,fx:y.priced?y.fx.map(f=>({...f})):p.ai?aim(p,card(y.c).fx.filter(f=>f.tr==='S'),y):y.p===p.i||y.ann?y.fx:undefined,ok:0,id:G.nid++,c:{...y.c,id:G.nid++},copy:1,sh:0,g:G.nid++});announceCopy(p,G.stack.at(-1));mgc(p,card(y.c));log(p.i,`${sn} copies ${card(y.c).n}.`)}}else log(p.i,`${sn}: no matching spell of yours on the stack.`,'q');break}
     // cpy[,N]: whoever follows this copies the spell that is resolving and may choose new targets (Chain of Vapor, Sevinne's Reclamation). A copy wasn't cast.
     case'cpy':copyResolving(p,src,N(a[0]||'1'),sn);break;
     case'cq':{const k=N(a[0]),y=G.stack.find(s=>s.c.id===src.id);for(let j=0;j<k&&y;j++)G.stack.push({...y,spent:undefined,id:G.nid++,c:{...y.c,id:G.nid++},copy:1,sh:1,g:G.nid++}),announceCopy(p,G.stack.at(-1)),mgc(p,card(y.c));if(k&&y)log(p.i,`${sn} is copied ${k}×.`);break}
@@ -602,7 +618,7 @@ function apply1(f,p,src,n,it){ // true = done
       }break}
     // imp,FILTER: you may exile such a card from your hand, imprinted on this permanent (Chrome Mox)
     case'imp':{
-      const s=byId(src.id),L=p.hand.filter(i=>!a[0]||fit(i,a[0],p)).sort((x,y)=>hv(p,x)-hv(p,y));if(!s||!L.length)break;
+      const s=byId(src.id),L=p.hand.filter(i=>!a[0]||fit(i,dynF(a[0],p,it),p)).sort((x,y)=>hv(p,x)-hv(p,y));if(!s||!L.length)break;
       const auto=p.hand.length>2&&card(L[0]).col||/^Instant/.test(a[0])?0:L.length,k=rulePick(p,['imp',src.id],`${sn}: exile a card from your hand?`,[...L.map(i=>card(i).n),'None'],auto,null,[...L.map(cardChoice),null]);
       if(k>=L.length)break;
       const i=L[k];move(i,'ex',{force:1});const w=where(i.id);if(w?.z==='ex'){w.c.av=src.id;w.c.avo=src.objectId??s.objectId}log(p.i,`${sn}: ${card(i).n} is exiled.`,'q');break}

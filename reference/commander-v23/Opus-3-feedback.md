@@ -402,3 +402,7 @@ PR 56 (requests 368 to 374) is in main with one fix of an older defect, no card 
 ## Review of engine package 48: merged as version 24.65
 
 PR 57 (requests 375 to 380) is in main with one fix, no card data changed: a Clone makes the choices "as this enters" of the card it becomes. New choices of that kind go into `entryChoices` (`triggers.js`), then both ways of entering ask. Still open there: `N:cct`, the creature type. Details: Quality-control.md, "Check of version 24.65".
+
+## Review of engine package 49: merged as version 24.66
+
+PR 58 (requests 381 to 385) is in main with one card fixed: Safe Haven kept itself and returned its creatures. "You may sacrifice ~. If you do" as a price is `u~|&Y:`, not `u~|s:` (`s` counts only for activated abilities). Details: Quality-control.md, "Check of version 24.66".

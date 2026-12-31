@@ -147,7 +147,9 @@ test('Esperzoa: the person may return Esperzoa itself', () => {
   act(H, 0, 'tg', { t: first(H).id, id: x.id }); step2(H); expect(at(H, x)).toBe('hand'); expect(names(H, 0)).toEqual(['Sol Ring']);
 });
 test('Kynaios and Tiro: whoever puts no land onto the battlefield draws, only opponents', () => {
-  const H = table(); put(H, 0, 'Kynaios and Tiro of Meletis'); endOf(H);
+  const H = table(); put(H, 0, 'Kynaios and Tiro of Meletis');
+  for (const s of [0, 1, 2, 3]) { H.G.players[s].lib = []; for (let n = 0; n < 9; n++) put(H, s, 'Forest', 'lib'); } // the shuffled deck has a few nonland cards
+  endOf(H);
   for (let n = 0; n < 9 && H.G.prompts.length; n++) { pick(H, H.G.prompts[0].h, 0); step2(H); }
   expect([1, 2, 3].map(s => size(H, s, 'hand'))).toEqual([2, 1, 1]); expect(size(H, 0, 'hand')).toBe(0); // B has drawn for the turn as well
 });
