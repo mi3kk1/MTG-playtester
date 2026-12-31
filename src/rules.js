@@ -3267,4 +3267,6 @@ module.exports={
 "Wurmskin Forger":`e:P,3,T,,3,d,A`,
 "Dawnhand Dissident":{fx:`a|T&b!1:v,1;a|T&b!2:G,1`,un:1},
 "Shadow Urchin":`k:blt,1,Y;dY=Creature.ctr:im,tca,,e`,
+"Iname as One":`e?fh:U,b,1,Spirit.perm;dS~|X:J,1,Y,Spirit.perm`,
+"Ichorid":`zA:ss;u~|&G!Black.Creature!1:bre,0,`,
 };

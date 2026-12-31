@@ -662,7 +662,7 @@ function askCost(ex, self, txt, go) {
   if (ex.sac?.pair) for (const flt of ex.sac.flt.split('/')) st.push({ ty: 'S', z: 'bf', flt, n: 1, pair: ex.sac });
   else if (ex.sac) st.push({ ty: 'S', z: 'bf', flt: ex.sac.flt, n: ex.sac.n, o: ex.sac.o });
   if (ex.tapc) st.push({ ty: 'T', z: 'bf', flt: ex.tapc.flt, n: ex.tapc.n, o: ex.tapc.o });
-  if (ex.ret) st.push({ ty: 'R', z: 'bf', flt: ex.ret.flt, n: ex.ret.n });
+  if (ex.ret) st.push({ ty: 'R', z: 'bf', flt: ex.ret.flt, n: ex.ret.n, o: ex.ret.o });
   if (ex.gyx) st.push({ ty: 'G', z: 'gy', flt: ex.gyx.flt, n: ex.gyx.n });
   if (ex.zx) st.push({ ty: 'Z', z: 'bf', flt: ex.zx.flt, n: ex.zx.n, o: 1 });
   if (ex.hx) st.push({ ty: 'H', z: 'hand', flt: ex.hx.flt, n: ex.hx.n });
@@ -679,6 +679,9 @@ function askCost(ex, self, txt, go) {
       sum: ex.evidence,
       fits: L => evidenceFits(L, ex.evidence)
     });
+  if (ex.either)
+    st.push({ ty: 'eo', z: 'gy', flt: '', n: 1, of: 'either', pool: () => eitherPool(p, ex.either, self) });
+  if (ex.proc) st.push({ ty: 'px', z: 'gy', flt: '', n: ex.proc, of: 'proc', pool: () => procPool(p) });
   if (ex.forage) st.push({ ty: 'fo', z: 'gy', flt: '', n: 3, of: 'forage', fits: L => forageFits(p, L) });
   if (ex.team != null)
     st.push({ ty: 'tw', z: 'bf', flt: 'Creature', n: 99, of: 'team', sum: ex.team, fits: L => teamFits(L, ex.team) });
@@ -705,7 +708,9 @@ function askCost(ex, self, txt, go) {
     };
     if (q.pair) U.mode.not = got.S || [];
     if (q.z === 'gy')
-      U.mode.L = [...(q.of === 'forage' ? foods(p) : []), ...p.gy.filter(i => fit(i, q.flt, p) && i.id !== self)];
+      U.mode.L = q.pool
+        ? q.pool()
+        : [...(q.of === 'forage' ? foods(p) : []), ...p.gy.filter(i => fit(i, q.flt, p) && i.id !== self)];
     if (q.z === 'bf') {
       const L = p.bf.filter(okC);
       if (L.length && L.every(i => isTok(i) && !i.p1 && card(i) === card(L[0])) && q.n <= L.length)

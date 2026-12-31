@@ -1,6 +1,8 @@
 // ---------- Costs that are keyword actions (requests 338 to 341) ----------
 // In a cost string: &b!N blight N, &e!N collect evidence N, &f forage, &w!N teamwork N. extras() turns them into
 // x.blight, x.evidence, x.forage and x.team. A person's choice arrives in ch.bl, ch.ev, ch.fo, ch.tw (lists of ids).
+// &o!FILTER!CARDS[!o] sacrifice a permanent or discard a card (o: not the source), x.either, ch.eo (one id);
+// &x!N put N cards your opponents own from exile into their owners' graveyards, x.proc, ch.px.
 // Whoever chooses nothing or something that doesn't fit pays with the pick of a computer player.
 const blightPool=p=>p.bf.filter(i=>card(i).cr&&!noMinus(i));
 const blightLoss=(i,n)=>tou(i)-(i.dmg||0)<=n?val(i)+.1:n*.6;
@@ -29,9 +31,16 @@ function foragePick(p,self){
   const cards=L.length===3&&L.every(i=>graveUse(i)<3)?L:null;
   return cards||(F.length?[F.sort((a,b)=>val(a)-val(b))[0]]:L.length===3?L:null);
 }
-const keywordCost=x=>!!(x.blight||x.evidence!=null||x.forage||x.team!=null);
+// "sacrifice an artifact or discard a card": every permanent and card that can pay
+const eitherPool=(p,x,self)=>[...p.bf.filter(i=>fit(i,x.flt,p)&&!(x.o&&i.id===self)&&!(card(i).cr&&PAYC&&noLifeOrSacrifice())),
+  ...p.hand.filter(h=>h.id!==self&&(!x.dfl||fit(h,x.dfl,p)))];
+const eitherLoss=(p,i)=>p.hand.includes(i)?hv(p,i):val(i)*.8;
+const procPool=p=>foes(p).flatMap(q=>q.ex).filter(i=>i.fdx==null&&i.k!==HIDK);
+// a card that isn't waiting for anything first, then what its owner needs least in the graveyard
+const procPick=(p,n)=>procPool(p).sort((a,b)=>graveUse(a)-graveUse(b)).slice(0,n);
+const keywordCost=x=>!!(x.either||x.proc||x.blight||x.evidence!=null||x.forage||x.team!=null);
 function keywordCostOk(p,x,self){
-  return !(x.blight&&!blightPool(p).length||x.evidence!=null&&!evidenceFits(evidencePool(p,self),x.evidence)||
+  return !(x.either&&!eitherPool(p,x.either,self).length||x.proc&&procPool(p).length<x.proc||x.blight&&!blightPool(p).length||x.evidence!=null&&!evidenceFits(evidencePool(p,self),x.evidence)||
     x.forage&&!foods(p).length&&evidencePool(p,self).length<3||x.team!=null&&!teamFits(teamPool(p).filter(i=>pow(i)>0),x.team));
 }
 // how much a computer player minds the cost
@@ -39,6 +48,8 @@ function keywordCostWorth(p,x,self){
   let n=0;
   if(x.blight){const L=blightPool(p).map(i=>blightLoss(i,x.blight));n+=L.length?Math.min(...L):9}
   if(x.evidence!=null)n+=(evidencePick(p,x.evidence,self)||[]).reduce((s,i)=>s+graveUse(i)*.4,0);
+  if(x.either)n+=1+Math.min(9,...eitherPool(p,x.either,self).map(i=>eitherLoss(p,i)));
+  if(x.proc)n+=.1;
   if(x.forage)n+=(foragePick(p,self)||[]).reduce((s,i)=>s+(p.gy.includes(i)?graveUse(i)*.4:.8),0);
   if(x.team!=null)n+=(teamPick(p,x.team)||[]).reduce((s,i)=>s+.2+pow(i)*(G.active===p.i&&!i.sick&&G.step==='precombatMain'?.4:.2),0);
   return n;
@@ -56,6 +67,16 @@ function payKeywordCosts(p,x,self,ch,r){
     log(p.i,`${who} collect${s} evidence ${x.evidence}: ${L.length?names(L):'no cards'}.`,'q');
     exile(L);
     evp('evd',p);
+  }
+  if(x.either){
+    const pool=eitherPool(p,x.either,self),i=chosen(ch.eo,pool)?.[0]||pool.sort((a,b)=>eitherLoss(p,a)-eitherLoss(p,b))[0];
+    if(i&&p.hand.includes(i)){(r.dc??=[]).push({...info(i),k:i.k});log(p.i,`${card(i).n} is discarded.`,'q');move(i,'gy')}
+    else if(i){log(p.i,`${card(i).n} is sacrificed.`,'q');r.sac=sacr(i)}
+  }
+  if(x.proc){
+    const own=chosen(ch.px,procPool(p)),L=own?.length===x.proc?own:procPick(p,x.proc);
+    log(p.i,`${who} put${s} ${names(L)} from exile into the graveyard.`,'q');
+    together(()=>{for(const i of L)move(i,'gy')});
   }
   if(x.forage){
     const pool=[...foods(p),...evidencePool(p,self)],own=chosen(ch.fo,pool),L=own&&forageFits(p,own)?own:foragePick(p,self)||[];

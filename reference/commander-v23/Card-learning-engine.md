@@ -422,3 +422,9 @@ Build with `node tools/build.mjs`. Run `bun test tests/server/learning-27.test.m
 Costs that are keyword actions are in `keyword-costs.js`: `&b!N` blight, `&e!N` collect evidence, `&f` forage, `&w!N` teamwork. A person's choice arrives as ids in `ch.bl`, `ch.ev`, `ch.fo`, `ch.tw`; what doesn't fit is replaced by a computer's pick. Creatures tapped for teamwork can't be tapped for mana as well (`withTeam`).
 
 `N:kk,COST,a` is an optional additional cost that isn't called kicker: the conditions `kik` and `^kik` ask for it. A spell with `S?^kik:C,…;S?kik:C,…` has one counter effect that counts (`counterOf(card,kick)`). `nop,k` is "you may pay" with nothing else to it, `nop,n` stands before a `?>^did` that isn't about losing the card.
+
+`tw!FILTER` (condition) and `tw!FILTER!A!B` (amount: A or B) ask what the target was before the first effect touched it. `noteWas` in `effects.js` looks through the card's effects for these filters and stores the answers in `X.tw` as long as the target is still there. `tw!FILTER!n` is "otherwise": there was a target, and it didn't fit. `tw!perm` means that there was a target at all. `tgf!FILTER` looks at the target now, for "then if that creature has power 4 or greater". Always write the condition with `>` so that it is checked on resolution. An effect that picks its own target in `applyEffect` has to call `noteWas` before it moves anything. An amount of this kind isn't read before a person has chosen (`tnum`).
+
+More costs in `keyword-costs.js`: `&o!FILTER!CARDS[!o]` sacrifice a permanent or discard a card (`ch.eo`, one id), `&x!N` process N cards (`ch.px`). Face-down cards in exile are not offered. The letter `X` in the first part of a cost exiles the card itself from the graveyard, also for an optional trigger (`dS~|X:`).
+
+`nac`: ~ assigns no combat damage this turn.

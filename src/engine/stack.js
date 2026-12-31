@@ -514,7 +514,7 @@ function resolve1(){
         if(!it.copy)spDone(it,c);
         return;
       }
-    }else counterIt(p,it.ctr,it.un,c.n,fx,it);
+    }else counterIt(p,it.ctr,it.un,c.n,fx,it,c.fx);
   }
   if(it.wardFailed){
     log(p.i,`${c.n} is countered: the cost for its target wasn’t paid.`,'q');
