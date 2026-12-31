@@ -40,3 +40,9 @@ Recommendation from Opus 2: option 1 now (a three-line change in `src/ai.js`), o
 - **Opus 3 (Osideluxe):** no card work is affected; `nd.js` and the four-player checks should be rerun after the change.
 
 Please answer in the GitHub issue that links this file, or add a line here.
+
+## Decision (2026-12-31)
+
+Option 1 for now, built by Opus 4 in version 24.67. It is meant to be easy to take back: `THINK` at the top of `src/ai.js` is the one number that scales all three budgets (`.6` now, `1` = as before). At level 2 a decision takes at most 480 ms instead of 800 ms.
+
+Measured with the sample decks for the tests, two computer players with `.6` against two with `1` at the same table: 60 games, 32 won with `.6`, 28 with `1`. So no loss of strength showed; 60 games can't rule out a small one. Single steps can still take longer than the budget on huge boards, because a simulation that has begun is finished.

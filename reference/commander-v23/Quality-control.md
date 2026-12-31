@@ -783,3 +783,7 @@ Fixed:
 
 Open:
 - The server commands `cast` and `land` still don't check the permission to play a card from exile (older finding): the page offers Theater of Horrors' cards only while the condition holds, a tampered browser could play them anyway.
+
+## Version 24.67: shorter thinking time of the computer players
+
+One factor (`THINK` in `src/ai.js`) for all budgets of the smart AI, no rule changed. Measurements: [AI-thinking-time.md](AI-thinking-time.md).
