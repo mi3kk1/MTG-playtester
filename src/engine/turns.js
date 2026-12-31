@@ -18,7 +18,9 @@ const pState=(q,k)=>!!q.pst&&q.pst.some(e=>e.f.includes(k));
 // nobody, not even that player, can target a player with protection from everything (CR 702.16)
 const aimSource=s=>s?srcC(s)||(s.id!=null&&where(s.id)?card(where(s.id).c):null):null;
 const pHxFrom=(q,s)=>{const L=q.pst?.filter(e=>e.f==='c');if(!L?.length)return false;const c=aimSource(s);return!!c&&L.some(e=>costHit(c,e.c))};
-const mayAim=(p,q,s)=>!!q&&!q.dead&&(q===p?!pState(q,'e'):!pHx(q)&&!pHxFrom(q,s));
+// {f:'k', c: FILTER}: protection from those sources, also from your own (Seht's Tiger); damage.js prevents their damage
+const pProtected=(q,s)=>{const L=q.pst?.filter(e=>e.f==='k');if(!L?.length)return false;const c=aimSource(s);return!!c&&L.some(e=>costHit(c,e.c))};
+const mayAim=(p,q,s)=>!!q&&!q.dead&&!pProtected(q,s)&&(q===p?!pState(q,'e'):!pHx(q)&&!pHxFrom(q,s));
 // the life total can't change, or that player can't lose life: such a player can't pay life either (CR 119.7-8)
 const lifeFixed=q=>!!q.lk||pState(q,'l')||pState(q,'n')||stat(q,'lkt').length>0;
 const noGain=q=>!!q.lk||pState(q,'l')||pState(q,'z')||stat(q,'lkt').length>0;

@@ -101,12 +101,6 @@ function monarchReturns(){
   }
   for(const r of got)if(byId(r.id))etb(r);
 }
-/* lba,WHO,SPEC: each creature of those players loses all abilities until end of turn; SPEC as for lab (TYPE/P/Q/COLORS) */
-function allLoseAbilities(f,p,it,sn){
-  const L=whoP(f.a[0],p,f,it).flatMap(q=>q.bf).filter(i=>card(i).cr);
-  for(const i of L)reshape(i,f.a[1],false);
-  if(L.length)log(p.i,`${sn}: ${L.length} creature${L.length>1?'s lose':' loses'} all abilities until end of turn.`,p.i!==HU?'bad':'');
-}
 /* nbn,WHO: until your next turn, the creatures those players control now can't block */
 function noBlocksUntilNextTurn(f,p,it,sn){
   const L=whoP(f.a[0],p,f,it).flatMap(q=>q.bf).filter(i=>card(i).cr);

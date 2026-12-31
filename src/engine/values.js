@@ -102,6 +102,8 @@ function num(s,p,it){if(it?.ty!=null&&p&&p.typ!==it.ty){const o=p.typ;p.typ=it.t
   if(s==='foesOnMe')return (G.cb?.atks||[]).filter(a=>a.def===p.i&&a.pw==null&&byId(a.id)).length; // creatures attacking you
   if(s==='handsAll')return alive().reduce((n,q)=>n+q.hand.length,0);
   if(s==='colsEv')return it?.subj?.cols??null; // colors of the spell of the trigger
+  if(s==='difpow')return new Set(p.bf.filter(i=>card(i).cr).map(pow)).size; // different powers among creatures you control
+  if(typeof s==='string'&&s.startsWith('evh.'))return eventPlayer(it)?.hand.filter(i=>i.k!==HIDK&&fit(i,s.slice(4),p)).length??null; // cards in that player's hand that fit
   if(s==='dfHand')return defender(it)?.hand.length??0;
   if(s==='evHand')return eventPlayer(it)?.hand.length??null;
   if(typeof s==='string'&&/^(evc|dfc|ogy|tgh)\./.test(s)&&!/[+*]/.test(s)){

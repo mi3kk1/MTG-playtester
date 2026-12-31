@@ -148,7 +148,7 @@ check('Dire-Strain Rampage: two lands for a land, one otherwise',()=>{
   const a=put('Sol Ring',q);castAt('Dire-Strain Rampage',p,[a]);assert.equal(own(q,'Forest'),1);
   const b=put('Strip Mine',q);castAt('Dire-Strain Rampage',p,[b]);assert.equal(own(q,'Forest'),3);
 });
-check('Soul Rend: only white',()=>{const a=put('Craw Wurm',q),b=put('White Knight',q);force('Soul Rend','K',a);assert.equal(zone(a),'bf');force('Soul Rend','K',b);assert.equal(zone(b),'gy')});
+check('Soul Rend: only white',()=>{const a=put('Craw Wurm',q),b=put('Savannah Lions',q);force('Soul Rend','K',a);assert.equal(zone(a),'bf');force('Soul Rend','K',b);assert.equal(zone(b),'gy')});
 check('Tuktuk Scrapper: damage equal to the Allies, once per trigger',()=>{put('Gilded Lotus',q);enter('Tuktuk Scrapper');assert.equal(q.life,39);put('Gilded Lotus',q);enter('Kazandu Blademaster');assert.equal(q.life,37);put('Darksteel Ingot',q);enter('Kazandu Blademaster');assert.equal(q.life,37)});
 // ---- sacrificed this way (352)
 check('sacrificed this way: only when you sacrificed',()=>{

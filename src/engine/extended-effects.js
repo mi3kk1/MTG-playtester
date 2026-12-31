@@ -154,7 +154,6 @@ function apply1(f,p,src,n,it){ // true = done
     case'cmh':commandersHome(f,p,it,sn);break;
     case'fch':castFromTheirHand(f,p,src,it,sn);break;
     case'mxb':exileUntilMonarch(p,X);break;
-    case'lba':allLoseAbilities(f,p,it,sn);break;
     case'nbn':noBlocksUntilNextTurn(f,p,it,sn);break;
     case'rdo':randomFoeDamage(f,p,src,it,N,sn);break;
     case'xgc':chooseGyExile(f,p,src,X,it,sn);break;
@@ -253,9 +252,9 @@ function apply1(f,p,src,n,it){ // true = done
       break;
     }
     case'pst':for(const q of whoP(a[0],p,f,it)){
-      (q.pst??=[]).push({f:a[1],...(a[2]==='n'?{n:1}:a[2]==='r'?{}:{t:G.turns})});
+      (q.pst??=[]).push({f:a[1],...(a[1]==='k'&&{c:a[3]}),...(a[2]==='n'?{n:1}:a[2]==='r'?{}:{t:G.turns})});
       const has=vai(q)||G.net?q.name+' has':'You have',can=vai(q)||G.net?q.name:'You';
-      const T={e:has+' protection from everything',h:has+' hexproof',l:(vai(q)||G.net?q.name+'’s':'Your')+' life total can’t change',n:can+' can’t lose life',z:can+' can’t gain life',g:can+' can’t lose the game',m:'Damage can’t bring '+(vai(q)||G.net?q.name:'you')+' below 1 life'};
+      const T={k:has+' protection from '+flTxt(a[3]||''),e:has+' protection from everything',h:has+' hexproof',l:(vai(q)||G.net?q.name+'’s':'Your')+' life total can’t change',n:can+' can’t lose life',z:can+' can’t gain life',g:can+' can’t lose the game',m:'Damage can’t bring '+(vai(q)||G.net?q.name:'you')+' below 1 life'};
       log(p.i,`${sn}: ${[...a[1]].map(k=>T[k]).join(', ')}${a[2]==='n'?' until '+(vai(q)||G.net?'that player’s':'your')+' next turn':a[2]==='r'?' for the rest of the game':' this turn'}.`,'q');
     }break;
     case'lsg':{ // all of them at the same time
@@ -534,6 +533,8 @@ function apply1(f,p,src,n,it){ // true = done
     case'ply':break; // only chooses the player (X.tp)
     case'dnt':giveAway(f,p,t,src,X,it,sn);break;
     case'rva':revealTops(f,p,X,it,sn);break;
+    case'rvh':for(const q of whoP(a[0],p,f,it))log(q.i,`${sn}: ${vai(q)?q.name+' reveals':'you reveal'} ${q.hand.length?group(q.hand.map(i=>card(i).n)):'an empty hand'}.`,'q');break;
+    case'clr':chooseColorAndDo(f,p,src,it,sn);break;
     case'psh':shieldEffect(f,p,src,X,N,sn);break;
     case'xdt':(G.xdt??=[]).push({t:G.turns,p:p.i,w:a[0]||''});G.xdt=G.xdt.filter(e=>e.t===G.turns);break;
     case'npv':{if(G.npv?.t!==G.turns)G.npv={t:G.turns,L:[]};if(a[0]==='S')G.npv.L.push(src.id+':'+(src.objectId??0));else{G.npv.all=1;log(p.i,`${sn}: damage can’t be prevented this turn.`,'q')}break}

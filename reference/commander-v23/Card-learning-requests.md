@@ -508,3 +508,10 @@ Since 2026-12-23 card learning may change engine files again, as a pull request 
 | 383 | Opus 3 (done, in main) | `tff`, `lba`, `nbn` | effects on the opponents' creatures | 3 | Ezuri's Predation, Taunt from the Rampart |
 | 384 | Opus 3 (done, in main) | `cmh`, `mxb`, `fch` | commanders home, until a new monarch, cast from another hand | 3 | Palace Jailer, Silent-Blade Oni, Leadership Vacuum |
 | 385 | Opus 3 (done, in main) | `rdo`, `cs,e`, `N:xe` with types | smaller parts | 3 | Vial Smasher the Fierce, Reflections of Littjara, Master Biomancer |
+| 386 | Opus 3 (done, in the pull request) | `chcol`, `chltr`, `N:isc` | a color chosen as the permanent enters | 28 | Caged Sun, Gauntlet of Power, Voice of All, Iona |
+| 387 | Opus 3 (done, in the pull request) | `tgp … color`, `give`, `pst,Y,k` | protection from a color of your choice | 20 | Giver of Runes, Brave the Elements, Feat of Resistance |
+| 388 | Opus 3 (done, in the pull request) | `clr`, `rvh`, `evh.F` | a color chosen as the effect resolves | 16 | Oona, Crosis, Rith, Persecute |
+| 389 | Opus 3 (done, in the pull request) | `M,one`, `difpow` | mana of one chosen color | 5 | Nyx Lotus, Selvala |
+| 390 | Opus 3 (done, in the pull request) | `st?STATE`, `olf`, `nhd`, `ocl`, `dfmc` | state triggers | 19 | Dark Depths, Mazemind Tome, Darksteel Reactor |
+| 391 | Opus 3 (done, in the pull request) | `&q!N` | counters on the source as a cost | 4 | Yisan, Netherborn Altar |
+| 392 | Opus 3 (done, in the pull request) | `shp` | whole boards lose all abilities | 5 | Sudden Spoiling, Polymorphist's Jest |
