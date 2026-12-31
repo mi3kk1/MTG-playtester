@@ -455,3 +455,30 @@ Filter words are the usual ones, with `.mine` for "you controlled". `died` fits 
 - Cost `&C!all!KIND` removes all counters, and X is their number.
 - `cp`'s fifth argument `half`: half the base power and toughness, rounded up.
 - A person can't carry out an effect that asks about "this way" before the earlier parts of the same ability, nor while a search for it is open.
+
+## Requests 357–361: cards from a graveyard, and what happens instead of dying
+
+**One permanent pays once (357).** `varyPlan` in `variable-costs.js` plans every payment that mixes mana with permanents: a Treasure that is sacrificed, returned or tapped as the cost doesn't give mana for it as well. This also holds for costs offered inside a trigger and for spells with a choice of additional costs.
+
+**"Would be put into a graveyard" (358)**, all in `zones.js`:
+
+- `N:Y,WHO[,FILTER[,FLAGS]]`: exiled instead. FLAGS `h` only cards from a hand, `t` tokens too.
+- `N:dxc,FILTER,TOKEN,WHO,FX[,PAY]`: "if it would die, exile it instead", followed by FX, with an optional payment. WHO `o`: the owner does it. A leading `!` in FX belongs to the replacement itself.
+- `N:dxl,WHERE`: `top` or `lib` (bottom) of the library instead of dying, `shl` shuffled in.
+- `X` as `K`'s seventh argument, `xdt` for every creature this turn, `lkw` with `I` and `Z` for losing indestructible.
+
+**Permission to cast from your graveyard (359)**, in `graveyard-casting.js`:
+
+- `N:sp,FILTER,FLAGS,|COST` on a permanent. FLAGS: `s` instants and sorceries too, `*` any number, `a` in every turn, `m` one of each permanent type, `x` exiled afterwards; for the permanent that enters: `f` finality counter, `cN` N +1/+1 counters, `t` tapped, `l` exiled when it leaves, `1` exiled when it dies, with 2 life. Without `*` or `m`: once during each of your turns.
+- `N?COND:f,KIND,COST,FILTER,N,ENTERS` is a card's own permission. A card may have it and still use another one.
+- `N:lg[,FILTER]`: lands. `N:fcl,L`: spells and lands.
+
+**Cast now (360).** `fg,WHO,FILTER,COUNT,FLAGS,COST`: WHO `S` this card, `O` up to one from each opponent, `Y`, `A`, `X`, `U`, `V`, `P`. FLAGS: `k` not exiled afterwards, `p` its mana cost is paid, `y` with mana of any type, `r` one at random, exiled first. The amount `fgm` is the mana value of the spell.
+
+**Cast later this turn (361).** `gcp,WHO,FILTER,COUNT,FLAGS` marks cards (`F` free, `y` any type, `k` not exiled, `e` every card that is there now, lands too, without a choice). `gcs,FILTER,FLAGS,|COST` gives the permission of `N:sp` until end of turn, also for cards that arrive later.
+
+Conditions: `died!N!FILTER` (creatures that died this turn), `mayh` (this card was discarded this turn), `evn!discardedTurn!1` (you discarded a card this turn; `dsc` means "descended"). Filter words: `fromGr`, `fromMyGr`, `gyLib`, `gyNbf`, `nnm_NAME`.
+
+`~X|` and `~XR|`: "you may pay {X}". A computer takes the amount that is worth most, a person is asked for it (`askPayX`). An effect of a card in a graveyard may end in `nes,S,b,t` (Prized Amalgam).
+
+`Q,N,WHO,c`: a person now chooses the card from the revealed hand.

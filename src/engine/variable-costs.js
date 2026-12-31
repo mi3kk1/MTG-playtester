@@ -88,12 +88,20 @@ function varyFill(p,x,i,fx,ch,most=99){
   const b=varyBest(p,x.vary.ty,L,x.vary.min,top,n=>varyWorth(p,fx,{...i,x:n}));
   return b&&(b.n||b.s>0)?varyTo(x,b.n,top):null;
 }
-// Permanents tapped as a cost can't be tapped for mana as well: plan the mana without them. ch: the person's choices, self: the source.
+// One permanent can't be tapped or sacrificed for the cost and give its mana for the same cost: plan the mana without them.
+// x: the cost beside the mana, ch: the person's choices, self: the source.
 function varyPlan(p,x,ch,self,plan){
-  if(x?.sac?.n&&!x.sac.pair)return sacPlan(p,x,ch?.S,self,plan);
-  if(x?.varied==null||x.vary.ty!=='T'||!x.varied)return plan();
-  const pool=varyPool(p,x,null),L=ch?.T?.length?pool.filter(i=>ch.T.includes(i.id)):pool.slice(0,x.varied);
-  return withoutThem(L,plan);
+  const rest=()=>x?.tapc?.n?tapPlan(p,x.tapc,ch?.T,self,plan):plan();
+  return x?.sac?.n&&!x.sac.pair?sacPlan(p,x,ch?.S,self,rest):rest();
+}
+function tapPlan(p,t,ids,self,plan){
+  const pool=tapPool(p,t,self),own=ids?pool.filter(i=>ids.includes(i.id)):[];
+  if(own.length>=t.n)return withoutThem(own,plan);
+  const r=plan(),used=r&&((r.pl||r).tap||[]);
+  if(!r||pool.filter(i=>!used.includes(i.id)).length>=t.n)return r;
+  // the ones that give no mana first
+  const mana=new Set(sources(p).map(s=>s.i.id));
+  return withoutThem([...pool.filter(i=>!mana.has(i.id)),...pool.filter(i=>mana.has(i.id))].slice(0,t.n),plan);
 }
 function withoutThem(L,plan){
   const was=L.map(i=>i.tap);

@@ -9,7 +9,7 @@ const wayIds=L=>(L||[]).map(i=>i.x0).join('_')||'0';
 const wayFilter=(flt,it)=>/(?:^|[./])(?:died|nsac)(?=$|[./])/.test(flt)?flt.replace(/(^|[./])died(?=$|[./])/g,(_,s)=>s+'is_'+wayIds(cxo(it).kl)).replace(/(^|[./])nsac(?=$|[./])/g,(_,s)=>s+'nis_'+wayIds(cxo(it).sl)):flt;
 const dynF=(flt,p,it)=>flt?sourceFilter(wayFilter(flt,it),it?.c?.id??it?.id).replace(/#([\w@]+(?:[*+]-?\d+)?)/g,(_,c)=>num(c,p,it)??0):flt;
 const tgo=x=>typeof x==='string'?{tf:+x.slice(1),tg:null}:{tg:x,tf:null};
-const NOLOOP=new Set(['pk','dg','dev','kd','e','mo','fof','fg','fc','zx','cpg','gsh','brw','kpa','dar','gxt','mbs','swc','eqa','apl','mco','mny']);
+const NOLOOP=new Set(['pk','dg','dev','kd','e','mo','fof','fg','gcp','fc','zx','cpg','gsh','brw','kpa','dar','gxt','mbs','swc','eqa','apl','mco','mny']);
 const landMax=p=>1+all().reduce((a,s)=>a+card(s).fx.filter(f=>f.tr==='N'&&f.op==='xl'&&(f.a[1]==='A'||s.c===p.i)&&(!f.cnd||cond(f.cnd,G.players[s.c],s))).reduce((b,f)=>b+ +f.a[0],0),0);
 const stat=(p,op)=>withEm(p).flatMap(s=>card(s).fx.filter(f=>f.tr==='N'&&f.op===op&&(!f.cnd||cond(f.cnd,p,s))).map(f=>({s,f})));
 const sh2=s=>s.replace(/@/g,',');
@@ -32,7 +32,7 @@ function wardPay(p,id,dry,cast){
   if(!i||i.c===p.i)return true;
   const w=wardOf(i),tax=cast?targetTax(i):{n:0,life:0};
   if(!w&&!tax.n&&!tax.life)return true;
-  const [m,e]=(w||'0').split('|'),x=extras(e),pl=planPay(p,parseCost(m),tax.n);
+  const [m,e]=(w||'0').split('|'),x=extras(e),pl=varyPlan(p,x,null,null,()=>planPay(p,parseCost(m),tax.n));
   x.life+=tax.life;
   if(!pl||!exOk(p,x,null))return false;
   if(!dry){
@@ -44,7 +44,7 @@ function wardPay(p,id,dry,cast){
 }
 function wardPlayer(p,P,dry){
   for(const{s,f}of stat(P,'wdp')){
-    const [m,e]=f.a[0].split('|'),x=extras(e),pl=planPay(p,parseCost(m||'0'));
+    const [m,e]=f.a[0].split('|'),x=extras(e),pl=varyPlan(p,x,null,null,()=>planPay(p,parseCost(m||'0')));
     if(!pl||!exOk(p,x,null))return false;
     if(dry)continue;
     doPay(p,pl);exPay(p,x,null);
@@ -102,7 +102,16 @@ function exPay(p,x,self,ch={}){
   payKeywordCosts(p,x,self,ch,r);
   plainCosts(p,x,self,r);
   return r}
-const payStr=(p,f)=>{let m=f.pay.split('|')[0].replace('^','');if(m==='T'){const w=where(f.tgs?.[0]??f.tg);m=String(w?card(w.c).cmc:0)}return m.replace('X','')};
+const payStr=(p,f)=>{let m=f.pay.split('|')[0].replace('^','');if(m==='T'){const w=where(f.tgs?.[0]??f.tg);m=String(w?card(w.c).cmc:0)}return m.replace(/X/g,'')};
+// "you may pay {X}": how often X stands in the price, the cost with X = n, the most that can be paid, and a person's choice
+const payXs=f=>f.pay[0]==='^'?0:(f.pay.split('|')[0].match(/X/g)||[]).length;
+const payCost=(p,f,n=0)=>{const c=parseCost(payStr(p,f));return n?{...c,g:c.g+n*payXs(f)}:c};
+const maxPayX=(p,x,g,self,f)=>{let n=0;while(n<200&&varyPlan(p,x,g,self,()=>planPay(p,payCost(p,f,n+1))))n++;return n};
+function askPayX(p,x,g,self,f){
+  if(!payXs(f))return 0;
+  const m=maxPayX(p,x,g,self,f);
+  return m-rulePick(p,['payX',self],`${card(where(self)?.c||{k:'Forest'}).n} — choose X`,Array.from({length:m+1},(_,k)=>'X = '+(m-k)));
+}
 // the AI pays for "you may …, then"
 // Costs that need no choice: mill, exile the top cards, -1/-1 counters on ~, discard the hand, return ~ to hand (last, ~ leaves).
 function plainCosts(p,x,self,r){
@@ -123,7 +132,17 @@ function plainCosts(p,x,self,r){
 function payAI(p,src,F,h){
   const f=F[0],x=extras(f.pay.split('|')[1]);
   if(f.pay[0]==='^'){const L=reanL(p,f,h).filter(i=>i.id!==src.id),n=Math.max(1,numAI(f.a[0],p,h)||1),pick=payStr(p,{...f,tgs:null})==='0'&&f.pay.startsWith('^T')?L.filter(i=>planPay(p,parseCost(String(card(i).cmc)))):L;f.tgs=pick.slice(0,n).map(i=>i.id);if(!f.tgs.length)return null}
-  if(!exOk(p,x,src.id))return null;const pl=planPay(p,parseCost(payStr(p,f)));if(!pl)return null;
+  if(!exOk(p,x,src.id))return null;
+  if(payXs(f)){ // "you may pay {X}": the amount that is worth most
+    let best=0,top=0;
+    for(let n=1,m=Math.min(20,avail(p));n<=m&&planPay(p,payCost(p,f,n));n++){
+      const v=F.reduce((a,g)=>a+fxScore(p,{...g,tg:null,tgs:null},{...src,...h,x:n}),0)-n*payXs(f)*.25;
+      if(v>top){top=v;best=n}
+    }
+    if(!best)return null;
+    h.x=best;
+  }
+  const pl=varyPlan(p,x,null,src.id,()=>planPay(p,payCost(p,f,payXs(f)&&h.x)));if(!pl)return null;
   let ch;
   if(x.gyx){ // "you may exile two cards from your graveyard. When you do, return target creature card": keep the best target
     const back=F.find(g=>g.op==='J'&&g.a[1]==='Y'||g.op==='h'&&g.a[0]!=='all');
@@ -170,15 +189,17 @@ function lateGate(p,it,src,h){
   let paid;
   if(p.ai)paid=payAI(p,src,F.map(g=>({...g,pay:g.price})),h);
   else{
-    const x=extras(f.price.split('|')[1]),plan=planPay(p,parseCost(payStr(p,{...f,pay:f.price})));
+    const x=extras(f.price.split('|')[1]),plan=varyPlan(p,x,null,src.id,()=>planPay(p,parseCost(payStr(p,{...f,pay:f.price}))));
     if(!plan||!exOk(p,x,src.id))return false;
     if(rulePick(p,['latePay',src.id,it.id],f.price==='|'?card(src).n+' — use its ability?':card(src).n+' — pay '+symbols(f.price.split('|')[0]).map(x=>'{'+x+'}').join('')+'?',[f.price==='|'?'Yes':'Pay','Decline'])===1)return false;
-    doPay(p,plan);paid=exPay(p,x,src.id);
+    const g={pay:f.price},n=askPayX(p,x,null,src.id,g);
+    if(payXs(g))h.x=n;
+    doPay(p,n?varyPlan(p,x,null,src.id,()=>planPay(p,payCost(p,g,n))):plan);paid=exPay(p,x,src.id);
   }
   if(!paid)return false;
   if(paid.sac)h.sac=paid.sac;
   Object.assign(cxo(h),{did:1,dc:paid.dc});
-  for(const t of it.rest||[])if(t.f.price===f.price)t.f={...t.f,price:null,again:null};
+  for(const t of it.rest||[])if(t.f.price===f.price){t.f={...t.f,price:null,again:null};if(payXs({pay:f.price}))t.it={...t.it,x:h.x}}
   return true;
 }
 function resumeChoices(){
@@ -198,7 +219,7 @@ const reanL=(p,f,it)=>{const z=reanZone(p,f.a[1]),F=dynF(f.a[2],p,it);return z.f
 function pool(f,p,it){const X=cxo(it);switch(f.op){
   case'pk':if(f.a[0]==='ex')return p.ex.filter(i=>i.av===it?.id&&fit(i,f.a[1],p));return(X.ml||[]).map(id=>where(id)).filter(w=>w?.z==='gy'&&fit(w.c,dynF(f.a[1],p,it),p)).map(w=>w.c);
   case'dg':{const F=dynF(f.a[4],p,it);return p.lib.slice(0,num(f.a[0],p,it)||0).filter(i=>!F||fit(i,F,p))}
-  case'fg':return(f.a[0]==='X'?[G.players[it?.xc??it?.subj?.c??-1]].filter(Boolean):f.a[0]==='Y'?[p]:f.a[0]==='A'?alive():foes(p)).flatMap(q=>q.gy).filter(i=>!card(i).land&&fit(i,dynF(f.a[1],p,it),p));
+  case'fg':case'gcp':if(f.a[0]==='S'){const w=where(it?.c?.id??it?.id);return w?.z==='gy'?[w.c]:[]}return(/^[UVPT]$/.test(f.a[0])?whoP(f.a[0],p,f,it):f.a[0]==='X'?[G.players[it?.xc??it?.subj?.c??-1]].filter(Boolean):f.a[0]==='Y'?[p]:f.a[0]==='A'?alive():foes(p)).flatMap(q=>q.gy).filter(i=>(!card(i).land||(f.a[3]||'').includes('e'))&&fit(i,dynF(f.a[1],p,it),p));
   case'fc':return p.hand.filter(i=>!card(i).land&&!K(card(i),'C','S').length&&fit(i,dynF(f.a[0],p,it),p));
   case'crf':return[...p.gy.filter(i=>fit(i,f.a[0],p)),...p.bf.filter(i=>fit(i,f.a[0],p)&&i.id!==it?.id)];case'eva':return p.hand.filter(i=>card(i).aura&&card(i).cmc<=(it?.x||0));
   case'zx':return p.gy.filter(i=>card(i).inst);

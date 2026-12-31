@@ -70,9 +70,11 @@ function commanderCheckpoint(){
 }
 // N:dxc,FILTER[,TOKEN[,WHO]]: "if a creature an opponent controls would die, exile it instead" (and create the token).
 // WHO: Y a creature you control, A any other creature, P any permanent, this one too (Samurai of the Pale Curtain).
+// N:dxc,FILTER,,WHO,FX[,PAY]: with the exile FX happens ("exile it instead. When you do, …"); @ stands for the comma in FX, and
+// ! in front of it means that it is part of the replacement and doesn't use the stack. WHO o: a creature an opponent owns.
 // Sources that die in the same event still count. With several, the creature's controller chooses (CR 616.1): one that
 // gives the opponent no token.
-const dxcFor=(who,s,i,c)=>who==='P'||c.cr&&s.id!==i.id&&(who==='A'||(who==='Y'?s.c===i.c:s.c!==i.c));
+const dxcFor=(who,s,i,c)=>who==='P'||c.cr&&s.id!==i.id&&(who==='A'||(who==='o'?s.c!==i.o:who==='Y'?s.c===i.c:s.c!==i.c));
 // xdt[,O]: "if a creature (an opponent controls) would die this turn, exile it instead", a rule for the rest of the turn
 const dieExiled=(i,c)=>!!c.cr&&!!G.xdt?.some(e=>e.t===G.turns&&(e.w!=='O'||e.p!==i.c));
 // N:dxb: "if a creature dealt damage by ~ (or, on an Aura, by enchanted creature) this turn would die, exile it instead". The source has to be there still, or to leave in the same event.
@@ -84,8 +86,21 @@ function exiledInstead(i,c){
   const L=[];
   for(const s of [...all(),i,...(LBK||[]).map(x=>({...x.s,c:x.c}))])if(card(s).dxc) // i itself is no longer in all()
     for(const f of card(s).fx)if(f.tr==='N'&&f.op==='dxc'&&dxcFor(f.a[2],s,i,c)&&(!f.a[0]||costHit(c,f.a[0],G.players[s.c],i)))L.push({s,f});
-  return L.find(x=>!x.f.a[1])||L[0];
+  return L.find(x=>!x.f.a[1]&&!x.f.a[3])||L[0];
 }
+// N:Y,WHO[,FILTER[,FLAGS]]: cards that would be put into a graveyard from anywhere are exiled instead. WHO: A everyone's, Y your own, O your
+// opponents'. FLAGS: h not from the battlefield, t tokens as well (they don't die either). own: the seat whose graveyard it is.
+function graveExiles(i,own,from){
+  for(const s of all())for(const f of card(s).fx){
+    if(f.op!=='Y'||f.tr!=='N'||f.cnd&&!cond(f.cnd,G.players[s.c],s))continue;
+    const [who,flt,F]=[f.a[0],f.a[1],f.a[2]||''];
+    if(who!=='A'&&(who==='Y')!==(s.c===own)||isTok(i)&&!F.includes('t')||F.includes('h')&&from==='bf')continue;
+    if(!flt||fit(i,flt,G.players[s.c]))return s;
+  }
+  return null;
+}
+// N:dxl,Z: "if ~ would die, put it on top (top) or on the bottom (lib) of its owner's library, or shuffle it into it (shl), instead"
+const diesTo=c=>c.cr&&c.fx.find(f=>f.tr==='N'&&f.op==='dxl')?.a[0];
 /* N:enb,ZONES,FILTER: matching cards in those zones can't enter the battlefield (Grafdigger's Cage). N:enb,,FILTER,ex: they are
    exiled instead (Containment Priest). A resolving permanent spell doesn't come through move, so everything here wasn't cast. */
 function enterBan(i,from){
@@ -116,7 +131,11 @@ function move(i,z,o={}){
   const wa=from==='bf'&&!!G.cb?.atks.some(a=>a.id===i.id);if(from==='bf'&&G.cb){G.cb.atks=G.cb.atks.filter(a=>a.id!==i.id);for(const k in G.cb.bl)G.cb.bl[k]=G.cb.bl[k].filter(x=>x!==i.id)}
   if(z==='gy'&&!isTok(i)&&dbk(i.k0||i.k)?.fx.some(f=>f.op==='shl')){z='lib';log(i.o,`${c.n} is shuffled into the library.`,'q');own.shl=1}
   if(z==='gy'&&!isTok(i)&&(own.fcl===G.turns))z='ex';
-  if(z==='gy'&&!isTok(i)){for(const s of all())for(const f of card(s).fx)if(f.op==='Y'&&(f.a[0]==='A'||s.c!==i.o))z='ex'}
+  if(from==='bf'&&z==='gy'&&!isTok(i)&&diesTo(c)){
+    const to=diesTo(c);z=to==='top'?'top':'lib';if(to==='shl')own.shl=1;
+    log(i.o,`${c.n} ${to==='shl'?'is shuffled into':to==='top'?'goes on top of':'goes on the bottom of'} the library instead of dying.`,'q');
+  }
+  if(z==='gy'&&graveExiles(i,i.o,from))z='ex';
   const taker=from==='bf'&&z==='gy'?exiledInstead(i,c):null;if(taker||from==='bf'&&z==='gy'&&(dieExiled(i,c)||hitExiled(i,c)))z='ex';
   /* per-turn marks: revolt, a nonland permanent left, a card left your graveyard, a creature card went to your graveyard */if(from==='bf'){ctrl.rvt=G.turns;if(!c.land)G.nlb=G.turns}if(z==='gy'&&c.cr&&!isTok(i))own.cgy=G.turns;
   if(from==='bf'){if(i.ra&&i.at!=null){const h=byId(i.at);if(h)sacr(h)}for(const s of A)if(byId(s.id))queue(G.players[s.c],s,fl(s,'xlv'),{subj:u,xc:ctrl.i});ev('lb',ctrl,i,u)}
@@ -139,12 +158,17 @@ function move(i,z,o={}){
     if(z==='ex'&&from==='bf'&&SRC?.id!=null&&SRC.id!==i.id)n.xw=SRC.id;
     if(z==='bf')ret=n;
     if(z==='gy'&&from!=='gy')gyArrival(n,from);
-    if(own.shl){own.shl=0;shuffle(own.lib)}if(z==='gy'){if(from==='hand'||from==='lib')n.gd=G.turns;if(dbk(n.k)?.perm)own.dsc=G.turns;if(G.active>=0&&!own.dead)for(const s of withEm(own)){if(s.iga!=null&&s.iga===G.an)continue;const L=fl(s,'ig').filter(f=>fit(n,f.flt,own));if(L.length){s.iga=G.an;queue(own,s,L,{subj:{...info(n),t:dbk(n.k)?.t||''}})}}}if(died)(G.dt??=[]).push(i.id);if(from==='hand'&&(z==='gy'||z==='ex'&&(mad||stat(own,'dx').length))&&!own.dead&&G.active>=0){own.dcn=(own.dcn||0)+1;const u=info(n);ev('wx',own,n,u);for(const q of foes(own))ev('wxO',q,n,u,{xc:own.i})};if(mad)madness(own,n,mad.a[0]);
+    if(own.shl){own.shl=0;shuffle(own.lib)}if(z==='gy'){if(from==='hand'||from==='lib')n.gd=G.turns;if(from!=='bf')n.gz=from+G.turns;if(dbk(n.k)?.perm)own.dsc=G.turns;if(G.active>=0&&!own.dead)for(const s of withEm(own)){if(s.iga!=null&&s.iga===G.an)continue;const L=fl(s,'ig').filter(f=>fit(n,f.flt,own));if(L.length){s.iga=G.an;queue(own,s,L,{subj:{...info(n),t:dbk(n.k)?.t||''}})}}}if(died)(G.dt??=[]).push(i.id);if(from==='hand'&&(z==='gy'||z==='ex'&&(mad||stat(own,'dx').length))&&!own.dead&&G.active>=0){own.dcn=(own.dcn||0)+1;const u=info(n);ev('wx',own,n,u);for(const q of foes(own))ev('wxO',q,n,u,{xc:own.i})};if(mad)madness(own,n,mad.a[0]);
   }
-  if(taker){log(taker.s.c,`${c.n} is exiled instead of dying (${card(taker.s).n}).`,'q');if(taker.f.a[1])token(G.players[taker.s.c],/^\d+$/.test(taker.f.a[1])?+taker.f.a[1]:tokIx(taker.f.a[1]),1)}
+  if(taker){log(taker.s.c,`${c.n} is exiled instead of dying (${card(taker.s).n}).`,'q');if(taker.f.a[1])token(G.players[taker.s.c],/^\d+$/.test(taker.f.a[1])?+taker.f.a[1]:tokIx(taker.f.a[1]),1);
+    if(taker.f.a[3]){
+      const s=taker.s,P=G.players[s.c],now=taker.f.a[3][0]==='!',g=pfx('dS'+(taker.f.a[4]?'~'+taker.f.a[4]:'')+':'+sh2(taker.f.a[3].slice(now?1:0)));
+      if(now)apply(g,P,s,undefined,{subj:u,xc:ctrl.i,g:G.nid++});else queue(P,s,[g],{subj:u,xc:ctrl.i});
+    }
+  }
   if(i.ebk&&from==='bf'&&(z==='gy'||z==='ex')&&!isTok(i))for(const e of i.ebk)if(!G.players[e.p].dead)queue(G.players[e.p],{...e.s},[{...pfx('dS:rbi,t,,y')}],{subj:u,xc:ctrl.i,db:1});
   if(i.dtd)laterDeath(i.dtd,ctrl,u,died&&c.cr);
-  if(died){if(c.cr){G.died=(G.died||0)+1;ctrl.cdd=(ctrl.cdd||0)+1;if(snap.o!=null){const own=G.players[snap.o];own.cdg=(own.cdg||0)+1;if(!isTok(snap))own.cdn=(own.cdn||0)+1}}fireDeath(snap,ctrl,u,A);if(LBK){LBK.push({s:snap,c:ctrl.i});if(c.xtr||c.nbt)(LBK.rules??=[]).push(snap)}
+  if(died){if(c.cr){G.died=(G.died||0)+1;(G.dd??=[]).push({n:c.n,t:c.t,kw:c.kw,col:c.col,cr:1,...(c.chg&&{chg:1}),...(c.leg&&{leg:1})});ctrl.cdd=(ctrl.cdd||0)+1;if(snap.o!=null){const own=G.players[snap.o];own.cdg=(own.cdg||0)+1;if(!isTok(snap))own.cdn=(own.cdn||0)+1}}fireDeath(snap,ctrl,u,A);if(LBK){LBK.push({s:snap,c:ctrl.i});if(c.xtr||c.nbt)(LBK.rules??=[]).push(snap)}
     if(un&&where(i.id)?.z==='gy'){
       // a commander dies into the graveyard; its owner may put it into the command zone (rule 903.9a). Left in the
       // graveyard, undying or persist returns it. The computer always lets it return; a person is asked.

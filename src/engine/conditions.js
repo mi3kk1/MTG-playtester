@@ -69,7 +69,7 @@ function cond(c,p,s,it){
     case'stgOnly':return !!it?.tgs?.length&&it.tgs.every(id=>id===s?.id); // the spell targets only ~
     case'party':return partySize(p)>=4; // a full party
     case'odm':return foes(p).some(q=>(q.dmgd||0)>=+a[1]); // an opponent was dealt N or more damage this turn
-    case'died':return(G.died||0)>=+a[1]; // N or more creatures died this turn
+    case'died':return(a[2]?(G.dd||[]).filter(c=>costHit(c,a[2],p)).length:G.died||0)>=+a[1]; // N or more creatures (that fit) died this turn
     case'hini':return G.ini===p.i;case'mxs':return p.spd>=4;
     case'dgn':return (Array.isArray(p.dgc)?p.dgc.length:p.dgc||0)>=+(a[1]||1); // completed dungeons
     case'crs':{ // the creature spell of this event is your Nth this turn; fixed when it was cast
@@ -82,6 +82,7 @@ function cond(c,p,s,it){
     case'fwn':return(cxo(it).fw||0)>=+(a[1]||1);
     case'untapped':return!!s&&!(byId(s.id)||s).tap;
     case'spent':return ((it?.spent??s?.spent)?.colors[a[1]]||0)>=+(a[2]||1);
+    case'mayh':return !!s&&s.gz==='hand'+G.turns; // it was discarded this turn (Mayhem)
     case'inGY':return!!s&&G.players[s.o]?.gy.some(i=>i.id===s.id);
     case'attackedWith':return p.atkd?.t===G.turns&&p.atkd.L.length>=+a[1];
     case'zone':return a[1].split('/').includes(it?.fz); // the zone a card came from
