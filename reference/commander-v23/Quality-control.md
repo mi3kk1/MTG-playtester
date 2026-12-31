@@ -717,3 +717,16 @@ Open:
 - The same double use is still possible where a cost is offered inside a trigger ("you may pay {1} and sacrifice a Treasure") and for a spell with several additional costs to choose from.
 - If the chosen number can't be paid after all, the ability simply doesn't happen, without a message.
 - A person may choose fewer than X targets.
+
+## Check of version 24.61 (requests 350 to 356, PR 53)
+
+Tried at the table as a person, besides the tests of the package: about 65 situations, among them Desertion against an Aura, an X creature, a face-down creature, an adventure and a copy; Saw in Half with counters and against an indestructible creature; Kalitas with Rest in Peace; Flame Spill, Ram Through and Ravenous Tyrannosaurus; Windswift Slice with deathtouch; Builder's Bane, Mogg Infestation, Descent of the Dragons, Sylvan Primordial, Dire-Strain Rampage, Bounty of the Luxa over two turns, Coalition Relic, Deadly Brew, Forget, Gul Dukat, Spelljack with an X spell.
+
+Fixed:
+- A countered copy of a spell did not count as countered this way (Swift Silence, Fold into Aether). `counterIt` notes it now, not `counterTo`.
+- Older: a countered adventure went to exile and its creature could be cast from there. The same happened when it had lost its target, and spells with buyback or rebound came back then. `unresolved` in `stack.js` puts a spell that didn't resolve into the graveyard (flashback still exiles it).
+- Older, and needed by Delay: a creature cast from suspend had no haste.
+
+Open:
+- Bond of Passion ("any other target") accepts the creature that it takes control of. There is no filter yet for "not the first target of this spell"; Arc Trail and similar cards ask for that reason.
+- Excess damage to the controller (flag `C`) together with an effect that doubles damage splits first and doubles then. That is one of the allowed orders; the player isn't asked.

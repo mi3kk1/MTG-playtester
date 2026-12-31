@@ -345,3 +345,13 @@ PR 52 (requests 347 to 349) is in main with one engine fix and two card fixes:
 - Belisarius Cawl kept his old `Tx` entries. When a cost becomes readable, please check that the old entry goes away (as with Dawnhand Dissident).
 
 Details: Quality-control.md, "Check of version 24.60".
+
+## Review of engine package 44: merged as version 24.61
+
+PR 53 (requests 350 to 356) is in main with three engine fixes, no card data changed:
+- `cd.` left out countered copies of spells. The note is written in `counterIt` now.
+- A spell that didn't resolve goes through `unresolved` (`stack.js`): adventure, buyback and rebound no longer treat it as resolved. Use `toZone(c, z, true)` where a spell leaves the stack without resolving.
+- Creatures cast from suspend have haste (needed for Delay).
+- Bond of Passion runs by itself although "any other target" isn't enforced against its first target. A filter for that would also free Arc Trail, Cone of Flame, Boulder Dash and Explosive Welcome.
+
+Details: Quality-control.md, "Check of version 24.61".

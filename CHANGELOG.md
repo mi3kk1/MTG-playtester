@@ -12,6 +12,15 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.61 (2026-12-31)
+
+- 98 more cards run by themselves, for example Screaming Nemesis, Saw in Half, Sylvan Primordial, Desertion, Hinder, Spelljack, Coalition Relic, Deadly Brew, The Elderspell and Kalitas, Bloodchief of Ghet.
+- **"This way"** is understood: excess damage, what was destroyed, sacrificed, discarded or countered, removed counters, and cards put into your hand.
+- Online, closing a library search without taking a card works: the library is shuffled.
+- Fixed: a countered adventure went to exile and its creature could still be cast. A spell with buyback or rebound that lost its target came back.
+- Fixed: a creature cast from suspend had no haste.
+- Fixed: "can't be regenerated this turn" was ignored when the creature died from damage.
+
 ## 24.60 (2026-12-31)
 
 - 81 more cards run by themselves, for example Scapeshift, God-Eternal Bontu, Grim Hireling, Nyssa of Traken, Krav, Cavalier of Flame, March of Otherworldly Light and Taigam.

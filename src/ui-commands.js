@@ -49,6 +49,7 @@ const HANDS = new Set([
 const handOk = () => !G?.net || G.op != null;
 // is this command such a tool? The same name can also be a normal move: tapping a land, scry, a permission to cast for free
 function byHand(n, a = {}, seat = HU) {
+  if (n === 'shuf' && a.q && G.players[seat]?.sqv) return false; // closing a search that a card asked for, also without a find
   if (HANDS.has(n)) return true;
   const p = G.players[seat],
     w = a.id != null && where(a.id);
@@ -137,6 +138,7 @@ const CM = {
     if (a.peek != null && t0 && 'RU'.includes(t0.f.op)) {
       if (searchRule(ME())) return CM.tr(a);
       ME().sqv = 1;
+      ME().sqg = t0.it?.g;
     }
     if (a.peek != null && t0 && 'vw'.includes(t0.f.op) && t0.f.a[1] !== 'n' && t0.f.a[1] !== 'o')
       evp(t0.f.op === 'w' ? 'scr' : 'svl', ME());
@@ -165,11 +167,11 @@ const CM = {
   trfirst(a) {
     const T = ME().tr,
       k = T.findIndex(x => x.id === a.t);
-    if (k > 0) T.unshift(...T.splice(k, 1));
+    if (k > 0 && !wayWait(T[k])) T.unshift(...T.splice(k, 1));
   },
   tr(a) {
     const t = trOf(a.t);
-    if (t) doTr(t, {}, a.n);
+    if (t && wayWait(t) !== 'part') doTr(t, {}, a.n);
   },
   trq(a) {
     const t = trOf(a.t);
@@ -932,6 +934,10 @@ const CM = {
       undefined,
       z === 'hand' ? `${a.n}: a card to hand.` : undefined
     );
+    if (z === 'hand' && p.sqg != null) {
+      const X = cxo({ g: p.sqg });
+      X.tk = (X.tk || 0) + 1; // put into the hand this way
+    }
     const r = move(i, z, z === 'bf' ? { c: HU, tap: f.op === 'R' && f.a[3] !== 'u' ? 1 : 0 } : { force: 1 });
     const fr = r && f.op === 'R' && f.a[3] === 'q';
     if (f.a[0] === 'x') {
@@ -1027,6 +1033,7 @@ const CM = {
 function endSearch() {
   if (!ME().sqv) return;
   ME().sqv = 0;
+  delete ME().sqg;
   searched(ME());
 }
 function blkMerge(bl) {
