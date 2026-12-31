@@ -602,6 +602,30 @@ function apply1(f,p,src,n,it){ // true = done
       if(go)apply(e,p,src,undefined,it);
       break;
     }
+    // ech,OP,…: the effect once for each of the targets of the effect before it ("they gain", "on each of them"); in OP it is Z or the target
+    case'ech':{
+      const L=X.tl??(X.tg&&!X.tgGone?[X.tg]:[]),e={...f,op:a[0],a:a.slice(1),cnd:null,ech:1};
+      // what has left the battlefield is known as it was (its controller creates a token)
+      for(const u of [...L]){const i=byId(u.id);apply({...e,tg:i?u.id:null,lk:i?null:u},p,src,undefined,it)}
+      break;
+    }
+    case'apl':{
+      const Q=(f.tgs||[]).map(x=>G.players[+String(x).slice(1)]).filter(q=>q&&!q.dead&&aplFits(p,f,q,it)),F=aplSum(f);
+      if(!Q.length)break;
+      if(F!=null)apply({...f,op:a[3],a:a.slice(4),cnd:null,tgs:null},p,src,undefined,{...it,x:Q.reduce((s,q)=>s+q.bf.filter(i=>fit(i,F,q)).length,0)});
+      else for(const q of Q)apply({...aplOne(f,q),ech:1},p,src,undefined,it);
+      break;
+    }
+    case'mco':{
+      const L=(f.tgs?f.tgs.map(byId):[t]).filter(i=>i&&fit(i,a[1]||'Creature',p)),C=all().filter(i=>fit(i,a[2]||'Creature',p)).sort((x,y)=>val(y)-val(x));
+      if(!L.length||!C.length)break;
+      const o=C[rulePick(p,['mco',src.id,it.g],`${sn} — become a copy of which creature?`,C.map(i=>card(i).n),Math.max(0,C.indexOf(mcoBest(p,f))),null,C.map(cardChoice))];
+      if(!o)break;
+      const model={...o,...(o.ct&&{ct:{...o.ct}})},n=card(o).n;
+      for(const i of L)if(i!==o){const was=card(i).n;if(becomeCopy(i,model,f,true,'',it))log(p.i,`${was} becomes a copy of ${n} until end of turn.`,i.c===HU?'good':'q')}
+      refreshLayers();
+      break;
+    }
     case'ncO':for(const q of f.tf!=null?[G.players[f.tf]]:foes(p)){if(a[0]&&a[0]!=='T')q.ncof={t:G.turns,f:a[0]};else q.nco=G.turns;log(p.i,`${sn}: ${nm(q)} can’t cast ${a[0]&&a[0]!=='T'?'some ':''}spells this turn.`,'q')}break;
     case'cfd':flipCoins({a:[]},p,src,X,it,N,sn);if(X.won===0)dmgP(p,N(a[0]),p,src,sn);break;
     case'tho':{const x=num('vU',p,it)||0;log(p.i,`${sn}: devotion to blue ${x}, ${p.lib.length} cards in the library.`,'q');if(x>=p.lib.length)apply({tr:f.tr,op:'win',a:[]},p,src,undefined,it);break}

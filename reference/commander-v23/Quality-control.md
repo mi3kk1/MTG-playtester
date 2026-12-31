@@ -634,3 +634,23 @@ Fixed while merging (tests in `tests/sc-learning-321-engine.js`):
 - Tidal Control: "Pay 2 life or {2}" had become a cost that asks. It has both abilities now and runs by itself.
 
 Open: computers don't use Well of Knowledge and use an opponent's permanent at most once until it untaps (named in the PR). If Xantcha has left the battlefield when the ability resolves, nobody loses the life.
+
+## Check of version 24.56 (requests 326 to 331, PR 48)
+
+Several targets, Strive, target players. All 105 changed cards were compared with their texts.
+
+Tried at the table as a person, besides the tests of the package:
+- Strive with more targets than paid for, a negative, broken or unaffordable number of extra targets, the same target twice: all refused, no mana lost.
+- Verdurous Gearhulk, Abzan Charm, Blessings of Nature, Ajani, Vivien, Court of Garenbrig: counters are divided and the follow-up reaches exactly the targets. More targets than counters and creatures of other players (where the card says "you control") are refused.
+- Sparkmage's Gambit: the creature that dies takes nothing away from the other. Donatello with and without targets. Kinetic Ooze with X = 4 and X = 10.
+- Silence the Believers with an Aura, Hour of Need with owner and controller apart, Polymorphous Rush, Setessan Tactics.
+- Word of Binding: hexproof is refused, ward is paid for the target that has it. A Twincast copy of a strive spell keeps its targets.
+- Fireball with a player, with no target. Singularity Rupture rounds down. Court of Cunning, Homer and Donatello's Science Lesson with chosen players.
+
+No defect found, nothing changed in the package.
+
+Open:
+- Strive offers at most six targets beyond the first, and more can be paid for than are then chosen.
+- "Distribute" divides evenly; a person can't choose another division.
+- "Two target creatures" can be cast with one target.
+- Waxmane Baku (still asks): the ki counters are not removed and only one creature is tapped.

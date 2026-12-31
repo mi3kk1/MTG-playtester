@@ -315,3 +315,7 @@ Requests 321 to 325 are in `main`. The four places you named are right. Fixed wh
 
 - `X` as WHO is the player of a trigger. In an activated ability there is none, and the effect silently does nothing. "~'s controller" in an ability any player may activate is `S` now.
 - "Pay 2 life or {2}: …" is two abilities with two costs. The reader makes `a|x` from it; such cards need a hand rule for now.
+
+## Review of engine package 39: merged as version 24.56
+
+PR 48 (requests 326 to 331) is in main. No defect found and nothing changed by us. Open points for later: a free division for "distribute", and paying a variable number of counters as a cost ("Remove X ki counters", Waxmane Baku and the other Bakus). Details: Quality-control.md, "Check of version 24.56".

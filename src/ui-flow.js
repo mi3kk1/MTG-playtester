@@ -569,10 +569,15 @@ function aimAt(t, x) {
     }
     if (cast && !t.it.stgd) {
       for (const o of p.tr) if (o.s === t.s) o.it.stgd = 1;
-      stgFire(p, t.src, [i.id]);
+      stgFire(
+        p,
+        t.src,
+        (x.tgs || [x.tg]).filter(k => typeof k === 'number')
+      );
     }
-    if (cast && i.c === HU && !t.it.hr) {
-      for (const o of p.tr) if (o.s === t.s) o.it.hr = 1;
+    // heroic: once per spell and target
+    if (cast && i.c === HU && !t.it.hr?.includes(i.id)) {
+      for (const o of p.tr) if (o.s === t.s) o.it.hr = [...(o.it.hr || []), i.id];
       queue(p, i, fl(i, 'hr'));
     }
   }

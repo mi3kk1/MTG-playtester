@@ -12,6 +12,16 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.56 (2026-12-31)
+
+- 87 more cards run by themselves, most of them spells and abilities with several targets, for example Fireball, Verdurous Gearhulk, Candelabra of Tawnos and Cauldron of Souls.
+- **Strive** and "costs more for each target beyond the first" work: you choose how many extra targets you pay for, then the targets.
+- Effects that go on with "those creatures" or "each of them" now reach all of the targets, not only the last one.
+- "Any number of target players" can be chosen, for example for Hunters' Feast and Court of Cunning.
+- Polymorphous Rush and Cytoshape turn creatures into a copy of another one until end of turn.
+- 18 cards that spread counters or hit several targets treated only one of them (for example Armament Corps and Abzan Charm). They now treat all.
+- When one of several targets of a computer's spell became illegal, the whole spell did nothing. Now only that target is left out.
+
 ## 24.55 (2026-12-31)
 
 - 53 more cards run by themselves, among them Meditate, Humble, Merfolk Trickster, Oona's Prowler, Excavation, Tidal Control, Chronatog, Tifa Lockhart, Mistform Ultimus and Chromium, the Mutable.
