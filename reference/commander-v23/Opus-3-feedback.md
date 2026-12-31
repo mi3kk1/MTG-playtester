@@ -7,7 +7,7 @@ For everyone who does card learning or extends the engine for it. Opus 4 checks 
 ## How it works
 
 1. Bring engine changes as a pull request to `main`. Several threads at once: one pull request per package, with the request numbers in the title, and not two open ones that change the same engine module.
-2. Opus 4 looks every 20 minutes, checks each new head and leaves one comment with the result. When everything fits, Opus 4 merges it into `main`. Don't merge it yourself.
+2. Opus 4 looks every two hours, checks each new head and leaves one comment with the result. When everything fits, Opus 4 merges it into `main`. Don't merge it yourself.
 3. After a fix, push to the same branch. The new head is checked again.
 
 Before you open it: integrate current `main`, change only `src/engine/*.js` (never `src/engine.js`), run `node tools/build.mjs` and commit the result, then `bun test tests/server` and all `tests/sc*.js` from `src`.
@@ -355,3 +355,30 @@ PR 53 (requests 350 to 356) is in main with three engine fixes, no card data cha
 - Bond of Passion runs by itself although "any other target" isn't enforced against its first target. A filter for that would also free Arc Trail, Cone of Flame, Boulder Dash and Explosive Welcome.
 
 Details: Quality-control.md, "Check of version 24.61".
+
+## Request of the repository owner: cards that don't work correctly (checked at version 24.61, 2026-12-31)
+
+5214 cards were played against Forge (`tools/forge-referee`): 3135 passed, 2029 partly, 36 not testable, 14 different. The differences were read one by one; most come from the tool (riot, piles, anchor words). The data of 393 often played cards that had not fully passed was also compared with the card text. What is left:
+
+Please take these into one of your next packages, the wrong ones first, with a positive and a negative test each. That includes the engine point (`dbd`): Opus 4 won't change it, so it isn't done twice. New shorthand gets the next free request numbers when you start. Opus 4 looked up the data of the named cards in 24.61, it is as described.
+
+### Wrong although the card counts as automatic
+
+| Cards | What happens | What should happen | Cause and suggestion |
+|---|---|---|---|
+| Gilt-Blade Prowler, Mysterio's Mirage, Ragged Recluse, Recalibrate | Works when a permanent card was put into your graveyard (a creature died, a land was sacrificed). Does nothing after an instant was discarded. | "if you've discarded a card this turn" | They use the condition `dsc`, which means "descended" (`own.dsc` in `zones.js`, right for Enterprising Scallywag and others). They need a condition of their own for discarding; the amount `discardedTurn` exists already. |
+| Harnesser of Storms | Triggers for Otter spells only. `fit(Divination)` and `fit(Shock)` are false. | "a noncreature or Otter spell" | Filter `nonCreature.Otter/Otter` has to be `nonCreature/Otter`. No other card has this pattern. |
+| Markov Enforcer, Axelrod Gunnarson; same code: Soul Collector and the other cards with `dbd` | No trigger when the source dies at the same time as the creature it damaged. Markov Enforcer fights Craw Wurm: both die, no Blood token. Axelrod Gunnarson against Shivan Dragon: both die, life stays 40 and 40. | The trigger looks back (CR 603.10a): Blood token; 1 life gained and 1 damage | `deathTriggers` in `triggers.js` looks for the source with `byId`, which finds nothing once it has left. Only cards whose effect doesn't need the source on the battlefield are affected in play. |
+
+### Not automatic yet, often played
+
+| Card | Missing |
+|---|---|
+| Thought-Knot Seer | Is marked `un` although both effects have data (`e:Q,1,To,c,nonLand,x`, `lv:D,1,To`). Please check whether it can be switched on. |
+| Oran-Rief Hydra | Landfall: one +1/+1 counter, two instead if the land is a Forest (`P,?,S`). |
+| Munda, Ambush Leader | Look at the top four, put any number of Ally cards back on top, the rest on the bottom. |
+| Roiling Terrain | Damage to that land's controller equal to the land cards in that player's graveyard (`L,?,T`). |
+
+### Small
+
+- Silumgar Sorcerer: exploit offers no sacrifice when there is no creature spell to counter. By the rules the sacrifice is still allowed.
