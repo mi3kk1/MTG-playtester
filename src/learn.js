@@ -161,6 +161,7 @@ function lcount(s){s=s.toLowerCase().trim().replace(/[.]$/,'');let m;if(/^the (?
   if(/^(?:the number of )?cards in all graveyards$/.test(s))return'allGY';
   if((m=s.match(/^(?:the number of )?(.+? cards?) in all graveyards$/))&&!/named|types?\b|name\b|mana value/.test(m[1])){const q=lnp(m[1]);return q&&!q.other&&q.flt&&!/[!:;#,+*]/.test(q.flt)?'allGY.'+q.flt.replace(/\.Card\b/g,''):null}
   if(m=s.match(/^(?:the number of )?(.+?cards?) revealed this way$/)){const q=lnp(m[1]);return q&&!q.other&&q.flt&&!/[!:;,#+*]/.test(q.flt)?'rv.'+q.flt.replace(/\.Card\b/g,''):null}
+  if(LVAR&&(m=s.match(/^(?:the number of )?(.+?) (?:sacrificed|discarded|exiled|tapped|returned)(?: to (?:your|their owner's) hand)? this way$/i))&&lvarNoun(m[1]))return'x';
   if(/^(?:the number of )?cards? discarded this way$/.test(s))return'discarded';
   if(LWAY&&(m=s.match(/^(?:the number of )?(.*?)(?:cards? )?(exiled|discarded|milled) this way$/))&&LWAY.includes(m[2][0]==='e'?'x':m[2][0])){ // request 286
     const pre={e:'xl.',d:'dl.',m:'ml.'}[m[2][0]],w=m[1].trim();if(!w)return pre==='ml.'?'ml.Card':pre;
@@ -1814,6 +1815,55 @@ function lthen(t){
 /* request 286: "Exile/discard/mill … If a creature card was exiled this way, …", "For each land card milled this way, …": the engine remembers
    the cards (amounts xl., dl., ml.). LWAY holds what the first part really records: x exiled, d discarded, m milled */
 let LWAY='',LPHASE=0,LINKED=false;
+// A cost or effect with a number its player chooses ("Sacrifice X creatures", "Discard any number of cards"): what is chosen. "each creature
+// sacrificed this way" is that number (x for a cost, mn after the effect mny).
+let LVAR='';
+const lvarNoun=n=>{const o=x=>x.toLowerCase().replace(/^(?:other|untapped) /,'').replace(/ies\b/g,'y').replace(/s\b/g,'').trim(),w=o(n),v=o(LVAR);return w==='card'||w==='permanent'||w===v||v.split(/ (?:and\/or|and|or) |, /).includes(w)||w==='creature'&&/creature/.test(v)};
+// "X creatures", "any number of white cards", "one or more other lands": the filter for lnp and whether it says "other"
+const LVN='(X|any number of|one or more)';
+function lvarFlt(phrase,card){
+  if(/\b(?:total|among|with|each|targets?|different|that|chosen)\b/i.test(phrase))return null;
+  let p=phrase.replace(/ and\/or /g,' or '),oth=/^other /i.test(p);p=p.replace(/^other /i,'');
+  if(card){p=p.replace(/ ?cards?$/i,'').trim();if(!p)return{flt:'',oth}}
+  const q=lnp(card?p+' card':p);
+  if(!q||q.who==='O'||/[!:;&,#+*]/.test(q.flt))return null;
+  const flt=card?q.flt.replace(/\.?Card$/,'').replace(/^Card\.?/,''):q.flt||(/^permanents?$/i.test(p)?'':null);
+  return flt==null||card&&!flt?null:{flt,oth:oth||q.other};
+}
+function lvarCost(p){
+  const m=p.match(new RegExp('^(sacrifice|discard|tap|exile|return) '+LVN+' (.+)$','i'));if(!m)return null;
+  const act=m[1].toLowerCase(),n=/^one/i.test(m[2])?'x1':'x';let w=m[3],q,r='';
+  if(act==='discard'){const rnd=/ at random$/i.test(w);w=w.replace(/ at random$/i,'');if(!/cards?$/i.test(w)||!(q=lvarFlt(w,1)))return null;r='&D!'+n+(q.flt||rnd?'!'+q.flt:'')+(rnd?'!r':'')}
+  else if(act==='exile'){const g=w.match(/^(.*?cards?) from your (graveyard|hand)$/i);if(!g||!(q=lvarFlt(g[1],1)))return null;w=g[1];r=`&${/hand/i.test(g[2])?'H':'G'}!${q.flt}!${n}`}
+  else if(act==='return'){const g=w.match(/^(.+?) you control to (?:its|their) owner's hand$/i);if(!g||!(q=lvarFlt(g[1])))return null;w=g[1];r=`&R!${q.flt||'Permanent'}!${n}${q.oth?'!o':''}`}
+  else{if(act==='tap'&&!/^untapped .+ you control$/i.test(w))return null;w=w.replace(/^untapped /i,'').replace(/ you control$/i,'');if(!(q=lvarFlt(w)))return null;r=`&${act==='tap'?'T':'S'}!${q.flt||'Permanent'}!${n}${q.oth?'!o':''}`}
+  LVAR=w.replace(/ cards?$/i,'')||'card';
+  return r;
+}
+// "Sacrifice any number of lands, then …", "you may discard any number of cards. If you do, …" (op mny)
+function lany(t){
+  const m=t.trim().match(/^(?:then )?(you may )?(sacrifice|discard|tap|exile|return) (any number of|one or more) ([^.]+?)(?:(?:, then |\. (?:Then )?)([\s\S]+)|\.?)$/i);
+  if(!m||/one or more/i.test(m[3])&&!m[1]||/\bX\b|\{X\}|["\u2022\u27e6]/.test(t))return null;
+  const act=m[2].toLowerCase();let w=m[4],q;
+  if(act==='discard'){if(!/cards?$/i.test(w)||!(q=lvarFlt(w,1)))return null}
+  else if(act==='exile'){const g=w.match(/^(.*?cards?) from your graveyard$/i);if(!g||!(q=lvarFlt(w=g[1],1)))return null}
+  else if(act==='return'){const g=w.match(/^(.+?) you control to (?:its|their) owners?'s? hands?$/i);if(!g||!(q=lvarFlt(w=g[1])))return null}
+  else{if(act==='tap'&&!/^(?:other )?untapped .+ you control$/i.test(w))return null;w=w.replace(/^(other )?untapped /i,'$1').replace(/ you control$/i,'');if(!(q=lvarFlt(w)))return null}
+  const flt=[q.flt,q.oth?'oth':''].filter(Boolean).join('.'),A=`mny,${{sacrifice:'s',discard:'d',tap:'t',exile:'x',return:'h'}[act]},${flt}`;
+  if(!m[5])return{fx:[A],ok:1};
+  let b=m[5].trim(),c='';
+  const d=b.match(/^(?:If|When) you do, /i);if(d){b=b.slice(d[0].length);c='?>mn!1:'}
+  if(/^(?:for each )?.*\b(?:those|them|they|their|instead|total|otherwise)\b/i.test(b)&&!/^search your library/i.test(b))return null;
+  b=upper(b).replace(/\bthat (?:many|much)\b/gi,'X');
+  const keep=LVAR;let B;
+  LVAR=w.replace(/ cards?$/i,'')||'card';
+  try{B=lone(b)||(z=>z&&lone(z))(b.replace(/ for each (.+? this way)(?=\.|,)/,(s,n)=>s))}finally{LVAR=keep}
+  if(!B||B.some(x=>/^[!?]|^C,/.test(x)/* a counter spell sets its price when it is cast */)||!B.some(x=>LVX.test(x)))return null;
+  const L=B.map(x=>x.replace(LVXG,'$1mn'));
+  if(/^When/i.test(d?.[0]||''))return L.some(x=>/@/.test(x))?null:{fx:[A,'wyd,,'+L.map(x=>'?mn!1:'+x.replace(/,/g,'@')).join(',')],ok:1};
+  return{fx:[A,...L.map(x=>c+x)],ok:1};
+}
+const LVX=/(?:^|[,#!-])x(?=$|[,*+!\/])/,LVXG=/((?:^|[,#!-]))x(?=$|[,*+!\/])/g;
 const lwayOf=fx=>[...new Set(fx.map(z=>z.replace(/^\?[^:]*:/,'')).map(z=>/^(?:G|xi|xt|im)(?:,|$)|^I,[^,]*,[^,]*,x|^Q,[^,]*,[^,]*,c,[^,]*,x/.test(z)?'x':/^I,/.test(z)?'m':/^Q,/.test(z)?'d':''))].join('');
 function lway(t){
   if(LWAY||!/\bthis way\b/i.test(t)||/["\u201c\u27e6\u2022]|\binstead\b|\bwould\b|\bchoose one\b|\bthose cards\b/i.test(t))return null;
@@ -2183,6 +2233,7 @@ function lwas(t){
 function leffTop(t){
   {const w=/\. (?:Then )?[Ii]f (?:you controlled|that |the |it )/.test(t)&&/\btarget\b/.test(t)&&lwas(t)||/ If its /.test(t)&&/\btarget\b/.test(t)&&lwas(t);if(w)return w}
   {const w=/ When you do, /.test(t)&&lwyd(t);if(w)return w}
+  {const w=/\b(?:any number of|one or more)\b/i.test(t)&&!/\btarget\b[^.]*any number/i.test(t)&&lany(t);if(w)return w}
   {const w=/^you may (?:blight|collect|forage|pay )/i.test(t)&&lmayKey(t);if(w)return w}
   if(/ loses? .*until end of turn|^until end of turn, .* loses /i.test(t)){const w=lloss(t);if(w)return w}
   if(/~|skip your next turn/i.test(t)){const w=lself(t);if(w)return w}
@@ -2350,8 +2401,9 @@ function lcostMore(a,b){
   for(const s of x.pips){const k=P.indexOf(s);if(k<0)return null;P.splice(k,1)}
   return x.x||y.x||y.g<x.g?null:(y.g>x.g||!P.length?String(y.g-x.g):'')+P.join('');
 }
-function lac(c){let m='',fl='',ex=[],gyc=0;for(const p0 of c.split(/, (?:and )?/)){const p=p0.trim();let q,r;
-    if(/^(\{[^}]+\})+$/.test(p)){for(const x of p.match(/\{[^}]+\}/g)){if(x==='{T}')fl+='T';else if(/^\{(Q|E)\}$/.test(x))return null;else m+=lcost(x)}}
+function lac(c){LVAR='';let m='',fl='',ex=[],gyc=0;for(const p0 of c.split(/, (?:and )?/)){const p=p0.trim();let q,r;
+    if(r=lvarCost(p)){if(ex.some(x=>/![xX]/.test(x)))return null;ex.push(r)}
+    else if(/^(\{[^}]+\})+$/.test(p)){for(const x of p.match(/\{[^}]+\}/g)){if(x==='{T}')fl+='T';else if(/^\{(Q|E)\}$/.test(x))return null;else m+=lcost(x)}}
     else if(/^sacrifice (~|this \w+)$/i.test(p))fl+='s';else if(r=p.match(/^pay (\d+) life$/i))fl+='p'+r[1];
     else if(r=p.replace(/ or an? /,' or ').match(/^sacrifice (a|an|another|two|three|four|five) (.+)$/i)){q=lnp(r[2]);if(!q)return null;ex.push(`&S!${q.flt||'Permanent'}!${ln(r[1])||1}${/another/i.test(r[1])||q.other||/^other /i.test(r[2])?'!o':''}`)}
     else if(r=p.match(/^behold (a|an) ([A-Z][a-z]+(?: creature)?)$/)){q=lnp(r[2]);if(!q||!q.flt||/[!:;&,.]/.test(q.flt))return null;ex.push(`&V!${q.flt}!1!b`)}else if(r=p.match(/^reveal (a|an) (.+?) card from your hand$/i)){q=lnp(r[2]+' card');if(!q||/[!:;&,]/.test(q.flt))return null;const F=q.flt.replace(/\.?Card$/,'').replace(/^Card\.?/,'');if(!F)return null;ex.push(`&V!${F}!1`)}else if(r=p.match(/^discard (a|an|two) cards? at random$/i))ex.push('&D!'+ln(r[1])+'!!r');else if(r=p.match(/^discard (a|an|two) (?:(\w+) )?cards?$/i)){let F='';if(r[2]){q=lnp(r[2]+' card');if(!q||/[!:;&]/.test(q.flt))return null;F=q.flt.replace(/\.?Card$/,'').replace(/^Card\.?/,'')}ex.push('&D!'+ln(r[1])+(F?'!'+F:''))}
@@ -3057,6 +3109,7 @@ function learn(d){
         {/* "Activate only twice each turn" / "no more than twice each turn": N:limit,<activation>,twice (request 32) */let tw=0;const m2=m[2].replace(/\s*Activate (?:only|no more than) twice each turn\.\s*$/,()=>{tw=1;return''});const ar=lactr(m2);if(ar===null||ar.c&&!/^[ag]/.test(c)){add([c],{fx:[QT(m[2])],ok:0},l);continue}const q=ar.c?'?'+ar.c:'';if(tw||lim){if(!/^a/.test(c)||tw&&lim){add([c],{fx:[QT(m[2])],ok:0},l);continue}const L='N:limit,'+c+q+','+(lim||'twice');fx.push(L);ab.push({tr:['N'],fx:[L],ok:1,txt:l})}
           const g=ar.t.match(/^Return ~ from your graveyard to the battlefield( tapped)?( with a finality counter on it)?\.$/);if(g&&/^[ag]/.test(c)){add(['g'+c.slice(1)+q],{fx:['bre,0,'+(g[1]?'t':'')+(g[2]?',f':'')],ok:1},l);continue}
           const e=leff(ar.t);add([(/^[ag]/.test(c)&&e.ok&&e.fx.some(x=>/^bre,/.test(x)||/^tlb,\d$/.test(x)&&/~ from your graveyard/.test(ar.t))?'g'+c.slice(1):c)+q],e,l)}}else un.push(l);continue}
+    if(m=l.match(/^(?:[A-Z][\w' ]+ \u2014 )?As an additional cost to cast ~, you may ((?:sacrifice|tap|exile|discard) any number of [^.]+)\. ~ costs \{(\d)\} less to cast for each \w+ (?:sacrificed|tapped|exiled|discarded) this way\.$/)){const c=lac(m[1]);LVAR='';if(c&&/^a\|&/.test(c)){const F='N:ac,'+c.slice(1).replace(/!x(?=!|$)/,'!x-'+m[2]);fx.push(F);ab.push({tr:['N'],fx:[F],ok:1,txt:l});continue}un.push(l);continue}
     if(!spell&&!/\bLand\b/.test(d.t)){const ac=l.match(/^As an additional cost to cast ~, (.+?)\.$/i);if(ac){const op=ac[1].match(/^(.+) or pay ((?:\{[0-9WUBRGC]\})+)$/),c=lac(op?op[1]:ac[1]),M=op?','+op[2].match(/\{[^}]+\}/g).map(lcost).join(''):'';if(c&&!/x/.test(c.split('|')[1].split('&')[0])&&c.startsWith('a|')&&!(/&V!/.test(c)&&lines.some(x=>/revealed|card you revealed|that card/i.test(x)))){fx.push('N:ac,'+c.slice(1)+M);ab.push({tr:['N'],fx:['N:ac,'+c.slice(1)+M],ok:1,txt:l});continue}un.push(l);continue}}
     if(spell){const ac=l.match(/^As an additional cost to cast ~, (.+?)\.$/i);if(ac){const op=ac[1].match(/^(.+) or pay ((?:\{[0-9WUBRGC]\})+)$/),c=lac(op?op[1]:ac[1]),M=op?','+op[2].match(/\{[^}]+\}/g).map(lcost).join(''):'';if(c&&!/x/.test(c.split('|')[1].split('&')[0])&&c.startsWith('a|')&&!(/&V!/.test(c)&&lines.some(x=>/revealed|card you revealed|that card/i.test(x)))){fx.push('N:ac,'+c.slice(1)+M);ab.push({tr:['N'],fx:['N:ac,'+c.slice(1)+M],ok:1,txt:l});continue}un.push(l);continue}if(/^(~ costs|~ has flash as long as |If |Cast )/i.test(l)){const st=lstat(l,d);if(st?.fx){fx.push(...st.fx);ab.push({tr:['N'],fx:st.fx,ok:1,txt:l})}else{const e=/^If /.test(l)?leff(l):null;if(e?.ok&&e.cnd||e&&!e.ok)add(['S'],e,l);else un.push(l)}continue}if(/^~ can't be countered/.test(l)){kw+='U';continue}
       // "Choose a creature type. …": the type is chosen with the spell (cty) and stands in for @ while it resolves; only effects that happen at once

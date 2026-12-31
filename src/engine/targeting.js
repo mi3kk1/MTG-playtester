@@ -139,6 +139,12 @@ function repeatModes(p,M,[count,kind],it){
   return L.sort((a,b)=>a[0]-b[0]).flatMap(x=>x[1]);
 }
 function aim(p,fs,it){ // the AI picks targets
+  // "sacrifice any number of creatures. Damage equal to …": the number it will choose decides which targets are worth it
+  const any=fs.find(f=>f.op==='mny');
+  if(any&&cxo(it).mn==null){const b=mnyBest(p,any,it?.c?.k!=null?it.c:byId(it?.id)||(it?.k!=null?it:it?.self)||null,it);if(b)cxo(it).mn=b.n;try{return aim0(p,fs,it)}finally{delete cxo(it).mn}}
+  return aim0(p,fs,it);
+}
+function aim0(p,fs,it){
   for(const f of fs)if(f.op==='ncO'&&f.a[0]==='T'&&f.tf==null)f.tf=topT(p).i;
   for(const f of fs)if(f.op==='pvn'&&f.a[0]!=='Y'&&f.a[0]!=='S'){const inC=i=>i.dmg>0||!!G.cb?.atks.some(x=>x.id===i.id)||Object.values(G.cb?.bl||{}).some(b=>b.includes(i.id));const c=p.bf.filter(i=>matches(i,f.a[0])&&(card(i).cr||f.a[2])&&(!f.a[2]||fit(i,f.a[2],p))&&!prot(i,it)&&inC(i)).sort((x,y)=>val(y)-val(x))[0];if(c)f.tg=c.id;else if(f.a[0].includes('f'))f.tf=p.i}
   const r=fs.filter(f=>!f.m).map(f=>({...f})),M=[];for(const f of fs){if(f.m===1)M.push([f]);else if(f.m===2&&M.length)M.at(-1).push(f)}

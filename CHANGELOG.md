@@ -12,6 +12,13 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.60 (2026-12-31)
+
+- 81 more cards run by themselves, for example Scapeshift, God-Eternal Bontu, Grim Hireling, Nyssa of Traken, Krav, Cavalier of Flame, March of Otherworldly Light and Taigam.
+- **"Sacrifice X creatures", "discard any number of cards", "tap X untapped artifacts"** and the like work: you choose how many and which ones.
+- "You may exile any number of white cards from your hand. This spell costs {2} less for each" works the same way.
+- Fixed: one Treasure could pay for an ability with its mana and be sacrificed for the same cost.
+
 ## 24.59 (2026-12-31)
 
 - 89 more cards run by themselves, for example Boomerang Basics, Fading Hope, Academy Rector, Greenwarden of Murasa, Champion of Wits, Wasteland Strangler and Crypt Lurker.

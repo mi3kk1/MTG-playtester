@@ -701,3 +701,19 @@ Open:
 - Mana from a loyalty ability is made at once instead of using the stack (older than this package).
 - Rooting Kavu and Lamplight Phoenix still ask for their second part.
 - An optional trigger cost is offered even when the effect has no legal target.
+
+## Check of version 24.60 (requests 347 to 349, PR 52)
+
+Costs and effects with a number the player chooses. All 100 changed cards were compared with their texts.
+
+Tried at the table as a person, besides the tests of the package: Grim Hireling with one and three Treasures, March of Otherworldly Light (also with a red card), God-Eternal Bontu (itself or an opponent's land refused), Nyssa, Champion of Stray Souls, Burn at the Stake with mana creatures, Restless Dreams, Firestorm, Cavalier of Flame with no card, Ludevic, Necropolis Fiend, Scapeshift, Conflagrate from the graveyard.
+
+Fixed:
+- One Treasure paid {B} with its mana and was also the sacrificed Treasure (Grim Hireling; the same for older cards such as Skullport Merchant). `sacPlan` in `variable-costs.js` plans the mana without the permanents that are sacrificed for the cost, if they would have to be sacrificed for their mana too.
+- Ludevic, Necrogenius could transform with X = 0.
+- Belisarius Cawl (still asks) had his old abilities without the cost next to the new ones.
+
+Open:
+- The same double use is still possible where a cost is offered inside a trigger ("you may pay {1} and sacrifice a Treasure") and for a spell with several additional costs to choose from.
+- If the chosen number can't be paid after all, the ability simply doesn't happen, without a message.
+- A person may choose fewer than X targets.

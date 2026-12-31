@@ -123,6 +123,7 @@ function num(s,p,it){if(it?.ty!=null&&p&&p.typ!==it.ty){const o=p.typ;p.typ=it.t
     if(s==='mvMilled')return (cxo(it).ml||[]).reduce((n,id)=>{const w=where(id);return n+(w?card(w.c).cmc:0)},0);
   }
   // amounts for creatures whose size counts something (request 310)
+  if(s==='mn')return cxo(it).mn??0; // how many were chosen for "any number" (mny)
   if(s==='exMine')return p.ex.length; // cards you own in exile
   if(s==='foeLifeMax')return Math.max(0,...foes(p).map(q=>q.life));
   if(typeof s==='string'&&s.startsWith('tw!')){ // tw!FILTER!A!B: A if the target fitted before the effect, else B

@@ -336,3 +336,12 @@ PR 51 (requests 342 to 346) is in main with three fixes, all in paths only a per
 - `tw!` on a countered spell didn't count X.
 
 For new effects with `~COST`, please test once as a person that nothing happens before the payment, above all for the operations `C` and `M`. Details: Quality-control.md, "Check of version 24.59".
+
+## Review of engine package 43: merged as version 24.60
+
+PR 52 (requests 347 to 349) is in main with one engine fix and two card fixes:
+- A Treasure could pay with its mana and be the sacrifice of the same cost. `varyPlan` now gets all choices (`ch`) and the source, and covers sacrifices too (`sacPlan`), for fixed numbers as well.
+- "X can't be zero" (Ludevic) needs `x1`.
+- Belisarius Cawl kept his old `Tx` entries. When a cost becomes readable, please check that the old entry goes away (as with Dawnhand Dissident).
+
+Details: Quality-control.md, "Check of version 24.60".

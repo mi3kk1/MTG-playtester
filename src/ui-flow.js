@@ -685,7 +685,15 @@ function askCost(ex, self, txt, go) {
   if (ex.forage) st.push({ ty: 'fo', z: 'gy', flt: '', n: 3, of: 'forage', fits: L => forageFits(p, L) });
   if (ex.team != null)
     st.push({ ty: 'tw', z: 'bf', flt: 'Creature', n: 99, of: 'team', sum: ex.team, fits: L => teamFits(L, ex.team) });
-  if (ex.disc && !ex.drnd) st.push({ ty: 'D', z: 'hand', flt: ex.dfl, n: ex.disc });
+  // discarded at random: the marked cards only say how many
+  if (ex.vary?.ty === 'D' || (ex.disc && !ex.drnd)) st.push({ ty: 'D', z: 'hand', flt: ex.dfl, n: ex.disc });
+  // a number the player chooses: at least what makes the spell payable, at most what the mana allows
+  if (ex.vary) {
+    const q = st.find(s => s.ty === ex.vary.ty),
+      min = ex.vary.less ? ex.varied : ex.vary.min,
+      max = ex.most ?? 99;
+    Object.assign(q, { n: 99, of: 'vary', rnd: ex.drnd, min, max, fits: L => L.length >= min && L.length <= max });
+  }
   const got = { S: null, D: null };
   const nx = () => {
     const q = st.shift();
