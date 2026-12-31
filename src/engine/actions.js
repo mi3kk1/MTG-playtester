@@ -31,6 +31,20 @@ function playLand(p,i,f,pay){
   etb(n);G.plg=0;
 }
 const ncol=p=>new Set([...p.cmd,...p.bf,...p.gy,...p.ex,...p.hand].filter(c=>c.cmd).flatMap(c=>[...(dbk(c.k)?.ci||card(c).col)])).size||1;
+// "Any player may activate this ability" (?any): what p may use on the other players' permanents. "You" in such an ability is who activates it.
+const anyAb=f=>!!f.cnd&&f.cnd.split('&').includes('any');
+let OPc=null;
+function openAb(p){
+  const k=bfKey();
+  if(OPc?.g!==G||OPc.k!==k)OPc={g:G,k,L:all().filter(i=>card(i).fx.some(anyAb))};
+  return OPc.L.filter(i=>i.c!==p.i);
+}
+// the abilities of a permanent that p may activate
+const abilsFor=(p,i)=>i.c===p.i?abils(i):abils(i).filter(anyAb);
+// what only changes the permanent itself: a simple computer player leaves that alone on someone else's permanent
+const selfOnly=f=>['b','i','rmc','qc','dss'].includes(f.op)||f.op==='P'&&f.a[1]==='S'||f.op==='lkw'&&f.a[1]==='S'||f.op==='dpw'&&f.a[0]==='S'||f.op==='lab'&&f.a[0]==='S';
+// makes the permanent itself better: a computer player never pays for that on someone else's
+const giftOnly=f=>f.op==='P'&&f.a[1]==='S'||f.op==='b'&&f.a[0][0]!=='-'||f.op==='dpw'&&f.a[0]==='S';
 function abil(p,i,f,o={}){if(splitSecondActive()&&!manaActivation(f))return null;return withPay({ab:i},()=>abil1(p,i,f,o))} // restricted mana (mrs) knows it pays for an ability of i
 // N:limit,<activation>,twice|exhaust|power. The receipt belongs to this object.
 function activationLimit(i,f){
@@ -227,7 +241,7 @@ function aiAct(p){
     if(p.hold&&av-tot<p.hold&&s<9)continue;
     s+=rnd()*.8;if(s>0&&(!b||s>b.s))b={s,h,pay,alt};
   }
-  for(const i of[...p.bf,...p.gy.filter(i=>card(i).fx.some(f=>f.tr[0]==='g'&&f.tr!=='gl'))])for(const f of p.bf.includes(i)?abils(i):gyAb(i))if(f.op!=='M'&&f.op!=='cw'&&f.op!=='?'&&f.op!=='et'){
+  for(const i of[...p.bf,...openAb(p),...p.gy.filter(i=>card(i).fx.some(f=>f.tr[0]==='g'&&f.tr!=='gl'))])for(const f of p.gy.includes(i)?gyAb(i):abilsFor(p,i))if(!(i.c!==p.i&&p.bf.indexOf(i)<0&&!p.gy.includes(i)&&selfOnly(f))&&f.op!=='M'&&f.op!=='cw'&&f.op!=='?'&&f.op!=='et'){
     const a=abil(p,i,f);if(!a)continue;
     if(f.op==='at'){if(i.used)continue;const L=p.bf.filter(x=>card(x).cr&&!x.sick&&x.id!==i.at&&equipFits(f,x,p)&&canEquip(x,i)).sort((x,y)=>val(y)-val(x))[0],cur=i.at&&byId(i.at);if(!L||(cur&&val(cur)>=val(L)-1))continue;if(!b||2.4>b.s)b={s:2.4,i,f,a,h2:L.id};continue}
     if(f.op==='zg'){const L=p.gy.filter(x=>fit(x,f.a[0],p)),o=i.tap;i.tap=1;const best=Math.max(0,...L.map(x=>canCast(p,x)?spellScore(p,x):0));i.tap=o;if(best>1&&(!b||best>b.s))b={s:best+.5,i,f,a};continue}

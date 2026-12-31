@@ -43,10 +43,16 @@ function grantAim(p,f,it){
 }
 // what a computer player gains: something good of an opponent gets small, or something small of its own gets big
 function shapeGain(p,f,i){
-  const [,P,Q]=f.a[3].split('/').map(Number),now=val(i),then=P*.8+Q*.4;
+  const spec=f.a[3].split('/'),sized=!!spec[1],P=sized?+spec[1]:pow(i),Q=sized?+spec[2]:tou(i),now=val(i),then=P*.8+Q*.4;
+  if(!sized&&f.a[4]!=='p'){const n=Math.min(1.5,(i.kw||card(i).kw||'').length*.3);return i.c===p.i?-n:n}
   if(f.a[4]==='p')return i.c===p.i?(i.at!=null||i.cmd?0:then-now-(card(i).loy!=null?3:0)):now-then;
   const fights=G.cb&&!G.cb.done&&(G.cb.atks.some(a=>a.id===i.id)||Object.values(G.cb.bl).flat().includes(i.id));
   return fights&&card(i).cr?(i.c===p.i?1:-1)*(P-pow(i)+(Q-tou(i)))*.4:0;
+}
+// what the log says about a SPEC of reshape
+function shapeT(spec){
+  const [type,P,Q]=spec.split('/');
+  return 'loses all abilities'+(type?` and becomes a ${P}/${Q} ${type}`:P?` and is ${P}/${Q}`:'');
 }
 function grantApply(f,p,src,i,sn){
   const [,,kind,...x]=f.a,name=card(i).n;
@@ -61,8 +67,8 @@ function grantApply(f,p,src,i,sn){
     case'lock':(i.held??=[]).push(p.i);log(p.i,`${sn}: ${name} can’t attack, block or use activated abilities until ${vai(p)?p.name+'’s':'your'} next turn.`,i.c===HU?'bad':'q');break;
     case'look':becomeLook(p,src,i,x[0],x[1]==='p',sn);break;
     case'shape':{
-      const [type,P,Q]=x[0].split('/');reshape(i,x[0],x[1]==='p');
-      log(p.i,`${sn}: ${name} loses all abilities and becomes a ${P}/${Q} ${type}${x[1]==='p'?'':' until end of turn'}.`,i.c===HU&&p.i!==HU?'bad':'q');break;
+      reshape(i,x[0],x[1]==='p');
+      log(p.i,`${sn}: ${name} ${shapeT(x[0])}${x[1]==='p'?'':' until end of turn'}.`,i.c===HU&&p.i!==HU?'bad':'q');break;
     }
     case'awaken':{
       const n=put(i,'p1',+x[0]);

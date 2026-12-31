@@ -217,23 +217,8 @@ function pop() {
   };
   if (U.dlg?.sv)
     return `<div class="row">${U.dlg.sv === 'o' ? '' : U.dlg.sv === 'v' ? B('mv', 'To graveyard', id + ' data-z="gy"', 1) : B('mv', 'To bottom of library', id + ' data-z="lib"', 1)}${B('mv', 'To top', id + ' data-z="top"')}</div>`;
-  const XP = w.z !== 'bf' && w.z !== 'hand' && xpL(p).some(x => x.id === i.id);
-  if (XP && !U.dlg) {
-    if (i.preparedBy == null && stat(p, 'wsp').some(({ s }) => s.wst !== G.turns) && w.z === 'ex' && !c.land)
-      m.push(B('wsp', 'Free (Warped Space)', id, 1));
-    castB();
-    if (c.back?.land)
-      m.push(B('landb', 'As land ' + esc(c.back.n), id + (myMain() && p.land < landMax(p) ? '' : ' disabled')));
-    mv(
-      w.p.i === HU && i.preparedBy == null
-        ? [
-            ['gy', 'To graveyard'],
-            ['hand', 'To hand']
-          ]
-        : []
-    );
-  } else if (own && w.z === 'bf') {
-    const AB = abils(i);
+  // the buttons for the activated abilities in AB
+  const abB = AB => {
     if (AB.some(asksX))
       m.push(
         `<label class="row">X <input type="number" id="xv" data-c="xv" value="${U.x ?? Math.max(0, ...AB.filter(asksX).map(f => abil(p, i, f)?.x || 0))}" min="0"></label>`
@@ -252,6 +237,27 @@ function pop() {
           1
         )
       );
+  };
+  const XP = w.z !== 'bf' && w.z !== 'hand' && xpL(p).some(x => x.id === i.id);
+  // "Any player may activate this ability"
+  if (!own && w.z === 'bf') abB(abilsFor(p, i));
+  if (XP && !U.dlg) {
+    if (i.preparedBy == null && stat(p, 'wsp').some(({ s }) => s.wst !== G.turns) && w.z === 'ex' && !c.land)
+      m.push(B('wsp', 'Free (Warped Space)', id, 1));
+    castB();
+    if (c.back?.land)
+      m.push(B('landb', 'As land ' + esc(c.back.n), id + (myMain() && p.land < landMax(p) ? '' : ' disabled')));
+    mv(
+      w.p.i === HU && i.preparedBy == null
+        ? [
+            ['gy', 'To graveyard'],
+            ['hand', 'To hand']
+          ]
+        : []
+    );
+  } else if (own && w.z === 'bf') {
+    const AB = abils(i);
+    abB(AB);
     const SQ = sources(p),
       sq = SQ.find(s => s.i === i);
     if (sq?.fee && !i.tap) {

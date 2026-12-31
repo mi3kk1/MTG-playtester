@@ -363,6 +363,11 @@ Test each encoding against the merged card with a positive and a negative case. 
 | 318 | `tmA=Land:L,1,X,d` (Manabarbs), `tmA=Land.opp:sj,f` (Vorinclex), `tmA=Land?^evact:sj,d` (Price of Glory), `tms:O,1,TOKEN,To` (Forbidden Orchard), `tmA=Artifact.opp:sj,S,N` (Treasure Nabber). `tm` stays the part of the mana ability that happens at once |
 | 319 | `e:O,5,TOKEN,To` (Hunted Phantasm), `e:O,1,TOKEN,T` (Emeritus of Truce) |
 | 320 | `u:epl,Y,,u,E@a@1@Y@,,tps&&L@2@Y@d` (Yawgmoth Demon) |
+| 321 | `a1|&S!Land!1?any:D,1,Y` (Excavation), `a4|?any&anyUpkeep:rmc,qc,1` (Armageddon Clock), `a2|?any&myDraw:D,1,Y` (Well of Knowledge). `openAb(p)` lists the other players' permanents with such an ability, `abilsFor(p,i)` what p may activate there. Computer players never make someone else's permanent better |
+| 322 | `S:K,c,#2,1,,Creature.fly;S:lkw,F,Z` (Vertigo), `kE=Creature.fly:lkw,F,X` (Gravity Well) |
+| 323 | `S:tgp,Creature,A,shape,/0/1/` (Humble), `e:t,c,opp;e:lab,Z,///` (Merfolk Trickster), `a|&D!1:lab,S,Human/1/1/` (Chromium, the Mutable). Without a color in SPEC the colors stay |
+| 324 | `S:skt,Y` (Meditate), `a|p4?any:dss` (Aether Storm), `n=Land:dpw,S` (Tifa Lockhart). An activated `i` ("return ~ to its owner's hand") no longer finds the card in another zone |
+| 325 | `N:bea,,,,e` (Runed Stalactite) |
 
 `psh`: TO and FROM are joined with `&`: empty everything, `Y` you, `P` players, `S` this card, `H` the attached creature, `Z` the earlier target (without a target: the card itself), else a filter where `.mine` and `.opp` are seen from the shield's controller; FROM `?FILTER` or `?any` is a source of your choice. KIND `c` combat, `n` noncombat. AMOUNT empty all, `1x` the next time, `N`. THEN `H` life, `P` +1/+1 counters, `D` the source's controller draws, `M` opponents mill, `O<token>` tokens. `sd`: AMOUNT, whose source (`A Y O a S`), to whom (`A Y O`), KIND, source filter, permanent filter (`-` players only, `@h` attached, `@s` this card), `o` not this card, THEN. All of this is read from the text; write it yourself only for the rest.
 

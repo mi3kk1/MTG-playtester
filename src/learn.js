@@ -1864,7 +1864,55 @@ function lelse(t){
   const B=m[2]?own(m[2]):'',C=own(m[3]);
   return B==null||!C?null:{fx:[`epl,Y,,u,${A},${B},${C}`],ok:1,pay:'',cnd:''};
 }
+/* requests 322, 323: "… . It loses flying until end of turn", "it loses all abilities until end of turn (and has base power and
+   toughness 0/1)", "~ loses trample", "target creature loses all abilities …" */
+function lloss(t){
+  let m,s=t.trim().replace(/\.$/,'');
+  const keys=x=>{let k='';for(const w of x.split(/,? and |, /)){const y=LK[w.trim()];if(!y||y.length!==1||!'FRTDL12IXMVHd'.includes(y)||w==='shroud')return null;k+=y}return k};
+  // the end of the sentence: which keywords, or a SPEC of reshape
+  const what=x=>{
+    let q=x.match(/^all abilities(?: and has base power and toughness (\d+)\/(\d+))?$/);
+    if(q)return{spec:q[1]?`/${q[1]}/${q[2]}/`:'///'};
+    const k=keys(x);return k&&{k};
+  };
+  s=s.replace(/^until end of turn, ([^.]+)$/i,(_,x)=>x+' until end of turn');
+  // "target creature you control becomes a blue Dragon Illusion with base power and toughness 4/4, loses all abilities, and gains flying until end of turn"
+  if(m=s.match(/^target ([^.,]+?) becomes an? ((?:white|blue|black|red|green)(?: and (?:white|blue|black|red|green))?) ([A-Z]\w+(?: [A-Z]\w+)?)(?: creature)? with base power and toughness (\d+)\/(\d+), loses all abilities, and gains ([a-z ]+) until end of turn$/i)){
+    const q=lnp('target '+m[1]),k=lkw(m[6]),C={white:'W',blue:'U',black:'B',red:'R',green:'G'};
+    return!q||q.other||!k||/[!:;,@#]/.test(q.flt)?null:{fx:[`tgp,${q.flt||'Creature'},${q.who},shape,${m[3]}/${m[4]}/${m[5]}/${m[2].toLowerCase().split(' and ').map(x=>C[x]).join('')}`,`b,0,0,${k},Z`],ok:1,pay:'',cnd:''};
+  }
+  if(/^all creatures lose all abilities until end of turn$/i.test(s))return{fx:['lab,A,///'],ok:1,pay:'',cnd:''};
+  if(!/ until end of turn$/.test(s)||/["\u2022]|\binstead\b/.test(s))return null;
+  s=s.replace(/ until end of turn$/,'');
+  if(m=s.match(/^target ([^.]+?) loses (all abilities[^.]*)$/i)){
+    const w=what(m[2]),q=lnp('target '+m[1]);
+    if(!w||!q||q.other||/[!:;,@#]/.test(q.flt)||!q.ts)return null;
+    return{fx:[`tgp,${q.flt||(q.ts==='c'?'Creature':'')},${q.who},shape,${w.spec}`],ok:1,pay:'',cnd:''};
+  }
+  if(!(m=s.match(/^(?:(.+?)(\.|,? and) )?(~|it|that creature|that permanent) loses ([^.]+)$/i))&&!(m=s.match(/^(~ (?:gets|gains) [^.]+?)( and) ()loses ([^.]+)$/i)))return null;
+  const w=what(m[4]),own=m[3]==='~'||m[3]===''; 
+  if(!w)return null;
+  let L=[],who='S';
+  if(m[1]){
+    const e=leff(m[1].trim()+(m[2]==='.'?'':/^~ (?:gets|gains) /.test(m[1])&&!/until end of turn$/.test(m[1])?' until end of turn':'')+'.');
+    if(!e.ok||e.pay||e.cnd||e.fx.some(x=>/^\?|:/.test(x.replace(/\{[^,]*/,''))))return null;
+    L=e.fx;
+    if(!own){if((m[1].match(/\btarget\b/gi)||[]).length!==1||!/\btarget (?:[\w-]+ )*(?:creature|permanent|land|artifact)\b/i.test(m[1])||/\btarget [^.]*\b(?:player|opponent)\b(?! controls)/i.test(m[1]))return null;who='Z'}
+  }else if(!own)return null;
+  return{fx:[...L,w.k?`lkw,${w.k},${who}`:`lab,${who},${w.spec}`],ok:1,pay:'',cnd:''};
+}
+/* requests 322 to 324: what an ability does to its own permanent or to its player's next turn */
+function lself(t){
+  const s=t.trim().replace(/\.$/,'');let m;
+  if(/^destroy ~$/i.test(s)||/^destroy ~\. it can't be regenerated$/i.test(s))return{fx:['dss'],ok:1,pay:'',cnd:''};
+  if(/^you skip your next turn$/i.test(s))return{fx:['skt,Y'],ok:1,pay:'',cnd:''};
+  if(/^double ~'s power until end of turn$/i.test(s))return{fx:['dpw,S'],ok:1,pay:'',cnd:''};
+  if(m=s.match(/^([^\u2022"]+)(?:\.|,? and) you skip your next turn$/i)){const e=leff(m[1]+'.');return e.ok&&!e.pay&&!e.cnd?{...e,fx:[...e.fx,'skt,Y']}:null}
+  return null;
+}
 function leffTop(t){
+  if(/ loses? .*until end of turn|^until end of turn, .* loses /i.test(t)){const w=lloss(t);if(w)return w}
+  if(/~|skip your next turn/i.test(t)){const w=lself(t);if(w)return w}
   {const w=lelse(t);if(w)return w}
   {const w=lmoreAll(t);if(w)return w}
   const r=leffAll(t);
@@ -2687,7 +2735,7 @@ function learn(d){
       /* "When you spend this mana to cast a Dragon spell, scry 2": msp=FILTER, only when it is the card's one mana ability */
       if(rd){const sp=rd.match(/^When (?:you spend this mana|that mana is spent) to cast (?:a|an) (.+?)(?: spell( with .+?)?)?, (.+)$/i);if(sp){const e=/\b(?:it|that spell|that creature|that card)\b/i.test(sp[3])?null:leff(sp[3]+'.'),mv=sp[1].match(/^spell with mana value (\d+) or greater$/),q=mv?{flt:'mv'+mv[1],who:'A'}:lnp((sp[1]==='spell'?'':sp[1]+' ')+'card'+(sp[2]||''));
         if(lines.filter(x=>/^[^".]+: Add /.test(x)).length===1&&e?.ok&&!e.pay&&q&&q.flt&&q.flt!=='Card'&&q.who==='A'&&!q.other&&!/[!:;,?~]/.test(q.flt)){add(['msp='+q.flt.replace(/\.Card$|^Card\./,'')],e,l);rd=null}}}
-      const ma=m2.match(/^Add (.+?)\.?$/);if(ma&&/T/.test(c.split('|')[1])&&!/[&xQ]/.test(c)){const s=ma[1],a=[...s.matchAll(/\{(.)\}/g)].map(x=>x[1]),or=/ or |any (one )?color|any combination|commander's color|chosen color/i.test(s);let n=or||!a.length?(/^(two|three)/i.test(s)?ln(s.split(' ')[0]):1):a.length;const cl=/any|commander's|chosen/i.test(s)?'WUBRG':[...new Set(a)].join('');n-=parseCost(c.slice(1).split('|')[0]).cmc;if(cl&&n>0&&!/for each|equal/.test(s)){const b=mana?mana.split(':'):['','0',''];mana=[...new Set(b[0]+cl)].join('')+':'+Math.max(+b[1],n)+':'+(b[2]||(/s/.test(c.split('|')[1])?'s':''));ab.push({tr:['mana'],fx:[],ok:1,txt:l});MRD();continue}if(cl&&n<=0){ab.push({tr:['mana'],fx:[],ok:1,txt:l});MRD();continue}}
+      const ma=m2.match(/^Add (.+?)\.?$/);if(ma&&!/any player may activate/i.test(m2)&&/T/.test(c.split('|')[1])&&!/[&xQ]/.test(c)){const s=ma[1],a=[...s.matchAll(/\{(.)\}/g)].map(x=>x[1]),or=/ or |any (one )?color|any combination|commander's color|chosen color/i.test(s);let n=or||!a.length?(/^(two|three)/i.test(s)?ln(s.split(' ')[0]):1):a.length;const cl=/any|commander's|chosen/i.test(s)?'WUBRG':[...new Set(a)].join('');n-=parseCost(c.slice(1).split('|')[0]).cmc;if(cl&&n>0&&!/for each|equal/.test(s)){const b=mana?mana.split(':'):['','0',''];mana=[...new Set(b[0]+cl)].join('')+':'+Math.max(+b[1],n)+':'+(b[2]||(/s/.test(c.split('|')[1])?'s':''));ab.push({tr:['mana'],fx:[],ok:1,txt:l});MRD();continue}if(cl&&n<=0){ab.push({tr:['mana'],fx:[],ok:1,txt:l});MRD();continue}}
         {/* "Activate only twice each turn" / "no more than twice each turn": N:limit,<activation>,twice (request 32) */let tw=0;const m2=m[2].replace(/\s*Activate (?:only|no more than) twice each turn\.\s*$/,()=>{tw=1;return''});const ar=lactr(m2);if(ar===null||ar.c&&!/^[ag]/.test(c)){add([c],{fx:[QT(m[2])],ok:0},l);continue}const q=ar.c?'?'+ar.c:'';if(tw||lim){if(!/^a/.test(c)||tw&&lim){add([c],{fx:[QT(m[2])],ok:0},l);continue}const L='N:limit,'+c+q+','+(lim||'twice');fx.push(L);ab.push({tr:['N'],fx:[L],ok:1,txt:l})}
           const g=ar.t.match(/^Return ~ from your graveyard to the battlefield( tapped)?( with a finality counter on it)?\.$/);if(g&&/^[ag]/.test(c)){add(['g'+c.slice(1)+q],{fx:['bre,0,'+(g[1]?'t':'')+(g[2]?',f':'')],ok:1},l);continue}
           const e=leff(ar.t);add([(/^[ag]/.test(c)&&e.ok&&e.fx.some(x=>/^bre,/.test(x)||/^tlb,\d$/.test(x)&&/~ from your graveyard/.test(ar.t))?'g'+c.slice(1):c)+q],e,l)}}else un.push(l);continue}
@@ -2746,7 +2794,10 @@ function learn(d){
 // "as long as …" → condition code, or null
 const lnw=x=>/^\d+$/.test(x)?+x:{a:1,an:1,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fifteen:15,twenty:20,thirty:30,forty:40,fifty:50}[x];
 // "Activate only …" after an activated ability: the condition for activating it ('' none, null not understood)
-function lactr(t){const m=t.match(/^(.*?)\s*Activate (?:this ability )?only ([^.]+)\.\s*$/s);if(!m)return{t,c:''};const C=[];
+// "Any player may activate this ability (but only …)": ?any and the restriction; "their turn" is that of whoever activates it
+function lactr(t){{const n=t.match(/^(.*?)\s*Any player may activate this ability(?: but only (as a sorcery|during their turn|during any upkeep step|during their draw step|during their upkeep))?\.\s*$/s);
+    if(n){const k={'as a sorcery':'srs','during their turn':'my','during any upkeep step':'anyUpkeep','during their draw step':'myDraw','during their upkeep':'uky'}[n[2]];return/ Activate /.test(n[1])?null:{t:n[1],c:'any'+(k?'&'+k:'')}}}
+  const m=t.match(/^(.*?)\s*Activate (?:this ability )?only ([^.]+)\.\s*$/s);if(!m)return{t,c:''};const C=[];
   const bA=/^during your turn, before attackers are declared$/; // request 88
   for(let x of m[2].split(/,? and only /)){x=x.trim();if(bA.test(x)){C.push('beforeAttack');continue}if(x==='as an instant')continue;const k={'as a sorcery':'srs','once each turn':'o1','during your turn':'my','during your upkeep':'uky','as a sorcery and only once each turn':'srs&o1'}[x];if(k){C.push(k);continue}
     const q=x.match(/^if (.+)$/),c=q&&lasl(q[1]);if(c&&!/^(o1|>)/.test(c)){C.push(c);continue}return null}
@@ -3141,7 +3192,7 @@ if((m=s.match(/^As long as ([^,]+), (~|it) ((?:gets|has) .+)$/))&&(m[2]==='~'||!
    if(q=s.match(/^Enchanted creature loses all abilities and has base power and toughness (\d+\/\d+)$/))return{fx:[`N:lza,,${q[1]},,`]};
    if(q=s.match(/^Enchanted creature has base power and toughness (\d+\/\d+), has defender, and loses all other abilities$/))return{fx:[`N:lza,,${q[1]},,d`]};
    if(q=s.match(/^Enchanted creature gets -(\d+)\/-0 and loses all abilities$/))return{fx:['N:lza,,,,',`N:A,-${q[1]},0,,`]};
-   if(/^Enchanted creature loses all abilities and doesn't untap during its controller's untap step$/.test(s))return{fx:['N:lza,,,,','N:A,0,0,e,']};
+   if(/^Enchanted (?:creature|permanent) loses all abilities and doesn't untap during its controller's untap step$/.test(s))return{fx:['N:lza,,,,','N:A,0,0,e,']};
    if(/^Enchanted creature loses all abilities and can't attack or block$/.test(s))return{fx:['N:lza,,,,','N:A,0,0,,ab']}}
   if(m=s.match(/^(.+?) you (?:control|own) have "\{T\}: Add ((?:\{[WUBRGC]\})+|one mana of any color)\."$/)){const q=lnp(m[1]+' you control');if(!q||q.ts!=='c'||q.who!=='Y'||q.other)return null;const M=m[2].match(/[WUBRGC]/g)||[];if(M.length&&new Set(M).size>1)return null;return{fx:[`N:gm,${q.flt},${M.length?M[0]:'WUBRG'}${M.length>1?','+M.length:''}`]}} // creatures you control have a mana ability (sources() in the engine)
   if(m=s.match(/^((?:other )?.+?) you (?:control|own) have "([^"]+)"$/i)){const q=lnp(m[1]+' you control');if(!q||q.who!=='Y'||/named ~|\bAdd\b/.test(m[2]))return null;const r=learn({n:'Granted Ability',t:q.ts==='c'?'Creature':'Artifact',cost:'',pt:'1/1',o:m[2]});if([].concat(r.un||[]).length||r.kw||r.fx.length!==1||/[@;]/.test(r.fx[0])||!/^a/.test(r.fx[0])||/qc/.test(r.fx[0]))return null;return{fx:[`N:ga,${q.flt},${r.fx[0].replace(/,/g,'@')}${q.other?',o':''}`]}} // permanents you control have an activated ability (grants() in the engine)
@@ -3166,6 +3217,8 @@ if((m=s.match(/^As long as ([^,]+), (~|it) ((?:gets|has) .+)$/))&&(m[2]==='~'||!
   if(m=s.match(/^If one or more (?:(\+1\/\+1) )?counters would be put on (.+? you control), (that many plus one|twice that many) (?:of each of those kinds of |\+1\/\+1 |of those )?counters are put on (?:it|that creature|that permanent|them) instead$/i)){q=lnp(m[2]);return q?{fx:[`N:cm,${q.flt},${/plus/.test(m[3])?1:'x2'}${m[1]?'':',*'}`]}:null}
   if(m=s.match(/^As long as ~ has (\w+|an?) (?:or more )?(\+1\/\+1|[a-z]+)? ?counters? on it, (?:it|~) (?:has (.+?)|gets ([+]\d+)\/([+]\d+)(?: and has (.+?))?)$/i)){const n=m[1]==='no'?null:ln(m[1])||1,c=m[2]?lck(m[2]):null;k=m[3]||m[6]?lkw(m[3]||m[6]):'';if(!n||k==null)return null;return{fx:[`N?${!c?'cs!'+n:c==='p1'?'c1!'+n:CTG.test(c)?`cn!${c}!${n}`:'qc!'+n}:B,${(m[4]||'0').replace('+','')},${(m[5]||'0').replace('+','')},${k}`]}}
   if(m=s.match(/^(?:Each )?(?:other )?(?:creatures?|permanents?) you control with (?:a )?(\+1\/\+1 )?counters? on (?:it|them) (?:has|have) (.+)$/i)){k=lkw(m[2]);return k?{fx:[`N:N,Creature.${m[1]?'p1c':'ctr'},0,0,${k}${/other/i.test(s.slice(0,12))?',o':''}`]}:null}
+  /* request 325: "Equipped creature gets +1/+1 and is every creature type" */
+  if(m=s.match(/^(Equipped|Enchanted) creature (?:(.+?),? and )?is every creature type$/i)){const r=m[2]?lstat0(m[1]+' creature '+m[2].replace(/, has /,' and has '),d):{fx:[]};return r?.fx&&!r.kw?{fx:[...r.fx,'N:bea,,,,e']}:null}
   if(m=s.match(/^(Equipped|Enchanted) creature (?:(.+?),? and )?loses (flying|defender|trample|haste|vigilance|first strike)$/i)){
     const r=m[2]?lstat0(m[1]+' creature '+m[2],d):{fx:[]},k2=lkw(m[3]);return r?.fx&&!r.kw&&k2?{fx:[...r.fx,'N:alo,'+k2]}:null} // request 230
   if(m=s.match(/^(Other )?(.+?) (?:you control )?(?:gets?|have|has) (.+)$/i)){const G=m[3].match(/^([+−-](?:\d+|X))\/([+−-](?:\d+|X))(?: and (?:have|has) (.+?))?( and can't be blocked)?(?: for each (.+)|, where X is the number of (.+))?$/i),w=(m[1]||'')+m[2];if(G){if(G[6]){if(!/X/.test(G[1]+G[2]))return null;G[4]=G[6].replace(/s\b/,'')}else{if(/X/.test(G[1]+G[2]))return null;G[4]=G[5]}}

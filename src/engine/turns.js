@@ -137,15 +137,24 @@ function cleanup(){ctlSync(true);delete G.epm;delete G.nbr;
     i.dmg=0;i.mp=0;i.mq=0;i.rg=0;if(i.an){if(i.anp){i.an=i.anp;i.anStamp=i.anpStamp}else{delete i.an;delete i.anStamp}}if(i.gx)delete i.gx;if(i.dtd)delete i.dtd;if(i.ac&&!i.acp)i.ac=0;if(i.kw)i.kw='';delete i.kwStamp}for(const q of G.players){q.lk=0;endStates(q,e=>e.t!=null&&e.t<=G.turns);endPassing(q,e=>e.eu==='t')}G.fog=0;refreshLayers()}
 // CR 500.7: extra turns come directly after the turn in which they were created, the newest first. After them the
 // normal order goes on from the player whose regular turn it was (G.ord).
+// op skt: "you skip your next turn", also an extra one (CR 500.11); several of these add up
+function skipsTurn(p){
+  if(!p.skt)return false;
+  if(!--p.skt)delete p.skt;
+  log(p.i,`${vai(p)?p.name+' skips a':'You skip your'} turn.`);
+  return true;
+}
 function nextTurn(){
   while(G.xtra?.length){
     const k=G.xtra.pop(),q=G.players[k];
-    if(q.dead)continue;
+    if(q.dead||skipsTurn(q))continue;
     const no=alive().flatMap(z=>stat(z,'nxt').map(({s,f})=>[z,s,f])).find(([z,,f])=>f.a[0]==='A'||z!==q); // N:nxt,O / N:nxt,A
     if(no){log(k,`${card(no[1]).n}: ${vai(q)?q.name+' skips the':'You skip your'} extra turn.`,'q');continue}
     return{t:'turn',p:k,x:1};
   }
-  return{t:'turn',p:nextP(G.ord??G.active)};
+  let k=nextP(G.ord??G.active);
+  while(skipsTurn(G.players[k]))k=nextP(G.ord=k);
+  return{t:'turn',p:k};
 }
 // The seat after which the normal order goes on: in an extra turn that is not the active player's.
 const orderSeat=()=>G.xt&&G.ord!=null?G.ord:G.active;

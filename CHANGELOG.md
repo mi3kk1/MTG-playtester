@@ -12,6 +12,14 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.55 (2026-12-31)
+
+- 53 more cards run by themselves, among them Meditate, Humble, Merfolk Trickster, Oona's Prowler, Excavation, Tidal Control, Chronatog, Tifa Lockhart, Mistform Ultimus and Chromium, the Mutable.
+- "Any player may activate this ability" works: click the opponent's card, and the button for the ability is in its menu.
+- Creatures can lose single abilities or all of them until end of turn.
+- Skipping a turn works, also several times and for extra turns.
+- Xantcha's controller loses the 2 life, whoever activates the ability.
+
 ## 24.54 (2026-12-31)
 
 - 52 more cards run by themselves, among them Mana Flare, Heartbeat of Spring, Forbidden Orchard, Manabarbs, Contamination, Virtue of Strength, Forsaken Monument, Extraplanar Lens, Overgrowth, Vorinclex, Voice of Hunger and Treasure Nabber.

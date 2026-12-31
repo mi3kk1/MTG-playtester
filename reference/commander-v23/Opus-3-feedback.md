@@ -308,3 +308,10 @@ Requests 317 to 320 are in `main`. The five places you named are right. Fixed wh
 - There are two ways to tap a permanent for mana: `tapForMana` and an ability `a…|T:M`. Whatever looks at "tapped for mana" has to work for both. `payAbil` calls `abilityTapsForMana` for the second one.
 - In `eplText` the amount of `E` is the second argument; the first is the kind.
 - When a rewritten sentence can't be read, the prompt must show the original words.
+
+## Review of engine package 38: merged as version 24.55
+
+Requests 321 to 325 are in `main`. The four places you named are right. Fixed while merging: Xantcha and Tidal Control. Details in `Quality-control.md`.
+
+- `X` as WHO is the player of a trigger. In an activated ability there is none, and the effect silently does nothing. "~'s controller" in an ability any player may activate is `S` now.
+- "Pay 2 life or {2}: …" is two abilities with two costs. The reader makes `a|x` from it; such cards need a hand rule for now.

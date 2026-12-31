@@ -623,3 +623,14 @@ Fixed while merging (tests in `tests/server/learning-317.test.mjs`):
 Open: with Contamination a land that would make no mana at all (Gaea's Cradle without creatures) makes {B}. A computer always declines to exile a land for Extraplanar Lens. A permanent that is sacrificed for a mana ability with a cost keeps its own colors next to `N:mrp`.
 
 Test 181 in `tests/sc-learning-178-engine.js` failed about once in 200 runs: it let the computers play on to the end of the game, and the game could end in a turn in which Savage Ventmaw had just made new mana. It stops in the next turn now.
+
+## Check of version 24.55 (requests 321 to 325, PR 47)
+
+Checked at 5501fa6. All changed cards were compared with their texts. Tried in addition, with a person who uses the permanents of an opponent: Oona's Prowler (also with a card from the opponent's hand, which is refused), Fan Favorite, Scandalmonger, Saproling Cluster, Excavation, Quicksilver Wall, Lethal Vapors and Xantcha; ordinary and mana abilities of an opponent's permanents are refused. Also Humble, Merfolk Trickster, Dance of the Skywise, Vertigo, Crash Landing, Soul Sear on an indestructible creature, Chromium, Meditate, Sandals of Abdallah, and the turn order when two players skip.
+
+Fixed while merging (tests in `tests/sc-learning-321-engine.js`):
+
+- Xantcha: nobody lost the 2 life, because `L,2,X` needs a trigger and this is an activated ability. New: `S` for WHO is the controller of the source. A computer that controls her counts the life as a loss. She still asks for the rest of her text.
+- Tidal Control: "Pay 2 life or {2}" had become a cost that asks. It has both abilities now and runs by itself.
+
+Open: computers don't use Well of Knowledge and use an opponent's permanent at most once until it untaps (named in the PR). If Xantcha has left the battlefield when the ability resolves, nobody loses the life.
