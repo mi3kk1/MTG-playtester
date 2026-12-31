@@ -394,3 +394,7 @@ From the list for 24.61 only Silumgar Sorcerer is left. Details: Quality-control
 ## Review of engine package 46: merged as version 24.63
 
 PR 55 (requests 362 to 367) is in main. No defect in the engine part. Bond of Passion from the 24.61 list now uses `ntg` (hand rule in `rules.js`, test in `learning-362.test.mjs`). When a new filter word closes a gap, also look at cards that already run without asking: a search for ", any other target" and "another target" among the released cards finds them. Details: Quality-control.md, "Check of version 24.63".
+
+## Review of engine package 47: merged as version 24.64
+
+PR 56 (requests 368 to 374) is in main with one fix of an older defect, no card data changed: `B,X,0` raised power and toughness for a person (`effects.js`, case `B`). The amount a person's effect gets (`n`, from `tnum`) belongs to the first number only. When a new effect has two numbers, test it for a person with different ones. Details: Quality-control.md, "Check of version 24.64".

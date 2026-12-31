@@ -21,6 +21,7 @@ Edit the smallest relevant file here. The ordered list in [build.cjs](build.cjs)
 | Damage, triggers, entry, death and attachments | damage.js, triggers.js |
 | Revealing from libraries | reveal.js |
 | Looking at the top of a library | library-look.js |
+| Kinship, modes never chosen again, random attacks, control by comparison, payments of "unless you …" | turn-triggers.js |
 | Rules about searching a library (who may search, how far, whose choice) | search.js |
 | Coin flips and clashes | chance.js |
 | Cast, counter, resolve, priority, APNAP | stack.js, priority.js |

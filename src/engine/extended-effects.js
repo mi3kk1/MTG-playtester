@@ -11,7 +11,7 @@ const eplFx=s=>s.split('&&').map(x=>{const[op,...a]=x.split('@');return{tr:'S',o
 // one), pch,N[,g] (N +1/+1 counters on a creature, which is then goaded), E and Q (a person's sacrifice or discard, chosen at once)
 function eplPool(q,e,it){
   if(e.op==='pch')return q.bf.filter(i=>card(i).cr);
-  if(e.op==='E')return sacrificeBanned(q)?[]:q.bf.filter(i=>matches(i,e.a[0])&&(!e.a[3]||fit(i,dynF(e.a[3],q,it),q)));
+  if(e.op==='E')return sacrificeBanned(q)?[]:q.bf.filter(i=>matches(i,e.a[0])&&(!e.a[3]||fit(i,dynF(e.a[3],q,it),q))&&!(e.a[4]==='o'&&i.id===it?.sid));
   if(e.op==='Q')return q.hand;
   const F=dynF(e.a[e.op==='J'?2:e.op==='nto'?0:1]||'',q,it);
   if(e.op==='pa')return q.hand.filter(i=>card(i).perm&&(!F||fit(i,F,q)));
@@ -21,10 +21,11 @@ function eplPool(q,e,it){
   return q.bf.filter(i=>(!F||fit(i,F,q))&&(e.op!=='nto'||i.tap));
 }
 // a computer's view of losing N life
-const lifeLossWorth=(q,n)=>{const k=num(n,q)||+n||1;return k*(q.life-k<8?1:.35)};
+const lifeLossWorth=(q,n)=>{const k=num(n,q)||+n||1;return k>=q.life?30:k*(q.life-k<8?1:.35)};
 // what such an effect is worth to the player who follows it
-const eplCost=e=>parseCost(e.a[0]);
-const eplWorth=(q,e,it)=>e.op==='cpy'?selfCopyWorth(q):e.op==='lp'?-(num(e.a[0],q,it)??1)*(q.life-(num(e.a[0],q,it)??1)<8?1:.35):e.op==='pm'?-.4*(eplCost(e).g+eplCost(e).pips.length):e.op==='pch'?(q.bf.some(i=>card(i).cr)?.9*(num(e.a[0],q,it)??1)*(e.a[1]&&q.i!==it?.p?.6:1):0):e.op==='nat'?-.6:e.op==='nto'?.5:
+// pm,COST[,AMOUNT]: that cost AMOUNT times
+const eplCost=(e,q,it)=>{const c=parseCost(e.a[0]);if(!e.a[1])return c;const n=Math.max(0,num(e.a[1],q,{...it,id:it?.sid??it?.id})||0);return{...c,g:c.g*n,pips:Array(n).fill(c.pips).flat(),cmc:(c.g+c.pips.length)*n}};
+const eplWorth=(q,e,it)=>DUTY[e.op]?DUTY[e.op].worth(q,e):SELF_LOSS[e.op]?selfLoss(q,e,it):e.op==='cdr'?-1.2*e.a[0]:e.op==='L'&&e.a[1]==='Y'?-lifeLossWorth(q,e.a[0]):e.op==='cpy'?selfCopyWorth(q):e.op==='lp'?-(num(e.a[0],q,it)??1)*(q.life-(num(e.a[0],q,it)??1)<8?1:.35):e.op==='pm'?-.4*(eplCost(e,q,it).g+eplCost(e,q,it).pips.length):e.op==='pch'?(q.bf.some(i=>card(i).cr)?.9*(num(e.a[0],q,it)??1)*(e.a[1]&&q.i!==it?.p?.6:1):0):e.op==='nat'?-.6:e.op==='nto'?.5:
   e.op==='Q'&&!eplAll(e)?-1*Math.min(q.hand.length,num(e.a[0],q,it)??1):e.op==='E'?-Math.min(...eplPool(q,e,it).map(val),9):e.op==='k'?-.5:
   e.op==='pa'||e.op==='J'?(eplPool(q,e,it).length?2:0):fxScore0(q,e,it);
 // "that player may pay …; if they do, untap the creature" (Paralyze)
@@ -52,11 +53,14 @@ function selfCopyWorth(q){
 }
 const eplAll=e=>e.a[0]==='9'||e.a[0]==='all';
 // can that player do it at all ("each opponent who can't …")?
-const eplCan=(q,e,it)=>e.op==='lp'?q.life>=(num(e.a[0],q,it)??1)&&!noLifeOrSacrifice():e.op==='pm'?!!planPay(q,eplCost(e)):EPL_ZONE[e.op]&&(!eplAll(e)||e.op==='Q')?eplPool(q,e,it).length>0:true;
+const eplCan=(q,e,it)=>DUTY[e.op]?DUTY[e.op].can(q,e,it):e.op==='lp'?q.life>=(num(e.a[0],q,it)??1)&&!noLifeOrSacrifice():e.op==='pm'?!!planPay(q,eplCost(e,q,it)):EPL_ZONE[e.op]&&(!eplAll(e)||e.op==='Q')?eplPool(q,e,it).length>0:true;
 function eplText(q,e,it){
   const a=e.a,n=e.op==='nto'?1:eplAll(e)?9:num(a[e.op==='E'?1:0],q,it)??1,// "Land.Plains/Land.Island": Plains or Island
     F=x=>(x||'').split('/').map(y=>{const W=y.split('.').filter(w=>/^[A-Z]/.test(w)),B=W.filter(w=>/^(Plains|Island|Swamp|Mountain|Forest)$/.test(w));return B.length?B.join(' '):!W.length&&y==='token'?y:W.join(' ').toLowerCase()}).filter(Boolean).join(' or ');
+  if(DUTY[e.op])return DUTY[e.op].text(e);
+  if(e.op==='pm'&&a[1]){const c=eplCost(e,q,it),s=(c.g||!c.pips.length?`{${c.g}}`:'')+symbols(a[0]).filter(x=>!/^\d+$/.test(x)).map(x=>`{${x}}`).join('').repeat(a[1]?Math.max(0,num(a[1],q,{...it,id:it?.sid??it?.id})||0):1);return`pay ${s}`}
   switch(e.op){
+    case'cdr':return`let the controller draw ${a[0]==='1'?'a card':a[0]+' cards'}`;case'tf':return'transform it';
     case'O':return`create ${n===1?'a':n} ${TOK[+a[1]].n} token${n===1?'':'s'}`;
     case'lp':return`pay ${n} life`;case'pm':return`pay ${symbols(a[0]).map(s=>`{${s}}`).join('')}`;case'cpy':return'copy this spell';
     case'L':return`lose ${n} life`;
@@ -76,7 +80,9 @@ function eplRun(L,q,src,it,sn,by){
   for(const e of L){
     if(e.op==='nat'){if(q!==by&&!(q.nat??=[]).includes(by.i))q.nat.push(by.i);continue}
     if(e.op==='lp'){const n=num(e.a[0],q,it)??1;hurt(q,n,sn);log(q.i,`${sn}: ${q.name} pays ${n} life.`,'q');continue}
-    if(e.op==='pm'){const pl=planPay(q,eplCost(e));if(pl){doPay(q,pl);log(q.i,`${sn}: ${q.name} pays ${eplText(q,e,it).slice(4)}.`,'q')}continue}
+    if(DUTY[e.op]){DUTY[e.op].run(q,e,src,it,sn);continue}
+    if(e.op==='cdr'){draw(by,+e.a[0]);continue}
+    if(e.op==='pm'){const pl=planPay(q,eplCost(e,q,it));if(pl){doPay(q,pl);log(q.i,`${sn}: ${q.name} pays ${eplText(q,e,it).slice(4)}.`,'q')}continue}
     if(!EPL_ZONE[e.op]||eplAll(e)||q.ai&&(e.op==='E'||e.op==='Q')||e.op==='Q'&&e.a[2]){apply0(e,q,src,undefined,it);continue}
     for(let k=num(e.op==='nto'||e.op==='pch'?'1':e.a[e.op==='E'?1:0],q,it)??1;k-->0;){
       const pool=eplPool(q,e,it);if(!pool.length)break;
@@ -298,7 +304,7 @@ function apply1(f,p,src,n,it){ // true = done
     case'epl':{
       // a seventh argument repeats the whole process that many times (Torment of Hailfire)
       if(a[6]){const z=Math.min(200,num(a[6],p,it)||0);for(let k=0;k<z&&!G.over&&foes(p).length;k++)apply0({...f,a:a.slice(0,6)},p,src,undefined,{...it,g:`${it.g??0}.${k}`});break}
-      const[who,C,mode='',F,Y,Z]=a,ALT=F.split('||').map(eplFx),L=ALT[0],how=new Map(),I={...it,epl:1};
+      const[who,C,mode='',F,Y,Z]=a,ALT=F.split('||').map(eplFx),L=ALT[0],how=new Map(),I={...it,epl:1,sid:src.id};it=I;
       const foe=who==='c'?[chooseFoe(p,src,it,sn,'do you choose')].filter(Boolean):null;
       const W0=who==='G'?cxo(it).gone?.map(k=>G.players[k])||[]:foe||whoP(who,p,f,it),W=(mode.includes('n')?alive().filter(q=>!W0.includes(q)):mode.includes('b')?[p,...W0]:W0).filter(q=>!q.dead);
       const S=apnapSeats().map(k=>G.players[k]).flatMap(q=>W.filter(x=>x===q)).filter(q=>!C||cond(C,q,src,it));
@@ -403,6 +409,10 @@ function apply1(f,p,src,n,it){ // true = done
     case'ben':{const B=foes(p).map(q=>q.bf.filter(i=>card(i).cr).sort((x,y)=>pow(y)-pow(x))[0]).filter(Boolean);if(!B.length)break;const b=[...B].sort((x,y)=>val(y)-val(x))[0],y={id:G.nid++,o:p.i,c:p.i,tk:1,sick:1,objectId:nextObject(),copyColor:'',copyType:'Eldrazi',prt:1,bp:B.reduce((s,i)=>s+pow(i),0),bq:B.reduce((s,i)=>s+tou(i),0)};if(b.t!=null)y.t=b.t;else{y.k=b.k;if(b.f)y.f=1}p.bf.push(y);log(p.i,`${sn}: copy of ${card(y).n} as ${y.bp}/${y.bq}.`);etb(y);break}
     case'cla':clash(f,p,src,X,it,sn);break;
     case'ltk':lookTop(f,p,src,X,it,N,sn);break;
+    case'kin':kinship(f,p,src,it,sn);break;
+    case'rop':randomAttack(f,p,src,sn);break;
+    case'ctm':controlByCount(f,p,src,it,sn);break;
+    case'lpw':weakest(p,src,it,sn);break;
     case'lt1':lookOne(f,p,src,X,it,N,sn);break;
     case'coin':flipCoins(f,p,src,X,it,N,sn);break;
     case'die':rollDice(f,p,src,X,it,N,sn);break;
@@ -515,7 +525,7 @@ function apply1(f,p,src,n,it){ // true = done
     case'palm':p.palm=1;log(p.i,`${sn}: the next damage to ${vai(p)?p.name:'you'} is thrown back.`,p.i!==HU?'bad':'good');break;
     case'kz':{const i=byId(X.tg?.id);if(i)strike(i,a[0],p,it||src,sn);break}
     case'dsl':{const i=byId(src.id);if(i)strike(i,'#'+a[0],p,it,sn);break} // it deals damage to itself
-    case'dpw':{const i=a[0]==='S'?byId(src.id):t||(p.ai?ctAim(p,{op:'P',a:['1','T']},it)[0]:null);if(i){X.tg=info(i);const q=tou(i);i.mp=(i.mp||0)+pow(i);if(a[1]==='b')i.mq=(i.mq||0)+q;log(p.i,`${card(i).n} now has power ${pow(i)}${a[1]==='b'?` and toughness ${tou(i)}`:''}.`,'q')}break}
+    case'dpw':{if(a[0]==='A'){for(const i of p.bf.filter(i=>card(i).cr)){const x=pow(i),y=tou(i);i.mp=(i.mp||0)+x;if(a[1]==='b')i.mq=(i.mq||0)+y}log(p.i,`${sn}: the power${a[1]==='b'?' and toughness':''} of each creature ${vai(p)?p.name+' controls':'you control'} is doubled.`,'q');break}const i=a[0]==='S'?byId(src.id):t||(p.ai?ctAim(p,{op:'P',a:['1','T']},it)[0]:null);if(i){X.tg=info(i);const q=tou(i);i.mp=(i.mp||0)+pow(i);if(a[1]==='b')i.mq=(i.mq||0)+q;log(p.i,`${card(i).n} now has power ${pow(i)}${a[1]==='b'?` and toughness ${tou(i)}`:''}.`,'q')}break}
     case'mbk':{const at=a[0]==='Z'?byId(f.me):src;if(t&&at&&t.id!==at.id){t.mbk={t:G.turns,id:at.id};log(p.i,`${card(t).n} blocks ${card(at).n} this turn if able.`,'q')}break} // Z: the earlier target of the same spell
     case'una':{const i=byId(src.id),h=i?.at!=null&&byId(i.at);if(!i||i.at==null)break;i.at=null;log(p.i,`${sn} comes off${h?' '+card(h).n:''}.`,'q');sba();break} // reconfigure: unattach it
     case'nbk':noBlockTurn(f,p,src,X,t,sn);break;
@@ -533,7 +543,7 @@ function apply1(f,p,src,n,it){ // true = done
       break;
     }
     // dss: destroy this permanent itself
-    case'dss':{const i=byId(src.id);if(i)strike(i,'d',p,it||src,sn);break}
+    case'dss':{const i=byId(src.id);if(i){strike(i,'d',p,it||src,sn);if(!byId(src.id))X.leftSource=1}break}
     // skt,WHO: that player skips their next turn
     case'skt':for(const q of whoP(a[0]||'Y',p,f,it)){q.skt=(q.skt||0)+1;log(p.i,`${vai(q)?q.name+' will skip their':'You will skip your'} next turn.`,q.i===HU?'bad':'q')}break;
     case'lkw':{const t2=a[1]==='S'?byId(src.id):a[1]==='Z'?byId(X.tg?.id):a[1]==='X'?byId(it?.subj?.id):t;if(t2){loseKeywords(t2,a[0]);log(p.i,`${card(t2).n} loses ${[...a[0]].map(k=>KWN[k]||k).join(' and ')} ${lastingEnd()}.`,'q')}break}

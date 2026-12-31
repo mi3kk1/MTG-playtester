@@ -37,6 +37,11 @@ const costHit=(c,flt,p,i,partial)=>!flt||flt.split('/').some(a=>!a||a.split('.')
   if(m==='xcost')return !!c.c?.x; // {X} in its mana cost
   if(m==='fromGr')return !!i&&(i.ff==='gy'||i.cff==='gy'); // it entered or was cast from a graveyard
   if(m==='fromMyGr')return !!i&&(i.ff==='gy'||i.cff==='gy')&&i.o===p?.i;
+  if(m==='natkd')return !!i&&i.atk!==G.turns; // it didn't attack this turn
+  if(m==='nfresh')return !!i&&i.ent!==G.turns;
+  if(m==='dcy'||m==='ndcy')return (!!c.fx?.some(f=>f.tr==='k'&&f.op==='eoc')&&(c.kw||'').includes('j'))===(m==='dcy'); // it has (doesn't have) decayed
+  if(m==='gyBf')return i?.gz==='bf'+G.turns; // put into the graveyard from the battlefield this turn
+  if(m==='shy')return !!p&&sharesType(c,p.bf.filter(x=>card(x).cr)); // shares a creature type with a creature you control
   if(m==='gyLib')return i?.gz==='lib'+G.turns; // put into the graveyard from the library this turn
   if(m==='gyNbf'){const g=/^([a-z]+)(\d+)$/.exec(i?.gz||'');return !!g&&+g[2]===G.turns&&g[1]!=='bf'} // from anywhere but the battlefield
   if(m==='gyTurn'){const g=/^([a-z]+)(\d+)$/.exec(i?.gz||'');return !!g&&+g[2]===G.turns} // put into the graveyard this turn

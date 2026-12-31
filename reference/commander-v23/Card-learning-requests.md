@@ -490,3 +490,10 @@ Since 2026-12-23 card learning may change engine files again, as a pull request 
 | 365 | Opus 3 (done, in main) | `O,…,ae`, `J` flag `A` | tapped and attacking each opponent, or from the graveyard | 2 | Adeline, Alesha |
 | 366 | Opus 3 (done, in main) | `N:ga` with `pr2` | "Cats you control have protection from Rats" | 1 | Hungry Lynx |
 | 367 | Opus 3 (done, in main) | amounts, conditions, filter words | see Card-learning-engine.md | 20 | Phthisis, Garna, Damning Verdict, Wojek Investigator |
+| 368 | Opus 3 (done, in main) | `N:mxu,e` | modes that are never chosen again | 4 | Demonic Pact, Henrika Domnathi |
+| 369 | Opus 3 (done, in main) | `kin` | kinship | 10 | Wolf-Skull Shaman, Ink Dissolver |
+| 370 | Opus 3 (done, in main) | `rop`, `ctm`, `lpw` | random attack, control by comparison, the weakest creature | 12 | Ruhan of the Fomori, Loxodon Peacekeeper, Drop of Honey |
+| 371 | Opus 3 (done, in main) | `epl` payments | "unless you pay, mill, exile, remove counters" | 30 | Force of Nature, Barrow Ghoul, Lathnu Hellion |
+| 372 | Opus 3 (done, in main) | `rvt` cast/rep, `dpw,A` | reveal and cast, repeat; doubled on every combat | 5 | Descendants' Path, Countryside Crusher, Unnatural Growth |
+| 373 | Opus 3 (done, in main) | amounts, conditions, filter words | see Card-learning-engine.md | 60 | Mechanized Production, Aether Vial, Antagonism |
+| 374 | Opus 3 (done, in main) | `TOKFIX` | tokens without their ability (decayed, changeling, toxic, prowess) | 24 | Jadar, Wilhelt, Crib Swap |

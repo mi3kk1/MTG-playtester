@@ -137,6 +137,9 @@ function num(s,p,it){if(it?.ty!=null&&p&&p.typ!==it.ty){const o=p.typ;p.typ=it.t
   if(s==='tk')return cxo(it).tk||0; // cards put into your hand this way
   if(s==='pwDiscarded')return cxo(it).dc?.at(-1)?.p??0;
   if(s==='pwSacrificed')return(cxo(it).sl||[]).reduce((n,i)=>n+(i.pw||0),0);
+  if(s==='foesLost')return foes(p).filter(q=>q.lost>0).length; // opponents who lost life this turn
+  if(s==='descended')return p.dscT===G.turns?p.dscN||0:0; // how often you descended this turn
+  if(s==='untappedStart')return G.uls||0; // untapped lands the active player had when this turn began
   if(s==='fgm')return cxo(it).fgm??0; // mana value of the spell cast with fg
   if(s==='mn')return cxo(it).mn??0; // how many were chosen for "any number" (mny)
   if(s==='exMine')return p.ex.length; // cards you own in exile

@@ -111,7 +111,7 @@ function sbaRound(){refreshLayers();ctlSync();syncWear();pairsEnd();protChk();
       const l=card(i).aL;if(l)((L??={})[l]??=[]).push(i.c);if(i.at!=null&&card(i).alo)(AL??=[]).push(i)}G.los=L;
     // N:alo,KEYWORDS: the enchanted or equipped creature loses them (Colossus Hammer, request 230)
     if(AL)for(const s of AL){const t=byId(s.at);if(t)for(const k of card(s).alo)(t.alk??={})[k]=Math.max(t.alk[k]??0,s.layerStamp||0)}}
-  for(const i of all()){const n=card(i).nos;if(n&&!i.tk){const P=G.players[i.c];if(!P.bf.some(x=>x!==i&&fit(x,n,P))){log(i.c,`${card(i).n} is sacrificed (no ${n} under your control).`,'q');sacr(i)}}}
+  for(const i of all()){const n=card(i).nos;if(n&&!i.tk){const P=G.players[i.c],A=card(i).nosA;if(!(A?all():P.bf).some(x=>x!==i&&fit(x,n,P))){log(i.c,`${card(i).n} is sacrificed (no ${n} ${A?'on the battlefield':'under your control'}).`,'q');sacr(i)}}}
   {
     let detached=false;
     const legends=legendLosses();

@@ -12,6 +12,13 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.64 (2026-12-31)
+
+- 131 more cards run by themselves, most of them with an ability at the beginning of a step, among them Aether Vial, Agent of Treachery, Greasefang, Okiba Boss, Legion Warboss, Demonic Pact, Mechanized Production, Wilhelt, the Rotcleaver and Ruhan of the Fomori.
+- Kinship works: you look at the top card of your library and decide whether to reveal it. The others don't see it before that.
+- Zombies with decayed can't block and are sacrificed after their attack; Shapeshifter tokens have changeling, Phyrexian Beasts toxic 1, Otters prowess.
+- Fixed: effects that give your team +X/+0 raised the toughness as well when a person played them (Pyretic Charge, Qala, Rabble-Rouser).
+
 ## 24.63 (2026-12-31)
 
 - 108 more cards run by themselves, among them Arc Trail, Cone of Flame, Savage Swipe, Hunt the Weak, Adeline, Resplendent Cathar, Alesha, Who Smiles at Death, Hydroid Krasis, Genesis Hydra, Zaxara, the Exemplary, Finale of Revelation, Ob Nixilis Reignited and Wound Reflection.

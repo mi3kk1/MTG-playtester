@@ -665,7 +665,9 @@ lines=lines.map(l=>{const f=l.split('\t');if(!/[?&]o1[&~:]/.test(f[7]||''))retur
 lines=lines.map((l,i)=>{const f=l.split('\t');if(f[0][0]==='>'||f[9])return l;let j=i+1,bad=false;while((lines[j]||'')[0]==='>'){if(lines[j].split('\t')[9])bad=true;j++}if(!bad)return l;while(f.length<10)f.push('');f[9]='1';return f.join('\t').replace(/\t+$/,'')});
 // Append army types after all existing token references have been resolved.
 for(const type of ['Orc','Zombie','Goblin'])X.tokIx('{'+type+' Army~0/0~B~~Creature '+type+' Army');
-const tk=[...B.split('\n'),...X.TOK.slice(n0).map(c=>[c.n,c.col,c.t,c.p!=null?c.p+'/'+c.q:'',c.kw,c.mana?c.mana.c+':'+c.mana.n+':'+c.mana.f:'',c.rx&&c.rx!==X.TFX[c.n]?c.rx:''].join('\t').replace(/\t$/,''))];
+// tokens whose own ability the data lacks, by index: [keywords, rules] (changeling, decayed, toxic 1, prowess, "can't block")
+const TOKFIX={17:['','N:chg'],223:['j','k:eoc,q'],358:['','N:tox,1'],515:['','c=nonCreature:b,1,1,'],631:['j','']};
+const tk=[...B.split('\n').map((l,i)=>{const x=TOKFIX[i];if(!x)return l;const f=l.split('\t');f[4]=x[0];f[6]=x[1];return f.map(v=>v??'').join('\t')}),...X.TOK.slice(n0).map(c=>[c.n,c.col,c.t,c.p!=null?c.p+'/'+c.q:'',c.kw,c.mana?c.mana.c+':'+c.mana.n+':'+c.mana.f:'',c.rx&&c.rx!==X.TFX[c.n]?c.rx:''].join('\t').replace(/\t$/,''))];
 // g[9]=3: gzip header says Unix on every platform, so cards.gz is byte-identical wherever it is built
 const txt=lines.join('\n')+'\n===\n'+tk.join('\n');fs.writeFileSync('cards.txt',txt);const g=zlib.gzipSync(txt,{level:9});g[9]=3;fs.writeFileSync('cards.gz',g);
 if(process.env.FORGED_LIST)fs.writeFileSync(process.env.FORGED_LIST,FORGED.join('\n')+'\n');

@@ -752,3 +752,14 @@ Fixed:
 - Bond of Passion uses the new filter word `ntg`, so its damage can't go to the creature it takes.
 
 The three changed older tests are adaptations: two expected cards to ask that run now, one expected an unpayable card to be offered.
+
+## Check of version 24.64 (requests 368 to 374, PR 56)
+
+Tried at the table as a person, besides the tests of the package: about 50 situations, among them kinship with and without a common type and what the other players are told; Descendants' Path, cast and not cast; Cyclone, Primordial Ooze and Phantasmal Sphere with payment; Desecration Demon and Clackbridge Troll with several opponents who are persons; Zoyowa, Mog, Palantír of Orthanc; Greasefang over the whole turn; Henrika, Demonic Pact, Kimoyo Beads and Night Out in Vegas; Hadana's Climb and Search for Azcanta; Captain N'ghathrod with an old and a new card in the graveyard; both Betors, Xathrid Demon with and without another creature, Agent of Treachery, Mechanized Production, Mirrodin Besieged; a decayed Zombie through a whole combat. Every card that makes one of the five changed tokens (`TOKFIX`) was compared with its text.
+
+Fixed:
+- Older: `B` with a counted first number and a fixed second one (`B,discarded,0`) gave a person +X/+X instead of +X/+0; with a fixed first and a counted second number (`B,0,mn`) nothing came of it. The computer was right. Seen on The Archimandrite, it also concerned Pyretic Charge, Qala, Rabble-Rouser, Firebird, Embereth Skyblazer and Sacred Rites.
+
+Open:
+- While the prompt for a discard is open, the server still accepts the next part of the same spell (`tr`) from a tampered browser, for example the draw of Pyretic Charge before its discard. The page asks in the right order.
+- "Attacks that player if able" (Ruhan, Raving Dead, the Goblin of Legion Warboss) is offered by the page, but the server also takes another attack, as with the other "must attack" rules.
