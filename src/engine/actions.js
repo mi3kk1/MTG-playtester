@@ -25,7 +25,7 @@ function bestLand(p,L){
   return [...L].sort((a,b)=>sc(b)-sc(a))[0];
 }
 function playLand(p,i,f,pay){
-  p.land++;if(i.xp?.one!=null)clearOne(i.xp.one);const gl=p.gy.includes(i)&&gyLand(p,i)===2&&stat(p,'sp').find(({s,f})=>s.spt!==G.turns&&fit(i,f.a[0],p));const n=move(i,'bf',f?{f:1,pay,c:p.i}:{pay,c:p.i});if(!n){G.plg=0;log(p.i,`${card(i).n} doesn't enter.`,'q');return}if(gl){gl.s.spt=G.turns;if(gl.f.a[1])n.spx=1}G.plg=1;log(p.i,`${vai(p)?p.name+' plays':'You play'} ${card(n).n}.`,'q');
+  p.land++;if(i.xp?.one!=null)clearOne(i.xp.one);const gl=p.gy.includes(i)&&gyLand(p,i)===2&&gyRules(p,i)[0];if(gl)useGyRule(p,i,gyRef(gl));const n=move(i,'bf',f?{f:1,pay,c:p.i}:{pay,c:p.i});if(!n){G.plg=0;log(p.i,`${card(i).n} doesn't enter.`,'q');return}if(gl)gyEnter(n,gl.F);G.plg=1;log(p.i,`${vai(p)?p.name+' plays':'You play'} ${card(n).n}.`,'q');
   const fe=card(n).fx.find(f=>f.tr[0]==='a'&&/T.*s/.test(f.tr)&&f.op==='R'&&f.a[1]==='b');
   if(p.ai&&fe&&!card(n).mana){const L=p.lib.filter(x=>card(x).land&&fit(x,fe.a[2]||'Basic',p));if(!searchRule(p)){const b=bestLand(p,L);move(n,'gy');searched(p);if(b){if(/p1/.test(fe.tr))hurt(p,1,card(n).n);const r=move(b,'bf',{tap:fe.a[3]==='u'?0:1});etb(r)}shuffle(p.lib);G.plg=0;return}}
   etb(n);G.plg=0;
@@ -233,12 +233,13 @@ function aiAct(p){
   const alts=h=>[null,...new Set(card(h).fx.filter(f=>f.tr[0]==='o').map(f=>f.tr.slice(1)))];
   const sea=p.bf.some(i=>card(i).fx.some(f=>f.op==='E'&&f.tr==='N'));
   if(sea)for(const h of p.hand){const c=card(h);if(!c.cr||!costHit(c,SEA))continue;for(const v of p.bf.filter(i=>card(i).cr&&!i.cmd).sort((a,b)=>card(b).cmc-card(a).cmc).slice(0,3)){const em=costOf(p,h),pl=planPay(p,em.cost,em.extra-card(v).cmc);if(!pl||pl.tap.includes(v.id)||val(v)>c.cmc*.8)continue;const s=spellScore(p,h)+3-val(v)*.6;if(!b||s>b.s)b={s,h,pay:{pl,x:0},sacs:[v.id],em:1}}}
-  for(const h of[...p.hand,...p.cmd,...xpL(p).filter(h=>!p.gy.includes(h)),...p.gy.filter(h=>gyInfo(p,h)),...(p.lib[0]&&topOk(p,p.lib[0])?[p.lib[0]]:[])])for(const alt of alts(h)){
-    const ig=p.gy.includes(h),gk=ig&&gyInfo(p,h).k,face=castFace(h,gk),c=card(face);if(c.land||(ig&&alt))continue;
-    if(ig&&!['Fl','Ha','Js','Es','gc','Di','Un','sp','Rt'].includes(gk))continue;
+  const xl=xpL(p);
+  for(const h of[...p.hand,...p.cmd,...xl,...p.gy.filter(h=>!xl.includes(h)&&gyInfo(p,h)),...(p.lib[0]&&topOk(p,p.lib[0])?[p.lib[0]]:[])])for(const alt of alts(h)){
+    const ig=p.gy.includes(h)&&!xl.includes(h),gk=ig&&gyInfo(p,h).k,face=castFace(h,gk),c=card(face);if(c.land||(ig&&alt))continue;
+    if(ig&&!['Fl','Ha','Js','Es','gc','Di','Un','sp','Rt','Bm'].includes(gk))continue;
     const pay=ig?gyCast(p,h):canCast(p,h,alt);if(!pay)continue;
     if(pay.pitch)continue;
-    let s=alt?c.fx.filter(f=>f.tr==='o'+alt).reduce((a,f)=>a+fxScore(p,f,{}),0):spellScore(p,face,pay.x);if(pay.gk==='Un')s=c.cr?s*.6:c.fx.some(f=>f.tr==='e')?s*.45:-1;if(pay.ex?.disc)s-=pay.ex.disc*1.5;if(pay.ex?.sac)s-=aiSac(p,pay.ex.sac).reduce((a,i)=>a+val(i),0);
+    let s=alt?c.fx.filter(f=>f.tr==='o'+alt).reduce((a,f)=>a+fxScore(p,f,{}),0):spellScore(p,face,pay.x);if(pay.gk==='Un')s=c.cr?s*.6:c.fx.some(f=>f.tr==='e')?s*.45:-1;if(pay.ex?.disc)s-=pay.ex.disc*1.5;if(pay.ex?.ret)s-=pay.ex.ret.n*2;if(pay.ex?.sac)s-=aiSac(p,pay.ex.sac).reduce((a,i)=>a+val(i),0);
     const co=costOf(p,h,alt),tot=total(co);
     if(p.hold&&av-tot<p.hold&&s<9)continue;
     s+=rnd()*.8;if(s>0&&(!b||s>b.s))b={s,h,pay,alt};

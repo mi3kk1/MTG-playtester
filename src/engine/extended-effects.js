@@ -107,7 +107,37 @@ function apply1(f,p,src,n,it){ // true = done
     case'dg':{const k=num(a[0],p,it)||0,top=p.lib.slice(0,k),m=numAI(a[1]||'1',p,it),C0=L().sort((x,y)=>p.ai?hv(p,y)-hv(p,x):0).slice(0,m);let C=C0;if(a[6]){let R=num(a[6],p,it)??0;C=C.filter(i=>card(i).cmc<=R&&(R-=card(i).cmc,1))}let got=0;
       for(const i of C){got++;if(a[2]==='cast'){freeCast(p,i);continue}const r=move(i,{hand:'hand',bf:'bf',top:'top',hx:'ex',ex:'ex',gy:'gy',xp:'ex'}[a[2]],a[2]==='bf'?{c:p.i,tap:(a[5]||'').includes('t')?1:0}:{force:1});if(a[2]==='bf'&&r&&(a[5]||'').includes('a')&&G.cb?.p===p.i&&card(r).cr){r.tap=1;joinAttack(p,[r],it,src)}if(a[2]==='bf'&&r&&a[7])grantUntilCleanup(r,a[7]);if(a[2]==='hx'){const w=where(i.id);if(w){w.c.av=src.id;w.c.fdx=p.i}}if(a[2]==='xp'){const w=where(i.id);if(w)w.c.xp={p:p.i,t:G.turns}}{const W={hand:'to hand',bf:'enters the battlefield',top:'to the top',gy:'to the graveyard',ex:'to exile',xp:'to exile, playable this turn'}[a[2]];log(p.i,a[2]==='hx'?`${sn} exiles a card face down.`:`${sn}: ${p.ai&&a[2]==='hand'?'a card':card(i).n} ${W}.`,undefined,a[2]==='hand'||a[2]==='top'?`${sn}: a card ${W}.`:undefined)}if(r)etb(r)}if(a[2]==='hand')X.tk=(X.tk||0)+got;
       const rest=top.filter(i=>!C.includes(i)&&where(i.id)?.z==='lib');if(a[3]==='gy'||a[3]==='hand')for(const i of rest)move(i,a[3],{force:1});else if(a[3]!=='top'){p.lib=p.lib.filter(i=>!rest.includes(i));p.lib.push(...shuffle(rest))}break}
-    case'fg':{const s=new Set();for(const i of L().sort((x,y)=>card(y).cmc-card(x).cmc)){if(s.has(i.o)||K(card(i),'C','S').length)continue;s.add(i.o);freeCast(p,i,a[3]==='k'?{nx:1}:{ex:1});if(a[0]==='X'||s.size>=numAI(a[2]||'9',p,it))break}break}
+    // fg,WHO,FILTER,COUNT,FLAGS,COST: cast cards from graveyards now (flags: castNow; r one at random, exiled first)
+    case'fg':{
+      const F=a[3]||'',s=new Set();
+      if(F.includes('r')){
+        const i=pick(pool(f,p,it));
+        if(!i)break;
+        move(i,'ex',{force:1});
+        const w=where(i.id);
+        log(p.i,`${sn} exiles ${card(i).n}.`,'q');
+        if(w?.z!=='ex'||K(card(i),'C','S').length||(p.ai?castWorth(p,w.c,'')<=0:rulePick(p,['castIt',src.id,it.g,i.id],`${sn} — cast ${card(i).n}?`,['Cast it','Leave it in exile'])===1))break;
+        freeCast(p,w.c,{ex:1});break;
+      }
+      const worth=p.ai&&new Map(L().map(i=>[i,castWorth(p,i,F)]));
+      for(const i of L().sort((x,y)=>p.ai?worth.get(y)-worth.get(x):card(y).cmc-card(x).cmc)){
+        if(p.ai&&worth.get(i)<=0||a[0]==='O'&&s.has(i.o)||K(card(i),'C','S').length||s.size>=numAI(a[2]||'9',p,it))continue;
+        if(castNow(p,i,F,a[4])){X.fgm=card(i).cmc;s.add(a[0]==='O'?i.o:i.id)}
+        if(a[0]==='X'&&!a[2])break;
+      }
+      X.did=s.size?1:0;break;
+    }
+    // gcp,WHO,FILTER,COUNT,FLAGS: those cards may be cast this turn, where they are (F free, y with mana of any type, k not exiled afterwards,
+    // e every card that is there now, lands too)
+    case'gcp':{
+      const F=a[3]||'',C=(F.includes('e')?pool(f,p,it):L()).sort((x,y)=>p.ai?castWorth(p,y,F.includes('F')?'':'p')-castWorth(p,x,F.includes('F')?'':'p'):0).slice(0,F.includes('e')?99:numAI(a[2]||'1',p,it));
+      for(const i of C){
+        i.xp={p:p.i,t:G.turns,s:src.id,...(F.includes('F')&&{fc:'0'}),...(F.includes('y')&&{any:1}),...(!F.includes('k')&&{ex:1})};
+        log(p.i,`${sn}: ${card(i).n} can be cast this turn.`);
+      }
+      break;
+    }
+    case'gcs':p.gcs=[...(p.gcs||[]).filter(e=>e.t===G.turns),{t:G.turns,a:[a[0]||'',(a[1]||'')+'a*',a[2]||'']}];log(p.i,`${sn}: ${vai(p)?p.name:'you'} can cast ${a[0]?'some':'any'} cards from the graveyard this turn.`,p.i!==HU?'bad':'');break;
     case'fc':{const i=L().sort((x,y)=>card(y).cmc-card(x).cmc)[0];if(i)freeCast(p,i);break}
     case'zx':for(const i of L().slice(0,it.kick||0)){move(i,'ex',{force:1});const w=where(i.id);if(w)w.c.av=src.id;log(p.i,`${sn} exiles ${card(i).n}.`)}break;
     case'zc':for(const i of p.ex.filter(i=>i.av===src.id))if(!K(card(i),'C','S').length)castCopy(p,i.k);break;
@@ -462,7 +492,7 @@ function apply1(f,p,src,n,it){ // true = done
     case'mtv':for(const id of G.zxl||[]){const w=where(id);if(w?.z==='ex')w.c.av=X.tok}break;
     case'mlm':{const i=byId(src.id),C=(i?.cwl||[]).map(byId).filter(x=>x&&!card(x).leg&&card(x).cr).sort((x,y)=>val(y)-val(x)),o=C[0];if(!i||!o||i.mlt===G.turns)break;i.mlt=G.turns;copyInto(i,o,true);i.ac=1;i.bp=4;i.bq=3;i.prt=1;i.copyKW=(i.copyKW||'')+'F';log(p.i,`${sn} becomes a 4/3 copy of ${card(o).n} with flying until end of turn.`);break}
     case'ulk':{const i=byId(src.id);if(i&&!i.vr){const c=card0(i),o=c.back||c.front;i.vr='b';log(p.i,`${me} ${vai(p)?'unlocks':'unlock'} ${o.n}.`);queue(p,i,o.fx.filter(g=>g.tr==='ul'),{})}break}
-    case'fcl':p.fcl=G.turns;log(p.i,`${sn}: this turn you can cast spells from your graveyard.`);break;
+    case'fcl':p.fcl=G.turns;if(a[0]==='L')p.fcll=G.turns;/* L: lands as well */log(p.i,`${sn}: this turn you can ${a[0]==='L'?'play lands and ':''}cast spells from your graveyard.`);break;
     case'xtf':{const w=where(src.id);if(w?.z!=='bf')break;const fz=w.c.f?0:1,o=w.c.o;move(w.c,'ex',{force:1});const x=where(src.id);if(!x)break;const r=move(x.c,'bf',{c:o,...(fz?{f:1}:{})});if(r){log(p.i,`${sn} returns as ${card(r).n}.`,p.i!==HU?'bad':'');etb(r)}break}
     // --- damage and protection
     case'ru':revealUntil(f,p,src,X,it,N,sn);break;

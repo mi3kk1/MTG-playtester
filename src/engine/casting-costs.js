@@ -23,6 +23,7 @@ const hatT=(c,t,i)=>isT(c,t)||!!i&&c.land&&BLT.test(t)&&i.id!=null&&byId(i.id)==
 const sharesType=(c,L)=>{const T=ctyp(c);return T.length>0&&L.some(x=>{const U=ctyp(card(x));return U.length>0&&(T.includes('*')||U.includes('*')||U.some(t=>T.includes(t)))})};
 const costHit=(c,flt,p,i,partial)=>!flt||flt.split('/').some(a=>!a||a.split('.').every(m=>{
   if(m.startsWith('nm_'))return c.n===decodeURIComponent(m.slice(3)); // a card named …
+  if(m.startsWith('nnm_'))return c.n!==decodeURIComponent(m.slice(4));
   if(m.startsWith('name:'))return encodeURIComponent(c.n).replaceAll('.','%2E')===m.slice(5);
   if(m==='atkopp'){const a=i&&p&&G.cb?.atks.find(x=>x.id===i.id);return !!a&&a.def!==p.i&&a.pw==null} // attacking one of your opponents
   if(/^if[A-Z]/.test(m))return !p?.ai||costHit(c,m.slice(2),p,i); // "counter target spell if it's blue": any target is legal for a person, the effect checks it (request 230)
@@ -33,6 +34,10 @@ const costHit=(c,flt,p,i,partial)=>!flt||flt.split('/').some(a=>!a||a.split('.')
   if(m==='faceDown')return c===FDSPELL||!!i&&i.vr==='fd'; // a spell cast face down
   if(m==='tough')return c.cr&&(i&&G&&byId(i.id)===i?tou(i)>pow(i):(+c.q||0)>(+c.p||0)); // toughness greater than power
   if(m==='xcost')return !!c.c?.x; // {X} in its mana cost
+  if(m==='fromGr')return !!i&&(i.ff==='gy'||i.cff==='gy'); // it entered or was cast from a graveyard
+  if(m==='fromMyGr')return !!i&&(i.ff==='gy'||i.cff==='gy')&&i.o===p?.i;
+  if(m==='gyLib')return i?.gz==='lib'+G.turns; // put into the graveyard from the library this turn
+  if(m==='gyNbf'){const g=/^([a-z]+)(\d+)$/.exec(i?.gz||'');return !!g&&+g[2]===G.turns&&g[1]!=='bf'} // from anywhere but the battlefield
   if(m==='fresh')return !!i&&i.ent===G.turns; // it entered this turn
   if(m==='enchanted'||m==='unenchanted')return (!!i&&atts(i).some(x=>card(x).aura))===(m==='enchanted');
   if(m==='non@')return !(p&&isT(c,p.typ)); // not of the chosen type
@@ -119,7 +124,7 @@ function abilityCost(p,i,f,cost,chosenX){
 }
 function costOf(p,i,alt,fd){
   const c=fd?FDSPELL:card(i);
-  let extra=i.cmd&&p.cmd.includes(i)?(p.tax[i.id]||0):0,cost=alt?parseCost(alt):topLife(p,i)?parseCost('0'):i.xp?.fc!=null&&(p.ex.includes(i)||where(i.id)?.z==='ex')?parseCost(i.xp.fc||'0'):c.c;
+  let extra=i.cmd&&p.cmd.includes(i)?(p.tax[i.id]||0):0,cost=alt?parseCost(alt):topLife(p,i)?parseCost('0'):i.xp?.fc!=null&&(p.ex.includes(i)||/^(ex|gy)$/.test(where(i.id)?.z||''))?parseCost(i.xp.fc||'0'):c.c;
   // "costs {W}{B} less": one of each of these per count. What the cost lacks in that color comes off the generic part
   // (CR 118.7c), unless the text says "reduces only the amount of colored mana you pay".
   const cutPips=(n,colors,only)=>{
@@ -165,6 +170,7 @@ function costOf(p,i,alt,fd){
   if(i.xp?.af)cut(p.bf.filter(x=>fit(x,'Artifact',p)).length);
   if(p.nsr)for(const r of p.nsr.L)if((r.go||p.nsr.t===G.turns)&&costHit(c,r.flt,p,i))cut(r.n);
   if(!fd)extra+=flashFee(p,i);
+  if(i.xp?.em)cost=addCost(cost,parseCost(i.xp.em)); // an effect that lets it be cast adds this cost
   if(i.xp?.any){const snow=cost.pips.filter(q=>q==='S');cost={...cost,g:cost.g+cost.pips.length-snow.length,pips:snow}};return{cost,extra};
 }
 // one cost with everything added, for a price that is offered later (madness, miracle)
@@ -190,7 +196,8 @@ const dvv=i=>card(i).cr?5+val(i):card(i).gy?4:card(i).land?0:1;
 // sacrifice and discard costs: 'T&S!Creature!3'
 function extras(str){const o={fl:'',sac:null,disc:0,life:0};const[a,...b]=(str||'').split('&');o.fl=a;const l=a.match(/p(\d+)/);if(l)o.life=+l[1];for(const x of b){const q=x.split('!');if(q[0]==='S')o.sac={flt:q[1],n:varyOf(o,'S',q[2]),o:!!q[3],...(q[4]&&{pair:1})};if(q[0]==='D'){o.disc=varyOf(o,'D',q[1]);if(q[2])o.dfl=q[2];if(q[3]==='r')o.drnd=1}if(q[0]==='T')o.tapc={flt:q[1],n:varyOf(o,'T',q[2]),...(q[3]&&{o:1})};if(q[0]==='R')o.ret={flt:q[1],n:varyOf(o,'R',q[2]),...(q[3]&&{o:1})};if(q[0]==='C')o.ctr={n:q[1]==='X'||q[1]==='all'?q[1]:+q[1],k:q[2]||'qc'};if(q[0]==='c'){o.any=+q[1];o.anyo=q[2]?1:0}if(q[0]==='K')o.each=+q[1];if(q[0]==='E')o.en=+q[1];if(q[0]==='Z')o.zx={flt:q[1],n:+q[2]};if(q[0]==='H')o.hx={flt:q[1],n:varyOf(o,'H',q[2])};if(q[0]==='G')o.gyx={flt:q[1],n:varyOf(o,'G',q[2])};if(q[0]==='Y')o.ssf=1;/* m!N mill, t!N exile the top cards, n!N put -1/-1 counters on ~, A discard the hand, h return ~ to its owner's hand */if(q[0]==='m')o.mill=+q[1];if(q[0]==='t')o.topx=+q[1];if(q[0]==='n')o.m1=+q[1];if(q[0]==='A')o.hand=1;if(q[0]==='h')o.home=1;if(q[0]==='b')o.blight=+q[1];if(q[0]==='e')o.evidence=+q[1];if(q[0]==='f')o.forage=1;if(q[0]==='o')o.either={flt:q[1]==='Permanent'?'':q[1],dfl:q[2]||'',...(q[3]&&{o:1})};if(q[0]==='x')o.proc=+q[1];if(q[0]==='w')o.team=+q[1];if(q[0]==='V')o.rv={flt:q[1],n:+q[2]||1,b:q[3]==='b'}}return o}
 const sacPool=(p,s,self)=>p.bf.filter(i=>fit(i,s.flt==='Permanent'?'':s.flt,p)&&!(s.o&&i.id===self));
-const gyLand=(p,i)=>card(i).land&&(stat(p,'lg').length?1:stat(p,'sp').some(({s,f})=>s.spt!==G.turns&&fit(i,f.a[0],p))?2:0);
+// 1 a rule for lands (N:lg[,FILTER]) or Yawgmoth's Will, 2 a permission that is used up or adds something (N:sp)
+const gyLand=(p,i)=>card(i).land&&(p.fcll===G.turns||stat(p,'lg').some(({f})=>!f.a[0]||fit(i,f.a[0],p))?1:gyRules(p,i).length?2:0);
 const canPayLife=(p,n)=>!n||p.life>=n+(p.ai?8:0)&&!lifeFixed(p)&&!noLifeOrSacrifice(); // a computer player keeps some life
 const xpOk=(p,i)=>{const x=i.xp;if(!x||x.p!==p.i)return false;if(x.flt&&(card(i).land||!fit(i,x.flt,p)))return false;if(x.ws&&(x.ws===2?!byId(x.s):byId(x.s)?.c!==p.i)||x.pl&&!card(i).land&&!canPayLife(p,card(i).cmc)||x.ue&&G.turns>=x.t&&['end','cleanup'].includes(G.step))return false;if(x.t==='k')return G.active===p.i&&p.atkd?.t===G.turns&&!!p.atkd?.tok;if(x.nt!=null&&(G.turns<=x.nt||x.so&&(G.active!==p.i||G.stack.length)))return false;if(x.t==='e')return G.active===p.i&&p.snt===G.turns&&!!byId(x.s);return x.t==null||G.turns<=x.t};
 const xpL=p=>G.players.flatMap(q=>[...q.ex,...q.gy].filter(i=>i.xp&&xpOk(p,i)||q===p&&(i.im===G.turns||i.imE>=G.turns||i.preparedBy!=null&&preparedSource(i)?.c===p.i)));
@@ -201,12 +208,29 @@ const topRules=(p,i)=>stat(p,'tp').filter(({f})=>fit(i,f.a[0],p));
 const topLife=(p,i)=>{if(p.lib[0]?.id!==i.id||card(i).land)return false;const L=topRules(p,i);return L.length>0&&L.every(({f})=>f.a[1]==='pl')};
 const topOk=(p,i)=>topRules(p,i).length>0&&(!topLife(p,i)||canPayLife(p,card(i).cmc)&&(!p.ai||p.life-card(i).cmc>7));
 const escL=(p,i)=>{if(card(i).land)return null;if(p.fcl===G.turns)return{k:'gc'};if(stat(p,'rtr').some(({f})=>fit(i,f.a[0],p)))return{k:'Rt',cost:card(i).cost+'|&D!1!Land'};const s=stat(p,'esc').find(({f})=>fit(i,f.a[0],p));if(s)return{k:'Es',cost:card(i).cost+'|&G!!'+s.f.a[2]};if(p.esc?.t===G.turns&&fit(i,p.esc.flt,p))return{k:'Es',cost:p.esc.cost};return null};
-const gyInfo=(p,i)=>card(i).gy||(i.fbk===G.turns&&!card(i).land?{k:'Fl',cost:card(i).cost+'|'}:null)||(i.gc===G.turns?{k:'gc'}:null)||escL(p,i)||(G.active===p.i&&!card(i).land&&card(i).perm&&stat(p,'sp').some(({s,f})=>s.spt!==G.turns&&fit(i,f.a[0],p))?{k:'sp'}:null)||(card(i).t.includes('Artifact')&&p.bf.some(s=>card(s).fx.some(f=>f.op==='ua'))?{k:'Un',cost:'1BR|'}:null);
+function gyInfo(p,i){
+  const c=card(i);
+  for(const g of c.gyL||[])if((!g.cnd||cond(g.cnd,p,i))&&(!g.flt||p.bf.filter(x=>fit(x,g.flt,p)).length>=(g.cnt||1)))return g;
+  if(i.fbk===G.turns&&!c.land)return{k:'Fl',cost:c.cost+'|'};
+  if(i.gc===G.turns)return{k:'gc'};
+  const e=escL(p,i),r=!e&&!c.land&&gyRules(p,i)[0];
+  if(e)return e;
+  if(r)return{k:'sp',r,...(r.a[2]&&{cost:(c.cost||'0')+r.a[2]})};
+  return c.t.includes('Artifact')&&p.bf.some(s=>card(s).fx.some(f=>f.op==='ua'))?{k:'Un',cost:'1BR|'}:null;
+}
 function unearth(p,i,pl){doPay(p,pl);abilityUsed(p,i,null,{});const r=move(i,'bf',{c:p.i});if(!r)return;r.kw='H';r.eot='x';r.lvx=1;log(p.i,`${card(r).n} returns with unearth until end of turn.`);etb(r)}
 // disturb casts the back face
 const castFace=(i,gk)=>gk==='Di'&&card(i).back?{...i,f:1}:i;
-function gyCast(p,i,o={}){if(splitSecondActive())return null;const g=gyInfo(p,i);if(!g)return null;if(['Un','Em','Et'].includes(g.k)&&(!cond('srs',p,i)||nameBanned(i)))return null; /* unearth, embalm, eternalize: only as a sorcery */if(g.k==='sp'){const c=canCast(p,i),s=stat(p,'sp').find(({s,f})=>s.spt!==G.turns&&fit(i,f.a[0],p)),x=s?.f.a[2]?extras(s.f.a[2].slice(1)):null;if(x&&!exOk(p,x,i.id))return null;return c&&{...c,gk:'sp',...(x?{ex:x}:{})}}if(g.k==='gc'){if(g.flt&&p.bf.filter(x=>fit(x,g.flt,p)).length<(g.cnt||1))return null;const c=canCast(p,i);return c&&{...c,gk:'gc'}}
-  const [m,e]=g.cost.split('|');let x=extras(e);if(!exOk(p,x,i.id))return null;if(x.vary&&!(x=varyFill(p,x,i,card(i).fx.filter(f=>f.tr==='S'),o.ch)))return null;const co=['Un','Em','Et'].includes(g.k)?{cost:parseCost(m),extra:0}:costOf(p,castFace(i,g.k),m||'0');/* the first three are abilities */if(g.k==='Ha'){const C=flat(co),q=planPay(p,C);if(q)return{pl:q,x:0,gk:'Ha',ex:x};for(const h of p.bf.filter(h=>card(h).cr&&!h.tap).sort((a,b)=>pow(a)-pow(b))){h.tap=1;const y=planPay(p,C,-Math.min(C.g,pow(h)));h.tap=0;if(y)return{pl:y,x:0,gk:'Ha',ex:x,tp:[h.id]}}return null}const pl=planPay(p,co.cost,co.extra);return pl?{pl,x:x.varied||0,gk:g.k,ex:x}:null}
+function gyCast(p,i,o={}){if(splitSecondActive())return null;const g=gyInfo(p,i);if(!g)return null;if(['Un','Em','Et'].includes(g.k)&&(!cond('srs',p,i)||nameBanned(i)))return null; /* unearth, embalm, eternalize: only as a sorcery */if(g.k==='sp'){
+    const x=g.r.a[2]?extras(g.r.a[2].slice(1)):null;
+    if(x&&!exOk(p,x,i.id))return null;
+    const c=varyPlan(p,x,o.ch,i.id,()=>canCast(p,i,null,{ch:o.ch})),ex=c&&bothCosts(c.ex,x);
+    return c&&ex!==false?{...c,gk:'sp',gr:gyRef(g.r),...(ex?{ex}:{})}:null;
+  }
+  const gr=g.enters&&{gr:{F:g.enters}};
+  if(g.k==='gc'){const c=canCast(p,i);return c&&{...c,gk:'gc',...gr}}
+  const [m,e]=g.cost.split('|');let x=extras(e);if(!exOk(p,x,i.id))return null;if(x.vary&&!(x=varyFill(p,x,i,card(i).fx.filter(f=>f.tr==='S'),o.ch)))return null;const co=['Un','Em','Et'].includes(g.k)?{cost:parseCost(m),extra:0}:costOf(p,castFace(i,g.k),m||'0');/* the first three are abilities */if(g.k==='Ha'){const C=flat(co),q=planPay(p,C);if(q)return{pl:q,x:0,gk:'Ha',ex:x};for(const h of p.bf.filter(h=>card(h).cr&&!h.tap).sort((a,b)=>pow(a)-pow(b))){h.tap=1;const y=planPay(p,C,-Math.min(C.g,pow(h)));h.tap=0;if(y)return{pl:y,x:0,gk:'Ha',ex:x,tp:[h.id]}}return null}const C=co.cost,n=C.x?Math.max(0,Math.min(maxX(p,card(i)),Math.floor((avail(p)-C.pips.length-C.g-co.extra)/C.x))):0,pl=varyPlan(p,x,o.ch,i.id,()=>planPay(p,C,co.extra,n)); // n: the most for {X}
+  return pl?{pl,x:x.varied||n,gk:g.k,ex:x,...gr}:null}
 const addL=c=>{const f=c.fx.find(f=>f.op==='ac');if(!f)return null;const L=f.a[0].split('/|').map((s,k)=>extras((k?'|'+s:s).split('|')[1]));if(f.a[1])L.push({...extras(''),m:f.a[1]});return L}; // m: mana paid instead of the additional cost
 const addc=(c,k)=>{const L=addL(c);return L?L[k||0]:null};
 const addCost=(a,b,n=1)=>{const r={g:a.g,pips:[...a.pips],x:a.x,cmc:a.cmc};for(let k=0;k<n;k++){r.g+=b.g;r.pips.push(...b.pips);r.cmc+=b.cmc}return r};
@@ -381,11 +405,11 @@ function canCast1(p,i,alt,o={}){
   if(c.fx.some(f=>f.op==='txt')&&!all().some(t=>textTarget(p,i,t)))return null;{const w=c.fx.find(f=>f.op==='cco'&&f.tr==='N');if(w&&!ccoOk(p,w.a[0]))return null}if(p.ai&&csNur(c)&&!c.perm&&!csZiel(p,'a'))return null;const rq=c.fx.find(f=>f.op==='rq');if(rq&&(num(rq.a[0],p,i)||0)<+rq.a[1])return null;
   if(gyShort(p,i,c.fx.find(f=>f.tr==='S'),{id:i.id,x:o.x})||targetMissing(p,i)||p.ai&&entryShort(p,i))return null;
   if(topLife(p,i)&&(alt||!canPayLife(p,c.cmc)))return null; // one alternative cost only
-  const L=addL(c);let r=null,ex=null;if(L){for(let x of(o.ac!=null?[L[o.ac]]:L))if(x&&exOk(p,x,i.id)){if(x.vary?.less){const v=varyLess(p,x,i,o.ch,n=>canCast0(p,i,alt,{...o,less:n}));if(!v)continue;return{...v.r,ex:v.x}}if(x.vary){x=varyFill(p,x,i,c.fx.filter(f=>f.tr==='S'||f.tr==='e'),o.ch);if(!x)continue}ex=x;if(!x.m)break;r=canCast0(p,i,alt,{...o,exm:x.m});if(r)break}if(!ex)return null}
+  const L=addL(c);let r=null,ex=null;if(L){for(let x of(o.ac!=null?[L[o.ac]]:L))if(x&&exOk(p,x,i.id)){if(x.vary?.less){const v=varyLess(p,x,i,o.ch,n=>canCast0(p,i,alt,{...o,less:n}));if(!v)continue;return{...v.r,ex:v.x}}if(x.vary){x=varyFill(p,x,i,c.fx.filter(f=>f.tr==='S'||f.tr==='e'),o.ch);if(!x)continue}ex=x;r=varyPlan(p,x,o.ch,i.id,()=>canCast0(p,i,alt,{...o,exm:x.m}));if(r)break}if(!ex)return null}
   // a computer player takes "without paying its mana cost" first, unless X would be 0
   if(p.ai&&!alt&&!ex&&!c.c.x)for(const f of freeCosts(c,p,i))if(f.a[0]==='|'){const co=costOf(p,i,'0'),pl=planPay(p,co.cost,co.extra);if(pl)return {pl,x:0,ex:extras(''),fcs:f.fcs}}
-  if(!ex?.m)r=varyPlan(p,ex,o.ch,i.id,()=>canCast0(p,i,alt,o));if(r&&ex?.varied!=null)r={...r,x:ex.varied};
-  if(!r&&!alt&&(p.ai||o.checkAlternatives))for(const f of altOf(c,p,i)){const[m,e]=f.a[0].split('|'),x=extras(e);if(f.cnd&&!cond(f.cnd,p,i))continue;if(!exOk(p,x,i.id))continue;const co=costOf(p,i,m||'0',f.a[1]==='fd'),pl=planPay(p,co.cost,co.extra);if(pl){r={pl,x:0,ex:x,...altX(f)};break}}
+  if(!L)r=canCast0(p,i,alt,o);if(r&&ex?.varied!=null)r={...r,x:ex.varied};
+  if(!r&&!alt&&(p.ai||o.checkAlternatives))for(const f of altOf(c,p,i)){const[m,e]=f.a[0].split('|'),x=extras(e);if(f.cnd&&!cond(f.cnd,p,i))continue;if(!exOk(p,x,i.id))continue;const co=costOf(p,i,m||'0',f.a[1]==='fd'),pl=varyPlan(p,x,o.ch,i.id,()=>planPay(p,co.cost,co.extra));if(pl){r={pl,x:0,ex:x,...altX(f)};break}}
   if(r&&c.fx.some(f=>f.op==='xlf')){if(noLifeOrSacrifice()||lifeFixed(p))return null;let b=0,bs=0;const f=c.fx.find(f=>f.op==='W');if(!f&&p.ai)b=Math.max(0,Math.min(8,Math.floor(p.life/3)));if(f)for(let x=1;x<=Math.min(15,p.life-5);x++){const s=wipeDelta(p,f,{x})-x*.35;if(s>bs){bs=s;b=x}}if(p.ai&&!b)return null;r={...r,x:b||1,xl:1}}
   return r&&{...r,ex:r.ex||ex}}
 // N:targetLess,<filter>,<generic amount> is for a single K target. A
@@ -426,7 +450,7 @@ function canCast0(p,i,alt,o={}){
   if(choices)return choices.find(x=>o.target!=null?x.target===o.target:!p.ai||byId(x.target).c!==p.i)||null;
   const c=card(i);
   if(!alt&&c.kw.includes('z')&&hasCmd(p))return{free:1};
-  let {cost,extra}=costOf(p,i,alt),x=0;if(o.less)extra-=o.less;if(o.exm)cost=addCost(cost,parseCost(o.exm));const sp0=!alt&&spr(c);if(sp0)return sprPay(p,i,c,sp0,{cost,extra},o.md);const kk=!alt&&kickOf(c);if(kk&&(p.ai||o.kick)){const{mana:kc,ex:ke}=kickCost(kk);if(ke){if(exOk(p,ke,i.id)&&(o.kick||kickWorth(p,ke))){const pl=withTeam(p,ke,o.ch?.tw,()=>planPay(p,addCost(cost,kc,1),extra));if(pl)return{pl,x:0,kick:1,ex:ke}}if(o.kick)return null}else if(o.kick||!cost.x)for(let n=o.kick||('mr'.includes(kk.a[1]||'-')?6:kk.a[1]==='s'?Math.min(7,spellTargets(p,i,c)-1):1);n>0;n--){const pl=planPay(p,addCost(cost,kc,n),extra);if(pl)return{pl,x:0,kick:n};if(o.kick)return null}}
+  let {cost,extra}=costOf(p,i,alt),x=0;if(o.less)extra-=o.less;if(o.exm)cost=addCost(cost,parseCost(o.exm));const sp0=!alt&&spr(c);if(sp0)return sprPay(p,i,c,sp0,{cost,extra},o.md);const kk=!alt&&kickOf(c);if(kk&&(p.ai||o.kick)){const{mana:kc,ex:ke}=kickCost(kk);if(ke){if(exOk(p,ke,i.id)&&(o.kick||kickWorth(p,ke))){const pl=withTeam(p,ke,o.ch?.tw,()=>varyPlan(p,ke,o.ch,i.id,()=>planPay(p,addCost(cost,kc,1),extra)));if(pl)return{pl,x:0,kick:1,ex:ke}}if(o.kick)return null}else if(o.kick||!cost.x)for(let n=o.kick||('mr'.includes(kk.a[1]||'-')?6:kk.a[1]==='s'?Math.min(7,spellTargets(p,i,c)-1):1);n>0;n--){const pl=planPay(p,addCost(cost,kc,n),extra);if(pl)return{pl,x:0,kick:n};if(o.kick)return null}}
   if(cost.x){x=Math.max(0,Math.floor((avail(p)-cost.pips.length-cost.g-extra)/cost.x));x=Math.min(x,maxX(p,c));if(!x)return null}
   const pl=planPay(p,cost,extra,x);
   if(pl)return{pl,x};

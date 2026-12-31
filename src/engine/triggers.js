@@ -58,7 +58,8 @@ function combatBegins(p){
 const onDuty=s=>G.players[s.c]?.em?.includes(s)||where(s.id)?.z==='bf';
 function evp(tr,p,it={}){if(tr==='bc'&&G.bk2?.length)lgiB();if((G.ed||0)>60)throw new Error('Event nesting exceeded');G.ed=(G.ed||0)+1;for(const s of[...p.gy])if(card(s).gR)queue(p,s,fl(s,tr).filter(f=>f.op==='bre'||fromGY(f)),{...it});for(const s of withEm(p))if(fl(s,tr).length&&onDuty(s)){if(tr==='gl'){if(s.gla===G.an)continue;const L=fl(s,tr).filter(f=>fit(it.gf,f.flt,p));if(L.length){s.gla=G.an;queue(p,s,L,{subj:it.subj})}continue}queue(p,s,fl(s,tr).filter(f=>f.op!=='bre'),{...it})}G.ed--}
 function ev(tr,p,i,u,it={}){if((G.ed||0)>60)throw new Error('Event nesting exceeded');G.ed=(G.ed||0)+1;for(const s of[...p.gy])if(card(s).gR)queue(p,s,fl(s,tr).filter(f=>(f.op==='bre'||fromGY(f))&&fit(i,f.flt,p)),{...it,subj:u});for(const s of withEm(p)){if(!onDuty(s))continue;queue(p,s,fl(s,tr).filter(f=>fit(i,f.flt,p)&&!(s.atp!=null&&s.atp!==i.c)),{...it,subj:u})}G.ed--}
-const payable=(p,f,src)=>{if(f.pay[0]==='^'&&!f.tgs)return reanL(p,f,{...src}).some(i=>i.id!==src.id)&&exOk(p,extras(f.pay.split('|')[1]),src.id)?{first:1}:null;const x=extras(f.pay.split('|')[1]),pl=planPay(p,parseCost(payStr(p,f)));if(!pl||!exOk(p,x,src.id)||x.fl.includes('x'))return null;return{pl,ex:x}};
+// g: the person's choices for the cost
+const payable=(p,f,src,g,n=0)=>{if(f.pay[0]==='^'&&!f.tgs)return reanL(p,f,{...src}).some(i=>i.id!==src.id)&&exOk(p,extras(f.pay.split('|')[1]),src.id)?{first:1}:null;const x=extras(f.pay.split('|')[1]),pl=varyPlan(p,x,g,src.id,()=>planPay(p,payCost(p,f,n)));if(!pl||!exOk(p,x,src.id)||x.fl.includes('x'))return null;return{pl,ex:x}};
 function aiSac(p,s,self){if(s.pair)return sacPair(p,s)||[];return sacPool(p,s,self).sort((a,b)=>val(a)-val(b)).slice(0,s.n)}
 const isAb=f=>/^[aqgGL]/.test(f.tr),onStk=f=>!/^[SNo]/.test(f.tr)&&!['M','cln','ben','mlm'].includes(f.op)&&!(f.op==='ckw'&&f.a[2]==='e');
 function resolvingCondition(f){
@@ -211,8 +212,8 @@ function arrive(i){ // other cards react to something entering
   const p=G.players[i.c],u=info(i);if(card(i).land)p.le=(p.le||0)+1;
   for(const s of withEm(p))if(s.id!==i.id)queue(p,s,fl(s,'n').filter(f=>fit(i,f.flt,p)),{subj:u});
   for(const s of all())if(s.id!==i.id)queue(G.players[s.c],s,fl(s,'nA').filter(f=>fit(i,f.flt,G.players[s.c])),{subj:u});
-  for(const s of[...p.gy])if(card(s).gR)queue(p,s,fl(s,'n').filter(f=>f.op==='bre'&&fit(i,f.flt,p)),{subj:u}); // "return ~ from your graveyard" triggers work from the graveyard
-  for(const q of alive())for(const s of[...q.gy])if(card(s).gR)queue(q,s,fl(s,'nA').filter(f=>f.op==='bre'&&fit(i,f.flt,q)),{subj:u});
+  for(const s of[...p.gy])if(card(s).gR)queue(p,s,fl(s,'n').filter(f=>(f.op==='bre'||fromGY(f))&&fit(i,f.flt,p)),{subj:u}); // "return ~ from your graveyard" triggers work from the graveyard
+  for(const q of alive())for(const s of[...q.gy])if(card(s).gR)queue(q,s,fl(s,'nA').filter(f=>(f.op==='bre'||fromGY(f))&&fit(i,f.flt,q)),{subj:u});
   for(const q of foes(p)){ev('m',q,i,u);ev(G.plg?'mp':'mq',q,i,u)}
 }
 // prompt if part of your card doesn't run automatically and there is no stop of its own for it
@@ -313,7 +314,9 @@ function planEndStep(p,src,[who,act,how=''],it,X){
   // The object the effect means: still the same permanent, the card that went to the graveyard, or what the effect itself exiled.
   // Anything else has already moved on, for example a commander that went to the command zone.
   const from=who==='S'?src:who==='J'?it.subj:null;
-  if(w.z==='bf'?from&&(from.objectId??0)!==(w.c.objectId??0):!(who==='J'&&w.z==='gy'||who==='Z'&&w.z==='ex'))return;
+  // a card whose ability works in the graveyard returns itself later (Prized Amalgam)
+  const own=who==='S'&&w.z==='gy'&&/^b$/i.test(act)&&(src.objectId??0)===(w.c.objectId??0);
+  if(w.z==='bf'?from&&(from.objectId??0)!==(w.c.objectId??0):!(own||who==='J'&&w.z==='gy'||who==='Z'&&w.z==='ex'))return;
   (G.nes??=[]).push({id,object:w.c.objectId??0,z:w.z,p:p.i,act,how,n:card(src).n});
 }
 function runEndStep(){
@@ -430,6 +433,7 @@ function deathTriggers(i,p,u,A){
     queue(q,s,[...fl(s,'dA'),...fl(s,q===p?'dY':'dO')].filter(f=>(f.op==='bre'||fromGY(f))&&fit(i,f.flt,q)),it);
   /* 603.10a: permanents that died in the same event still see this death ("look back in time") */
   for(const e of LBK||[]){const s=e.s,q=G.players[e.c];if(s.id===i.id||where(s.id)?.z==='bf'||q.dead)continue;
+    if(i.dbt===G.turns&&card(i).cr&&(i.dby||[]).includes(s.id))queue(q,s,fl(s,'dbd'),it); // it dealt damage to the creature this turn
     queue(q,s,fl(s,'dA').filter(f=>sees(f,q)),it);queue(q,s,fl(s,q===p?'dY':'dO').filter(f=>sees(f,q)),it)}
   G.dep--;
 }

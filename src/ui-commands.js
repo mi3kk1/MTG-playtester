@@ -237,7 +237,7 @@ const CM = {
       if (!r) return;
       t.f.eh = r.host.id;
     }
-    if ((isGy(t.f) || t.f.op === 'fg') && a.ids.length) {
+    if ((isGy(t.f) || ['fg', 'gcp', 'dg', 'pk'].includes(t.f.op)) && a.ids.length) {
       const spec = multi(t),
         L = spec?.L || cand(t.f, t);
       if (
@@ -245,7 +245,8 @@ const CM = {
         new Set(a.ids).size !== a.ids.length ||
         a.ids.length < (spec?.min ?? 0) ||
         !a.ids.every(id => L.some(i => i.id === id)) ||
-        (spec && !picksFit(spec, a.ids))
+        (spec && !picksFit(spec, a.ids)) ||
+        (t.f.op === 'fg' && t.f.a[0] === 'O' && new Set(a.ids.map(id => where(id)?.c.o)).size !== a.ids.length)
       )
         return;
     }
@@ -308,8 +309,14 @@ const CM = {
     if (!t) return;
     if (a.tgs) for (const o of ME().tr) if (o === t || (o.g && o.g === t.g)) o.f = { ...o.f, tgs: a.tgs };
     const p = ME(),
-      q = payable(p, t.f, byId(t.s) || t.src);
-    if (!q) return dropTr(t, 1);
+      src = byId(t.s) || t.src,
+      ex0 = extras(t.f.pay.split('|')[1]);
+    let q = payable(p, t.f, src, a.g);
+    // the chosen permanent may be needed for the mana: then another choice still pays
+    if (!q) return payable(p, t.f, src) ? undefined : dropTr(t, 1);
+    const xs = payXs(t.f),
+      x = xs ? askPayX(p, ex0, a.g, src, t.f) : null;
+    if (x) q = payable(p, t.f, src, a.g, x);
     doPay(p, q.pl);
     const e = exPay(p, q.ex, t.s, a.g || {});
     setCx(t.it, { did: 1, ...(e.dc ? { dc: e.dc } : {}) });
@@ -317,8 +324,9 @@ const CM = {
     for (const o of ME().tr)
       if (o === t || (g0 && o.g === g0)) {
         o.f = { ...o.f, pay: null };
-        o.it = { ...o.it, ...(e.sac ? { sac: e.sac } : {}) };
+        o.it = { ...o.it, ...(e.sac ? { sac: e.sac } : {}), ...(xs ? { x } : {}) };
         o.g = 0;
+        if (xs) o.x = x;
       }
   },
   dgn(a) {
@@ -859,7 +867,8 @@ const CM = {
       etb(n);
       return;
     }
-    cast(ME(), w.c, { pay: q, x: q.x || 0, sacs: g.S || [], discs: g.D, ch: g });
+    const pay = askGraveX(ME(), w.c, q, g);
+    cast(ME(), w.c, { pay, x: pay.x || 0, sacs: g.S || [], discs: g.D, ch: g });
   },
   cycle(a) {
     if (splitSecondActive()) return;
@@ -874,7 +883,7 @@ const CM = {
       C = abilityCost(p, w.c, f, C0, x),
       ex = extras(f.tr.slice(1).split('|')[1]),
       S = a.g?.S || [],
-      pl = withPay({ ab: w.c }, () => exOk(p, ex, a.id) && planPay(p, C, 0, x));
+      pl = withPay({ ab: w.c }, () => exOk(p, ex, a.id) && varyPlan(p, ex, a.g, a.id, () => planPay(p, C, 0, x)));
     if (!pl) return;
     if (ex.sac) {
       const L = sacPool(p, ex.sac, null).map(i => i.id);
@@ -1787,7 +1796,7 @@ const H = {
     const i = where(+d.id).c,
       q = gyCast(ME(), i);
     if (!q) return;
-    askCost(q.ex || {}, null, 'Cast ' + card(i).n + ' from the graveyard', g => {
+    askCost(q.ex || {}, i.id, 'Cast ' + card(i).n + ' from the graveyard', g => {
       U.sel = null;
       U.dlg = null;
       act('gyc', { id: i.id, g });

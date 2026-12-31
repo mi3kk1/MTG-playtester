@@ -730,3 +730,16 @@ Fixed:
 Open:
 - Bond of Passion ("any other target") accepts the creature that it takes control of. There is no filter yet for "not the first target of this spell"; Arc Trail and similar cards ask for that reason.
 - Excess damage to the controller (flag `C`) together with an effect that doubles damage splits first and doubles then. That is one of the allowed orders; the player isn't asked.
+
+## Check of version 24.62 (requests 357 to 361, PR 54)
+
+Tried at the table as a person, besides the tests of the package: about 70 situations, among them Muldrotha with two lands, two creatures and an artifact, Karador, Kess and Danitha twice in one turn, Haakon from the hand and from the graveyard, mayhem after a real discard, Yawgmoth's Will and Agenda, Festival of Embers, Rest in Peace leaving, Anafenza, Head of the Hunt, Nemata and Valentin with several creatures, Halo Forager, Sorcerous Squall, Tinybones, Toshiro, Ogre Battlecaster with and without enough mana, Kethis, the emblem of Wrenn and Realmbreaker, a revealed hand (the other players don't see the cards) and the cards reported for 24.61.
+
+Fixed:
+- X of a spell cast from the graveyard: with flashback X was always 0 (Devil's Play, also for the computer; Fireball under Past in Flames), with a permission a person always paid the most. `gyCast` plans the most mana and `askGraveX` (`graveyard-casting.js`) asks a person.
+- A tampered browser could take a card that doesn't fit when looking at the top cards (`dg`, `pk`). `pk` in `ui-commands.js` checks it now.
+
+Open:
+- Silumgar Sorcerer offers no sacrifice without a creature spell to counter.
+- A person can't cast an X spell from the graveyard with X = 0 when there is no mana for X = 1.
+- A person who chooses a card with `fg` that can't be paid for loses the choice (the log says so).

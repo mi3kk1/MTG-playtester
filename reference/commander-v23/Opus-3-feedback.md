@@ -382,3 +382,11 @@ Please take these into one of your next packages, the wrong ones first, with a p
 ### Small
 
 - Silumgar Sorcerer: exploit offers no sacrifice when there is no creature spell to counter. By the rules the sacrifice is still allowed.
+
+## Review of engine package 45: merged as version 24.62
+
+PR 54 (requests 357 to 361 and the cards reported for 24.61) is in main with two fixes, no card data changed:
+- X of a spell cast from the graveyard is planned in `gyCast` and asked in `askGraveX`. A cost with {X} in `N:f` (Devil's Play) had X = 0 before, so such costs may be released now if the rest of the card fits (Flaming Gambit, Increasing Confusion, Light Up the Night).
+- `pk` checks the chosen cards of `dg` and `pk` against the filter.
+
+From the list for 24.61 only Silumgar Sorcerer is left. Details: Quality-control.md, "Check of version 24.62".

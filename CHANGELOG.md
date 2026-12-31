@@ -12,6 +12,15 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.62 (2026-12-31)
+
+- 96 more cards run by themselves, for example Muldrotha, Kess, Karador, Yawgmoth's Will, Danitha, Haakon, Diluvian Primordial, Toshiro Umezawa, Anafenza and Thought-Knot Seer.
+- **Casting from the graveyard**: permissions like "once during each of your turns", mayhem, "beam me up" and cards that may be cast from a graveyard right away.
+- "Target opponent reveals their hand, you choose a card": you choose it yourself now (Duress, Appetite for Brains, Thought-Knot Seer).
+- "You may pay {X}" and a spell with X cast from the graveyard ask for X. Before, flashback with X (Devil's Play) always had X = 0.
+- Fixed: Mysterio's Mirage, Gilt-Blade Prowler, Ragged Recluse and Recalibrate looked at the wrong condition instead of a discarded card. Harnesser of Storms triggers for noncreature spells. "Whenever a creature dealt damage by this creature dies" also works when both die.
+- Fixed: one Treasure could still pay twice for a cost inside a trigger or an additional cost. Rest in Peace exiles itself and what leaves together with it.
+
 ## 24.61 (2026-12-31)
 
 - 98 more cards run by themselves, for example Screaming Nemesis, Saw in Half, Sylvan Primordial, Desertion, Hinder, Spelljack, Coalition Relic, Deadly Brew, The Elderspell and Kalitas, Bloodchief of Ghet.

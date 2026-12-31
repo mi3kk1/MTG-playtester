@@ -479,3 +479,8 @@ Since 2026-12-23 card learning may change engine files again, as a pull request 
 | 354 | Opus 3 (done, in main) | `C` destinations, `cas`, amount `cd.` | "If that spell is countered this way" | 11 | Desertion, Hinder, Spelljack, Swift Silence, Delay |
 | 355 | Opus 3 (done, in main) | amounts `tk`, `rmd`; cost `&C!all` | "If you didn't put a card into your hand this way", "for each counter removed this way" | 14 | Coalition Relic, Molten Hydra, Adventure Awaits |
 | 356 | Opus 3 (done, in main) | amount `hq`, flag `R` | "If a player is dealt damage this way", "can't be regenerated this turn" | 9 | Screaming Nemesis, Incinerate, Jaya Ballard |
+| 357 | Opus 3 (done, in main) | planning of costs (`varyPlan`) | a permanent sacrificed as a cost must not give mana for the same cost | 0 | Wickerfolk Indomitable, every cost with a sacrifice |
+| 358 | Opus 3 (done, in main) | `N:Y`, `N:dxc`, `N:dxl`, `xdt` | "If a creature an opponent controls would die, exile it instead. When you do, …" | 17 | Rest in Peace, Valentin, Anafenza, Nemata, Sanctifier en-Vec |
+| 359 | Opus 3 (done, in main) | `N:sp`, `gcs`, `N?…:f` | "Once during each of your turns, you may cast … from your graveyard" | 54 | Muldrotha, Kess, Karador, Danitha, Yawgmoth's Will, Haakon |
+| 360 | Opus 3 (done, in main) | op `fg` | "You may cast target instant or sorcery card from a graveyard" | 16 | Toshiro Umezawa, Quistis Trepe, Halo Forager, Diluvian Primordial |
+| 361 | Opus 3 (done, in main) | op `gcp` | "That card may be cast this turn" | 6 | Mission Briefing, Sins of the Past, Kethis |
