@@ -12,6 +12,12 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.72 (2027-01-01)
+
+- 116 more cards run by themselves, among them Mizzix's Mastery, Invoke Calamity, Omnispell Adept, Narset Transcendent, Yidris, Maelstrom Nexus, The First Sliver, Zhulodok, Rashmi, River Song's Diary, Dauthi Voidwalker, Beseech the Mirror and Fires of Invention.
+- Cascade, discover, rebound, hideaway, ripple, cipher and paradigm ask you whether you want to cast the card.
+- A spell cast without paying its mana cost still costs what comes on top: "as an additional cost, sacrifice a creature", the commander tax, and the extra mana for Thalia or Sphere of Resistance. Omniscience and similar cards skipped the additional costs until now.
+
 ## 24.71 (2027-01-01)
 
 - 99 more cards run by themselves, among them Edgar Markov, Inalla, Arahbo, Sidar Jabari, Esix, Clone Legion, both Ghireds, Brenard, Myrkul, Satya, Osgir, Saheeli Rai, Ocelot Pride, Progenitor Mimic and Kambal.

@@ -145,6 +145,7 @@ test('cascade can\'t cast Serra Avenger in the first three turns', () => {
     const H = table(); H.G.players[0].tno = turn;
     H.G.players[0].lib = []; put(H, 0, 'Serra Avenger', 'lib'); put(H, 0, 'Forest', 'lib');
     const e = put(H, 0, 'Bloodbraid Elf', 'hand'); pool(H); act(H, 0, 'cast', { id: e.id, o: {} }); calm(H);
+    expect(H.G.prompts[0]?.t === 'rulePick').toBe(there); if (there) { act(H, 0, 'rulePick', { seq: H.G.prompts[0].seq, pick: 0 }); calm(H); }
     expect(names(H, 0)).toContain('Bloodbraid Elf'); expect(names(H, 0).includes('Serra Avenger')).toBe(there);
   }
 });

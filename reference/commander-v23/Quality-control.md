@@ -825,3 +825,14 @@ Fixed:
 - A person who exiled one card from a graveyard with a click (`tc`, `exileFromGy` in `ui-flow.js`) got a card that didn't belong to the permanent: `xl` was missing, because `SRC` wasn't set. Dino DNA could not copy it, and Hazel's Brewmaster (older) had no abilities from it. Test in `learning-402.test.mjs`.
 
 Open: the small points named in the pull request (Vesuvan Duplimancy with a declined second target, unearth without the stack, Myrkul's fixed 20).
+
+## Check of version 24.72 (requests 407 to 418, PR 64)
+
+Tried at the table as a person, besides the tests of the package: about 70 situations. Among them cascade into an Adventure card, a double-faced card and a card with X, cascade under Rule of Law, Teferi and Drannith Magistrate, two cascades at once (Zhulodok), Mizzix's Mastery with overload, cipher, rebound, Fires of Invention (limit, own turn), Chandra's ultimate, hidden cards in the view of the other seats and of a spectator.
+
+Fixed:
+- "Without paying its mana cost" by a permission (`fcs`, `fcp`: Omniscience, older, and Chandra, Flame's Catalyst) skipped the additional cost of the spell: Harrow without a land, Altar's Reap without a creature. The same held for every other alternative cost without an extra part. `altExtras` in `free-casting.js` now adds it for people and computers; the card menu shows one button for each way to pay.
+- Cost increases (Thalia, Sphere of Resistance) were ignored when an effect casts a spell for free (cascade, Omnispell Adept). `freeTax` now takes them, the commander tax and the reductions from `costOf`.
+Tests in `learning-407.test.mjs`.
+
+Open: an additional cost with a number of your choice (`vary`) counts as zero for a free spell; an alternative cost that has an extra part of its own does not add the additional cost.

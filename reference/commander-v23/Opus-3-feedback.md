@@ -422,3 +422,7 @@ PR 62 (requests 399 to 401) is in main with two small engine fixes, no card data
 ## Review of engine package 53: merged as version 24.71
 
 PR 63 (requests 402 to 406) is in main with one fix, no card data changed. `G,1` with one card goes through the command `tc` for a person, not `pk`; there the exiled card had no `xl`, so "exiled with ~" found nothing (Dino DNA, older: Hazel's Brewmaster). When a card uses the exiled card later, please test it with `answer(H, 'tc', { id })`, too. Also run `bunx prettier@3 --check src/ui-actions.js`; it needed formatting. Details: Quality-control.md, "Check of version 24.71".
+
+## Review of engine package 54: merged as version 24.72
+
+PR 64 (requests 407 to 418) is in main with two fixes, no card data changed. Additional costs were paid in `freeCast`, but not when the player casts from the hand with a permission (`o.aw`, `fcp` and the older `fcs`); and cost increases such as Thalia's were missing from `freeTax`. When a mechanic has two ways in (an effect that casts, a permission to cast), please test costs on both. Details: Quality-control.md, "Check of version 24.72".

@@ -63,7 +63,7 @@ function linkedCast(f,p,src,it,N,sn){
   let L=exiledWith(src,flt,p).filter(i=>!card(i).land&&!(fl.includes('i')&&i.o!==p.i)&&(!lim||(lim.startsWith('eq')?card(i).cmc===m:card(i).cmc<=m)));
   if(fl.includes('r'))L=shuffle([...L]).slice(0,1);
   if(!fl.includes('c')){castFromExile(p,L.map(i=>i.id),src,it,sn,undefined,most);return}
-  const good=i=>!K(card(i),'C','S').length&&pure(()=>spellScore(p,i))>0;
+  const good=i=>freeGood(p,i);
   for(let k=0;k<most&&L.length;k++){
     L.sort((x,y)=>good(y)-good(x)||card(y).cmc-card(x).cmc);
     const o=rulePick(p,['copyNow',src?.id,it?.g,k],`${sn}: cast a copy without paying its mana cost?`,[...L.map(i=>card(i).n),'None'],good(L[0])?0:L.length,null,[...L.map(cardChoice),null]);

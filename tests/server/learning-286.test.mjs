@@ -159,6 +159,7 @@ test('Cascade casts a legendary sorcery only with a legendary creature or planes
     const H = table(); if (have) put(H, 0, 'Isamaru, Hound of Konda');
     H.G.players[0].lib = []; for (const k of ['Forest', "Jaya's Immolating Inferno", 'Forest', 'Opt']) put(H, 0, k, 'lib');
     cast(H, 'Enlisted Wurm'); calm(H);
+    expect(H.G.prompts[0]?.t === 'rulePick').toBe(have); if (have) { act(H, 0, 'rulePick', { seq: H.G.prompts[0].seq, pick: 0 }); calm(H); }
     expect((H.G.log || []).some(l => /casts Jaya's Immolating Inferno/.test(l.s))).toBe(have);
   }
 });

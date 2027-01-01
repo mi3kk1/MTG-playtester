@@ -21,7 +21,7 @@ function aimedBefore(t){
   return otherTarget(t.f)&&cxo(t.it).aims||[];
 }
 const tgo=x=>typeof x==='string'?{tf:+x.slice(1),tg:null}:{tg:x,tf:null};
-const NOLOOP=new Set(['pk','dg','dev','kd','e','mo','fof','fg','gcp','fc','zx','cpg','gsh','brw','kpa','dar','gxt','mbs','swc','eqa','apl','mco','mny']);
+const NOLOOP=new Set(['pk','dg','dev','kd','e','mo','fof','fg','gcp','cgc','fc','zx','cpg','gsh','brw','kpa','dar','gxt','mbs','swc','eqa','apl','mco','mny']);
 const landMax=p=>1+all().reduce((a,s)=>a+card(s).fx.filter(f=>f.tr==='N'&&f.op==='xl'&&(f.a[1]==='A'||s.c===p.i)&&(!f.cnd||cond(f.cnd,G.players[s.c],s))).reduce((b,f)=>b+ +f.a[0],0),0);
 const stat=(p,op)=>withEm(p).flatMap(s=>card(s).fx.filter(f=>f.tr==='N'&&f.op===op&&(!f.cnd||cond(f.cnd,p,s))).map(f=>({s,f})));
 const sh2=s=>s.replace(/@/g,',');
@@ -233,6 +233,7 @@ function pool(f,p,it){const X=cxo(it);switch(f.op){
   case'pk':if(f.a[0]==='ex')return p.ex.filter(i=>i.av===it?.id&&fit(i,f.a[1],p));return(X.ml||[]).map(id=>where(id)).filter(w=>w?.z==='gy'&&fit(w.c,dynF(f.a[1],p,it),p)).map(w=>w.c);
   case'dg':{const F=dynF(f.a[4],p,it);return p.lib.slice(0,num(f.a[0],p,it)||0).filter(i=>!F||fit(i,F,p))}
   case'fg':case'gcp':if(f.a[0]==='S'){const w=where(it?.c?.id??it?.id);return w?.z==='gy'?[w.c]:[]}return(/^[UVPT]$/.test(f.a[0])?whoP(f.a[0],p,f,it):f.a[0]==='X'?[G.players[it?.xc??it?.subj?.c??-1]].filter(Boolean):f.a[0]==='Y'?[p]:f.a[0]==='A'?alive():foes(p)).flatMap(q=>q.gy).filter(i=>(!card(i).land||(f.a[3]||'').includes('e'))&&fit(i,dynF(f.a[1],p,it),p)&&(f.op!=='fg'||castable(p,i,f)));
+  case'cgc':return(f.a[0]==='Y'?[p]:f.a[0]==='A'?alive():f.a[0]==='R'?[]:/^[UVPT]$/.test(f.a[0])?whoP(f.a[0],p,f,it):foes(p)).flatMap(q=>q.gy).filter(i=>!card(i).land&&fit(i,dynF(f.a[1],p,it),p));
   case'fc':return p.hand.filter(i=>!card(i).land&&!K(card(i),'C','S').length&&fit(i,dynF(f.a[0],p,it),p));
   case'crf':return[...p.gy.filter(i=>fit(i,f.a[0],p)),...p.bf.filter(i=>fit(i,f.a[0],p)&&i.id!==it?.id)];case'eva':return p.hand.filter(i=>card(i).aura&&card(i).cmc<=(it?.x||0));
   case'zx':return p.gy.filter(i=>card(i).inst);
@@ -243,8 +244,21 @@ function pool(f,p,it){const X=cxo(it);switch(f.op){
   case'zar':return(G.players[it?.def??-1]?.hand||[]).filter(i=>card(i).cr);
   case'dar':return p.hand.filter(h=>h.id!==it?.id);
   case'gsh':return p.gy}return[]}
-function freeCast(p,i,o={}){const c=card(i);if(c.land)return;const w=where(i.id);if(!w)return;log(p.i,`${c.n} is cast for free.`,'q');cast(p,w.c,{pay:{},x:0,...o})}
+function freeCast(p,i,o={}){
+  const c=card(i),w=!c.land&&where(i.id);
+  if(!w)return false;
+  if(!freeOk(p,w.c)){log(p.i,`${c.n} can’t be cast.`,'q');return false}
+  log(p.i,`${c.n} is cast for free.`,'q');
+  const {ex,ch}=freeCosted(p,w.c);
+  return !!cast(p,w.c,{pay:{...(ex&&{ex})},...(ch&&{ch}),x:0,...o});
+}
 // cast a copy of a spell without moving the card
-function castCopy(p,k,o={}){const n={id:G.nid++,k,o:p.i,c:p.i,tmpc:1};p.ex.push(n);cast(p,n,{pay:{},x:0,copy:1,...o})}
+function castCopy(p,k,o={}){
+  const n={id:G.nid++,k,o:p.i,c:p.i,tmpc:1};
+  p.ex.push(n);
+  if(!freeOk(p,n,1)){p.ex=p.ex.filter(x=>x!==n);log(p.i,`${card(n).n} can’t be cast.`,'q');return false}
+  const {ex,ch}=freeCosted(p,n);
+  return !!cast(p,n,{pay:{...(ex&&{ex})},...(ch&&{ch}),x:0,copy:1,...o});
+}
 const isAtkE=i=>!!G.cb?.atks.some(a=>a.id===i.id);
 const tokEx=(p,ix,P,Q,kw,eot,atk)=>{const r=token(p,ix,1,atk);const i=r[0];if(!i)return;if(P!=null){i.bp=P;i.bq=Q}if(kw)i.kx=kw;if(eot)i.eot=eot;if(atk)joinAttack(p,[i]);sba();return i};

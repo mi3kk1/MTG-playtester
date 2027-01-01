@@ -29,6 +29,7 @@ Edit the smallest relevant file here. The ordered list in [build.cjs](build.cjs)
 | Cards exiled with a permanent and what it does with them later | exile-links.js |
 | Token copies of what is not one single target, tokens that leave again, copies instead of tokens | token-copies.js |
 | Choices among cards and permanents while an effect resolves | card-picks.js |
+| Casting without paying: cascade, discover, rebound, cipher, ripple, hideaway, copies from graveyards | free-casting.js |
 | A color chosen as a permanent enters or as an effect resolves | colors.js |
 | Cast, counter, resolve, priority, APNAP | stack.js, priority.js |
 | Lands, activation, attacks and blocks | actions.js, combat.js |

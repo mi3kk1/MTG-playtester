@@ -149,34 +149,46 @@ function pop() {
       }
       if (!ct || ctr)
         altOf(c, p, i).forEach((f, n) => {
-          const z = payFor(i, null, 0, { aw: n });
-          m.push(
-            B(
-              'cast',
-              (f.a[1] === 'surge'
-                ? 'Surge: '
-                : f.a[1] === 'bw'
-                  ? 'Bestow (as an Aura): '
-                  : f.a[1] === 'fd'
-                    ? 'Face down (2/2): '
-                    : f.a[1] === 'dash'
-                      ? 'Dash (haste, back to hand at end of turn): '
-                      : f.a[1] === 'ev'
-                        ? 'Evoke: '
-                        : f.a[1] === 'warp'
-                          ? 'Warp (until end of turn): '
-                          : f.a[1] === 'off'
-                            ? 'Offering: '
-                            : f.a[1] === 'emg'
-                              ? 'Emerge: '
-                              : f.a[1] === 'fcs'
-                                ? `${esc(f.from)}: `
-                                : f.a[1]
-                                  ? `As ${f.a[1]}: `
-                                  : 'Instead: ') + costT(...f.a[0].split('|')),
-              `${id} data-aw="${n}"${z.ok ? '' : ' disabled'}`
-            )
-          );
+          // an additional cost stays: one button for each way to pay it
+          const adds = L && !f.a[0].split('|')[1] && f.a[1] !== 'fd' && L.every(x => !x.vary),
+            part = k =>
+              c.fx
+                .find(f => f.op === 'ac')
+                .a[0].split('/|')
+                [k]?.replace(/^\|/, '') || '',
+            ways = adds ? L.map((x, k) => k) : [null];
+          for (const k of ways) {
+            const z = payFor(i, null, 0, { aw: n, ac: k ?? undefined });
+            m.push(
+              B(
+                'cast',
+                (f.a[1] === 'surge'
+                  ? 'Surge: '
+                  : f.a[1] === 'bw'
+                    ? 'Bestow (as an Aura): '
+                    : f.a[1] === 'fd'
+                      ? 'Face down (2/2): '
+                      : f.a[1] === 'dash'
+                        ? 'Dash (haste, back to hand at end of turn): '
+                        : f.a[1] === 'ev'
+                          ? 'Evoke: '
+                          : f.a[1] === 'warp'
+                            ? 'Warp (until end of turn): '
+                            : f.a[1] === 'off'
+                              ? 'Offering: '
+                              : f.a[1] === 'emg'
+                                ? 'Emerge: '
+                                : f.a[1] === 'fcs'
+                                  ? `${esc(f.from)}: `
+                                  : f.a[1]
+                                    ? `As ${f.a[1]}: `
+                                    : 'Instead: ') +
+                  costT(...f.a[0].split('|')) +
+                  (k == null ? '' : ' + ' + costT(L[k].m, L[k].m ? '' : part(k))),
+                `${id} data-aw="${n}"${k == null ? '' : ` data-ac="${k}"`}${z.ok ? '' : ' disabled'}`
+              )
+            );
+          }
         });
     }
     if (cx || q.lx)
