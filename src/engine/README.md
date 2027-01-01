@@ -20,6 +20,7 @@ Edit the smallest relevant file here. The ordered list in [build.cjs](build.cjs)
 | Target selection, votes, effect dispatch | targeting.js, effects.js (apply0), extended-effects.js (apply1), lasting-effects.js (effects on a chosen permanent, spell or permission that last; called by apply1) |
 | Damage, triggers, entry, death and attachments | damage.js, triggers.js |
 | What an Aura or Equipment gives, costs paid with it, becoming unattached, amounts of the attached permanent | worn.js |
+| Role tokens, how long a permanent stays what it became, abilities gained for good | roles.js |
 | Revealing from libraries | reveal.js |
 | Looking at the top of a library | library-look.js |
 | Kinship, modes never chosen again, random attacks, control by comparison, payments of "unless you …" | turn-triggers.js |

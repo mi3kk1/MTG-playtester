@@ -6,7 +6,7 @@ const RNG=[[],['k:D,1,Y','k:Q,1,Y'],['k:D,1,Y','k:Q,1,Y'],['k:D,1,Y','k:Q,1,Y','
 // The list of sources is kept until something enters or leaves or the next effect starts.
 let GTS=null;
 // quick test on the printed card; anything transformed, copied or renamed is looked at in full
-const mayGrant=s=>s.f||s.vr||s.ck||s.copyFx||s.sl>0||s.t==null&&(s.k==null||!dbk(s.k)||dbk(s.k).gT);
+const mayGrant=s=>s.f||s.vr||s.ck||s.copyFx||s.sl>0||(s.t!=null?!!TOK[s.t]?.gT:s.k==null||!dbk(s.k)||dbk(s.k).gT);
 function triggerGrantors(){
   const P=G.players;let c=GTS;
   if(c&&c.g===G&&c.an===G.an&&c.n.length===P.length){
@@ -56,7 +56,7 @@ function combatBegins(p){
 }
 // still a permanent, or an emblem, which never leaves
 const onDuty=s=>G.players[s.c]?.em?.includes(s)||where(s.id)?.z===(s.em1?'cmd':'bf');
-function evp(tr,p,it={}){if(tr==='bc'&&G.bk2?.length)lgiB();if((G.ed||0)>60)throw new Error('Event nesting exceeded');G.ed=(G.ed||0)+1;for(const s of[...p.gy])if(card(s).gR)queue(p,s,fl(s,tr).filter(f=>f.op==='bre'||fromGY(f)),{...it});for(const s of withCmd(p))if(fl(s,tr).length&&onDuty(s)){if(tr==='gl'){if(s.gla===G.an)continue;const L=fl(s,tr).filter(f=>fit(it.gf,f.flt,p));if(L.length){s.gla=G.an;queue(p,s,L,{subj:it.subj})}continue}queue(p,s,fl(s,tr).filter(f=>f.op!=='bre'),{...it})}G.ed--}
+function evp(tr,p,it={}){if(tr==='bc'&&G.bk2?.length)lgiB();if((G.ed||0)>60)throw new Error('Event nesting exceeded');G.ed=(G.ed||0)+1;for(const s of[...p.gy])if(card(s).gR)queue(p,s,fl(s,tr).filter(f=>f.op==='bre'||fromGY(f)),{...it});for(const s of withCmd(p))if(fl(s,tr).length&&onDuty(s)){if(tr==='gl'){if(s.gla===G.an)continue;const L=fl(s,tr).filter(f=>fit(it.gf,f.flt,p));if(L.length){s.gla=G.an;queue(p,s,L,{subj:it.subj})}continue}queue(p,s,fl(s,tr).filter(f=>f.op!=='bre'),s.atp!=null&&tr.length>1&&tr.endsWith('A')?{...it,xc:s.atp}:{...it})}G.ed--} // each player's upkeep or end step: for a Curse "that player" is the one it enchants
 function ev(tr,p,i,u,it={}){if((G.ed||0)>60)throw new Error('Event nesting exceeded');G.ed=(G.ed||0)+1;for(const s of[...p.gy])if(card(s).gR)queue(p,s,fl(s,tr).filter(f=>(f.op==='bre'||fromGY(f))&&fit(i,f.flt,p)),{...it,subj:u});for(const s of withEm(p)){if(!onDuty(s))continue;queue(p,s,fl(s,tr).filter(f=>fit(i,f.flt,p)&&!(s.atp!=null&&s.atp!==i.c)),{...it,subj:u})}G.ed--}
 // g: the person's choices for the cost
 const payable=(p,f,src,g,n=0)=>{if(f.pay[0]==='^'&&!f.tgs)return reanL(p,f,{...src}).some(i=>i.id!==src.id)&&exOk(p,extras(f.pay.split('|')[1]),src.id)?{first:1}:null;const x=extras(f.pay.split('|')[1]),pl=varyPlan(p,x,g,src.id,()=>planPay(p,payCost(p,f,n)));if(!pl||!exOk(p,x,src.id)||x.fl.includes('x'))return null;return{pl,ex:x}};
@@ -211,9 +211,10 @@ function arrive(i){ // other cards react to something entering
   if(i.pe){const n=i.pe;delete i.pe;ctEv(i,n)}
   const p=G.players[i.c],u={...info(i),...(i.wasCast&&{cast:1}),enb:i.enb=G.ev};if(card(i).land)p.le=(p.le||0)+1;
   for(const s of withCmd(p))if(s.id!==i.id)queue(p,s,fl(s,'n').filter(f=>fit(i,f.flt,p)),{subj:u});
-  for(const s of all())if(s.id!==i.id)queue(G.players[s.c],s,fl(s,'nA').filter(f=>fit(i,f.flt,G.players[s.c])),{subj:u});
+  for(const s of all())if(s.id!==i.id)queue(G.players[s.c],s,fl(s,'nA').filter(f=>fit(i,f.flt,G.players[s.c])&&!(s.atp!=null&&s.atp!==i.c)),{subj:u}); // a Curse: only what the enchanted player controls
   for(const s of[...p.gy])if(card(s).gR)queue(p,s,fl(s,'n').filter(f=>(f.op==='bre'||fromGY(f))&&fit(i,f.flt,p)),{subj:u}); // "return ~ from your graveyard" triggers work from the graveyard
   for(const q of alive())for(const s of[...q.gy])if(card(s).gR)queue(q,s,fl(s,'nA').filter(f=>(f.op==='bre'||fromGY(f))&&fit(i,f.flt,q)),{subj:u});
+  if(G.plg)ev('pyl',p,i,u); // "whenever you play a land"
   for(const q of foes(p)){ev('m',q,i,u);ev(G.plg?'mp':'mq',q,i,u)}
 }
 // prompt if part of your card doesn't run automatically and there is no stop of its own for it
@@ -407,6 +408,7 @@ function gyArrival(n,from){
   if(G.active<0||isTok(n))return;
   if(LBK){(LBK.toGY??=[]).push([n,from]);return}
   const own=G.players[n.o];
+  own.gyN=own.gyN?.[0]===G.turns?[G.turns,own.gyN[1]+1]:[G.turns,1]; // how many cards this turn (gyIn)
   n.gev=from+G.ev; // the event that put it there, for "one of them" (rch,v)
   let it;
   // "When ~ is put into a graveyard from anywhere": the card itself, controlled by its owner
@@ -448,14 +450,14 @@ function deathTriggers(i,p,u,A){
   for(const q of alive())for(const s of withEm(q)){if(!onDuty(s))continue;
     if(q===p&&card(i).cr)for(const a of atts(s))if(card(a).fx.some(f=>f.op==='A'&&(f.a[3]||'').includes('w')))s.tap=0;
     if(q!==p&&card(i).cr)for(const a of atts(s))if(card(a).fx.some(f=>f.op==='A'&&(f.a[3]||'').includes('w')))s.tap=0;
-    queue(q,s,fl(s,'dA').filter(f=>sees(f,q)),it);if(q===p)queue(q,s,fl(s,'dY').filter(f=>sees(f,q)),it);else queue(q,s,fl(s,'dO').filter(f=>sees(f,q)),it)}
+    queue(q,s,fl(s,'dA').filter(f=>sees(f,q)&&(s.atp==null||s.atp===p.i)),it);if(q===p)queue(q,s,fl(s,'dY').filter(f=>sees(f,q)),it);else queue(q,s,fl(s,'dO').filter(f=>sees(f,q)),it)}
   // cards that wait in a graveyard; one that died in the same event was still on the battlefield
   for(const q of alive())for(const s of[...q.gy])if(card(s).gR&&s.id!==i.id&&!(LBK||[]).some(e=>e.s.id===s.id))
     queue(q,s,[...fl(s,'dA'),...fl(s,q===p?'dY':'dO')].filter(f=>(f.op==='bre'||fromGY(f))&&fit(i,f.flt,q)),it);
   /* 603.10a: permanents that died in the same event still see this death ("look back in time") */
   for(const e of LBK||[]){const s=e.s,q=G.players[e.c];if(s.id===i.id||where(s.id)?.z==='bf'||q.dead)continue;
     if(i.dbt===G.turns&&card(i).cr&&(i.dby||[]).includes(s.id))queue(q,s,fl(s,'dbd'),it); // it dealt damage to the creature this turn
-    queue(q,s,fl(s,'dA').filter(f=>sees(f,q)),it);queue(q,s,fl(s,q===p?'dY':'dO').filter(f=>sees(f,q)),it)}
+    queue(q,s,fl(s,'dA').filter(f=>sees(f,q)&&(s.atp==null||s.atp===p.i)),it);queue(q,s,fl(s,q===p?'dY':'dO').filter(f=>sees(f,q)),it)}
   G.dep--;
 }
 

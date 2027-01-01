@@ -314,6 +314,7 @@ function lose(p,why,batch=false){
     }
   }
   p.dead=true;log(p.i,vai(p)?`${p.name} is out (${why}).`:`You are out (${why}).`,'dead');
+  for(const s of all())if(s.atp===p.i&&s.c!==p.i)queue(G.players[s.c],s,fl(s,'xgo'),{xc:p.i}); // "when enchanted player loses the game"
   G.stack=G.stack.filter(s=>s.p!==p.i && (s.trig || s.copy || s.c?.o!==p.i));
   if(G.cb){G.cb.atks=G.cb.atks.filter(a=>a.def!==p.i);if(G.cb.p===p.i)G.cb=null}
   // Owned objects leave the game, even under someone else's control.

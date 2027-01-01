@@ -779,4 +779,18 @@ A kind is `p1`, `m1`, `loy`, `lore`, `qc` (the card's own counters), `age`, a ke
 
 **Lands (463).** `N:t,fN`: enters tapped unless you control N or fewer other lands.
 
-**Known gaps.** Role tokens are not attached yet, so every card that makes one asks. Still asking: Nim Deathmantle, Licids, Flickerform, Gift of Immortality, Swift Reconfiguration, Runes, most Curses.
+**Known gaps.** Still asking: Nim Deathmantle, Licids, Flickerform, Gift of Immortality, Swift Reconfiguration, Runes, most Curses.
+
+## Requests 464–467: Role tokens, permanents that become something else, Curses (roles.js)
+
+**Role tokens (464).** `rol,TOKEN,WHO,FILTER,SIDE,MAX,KEYWORDS` creates the token with this number attached to a creature. TOKEN: 85 Cursed, 117 Monster, 121 Royal, 195 Wicked, 229 Young Hero, 285 Virtuous, 331 Huntsman, 376 Sorcerer, 555 Questing. WHO: `S` this, `J` the creature of the trigger, `Z` the one named before, `X` the attached one, `K` the tokens just created, `T` a target that fits FILTER, `A` each one that fits it. SIDE `Y` or `O`, MAX up to that many targets, KEYWORDS until end of turn. A Role that couldn't be attached isn't created. Of the Roles one player controls on a creature only the newest stays; the others go to the graveyard as a state-based action. What the Roles do is in `TOKFIX` in merge.js. `rbi` takes a Role as its sixth argument (Not Dead After All).
+
+**For as long as (465).** HOW in `bcr`: `b` while ~ is on the battlefield, `s` while you control ~, `t` while ~ is tapped, `c` while the permanent has the counter named in the last argument (it gets one), `e` until end of combat, `D` sacrificed at the next end step. WHO `R` is the land the same effect just put onto the battlefield. P/Q `-` keeps the size, `*` is worked out all the time by the RULE `N:p@AMOUNT`. `unb`: ~ is only what is printed on it again. `anv,A,FILTER`: all your Vehicles become creatures, `p` as third argument for good. `N:tty,TYPES,S,,COLORS,P/Q`: ~ itself is something more under a condition (Rusted Relic).
+
+**For good (466).** With `p` the RULE of `bcr` stays as well; several are joined with `+`.
+
+**Curses (467).** `xu` and triggers with `A` on a Curse only see the enchanted player and what that player controls; in `uA` and `zA` "that player" is the enchanted one. `crs,R` attaches ~ to another opponent at random. `xgo`: the enchanted player loses the game. `enp`: the player of the event is the enchanted one, `epc!FILTER!N`: controls N or more. `gyIn` and `gyInX`: cards put into your or that player's graveyard this turn. A Curse on a player who has left goes to the graveyard. `pyl=F`: you play a land. `rng!N`: the Ring has tempted you N times or more (up to four).
+
+**Fixed on the way.** Parts of a "whenever … casts" trigger that begin with a die roll belong together. A Curse's "whenever a creature dies" and "whenever a land enters" counted every player. `N:gt` on a token gave nothing. A type that exists only on animated lands (Blinkmoth) counts as a creature type.
+
+**Known gaps.** Still asking: Curses that change what the enchanted player's creatures are or copy spells (Conformity, Echoes, Misfortunes, Overwhelming Splendor), Archnemesis, Selenia, Faunsbane Troll's second ability, Licids, Cases, Dunbarrow Revivalist.

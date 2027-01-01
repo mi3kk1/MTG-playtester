@@ -31,6 +31,7 @@ function num(s,p,it){if(s==='KGN'||s==='KGP')return cxo(it)[s==='KGN'?'gdn':'gdw
     const owner=byId(it?.id);
     return owner?atts(owner).filter(x=>card(x).t.split(' ').some(t=>s[1]==='W'?t==='Aura'||t==='Equipment':t===s.split('.')[0].slice(1))).length:0;
   }
+  if(s==='gyIn'||s==='gyInX'){const q=s==='gyIn'?p:G.players[it?.xc??byId(it?.id)?.atp??-1];return q?.gyN?.[0]===G.turns?q.gyN[1]:0} // cards put into your graveyard (X: that or the enchanted player's) this turn
   if(typeof s==='string'&&(s==='curs'||/^(at|gv)\./.test(s)))return wornAmount(s,it);
   if(typeof s==='string'&&s.startsWith('each:'))return num(s.slice(5),p,it); // counted for each player on their own (perPlayer)
   if(typeof s==='string'&&/^xw(\.[^+*]*|Types|MVs|Pow)$/.test(s))return exiledAmount(s,it,p); // cards exiled with the source

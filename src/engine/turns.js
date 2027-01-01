@@ -146,7 +146,7 @@ function cleanup(){ctlSync(true);delete G.epm;delete G.nbr;
       if(!i.textChanges.length)delete i.textChanges;
     }
     for(const k of ['bt','swp','lkw','nul','nulStamp'])if(i[k]!=null)delete i[k];
-    i.dmg=0;i.mp=0;i.mq=0;i.rg=0;if(i.an){if(i.anp){i.an=i.anp;i.anStamp=i.anpStamp}else{delete i.an;delete i.anStamp}}if(i.gx)delete i.gx;if(i.dtd)delete i.dtd;if(i.ac&&!i.acp)i.ac=0;if(i.kw)i.kw='';delete i.kwStamp}for(const q of G.players){q.lk=0;endStates(q,e=>e.t!=null&&e.t<=G.turns);endPassing(q,e=>e.eu==='t')}G.fog=0;refreshLayers()}
+    i.dmg=0;i.mp=0;i.mq=0;i.rg=0;if(i.an){if(i.anp){i.an=i.anp;i.anStamp=i.anpStamp}else{delete i.an;delete i.anStamp}}if(i.gx)dropGained(i);if(i.dtd)delete i.dtd;if(i.ac&&!i.acp)i.ac=0;if(i.kw)i.kw='';delete i.kwStamp}for(const q of G.players){q.lk=0;endStates(q,e=>e.t!=null&&e.t<=G.turns);endPassing(q,e=>e.eu==='t')}G.fog=0;refreshLayers()}
 // CR 500.7: extra turns come directly after the turn in which they were created, the newest first. After them the
 // normal order goes on from the player whose regular turn it was (G.ord).
 // op skt: "you skip your next turn", also an extra one (CR 500.11); several of these add up

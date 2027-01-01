@@ -16,7 +16,7 @@ function loadEngine() {
   patch('if(v<(f.pay===', "if(globalThis.SAY==='no')return null;if(!globalThis.SAY&&v<(f.pay===");
   patch('if(worth<=sac', "if(globalThis.SAY==='no')return false;if(!globalThis.SAY&&worth<=sac");
   // It also decides what an Aura enters attached to, and tries different creatures for a sacrifice.
-  patch('attach(i,it.host||auraHost(p,i))', 'attach(i,globalThis.HOST?.(i)??(it.host||auraHost(p,i)))');
+  patch('host=worn?it.host||auraHost(p,i):null', 'host=worn?globalThis.HOST?.(i)??(it.host||auraHost(p,i)):null');
   patch('return sacPool(p,s,self).sort((a,b)=>val(a)-val(b)).slice(0,s.n)', 'const L=sacPool(p,s,self).sort((a,b)=>val(a)-val(b)),t=globalThis.TURN||0;return[...L.slice(t),...L.slice(0,t)].slice(0,s.n)');
   const names = 'canAtk,exPay,CTY,extras,cyc,attach,loadDB,find,NAMES,newGame,parseDeck,resolve,bindTargets,nextObject,has,pow,tou,card,all,byId,where,aim,okT,needT,isPl,isGy,cand,advance,sba,strike,prepareStack,move,etb,cast,gain,hurt,draw,abils,abil,payAbil,queue,cond,fit,combatDmg,declare,evp,unbl,cnt';
   const src = [engine, 'const U={};', ...targets, ...rules, ...ui.slice(a, b + 1),

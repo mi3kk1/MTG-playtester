@@ -107,7 +107,7 @@ function apply0(f,p,src,n,it){
       break;
     }
     for(const q of whoP(a[1]==='T'&&f.tf==null?'Y':a[1],p,f,it))draw(q,NQ(a[0],q));break;
-    case'R':{const q=a[4]==='Z'?G.players[X.tg?.c??p.i]:p,count=q===p?N(a[0]):+a[0]||1,V=startSearch(q,sn);if(V)for(let k=0;k<count;k++){const L=V.look().filter(i=>card(i).land&&fit(i,a[2]||'Basic',q));if(V.by){if(!findCard(q,V,L,sn,[src?.id??0,q.i,k]))break;continue}const D=q.ai?[]:[...new Map(L.map(x=>[card(x).n,x])).values()].sort((x,y)=>card(x).n<card(y).n?-1:1),i=q.ai?bestLand(q,L):D[rulePick(q,['land',src?.id??0,q.i,k],`${sn}: choose a land from your library.`,D.map(x=>card(x).n),0)];if(!i)break;if(a[1]==='b'){const r=move(i,'bf',{tap:a[3]==='u'?0:1});if(r){log(q.i,`${sn}: ${card(r).n} enters the battlefield.`,'q');etb(r);if(a[3]==='q')fractal(r)}}else move(i,'hand')}shuffle(q.lib);break}
+    case'R':{const q=a[4]==='Z'?G.players[X.tg?.c??p.i]:p,count=q===p?N(a[0]):+a[0]||1,V=startSearch(q,sn);if(V)for(let k=0;k<count;k++){const L=V.look().filter(i=>card(i).land&&fit(i,a[2]||'Basic',q));if(V.by){if(!findCard(q,V,L,sn,[src?.id??0,q.i,k]))break;continue}const D=q.ai?[]:[...new Map(L.map(x=>[card(x).n,x])).values()].sort((x,y)=>card(x).n<card(y).n?-1:1),i=q.ai?bestLand(q,L):D[rulePick(q,['land',src?.id??0,q.i,k],`${sn}: choose a land from your library.`,D.map(x=>card(x).n),0)];if(!i)break;if(a[1]==='b'){const r=move(i,'bf',{tap:a[3]==='u'?0:1});if(r){X.lnd=r.id;log(q.i,`${sn}: ${card(r).n} enters the battlefield.`,'q');etb(r);if(a[3]==='q')fractal(r)}}else move(i,'hand')}shuffle(q.lib);break}
     case'amass':{
       const type=a[1]||'Zombie',amount=N(a[0]);
       const armies=()=>p.bf.filter(i=>card(i).cr&&fit(i,'Army',p));
@@ -500,7 +500,7 @@ function apply0(f,p,src,n,it){
     case'zfk':{const z=a[0]==='T'?t:X.tg&&byId(X.tg.id);if(!z)break;const L=[];if(src.p1>0)L.push(['p1',src.p1]);if(src.qc)L.push(['qc',src.qc]);for(const k in src.ct||{})L.push([k,src.ct[k]]);for(const[k,n]of L)put(z,k,n);if(L.length)log(p.i,`${sn}: the counters go to ${card(z).n}.`,'q');const q=p.bf.find(s=>card(s).eq&&s.at==null&&s.lat===src.id);if(q)attach(q,z);break}
     case'rmc':{const i=a[2]==='T'?t:byId(src.id);if(i){const k=Math.min(cnt(i,a[0]),a[1]==='a'?99:N(a[1]));if(k){take(i,a[0],k);X.rmd=(X.rmd||0)+k;log(p.i,`${card(i).n}: ${k}× ${ctN(a[0])} removed.`,'q')}}break}
     case'spm':for(const q of whoP(a[2],p,f,it))putP(q,a[0],N(a[1]),p.i);break;
-    case'sdl':{const i=byId(src.id);if(i){i.sad=G.turns;log(p.i,`${sn} is saddled until end of turn.`,'q')}break}
+    case'sdl':{const i=byId(a[1]==='J'?it.subj?.id:src.id);if(i){i.sad=G.turns;log(p.i,`${card(i).n} is saddled until end of turn.`,'q')}break}
     case'gf':{const q=foes(p).sort((x,y)=>threat(x)-threat(y))[0];if(q&&a[0]){token(q,a[0],1,a[1]==='t');log(p.i,`${sn}: ${q.name} gets the gift.`);break}if(q){draw(q,1);log(p.i,`${sn}: ${q.name} gets the gift and draws a card.`)}break}
     case'brw':{const Q=f.tgs?f.tgs.map(x=>G.players[+String(x).slice(1)]).filter(Boolean):p.ai?foes(p):[];for(const q of Q)draw(q,1);const i=byId(src.id);if(i)put(i,'qc',1+Q.length);log(p.i,`${sn}: ${Q.length?Q.map(q=>q.name).join(', ')+(Q.length>1?' draw':' draws')+' a card, ':''}${1+Q.length} ingredient counters.`);break}
     case'M':if(a[0]==='each'){ // one mana for each color among your permanents
