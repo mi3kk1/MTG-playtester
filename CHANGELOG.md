@@ -12,6 +12,10 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.73 (2027-01-01)
+
+- Computer players no longer crash when two cards could cast each other for free, for example two Mizzix's Masteries (an error of 24.72).
+
 ## 24.72 (2027-01-01)
 
 - 116 more cards run by themselves, among them Mizzix's Mastery, Invoke Calamity, Omnispell Adept, Narset Transcendent, Yidris, Maelstrom Nexus, The First Sliver, Zhulodok, Rashmi, River Song's Diary, Dauthi Voidwalker, Beseech the Mirror and Fires of Invention.

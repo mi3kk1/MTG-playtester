@@ -6395,9 +6395,16 @@ function plotCard(p,i,sn){
   log(p.i,`${card(i).n} is plotted: it can be cast for free on a later turn.`,'q');
   queue(p,{...i,c:p.i},fl(i,'bpl'));
 }
-// what these effects are worth to a computer player
+// what these effects are worth to a computer player. Two such cards can find each other (two Mizzix's Masteries in the
+// graveyard): inside one of these looks, another one counts as a fixed value.
+let freeLooks=0;
 function freeWorth(p,f,it){
-  const best=L=>L.length?Math.max(0,...L.map(i=>K(card(i),'C','S').length?0:spellScore(p,i)))*.8:0;
+  const best=L=>{
+    if(!L.length)return 0;
+    if(freeLooks)return 1;
+    freeLooks++;
+    try{return Math.max(0,...L.map(i=>K(card(i),'C','S').length?0:spellScore(p,i)))*.8}finally{freeLooks--}
+  };
   if(f.op==='cgc')return f.a[0]==='R'?1.5:best(pool(f,p,it||{}));
   if(f.op==='hcf')return 3;
   if(f.op==='hw'){const L=p.ex.filter(i=>i.av===(it?.c?.id??it?.id??it?.sid));return L.length?Math.max(...L.map(i=>card(i).land?1.5:0),best(L.filter(i=>!card(i).land))):0}

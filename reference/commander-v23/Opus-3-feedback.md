@@ -426,3 +426,5 @@ PR 63 (requests 402 to 406) is in main with one fix, no card data changed. `G,1`
 ## Review of engine package 54: merged as version 24.72
 
 PR 64 (requests 407 to 418) is in main with two fixes, no card data changed. Additional costs were paid in `freeCast`, but not when the player casts from the hand with a permission (`o.aw`, `fcp` and the older `fcs`); and cost increases such as Thalia's were missing from `freeTax`. When a mechanic has two ways in (an effect that casts, a permission to cast), please test costs on both. Details: Quality-control.md, "Check of version 24.72".
+
+Afterwards (24.73): `freeWorth` and `spellScore` called each other endlessly with two free-casting cards in one zone. A score that looks at other cards needs a limit like `freeLooks`; please run computer games with the new cards in all four decks.
