@@ -183,7 +183,8 @@ function handExile(p,src,X,sn){
 // N:xnc: your opponents can't cast spells with the same name as a card exiled with ~
 const linkedNameBan=(p,c)=>all().find(s=>s.c!==p.i&&card(s).lnk&&card(s).fx.some(f=>f.op==='xnc'&&f.tr==='N')&&exiledWith(s).some(x=>x.k!==HIDK&&card(x).n===c.n));
 // the flags of J (and xr) on a card that has just come back to the battlefield
-function markReturned(x,z,p,src,it){
+function markReturned(x,z,p,src,it,more){
+  if(more)becomeMore(p,x,more,'p',src?.id!=null&&card(src).n||card(x).n); // "It's a Zombie in addition to its other types" as it enters (request 401)
   if(z.includes('A')){x.tap=1;joinAttack(p,[x],it,src)} /* A: tapped and attacking */
   if(z.includes('f'))rawC(x,'finality',1);
   if(z.includes('-'))rawC(x,'m1',1);

@@ -70,7 +70,7 @@ function shapeAll(f,p,src,it,sn){
   log(p.i,`${sn}: ${L.length?group(L.map(i=>card(i).n))+(L.length>1?' lose all abilities':' loses all abilities')+(P?` and ${L.length>1?'are':'is'} ${P}/${Q}${kind?' '+kind.replace('+',''):''}`:'')+(forGood?'':' until end of turn'):'nothing to change'}.`,L.some(i=>i.c===HU)&&p.i!==HU?'bad':'q');
 }
 const shapeSum=(p,f,it,Q)=>shapeHits(p,f,it,Q).reduce((n,i)=>n+shapeGain(p,{a:[0,0,0,f.a[2],f.a[3]]},i),0);
-function grantApply(f,p,src,i,sn){
+function grantApply(f,p,src,i,sn,it){
   const [,,kind,...x]=f.a,name=card(i).n;
   switch(kind.split('+')[0]){
     case'give':
@@ -84,7 +84,7 @@ function grantApply(f,p,src,i,sn){
     case'type':addTypes(i,x);log(p.i,`${sn}: ${name} is ${/^[AEIO]/.test(x[0])?'an':'a'} ${x.join(' ').toLowerCase()} in addition to its other types.`,'q');break;
     case'anim':{const n=card(i).cmc;animatePermanent(i,`${n}~${n}~~`);log(p.i,`${sn}: ${name} is a ${n}/${n} artifact creature until end of turn.`,'q');break}
     case'lock':(i.held??=[]).push(p.i);log(p.i,`${sn}: ${name} can’t attack, block or use activated abilities until ${vai(p)?p.name+'’s':'your'} next turn.`,i.c===HU?'bad':'q');break;
-    case'look':becomeLook(p,src,i,x[0],x[1]==='p',sn);break;
+    case'look':x[0][0]==='t'?becomeMore(p,i,x[0],x[1],sn,it??null):becomeLook(p,src,i,x[0],x[1]==='p',sn);break;
     case'shape':{
       reshape(i,x[0],x[1]==='p');
       log(p.i,`${sn}: ${name} ${shapeT(x[0])}${x[1]==='p'?'':' until end of turn'}.`,i.c===HU&&p.i!==HU?'bad':'q');break;
@@ -97,6 +97,19 @@ function grantApply(f,p,src,i,sn){
   }
 }
 // SPEC as in lookView: c + colors, c+ + colors, l + basic land type. c* one color of the player's choice, c** one or more, l* a basic land type.
+// tTYPES/COLORS/P/Q/KEYWORDS: types in addition (colors as for N:bea), with a base power and toughness and keywords; forGood may also be
+// cn:KIND: as long as it has such a counter (request 400)
+function becomeMore(p,i,spec,until,sn,it){
+  let [types,col='',P,Q,kw]=spec.slice(1).split('/');
+  if(P==='mv')P=Q=card(i).cmc; // its mana value
+  else if(P)[P,Q]=[P,Q??P].map(v=>/^\d+$/.test(v)?+v:Math.max(0,num(v,p,it)||0));
+  const forGood=until==='p',w=/^cn:/.test(until||'')?until.slice(3):null,stamp=nextLayerStamp();
+  (i.lok??=[]).push({...(!forGood&&w==null&&{t:G.turns}),...(w!=null&&{w}),s:`t${types}/${col}`});
+  if(P)if(forGood)i.setPT={stamp,p:+P,q:+Q};else i.bt={t:G.turns,stamp,p:+P,q:+Q};
+  if(kw)if(forGood)i.kwPlus=[...new Set((i.kwPlus||'')+kw)].join('');else grantUntilCleanup(i,kw);
+  const T=types.split(' ').filter(Boolean),plus=T.filter(t=>t[0]!=='-'),minus=T.filter(t=>t[0]==='-').map(t=>t.slice(1).toLowerCase());
+  log(p.i,`${sn}: ${card(i).n} ${plus.length?`is ${/^[AEIO]/.test(plus[0])?'an':'a'} ${plus.join(' ')}${P?` ${P}/${Q}`:''} in addition to its other types`:''}${minus.length?`${plus.length?' and ':''}isn’t ${minus.join(' or ')}`:''}${forGood||w!=null?'':' until end of turn'}.`,'q');
+}
 function becomeLook(p,src,i,spec,forGood,sn){
   const names=Object.values(PCN);
   if(spec==='c*'||spec==='c**'){
@@ -288,7 +301,7 @@ function lastingEffect(f,p,src,n,it){
     case'shp':shapeAll(f,p,src,it,sn);break;
     case'tgp':{
       const i=f.tg!=null?byId(f.tg):p.ai?grantAim(p,f,{...src,...it,id:src.id}):null;
-      if(i&&grantTarget(p,f,i,src.id)&&!prot(i,{...src,c:p.i}))grantApply(f,p,src,i,sn);
+      if(i&&grantTarget(p,f,i,src.id)&&!prot(i,{...src,c:p.i}))grantApply(f,p,src,i,sn,it);
       break;
     }
     // pho,WHO: ~ (S), the enchanted or equipped permanent (E), the permanent of the event (J) or the target chosen before (Z) phases out
@@ -299,7 +312,8 @@ function lastingEffect(f,p,src,n,it){
       if(f.op==='pho'){for(const i of L)log(p.i,`${card(i).n} phases out.`,i.c===HU&&p.i!==HU?'bad':'q');phaseOut(L)}
       else{
         let spec=a[1];
-        for(const i of L){becomeLook(p,src,i,spec,a[2]==='p',sn);spec=i.lok.at(-1).s}
+        if(spec[0]==='t')for(const i of L)becomeMore(p,i,spec,a[2],sn,it);
+        else for(const i of L){becomeLook(p,src,i,spec,a[2]==='p',sn);spec=i.lok.at(-1).s}
       }
       break;
     }

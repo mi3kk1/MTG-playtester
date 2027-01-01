@@ -810,6 +810,7 @@ const CM = {
       const b = abil(p, j, F[0]);
       if (!b) return;
       payAbil(p, j, Object.assign(b, g), g.S, g.D);
+      for (const x of (F[0].cnd || '').split('&')) if (/^o1(!|$)/.test(x)) cond(x, p, j); // equip only once each turn
       const it = { g: G.nid++, activated: true };
       p.tr.push({ id: G.nid++, s: j.id, n: c.n, src: { ...j }, f: { tr: 'q', op: 'at', a: F[0].a }, it });
       abilityUsed(p, { ...j }, [{ tr: 'q', op: 'at', a: F[0].a }], it);

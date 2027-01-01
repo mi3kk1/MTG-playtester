@@ -252,6 +252,7 @@ function entryChoices(p,i,c){
 function etb(i,it={}){
   i.layerStamp=nextLayerStamp();
   if(globalRules.has(i.k))refreshLayers();
+  if(G.tty||card0(i)?.tty)syncWear();
   if(dnB(i)){if(!G.dn)dnSet('day');else i.f=G.dn==='night'?1:0}else if(!G.dn&&card(i).fx.some(f=>f.tr==='N'&&f.op==='mkd'))dnSet('day');
   if(i.vr==='bw'&&!all().some(x=>x.id!==i.id&&card(x).cr))delete i.vr; // bestow without a creature to enchant: it enters as a creature
   const p=G.players[i.c],c=card(i);if(!where(i.id))return;

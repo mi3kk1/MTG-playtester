@@ -103,7 +103,7 @@ function copyView(i,c){
     if(i.copyAddT)for(const w of i.copyAddT.split(' '))if(!v.t.split(' ').includes(w)){v.t+=' '+w;if(w==='Creature')v.cr=true}
     if(i.copyName)v.n=i.copyName;
     if(i.copyLeg&&!v.leg){v.t='Legendary '+v.t;v.leg=true}
-    if(i.copyFx)v.fx=[...v.fx,...i.copyFx];
+    if(i.copyFx){v.fx=[...v.fx,...i.copyFx];if(i.copyFx.some(f=>f.tr==='N'&&f.op==='chg'))v.chg=true}
     if(i.prt){v.p=String(i.bp);v.q=String(i.bq)}
     if(i.copyVehicle)Object.assign(v,{cr:false,t:(c.leg?'Legendary ':'')+'Artifact Vehicle',fx:[...c.fx,parseFx('a|:cw,3')]});
     views.set(key,v);
