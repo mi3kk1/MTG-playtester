@@ -1,12 +1,12 @@
 // eqa,WHAT,ONTO,N,FLAGS: attach something to a creature through an effect (request 260, CR 701.3). WHAT: S this card, J the
 // permanent the trigger is about, or a filter for target Equipment and Auras. ONTO: S this card, J the creature the trigger
-// is about, E the creature this card is attached to, or a filter for the target. N: how many of WHAT, * any number.
+// is about, E the creature this card is attached to, Z the creature named or returned before, or a filter for the target. N: how many of WHAT, * any number.
 // FLAGS: o "up to one", n nothing is targeted (the choice is made while it resolves).
-const FIXED=/^[SJE]$/;
+const FIXED=/^[SJEZ]$/;
 function attachEnd(f,k,it){ // the permanent a fixed end of the effect means, or null when it isn't there anymore
   const w=f.a[k],me=it?.id!=null?byId(it.id):null;
   const same=x=>{const i=byId(x?.id);return i&&(x.objectId==null||(i.objectId??0)===x.objectId)?i:null};
-  return w==='S'?me:w==='E'?(me?.at!=null?byId(me.at)||null:null):w==='J'?(it?.subj?same(it.subj):me):null;
+  return w==='S'?me:w==='E'?(me?.at!=null?byId(me.at)||null:null):w==='J'?(it?.subj?same(it.subj):me):w==='Z'?same(cxo(it).tg):null;
 }
 const attachFits=(p,f,i,k,it)=>fit(i,dynF(f.a[k],p,it),p)&&(!k||card(i).cr);
 // may this permanent be chosen for one end of the effect? The other end, if it is fixed, has to go with it.

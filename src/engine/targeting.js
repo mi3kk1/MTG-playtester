@@ -66,20 +66,21 @@ function cdmWorth(p,f,me){
   return v;
 }
 const cdmAim=(p,f,it)=>p.bf.filter(i=>card(i).cr&&fit(i,f.a[0]||'Creature',p)&&!prot(i,it)&&!has(i,'0')).map(i=>[i,cdmWorth(p,f,i)]).sort((x,y)=>y[1]-x[1])[0]?.[0];
-const foeOnly=f=>!!f.foe||['ru','xfc','xpl','xcn','tcp','hcf'].includes(f.op)&&/^s?To$/.test(f.a[0])||['gwk','rsk','cgh','obs','rwt','lsx'].includes(f.op)||f.op==='D'&&f.a[2]==='both'||f.op==='H'&&f.a[2]==='O'||f.op==='at'&&f.a[0]==='P'&&f.a[3]==='O';
+const foeOnly=f=>!!f.foe||['ru','xfc','xpl','xcn','tcp','hcf','rch'].includes(f.op)&&/^s?To$/.test(f.a[0])||['gwk','rsk','cgh','obs','rwt','lsx'].includes(f.op)||f.op==='D'&&f.a[2]==='both'||f.op==='H'&&f.a[2]==='O'||f.op==='at'&&f.a[0]==='P'&&f.a[3]==='O';
 // Effects whose first argument is the player they affect, T for a target.
 // lsg,WHO[,FILTER]: those players lose the game; FILTER: only if they control such a permanent, with ^ only if they don't (request 284)
 const losesGame=(p,f,q)=>!cantLose(q)&&(!f.a[1]||q.bf.some(i=>fit(i,f.a[1].replace(/^\^/,''),q))!==(f.a[1][0]==='^'));
-const playerOps=new Set(['tcp','pst','lse','lsx','ply','gcm','ltk','Z','epl','lsg','xnn','dnn','nrv','tnv','xlb','cmh','clr','shp']);
+const playerOps=new Set(['rch','tcp','pst','lse','lsx','ply','gcm','ltk','Z','epl','lsg','xnn','dnn','nrv','tnv','xlb','cmh','clr','shp']);
 // what such an effect on q is worth to p
 // effects that go on with the player an earlier part of the instruction targeted: what they are worth to p if that is q
 const followsPlayer=g=>g.op==='apc'&&g.a[2]==='U'||(g.a||[]).some(x=>/^tn\./.test(x));
 const followWorth=(p,L,it,q)=>L.reduce((n,g)=>n+(g.op==='apc'&&g.a[2]==='U'?boardWorth(p,g,it,q):(g.a||[]).reduce((m,x)=>m+(/^tn\./.test(x)?num(x,p,{...it,tf:q.i})||0:0),0)),0);
 // tcp,T: the permanents of a target player (To: of an opponent)
-const aimsAtPlayer=f=>playerOps.has(f.op)&&(f.a[0]==='T'||f.op==='tcp'&&f.a[0]==='To');
+const aimsAtPlayer=f=>playerOps.has(f.op)&&(f.a[0]==='T'||['tcp','rch'].includes(f.op)&&f.a[0]==='To');
 function lifeWorth(p,f,q,it){
   const side=q===p?1:-1;
   if(f.op==='tcp')return copiesWorth(p,f,it,[q]);
+  if(f.op==='rch')return chosenWorth(p,f,it,[q]);
   if(f.op==='lsg')return losesGame(p,f,q)?-side*60:0;
   if(f.op==='pst')return side*(/[zZ]/.test(f.a[1])?-1.5:lifeDanger(q)?8:.4);
   if(f.op==='epl'){const v=eplFx(f.a[3]).reduce((s,e)=>s+eplWorth(q,e,it),0);return(f.a[2]||'').includes('n')?-side*v:side*v}
@@ -164,7 +165,7 @@ function aim0(p,fs,it){
     if(f.op==='t')f.tg=foes(p).flatMap(q=>q.bf)
       .filter(i=>matches(i,f.a[0])&&fit(i,f.a[1],p)&&!has(i,'X')&&!prot(i,it))
       .sort((a,b)=>Number(!!a.tap)-Number(!!b.tap)||val(b)-val(a))[0]?.id;
-    if(f.op==='J')f.tg=reanT(p,f)?.id;
+    if(f.op==='J')f.tg=reanT(p,f,null,it)?.id;
     if(f.op==='h')f.tg=p.gy.filter(i=>fit(i,f.a[1],p)).sort((a,b)=>hv(p,b)-hv(p,a))[0]?.id;
   }
   const others=r.some(otherTarget),bites=r.some(f=>(f.op==='F'||f.op==='mbk')&&f.a[0]==='Z');
@@ -298,6 +299,7 @@ function rgWho(f,p,src,t,X){const a=f.a,me=byId(src?.id);switch(a[0]||''){
 function gdWho(f,p,src,t,X){const a=f.a;switch(a[0]){
   case'Z':{const i=byId(X.tg?.id);return i&&card(i).cr?[i]:[]}
   case'O':return foes(p).flatMap(q=>q.bf.filter(i=>card(i).cr&&fit(i,a[1]||'Creature',q)));
+  case'U':return(G.players[X.tp??-1]?.bf||[]).filter(i=>card(i).cr); // each creature of the target player named before (ply,T)
   case'T':{if(t)return card(t).cr?[t]:[];if(!p.ai||a[2]==='eo')return[];const L=foes(p).flatMap(q=>q.bf.filter(i=>card(i).cr&&fit(i,a[1]||'Creature',q)&&!has(i,'X')&&!goaders(i).includes(p.i))).sort((x,y)=>pow(y)-pow(x));return L.slice(0,1)}}return[]}
 // goad: until the goading player's next turn the creature attacks each combat if able, and attacks someone other than the goaders if able
 function goad(i,by){if(!(i.gd||[]).includes(by))(i.gd??=[]).push(by)}

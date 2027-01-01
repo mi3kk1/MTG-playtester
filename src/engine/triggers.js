@@ -400,6 +400,7 @@ function gyArrival(n,from){
   if(G.active<0||isTok(n))return;
   if(LBK){(LBK.toGY??=[]).push([n,from]);return}
   const own=G.players[n.o];
+  n.gev=from+G.ev; // the event that put it there, for "one of them" (rch,v)
   let it;
   // "When ~ is put into a graveyard from anywhere": the card itself, controlled by its owner
   const self=own.dead?[]:card(n).fx.filter(f=>f.tr==='pgs');
@@ -407,7 +408,7 @@ function gyArrival(n,from){
   for(const q of alive())for(const s of withEm(q)){
     if(!card(s).gE)continue;
     const L=card(s).fx.filter(f=>(f.tr==='pgA'||f.tr===(q===own?'pgY':'pgO'))&&fit(n,f.flt,q));
-    if(L.length)queue(q,s,L,it??={subj:{...info(n),c:n.o},xc:n.o,fz:from});
+    if(L.length)queue(q,s,L,it??={subj:{...info(n),c:n.o},xc:n.o,fz:from,gev:from+G.ev});
   }
 }
 // "Whenever a card leaves your graveyard": lgE for each card, gl once for one or more

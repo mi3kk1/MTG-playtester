@@ -191,6 +191,8 @@ function markReturned(x,z,p,src,it,more){
   if(z.includes('+'))put(x,'p1',1);
   if(z.includes('h'))x.kw='H';
   if(z.includes('H'))x.kwPlus='H';
+  if(z.includes('I'))x.kwPlus=(x.kwPlus||'')+'I';
+  if(z.includes('d')){x.kwPlus=(x.kwPlus||'')+'j';(x.gx??=[]).push('k:eoc,q')} // decayed
   if(z.includes('g')){rawC(x,'F',1);x.bp=x.bq=1;addTypes(x,['Spirit'])} // Ghost Vacuum
   if(z.includes('4')){x.bp=x.bq=4;if(!card(x).cr)x.ac=x.acp=1}
   if(z.includes('z')){addTypes(x,['Zombie']);x.colPlus='B'}

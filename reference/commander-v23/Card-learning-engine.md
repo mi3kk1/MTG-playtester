@@ -644,3 +644,21 @@ Conditions: `died!N!FILTER` (creatures that died this turn), `mayh` (this card w
 **A person is asked now.** Cascade, discover, rebound and hideaway say "you may". Before, a person's card was cast at once. Declined, a cascade card goes to the bottom, a discovered card into the hand.
 
 **Known gaps.** Targets of older `fg` effects (Arcane Heist) are still chosen on resolution. Still asking: Call Forth the Tempest, Echocasting Symposium, Sunforger, Etali, Aetherworks Marvel, Howltooth Hollow, Shelldock Isle.
+
+## Requests 419–424: cards from graveyards (graveyard-returns.js)
+
+**Chosen while it resolves (419).** `rch,FROM,FILTER,N,WHO,TO,FLAGS,LIMIT,HOST,MORE`: cards are chosen in graveyards without targets, then they move together. FROM is a player code (N from each of these graveyards), `m` all graveyards together, `l` the cards this effect milled, `v` the cards whose arrival triggered this; an `h` behind it adds the hand (`Yh`). N is a number, `all` or `uN` (up to). WHO chooses: you, `P` the owner, `E` each opponent a different card, `R` at random. TO: `y` your side, `o` the owner's, `h`, `x`, `b`, `t`. LIMIT: those of `J`, `dt` one for each permanent type, `gp` the greatest power, `ty` you choose a permanent type first. Amounts afterwards, also after `J` and `h`: `rcn` how many, `rcm` mana value, `rcp` power.
+
+**Returned attached (420).** HOST in `rch` and as the 13th argument of `J`: `Z` the permanent that came before, `S` ~, `X` what ~ is attached to, `J`, `N` the new token, `c` a creature of yours, `a` any creature, `q` whatever it can enchant; `?` leaves an Equipment unattached. An Aura without a legal host stays in the graveyard. `bre,0,,,Z` returns ~ attached to the target, `eqa,S,Z` attaches ~ to the card just returned.
+
+**Swap (421).** `X,FILTER`: everybody exchanges the permanents that fit with the cards in the graveyard that fit (Scrap Mastery).
+
+**Escape and flashback given (422).** `zg,FILTER,esN`: the target has escape this turn for its mana cost and N other cards. `N:fbs,FILTER`: the cards in your graveyard have flashback for their mana cost; conditions work (`N?my:fbs`).
+
+**Played from elsewhere (423).** `xsj,UNTIL`: you may play the exiled card of the event. `gcs,FILTER,o`: one spell only. Filter words `notHand`, `castOut` (cast, but not from the hand), `casc` (has cascade), `gyex`. `cdz`: the creature named before deals its damage to each other one. `gd,U`: goad each creature of the player named before. `rbi,l`: on top of the library. `N:cco,opp`: only during combat on another player's turn. `J` has the flags `I` (indestructible) and `d` (decayed), and WHO `F` (the defending player's graveyard).
+
+**Escaped, foretold (424).** Conditions `esc` and `ftd`, for the spell and for the permanent it became. `N?esc:e,3` are the counters of "escapes with", `e?^esc:ss` is "sacrifice it unless it escaped".
+
+**Fixed on the way.** `?tgf` after a card went to the hand always was false (Cemetery Recruitment drew no card for a changeling). A graveyard target is checked once more on resolution ("mana value less than or equal to …"). An Aura that enchants lands could be put on a creature when it entered without being cast. `fgy!Y`: from your own graveyard.
+
+**Known gaps.** Auras that come back together can't enchant each other. `cn,N,T` only takes creatures of yours. Still asking: Angel of Serenity, Dawnbreak Reclaimer, Grave Sifter, Afterlife from the Loam, Rekindling Phoenix, Sevinne, Squee the Immortal, The Master Transcendent.

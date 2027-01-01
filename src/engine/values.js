@@ -56,6 +56,7 @@ function num(s,p,it){if(it?.ty!=null&&p&&p.typ!==it.ty){const o=p.typ;p.typ=it.t
   if(s==='jf')return cxo(it).jf??(p.ai?Math.max(0,avail(p)-1):null); // mana paid with join forces
   if(typeof s==='string'&&s.startsWith('cj.')&&!/[+*]/.test(s))return chosenAmount(s,it);
   if(s==='revealed')return cxo(it).revealed||0; // cards ru turned over
+  if(s==='rcn'||s==='rcm'||s==='rcp')return cxo(it)[s]??(p.ai&&!cxo(it).on?Math.max(0,...p.gy.map(i=>s==='rcn'?1:s==='rcm'?card(i).cmc:+card(i).p||0)):0); // cards moved by rch: how many, their total mana value, their total power
   if(s==='cfn')return cxo(it).cfn??0; // spells cast for free by this effect (cfr)
   if(s==='mvDiscover')return cxo(it).dcm??0;
   if(s==='mvCast')return cxo(it).cfm??0;

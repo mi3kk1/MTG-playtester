@@ -31,6 +31,8 @@ const costHit=(c,flt,p,i,partial)=>!flt||flt.split('/').some(a=>!a||a.split('.')
   if(m==='ntg')return true; // "another target": what the earlier targets rule out is checked where targets are chosen (notAimed, aim0)
   if(/^n?is_/.test(m))return !!i&&m.slice(m.indexOf('_')+1).split('_').includes(''+(i.x0??i.id))===(m[0]==='i'); // one of these objects (wayFilter)
   if(m==='goaded')return !!i&&i.id!=null&&goaders(i).length>0;
+  if(m==='gyex')return !!i&&i.id!=null&&['gy','ex'].includes(where(i.id)?.z); // a spell cast from a graveyard or from exile
+  if(m==='casc')return c.fx.some(f=>f.tr==='cs'&&f.op==='dc'); // it has cascade
   if(m==='nhand')return !!i&&i.id!=null&&where(i.id)?.z!=='hand'; // a spell cast from anywhere other than the hand
   if(m==='fromGY'||m==='fromEX')return !!i&&i.id!=null&&where(i.id)?.z===(m==='fromGY'?'gy':'ex'); // a spell cast from there
   // mana for turning a permanent face up (turnsMorph: for a morph cost or the mana cost of a manifested card), for unlocking a door
@@ -41,6 +43,8 @@ const costHit=(c,flt,p,i,partial)=>!flt||flt.split('/').some(a=>!a||a.split('.')
   if(m==='faceDown')return c===FDSPELL||!!i&&i.vr==='fd'; // a spell cast face down
   if(m==='tough')return c.cr&&(i&&G&&byId(i.id)===i?tou(i)>pow(i):(+c.q||0)>(+c.p||0)); // toughness greater than power
   if(m==='xcost')return !!c.c?.x; // {X} in its mana cost
+  if(m==='notHand')return !!i&&!(i.wasCast&&i.cff==='hand'); // it wasn't cast from the hand
+  if(m==='castOut')return !!i&&!!i.wasCast&&i.cff!=='hand'; // it was cast from anywhere other than the hand
   if(m==='fromGr')return !!i&&(i.ff==='gy'||i.cff==='gy'); // it entered or was cast from a graveyard
   if(m==='fromMyGr')return !!i&&(i.ff==='gy'||i.cff==='gy')&&i.o===p?.i;
   if(m==='natkd')return !!i&&i.atk!==G.turns; // it didn't attack this turn
@@ -235,8 +239,9 @@ const escL=(p,i)=>{if(card(i).land)return null;if(p.fcl===G.turns)return{k:'gc'}
 function gyInfo(p,i){
   const c=card(i);
   for(const g of c.gyL||[])if((!g.cnd||cond(g.cnd,p,i))&&(!g.flt||p.bf.filter(x=>fit(x,g.flt,p)).length>=(g.cnt||1)))return g;
-  if(i.fbk===G.turns&&!c.land)return{k:'Fl',cost:c.cost+'|'};
+  if((i.fbk===G.turns||i.o===p.i&&stat(p,'fbs').some(({f})=>fit(i,f.a[0],p)))&&!c.land)return{k:'Fl',cost:c.cost+'|'};
   if(i.gc===G.turns)return{k:'gc'};
+  if(i.esk?.t===G.turns&&escapeGiven(i))return escapeGiven(i);
   const e=escL(p,i),r=!e&&!c.land&&gyRules(p,i)[0];
   if(e)return e;
   if(r)return{k:'sp',r,...(r.a[2]&&{cost:(c.cost||'0')+r.a[2]})};
@@ -414,7 +419,7 @@ function manaActivation(f) {
 }
 function canCast(p,i,alt,o={}){if(splitSecondActive())return null;return withPay(i,()=>canCast1(p,i,alt,o))}
 // "Cast this spell only during combat …" (N:cco,kind): atk = declare attackers step after you were attacked, cmb = during combat, pre = combat before blockers, post = after blockers
-function ccoOk(p,k){const b=G.cb;if(!b)return false;if(k==='atk')return!b.blk&&b.atks.some(a=>a.def===p.i);if(k==='pre')return!b.blk;if(k==='post')return!!b.blk;if(k==='blk')return!!b.blk&&!/Damage|endCombat/.test(G.step||'');return true}
+function ccoOk(p,k){const b=G.cb;if(!b)return false;if(k==='opp')return!G.players[G.active]||G.active!==p.i;if(k==='atk')return!b.blk&&b.atks.some(a=>a.def===p.i);if(k==='pre')return!b.blk;if(k==='post')return!!b.blk;if(k==='blk')return!!b.blk&&!/Damage|endCombat/.test(G.step||'');return true}
 // N:allTargets: each target of the spell is required, so without one of them it can't be cast.
 function targetMissing(p,i){
   const c=card(i);
