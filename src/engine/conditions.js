@@ -41,7 +41,7 @@ function cond(c,p,s,it){
     case'top':{const v=i=>a[2]==='m'?card(i).cmc:a[2]==='q'?tou(i):pow(i),L=all().filter(i=>fit(i,a[1],G.players[i.c])&&(a[2]==='m'||card(i).cr));
       return L.length>0&&L.some(i=>i.c===p.i&&v(i)===Math.max(...L.map(v)))}
     case'xrl':case'xrn':case'xra':{const L=cxo(it).xrc||[];return L.length>0&&(a[0]==='xra'||L.some(x=>!!card(x).land===(a[0]==='xrl')))} // the card xr moved was a land, wasn't one, or there was one
-    case'evn':{const v=num(a.slice(1,-1).join('!'),p,/^xw[.TMP]/.test(a[1])?s:it||s);return v!=null&&v>=+a.at(-1)} // an amount of "that player" is N or more
+    case'evn':{const v=num(a.slice(1,-1).join('!'),p,/^(?:xw[.TMP]|knS$)/.test(a[1])?s:it||s);return v!=null&&v>=+a.at(-1)} // an amount of "that player" is N or more
     case'evmon':return G.mon!=null&&G.mon===eventPlayer(it||{})?.i; // that player is the monarch
     case'evact':return G.active===eventPlayer(it||{})?.i;
     case'evcmd':return !!eventPlayer(it||{})?.bf.some(i=>i.cmd);
