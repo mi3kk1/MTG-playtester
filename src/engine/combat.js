@@ -19,7 +19,7 @@ function joinAttack(p,L,it,src,fix){
   let all=0;if(fix==null&&L.length>1)all=ask(`${L.length} creatures enter`,'all',['Choose for each one']);
   for(const i of L)G.cb.atks.push({id:i.id,...O[fix!=null?0:all<O.length&&L.length>1?all:ask(`${card(i).n} enters`,i.id)]});
 }
-const canAtk=i=>card(i).cr&&!nayAll(i)&&!i.tap&&!has(i,'7')&&atuOk(i)&&!(G.players[i.c].sp>0&&all().some(s=>s.c!==i.c&&card(s).fx.some(f=>f.tr==='N'&&f.op==='arb')))&&(!i.sick||has(i,'H'))&&!(has(i,'d')&&i.adf!==G.turns&&!card(i).fx.some(f=>f.tr==='N'&&f.op==='adq'&&(!f.cnd||cond(f.cnd,G.players[i.c],i))))&&!locked(i,'a')&&!G.players[i.c].bf.some(s=>card(s).nya)&&!(!has(i,'F')&&!has(i,'w')&&all().some(s=>card(s).fx.some(f=>f.op==='St')));
+const canAtk=i=>card(i).cr&&!attackBan(i)&&mayAttackSeat(i)&&attackCostOk(i)&&!nayAll(i)&&!i.tap&&!has(i,'7')&&atuOk(i)&&!(G.players[i.c].sp>0&&all().some(s=>s.c!==i.c&&card(s).fx.some(f=>f.tr==='N'&&f.op==='arb')))&&(!i.sick||has(i,'H'))&&!(has(i,'d')&&i.adf!==G.turns&&!has(i,'a')&&!card(i).fx.some(f=>f.tr==='N'&&f.op==='adq'&&(!f.cnd||cond(f.cnd,G.players[i.c],i))))&&!locked(i,'a')&&!G.players[i.c].bf.some(s=>card(s).nya)&&!(!has(i,'F')&&!has(i,'w')&&all().some(s=>card(s).fx.some(f=>f.op==='St')));
 // N:ub,FILTER — "can't be blocked by FILTER" ('>' = creatures with greater power)
 const ubBy=(a,b)=>fl(a,'N').some(f=>f.op==='ub'&&(!f.cnd||cond(f.cnd,G.players[a.c],a))&&(f.a[0]==='>'?pow(b)>pow(a):f.a[0]==='<'?pow(b)<pow(a):costHit(card(b),f.a[0],null,b)));
 /* nbk,BLOCKER,ATTACKER,BLOCKER SIDE,ATTACKER SIDE (request 195): "BLOCKER can't block ATTACKER". Each of the two is empty (any
@@ -42,7 +42,7 @@ function nbkFits(i,spec,side,c,s,at){
 }
 function noBlockRule(b,a){
   for(const s of nbkAll())for(const f of card(s).fx)if(f.tr==='N'&&f.op==='nbk'&&(!f.cnd||cond(f.cnd,G.players[s.c],s))&&nbkFits(b,f.a[0],f.a[2],s.c,s.id,s.at)&&nbkFits(a,f.a[1],f.a[3],s.c,s.id,s.at))return true;
-  return!!G.nbr&&G.nbr.some(r=>r.t===G.turns&&nbkFits(b,r.b,r.bs,r.c,r.s)&&nbkFits(a,r.a,r.as,r.c,r.s)&&(r.on==null||a.id===r.on&&a.objectId===r.obj));
+  return!!G.nbr&&G.nbr.some(r=>r.t===G.turns&&nbkFits(b,r.b,r.bs,r.c,r.s)&&(r.q==null||b.c===r.q)&&nbkFits(a,r.a,r.as,r.c,r.s)&&(r.on==null||a.id===r.on&&a.objectId===r.obj));
 }
 function noBlockTurn(f,p,src,X,t,sn){
   const [b='',a='',bs='',as='']=f.a,aim=a==='T'?t:a==='Z'?byId(X.tg?.id):null;
@@ -77,24 +77,24 @@ function noBlockT(a){
   return`${who(b,bs)} can’t block${t||as?' '+who(t,as):''}`;
 }
 // N:mb,K: this creature can block K additional creatures each combat
-const mbN=i=>card(i).fx.reduce((a,f)=>f.tr==='N'&&f.op==='mb'?a+(+f.a[0]||0):a,0)+(i.mbt?.t===G.turns?i.mbt.n:0);
-const canBlock=(b,a)=>!noBlockRule(b,a)&&!card(b).fx.some(f=>f.tr==='N'&&f.op==='blockBelow'&&pow(a)>=+f.a[0])&&!(G.nob===G.turns)&&!(b.nbs&&b.nbs.t===G.turns&&b.nbs.id===a.id)&&!((has(a,'5')||has(b,'5'))&&has(a,'5')!==has(b,'5'))&&!(has(a,'6')&&!has(b,'6'))&&!(card(b).unl&&b.p1>0)&&!ubBy(a,b)&&!(has(a,'q')&&isTok(b))&&!(has(a,'y')&&!card(b).t.includes('Spirit'))&&!(has(a,'x')&&tou(b)>=3)&&!(has(a,'g')&&G.mon===b.c)&&!(a.ring&&pow(b)>pow(a))&&!b.tap&&card(b).cr&&!(has(a,'w')&&(G.players[b.c].bf.some(i=>card(i).t.includes('Island'))||all().some(s=>card(s).fx.some(f=>f.tr==='N'&&f.op==='l'&&f.a[0]==='Island'&&f.a[1]==='A'))))&&!(has(a,'S')&&!costHit(card(b),SEA4))&&!fromChosen(a,b.c)&&!protL(a).some(f=>costHit(card(b),f.a[0],null,b))&&!has(b,'j')&&!locked(b,'b')&&!has(a,'0')&&!(has(a,'s')&&swampy(G.players[b.c]))&&!(has(b,'E')&&!has(a,'F'))&&!Object.keys(LWK).some(k=>has(a,k)&&walkT(G.players[b.c],LWK[k]))&&!(has(a,'i')&&!card(b).t.includes('Artifact')&&![...card(a).col].some(x=>card(b).col.includes(x)))&&!(has(a,'8')&&!card(b).t.includes('Artifact')&&!card(b).col.includes('B'))&&!(has(a,'F')&&!has(b,'F')&&!has(b,'R'));
+const mbN=i=>card(i).fx.reduce((a,f)=>f.tr==='N'&&f.op==='mb'&&(!f.cnd||cond(f.cnd,G.players[i.c],i))?a+(+f.a[0]||num(f.a[0],G.players[i.c],i)||0):a,0)+moreBlocks(i)+(i.mbt?.t===G.turns?i.mbt.n:0);
+const canBlock=(b,a)=>!noBlockRule(b,a)&&!seatRulesBlock(b,a)&&!card(b).fx.some(f=>f.tr==='N'&&f.op==='blockBelow'&&pow(a)>=+f.a[0])&&!(G.nob===G.turns)&&!(b.nbs&&b.nbs.t===G.turns&&b.nbs.id===a.id)&&!((has(a,'5')||has(b,'5'))&&has(a,'5')!==has(b,'5'))&&!(has(a,'6')&&!has(b,'6'))&&!(card(b).unl&&b.p1>0)&&!ubBy(a,b)&&!(has(a,'q')&&isTok(b))&&!(has(a,'y')&&!card(b).t.includes('Spirit'))&&!(has(a,'x')&&tou(b)>=3)&&!(has(a,'g')&&G.mon===b.c)&&!(a.ring&&pow(b)>pow(a))&&!b.tap&&card(b).cr&&!(has(a,'w')&&(G.players[b.c].bf.some(i=>card(i).t.includes('Island'))||all().some(s=>card(s).fx.some(f=>f.tr==='N'&&f.op==='l'&&f.a[0]==='Island'&&f.a[1]==='A'))))&&!(has(a,'S')&&!costHit(card(b),SEA4))&&!fromChosen(a,b.c)&&!protL(a).some(f=>costHit(card(b),f.a[0],null,b))&&!has(b,'j')&&!locked(b,'b')&&!has(a,'0')&&!(has(a,'s')&&swampy(G.players[b.c]))&&!(has(b,'E')&&!has(a,'F'))&&!Object.keys(LWK).some(k=>has(a,k)&&walkT(G.players[b.c],LWK[k]))&&!(has(a,'i')&&!card(b).t.includes('Artifact')&&![...card(a).col].some(x=>card(b).col.includes(x)))&&!(has(a,'8')&&!card(b).t.includes('Artifact')&&!card(b).col.includes('B'))&&!(has(a,'F')&&!has(b,'F')&&!has(b,'R'));
 function kiCrew(p){for(const i of[...p.bf])for(const f of card(i).fx)if(f.op==='cw'&&!i.ac&&!i.tap&&!i.sick){const C=crew(p,i,+f.a[0]);if(C&&C.reduce((a,id)=>{const x=byId(id);return a+(x.sick?0:pow(x))},0)<numAI(card(i).p,p,i)){tapAll(C.map(byId));i.cwl=C;apply(f,p,i,undefined,{})}}}
 function aiAttack(p){
   if(smart(p))return kiAttack(p);kiCrew(p);const L=pure(()=>pickAtk(p));if(!L)return false;declare(p,L);return true}
 function pickAtk(p){
-  const A=p.bf.filter(i=>canAtk(i)&&(pow(i)>0||mustAtk(i)));
+  const A=p.bf.filter(i=>canAtk(i)&&(combatPower(i)>0||mustAtk(i)));
   if(!A.length)return false;
   let best=null;const avgL=foes(p).reduce((a,q)=>a+q.life,0)/foes(p).length;
   for(const d of foes(p)){
     const er=stat(d,'er').length,B=d.bf.filter(i=>card(i).cr&&!i.tap),set=[];let dmg=0;
-    const tot=A.reduce((s,a)=>s+pow(a),0),thru=[...A].sort((x,y)=>pow(x)-pow(y)).slice(0,Math.max(0,A.length-B.length)).reduce((s,a)=>s+pow(a),0);
+    const tot=A.reduce((s,a)=>s+combatPower(a),0),thru=[...A].sort((x,y)=>combatPower(x)-combatPower(y)).slice(0,Math.max(0,A.length-B.length)).reduce((s,a)=>s+combatPower(a),0);
     const alpha=thru>=d.life||(A.length>B.length*2+2&&tot>d.life*.5);
     for(const a of A){if(nay(a,d.i)||er&&atts(a).some(s=>card(s).aura&&s.c===d.i))continue;
-      const bl=B.filter(b=>canBlock(b,a)),kill=bl.filter(b=>pow(b)>=tou(a)||has(b,'D')),trade=kill.length&&kill.every(b=>(pow(a)>=tou(b)||has(a,'D'))&&val(b)>=val(a)*.8);
-      const safe=!kill.length||has(a,'I')||(has(a,'M')&&B.length<2);
-      if(mustAtk(a)){if(!goadDefs(a,foes(p)).includes(d))continue;set.push(a);dmg+=pow(a)*(bl.length?.3:1);continue}
-      if(alpha||safe||(trade&&rnd()<.6)){set.push(a);if(!bl.length||(has(a,'M')&&B.length<2))dmg+=pow(a);else dmg+=has(a,'T')?pow(a)*.5:pow(a)*.15}
+      const bl=B.filter(b=>canBlock(b,a)),kill=bl.filter(b=>combatPower(b)>=tou(a)||has(b,'D')),trade=kill.length&&kill.every(b=>(combatPower(a)>=tou(b)||has(a,'D'))&&val(b)>=val(a)*.8);
+      const safe=!kill.length||has(a,'I')||minBlk(a)>Math.max(1,B.length);
+      if(mustAtk(a)){if(!goadDefs(a,foes(p)).includes(d))continue;set.push(a);dmg+=combatPower(a)*(bl.length?.3:1);continue}
+      if(alpha||safe||(trade&&rnd()<.6)){set.push(a);if(!bl.length||minBlk(a)>Math.max(1,B.length))dmg+=combatPower(a);else dmg+=has(a,'T')?combatPower(a)*.5:combatPower(a)*.15}
     }
     if(!set.length)continue;
     const s=dmg*1.2+(dmg>=d.life?100:0)+(isTop(d)?5:0)+(d.life-avgL)*.22+(d.ai?0:[-4,-1,3][G.opts.lvl])+rnd()*6;
@@ -103,11 +103,11 @@ function pickAtk(p){
   const F0=A.filter(a=>mustAtk(a)&&!best?.set.includes(a)),forced=()=>F0.map(a=>({id:a.id,def:goadDefs(a,foes(p)).sort((x,y)=>x.life-y.life)[0]?.i})).filter(a=>a.def!=null);
   if(!best||best.dmg<1&&!best.alpha)return F0.length?forced():false;
   // hold back defenders
-  const inc=Math.max(0,...foes(p).map(q=>q.bf.filter(i=>card(i).cr&&!i.tap).reduce((s,i)=>s+pow(i),0)));
+  const inc=Math.max(0,...foes(p).map(q=>q.bf.filter(i=>card(i).cr&&!i.tap).reduce((s,i)=>s+combatPower(i),0)));
   if(!best.alpha&&inc>=p.life*.6){const keep=best.set.filter(a=>!has(a,'V')).sort((a,b)=>tou(b)-tou(a)).slice(0,Math.ceil(best.set.length/2));best.set=best.set.filter(a=>!keep.includes(a)||mustAtk(a))}
   if(!best.set.length&&!F0.length)return false;
-  const tg={};if(best.dmg<best.d.life&&!best.alpha){const fr=best.set.filter(a=>!mustAtk(a)&&!best.d.bf.some(b=>canBlock(b,a))).sort((a,b)=>pow(a)-pow(b));
-    for(const w of atkW(p).filter(w=>w.d===best.d.i).map(w=>byId(w.id)).sort((x,y)=>(y.c===p.i)-(x.c===p.i)||val(y)-val(x))){const need=card(w).bat?cnt(w,'defense'):w.loy;let n=0;const U=[];for(const a of fr)if(tg[a.id]==null&&n<need){U.push(a);n+=pow(a)}if(n>=need||w.c===p.i&&U.length)for(const a of U)tg[a.id]=w.id}}
+  const tg={};if(best.dmg<best.d.life&&!best.alpha){const fr=best.set.filter(a=>!mustAtk(a)&&!best.d.bf.some(b=>canBlock(b,a))).sort((a,b)=>combatPower(a)-combatPower(b));
+    for(const w of atkW(p).filter(w=>w.d===best.d.i).map(w=>byId(w.id)).sort((x,y)=>(y.c===p.i)-(x.c===p.i)||val(y)-val(x))){const need=card(w).bat?cnt(w,'defense'):w.loy;let n=0;const U=[];for(const a of fr)if(tg[a.id]==null&&n<need){U.push(a);n+=combatPower(a)}if(n>=need||w.c===p.i&&U.length)for(const a of U)tg[a.id]=w.id}}
   return [...best.set.map(a=>tg[a.id]!=null?{id:a.id,def:best.d.i,pw:tg[a.id]}:{id:a.id,def:best.d.i}),...forced()];
 }
 // battles: a Siege is protected by an opponent of its controller (the one with the least untapped power), other battles by their controller
@@ -117,7 +117,7 @@ const atkW=p=>{const R=[];for(const q of alive())for(const i of q.bf){const c=ca
 const wOk=(p,a)=>{if(a.pw==null)return true;const w=byId(a.pw);return!!w&&a.def!==p.i&&(card(w).loy!=null?w.c===a.def:!!card(w).bat&&w.pr===a.def)};
 // the player or permanent an attacker attacks, for the log
 const atkT=a=>{const w=a.pw!=null&&byId(a.pw);return w?card(w).n:nm(G.players[a.def])};
-const darf=(i,d,pw)=>!!i&&atuOk(i,d)&&!(pw==null?nay(i,d):nayBoth(i,d)&&!card(byId(pw)||i).bat)&&!(i.agz?.[0]===G.turns&&i.agz.includes('d'+d))&&!(G.mwc?.t===G.turns&&G.mwc.p===d);
+const darf=(i,d,pw)=>!!i&&atuOk(i,d)&&mayAttackSeat(i,d)&&!(pw==null?nay(i,d):nayBoth(i,d)&&!card(byId(pw)||i).bat)&&!(i.agz?.[0]===G.turns&&i.agz.includes('d'+d))&&!(G.mwc?.t===G.turns&&G.mwc.p===d);
 // N:atm,N: no more than N creatures can attack you each combat; N:atm,N,A: no more than N creatures can attack at all.
 // A computer keeps its strongest attackers.
 function attackLimit(p,atks){
@@ -134,6 +134,8 @@ function attackLimit(p,atks){
   }
   return atks.filter(a=>R.includes(a));
 }
+// a new event for "whenever one or more …" (condition ob)
+const nextEvent=()=>{G.ev=(G.ev||0)+1};
 function declare(p,atks){
   G.step='declareAttackers';G.declaredTurn=G.turns;
   emptyMana();
@@ -141,7 +143,8 @@ function declare(p,atks){
   {const AE=atxE(),D={},ok=[];let tot=gCost(0),nd=0;for(const a of atks){const sum=addTax(tot,atxOf(byId(a.id),a.def,AE,D,a.pw));if(sum.cmc>tot.cmc&&!planPay(p,sum)){nd++;continue}tot=sum;ok.push(a)}
    if(nd)log(p.i,`${vai(p)?p.name+' cannot':'You cannot'} pay the attack tax for ${nd} creature${nd>1?'s':''}; ${nd>1?'they stay':'it stays'} home.`,'q');atks=ok;if(!atks.length)return;if(tot.cmc){doPay(p,planPay(p,tot));log(p.i,`${vai(p)?p.name+' pays':'You pay'} ${tot.g?`{${tot.g}}`:''}${'{W/P}'.repeat(tot.pips.length)} to attack.`,'q')}}
   {const n=atks.length;atks=attackLimit(p,atks);if(n>atks.length)log(p.i,`Only ${atks.length} creature${atks.length===1?'':'s'} can attack.`,'q');if(!atks.length)return}
-  for(const a of atks){const i=byId(a.id);if(card(i).fx.some(f=>f.op==='noag')){if(i.agz?.[0]!==G.turns)i.agz=[G.turns];i.agz.push('d'+a.def)}const J=G.players[a.def];if(J.jc>=G.turns)i.mp=(i.mp||0)-1}
+  {const n=atks.length,L=new Set(inCompany(atks.map(a=>byId(a.id)),'atw').map(i=>i.id));atks=atks.filter(a=>L.has(a.id));if(n>atks.length)log(p.i,'A creature that can’t attack without others stays home.','q');atks=payAttackCosts(p,atks);if(!atks.length)return}
+  for(const a of atks){const i=byId(a.id);if(mustAtk(i))i.hta=G.turns;if(card(i).fx.some(f=>f.op==='noag')){if(i.agz?.[0]!==G.turns)i.agz=[G.turns];i.agz.push('d'+a.def)}const J=G.players[a.def];if(J.jc>=G.turns)i.mp=(i.mp||0)-1}
   delete G.cpass;
   if(!p.ai)countCombat();
   G.cb={p:p.i,atks,bl:{},s:0};p.rd=G.turns;
@@ -174,6 +177,7 @@ function declare(p,atks){
     queue(p,s,fl(s,'kaP'),{xc:d});
     for(const a of on){const i=byId(a.id);if(i)queue(own,s,fl(s,'kaC').filter(f=>fit(i,f.flt,own)),{subj:info(i)})} // X is the creature's controller
   }
+  nextEvent();
   const declared=[...atks]; // without the creatures that enter attacking below
   for(const a of[...atks]){const i=byId(a.id);if(!i)continue;i.atk=G.turns;const u=info(i);queue(p,i,trigs(i,'k').filter(f=>f.flt==null||fit(i,f.flt,p)),{def:a.def,subj:u});
     for(const s of withEm(p))queue(p,s,fl(s,'k').length&&s.id===i.id?[]:fl(s,'k').filter(f=>f.flt!=null&&fit(i,f.flt,p)),{subj:u,def:a.def});
@@ -248,7 +252,7 @@ function capBlocks(){
   const L=[...new Set(Object.values(bl).flat())].map(byId).filter(Boolean).sort((a,b)=>turn(a)-turn(b)),out=new Set(L.slice(max).map(i=>i.id));
   if(!out.size)return;
   for(const k in bl)bl[k]=bl[k].filter(id=>!out.has(id));
-  for(const k in bl){const A=byId(+k),need=A&&has(A,'3')?3:A&&has(A,'M')?2:1;if(bl[k].length&&bl[k].length<need)bl[k]=[]}
+  for(const k in bl){const A=byId(+k),need=A?minBlk(A):1;if(bl[k].length&&bl[k].length<need)bl[k]=[]}
   log(G.cb.p,`Only ${max} creature${max===1?'':'s'} can block each combat.`,'q');
 }
 function blReq(){if(!G.cb)return;capBlocks();blReq1();capBlocks()}
@@ -256,9 +260,10 @@ function blReq1(){const bl=G.cb.bl,on=b=>Object.keys(bl).find(k=>bl[k].includes(
   for(let pass=0;pass<2;pass++){for(const a of G.cb.atks){const A=byId(a.id),d=G.players[a.def];if(!A||!d||d.dead||!(has(A,'Y')||has(A,'k')))continue;const able=d.bf.filter(b=>card(b).cr&&!b.tap&&!has(b,'j')&&canBlock(b,A));
     if(has(A,'Y')){for(const b of able){const k=on(b);if(k!=null&&(+k===A.id||(byId(+k)&&has(byId(+k),'Y'))))continue;off(b);(bl[A.id]??=[]).push(b.id);log(d.i,`${card(b).n} has to block ${card(A).n}.`,'q')}}
     else if(!(bl[A.id]||[]).length&&able.length){const b=able.find(b=>on(b)==null)||[...able].sort((x,y)=>val(x)-val(y))[0];off(b);(bl[A.id]??=[]).push(b.id);log(d.i,`${card(b).n} has to block ${card(A).n}.`,'q')}}
-   for(const k in bl){const A=byId(+k);if(!A||!bl[k].length)continue;if(bl[k].length===1&&has(A,'M'))bl[k]=[];else if(bl[k].length<3&&has(A,'3')){log(A.c,`${card(A).n} can only be blocked by three or more creatures.`,'q');bl[k]=[]}}} // menace: one blocker alone is not allowed
+   for(const k in bl){const A=byId(+k);if(!A||!bl[k].length)continue;const need=minBlk(A);if(bl[k].length<need){if(need>2)log(A.c,`${card(A).n} can only be blocked by ${need===3?'three':need} or more creatures.`,'q');bl[k]=[]}}} // menace: one blocker alone is not allowed
+  dutyBlocks(bl,on);
   for(const a of G.cb.atks){const A=byId(a.id),d=G.players[a.def];if(!A||!d)continue;for(const b of d.bf)if(b.mbk?.t===G.turns&&b.mbk.id===A.id&&card(b).cr&&!b.tap&&canBlock(b,A)&&on(b)!=a.id){off(b);(bl[A.id]??=[]).push(b.id);log(d.i,`${card(b).n} has to block ${card(A).n}.`,'q')}} // "target creature blocks ~ this turn if able"
-  for(const d of new Set(G.cb.atks.map(a=>a.def))){const L=Object.values(bl).flat().map(byId).filter(b=>b&&b.c===d);if(L.length===1&&has(L[0],'N')){off(L[0]);log(d,`${card(L[0]).n} can’t block alone.`,'q')}}} // "can't block alone" (kw N)
+  for(const d of new Set(G.cb.atks.map(a=>a.def))){const L=Object.values(bl).flat().map(byId).filter(b=>b&&b.c===d);if(L.length===1&&has(L[0],'N')){off(L[0]);log(d,`${card(L[0]).n} can’t block alone.`,'q')}const C=new Set(L),K=new Set(inCompany(L,'blw'));for(const b of C)if(!K.has(b)){off(b);log(d,`${card(b).n} can’t block without the others.`,'q')}}} // "can't block alone" (kw N)
 // switching power and toughness: the computer aims it at an opposing creature that dies from it (power 0), or at its own creature that hits harder
 const swpT=p=>foes(p).flatMap(q=>q.bf).filter(i=>card(i).cr&&!has(i,'X')&&powR(i)<=0&&touR(i)>0).sort((x,y)=>val(y)-val(x))[0]||null;
 const a0swp=(p,f)=>f.a[0]==='T'&&swpT(p)?4:0;
@@ -269,7 +274,7 @@ function hasBlockChoice(d){
     if(def!==d.i)return false;
     const a=byId(id);
     if(!a)return false;
-    let need=has(a,'3')?3:has(a,'M')?2:1;
+    let need=minBlk(a);
     if(need>1&&has(a,'O'))return false;
     for(const b of d.bf)if(canBlock(b,a)&&!--need)return true;
     return false;
@@ -277,15 +282,15 @@ function hasBlockChoice(d){
 }
 function aiBlock(d){if(smart(d))return kiBlock(d);return pure(()=>aiBlock0(d))}
 function aiBlock0(d){
-  const A=G.cb.atks.filter(a=>a.def===d.i).map(a=>byId(a.id)).filter(Boolean).sort((a,b)=>pow(b)-pow(a));
-  let free=d.bf.filter(i=>card(i).cr&&!i.tap),inc=A.reduce((s,a)=>s+pow(a),0);
+  const A=G.cb.atks.filter(a=>a.def===d.i).map(a=>byId(a.id)).filter(Boolean).sort((a,b)=>combatPower(b)-combatPower(a));
+  let free=d.bf.filter(i=>card(i).cr&&!i.tap),inc=A.reduce((s,a)=>s+combatPower(a),0);
   const use=(a,b)=>{(G.cb.bl[a.id]??=[]).push(b.id);free=free.filter(x=>x!==b)};
   for(const a of A){
-    const L=free.filter(b=>canBlock(b,a));if(!L.length)continue;if(has(a,'M')){if(L.length>1&&inc>=d.life){use(a,L[0]);use(a,L[1]);inc-=pow(a)}continue}
-    const kl=b=>(pow(b)>=tou(a)-(a.dmg||0)||has(b,'D'))&&!has(a,'I'),sv=b=>has(b,'I')||(pow(a)<tou(b)&&!has(a,'D'));
+    const L=free.filter(b=>canBlock(b,a));if(!L.length)continue;if(minBlk(a)>1){const k=minBlk(a);if(L.length>=k&&inc>=d.life){for(const b of L.slice(0,k))use(a,b);inc-=combatPower(a)}continue}
+    const kl=b=>(combatPower(b)>=tou(a)-(a.dmg||0)||has(b,'D'))&&!has(a,'I'),sv=b=>has(b,'I')||(combatPower(a)<tou(b)&&!has(a,'D'));
     let b=L.filter(b=>kl(b)&&sv(b)).sort((x,y)=>val(x)-val(y))[0]||L.filter(sv).sort((x,y)=>val(x)-val(y))[0]||L.filter(b=>kl(b)&&val(b)<=val(a)*1.1).sort((x,y)=>val(x)-val(y))[0];
     if(!b&&inc>=d.life-(d.life>15?0:4))b=L.sort((x,y)=>val(x)-val(y))[0];
-    if(b){use(a,b);inc-=pow(a)}
+    if(b){use(a,b);inc-=combatPower(a)}
   }
 }
 const main2=p=>{if(!p||p.dead||G.m2===G.turns)return;G.step='postcombatMain';emptyMana();G.m2=G.turns;delayed(p,'m');evp('M',p)}; // second main phase
@@ -299,16 +304,18 @@ const addTax=(x,y)=>({g:x.g+y.g,pips:[...x.pips,...y.pips],x:0,cmc:x.cmc+y.cmc})
 function atxOf(i,d,AE,D={},pw){
   let cost=gCost(0);
   if(!i)return cost;
+  // N:blx,AMOUNT[,FILTER[,SIDE]]: creatures can't block unless their controller pays; @ in front: counted for the blocker
+  if(d==null)for(const s of all())if(card(s).fx.some(f=>f.op==='blx'))for(const f of ruleOf(s,'blx'))if((!f.a[1]||fit(i,f.a[1],G.players[s.c]))&&(!f.a[2]||(f.a[2]==='Y')===(i.c===s.c)))cost=addTax(cost,gCost(num(f.a[0].replace('@',''),G.players[s.c],f.a[0][0]==='@'?i:s)||0));
   const P=G.players[d],target=pw==null?null:byId(pw);
   if(P&&!(target&&card(target).bat))for(const{s,f}of D[d]??=stat(P,'atx')){
     if(target?!f.a[2]:f.a[2]==='W')continue;
     if(f.a[1]&&!fit(i,f.a[1],P))continue;
-    cost=addTax(cost,f.a[0]==='wp'?{g:0,pips:['WP'],cmc:1}:gCost(num(f.a[0],P,s)||0));
+    cost=addTax(cost,f.a[0]==='wp'?{g:0,pips:['WP'],cmc:1}:gCost(num(f.a[0].replace('@',''),P,f.a[0][0]==='@'?i:s)||0));
   }
-  for(const{s,f,q}of AE)if(s.at===i.id)cost=addTax(cost,gCost(num(f.a[0],q,s)||0));
+  for(const{s,f,q}of AE)if((f.a[2]==='S'?s.id:s.at)===i.id)cost=addTax(cost,gCost(num(f.a[0],q,s)||0));
   return cost;
 }
-function blTax(){if(!G.cb||G.cb.btx)return;G.cb.btx=1;const AE=atxE(1);if(!AE.length)return;const paid=new Set(),no=new Set();
+function blTax(){if(!G.cb||G.cb.btx)return;G.cb.btx=1;const AE=atxE(1);if(!AE.length&&!all().some(s=>card(s).fx.some(f=>f.op==='blx')))return;const paid=new Set(),no=new Set();
   for(const k in G.cb.bl)for(const b of G.cb.bl[k]){if(paid.has(b)||no.has(b))continue;const i=byId(b),t=atxOf(i,null,AE).cmc;if(!t){paid.add(b);continue}const P=G.players[i.c],pl=planPay(P,gCost(t));if(pl){doPay(P,pl);paid.add(b);log(P.i,`${vai(P)?P.name+' pays':'You pay'} {${t}} so ${card(i).n} can block.`,'q')}else{no.add(b);log(P.i,`${card(i).n} cannot block: ${vai(P)?P.name+' cannot':'you cannot'} pay {${t}}.`,'q')}}
   if(no.size)for(const k in G.cb.bl)G.cb.bl[k]=G.cb.bl[k].filter(b=>!no.has(b))}
 // ninjutsu: after blockers, return an unblocked attacker you control to hand and put a Ninja from your hand onto the battlefield tapped and attacking
@@ -352,13 +359,13 @@ function ksRows(cb,first){
 }
 // preview: computes combat damage with the current blocks without changing anything
 function kampfV(){const cb=G.cb;if(!cb)return[];return pure(()=>{
-  const bl={};for(const k in cb.bl){const i=byId(+k),L=cb.bl[k];bl[k]=i&&L.length===1&&has(i,'M')?[]:i&&L.length>1&&has(i,'O')?L.slice(0,1):L}
+  const bl={};for(const k in cb.bl){const i=byId(+k),L=cb.bl[k];bl[k]=i&&L.length<minBlk(i)?[]:i&&L.length>1&&has(i,'O')?L.slice(0,1):L}
   const R=kRows({atks:cb.atks,bl}),dm={},tot=new Set(),weh=(s,t,n)=>{dm[t.id]=(dm[t.id]||0)+n;if((dm[t.id]+(t.dmg||0)>=tou(t)||has(s,'D'))&&!has(t,'I'))tot.add(t.id)};
   for(const pass of[1,2]){const act=i=>i.noCombat!==G.turns&&(pass===1?has(i,'1')||has(i,'2'):!has(i,'1')||has(i,'2')),H=[];
     for(const r of R){if(tot.has(r.id))continue;const i=byId(r.id),q=G.players[r.d],P=G.players[i.c],B=r.b.filter(b=>!tot.has(b.id)),W=r.w!=null?byId(r.w):null,hw=n=>r.w==null?schad(P,i,q,null,n,1,true):W?schad(P,i,G.players[W.c],W,n,1,true):0;
       if(act(i)){let n=combatPower(i);if(!r.g)r.p+=hw(n);else{for(const b of B){const c=byId(b.id),need=has(i,'D')?1:Math.max(0,tou(c)-(c.dmg||0)-(dm[c.id]||0)),k=b===B.at(-1)&&!has(i,'T')?n:Math.min(n,need),z=schad(P,i,G.players[c.c],c,k,1,true);b.z+=z;if(z>0)H.push([i,c,z]);n-=k}
         if(has(i,'T')&&n>0){const z=hw(n);r.p+=z;r.t+=z}}}
-      for(const b of B){const c=byId(b.id);if(act(c)){const z=schad(G.players[c.c],c,P,i,pow(c),1,true);r.x+=z;if(z>0)H.push([c,i,z])}}}
+      for(const b of B){const c=byId(b.id);if(act(c)){const z=schad(G.players[c.c],c,P,i,combatPower(c),1,true);r.x+=z;if(z>0)H.push([c,i,z])}}}
     for(const x of H)weh(...x)}
   for(const r of R){if(tot.has(r.id))r.tot=1;for(const b of r.b)if(tot.has(b.id))b.tot=1}return R})}
 const kSum=(L,f)=>{const m=new Map();for(const b of L)m.set(b.n,(m.get(b.n)||0)+b[f]);return[...m].filter(x=>x[1])};
@@ -394,6 +401,7 @@ function combatDmg(ps=[1,2],deferEnd=false){ // ps: the damage steps to run now 
     for(const s in Z){log(cb.p,(dop||pass===1?(pass===1?'First strike: ':'Then: '):'')+(Z[s]>1?Z[s]+'× ':'')+s,'');G.log.at(-1).ks=1}if(pass===1)dop=1};
   const MB=new Map();{const C={};for(const k in cb.bl)for(const b of cb.bl[k])(C[b]??=[]).push(+k);for(const b in C)if(C[b].length>1)MB.set(+b,C[b])}
   for(const pass of ps){
+    nextEvent();
     G.step=pass===1?'firstStrikeDamage':'combatDamage';
     const act=i=>i.noCombat!==G.turns&&(pass===1?has(i,'1')||has(i,'2'):!has(i,'1')||has(i,'2'));
     if(pass===1&&![...cb.atks.map(a=>a.id),...Object.values(cb.bl).flat()].some(id=>{const i=byId(id);return i&&act(i)}))continue;

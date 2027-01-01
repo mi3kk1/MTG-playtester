@@ -893,3 +893,22 @@ Fixed:
 Tests in `learning-442.test.mjs`.
 
 Open: once cards that forbid counters run by themselves (Tatterkite, Solemnity, Melira's Keepers, Blossombind), a move onto such a permanent must not remove the counters from the other one (CR 122.5, `counterMayLand`). Today these cards ask. Arixmethes still asks for its own slumber counter when you cast a spell.
+
+## Check of version 24.79 (requests 448 to 455, PR 70)
+
+All 196 changed cards were compared with their texts, including the keywords. Tried at the table as a person, besides the tests of the package: about 60 situations with attack and block rules, costs to attack and block, orders for a turn, goad and toughness as damage.
+
+Fixed, card data (a sentence or keyword of the text was missing although the card ran by itself):
+- Grakk (draws), Oppressive Rays (abilities cost {3} more), Leviathan, Sightless Brawler, Inkwell Leviathan (shroud), Marjhan (doesn't untap).
+- Infect, wither, shadow and horsemanship are taken from the text now when a hand rule doesn't name its keywords (`merge.js`): Chained Throatseeker, Kulrath Knight, Ma Chao, and the older Dauthi Voidwalker and Soltari Guerrillas.
+- Nils, Zangief and Glaring Spotlight ask again for the part the engine can't do.
+
+Fixed, engine:
+- Intimidation Bolt: the damaged creature couldn't attack either. The filter `oth` of `cbt` was replaced by "not the spell itself"; it is called `notZ` now.
+- Older gap: a negative number in `N:acl` (abilities cost more) had no effect, so Skyseer's Chariot and Anointed Peacekeeper didn't tax abilities.
+- The log wrote "attacks A thises turn".
+Tests in `learning-448.test.mjs`.
+
+Settled by this package: the server's `atk` refuses permanents that can't attack.
+
+Open: that a creature must attack is enforced by the page only, not by the server. Venser's -1 reaches only the creatures that are there when it resolves. Mana abilities are still free under Oppressive Rays when mana is paid automatically.

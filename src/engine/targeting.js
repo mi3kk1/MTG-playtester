@@ -70,7 +70,7 @@ const foeOnly=f=>!!f.foe||f.a?.[0]==='To'&&counterPlayers(f)||['ru','xfc','xpl',
 // Effects whose first argument is the player they affect, T for a target.
 // lsg,WHO[,FILTER]: those players lose the game; FILTER: only if they control such a permanent, with ^ only if they don't (request 284)
 const losesGame=(p,f,q)=>!cantLose(q)&&(!f.a[1]||q.bf.some(i=>fit(i,f.a[1].replace(/^\^/,''),q))!==(f.a[1][0]==='^'));
-const playerOps=new Set(['ndr','rch','hnd','gdc','dhd','vil','tcp','pst','lse','lsx','ply','gcm','ltk','Z','epl','lsg','xnn','dnn','nrv','tnv','xlb','cmh','clr','shp']);
+const playerOps=new Set(['ndr','rch','hnd','gdc','dhd','vil','tcp','pst','lse','lsx','ply','gcm','ltk','Z','epl','lsg','xnn','dnn','nrv','tnv','xlb','cmh','clr','shp','oac']);
 // what such an effect on q is worth to p
 // effects that go on with the player an earlier part of the instruction targeted: what they are worth to p if that is q
 const followsPlayer=g=>g.op==='apc'&&g.a[2]==='U'||(g.a||[]).some(x=>/^(c?tn)\./.test(x));
@@ -81,6 +81,7 @@ function lifeWorth(p,f,q,it){
   const side=q===p?1:-1;
   if(f.op==='tcp')return copiesWorth(p,f,it,[q]);
   if(f.op==='rch')return chosenWorth(p,f,it,[q]);
+  if(f.op==='oac')return q===p?-3:q.bf.filter(i=>card(i).cr&&!i.tap).length+threat(q)*.01;
   if(f.op==='ndr')return q===p?-1:q.i===G.active?2:1;
   if(f.op==='hnd'||f.op==='gdc')return q===p||!q.hand.length?-1:2+q.hand.length*.3;
   if(f.op==='dhd'||f.op==='vil')return q===p?-1:1+threat(q)*.01;
@@ -216,14 +217,16 @@ function aim0(p,fs,it){
     else if(f.op==='zfk'&&f.a[0]==='T'){const c=p.bf.filter(i=>card(i).cr&&!prot(i,it)&&i.id!==it?.id).sort((x,y)=>val(y)-val(x))[0];if(c)f.tg=c.id}
     else if(f.op==='nrt'){const c=foes(p).flatMap(q=>q.bf).filter(i=>card(i).cr&&!has(i,'X')).sort((x,y)=>(y.rg?10:0)+val(y)-(x.rg?10:0)-val(x))[0];if(c)f.tg=c.id}
     else if(f.op==='nby'){const c=(G.cb?G.cb.atks.map(a=>byId(a.id)).filter(i=>i&&i.c!==p.i):foes(p).flatMap(q=>q.bf).filter(i=>card(i).cr)).filter(i=>(!f.a[1]||fit(i,f.a[1],p))&&!has(i,'X')&&!prot(i,it)).sort((x,y)=>pow(y)-pow(x))[0];if(c)f.tg=c.id}
-    else if(f.op==='mbk'){const me=f.a[0]==='Z'?byId(r.slice(0,r.indexOf(f)).filter(g=>g.tg!=null).at(-1)?.tg):byId(it?.id),c=me&&foes(p).flatMap(q=>q.bf).filter(i=>i!==me&&card(i).cr&&!i.tap&&!has(i,'X')&&pow(me)>=tou(i)).sort((x,y)=>val(y)-val(x))[0];if(c)f.tg=c.id}
+    else if(f.op==='cbt'&&f.a[1]==='T'){const L=orderAim(p,f,it);if(f.a[4])f.tgs=L.map(i=>i.id);f.tg=L[0]?.id??-1}
+    else if(f.op==='gd'&&f.a[0]==='T'&&f.a[3]&&!eachFoe(f)){const L=foes(p).flatMap(q=>q.bf).filter(i=>card(i).cr&&(!f.a[1]||fit(i,f.a[1],p))&&!has(i,'X')&&!prot(i,it)&&!goaders(i).includes(p.i)).sort((x,y)=>pow(y)-pow(x)).slice(0,f.a[3]==='*'?99:numAI(f.a[3],p,it)||0);f.tgs=L.map(i=>i.id);f.tg=L[0]?.id??-1}
+    else if(f.op==='mbk'){const me=f.a[0]==='Z'?byId(r.slice(0,r.indexOf(f)).filter(g=>g.tg!=null).at(-1)?.tg):byId(f.a[0]==='J'?it?.subj?.id:it?.id),c=me&&foes(p).flatMap(q=>q.bf).filter(i=>i!==me&&card(i).cr&&(!f.a[2]||fit(i,f.a[2],p))&&!i.tap&&!has(i,'X')&&pow(me)>=tou(i)).sort((x,y)=>val(y)-val(x))[0];if(c)f.tg=c.id}
     else if(f.op==='cn'&&f.a[1]==='T'){ // the creature that gets most out of a counter
       const n=f.a[3]?numAI(f.a[3],p,it)||0:1,L=n?p.bf.filter(i=>card(i).cr&&(!f.a[2]||fit(i,f.a[2],p))&&!prot(i,it)).sort((x,y)=>canAtk(y)-canAtk(x)||val(y)-val(x)).slice(0,n).map(i=>i.id):[];
       f.tg=L[0]??-1;
       if(L.length>1)f.tgs=L;
     }
     else if(f.op==='nbk'&&f.a[1]==='T'){const c=p.bf.filter(i=>card(i).cr&&(!f.a[4]||fit(i,f.a[4],p))&&!prot(i,it)&&f.a[5]!=='O').sort((x,y)=>(canAtk(y)||isAtkE(y))-(canAtk(x)||isAtkE(x))||pow(y)-pow(x))[0];if(c)f.tg=c.id}
-    else if(f.op==='nbs'){const c=foes(p).flatMap(q=>q.bf).filter(i=>card(i).cr&&!i.tap&&!has(i,'X')).sort((x,y)=>tou(y)-tou(x))[0];if(c)f.tg=c.id}
+    else if(f.op==='nbs'){const c=foes(p).flatMap(q=>q.bf).filter(i=>card(i).cr&&(!f.a[0]||fit(i,f.a[0],p))&&!i.tap&&!has(i,'X')).sort((x,y)=>tou(y)-tou(x))[0];if(c)f.tg=c.id}
     else if(f.op==='lkw'&&!f.a[1]){const c=foes(p).flatMap(q=>q.bf).filter(i=>card(i).cr&&[...f.a[0]].some(k=>has(i,k))&&!has(i,'X')).sort((x,y)=>val(y)-val(x))[0];if(c)f.tg=c.id}
     else if(f.op==='nbl'){const n=numAI(f.a[0]||'1',p,it)||1;if(n>1){f.tgs=foes(p).flatMap(q=>q.bf).filter(i=>card(i).cr&&!i.tap&&!has(i,'X')).sort((x,y)=>pow(y)-pow(x)).slice(0,n).map(i=>i.id);if(f.tgs[0]!=null)f.tg=f.tgs[0]}else{const t=bestTarget(p,{a:['c','x']},it);if(t)f.tg=t.i.id}}
     else if(f.op==='mvc'){const k=moveTargets(f);if(k){const {ids}=moveAim(p,f,it);if(k===1)f.tg=ids[0]??-1;else f.tgs=ids}}
@@ -308,16 +311,18 @@ function rgWho(f,p,src,t,X){const a=f.a,me=byId(src?.id);switch(a[0]||''){
   case'':return me?[me]:[];case'Z':{const i=byId(X.tg?.id)||me;return i?[i]:[]}case'X':{const i=me&&byId(me.at);return i?[i]:[]}
   case'A':return p.bf.filter(i=>fit(i,a[1]||'Creature',p));
   case'T':{if(t)return[t];if(!p.ai)return[];const L=p.bf.filter(i=>fit(i,a[1]||'Creature',p)&&!(a[2]==='o'&&i.id===src?.id)).sort((x,y)=>rgAt(y)-rgAt(x));return L.slice(0,1)}}return[]}
-function gdWho(f,p,src,t,X){const a=f.a;switch(a[0]){
+function gdWho(f,p,src,t,X,it){const a=f.a;switch(a[0]){
   case'Z':{const i=byId(X.tg?.id);return i&&card(i).cr?[i]:[]}
   case'O':return foes(p).flatMap(q=>q.bf.filter(i=>card(i).cr&&fit(i,a[1]||'Creature',q)));
   case'U':return(G.players[X.tp??-1]?.bf||[]).filter(i=>card(i).cr); // each creature of the target player named before (ply,T)
-  case'T':{if(t)return card(t).cr?[t]:[];if(!p.ai||a[2]==='eo')return[];const L=foes(p).flatMap(q=>q.bf.filter(i=>card(i).cr&&fit(i,a[1]||'Creature',q)&&!has(i,'X')&&!goaders(i).includes(p.i))).sort((x,y)=>pow(y)-pow(x));return L.slice(0,1)}}return[]}
+  case'A':return all().filter(i=>card(i).cr&&(!a[1]||fit(i,a[1],p)));
+  case'K':return(X.made||[]).map(byId).filter(i=>i&&card(i).cr);case'S':case'J':{const i=byId(a[0]==='S'?src?.id:it?.subj?.id);return i&&card(i).cr?[i]:[]}
+  case'T':{if(f.tgs)return f.tgs.map(byId).filter(i=>i&&card(i).cr&&(!a[1]||fit(i,a[1],p)));if(t)return card(t).cr?[t]:[];if(!p.ai||a[2]==='eo'||a[3])return[];const L=foes(p).flatMap(q=>q.bf.filter(i=>card(i).cr&&fit(i,a[1]||'Creature',q)&&!has(i,'X')&&!goaders(i).includes(p.i))).sort((x,y)=>pow(y)-pow(x));return L.slice(0,1)}}return[]}
 // goad: until the goading player's next turn the creature attacks each combat if able, and attacks someone other than the goaders if able
 function goad(i,by){if(!(i.gd||[]).includes(by))(i.gd??=[]).push(by)}
-const goaders=i=>[...(i.gd||[]),...atts(i).filter(s=>card(s).fx.some(f=>f.op==='A'&&f.tr==='N'&&(f.a[3]||'').includes('g'))).map(s=>s.c)];
+const goaders=i=>[...(i.gd||[]),...lastingGoaders(i),...atts(i).filter(s=>card(s).fx.some(f=>f.op==='A'&&f.tr==='N'&&(f.a[3]||'').includes('g'))).map(s=>s.c)];
 // i.mst: attacks that player this turn if able (encore)
-const mustAtk=i=>!!i.gd?.length||i.mst?.t===G.turns||locked(i,'g')||has(i,'A');
+const mustAtk=i=>!!i.gd?.length||(!!i.gdp||goadRules().length>0)&&lastingGoaders(i).length>0||i.mst?.t===G.turns||locked(i,'g')||has(i,'A');
 // defenders a goaded creature may attack: players who did not goad it, if there are any
 const goadDefs=(i,F0)=>{const F1=F0.filter(q=>!nay(i,q.i)),must=i.mst?.t===G.turns&&F1.filter(q=>q.i===i.mst.d),F=must&&must.length?must:F1,g=goaders(i),L=F.filter(q=>!g.includes(q.i));return L.length?L:F};
 // voting. a = [w (will of the council: the option with more votes, ties go to the second) or d (council's dilemma: each option once per vote), word 1, word 2, commands 1, commands 2]; commands are separated by § with commas written as @

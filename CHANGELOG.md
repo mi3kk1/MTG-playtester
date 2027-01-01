@@ -12,6 +12,13 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.79 (2027-01-01)
+
+- Almost 200 more cards run by themselves, most of them about attacking and blocking, among them Doran, High Alert, Assault Formation, Ensnaring Bridge, Archangel of Tithes, Crashing Boars, Goblin Goon, Medomai and Predatory Impetus.
+- Effects such as "can't attack or block unless …", "attacks this turn if able" and "can't be blocked except by two or more creatures" are checked by the game, costs to attack or block are paid.
+- Oppressive Rays, Skyseer's Chariot and Anointed Peacekeeper make abilities cost more, as they say.
+- Dauthi Voidwalker and Soltari Guerrillas have shadow again.
+
 ## 24.78 (2027-01-01)
 
 - 83 more cards run by themselves, among them Resourceful Defense, Vampire Hexmage, Hex Parasite, Denry Klin, Sarulf, The Thing, Goldberry, Black Panther, Yuna, Tidus, Daghatar and Skyship Plunderer.

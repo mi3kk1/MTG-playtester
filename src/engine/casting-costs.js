@@ -62,6 +62,7 @@ const costHit=(c,flt,p,i,partial)=>!flt||flt.split('/').some(a=>!a||a.split('.')
   if(m==='own')return !!i&&!!p&&i.o===p.i; // a permanent you own
   if(m==='fresh')return !!i&&i.ent===G.turns; // it entered this turn
   if(m==='enchanted'||m==='unenchanted')return (!!i&&atts(i).some(x=>card(x).aura))===(m==='enchanted');
+  if(m==='myAura')return !!i&&!!p&&atts(i).some(x=>card(x).aura&&x.c===p.i); // enchanted by an Aura you control
   if(m==='non@')return !(p&&hatT(c,p.typ,i,p)); // not of the chosen type
   if(m==='atkme'||m==='atkmine')return attacksPlayer(i,p,m==='atkmine'); // attacking you (atkmine: or a planeswalker you control)
   if(m==='@')return !!p&&hatT(c,p.typ,i,p);if(m==='token')return!!i&&isTok(i);if(m==='fly'||m==='nofly')return(i&&G?has(i,'F',partial):c.kw.includes('F'))===(m==='fly');if(m==='nontoken')return!i||!isTok(i);
@@ -115,7 +116,7 @@ let COUNTERED=null;const withCountered=(it,fn)=>{const o=COUNTERED;COUNTERED=it|
 const cardTypesShared=(c,L)=>new Set(L.flatMap(x=>'Artifact Battle Creature Enchantment Instant Kindred Land Planeswalker Sorcery'.split(' ').filter(t=>isT(c,t)&&isT(card(x),t)))).size;
 // What activating costs: "This ability costs {N} less" (N:abr,COUNT[,COLORS][,COST of the ability it belongs to]) and
 // "Activated abilities of FILTER cost {N} less" (N:acl,FILTER,N[,WHO][,FLAGS]). WHO: empty = yours, A = everybody's.
-// FLAGS: 0 = may drop below one mana, m = not for mana abilities, y = cycling only. FILTER @x = the permanent it is
+// A negative N makes them cost more. FLAGS: 0 = may drop below one mana, m = not for mana abilities, y = cycling only. FILTER @x = the permanent it is
 // attached to, gy = cards in your graveyard. chosenX: the X that was chosen, if there is one.
 function abilityCost(p,i,f,cost,chosenX){
   const key=f.tr.slice(1).split('|')[0],pips=[...cost.pips];
@@ -136,8 +137,8 @@ function abilityCost(p,i,f,cost,chosenX){
     const [flt,n,who='',flags='']=r.a;
     if(q!==p&&who!=='A'||flags.includes('m')&&f.op==='M'||flags.includes('y')!==cycling&&!flags.includes('*')&&!flt.startsWith('nm_'))continue;
     if(!(flt.startsWith('nm_')?costHit(card(i),flt):flt==='@x'?s.at===i.id:flt==='gy'?inGY&&card(i).cr:flags.includes('*')||flags.includes('y')||onBf&&fit(i,flt,q)))continue;
-    const k=num(n||'1',q,s)||0;
-    if(flags.includes('0'))cut+=k;else keep+=k;
+    const k=/^-\d+$/.test(n)?+n:num(n||'1',q,s)||0; // negative: costs more
+    if(k<0||flags.includes('0'))cut+=k;else keep+=k;
   }
   if(f.op==='at'&&f.tr[0]==='q'&&!card(i).fx.some(q=>q.op==='rcf')) // "Equip abilities you activate cost {N} less": eqd,N or, for other Equipment only, eqd,N,oth
     cut+=stat(p,'eqd').reduce((k,{s,f:q})=>k+(q.a[1]==='oth'&&s.id===i.id?0:+q.a[0]),0);

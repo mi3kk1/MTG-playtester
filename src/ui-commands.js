@@ -505,7 +505,7 @@ const CM = {
     for (const x of G.cb.atks) {
       const i = byId(x.id),
         L = G.cb.bl[x.id];
-      if (i && L?.length === 1 && has(i, 'M')) G.cb.bl[x.id] = [];
+      if (i && L?.length && L.length < minBlk(i)) G.cb.bl[x.id] = [];
       else if (i && L?.length > 1 && has(i, 'O')) G.cb.bl[x.id] = L.slice(0, 1);
     }
     G.prompts.shift();
@@ -667,6 +667,8 @@ const CM = {
     combatBegins(ME());
   },
   atk(a) {
+    // a browser only offers what can attack; the server asks again
+    a = { ...a, A: (a.A || []).filter(x => byId(x.id)?.c === HU && canAtk(byId(x.id))) };
     G.mine = 0;
     G.bc = 0; // an additional combat phase has its own beginning
     if (G.atkd === G.turns && G.xc) G.xc--;
@@ -1638,27 +1640,22 @@ const H = {
         U.note = `${card(byId(a.id)).n} can’t attack ${G.players[a.def].name} because of Eriette.`;
         return render();
       }
-    {
-      const F = foes(ME());
-      for (const i of ME().bf)
-        if (mustAtk(i) && canAtk(i)) {
-          const a = A.find(a => a.id === i.id),
-            ok = goadDefs(i, F).map(q => q.i);
-          if (!a) {
-            U.note = `${card(i).n} ${i.gd?.length ? 'is goaded and ' : ''}must attack this combat.`;
-            return render();
-          }
-          if (!ok.includes(a.def) || a.pw != null) {
-            U.note = `${card(i).n} ${i.gd?.length ? 'is goaded and ' : ''}must attack ${ok.map(k => G.players[k].name).join(' or ')}.`;
-            return render();
-          }
-        }
+    const wrong = attackDuty(ME(), A);
+    if (wrong) {
+      U.note = wrong;
+      return render();
     }
     U.mode = null;
     act('atk', { A });
   },
   end() {
     U.sel = null;
+    // the turn can't end before a creature that has to attack did so
+    const left = canCombat() && ME().bf.some(canAtk) ? attackDuty(ME(), []) : '';
+    if (left) {
+      U.note = left;
+      return render();
+    }
     act('end');
   },
   cast(d) {

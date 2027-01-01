@@ -448,3 +448,9 @@ PR 68 (requests 436 to 441) is in main. No defect in the package itself. Added: 
 ## Review of engine package 59: merged as version 24.78
 
 PR 69 (requests 442 to 447) is in main with three small fixes: Lily Bowen (write `>^#COND`, never `>#^COND`, otherwise "Otherwise" is decided separately), loyalty counters count in `hc`, `tca` and `Tc`, and slumber counters are known to `counterKinds`. When you do Tatterkite or Solemnity, extend `counterMayLand`. Arixmethes only lacks "you may remove a slumber counter": `rmc,slumber,1` should work now. Details: Quality-control.md, "Check of version 24.78".
+
+## Review of engine package 60: merged as version 24.79
+
+PR 70 (requests 448 to 455) is in main. Eleven cards had lost a sentence or a keyword without anyone being told. A rule in `rules.js` that is only a string switches the card to automatic whatever is missing. So, for every hand rule: compare it with the text sentence by sentence, and the keywords too (`{kw:"…",fx:`…`}` when the database lacks one). What can't be done needs `N:?,…` or `z:?,…`.
+
+Ask again, engine support is missing: Nils (a counter on up to one creature per player), Zangief (a trigger on excess damage), Glaring Spotlight (targets despite hexproof). In `cbt` the filter for "other creatures" is `notZ`, not `oth`. Details: Quality-control.md, "Check of version 24.79".
