@@ -529,3 +529,15 @@ Since 2026-12-23 card learning may change engine files again, as a pull request 
 | 404 | Opus 3 (done, in main) | `N:f,Em`, `N:f,Et`, `nmc` | embalm and eternalize as abilities | 27 | Fanatic of Rhonas, Vizier of Many Faces |
 | 405 | Opus 3 (done, in main) | `?emi` | eminence: triggers from the command zone | 4 | Edgar Markov, Inalla, Arahbo, Sidar Jabari |
 | 406 | Opus 3 (done, in main) | `cco`, `&c!N!p`, `&G!F.eq#x!1`, kicker `m` with cards | casting times, costs | 10 | Mirror Match, Osgir, Thrill-Kill Disciple, Ruthless Radrat |
+| 407 | Opus 3 (in review) | `freeOk`, `freeCosted` | what every free cast goes through: rules that forbid it, additional costs, commander tax | all | Omniscience, Fierce Guardianship |
+| 408 | Opus 3 (in review) | `cfr` | cast up to N spells from a pool (hand, graveyard, exiled, milled, discarded) without paying | 32 | Omnispell Adept, Brain in a Jar, Sram's Expertise, Buster Sword |
+| 409 | Opus 3 (in review) | `cgc` | exile cards from a graveyard, cast copies of them | 10 | Wildfire Devils, Mnemonic Deluge, Mizzix's Mastery, Spelltwine |
+| 410 | Opus 3 (in review) | `fcp` | this turn you may cast spells from your hand without paying | 1 | Chandra, Flame's Catalyst |
+| 411 | Opus 3 (in review) | `N:rbd`, `N:rbg`, `rbs` | rebound | 3 | Cast Through Time, Taigam, Ojutai Master, Narset Transcendent |
+| 412 | Opus 3 (in review) | `cph`, `ccy` | cipher | 13 | Call of the Nightwing, Hands of Binding, Last Thoughts, Mental Vapors |
+| 413 | Opus 3 (in review) | `N:pdg`, `rpl` | paradigm, ripple | 10 | Decorum Dissertation, Germination Practicum, Improvisation Capstone, Restoration Seminar |
+| 414 | Opus 3 (in review) | `plx`, `bpl` | cards become plotted | 3 | Kellan Joins Up, Aloe Alchemist, Longhorn Sharpshooter |
+| 415 | Opus 3 (in review) | `hcf` | cast a card from a player's hand | 4 | Mindclaw Shaman, Mindleech Mass, Reversal of Fortune, Extract Brain |
+| 416 | Opus 3 (in review) | `nst` | the next spell this turn has a further rule (cascade …) | 3 | Dark Apostle, Sloppity Bilepiper, Yidris, Maelstrom Wielder |
+| 417 | Opus 3 (in review) | `xut`, `voi`, `hw,N,c` | exile until …, void counters, hideaway asks | 5 | Improvisation Capstone, Smuggler's Buggy, Evercoat Ursine, Rabble Rousing |
+| 418 | Opus 3 (in review) | `sxl` | the resolving spell is exiled with ~ | 3 | River Song's Diary, Rod of Absorption, Goliath Daydreamer |

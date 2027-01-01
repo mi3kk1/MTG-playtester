@@ -8,7 +8,7 @@ const parts = Object.freeze([
   'cards', 'decklists', 'views', 'copy-text', 'state',
   'anthems', 'conditions', 'characteristics', 'values', 'counters',
   'mana', 'casting-costs', 'graveyard-casting', 'replacements', 'zones', 'facedown', 'soulbond', 'ability-copies', 'entry-costs', 'card-names', 'player-turn', 'phasing', 'control', 'attaching', 'checkpoints',
-  'tokens', 'evaluation', 'targeting', 'effects', 'damage', 'reveal', 'library-look', 'search', 'chance', 'shared-choices', 'suspend', 'exile-links', 'token-copies', 'card-picks', 'colors',
+  'tokens', 'evaluation', 'targeting', 'effects', 'damage', 'reveal', 'library-look', 'search', 'chance', 'shared-choices', 'suspend', 'exile-links', 'token-copies', 'card-picks', 'colors', 'free-casting',
   'triggers', 'payments', 'keyword-costs', 'variable-costs', 'extended-effects', 'turn-triggers', 'lasting-effects', 'stack', 'actions',
   'combat', 'ai', 'turns', 'priority', 'advance',
   'exports',

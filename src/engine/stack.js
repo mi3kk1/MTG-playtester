@@ -108,7 +108,7 @@ function cast(p,i,o={}){
   for(const id of o.pay?.dv||[]){const h=where(id);if(h?.z==='gy'){move(h.c,'ex',{force:1});const y=where(id);if(y)y.c.av=i.id}}
   if(o.pay?.pitch){const h=p.hand.find(x=>x.id===o.pay.pitch);if(h){move(h,'ex');p.life--}}
   const paidCasualty=victim&&byId(victim.id)===victim&&sacr(victim);
-  const it={id:G.nid++,p:p.i,c:{id:i.id,objectId:nextObject(),k:i.k,o:i.o,c:p.i,cmd:i.cmd,t:i.t},x:o.x||0,from:w.z};if(i.vr==='fd'){it.c.vr='fd';delete i.vr}if(o.pay?.bw)it.c.vr='bw';if(ms!=null)it.ms=ms;if(o.pay?.pt)it.c.pt=o.pay.pt;if(o.pay?.ev)it.evk=1;if(o.pay?.warp){it.warp=1;G.wrp=G.turns}if(o.pay?.dash)it.dash=1;if(o.sus)it.hasty=1;if(o.pay?.blz)it.blz=1;if(o.pay?.tp)it.cvo=o.pay.tp;if((c.inst||c.sorc)&&p.ovm){it.nc=1;p.ovm=0}if(p.uct&&!o.copy)nextUncounterable(p,it);if(c.fx.some(f=>f.tr==='N'&&f.op==='sfl')&&(G.resolving||!normalTiming(p)))it.sfl=1;it.g=it.id;if(spent&&!o.copy){it.spent=spent;manaRiders(p,i,c,it)}if(o.pay?.surge)it.surge=true;if(o.pay?.fcs){const s=byId(o.pay.fcs);if(s)s.fct=G.turns}if(ep.sac)it.sac=ep.sac;if(o.kick||o.pay?.kick)it.kick=squadOf(c)?o.pay?.kick||0:o.kick||o.pay.kick;if(o.copy)it.copy=1;if(o.pay?.md)it.md=o.pay.md;if(o.ex)it.fb=1;if(o.pay?.gr)it.gyn=o.pay.gr.F;if(!c.cr)p.ns=(p.ns||0)+1;if(c.inst||c.sorc)p.isc=(p.isc||0)+1;
+  const it={id:G.nid++,p:p.i,c:{id:i.id,objectId:nextObject(),k:i.k,o:i.o,c:p.i,cmd:i.cmd,t:i.t},x:o.x||0,from:w.z};if(i.vr==='fd'){it.c.vr='fd';delete i.vr}if(o.pay?.bw)it.c.vr='bw';if(ms!=null)it.ms=ms;if(o.pay?.pt)it.c.pt=o.pay.pt;if(o.pay?.ev)it.evk=1;if(o.pay?.warp){it.warp=1;G.wrp=G.turns}if(o.pay?.dash)it.dash=1;if(o.sus)it.hasty=1;if(o.pay?.blz)it.blz=1;if(o.pay?.tp)it.cvo=o.pay.tp;if((c.inst||c.sorc)&&p.ovm){it.nc=1;p.ovm=0}if(p.uct&&!o.copy)nextUncounterable(p,it);if(c.fx.some(f=>f.tr==='N'&&f.op==='sfl')&&(G.resolving||!normalTiming(p)))it.sfl=1;it.g=it.id;if(spent&&!o.copy){it.spent=spent;manaRiders(p,i,c,it)}if(o.pay?.surge)it.surge=true;if(o.pay?.fcs<0)usePermit(p,o.pay.fcs);else if(o.pay?.fcs){const s=byId(o.pay.fcs);if(s)s.fct=G.turns}if(ep.sac)it.sac=ep.sac;if(o.kick||o.pay?.kick)it.kick=squadOf(c)?o.pay?.kick||0:o.kick||o.pay.kick;if(o.copy)it.copy=1;if(o.pay?.md)it.md=o.pay.md;if(o.ex)it.fb=1;if(o.pay?.gr)it.gyn=o.pay.gr.F;if(!c.cr)p.ns=(p.ns||0)+1;if(c.inst||c.sorc){p.isc=(p.isc||0)+1;if(p.rbn===G.turns&&w.z==='hand'&&!o.copy){it.rb=1;delete p.rbn}}
   if(o.pay?.gk==='Fl'||o.pay?.gk==='Ha'||o.pay?.gk==='Js'||o.pay?.gk==='Bm'||(w.z==='gy'&&!c.perm&&!i.gc&&!['Es','Rt'].includes(o.pay?.gk)&&(o.pay?.gk!=='sp'||o.pay.gr.F.includes('x')))||i.xp?.ex||c.fx.some(f=>f.op==='fbx'))it.fb=1;if(o.nx)delete it.fb; // nx: cast from a graveyard and goes back there (Memory Plunder)
   if(o.em)it.em=1;p.sp=(p.sp||0)+1;noteCast(p,it.c,o.f);if(p.flg)p.flg.L=p.flg.L.filter(e=>!(e.one&&(!e.f||fit(i,e.f,p))));if(!c.cr)p.spn=(p.spn||0)+1;
   if(prepared){delete prepared.prepared;it.c.f=1;it.copy=1;it.prepareCast=true}
@@ -150,6 +150,7 @@ function cast(p,i,o={}){
   if(c.fx.some(f=>f.tr==='S'&&f.op==='cty')){it.ty=p.ai&&c.fx.some(f=>f.a.includes('non@'))?sparedType(p):p.typ||'';if(!p.ai)G.prompts.unshift({t:'cty',h:p.i,s:c.n,st:it.id})} // "choose a creature type" on a spell: kept on the spell (it.ty)
   log(p.i,`${vai(p)?p.name+' casts':'You cast'} ${c.n}${it.x?` (X=${it.x})`:''}.`);
   const u={id:i.id,c:p.i,n:c.n,p:+c.p||0,q:+c.q||0,mv:c.cmc+it.x*(c.c.x||0),...(c.c.x&&{x:it.x||0}),t:c.t,paid:paidMana(it.spent),cols:c.col.length},X={subj:u,xc:p.i,sid:it.id,fz:w.z,tgs:(it.fx||[]).flatMap(f=>f.tgs||(f.tg!=null?[f.tg]:[])),...((it.fx||[]).some(f=>f.tf!=null)&&{tpl:1})},S0=G.stack.length;
+  if(p.nst)spellRules(p,i,it,w.z,X);
   tapMany(helped); // tapped for convoke, improvise or crew-like help
   queue(p,{...it.c,bf:0},c.fx.filter(f=>f.tr==='cs'),{...X,...(it.kick&&{kick:it.kick}),...(c.c?.x&&{x:it.x||0})});
   for(const m of riderSources(it.spent))if(m.when)queue(p,byId(m.id)?.objectId===m.when.objectId?byId(m.id):m.when,m.rules.map(parseFx).filter(f=>f.tr==='msp'&&costHit(c,f.flt,p,i)),X);
@@ -160,7 +161,7 @@ function cast(p,i,o={}){
       if(!e.includes('A')&&(e[0]==='c')!==(q===p))continue;if(!costHit(c,f.flt,q,i))continue;const once=/(^|&)o1(!|&|$)/.test(f.cnd||'');
       const own=rules.filter(g=>g.tr===f.tr&&g.flt===f.flt);
       // "tap target creature and put a stun counter on it": a part that uses the target (Z) or the power after a counter (op) belongs to the same ability
-      const linked=!f.pay&&!f.m&&!once&&own.slice(1).some(g=>!g.m&&g.cnd===f.cnd&&g.pay===f.pay&&(g.a?.includes('Z')||g.a?.includes('op')||g.a?.includes('N')));
+      const linked=!f.pay&&!f.m&&!once&&own.slice(1).some(g=>!g.m&&g.cnd===f.cnd&&g.pay===f.pay&&(g.a?.includes('Z')||g.a?.includes('op')||g.a?.includes('N')||g.op==='xcs'||g.op==='cfr'&&/[xmdt]/.test(g.a?.[0])));
       // "put a counter on ~. Then if it has seven, …": a part whose condition is checked on resolution (>) belongs to the ability before it
       const late=g=>g.cnd?.[0]==='>',under=(b,g)=>(g.cnd||'')===(b.cnd||'')||late(g)&&(!b.cnd||late(b)||g.cnd.slice(1).startsWith(b.cnd+'&'));
       const plain=g=>!g.m&&!g.pay,head=!f.m&&!once&&!f.pay&&own.some(g=>plain(g)&&late(g))&&own.find(g=>plain(g)&&(g===f||under(g,f)));
@@ -180,7 +181,7 @@ function cast(p,i,o={}){
 // anyone can respond. Each choice waits in p.tr like the effects of a resolving spell, marked with the spell's stack
 // id (ann). The answer is kept on the spell: it.fx carries the targets, so everyone sees them, and it.ann what else was said.
 const announceOps=new Set(['K','P','p','b','Q','L','F','t','D','G','S','E','I','H','J','h','ut','cp','ct','dbc','pvn','nbl','pc','fz','rg','gd','bpt',
-  'swp','bcr','shp','tup','tdn','pil','lkd','itr','shuffleGY','tou','rt','lkw','nby','nbs','mbk','hi','ana','anv','shc','kd','nrt','gxt','cdm','dpw','xse','zg','ncO','e','lookHand','tn','xp','lac','wkt','mva','mc','at','k','rsk','tgp','apc','ru','pst','lsg','lse','lsx','bcp','frp','ply','gcm','dnt','swc','eqa','xfc','xpl','xcn','nbk','ltk','una','Z','xnn','dnn','nrv','tnv','xlb','apl','mco','clr','tcp']);
+  'swp','bcr','shp','tup','tdn','pil','lkd','itr','shuffleGY','tou','rt','lkw','nby','nbs','mbk','hi','ana','anv','shc','kd','nrt','gxt','cdm','dpw','xse','zg','ncO','e','lookHand','tn','xp','lac','wkt','mva','mc','at','k','rsk','tgp','apc','ru','pst','lsg','lse','lsx','bcp','frp','ply','gcm','dnt','swc','eqa','xfc','xpl','xcn','nbk','ltk','una','Z','xnn','dnn','nrv','tnv','xlb','apl','mco','clr','tcp','hcf','cgc']);
 // the creature type a computer player names when creatures of every other type are hit: the one that keeps most of
 // its own side and least of the others'
 function sparedType(p){
@@ -557,8 +558,8 @@ function spellPending(end){
 // a spell that didn't resolve: no buyback, no rebound, and an adventure doesn't stay in exile to be cast
 const unresolved=it=>toZone(it.c,it.fb?'ex':'gy',true);
 function spDone(it,c){
-  const rb=!it.fb&&it.from==='hand'&&c.fx.some(f=>f.tr==='N'&&f.op==='rbd');
-  const end={p:it.p,g:it.g,c:it.c,...(it.returnTo&&{back:it.returnTo}),rb,z:it.fb||rb?'ex':it.kick&&kickOf(c)?.a[1]==='b'?'hand':'gy'};
+  const pdg=paradigm(c,it),rb=!pdg&&rebounds(it,c);
+  const end={p:it.p,g:it.g,c:it.c,...(it.returnTo&&{back:it.returnTo}),...(it.exw&&{exw:it.exw}),rb,...(pdg&&{pdg:1}),z:it.fb||rb||pdg?'ex':it.kick&&kickOf(c)?.a[1]==='b'?'hand':'gy'};
   if(spellPending(end))(G.spellEnds??=[]).push(end);
   else finishSpell(end);
 }
@@ -568,12 +569,16 @@ function finishSpell(end){
   const z=end.z==='ex'&&!end.rb?'ex':dest||end.z;
   // "exile that card instead of putting it into your graveyard as it resolves. If you do, return it to your hand …"
   const back=end.back&&(z==='gy'||z==='ex'&&end.z==='ex'&&!end.rb);
-  toZone(end.c,back?'ex':z==='bot'?'lib':z);
+  const held=end.exw&&!back&&z==='gy';
+  toZone(end.c,back||held?'ex':z==='bot'?'lib':z);
+  if(held){const w=where(end.c.id);if(w?.z==='ex'){w.c.xl=end.exw.id;if(end.exw.o!=null)w.c.xlo=end.exw.o;if(end.exw.n)w.c.xct=end.exw.n}}
   const sus=G.cx?.[end.g]?.spellSus;
   if(sus&&z==='ex'&&!end.rb){const w=where(end.c.id);if(w?.z==='ex')suspendCard(w.c,sus,card(end.c).n)}
   if(back){const w=where(end.c.id);if(w?.z==='ex')(G.nes??=[]).push({id:w.c.id,object:w.c.objectId??0,z:'ex',p:end.back.p,act:'h',how:'',n:end.back.n})}
   if(dest==='lib')shuffle(G.players[end.c.o].lib);
   if(end.rb&&!dest){const w=where(end.c.id);if(w?.z==='ex')w.c.rbd=1}
+  if(end.pdg)beginParadigm(end.c,G.players[end.p]);
+  if(G.cx?.[end.g]?.enc)encodeCard(end.c,G.cx[end.g].enc);
 }
 function finishReadySpells(){
   const pending=G.spellEnds;
@@ -590,7 +595,8 @@ function toZone(c,z,failed){ // move a card from the stack to a zone
   // Nexus of Fate: shuffled into the library instead, also from the stack (move() does the same for every other zone)
   const shuffled=z==='gy'&&!!dbk(c.k)?.fx.some(f=>f.op==='shl');if(shuffled){z='lib';log(c.o,`${card(c).n} is shuffled into the library.`,'q')}
   if(z==='gy'&&card(c).dxA)z='ex';
-  if(z==='gy'&&(own.fcl===G.turns||graveExiles(c,c.o,'stack')))z='ex';
+  const by=z==='gy'&&graveExiles(c,c.o,'stack');
+  if(by||z==='gy'&&own.fcl===G.turns){z='ex';if(by&&voidMark(by))n.voi=1}
   z=commanderDestination(n,z);
   if(z==='top')own.lib.unshift(n);else own[z].push(n);
   if(shuffled&&z==='lib')shuffle(own.lib);

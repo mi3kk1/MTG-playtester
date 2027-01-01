@@ -238,7 +238,7 @@ const CM = {
       if (!r) return;
       t.f.eh = r.host.id;
     }
-    if ((isGy(t.f) || ['fg', 'gcp', 'dg', 'pk'].includes(t.f.op)) && a.ids.length) {
+    if ((isGy(t.f) || ['fg', 'gcp', 'cgc', 'dg', 'pk'].includes(t.f.op)) && a.ids.length) {
       const spec = multi(t),
         L = spec?.L || cand(t.f, t);
       if (
@@ -301,6 +301,7 @@ const CM = {
     const t = trOf(a.t),
       i = where(a.id);
     if (!t || !i || (isGy(t.f) && !cand(t.f, t).some(c => c.id === a.id))) return;
+    if (t.f.op === 'cgc' && !multi(t)?.L.some(c => c.id === a.id)) return;
     if (t.f.op === 'G' && !t.f.a[5]) {
       if (t.ann) return doTr(t, { tg: a.id });
       dropTr(t);
@@ -925,22 +926,25 @@ const CM = {
       return;
     }
     const c = card(i),
+      hid = f.op === 'U' && f.a[0] === 'x' && f.a[3] === 'f', // face down
       z = f.op === 'R' ? (f.a[1] === 'b' ? 'bf' : 'hand') : { b: 'bf', g: 'gy', x: 'ex' }[f.a[0]] || 'hand';
     log(
       HU,
       `${a.n}: ${c.n} ${{ bf: 'enters the battlefield', hand: 'to hand', gy: 'to the graveyard', ex: 'to exile' }[z]}.`,
       undefined,
-      z === 'hand' ? `${a.n}: a card to hand.` : undefined
+      z === 'hand' ? `${a.n}: a card to hand.` : hid ? `${a.n}: a card face down in exile.` : undefined
     );
     if (z === 'hand' && p.sqg != null) {
       const X = cxo({ g: p.sqg });
       X.tk = (X.tk || 0) + 1; // put into the hand this way
     }
+    if (z === 'ex' && p.sqg != null) recordExile(cxo({ g: p.sqg }), i); // exiled this way
     const r = move(i, z, z === 'bf' ? { c: HU, tap: f.op === 'R' && f.a[3] !== 'u' ? 1 : 0 } : { force: 1 });
     const fr = r && f.op === 'R' && f.a[3] === 'q';
     if (f.a[0] === 'x') {
       const x = where(i.id);
       if (x) x.c.av = a.s;
+      if (x && hid) x.c.fdx = p.i;
     }
     if (r) etb(r);
     if (fr) fractal(r);

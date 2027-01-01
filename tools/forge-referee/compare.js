@@ -196,6 +196,7 @@ function play(name, key, plan, answer, turn, ability) {
     const it = { id: G.nid++, p: 0, c: card, x: c.c?.x ? 2 : 0, from: 'hand', fx: [] };
     if (it.x) card.x = it.x;
     it.g = it.id;
+    if (c.fx.some(f => f.op === 'fbx')) it.fb = 1; // "Exile ~" as the last words of a spell
     // extra costs of the spell, paid with what Forge paid
     const P = plans(fx, slots);
     info.plans = P.length;
@@ -315,7 +316,7 @@ function tidy(c) {
 }
 const LATER = new Set(['im', 'imp', 'ict']);          // "you may play it this turn": the AI's seat takes the card into its hand instead
 const OWN_JUDGMENT = new Set(['dvr', 'unl', 'xpl', 'v', 'w', 'pr', 'wld']); // choices without a payment that the engine makes for a computer seat
-const SEAT_DECIDES = [[['t$'], 'our computer seat decides whether to pay life'], [['dvr'], 'our computer seat decides what to devour'], [['zg', 'fg'], 'casts a card from a graveyard'], [['tx'], 'an opponent decides whether to pay'],
+const SEAT_DECIDES = [[['t$'], 'our computer seat decides whether to pay life'], [['dvr'], 'our computer seat decides what to devour'], [['zg', 'fg', 'cgc'], 'casts a card from a graveyard'], [['hcf'], 'an opponent decides which cards, the seat what to cast'], [['tx'], 'an opponent decides whether to pay'],
   [['fof', 'cgh'], 'an opponent decides'], [['wld'], 'the seat chooses X'], [['cwp', 'wc'], 'a random card'], [['mnf', 'moon'], 'the engines name the changed card differently'], [['xcb'], 'a second combat'], [['tou'], 'the seat chooses to tap or untap'],
   [['vtp', 'vt'], 'a vote'], [['enlist'], 'the seat chooses who enlists'], [['upA'], 'the seat chooses what to pay for'], [['nec'], 'the seat chooses how often to pay life'], [['kd'], 'the seat divides the damage'], [['hw'], 'we check the condition when activating, Forge when resolving']];
 /** Creatures of the test tables: attacking with "the" Serra Angel is ambiguous when there are two. */

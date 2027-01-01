@@ -100,6 +100,8 @@ function graveExiles(i,own,from){
   }
   return null;
 }
+// flag v: exiled with a void counter on it (voi, free-casting.js)
+const voidMark=s=>card(s).fx.some(f=>f.tr==='N'&&f.op==='Y'&&(f.a[2]||'').includes('v'));
 // N:dxl,Z: "if ~ would die, put it on top (top) or on the bottom (lib) of its owner's library, or shuffle it into it (shl), instead"
 const diesTo=c=>c.cr&&c.fx.find(f=>f.tr==='N'&&f.op==='dxl')?.a[0];
 /* N:enb,ZONES,FILTER: matching cards in those zones can't enter the battlefield (Grafdigger's Cage). N:enb,,FILTER,ex: they are
@@ -136,7 +138,8 @@ function move(i,z,o={}){
     const to=diesTo(c);z=to==='top'?'top':'lib';if(to==='shl')own.shl=1;
     log(i.o,`${c.n} ${to==='shl'?'is shuffled into':to==='top'?'goes on top of':'goes on the bottom of'} the library instead of dying.`,'q');
   }
-  if(z==='gy'&&graveExiles(i,i.o,from))z='ex';
+  let voided;
+  if(z==='gy'&&(voided=graveExiles(i,i.o,from)))z='ex';
   if(LBK&&from==='bf'&&c.fx.some(f=>f.op==='Y'&&f.tr==='N'))(LBK.yx??=[]).push({...i});
   const taker=from==='bf'&&z==='gy'?exiledInstead(i,c):null;if(taker||from==='bf'&&z==='gy'&&(dieExiled(i,c)||hitExiled(i,c)))z='ex';
   /* per-turn marks: revolt, a nonland permanent left, a card left your graveyard, a creature card went to your graveyard */if(from==='bf'){ctrl.rvt=G.turns;if(!c.land)G.nlb=G.turns}if(z==='gy'&&c.cr&&!isTok(i))own.cgy=G.turns;if(from==='bf'&&z==='hand')own.hfb=G.turns;
@@ -145,7 +148,7 @@ function move(i,z,o={}){
   if(from==='bf'&&G.players.some(q=>q.ex.some(x=>x.xu&&x.xw===i.id)))(G.xq??=[]).push(i.id);
   const snap=wa?{...i,wa:1}:wb?{...i,wb:1}:{...i},died=from==='bf'&&(z==='gy'||(isTok(i)&&z==='gy'));let ret;
   if(!isTok(i)){
-    const n={id:i.id,objectId:nextObject(),k:i.k0||i.k,o:i.o,c:i.o};if(i.cmd)n.cmd=1;
+    const n={id:i.id,objectId:nextObject(),k:i.k0||i.k,o:i.o,c:i.o};if(i.cmd)n.cmd=1;if(voided&&voidMark(voided))n.voi=1;
     if(i.mel!=null){const m=where(i.mel);if(m?.z==='ex'){m.p.ex.splice(m.i,1);G.players[m.c.o][z==='bf'?'bf':z==='top'||z==='lib'?'lib':z].push(m.c)}}
     if(from==='gy'&&z!=='gy')gyDeparture(own,i);
     if(from==='bf'&&z==='hand'&&!c.cr)evp('rb',ctrl);

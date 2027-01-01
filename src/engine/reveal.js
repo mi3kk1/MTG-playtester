@@ -1,15 +1,16 @@
 // revealing cards from the top of libraries (requests 176 and 177)
 /* ru,WHO,FILTER,COUNT,DEST,REST,MOD: WHO reveals cards from the top of the library until COUNT cards fit.
    WHO: a player code of whoP, T target player, To target opponent. FILTER may end in '~' and a comparison with the sacrificed
-   card, the earlier target or the card of the event: ct shares a creature type, card shares a card type, gt / lt / le1
-   higher, lower or at most one higher mana value.
+   card, the earlier target or the card of the event: ct shares a creature type, card shares a card type, gt / lt / le / eq
+   higher, lower, at most the same or the same mana value.
    DEST: h hand, g graveyard, b battlefield, y battlefield under your control; t tapped, a attacking as well.
    sN exile with N time counters and suspend; with H after b or y you may put it onto the battlefield, otherwise into the
    hand, with B otherwise it stays with the rest.
    REST: b bottom in a random order, g graveyard, s shuffled into the library, x exile, h hand. MOD may: you may do it.
    Afterwards: revealed is the number of cards turned over, mvRevealed the mana value of those that fit. */
 function revealFits(flt,p,ref){
-  const [plain,rel]=flt.split('~');
+  const [plain,rel,...more]=flt.split('~');
+  if(more.length){const A=revealFits(plain+'~'+rel,p,ref),B=revealFits('~'+more.join('~'),p,ref);return i=>A(i)&&B(i)} // both: ~lt~card
   if(!rel)return i=>fit(i,plain,p);
   if(!ref)return()=>false;
   const words=t=>(t||'').split(' // ')[0].split(' ').filter(w=>/^(Artifact|Battle|Creature|Enchantment|Instant|Kindred|Land|Planeswalker|Sorcery)$/.test(w));
@@ -17,7 +18,7 @@ function revealFits(flt,p,ref){
   const test={
     ct:i=>{const T=ctyp(card(i));return T.length>0&&(T.includes('*')?had.length>0||all1:all1||T.some(t=>had.includes(t)))},
     card:i=>words(card(i).t).some(t=>words(ref.t).includes(t)),
-    gt:i=>card(i).cmc>ref.mv,lt:i=>card(i).cmc<ref.mv,
+    gt:i=>card(i).cmc>ref.mv,lt:i=>card(i).cmc<ref.mv,le:i=>card(i).cmc<=ref.mv,eq:i=>card(i).cmc===ref.mv,
   }[rel];
   return i=>fit(i,plain,p)&&test(i);
 }
@@ -135,7 +136,7 @@ function exilePlay(f,p,src,X,it,N,sn){
     const there=out.map(id=>where(id)).filter(w=>w?.z==='ex').map(w=>w.c);
     if(!there.length)continue;
     for(const i of there)recordExile(X,i); // "for each red card exiled this way"
-    if(until==='c'){for(const i of there){i.av=src.id;const c=card(i),good=!K(c,'C','S').length&&pure(()=>spellScore(p,i))>0;if(!c.land&&rulePick(p,['castFree',src?.id,it?.g,i.id],`${sn}: cast ${c.n} without paying its mana cost?`,['Yes','No'],good?0:1,null,[cardChoice(i),null])===0)freeCast(p,i)}continue}
+    if(until==='c'){for(const i of there){i.av=src.id;const c=card(i),good=freeGood(p,i);if(!c.land&&rulePick(p,['castFree',src?.id,it?.g,i.id],`${sn}: cast ${c.n} without paying its mana cost?`,['Yes','No'],good?0:1,null,[cardChoice(i),null])===0)freeCast(p,i)}continue}
     got.length=0;if(!look&&K1)choose(there);else got.push(...there);
     for(const i of there){
       i.av=src.id;
@@ -171,10 +172,10 @@ function castFromExile(p,ids,src,it,sn,ok=i=>!card(i).land&&!tried.has(i.id),mos
   for(let n=0;n<most;n++){
     const L=open().filter(ok).sort((x,y)=>card(y).cmc-card(x).cmc);
     if(!L.length)break;
-    let auto=L.findIndex(i=>!K(card(i),'C','S').length&&pure(()=>spellScore(p,i))>0);if(auto<0)auto=L.length;
+    let auto=L.findIndex(i=>freeGood(p,i));if(auto<0)auto=L.length;
     const o=rulePick(p,['castNow',src?.id,it?.g,n],`${sn}: cast a card without paying its mana cost?`,[...L.map(i=>card(i).n),'None'],auto,null,[...L.map(cardChoice),null]);
     if(o>=L.length)break;
-    freeCast(p,L[o]);
+    const mv=card(L[o]).cmc;if(freeCast(p,L[o]))noteFree(it,mv);
     tried.add(L[o].id);
   }
 }

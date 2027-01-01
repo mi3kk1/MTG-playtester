@@ -21,8 +21,8 @@ function triggerGrantors(){
 function grantedTriggers(i){
   if(i.gtL)return i.gtL;
   const L=triggerGrantors();
-  if(!L.length||i.c==null||byId(i.id)!==i)return NOGT;
-  const r=[];
+  if(!L.length&&!G.enc||i.c==null||byId(i.id)!==i)return NOGT;
+  const r=encodedRules(i);
   for(const s of L)for(const f of card(s).fx){
     if(f.tr!=='N'||f.op!=='gt')continue;
     const [F,rule,other,scope]=f.a,P=G.players[s.c];

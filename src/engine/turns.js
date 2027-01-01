@@ -88,7 +88,7 @@ function startTurn(p,x){
   for(const d of(G.nu||[]).splice(0)){const q=G.players[d.p];if(!q.dead)apply(d.f,q,d.src,undefined,{g:G.nid++})}
   delayed(p,'u');if(p.dead)return;
   returnAtUpkeep(p);
-  for(const i of[...p.ex])if(i.rbd){delete i.rbd;log(p.i,`${card(i).n} rebounds.`,'q');freeCast(p,i)}
+  for(const i of[...p.ex])if(i.rbd)rebound(p,i);
   for(const i of[...p.ex])if(i.sus>0)timeOff(p,i);
 }
 function drawStep(p){
@@ -109,6 +109,7 @@ function firstMain(p){
   for(const i of[...p.bf])if(lastChapter(card(i)))put(i,'lo',1);
   delayed(p,'m');
   evp('f1',p);
+  if(p.pdg)paradigms(p);
   for(const q of alive())evp('f1A',q,{xc:p.i}); // "at the beginning of each player's first main phase"
 }
 function phase(k,p){ // upkeep and end step with everyone involved

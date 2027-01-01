@@ -616,3 +616,31 @@ Conditions: `died!N!FILTER` (creatures that died this turn), `mayh` (this card w
 **Conditions.** `?stg1!F` the spell has one single target and it fits, `?tok!F` the token just created fits, `?istok`, `?sbjcst` the object of the trigger was cast, `?atpl` it attacks a player, `?atf!F!A` any attacker fits.
 
 **Known gaps.** `?stg1`: a person who declines an optional second target gets no copy. Unearth still works without the stack. Still asking: cipher, Hofri, Springheart, Stangg, Delina, Court of Vantress, Dance of Many.
+
+## Requests 407–418: casting without paying mana (free-casting.js)
+
+**What every free cast goes through (407).** `freeCast` and `castCopy` ask `freeOk` first: a rule like "can't cast noncreature spells" forbids the spell, and its additional costs must be payable. `freeCosted` then pays the additional costs and the commander tax; a person chooses what is given up. A computer casts a spell for free if `freeGood` says so: it does something useful, or it removes something an opponent has.
+
+**From a pool (408).** `cfr,POOL,N,FILTER,REST,FLAGS,TOTAL`: cast up to N spells from `h` your hand, `g` your graveyard, `c` the command zone, `x` the cards this effect exiled, `m` milled, `d` discarded, `e` your cards in exile, `t` the top card of your library, `w` exiled with ~. REST says where the others go (`h`, `b`, `g`). FLAGS `c` copies, `e` exiled afterwards, `1` one of each card type, `H` haste. TOTAL is the highest total mana value. N `0` only carries out REST. Amounts afterwards: `cfn`, `mvCast`. Cards that `xpl` exiled for it need its flag `q` (no permission to play them later).
+
+**Copies from graveyards (409).** `cgc,WHO,FILTER,COUNT,COPIES` targets cards in a graveyard (`Y`, `O`, `A`, `R` a random player), exiles them and offers a copy of each. COUNT `all` doesn't target.
+
+**From your hand (410).** `fcp,FILTER,FLAGS`: this turn such spells cost nothing; `1` only one of them. The client casts them with `aw:0`, like `N:fcs`.
+
+**Rebound, cipher, paradigm, ripple (411–413).** `N:rbd` on the spell, `N:rbg,FILTER` on a permanent, `rbs[,N]` for the spell of the event. `S:cph` is the last effect of a cipher spell; the card is encoded on a creature, whose combat damage then offers a copy (`ccy`). `N:pdg` paradigm. `cs:rpl,N` ripple.
+
+**Plotted cards (414).** `plx`: the cards this effect exiled become plotted. Trigger `bpl`: ~ becomes plotted.
+
+**From another hand (415).** `hcf,WHO,FILTER,FLAGS,N`: look at that player's hand and cast a spell from it. `v` everyone sees it, `c` a copy. With N that player chooses N cards first. It announces its target with the spell.
+
+**Further rules for the next spell (416).** `nst,FILTER,RULE,FLAGS`: the next such spell this turn has RULE (`dc@tm+-1@c` cascade). `*` every such spell, `h` only from the hand.
+
+**Exile until, void counters, hideaway (417).** `xut,WHO,TOTAL,FILTER` exiles from the top until the total mana value or a card that fits is reached. `voi`: one card with a void counter may be played this turn. `hw[,N[,c]]` asks before it plays the hidden card, and a land needs a land drop.
+
+**The resolving spell (418).** `sxl[,COUNTER]`: the spell of the event is exiled instead of going to a graveyard and is then "exiled with ~". Filter word `xct_COUNTER`.
+
+**Also new.** Condition `fsp` (that player's first spell this turn), `U,x,…,f` exiles face down (the log doesn't name the card), `N:nc` with a number of spells.
+
+**A person is asked now.** Cascade, discover, rebound and hideaway say "you may". Before, a person's card was cast at once. Declined, a cascade card goes to the bottom, a discovered card into the hand.
+
+**Known gaps.** Targets of older `fg` effects (Arcane Heist) are still chosen on resolution. Still asking: Call Forth the Tempest, Echocasting Symposium, Sunforger, Etali, Aetherworks Marvel, Howltooth Hollow, Shelldock Isle.
