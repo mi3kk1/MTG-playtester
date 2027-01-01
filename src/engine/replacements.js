@@ -67,9 +67,16 @@ function replaceAmount(p,kind,n,effects,preview=false){
     const {op,use}=remaining.splice(index,1)[0];
     if(op==='prevent'){n=use(n);continue}
     if(op==='m1'){n=Math.min(n,1);continue}
+    if('c=^'.includes(op[0])){const k=Number(op.slice(1));n=op[0]==='c'?Math.min(n,k):op[0]==='='?k:Math.max(n,k);continue} // at most, exactly, at least
     n=op==='h'?Math.floor(n/2):op[0]==='x'?n*Number(op.slice(1)):Math.max(0,n+Number(op));
     if(!Number.isFinite(n))throw new Error('Invalid replacement amount');
   }
   return n;
 }
-const modifier=(s,op)=>({id:s.id,name:card(s).n,op:/^\d+$/.test(op)?'+'+op:op});
+// an amount that is no number ('+pow') is counted now, for the permanent the rule is on
+function modifierOp(s,op){
+  if(/^\d+$/.test(op))return '+'+op;
+  if(op[0]==='l')return '-'+op.slice(1); // that much less, which is no prevention
+  return /^[+^]/.test(op)&&!/^[+^]-?\d+$/.test(op)?op[0]+(num(op.slice(1),G.players[s.c],s)||0):op;
+}
+const modifier=(s,op)=>({id:s.id,name:card(s).n,op:modifierOp(s,op)});

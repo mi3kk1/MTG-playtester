@@ -553,3 +553,8 @@ Since 2026-12-23 card learning may change engine files again, as a pull request 
 | 428 | Opus 3 (done, in main) | `dhd,WHO,MORE,TOKEN` | discard the hand, then that many | 8 | Dark Deal, Incendiary Command, Awaken the Erstwhile |
 | 429 | Opus 3 (done, in main) | `vil,WHO,…`, `N:vlm` | villainous choice | 4 | Sycorax Commander, The Dalek Emperor, The Valeyard |
 | 430 | Opus 3 (done, in main) | `gdc,WHO,FILTER` | discard the card with the greatest mana value | 2 | Citystalker Connoisseur, Draconic Fealty |
+| 431 | Opus 3 (in review) | `N:tkx,…`, `N:tdb,…,FACTOR`, `tdt,N` | other or additional tokens | 20 | Chatterfang, Jinnie Fay, Donatello, Xorn |
+| 432 | Opus 3 (in review) | `N:rdr,…`, `rdt,…`, `pvn,…,TO>DEST` | damage is dealt to something else | 48 | Pariah, Palisade Giant, Nomads en-Kor, Captain's Maneuver |
+| 433 | Opus 3 (in review) | `N:dwr` with `ins`, `?`, `1`; `ndr,…`, `abu`, `gyi`, `sgs`, `lko` | something else instead of a draw | 22 | Underrealm Lich, Abundance, Quantum Riddler, Words of Worship |
+| 434 | Opus 3 (in review) | `lgl`, `llx`, `mlx`, `pcm`, `cm,…,B`, `cnd`, `prx`, `kpm` | life, mill, counters and unspent mana | 15 | Bruvac, Tainted Remedy, Bloodletter of Aclazotz, Kruphix |
+| 435 | Opus 3 (in review) | `sd` with `c`, `=`, `^`, `l`, `i`; `sdm,…` | how much damage, or something else | 32 | Fated Firepower, Obosh, Soul-Scar Mage, Insult |

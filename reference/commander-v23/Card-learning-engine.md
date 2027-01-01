@@ -680,3 +680,21 @@ Conditions: `died!N!FILTER` (creatures that died this turn), `mayh` (this card w
 **Also new.** `G,U` exiles the graveyard of the player named before. `dl.…` and `mvDiscarded` know the card discarded as a spell's additional cost (Grab the Prize).
 
 **Known gaps.** `cn,N,T` offers a person only creatures of their own. Still asking: Binding Negotiation, Reckoner Shakedown, Collective Brutality, Thought-Stalker Warlock, Baleful Stare, Mardu Charm, Kamiz, Khorvath's Fury, Davros, Anje, The Raven Man.
+
+## Requests 431–435: "instead" effects (replacing.js)
+
+Every rule changes the same event once (CR 614.5), also when several permanents have such a rule.
+
+**Tokens (431).** `N:tkx,HOW,FILTER,TOKEN,N[,WHO[,TOKEN2]]`: if tokens that fit FILTER would be created under your control (WHO `O`: an opponent's). HOW `+` those and N more TOKENs, `*` those and that many TOKENs, `=` that many TOKENs instead, `?` the same if the player wants, with TOKEN2 as a second kind to choose from. `N:tdb[,WHO[,FILTER[,FACTOR]]]` takes a filter and a factor. `tdt,N`: N times as many this turn. First tokens are swapped, then extras are added, then everything is doubled. Copies (`cp`) follow the same rules.
+
+**Redirected damage (432).** Static `N:rdr,TO,FROM,KIND,DEST`, for the turn `rdt,TO,FROM,KIND,AMOUNT,DEST`, with a target `pvn,TYPES,N,FILTER,,,FROM,KIND,TO>DEST`. TO, FROM, KIND and AMOUNT are written as for `psh`; `ub` is an unblocked creature, `O` your opponents, `Z` the target, `1` the target of an earlier `pvn,TYPES,0`, which only aims. DEST: `S` ~, `H` what it is attached to, `C` the source's controller, `M` the source, `V` or `W` the controller or owner of what would be dealt damage, `Y` you, `Z`, `1`, `?FILTER` a permanent of yours chosen on resolution. The source stays the same, so lifelink and deathtouch still count. If DEST is gone, the damage stays where it was. With several rules the affected player chooses the order.
+
+**Draws (433).** `N:dwr,WHO,WHEN,WHAT,FLAGS`: WHEN `ins` is once per instruction (`+1` in WHAT: one more). FLAGS `?` you may, `1` the first such draw each turn. WHAT can join effects with `&&`; `~` in front: the drawing player carries it out. `ndr,WHO,1|'',WHAT`: the next draw, or every draw, of this turn; `#x` is X. New effects for WHAT: `abu` (land or nonland), `gyi,FILTER,hand|bf[,L]` (from the graveyard, `L` you lose if you can't), `sgs,N,FILTER`, `lko,N`.
+
+**Life, mill, counters, mana (434).** `N:lgl,O|A|C` life is lost instead of gained (`C`: only from that player's own spells and abilities), `N:llx,x2,O` more life is lost, `N:mlx,WHO,x2|+4` more cards are milled (`millAmount`: every mill has to ask it), `N:pcm,energy,x2|+1`, `N:cm,…,B` only counters you put on your own permanents, `N:cm,S,…` ~ itself, `N:cnd` draw before conniving, `N:prx` proliferate twice, `N:kpm,C|R|B` unspent mana becomes that color.
+
+**How much damage, or something else (435).** `sd` takes `cN` at most N, `=N` exactly, `^N` at least, `lN` N less (this isn't prevention), and an amount like `+qc` or `+op`, counted for ~. WHO `H` is the attached creature, TO `H` the enchanted player. `N:sd,i,…,THEN`: no damage but THEN, steps joined by `+`: `mill`, `exl`, `p1`, `qc`, `m1`. `N:phd,g|m,,i` is the same for ~ itself. `sdm,OP,WHO,TO,KIND,SOURCE,TARGET,oth[,n]` is such a rule for the turn (`n`: until your next turn; TO `E`: the player of the trigger; SOURCE `Z`: the earlier target).
+
+**Computers.** `redirectPlan` looks at the running combat and the stack and weighs who would be hit before and after. Without coming damage the effect isn't used.
+
+**Known gaps.** Still asking: Uba Mask, Lich, Nefarious Lich, Delaying Shield, Shining Shoal, Reverberation, Ascent of the Worthy, Overblaze, Jeska, Bitter Feud, Scion of Halaster, Ormos, Tekuthal, Words of War, Words of Wind, Aether Refinery, Izzet Generatorium, Gisa, The Darkness Crystal, Undead Alchemist, Ojer Taq, Ojer Axonil. Replaced scry and explore aren't covered.

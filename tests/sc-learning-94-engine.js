@@ -159,6 +159,6 @@ check('110 Prismabasher pumps at most as many creatures as there are colors',()=
 check('cards of these requests are automatic',()=>{
   for(const k of ['Second Chance','Flickerwisp','Steel Hellkite','Mirror Entity','Decimate','Curse of Opulence','Kuldotha Flamefiend',
     'Iron Fist, Hero for Hire','Golem-Skin Gauntlets','Ojutai Exemplars','Burning Cloak','Prismabasher','Profane Command'])assert(!E.find(k).un,k);
-  for(const k of ['Curse of Echoes','Curse of Bloodletting','Chaotic Transformation','Venser, the Sojourner'])assert(E.find(k).un,k);
+  for(const k of ['Curse of Echoes','Chaotic Transformation','Venser, the Sojourner'])assert(E.find(k).un,k);
 });
 console.log('sc-learning-94-engine: '+tests+' ok');
