@@ -406,3 +406,7 @@ PR 57 (requests 375 to 380) is in main with one fix, no card data changed: a Clo
 ## Review of engine package 49: merged as version 24.66
 
 PR 58 (requests 381 to 385) is in main with one card fixed: Safe Haven kept itself and returned its creatures. "You may sacrifice ~. If you do" as a price is `u~|&Y:`, not `u~|s:` (`s` counts only for activated abilities). Details: Quality-control.md, "Check of version 24.66".
+
+## Review of engine package 50: merged as version 24.68
+
+PR 60 (requests 386 to 392) is in main, no card data and no engine source changed. One older gap in the page fixed, found with Voice of All: a Clone doesn't target, so protection doesn't matter for it (`okT` in `ui-board.js`). If a new effect says "choose" and not "target", check it against protection and hexproof for a person. Details: Quality-control.md, "Check of version 24.68".

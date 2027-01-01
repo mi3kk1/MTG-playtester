@@ -34,11 +34,25 @@ function sba(){
       const changed = checkLosses();
       if(G.over) return;
       commanderCheckpoint();
-      if(!sbaRound() && !changed && !G.commanderArrivals?.length) return;
+      if(!sbaRound() && !changed && !G.commanderArrivals?.length){ stateTriggers(); return; }
       if(G.inCleanup)G.cleanupChanged=true;
     }
     throw new Error('State-based actions did not stabilize');
   } finally { delete G.checking; }
+}
+// CR 603.8. st?COND: a state trigger ("When ~ has no ice counters on it, …"). It triggers as soon as the state is there and
+// not again while the ability waits. The first part's condition is that state. What can't change it (a sacrifice that is
+// forbidden) would go on for ever: after five times in a turn it stops.
+const stateWaits=i=>G.stack.some(x=>x.trig&&x.c?.id===i.id&&x.fx?.some(f=>f.tr==='st'))||G.players.some(p=>p.tr.some(t=>t.s===i.id&&t.f?.tr==='st'));
+function stateTriggers(){
+  for(const seat of apnapSeats())for(const i of [...G.players[seat].bf]){
+    if(!i.k||!dbk(i.k)?.stg)continue;
+    const p=G.players[seat],F=fl(i,'st');
+    if(!F.length||!cond(F[0].cnd,p,i,{id:i.id})||stateWaits(i))continue;
+    if(i.stn?.t!==G.turns)i.stn={t:G.turns,n:0};
+    if(++i.stn.n>5)continue;
+    queue(p,i,F);
+  }
 }
 // CR 704.5j. Ask all controllers before moving any of the affected objects.
 function legendLosses(){

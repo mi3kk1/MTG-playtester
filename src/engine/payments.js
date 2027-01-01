@@ -86,7 +86,7 @@ function sacPair(p,s,L=sacPool(p,s,null)){
 }
 // permanents that can be returned to hand as a cost (o: another one than the source)
 const retPool=(p,r,self)=>p.bf.filter(i=>fit(i,r.flt==='Permanent'?'':r.flt,p)&&!(r.o&&i.id===self));
-function exOk(p,x,self){if(costForbidden(x,self)||!keywordCostOk(p,x,self))return false;if(x.sac?.pair&&!sacPair(p,x.sac))return false;if((x.ssf||x.m1||x.home)&&where(self)?.z!=='bf')return false;if((x.mill||0)+(x.topx||0)>p.lib.length)return false;
+function exOk(p,x,self){if(costForbidden(x,self)||!keywordCostOk(p,x,self))return false;if(x.sac?.pair&&!sacPair(p,x.sac))return false;if((x.ssf||x.m1||x.own||x.home)&&where(self)?.z!=='bf')return false;if((x.mill||0)+(x.topx||0)>p.lib.length)return false;
   if(x.sac&&sacPool(p,x.sac,x.sac.o?self:null).length<x.sac.n)return false;if(x.ret&&retPool(p,x.ret,self).length<x.ret.n)return false;
   if(x.tapc&&tapPool(p,x.tapc,self).length<x.tapc.n)return false;if(x.gyx&&p.gy.filter(i=>fit(i,x.gyx.flt,p)&&i.id!==self).length<x.gyx.n)return false;
   if(x.zx&&p.bf.filter(i=>i.id!==self&&fit(i,x.zx.flt,p)).length<x.zx.n)return false;
@@ -139,6 +139,7 @@ function plainCosts(p,x,self,r){
   }
   const i=byId(self);
   if(x.m1&&i)put(i,'m1',x.m1);
+  if(x.own&&i)put(i,x.own.k,x.own.n);
   if(x.home&&i){log(p.i,`${card(i).n} returns to hand.`,'q');move(i,'hand')}
 }
 function payAI(p,src,F,h){

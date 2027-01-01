@@ -3778,8 +3778,8 @@ function textScopes(text,fx){
   const e=plain.match(/(?:^|\n)Enchant ([^\n]+)/),scope=e&&enchantScope(e[1]);
   if(scope)edit((h,a)=>h==='N'&&a[0]==='K'&&'+-lLP'.includes(a[1]||' '),(h,a)=>({a:['K',a[1],a[2]||'','','',scope[0],scope[1]]}));
   // "This effect doesn't remove this Aura" / "… doesn't remove Auras"
-  const stays=plain.match(/This effect doesn't remove (Auras)?/);
-  if(stays)edit((h,a)=>h==='N'&&a[0]==='xp',(h,a)=>put(a,2,stays[1]?'auras':'self'));
+  const stays=plain.match(/This effect doesn't remove (Auras(?: and Equipment (you control))?)?/);
+  if(stays)edit((h,a)=>h==='N'&&a[0]==='xp',(h,a)=>put(a,2,stays[2]?'mine':stays[1]?'auras':'self'));
   // keyword abilities that only work as a sorcery say so in their reminder text only
   {const srs=h=>/[?&]srs\b/.test(h)?h:/\?/.test(h)?h.replace('?','?srs&'):h+'?srs',line=k=>new RegExp('(?:^|\\n|, )'+k+'(?: |—)','i').test(plain);
     const L=[['enc|crf|stn',/^[ag]/,()=>true],['P',/^g/,()=>line('scavenge')],['qc',/^a[^T]*$/,()=>line('level up')],['sdl',/^a/,()=>true],['U',/^y./,()=>line('transmute')]];

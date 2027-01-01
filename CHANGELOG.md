@@ -12,6 +12,14 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.68 (2027-01-01)
+
+- 101 more cards run by themselves, among them Caged Sun, Gauntlet of Power, Iona, Oona, Crosis, Rith, Voice of All, Giver of Runes, Brave the Elements, Nyx Lotus, Dark Depths, Darksteel Reactor, Endrek Sahr, Yisan and Sudden Spoiling.
+- "As this enters, choose a color" now works in every rule of the card: bonuses, mana, protection, triggers.
+- Cards that wait for a state ("When it has no ice counters on it, …") notice it by themselves.
+- Protection gained in response now saves a creature from a computer player's spell, too.
+- A Clone can copy creatures with protection from blue or from everything: it doesn't target.
+
 ## 24.67 (2026-12-31)
 
 - Computer players think for a shorter time on crowded tables: at most about 0.5 instead of 0.8 seconds per decision. On small tables nothing changes, and in 60 comparison games they won as often as before.

@@ -787,3 +787,13 @@ Open:
 ## Version 24.67: shorter thinking time of the computer players
 
 One factor (`THINK` in `src/ai.js`) for all budgets of the smart AI, no rule changed. Measurements: [AI-thinking-time.md](AI-thinking-time.md).
+
+## Check of version 24.68 (requests 386 to 392, PR 60)
+
+Tried at the table as a person, besides the tests of the package: about 60 situations, among them Caged Sun and Gauntlet of Power with basic and dual lands and with an opponent's lands; Iona against both sides; Voice of All, Giver of Runes, Flickering Ward and Benevolent Blessing against spells and Auras of several owners; Oona, Crosis, Treva, Dromar, Persecute and Addle with the other hands hidden until they are revealed; Dark Depths, Plague Boiler, Deadly Designs, Mazemind Tome, Endrek Sahr and The Cheese Stands Alone at the edge of their state; Hidden Predators and Lurking Jackals when the state ends again; Day of Black Sun with an indestructible creature; Trenzalore Clocktower, Tarnation Vista, Nyx Lotus and Selvala.
+
+Fixed:
+- Older: a person's Clone couldn't copy a creature with protection from blue (or Progenitus), because the page and the server treated the choice as a target. It went to the graveyard without a question. `okT` in `ui-board.js` leaves protection out for `cln` now, as it did for hexproof. Computer players were not affected.
+
+Open (from the pull request, accepted):
+- Curses of a color stay on a player who gains protection from that color.

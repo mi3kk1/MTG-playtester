@@ -134,6 +134,7 @@ function exilePlay(f,p,src,X,it,N,sn){
     else if(rest.length){const L=new Set(rest);q.lib=[...q.lib.filter(i=>!L.has(i)),...shuffle(rest)]}
     const there=out.map(id=>where(id)).filter(w=>w?.z==='ex').map(w=>w.c);
     if(!there.length)continue;
+    for(const i of there)recordExile(X,i); // "for each red card exiled this way"
     if(until==='c'){for(const i of there){i.av=src.id;const c=card(i),good=!K(c,'C','S').length&&pure(()=>spellScore(p,i))>0;if(!c.land&&rulePick(p,['castFree',src?.id,it?.g,i.id],`${sn}: cast ${c.n} without paying its mana cost?`,['Yes','No'],good?0:1,null,[cardChoice(i),null])===0)freeCast(p,i)}continue}
     got.length=0;if(!look&&K1)choose(there);else got.push(...there);
     for(const i of there){

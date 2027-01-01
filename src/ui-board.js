@@ -14,7 +14,8 @@ const firstTarget=t=>t?.ann!=null?(G.stack.find(s=>s.id===t.ann)?.fx||[]).filter
 const okT=(i,f=U.mode?.f,t=U.mode?.t)=>{const p=G.players[HU];if(!f)return false;if(U.mode?.st==='me')return i.c===HU&&(f.op==='mc'?allC(i)>0:card(i).cr&&fit(i,f.a[1],p));
   if(aimedBefore(t).includes(i.id))return false; // "another target"
   if(f.op==='vtc')return i.c!==+f.a[1]&&fit(i,f.a[2],G.players[+f.a[1]]);
-  if(t?.src&&prot(i,t.src))return false;if(i.c!==HU&&f.op!=='ut'&&!(f.op==='cln'&&f.a[2]!=='t')&&!wardPay(p,i.id,1,castTarget(t)))return false;
+  const chosen=f.op==='cln'&&f.a[2]!=='t'; // a Clone doesn't target: protection, hexproof and ward don't matter
+  if(t?.src&&!chosen&&prot(i,t.src))return false;if(i.c!==HU&&f.op!=='ut'&&!chosen&&!wardPay(p,i.id,1,castTarget(t)))return false;
   if(f.op==='swc')return(i.c===HU||!has(i,'X'))&&i.id!==(f.a[0]==='S'?t?.s:null)&&(swapFits(p,swapFor(f,t?.s),i,1)||f.a[0]!=='S'&&swapFits(p,swapFor(f,t?.s),i,0));
   if(f.op==='eqa')return attachPick(p,f,i,{...t?.it,id:t?.s});
   switch(f.op){case'bcr':return becomesFit(p,f,i);case'tup':return i.vr==='fd'&&(!f.a[1]||fit(i,f.a[1],p))&&(i.c===HU||!has(i,'X'));case'itr':return i.c===HU&&isIncubator(i);case'bpt':return card(i).cr&&(!f.a[3]||fit(i,f.a[3],p));case'tgp':return grantTarget(p,f,i,t?.s);case'cdm':return i.c===HU&&cr0(i)&&fit(i,f.a[0]||'Creature',p);case'wt':return matches(i,f.a[4]||'c')&&(!f.a[5]||fit(i,f.a[5],p))&&(i.c===HU||!has(i,'X'))&&(f.a[0]!=='p'||card(i).cr)&&(f.a[0]!=='s'||i.c!==HU);case'pvn':return matches(i,f.a[0])&&(!f.a[2]||fit(i,f.a[2],p))&&(i.c===HU||!has(i,'X'));case'K':return matches(i,f.a[0])&&(i.c===HU||!has(i,'X'))&&!(f.a[5]==='O'&&i.c===HU)&&!(f.a[5]==='Y'&&i.c!==HU)&&(!f.a[4]||fit(i,dynF(f.a[4],p,{...t?.it,id:t?.s}),p))&&!(f.a[3]&&[...f.a[3]].some(x=>card(i).col.includes(x)));

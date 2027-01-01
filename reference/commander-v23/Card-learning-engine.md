@@ -544,8 +544,28 @@ Conditions: `died!N!FILTER` (creatures that died this turn), `mayh` (this card w
 
 **Choosing cards and permanents (382, card-picks.js).** `ltp,PLACES`: the top cards, one for each letter (`h` hand, `t` top, `b` bottom, `x` exile and playable this turn, `g` graveyard). `kro,FILTER,N,d|x`: choose up to N, the rest is destroyed or exiled. `kpo`: Tragic Arrogance.
 
-**Creatures of the opponents (383).** `tff,TOKEN`: a token for each of them, each fights a different one. `lba,WHO,TYPE/P/Q/COLORS`: they lose all abilities until end of turn. `nbn,WHO`: they can't block until your next turn.
+**Creatures of the opponents (383).** `tff,TOKEN`: a token for each of them, each fights a different one. (`lba` is now `shp`, request 392.) `nbn,WHO`: they can't block until your next turn.
 
 **Commanders, monarch, foreign hands (384).** `cmh,WHO` returns commanders to the command zone. `mxb` after an exile effect: the card returns when an opponent becomes the monarch (`G.mxb`, checked with the state-based actions). `fch[,FILTER]`: look at that player's hand, you may cast a spell from it without paying.
 
 **Smaller ones (385).** `rdo,N`: damage to an opponent chosen at random or a planeswalker of that player. `cs,e` copies the spell of the trigger. `N:xe,FILTER,N,KIND,,TYPES`: they also enter with those types.
+
+## Requests 386–392: a color a player chooses, state triggers, whole boards without abilities
+
+**A color chosen as the permanent enters (386, colors.js).** `N:chooseColor` stores `i.chosenColor`. In every rule of that card `chcol` is then the color as a filter word (`N:A,…`, `n=chcol.Creature`) and `chltr` its letter (`M`, `N:g`). `N:isc`: the permanent has that color. A copy that enters asks its own controller. `N:g,…,COLOR` (Caged Sun, Gauntlet of Power) accepts the word too.
+
+**Protection from a color of your choice (387).** `tgp,FILTER,WHO,color,RULE…` with `*` for the color; `color+c` offers colorless too, `color+a` artifacts. `tgp,…,give,RULE…` gives rules without a choice. `pst,Y,k,,FILTER` protects a player this turn.
+
+**A color chosen on resolution (388).** `clr,WHO,OPS,MORE`: OPS are effects joined with `&&`, their arguments with `@`, `*` is the color word, `%` its letter, `¤` an inner `@`. WHO `T` or `To` targets a player for them, `X` is the player of the event. `rvh,WHO` reveals a hand. Amount `evh.F`: cards of that player's hand that fit F.
+
+**Mana of one chosen color (389).** `M,one,AMOUNT`; AMOUNT may use the color with `v%` (devotion). `difpow`: different powers among your creatures.
+
+**State triggers (390, checkpoints.js).** `st?STATE:…`: triggers when the state is there (CR 603.8), is looked for after each check of the state-based actions, and doesn't trigger again while it waits. The state isn't checked again on resolution, but an intervening `slf!TYPE` is. "If you do" after the sacrifice, exile or return of ~ is `st?>left`. A state that the ability can't change stops after five times in a turn. New conditions: `olf!N` an opponent has N or less life, `nhd` a player has no cards in hand, `ocl!F!N` an opponent controls N of F, `dfmc!F` the defending player controls the most F or is tied.
+
+**Counters as a cost (391).** `&q!N[!KIND]`: put N counters on ~ (`a|T&q!1`). "Put a -1/-1 counter on a creature you control" is `&b!1`.
+
+**Whole boards that lose all abilities (392).** `shp,WHO,FILTER,TYPE/P/Q/COLORS[,p]`: for the creatures of these players, until end of turn or (`p`) for good; `+` before TYPE keeps the other types.
+
+**Fixed on the way.** Protection gained in response now also stops a spell of a computer. Computers no longer aim at a player with protection. `i` (return ~ to hand) counts for `left`.
+
+**Known gaps.** Curses of a color stay on a player who gains protection from it. `M,one` counts as mana of any color for extra-mana rules.

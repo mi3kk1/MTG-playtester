@@ -117,7 +117,7 @@ function syncWear(){
     for(const s of(hosts?.get(i)||[]).sort((a,b)=>(a.layerStamp||0)-(b.layerStamp||0)))for(const f of card(s).fx){
       const p=G.players[s.c],[size,types='',col='',how='',flt]=f.a;
       if(f.tr!=='N'||f.op!=='bea'||f.cnd&&!cond(f.cnd,p,s)||flt&&!fit(i,flt,p))continue;
-      if(types||col||how)(i.wear??=[]).push([types,col,how].join(','));
+      if((types||col||how)&&col!=='chltr')(i.wear??=[]).push([types,col,how].join(','));
       if(size){const [P,Q=P]=size.split('/').map(v=>/^\d+$/.test(v)?+v:Math.max(0,num(v,p,s)||0));i.wearPT={stamp:s.layerStamp||0,p:P,q:Q}}
     }
   }
@@ -150,6 +150,7 @@ function card(i){
   if(i.ring&&!derived.leg)derived={...derived,leg:true,t:'Legendary '+derived.t};
   if(i.armyTypes)derived={...derived,t:derived.t+' '+i.armyTypes.join(' ')};
   if(i.colPlus)derived={...derived,col:[...new Set((derived.col||'')+i.colPlus)].join('')}; // "is black in addition to its other colors"
+  if(base?.chc&&i.chosenColor&&derived.fx.length)derived=chosenColorView(derived,i.chosenColor);
   if(base?.itc&&derived.cr&&derived.fx.length)derived=chosenTypeView(derived,G?.players[i.c]?.typ);
   if(i.wear)for(const s of i.wear)derived=wearView(derived,s);
   if(i.lok)for(const e of i.lok)if(e.t==null||e.t===G?.turns)derived=lookView(derived,e.s);

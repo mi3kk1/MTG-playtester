@@ -3,6 +3,8 @@
 
 // tgp,FILTER,WHO,KIND,…: one target permanent (WHO: Y yours, O an opponent's, A any; "Yo" another one of yours).
 // KIND color: choose a color, the target gets the rules that follow until end of turn, with * for the color
+//      color+c, color+a: "from colorless or from the color of your choice", "from artifacts or …"
+//      give: the target gets the rules that follow until end of turn
 //      type,T,…: it has these types in addition, for good
 //      anim: it is also a creature with power and toughness equal to its mana value until end of turn
 //      lock: until your next turn it can't attack, block or have its activated abilities activated
@@ -27,8 +29,12 @@ function becomeAim(p,f,it){
 function grantAim(p,f,it){
   const self=it?.id,L=all().filter(i=>grantTarget(p,f,i,self)&&!prot(i,it)),best=(M,v=val)=>M.length?M.reduce((a,b)=>v(b)>v(a)?b:a):null;
   const mine=G.active===p.i&&!G.cb;
-  switch(f.a[2]){
-    case'color':return mine?best(L.filter(i=>i.c===p.i&&canAtk(i)&&pow(i)>0)):null;
+  switch(f.a[2].split('+')[0]){
+    case'give':case'color':{ // something of its own that an opponent aims at
+      const aimed=new Set(G.stack.filter(s=>s.p!==p.i).flatMap(targetsOf)),hurt=best(L.filter(i=>i.c===p.i&&aimed.has(i.id)));
+      if(hurt)return hurt;
+    }
+      return mine?best(L.filter(i=>i.c===p.i&&canAtk(i)&&pow(i)>0)):null;
     case'type':return best(L.filter(i=>i.c!==p.i&&!card(i).land&&f.a.slice(3).some(t=>!fit(i,t,p))));
     case'anim':{
       const dies=L.filter(i=>i.c!==p.i&&!card(i).cmc&&!i.p1);
@@ -54,11 +60,24 @@ function shapeT(spec){
   const [type,P,Q]=spec.split('/');
   return 'loses all abilities'+(type?` and becomes a ${P}/${Q} ${type}`:P?` and is ${P}/${Q}`:'');
 }
+// shp,WHO,FILTER,SPEC[,p]: every such creature of these players loses all abilities and becomes SPEC (as for shape above; + before
+// the type: in addition to its other types) until end of turn, p for good. WHO J: the creature this trigger is about.
+const shapeHits=(p,f,it,Q)=>f.a[0]==='J'?[byId(it?.subj?.id)].filter(i=>i&&card(i).cr):Q.flatMap(q=>q.bf.filter(i=>card(i).cr&&(!f.a[1]||fit(i,dynF(f.a[1],p,it),p))));
+function shapeAll(f,p,src,it,sn){
+  const [kind,P,Q,col='']=f.a[2].split('/'),also=kind[0]==='+',forGood=f.a[3]==='p',spec=also?`/${P}/${Q}/${col}`:f.a[2];
+  const L=shapeHits(p,f,it,f.a[0]==='J'?[]:whoP(f.a[0],p,f,it));
+  for(const i of L){reshape(i,spec,forGood);if(also)addTypes(i,[kind.slice(1)])}
+  log(p.i,`${sn}: ${L.length?group(L.map(i=>card(i).n))+(L.length>1?' lose all abilities':' loses all abilities')+(P?` and ${L.length>1?'are':'is'} ${P}/${Q}${kind?' '+kind.replace('+',''):''}`:'')+(forGood?'':' until end of turn'):'nothing to change'}.`,L.some(i=>i.c===HU)&&p.i!==HU?'bad':'q');
+}
+const shapeSum=(p,f,it,Q)=>shapeHits(p,f,it,Q).reduce((n,i)=>n+shapeGain(p,{a:[0,0,0,f.a[2],f.a[3]]},i),0);
 function grantApply(f,p,src,i,sn){
   const [,,kind,...x]=f.a,name=card(i).n;
-  switch(kind){
+  switch(kind.split('+')[0]){
+    case'give':
+      for(const rule of x)(i.gx??=[]).push(sh2(rule));
+      log(p.i,`${sn}: ${name} gains an ability until end of turn.`,'q');break;
     case'color':{
-      const names=Object.values(PCN),c=names[rulePick(p,['grantColor',src.id,i.id,G.an],sn+' — choose a color',names,names.indexOf(pcAI(p,i)))];
+      const names=colorWords(kind.split('+')[1]),c=names[rulePick(p,['grantColor',src.id,i.id,G.an],sn+' — choose '+(names.length>5?colorNames(names.slice(5))[0].toLowerCase()+' or a color':'a color'),colorNames(names),names.indexOf(pcAI(p,i)))];
       for(const rule of x)(i.gx??=[]).push(sh2(rule).replace(/\*/g,c));
       log(p.i,`${sn}: ${name}, ${c.toLowerCase()}, until end of turn.`,'q');break;
     }
@@ -266,6 +285,7 @@ function lastingEffect(f,p,src,n,it){
       if(L.length)log(p.i,`${sn}: ${group(L.map(i=>card(i).n))} can’t attack, block or use activated abilities until ${vai(p)?p.name+'’s':'your'} next turn.`,L.some(i=>i.c===HU)?'bad':'q');
       break;
     }
+    case'shp':shapeAll(f,p,src,it,sn);break;
     case'tgp':{
       const i=f.tg!=null?byId(f.tg):p.ai?grantAim(p,f,{...src,...it,id:src.id}):null;
       if(i&&grantTarget(p,f,i,src.id)&&!prot(i,{...src,c:p.i}))grantApply(f,p,src,i,sn);
