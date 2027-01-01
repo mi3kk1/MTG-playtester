@@ -880,7 +880,7 @@ T('Aura and Equipment bonuses that depend on the creature',()=>{
   const r=put('Grizzly Bears',0),k=put('Grizzly Bears',0);put('Fists of the Demigod',0,{at:r.id});g.at=1;A('green creature: no bonus',E.pow(b(r))===2&&!E.has(b(r),'1'));
   const m=put('Raging Goblin',0),p0=E.pow(b(m));put('Fists of the Demigod',0,{at:m.id});A('red creature: +1/+1 and first strike',E.pow(b(m))===p0+1&&E.has(b(m),'1'));
   const h=put('Elite Vanguard',0);put("Butcher's Cleaver",0,{at:h.id});put("Butcher's Cleaver",0,{at:k.id});A('Human gets lifelink',E.has(b(h),'L'));A('Bear does not',!E.has(b(k),'L')&&E.pow(b(k))===5);
-  A('Gift of the Deity is not automatic',E.find('Gift of the Deity').un>0);
+  const gb=put('Grizzly Bears',0),gr=put('Raging Goblin',0),g0=E.pow(b(gr));for(const i of[gb,gr])put('Gift of the Deity',0,{at:i.id});A('Gift of the Deity: green is lured, black would get deathtouch',E.pow(b(gb))===3&&E.has(b(gb),'Y')&&!E.has(b(gb),'D')&&E.pow(b(gr))===g0&&!E.has(b(gr),'Y'));
   const v=put('Guul Draz Vampire',0),v0=E.pow(b(v));Q.life=10;A('Guul Draz Vampire grows when a foe is at 10',E.pow(b(v))===v0+2&&E.has(b(v),'i'));
 });
 T('minus signs the database lost',()=>{

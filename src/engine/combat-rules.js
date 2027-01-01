@@ -30,11 +30,11 @@ const attackBan=i=>{
 };
 const turnBan=i=>!!G.nar?.some(r=>r.t===G.turns&&(r.q==null||i.c===r.q)&&r.x!==i.id&&(!r.f||fit(i,r.f,G.players[r.c])));
 
-/* Costs to attack that aren't mana. N:atc,ACT!FILTER!N[,WHO[,SIDE]]: ACT S sacrifice, R return to hand, T tap (not an attacker).
+/* Costs to attack that aren't mana. N:atcs,ACT!FILTER!N[,WHO[,SIDE]]: ACT S sacrifice, R return to hand, T tap (not an attacker).
    Without WHO the cost is for ~ itself, otherwise for each attacking creature that fits WHO. Paid by its controller. */
 function attackCosts(i){
   const L=[];
-  for(const s of all())if(card(s).cbR)for(const f of ruleOf(s,'atc'))if(f.a[1]?fit(i,f.a[1],G.players[s.c])&&(!f.a[2]||(f.a[2]==='Y')===(i.c===s.c)):s.id===i.id){
+  for(const s of all())if(card(s).cbR)for(const f of ruleOf(s,'atcs'))if(f.a[1]?fit(i,f.a[1],G.players[s.c])&&(!f.a[2]||(f.a[2]==='Y')===(i.c===s.c)):s.id===i.id){
     const [act,flt,n]=f.a[0].split('!');
     L.push({act,flt,n:+n||1});
   }

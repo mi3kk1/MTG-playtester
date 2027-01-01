@@ -571,7 +571,7 @@ Since 2026-12-23 card learning may change engine files again, as a pull request 
 | 446 | Opus 3 (done, in main) | `knS`, `kn.`, `cts.`, `ctn.`, `ctx:`, `S,c,cn:KIND`, `noncmdr` | counting counters, control while a counter is there | 9 | Storm of Forms, Shield Broker |
 | 447 | Opus 3 (done, in main) | madness and miracle with {X} | a person chooses X | 5 | Avacyn's Judgment, Entreat the Angels |
 | 448 | Opus 3 (in review) | `N:atd,COND`, `N:bld,COND`, `N:nao,FILTER,SIDE`, `N:tdm,WHO,SIDE` | attack and block restrictions, damage equal to toughness | 27 | Goblin Goon, Ensnaring Bridge, High Alert |
-| 449 | Opus 3 (in review) | `N:atc,ACT!FILTER!N`, `@AMT` in `atx`, `N:blx`, `N:atxe` | costs to attack or block | 11 | Exalted Dragon, Floodtide Serpent, Nils |
+| 449 | Opus 3 (in review) | `N:atcs,ACT!FILTER!N`, `@AMT` in `atx`, `N:blx`, `N:atxe` | costs to attack or block | 11 | Exalted Dragon, Floodtide Serpent, Nils |
 | 450 | Opus 3 (in review) | `cbt,HOW,WHO,FILTER,SIDE,MAX,TO` | orders for a turn: attack, block, can't attack, can't block | 47 | Mark for Death, Ghostform, Alluring Siren |
 | 451 | Opus 3 (in review) | `oac,WHO,o/g/b` | a player chooses one of their creatures | 3 | Goblin War Cry |
 | 452 | Opus 3 (in review) | `N:mnb,N`, `N:mb` with a condition, `mbk` and `nbs` with filters | number of blockers, who must or can't block | 20 | Hexmark Destroyer, Entangler, Impetuous Devils |

@@ -743,7 +743,7 @@ A kind is `p1`, `m1`, `loy`, `lore`, `qc` (the card's own counters), `age`, a ke
 
 **Damage equal to toughness (448).** `N:tdm,WHO,SIDE`, WHO is a filter, `S` or `E` (the creature it is attached to). Only combat damage changes, power stays. Code that asks "how much will it deal" uses `combatPower(i)`.
 
-**Costs to attack or block (449).** `N:atc,ACT!FILTER!N[,WHO[,SIDE]]`: sacrifice (`S`), return (`R`) or tap (`T`) N permanents. A person chooses them or leaves the creature at home. `N:blx,AMOUNT,FILTER,SIDE` taxes blocks, `N:atxe,AMOUNT,b,S` is a mana cost of ~ itself. `@AMOUNT` is counted for the attacking or blocking creature.
+**Costs to attack or block (449).** `N:atcs,ACT!FILTER!N[,WHO[,SIDE]]`: sacrifice (`S`), return (`R`) or tap (`T`) N permanents. A person chooses them or leaves the creature at home. `N:blx,AMOUNT,FILTER,SIDE` taxes blocks, `N:atxe,AMOUNT,b,S` is a mana cost of ~ itself. `@AMOUNT` is counted for the attacking or blocking creature.
 
 **Orders for this turn (450).** `cbt,HOW,WHO,FILTER,SIDE,MAX,TO`. HOW, one or more letters: `a` attacks if able, `b` blocks if able, `A` can't attack, `B` can't block, `u` can't be blocked, `k` must be blocked, `d` can attack despite defender, `t` deals damage equal to toughness, `m` or `M` one or any number of additional blocks, `o` can't be blocked by more than one creature. WHO: `T` target, `A` all, `S`, `Z`, `J`, `K` (the tokens just made), `G` (goaded this way), `H` (enchanted or equipped), `R` a rule that also holds for creatures that come later. TO: whom they have to attack.
 
