@@ -836,3 +836,7 @@ Fixed:
 Tests in `learning-407.test.mjs`.
 
 Open: an additional cost with a number of your choice (`vary`) counts as zero for a free spell; an alternative cost that has an extra part of its own does not add the additional cost.
+
+## Version 24.73: endless loop in 24.72 fixed
+
+The computer games with the changed cards found it ("Maximum call stack size exceeded", 3 of 27 games), but 24.72 was merged before that result was read. Our mistake in the review, not one of the tests. `freeWorth` asks `spellScore`, which asks `freeWorth` again when a graveyard or hand holds two cards that cast for free (Mizzix's Mastery, Invoke Calamity). Inside such a look another one now counts as a fixed value (`freeLooks`). Test in `sc-learning-407-engine.js`.

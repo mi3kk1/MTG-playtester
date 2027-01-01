@@ -131,3 +131,10 @@ check('Kellan Joins Up: plotted this turn, free from the next one on',()=>{const
 check('Discover: it goes to the hand if it is not cast',()=>{const [c]=top(p,'Counterspell');enter('Geological Appraiser');assert(['hand','lib'].includes(zone(c)))});
 check('Jace\'s Mindseeker, Counterpoint: cast from a graveyard, back into it',()=>{for(const s of [q,r,s4()])top(s,'Divination','Forest','Forest','Forest','Forest');enter('Jace\'s Mindseeker');assert.equal(p.hand.length,2);assert.equal(g.players.reduce((a,s)=>a+s.ex.length,0),0)});
 check('A computer casts removal for free only with something to hit',()=>{put('Hill Giant');const [m]=inHand('Murder');const a=put('Omnispell Adept');useTr(a,p,'a2U');assert.equal(zone(m),'hand');a.tap=0;a.used=0;const h=put('Serra Angel',q);useTr(a,p,'a2U');assert.equal(zone(m),'gy');assert.equal(zone(h),'gy')});
+check('Two cards that cast each other for free: the computer can still judge them',()=>{
+  for(const[z,...L]of[['gy',"Mizzix's Mastery","Mizzix's Mastery",'Mnemonic Deluge','Divination'],['hand','Invoke Calamity','Invoke Calamity','Divination']]){
+    p.gy=[];p.hand=[];for(const k of L)put(k,p,z);
+    put("Mizzix's Mastery",p,'hand');for(let n=0;n<9;n++)put(n%2?'Mountain':'Island',p);
+    g.mine=0;E.aiAct(p);flush();
+  }
+});
