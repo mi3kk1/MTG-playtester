@@ -182,7 +182,7 @@ function cast(p,i,o={}){
 // anyone can respond. Each choice waits in p.tr like the effects of a resolving spell, marked with the spell's stack
 // id (ann). The answer is kept on the spell: it.fx carries the targets, so everyone sees them, and it.ann what else was said.
 const announceOps=new Set(['K','P','p','b','Q','L','F','t','D','G','S','E','I','H','J','h','ut','cp','ct','dbc','pvn','nbl','pc','fz','rg','gd','bpt',
-  'swp','hnd','gdc','dhd','vil','cn','bcr','shp','tup','tdn','pil','lkd','itr','shuffleGY','tou','rt','lkw','nby','nbs','mbk','hi','ana','anv','shc','kd','nrt','gxt','cdm','dpw','xse','zg','ncO','e','lookHand','tn','xp','lac','wkt','mva','mc','at','k','rsk','mvc','rca','eck','pcs','tgp','apc','ru','pst','lsg','lse','lsx','bcp','frp','ply','gcm','dnt','swc','eqa','xfc','xpl','xcn','nbk','ltk','una','Z','xnn','dnn','nrv','tnv','xlb','apl','mco','clr','tcp','hcf','cgc','rch']);
+  'swp','hnd','gdc','dhd','vil','cn','bcr','shp','tup','tdn','pil','lkd','itr','shuffleGY','tou','rt','lkw','nby','nbs','mbk','hi','ana','anv','shc','kd','nrt','gxt','cdm','dpw','xse','zg','ncO','e','lookHand','tn','xp','lac','wkt','mva','mc','at','k','rsk','mvc','rca','eck','pcs','cbt','oac','tgp','apc','ru','pst','lsg','lse','lsx','bcp','frp','ply','gcm','dnt','swc','eqa','xfc','xpl','xcn','nbk','ltk','una','Z','xnn','dnn','nrv','tnv','xlb','apl','mco','clr','tcp','hcf','cgc','rch']);
 // the creature type a computer player names when creatures of every other type are hit: the one that keeps most of
 // its own side and least of the others'
 function sparedType(p){
@@ -461,7 +461,7 @@ function targetsGone({fx,targetObjects}){
   return aimed.length>0&&aimed.every(f=>f.tf==null&&(f.tgs?!f.tgs.length:f.tg===-1));
 }
 function resolve1(){
-  G.ev=(G.ev||0)+1; // event number: what happens while one spell or ability resolves counts as one event ("whenever one or more …")
+  nextEvent(); // event number: what happens while one spell or ability resolves counts as one event ("whenever one or more …")
   for(const s of G.stack)if(s.hb)delete s.hb;
   const it=G.stack.pop();if(!it)return;checkTargets(it);if(it.fx?.some(f=>f.tf!=null&&!G.players[f.tf].dead&&!mayAim(G.players[it.p],G.players[f.tf],it))){it.fx=it.fx.filter(f=>!(f.tf!=null&&!G.players[f.tf].dead&&!mayAim(G.players[it.p],G.players[f.tf],it)));log(it.p,'That player can’t be targeted.','q')}if(G.players[it.p].ai)for(const f of it.fx||[])if(f.tg!=null){const lost=(f.tgs||[f.tg]).filter(id=>{const t=byId(id),hx=t&&t.c!==it.p&&has(t,'X');return t&&(hx||prot(t,it.trig?{...it.c,c:it.p}:it))&&(log(it.p,`${card(t).n} has ${hx?'hexproof':'protection'}, ${card(it.c).n} loses this target.`,'q'),1)});if(lost.length){if(f.tgs){f.tgs=f.tgs.filter(id=>!lost.includes(id));f.tg=f.tgs[0]??-1}else f.tg=-1}}
   const p=G.players[it.p],c=card(it.c);

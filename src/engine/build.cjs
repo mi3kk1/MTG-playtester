@@ -10,7 +10,7 @@ const parts = Object.freeze([
   'mana', 'casting-costs', 'graveyard-casting', 'replacements', 'zones', 'facedown', 'soulbond', 'ability-copies', 'entry-costs', 'card-names', 'player-turn', 'phasing', 'control', 'attaching', 'checkpoints',
   'tokens', 'evaluation', 'targeting', 'effects', 'damage', 'reveal', 'library-look', 'search', 'chance', 'shared-choices', 'suspend', 'exile-links', 'token-copies', 'card-picks', 'colors', 'free-casting', 'graveyard-returns', 'hand-effects', 'replacing', 'cast-ways', 'counter-moves',
   'triggers', 'payments', 'keyword-costs', 'variable-costs', 'extended-effects', 'turn-triggers', 'lasting-effects', 'stack', 'actions',
-  'combat', 'ai', 'turns', 'priority', 'advance',
+  'combat', 'combat-rules', 'ai', 'turns', 'priority', 'advance',
   'exports',
 ]);
 const root = path.dirname(__dirname);

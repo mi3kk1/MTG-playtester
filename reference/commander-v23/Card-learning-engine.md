@@ -736,3 +736,27 @@ A kind is `p1`, `m1`, `loy`, `lore`, `qc` (the card's own counters), `age`, a ke
 **Fixed on the way.** "As ~ enters, choose an opponent" is asked before the counters it enters with are counted (`N:e,cj.…`).
 
 **Known gaps.** Computers don't take ice counters off Dark Depths and keep Sarulf's counters. Still asking: costs with {Q}, Reyhan, Thief of Blood, Clockspinning, Suncleanser, Simic Guildmage, Protean Hydra, Tetravus, Omo.
+
+## Requests 448–455: attack and block rules (combat-rules.js)
+
+**Who can't attack or block (448).** `N:atd,COND`: ~ can't attack a player unless COND holds for that player; `N:bld,COND` the same for blocking, `N:ubd,COND` can't be blocked while it holds. COND: `mk.poison` (that player has such a counter), `more.FILTER` (you control more than that player), `mon`, `gyn!7`, `ctl!FILTER!N`, `^` in front negates. `N:nao,FILTER,SIDE`: these creatures can't attack; the filter may hold an amount (`#`).
+
+**Damage equal to toughness (448).** `N:tdm,WHO,SIDE`, WHO is a filter, `S` or `E` (the creature it is attached to). Only combat damage changes, power stays. Code that asks "how much will it deal" uses `combatPower(i)`.
+
+**Costs to attack or block (449).** `N:atc,ACT!FILTER!N[,WHO[,SIDE]]`: sacrifice (`S`), return (`R`) or tap (`T`) N permanents. A person chooses them or leaves the creature at home. `N:blx,AMOUNT,FILTER,SIDE` taxes blocks, `N:atxe,AMOUNT,b,S` is a mana cost of ~ itself. `@AMOUNT` is counted for the attacking or blocking creature.
+
+**Orders for this turn (450).** `cbt,HOW,WHO,FILTER,SIDE,MAX,TO`. HOW, one or more letters: `a` attacks if able, `b` blocks if able, `A` can't attack, `B` can't block, `u` can't be blocked, `k` must be blocked, `d` can attack despite defender, `t` deals damage equal to toughness, `m` or `M` one or any number of additional blocks, `o` can't be blocked by more than one creature. WHO: `T` target, `A` all, `S`, `Z`, `J`, `K` (the tokens just made), `G` (goaded this way), `H` (enchanted or equipped), `R` a rule that also holds for creatures that come later. TO: whom they have to attack.
+
+**A player chooses (451).** `oac,WHO,WHAT`: `o` the others can't block, `g` it is tapped and goaded, `b` it blocks ~.
+
+**Blockers (452, 453).** `N:mnb,N`: only N or more creatures can block it. `mbk,WHO,ntg,FILTER,1`: blocks ~ if able, with 1 up to one target. Keyword `l` blocks each combat if able, `a` attacks as though it had no defender.
+
+**Not without others (454).** `N:atw,N,FILTER` and `N:blw`; `>` instead of a filter means greater power.
+
+**Goad (455).** `gd,WHO,FILTER,eo,MAX,HOW`: `eo` up to one for each opponent, HOW `P` for the rest of the game, `s` for as long as ~ stays. Amounts `KGN` and `KGP`: number and total power of what was goaded this way. `N:gds,FILTER,SIDE,o`: goaded by a rule.
+
+**Conditions and filters.** `csf!FILTER!N` (cast this turn), `xtn` extra turn, `exn!N`, `anyb!FILTER!N`, `rgb`, `cse` (even number of counters), filter `myAura`.
+
+**Fixed on the way.** "Whenever one or more …" (`ob`) counted one event until the next spell or ability resolved; now each declaration of attackers and each damage step is its own event. The server checks that a declared attacker can attack. `hst!mine` and `hst!opp` are seen from the Aura's controller.
+
+**Known gaps.** That a creature must attack is enforced by the page, not by the server. Still asking: Gideon Jura, Public Enemy, War's Toll, Siren's Call, Xantcha, Camouflage, Raging River.

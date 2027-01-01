@@ -229,7 +229,9 @@ function apply1(f,p,src,n,it){ // true = done
     case'kb':for(const q of alive()){const C=q.bf.filter(i=>matches(i,a[0])).sort((x,z)=>val(z)-val(x));if(C.length<2)continue;if(q.ai)for(const i of C.slice(1))strike(i,a[1],p,it||src,null);else G.prompts.push({t:'keep',h:q.i,n:1,ts:a[0],m:a[1],s:sn})}log(p.i,`${sn}: each player keeps only one.`,'bad');break;
     case'rg':{const L=rgWho(f,p,src,t,X);for(const i of L)i.rg=(i.rg||0)+1;if(L.length)log(p.i,`${group(L.map(i=>card(i).n))} ${L.length>1?'have':'has'} a regeneration shield.`,'q');break}
     case'cty':break;case'vt':voteRun(p,src,a,sn);break;case'vtp':vtpRun(p,src,a,sn);break;case'vtc':{const v=G.vt?.[a[0]];if(!v)break;const k=1+stat(p,'vx').length;if(t&&t.c!==v.p&&fit(t,v.F,G.players[v.p])){v.V[t.id]=(v.V[t.id]||0)+k;v.L.push(`${p.name}: ${card(t).n}${k>1?' ×'+k:''}`)}if(--v.n<=0){delete G.vt[a[0]];if(!Object.keys(G.vt).length)delete G.vt;vtpEnd(v)}break}
-    case'gd':{const L=gdWho(f,p,src,t,X);for(const i of L)goad(i,p.i);if(L.length)log(p.i,`${sn} goads ${group(L.map(i=>card(i).n))}.`,'q');break}
+    case'cbt':combatOrder(f,p,t,src,X,it,sn);break;
+    case'oac':ownChoice(f,p,src,X,it,sn);break;
+    case'gd':{const L=gdWho(f,p,src,t,X,it);X.gdn=L.length;X.gdl=L.map(i=>i.id);X.gdw=L.reduce((s,i)=>s+Math.max(0,pow(i)),0);for(const i of L)goadFor(i,p.i,src,a[4]);if(L.length)log(p.i,`${sn} goads ${group(L.map(i=>card(i).n))}.`,'q');break}
     case'shc':{const i=t||p.bf.filter(i=>card(i).cr).sort((x,y)=>val(y)-val(x))[0];if(i){put(i,'shield',1);log(p.i,`${card(i).n} gets a shield counter.`,'q')}break}
     case'dtd':{ // on the target chosen before
       const i=X.tg&&!X.tgGone&&byId(X.tg.id);
@@ -558,10 +560,10 @@ function apply1(f,p,src,n,it){ // true = done
     case'kz':{const i=byId(X.tg?.id);if(i)strike(i,a[0],p,it||src,sn);break}
     case'dsl':{const i=byId(src.id);if(i)strike(i,'#'+a[0],p,it,sn);break} // it deals damage to itself
     case'dpw':{if(a[0]==='A'){for(const i of p.bf.filter(i=>card(i).cr)){const x=pow(i),y=tou(i);i.mp=(i.mp||0)+x;if(a[1]==='b')i.mq=(i.mq||0)+y}log(p.i,`${sn}: the power${a[1]==='b'?' and toughness':''} of each creature ${vai(p)?p.name+' controls':'you control'} is doubled.`,'q');break}const i=a[0]==='S'?byId(src.id):t||(p.ai?ctAim(p,{op:'P',a:['1','T']},it)[0]:null);if(i){X.tg=info(i);const q=tou(i);i.mp=(i.mp||0)+pow(i);if(a[1]==='b')i.mq=(i.mq||0)+q;log(p.i,`${card(i).n} now has power ${pow(i)}${a[1]==='b'?` and toughness ${tou(i)}`:''}.`,'q')}break}
-    case'mbk':{const at=a[0]==='Z'?byId(f.me):src;if(t&&at&&t.id!==at.id){t.mbk={t:G.turns,id:at.id};log(p.i,`${card(t).n} blocks ${card(at).n} this turn if able.`,'q')}break} // Z: the earlier target of the same spell
+    case'mbk':{const at=a[0]==='Z'?byId(f.me):a[0]==='J'?byId(it?.subj?.id):src;if(t&&at&&t.id!==at.id&&(!a[2]||fit(t,a[2],p))){t.mbk={t:G.turns,id:at.id};log(p.i,`${card(t).n} blocks ${card(at).n} this turn if able.`,'q')}break} // Z: the earlier target of the same spell
     case'una':{const i=byId(src.id),h=i?.at!=null&&byId(i.at);if(!i||i.at==null)break;i.at=null;log(p.i,`${sn} comes off${h?' '+card(h).n:''}.`,'q');sba();break} // reconfigure: unattach it
     case'nbk':noBlockTurn(f,p,src,X,t,sn);break;
-    case'nbs':if(t){t.nbs={t:G.turns,id:src.id};log(p.i,`${card(t).n} can’t block ${sn} this turn.`,'q')}break;
+    case'nbs':if(t&&(!a[0]||fit(t,a[0],p))){t.nbs={t:G.turns,id:src.id};log(p.i,`${card(t).n} can’t block ${sn} this turn.`,'q')}break;
     case'mbt':{const i=byId(src.id);if(i){i.mbt={t:G.turns,n:(i.mbt?.t===G.turns?i.mbt.n:0)+N(a[0]||'1')};log(p.i,`${sn} can block ${i.mbt.n} additional creature${i.mbt.n>1?'s':''} this turn.`,'q')}break}
     case'sno':G.sno=G.turns;log(p.i,`${sn}: players can’t search libraries this turn.`,'q');break;
     // lka,KEYS,FLT,WHO: all matching permanents of your opponents (O) or of everyone (A) lose the abilities until end of turn
@@ -671,7 +673,7 @@ function apply1(f,p,src,n,it){ // true = done
         for(const i of L){setBasePT(i,P,Q);if(a[4]==='all')i.allTypes=G.turns;else if(a[4])i.eotTypes={t:G.turns,L:[...(i.eotTypes?.t===G.turns?i.eotTypes.L:[]),a[4]]}}
         log(p.i,`${sn}: ${L.length} creature${L.length===1?' has':'s have'} base power and toughness ${P}/${Q} until end of turn.`,'q');break;
       }
-      const i=a[2]==='T'?t:byId(src.id);if(i){setBasePT(i,+a[0],+a[1]);log(p.i,`${card(i).n} has base power and toughness ${a[0]}/${a[1]} until end of turn.`,'q')}break}
+      const i=a[2]==='T'?t:a[2]==='Z'?byId(X.tg?.id):byId(src.id);if(i){setBasePT(i,+a[0],+a[1]);log(p.i,`${card(i).n} has base power and toughness ${a[0]}/${a[1]} until end of turn.`,'q')}break}
     case'utl':{let n=N(a[0]);const L=p.bf.filter(i=>card(i).land&&i.tap).sort((x,y)=>(card(y).mana?.n||'').length-(card(x).mana?.n||'').length);let k=0;for(const i of L){if(k>=n)break;unt(i);k++}if(k)log(p.i,`${sn}: ${k} land${k>1?'s':''} untapped.`,'q');break}
     case'tlb':{const w=where(a[1]==='J'?it?.subj?.id:src.id);if(a[0]&&w&&w.z!=='lib'){if(!/^(?:dS|exS)$/.test(f.tr)||w.z==='gy'||w.z==='ex')libraryPlace(w.c,a[0],p,sn);break}if(w&&w.z!=='lib'){move(w.c,'top',{force:1});log(p.i,`${sn} is put on top of its owner’s library.`,'q')}break}
     case'slb':{if(f.tr==='S'){X.spellZone='bot';break}/* the resolving spell itself */const w=where(src.id);if(w&&w.z!=='lib'){move(w.c,'lib',{force:1})}break}

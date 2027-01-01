@@ -78,7 +78,7 @@ function layer7(i,toughness){
 const powR=i=>layer7(i,false),touR=i=>layer7(i,true);
 // Keep negative power. Only damage assignment floors it at zero.
 const pow=i=>layer7(i,i.swp===G.turns);
-const combatPower=i=>Math.max(0,pow(i));
+const combatPower=i=>Math.max(0,hitsWithToughness(i)?tou(i):pow(i));
 const tou=i=>layer7(i,i.swp!==G.turns);
 const KWN={d:'defender',F:'flying',R:'reach',T:'trample',D:'deathtouch',L:'lifelink',1:'first strike',2:'double strike',I:'indestructible',X:'hexproof',9:'shroud',M:'menace',V:'vigilance',H:'haste'};
 // CR 613.6-8. An ability granted after a loss survives it. A prohibition still wins.

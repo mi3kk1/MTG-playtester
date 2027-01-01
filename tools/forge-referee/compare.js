@@ -39,6 +39,7 @@ let nextId = 1e6;
 const obj = (k, o) => ({ id: nextId++, objectId: X.nextObject(), k, o, c: o });
 const tables = [];
 function table(scene) {
+  nextId = 1e6; // never the ids of the cards that are added later
   X.G = JSON.parse(tables[scene] ??= JSON.stringify(build(scene)));
   nextId = 2e6;
   return X.G;

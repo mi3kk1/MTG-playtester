@@ -96,7 +96,7 @@ function kiAct(p){
   return doMove(p,R[0].m)||aiCycle(p)}
 // ---- attack
 function kiAttack(p){
-  kiCrew(p);frist(500,p);const A=p.bf.filter(i=>canAtk(i)&&(pow(i)>0||mustAtk(i)||card(i).fx.some(f=>f.tr==='k'))).sort((a,b)=>pow(b)-pow(a));if(!A.length)return false;const F=foes(p);
+  kiCrew(p);frist(500,p);const A=p.bf.filter(i=>canAtk(i)&&(combatPower(i)>0||mustAtk(i)||card(i).fx.some(f=>f.tr==='k'))).sort((a,b)=>pow(b)-pow(a));if(!A.length)return false;const F=foes(p);
   const key=s=>A.map(a=>s[a.id]??'-').join(),seen=new Map();let n=0;
   // a target is a player's seat or 'w'+id for a planeswalker or battle (WD: its defending player)
   const W=atkW(p).slice(0,4),WD=Object.fromEntries(W.map(w=>['w'+w.id,w.d])),tA=(id,d)=>typeof d==='string'?{id,def:WD[d],pw:+d.slice(1)}:{id,def:d};
@@ -113,7 +113,7 @@ function kiAttack(p){
 function kiBlock(d){
   const at=G.cb.atks.filter(a=>a.def===d.i).map(a=>byId(a.id)).filter(Boolean),B=d.bf.filter(i=>card(i).cr&&!i.tap).sort((a,b)=>pow(b)-pow(a)).slice(0,9);if(!at.length||!B.length)return;frist(450,d);
   const can={};for(const b of B)can[b.id]=at.filter(a=>canBlock(b,a)).map(a=>a.id);const seen=new Map();let n=0;
-  const ev=s=>{const bl={};for(const b in s)(bl[s[b]]??=[]).push(+b);for(const a of at)if(bl[a.id]?.length===1&&has(a,'M')||bl[a.id]?.length>1&&has(a,'O'))return-999;const k=B.map(b=>s[b.id]??'-').join();if(seen.has(k))return seen.get(k);n++;
+  const ev=s=>{const bl={};for(const b in s)(bl[s[b]]??=[]).push(+b);for(const a of at)if(bl[a.id]?.length&&bl[a.id].length<minBlk(a)||bl[a.id]?.length>1&&has(a,'O'))return-999;const k=B.map(b=>s[b.id]??'-').join();if(seen.has(k))return seen.get(k);n++;
     const v=sim(d,q=>{for(const a of at)delete G.cb.bl[a.id];for(const a in bl)G.cb.bl[a]=bl[a];for(const e of new Set(G.cb.atks.map(a=>a.def)))if(e!==d.i&&!G.players[e].dead&&!G.cb.atks.some(a=>a.def===e&&G.cb.bl[a.id]?.length))aiBlock(G.players[e]);if(Object.values(G.cb.bl).some(b=>b.length)){blocked();flush()}if(G.cb)combatDmg();flush();return evalS(q)})??-999;seen.set(k,v);return v};
   const h=sim(d,q=>{aiBlock(q);const r={};for(const a in G.cb.bl)for(const b of G.cb.bl[a])if(B.some(x=>x.id===b))r[b]=+a;return r})||{};let s={},v=ev(s);const vh=ev(h);if(vh>v){v=vh;s=h}
   for(let r=0;r<2;r++){let ch=false;for(const b of B)for(const a of[null,...can[b.id]]){if(n>70||spaet())break;if((s[b.id]??null)===a)continue;const t={...s};if(a==null)delete t[b.id];else t[b.id]=a;const w=ev(t);if(w>v+.02){v=w;s=t;ch=true}}
