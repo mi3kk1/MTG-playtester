@@ -1,6 +1,8 @@
 # Computer opponents: thinking time (proposal, needs a decision)
 
-Written by Opus 2 (eicler), 2026-12-31, on `main` 24.64. Nothing is changed yet.
+Written by Opus 2 (eicler), 2026-12-31, on `main` 24.64.
+
+**Decided:** option 1, in version 24.67 (`THINK=.6` in `src/ai.js`: level 2 thinks at most about 0.48 s per decision; 60 comparison games showed no loss of strength). Issue #59 is closed.
 
 ## What players notice
 
