@@ -12,6 +12,13 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.77 (2027-01-01)
+
+- 214 more cards run by themselves, among them Prossh, Marath, Raggadragga, Engineered Explosives, Embermouth Sentinel, Skizzik, Urza's Rage, Molten Collapse, Witch's Oven and the five Volvers and Battlemages.
+- The game remembers how a spell was cast: which of two kickers was paid, how much mana and which colors were spent, and whether it was cast for prowl, freerunning, web-slinging, spectacle, surge or madness.
+- Sneak: while blockers are declared, you can return an unblocked attacker to your hand and cast the card for its sneak cost, also from the command zone. A creature enters attacking.
+- A spell cast for free or for another cost can be kicked, and the kicker has to be paid (Omniscience).
+
 ## 24.76 (2027-01-01)
 
 - 137 more cards run by themselves, among them Chatterfang, Jinnie Fay, Peregrin Took, Xorn, Pariah, Palisade Giant, Bruvac the Grandiloquent, Tainted Remedy, Bloodletter of Aclazotz, Abundance, Underrealm Lich, Obosh, Kruphix and Soul-Scar Mage.

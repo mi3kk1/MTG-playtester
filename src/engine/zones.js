@@ -201,7 +201,7 @@ function enter(n,x,o={}){
 const ttO=(n,p)=>foes(p).some(q=>q.bf.some(s=>card(s).fx.some(f=>f.op==='tto'&&fit(n,f.a[0],p))));
 // madness: the discarded card waits in exile; it is cast for its madness cost or put into the graveyard
 function madness(p,n,cost){const c=flatCost(p,n,cost),nm=card(n).n;c.cmc??=c.g+c.pips.length;if(p.dead){madGy(n);return}
-  if(p.ai){const pl=planPay(p,c);if(pl){log(p.i,`${p.name} casts ${nm} for its madness cost.`,'q');cast(p,n,{pay:{pl},x:0});return}madGy(n);return}
+  if(p.ai){const q=mirPay(p,c),pl=q?.pl;if(pl){log(p.i,`${p.name} casts ${nm} for its madness cost${q.x?` with X=${q.x}`:''}.`,'q');cast(p,n,{pay:{pl,surge:1},x:q.x});return}madGy(n);return}
   G.prompts.push({t:'mad',h:p.i,id:n.id,c,s:nm,k:cost})}
 // miracle: the first card drawn this turn may be cast right away for its miracle cost
 // miracle with {X}: X is the largest amount the player can pay, as for normal casts

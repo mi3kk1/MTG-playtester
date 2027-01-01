@@ -871,3 +871,13 @@ Fixed:
 Tests in `learning-431.test.mjs`.
 
 Open: Aladdin's Lamp can be activated with X = 0 (the draw then happens as usual). When several rules change the loyalty for a cost, they are applied in the best order without a question. The points named in the pull request (Words cycle and Aladdin's Lamp aren't used by computers, replaced scry and explore).
+
+## Check of version 24.77 (requests 436 to 441, PR 68)
+
+All 214 changed cards were compared with their texts. Tried at the table as a person, besides the tests of the package: about 50 situations. Among them both kickers alone and together, a Volver without the kicker that gives the ability and after leaving and returning, sneak in a real combat with a creature and a sorcery, prowl with a changeling, freerunning with a commander, web-slinging with a tapped and an untapped creature, control effects that check their target again on resolution.
+
+Fixed:
+- Older gap: with an alternative cost (Omniscience and others), the server accepted a kicker without its mana being paid, and the page didn't offer it. `payFor` adds the kicker now (`altKick` in cast-ways.js), and there is a button for each kicker that can be paid.
+Tests in `learning-436.test.mjs` and `u9.json`.
+
+Open: with an alternative cost only kickers that cost mana without {X} are possible; squad, strive, replicate and the like aren't, and computers don't kick a spell they cast that way. A person who casts for madness with {X} gets the greatest X. Nix doesn't counter the copy of a spell that was paid for.

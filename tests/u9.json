@@ -105,5 +105,18 @@
 "hamza",
 "rith"
 ]
+},
+{
+"n": "Omniscience: the kicker is paid on top, both kickers can be chosen",
+"s": "TT.put('Omniscience');TT.L('Mountain',6);TT.L('Island',4);TT.put('Illuminate','hand')",
+"q": [
+"sel:Illuminate",
+"btn:Omniscience: free, with kicker 2 R and 3 U"
+],
+"c": "P.bf.filter(i=>i.tap).length===7&&P.gy.some(i=>i.k==='Illuminate')",
+"d": [
+"hamza",
+"rith"
+]
 }
 ]

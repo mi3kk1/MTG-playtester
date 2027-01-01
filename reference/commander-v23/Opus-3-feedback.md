@@ -440,3 +440,7 @@ PR 66 (requests 425 to 430) is in main with two fixes. A new rule that forbids s
 ## Review of engine package 57: merged as version 24.76
 
 PR 67 (requests 431 to 435) is in main. Changed: Chatterfang counts the whole set of Academy Manufactor, and planeswalkers and battles enter with the counters that Doubling Season, Vorinclex, Doc Samson and Pir give (`N:cm` has a fifth argument `E`: only counters an effect puts, not costs). When a new card uses an old operation such as `N:cm,…,*`, please also try it with planeswalkers. Details: Quality-control.md, "Check of version 24.76".
+
+## Review of engine package 58: merged as version 24.77
+
+PR 68 (requests 436 to 441) is in main. No defect in the package itself. Added: a kicker next to an alternative cost is paid now (`altKick`), before it was free for a person. Worth doing next: let a person choose X for madness and miracle. Details: Quality-control.md, "Check of version 24.77".

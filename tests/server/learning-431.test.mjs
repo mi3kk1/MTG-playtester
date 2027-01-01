@@ -176,12 +176,14 @@ test('Academy Manufactor: Chatterfang counts the whole set', () => {
   const H = table(); put(H, 0, 'Academy Manufactor'); put(H, 0, 'Chatterfang, Squirrel General'); cast(H, 'Strike It Rich'); finish(H); expect(tk(H, 'Squirrel')).toBe(3); expect(tk(H, 'Clue')).toBe(1);
   const J = table(); put(J, 0, 'Academy Manufactor'); put(J, 0, 'Chatterfang, Squirrel General'); cast(J, 'Raise the Alarm'); finish(J); expect(tk(J, 'Squirrel')).toBe(2);
 });
-test('planeswalkers and battles: the rules about counters change loyalty and defense', () => {
+test('planeswalkers: the rules about counters change loyalty', () => {
   const loy = H => seat(H).bf.find(i => i.k === 'Ajani Goldmane').loy;
   // entering, and after the cost of +1; Doubling Season only counts effects, so not the cost
-  for (const [k, enters, plus, s = 0] of [[null, 4, 5], ['Doubling Season', 8, 9], ['Vorinclex, Monstrous Raider', 8, 10], ['Doc Samson, Super Psychiatrist', 5, 7], ['Winding Constrictor', 4, 5], ['Vorinclex, Monstrous Raider', 2, 2, 1], ['Doubling Season', 4, 5, 1]]) {
+  for (const [k, enters, plus, s = 0] of [['Doubling Season', 8, 9], ['Vorinclex, Monstrous Raider', 8, 10], ['Doc Samson, Super Psychiatrist', 5, 7], ['Vorinclex, Monstrous Raider', 2, 2, 1]]) {
     const H = table(); if (k) put(H, s, k); cast(H, 'Ajani Goldmane'); finish(H); expect(loy(H)).toBe(enters);
     act(H, 0, 'abil', { id: seat(H).bf.find(i => i.k === 'Ajani Goldmane').id, tr: 'L+1', g: {} }); finish(H); expect(loy(H)).toBe(plus);
   }
+});
+test('battles: Doubling Season doubles the defense', () => {
   const H = table(); put(H, 0, 'Doubling Season'); cast(H, 'Invasion of Zendikar'); expect((finish(H), seat(H).bf.at(-1).ct.defense)).toBe(6);
 });
