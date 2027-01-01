@@ -398,6 +398,8 @@ function judge(rec) {
   if (D.length && c.fx.some(f => f.op === 'divide') && c.fx.some(f => f.tr === 'S' && f.op !== 'divide' && X.needT(f))) { D.length = 0; open.add('further targets beside the divided damage'); }
   // A card put onto the table directly has no chosen color in our engine; one that enters may name another color than Forge.
   if (D.length && c.fx.some(f => f.op === 'chooseColor')) { D.length = 0; open.add('chosen color'); }
+  // a card put straight onto the table has not turned the others face down (Ixidron)
+  if (D.length && c.fx.some(f => f.tr === 'N' && f.op === 'tdn')) { D.length = 0; open.add('turns others face down as it enters'); }
   if (D.length && c.fx.some(f => f.a.includes('chc'))) { D.length = 0; open.add('chosen color'); }
   // Riot: a choice as the creature enters, which a card put onto the table directly has not made in our engine.
   if (D.length && !D.some(d => d.key.includes('|enter|')) && c.fx.some(f => f.tr === 'e' && f.op === 'P' && f.a[1] === 'S' && !f.cnd) && c.fx.length < 3) { D.length = 0; open.add('counters as it enters'); }

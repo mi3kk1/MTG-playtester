@@ -410,3 +410,7 @@ PR 58 (requests 381 to 385) is in main with one card fixed: Safe Haven kept itse
 ## Review of engine package 50: merged as version 24.68
 
 PR 60 (requests 386 to 392) is in main, no card data and no engine source changed. One older gap in the page fixed, found with Voice of All: a Clone doesn't target, so protection doesn't matter for it (`okT` in `ui-board.js`). If a new effect says "choose" and not "target", check it against protection and hexproof for a person. Details: Quality-control.md, "Check of version 24.68".
+
+## Review of engine package 51: merged as version 24.69
+
+PR 61 (requests 393 to 398) is in main with one important fix, no card data changed: `seesDown(G.players[seat], i)` threw for seat -1. `server/game-worker.mjs` asks for `view(-1)` after every step, so online games would have stopped. Whatever you change in `seen` (`server/engine-host.js`) must work without a player; call `H.view(-1)` in the tests, too. Details: Quality-control.md, "Check of version 24.69".

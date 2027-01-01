@@ -32,6 +32,11 @@ const costHit=(c,flt,p,i,partial)=>!flt||flt.split('/').some(a=>!a||a.split('.')
   if(m==='goaded')return !!i&&i.id!=null&&goaders(i).length>0;
   if(m==='nhand')return !!i&&i.id!=null&&where(i.id)?.z!=='hand'; // a spell cast from anywhere other than the hand
   if(m==='fromGY'||m==='fromEX')return !!i&&i.id!=null&&where(i.id)?.z===(m==='fromGY'?'gy':'ex'); // a spell cast from there
+  // mana for turning a permanent face up (turnsMorph: for a morph cost or the mana cost of a manifested card), for unlocking a door
+  if(m==='turnsUp')return !!i?.fu;if(m==='turnsMorph')return i?.fu===1;if(m==='unlocks')return !!i?.ulk;
+  if(m==='faceUp')return !i||i.vr!=='fd';
+  if(m==='tuT')return i?.tuT!=null&&i.tuT===G.turns; // it was turned face up this turn
+  if(m==='hasMorph')return !!i&&i.vr!=='fd'&&/^m?$/.test(morphOf(c)?.a[1]??'-');
   if(m==='faceDown')return c===FDSPELL||!!i&&i.vr==='fd'; // a spell cast face down
   if(m==='tough')return c.cr&&(i&&G&&byId(i.id)===i?tou(i)>pow(i):(+c.q||0)>(+c.p||0)); // toughness greater than power
   if(m==='xcost')return !!c.c?.x; // {X} in its mana cost
@@ -113,6 +118,12 @@ function abilityCost(p,i,f,cost,chosenX){
     const n=num(q.a[0],p,i)||0;
     if(!q.a[1]){cut+=n;continue}
     for(let k=0;k<n;k++)for(const x of q.a[1]){const at=pips.indexOf(x);if(at>=0)pips.splice(at,1);else cut++}
+  }
+  // turning a permanent up: a disguise cost that gets cheaper (fu,d,N), more for morph costs (N:mpc,N), less for this one (i.fuc)
+  if(f.op==='fu'){
+    if(f.a[1])cut+=num(f.a[1],p,i)||0;
+    if(i.fuc)cut+=i.fuc;
+    if(!f.a[0])for(const q of G.players)for(const{f:r}of stat(q,'mpc'))cost={...cost,g:cost.g+ +r.a[0],cmc:cost.cmc+ +r.a[0]};
   }
   const inGY=p.gy.includes(i),onBf=byId(i.id)===i,cycling=f.tr[0]==='y';
   for(const q of G.players)for(const{s,f:r}of stat(q,'acl')){
@@ -335,6 +346,8 @@ function freeCosts(c,p,i){
   }
   return L;
 }
+// a spell cast face down is that for mana that may only be spent on such spells
+const asDown=(f,i,run)=>f.a[1]==='fd'?withPay({...i,vr:'fd'},run):run();
 const altOf=(c,p,i)=>{const L=c.fx.filter(f=>f.tr==='N'&&f.op==='aw');if(morphOf(c))L.push({tr:'N',op:'aw',a:['3|','fd']});if(!p||!i)return L;for(let k=L.length;k--;)if(L[k].cnd&&!cond(L[k].cnd,p,i)||L[k].a[1]==='warp'&&!p.hand.includes(i))L.splice(k,1);
   if(p.hand.includes(i))for(const{f}of stat(p,'warp'))if(fit(i,f.a[0],p)){L.push({tr:'N',op:'aw',a:[f.a[1]+'|','warp']});break}
   L.push(...freeCosts(c,p,i));
@@ -422,7 +435,7 @@ function canCast1(p,i,alt,o={}){
   // a computer player takes "without paying its mana cost" first, unless X would be 0
   if(p.ai&&!alt&&!ex&&!c.c.x)for(const f of freeCosts(c,p,i))if(f.a[0]==='|'){const co=costOf(p,i,'0'),pl=planPay(p,co.cost,co.extra);if(pl)return {pl,x:0,ex:extras(''),fcs:f.fcs}}
   if(!L)r=canCast0(p,i,alt,o);if(r&&ex?.varied!=null)r={...r,x:ex.varied};
-  if(!r&&!alt&&(p.ai||o.checkAlternatives))for(const f of altOf(c,p,i)){const[m,e]=f.a[0].split('|'),x=extras(e);if(f.cnd&&!cond(f.cnd,p,i))continue;if(!exOk(p,x,i.id))continue;const co=costOf(p,i,m||'0',f.a[1]==='fd'),pl=varyPlan(p,x,o.ch,i.id,()=>planPay(p,co.cost,co.extra));if(pl){r={pl,x:0,ex:x,...altX(f)};break}}
+  if(!r&&!alt&&(p.ai||o.checkAlternatives))for(const f of altOf(c,p,i)){const[m,e]=f.a[0].split('|'),x=extras(e);if(f.cnd&&!cond(f.cnd,p,i))continue;if(!exOk(p,x,i.id))continue;const co=costOf(p,i,m||'0',f.a[1]==='fd'),pl=asDown(f,i,()=>varyPlan(p,x,o.ch,i.id,()=>planPay(p,co.cost,co.extra)));if(pl){r={pl,x:0,ex:x,...altX(f)};break}}
   if(r&&c.fx.some(f=>f.op==='xlf')){if(noLifeOrSacrifice()||lifeFixed(p))return null;let b=0,bs=0;const f=c.fx.find(f=>f.op==='W');if(!f&&p.ai)b=Math.max(0,Math.min(8,Math.floor(p.life/3)));if(f)for(let x=1;x<=Math.min(15,p.life-5);x++){const s=wipeDelta(p,f,{x})-x*.35;if(s>bs){bs=s;b=x}}if(p.ai&&!b)return null;r={...r,x:b||1,xl:1}}
   return r&&{...r,ex:r.ex||ex}}
 // N:targetLess,<filter>,<generic amount> is for a single K target. A

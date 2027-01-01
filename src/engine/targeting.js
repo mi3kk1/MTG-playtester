@@ -102,7 +102,7 @@ const aplOne=(f,q)=>({tr:f.tr,op:f.a[2],a:f.a.slice(3),tf:q.i});
 function aimSeats(p,f,it){
   const n=numAI(f.a[0],p,it)||0,F=aplSum(f),L=alive().filter(q=>aplFits(p,f,q,it));
   if(F)return L.map(q=>[q,q.bf.filter(i=>fit(i,F,q)).length]).filter(x=>x[1]).sort((x,y)=>y[1]-x[1]).slice(0,n).map(x=>x[0]);
-  return L.filter(q=>(q===p)==='DH'.includes(f.a[2])).sort((x,y)=>threat(y)-threat(x)).slice(0,n);
+  return L.filter(q=>(q===p)===['D','H','mnf'].includes(f.a[2])).sort((x,y)=>threat(y)-threat(x)).slice(0,n);
 }
 // mco,COUNT,FILTER,CHOICE: target creatures become a copy of one on the battlefield that is chosen on resolution
 const mcoBest=(p,f)=>all().filter(i=>fit(i,f.a[2]||'Creature',p)&&!(card(i).leg&&i.c===p.i)).sort((x,y)=>val(y)-val(x))[0];
@@ -223,6 +223,14 @@ function aim0(p,fs,it){
     else if(f.op==='cln'&&f.a[2]==='t'){const c=all().filter(i=>i.id!==it?.id&&fit(i,f.a[0],p)&&(i.c===p.i||!has(i,'X'))&&!prot(i,it)).sort((x,y)=>val(y)-val(x))[0];if(c)f.tg=c.id}
     else if(f.op==='at'&&f.tg==null&&!f.a[0]){const me=it?.id!=null&&byId(it.id);if(me&&card(me).t.includes('Equipment')){const x=p.bf.filter(i=>card(i).cr&&i.id!==me.id&&canEquip(i,me)).sort((a,b)=>val(b)-val(a))[0];if(x)f.tg=x.id}}
     else if(f.op==='bcr'){if(f.a[0][0]==='T'){const c=becomeAim(p,f,it),n=+f.a[0].slice(1)||1;if(c){f.tg=c.id;if(n>1)f.tgs=[c,...p.bf.filter(i=>i!==c&&becomesFit(p,f,i)&&!card(i).cr&&!i.tap&&(!i.sick||(f.a[2]||'').includes('H'))&&!prot(i,it))].slice(0,n).map(i=>i.id)}}}
+    else if(f.op==='tdn'&&/^[T*]$/.test(f.a[0])){
+      const L=all().filter(i=>downFits(p,f,i)&&!prot(i,it)).map(i=>[i,downWorth(p,i,f.a[2])]).filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]).map(x=>x[0].id);
+      f.tg=L[0]??-1;if(f.a[0]==='*')f.tgs=L;
+    }
+    else if(f.op==='pil'&&f.a[0]==='c')f.tg=p.bf.filter(i=>card(i).cr&&!card(i).leg&&fit(i,'nontoken.own',p)&&!prot(i,it)).sort((x,y)=>val(x)-val(y))[0]?.id??-1;
+    else if(f.op==='pil'&&f.a[0]==='T')f.tf=alive().filter(q=>mayAim(p,q,it)).sort((x,y)=>y.gy.filter(i=>card(i).cr).length-x.gy.filter(i=>card(i).cr).length)[0]?.i;
+    else if(f.op==='lkd'&&f.a[0]==='T')f.tg=all().find(i=>i.vr==='fd'&&i.c!==p.i&&!has(i,'X')&&!prot(i,it))?.id??-1;
+    else if(f.op==='lkd'&&f.a[0]==='P')f.tf=foes(p).find(q=>mayAim(p,q,it))?.i;
     else if(f.op==='tup'&&f.a[0]==='T'){const c=p.bf.filter(i=>canTurnUp(i)&&(!f.a[1]||fit(i,f.a[1],p))&&(f.a[2]!=='c'||dbk(i.k0||i.k).cr)).sort((x,y)=>val({...y,vr:null})-val({...x,vr:null}))[0];if(c)f.tg=c.id}
     else if(f.op==='itr'&&f.a[0]==='T'){const c=p.bf.filter(isIncubator).sort((x,y)=>(y.p1||0)-(x.p1||0))[0];if(c)f.tg=c.id}
     else if(f.op==='tgp'){const c=grantAim(p,f,it);if(c)f.tg=c.id;if(c&&f.a[2]==='lock'&&+f.a[3]>1)f.tgs=all().filter(i=>i.c!==p.i&&grantTarget(p,f,i,it?.id)&&!prot(i,it)).sort((x,y)=>val(y)-val(x)).slice(0,+f.a[3]).map(i=>i.id)}

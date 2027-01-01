@@ -280,9 +280,44 @@ function apply0(f,p,src,n,it){
     case'w':{const c=p.lib[0]&&card(p.lib[0]);if(a[1]==='o')break;if(c&&(c.land?lands(p)>5:c.cmc>lands(p)+3))p.lib.push(p.lib.shift());if(a[1]!=='n')evp('scr',p);break}
     case'm':G.mon=p.i;log(p.i,vai(p)?`${p.name} becomes the monarch.`:'You become the monarch.');break;
     case'k':{if(a[2]==='!'&&!t&&!p.ai){const i=byId(src.id);if(i)sacr(i);break}const L=p.bf.filter(i=>(a[1]?fit(i,a[1],p):card(i).land)&&(a[3]==='self'||i.id!==src.id)),i=(a[3]==='o'&&t?.id===src.id?null:t)||L.sort((x,y)=>(x.id===src.id)-(y.id===src.id)||(card(y).land?1:0)-(card(x).land?1:0)||(y.tap||0)-(x.tap||0)||(card(x).t.startsWith('Basic')?-1:1))[0];if(i){if(!t){noteWas(X,i,p,src&&card(src).fx,f);X.tg=info(i)}move(i,'hand')}else if(a[2]==='!'){const j=byId(src.id);if(j)sacr(j)}break}
-    case'fu':{const me=byId(src.id);if(!me||me.vr!=='fd')break;turnUp(p,me,a[0]!=='m');break}
-    // tup,WHO,FILTER,c: turn a face-down permanent face up without paying (T a target, N the one put down last). c: only a creature card
-    case'tup':{const i=a[0]==='N'?byId(X.tok):t;if(i?.vr!=='fd'||a[1]&&!fit(i,a[1],p)||prot(i,{...src,c:p.i}))break;const back=dbk(i.k0||i.k);if(!canTurnUp(i)||a[2]==='c'&&!back.cr){log(p.i,`${sn}: the card is ${back.n}. It stays face down.`,'q');break}turnUp(G.players[i.c],i,false);break}
+    case'fu':{const me=byId(src.id);if(!me||me.vr!=='fd')break;turnUp(p,me,a[0]!=='m',it?.x);break}
+    // tup,WHO,FILTER,FLAG: turn a face-down permanent face up without paying (T a target, N the one put down last, C one you choose, if you
+    // like). c: only a creature card, s: sacrifice it at the beginning of the next end step
+    case'tup':{
+      let i=a[0]==='N'?byId(X.tok):t;
+      if(a[0]==='C'){
+        const L=p.bf.filter(x=>x.vr==='fd'&&(!a[1]||fit(x,a[1],p))&&canTurnUp(x)).sort((x,y)=>upGain(y)-upGain(x));
+        i=L[L.length?rulePick(p,['turnUp',src.id,it?.g],`${sn} — which one is turned face up?`,[...L.map(x=>card0({...x,vr:null}).n),'None'],upGain(L[0])>0?0:L.length,null,[...L.map(cardChoice),null]):0];
+      }
+      if(i?.vr!=='fd'||a[1]&&!fit(i,a[1],p)||a[0]!=='C'&&prot(i,{...src,c:p.i}))break;
+      const back=printedCard(i);
+      if(!canTurnUp(i)||a[2]==='c'&&!back?.cr){log(p.i,staysDown(i)?`${sn}: it can’t be turned face up during this turn.`:`${sn}: the card is ${back?.n||'a token'}. It stays face down.`,'q');break}
+      turnUp(G.players[i.c],i,false);X.tg=info(i);
+      if(a[2]==='s')apply(pfx('x:nes,Z,s'),p,src,undefined,it);
+      break;
+    }
+    case'tdn':turnsDown(f,p,src,t);break;
+    case'pil':facePile(f,p,src,t,it||{},sn);break;
+    case'fdp':putsDown(f,p,src,it||{},X,sn,N);break;
+    case'mnl':manifestOf(f,p,src,it||{},sn,N);break;
+    case'lkd':looksDown(f,p,src,t,sn);break;
+    // skn,WHO: those players skip their next untap step
+    case'skn':for(const q of whoP(a[0],p,f,it)){q.sku=(q.sku||0)+1;log(p.i,`${sn}: ${vai(q)?q.name+' skips':'you skip'} the next untap step.`,q.i===HU?'bad':'good')}break;
+    // nab,O: counter all abilities your opponents control (A: everybody's)
+    case'nab':{
+      const L=G.stack.filter(s=>s.trig&&(a[0]==='A'||s.p!==p.i)&&!(s.fx||[]).some(g=>g.op==='nab'&&g===f));
+      G.stack=G.stack.filter(s=>!L.includes(s));
+      for(const q of a[0]==='A'?alive():foes(p))q.tr=[];
+      log(p.i,`${sn}: ${L.length} ${L.length===1?'ability is':'abilities are'} countered.`,'q');break;
+    }
+    // atc: as ~ is turned face up, you may attach it to a creature it can enchant
+    case'atc':{
+      const me=byId(src.id);if(!me)break;
+      const L=all().filter(i=>i!==me&&card(i).cr&&canHold(i,me,p)).sort((x,y)=>(y.c===p.i?1:-1)*val(y)-(x.c===p.i?1:-1)*val(x));
+      const o=L.length?rulePick(p,['attachUp',src.id,it?.g],`${sn} — attach it to which creature?`,[...L.map(i=>`${card(i).n} (${G.players[i.c].name})`),'None'],L[0].c===p.i?0:L.length,null,[...L.map(cardChoice),null]):0;
+      if(L[o])attach(me,L[o]);else{me.at=-1;G.at=1} // on nothing: the state-based actions put it into the graveyard
+      break;
+    }
     case'lw':{/* living weapon: a 0/0 Germ; with a token number (For Mirrodin!: a 2/2 Rebel) that token */const me=byId(src.id),r=token(p,a[0]?+a[0]:+parseFx('x:O,1,{Phyrexian Germ~0/0~B~~Token Creature Phyrexian Germ,Y').a[1],1);if(me&&r[0])attach(me,r[0]);break}
     case'vd':venture(p,0);break;
     case'ini':takeIni(p);break;

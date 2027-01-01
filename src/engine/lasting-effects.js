@@ -357,7 +357,8 @@ function lastingEffect(f,p,src,n,it){
     }break;
     // The n-th time this ability resolves in a turn, the n-th list of commands (§ between commands, @ for commas) happens.
     case'nth':{
-      const list=a[countResolution(src,f.tr)-1];
+      // an entry with * in front also counts for every later time ("otherwise")
+      const k=countResolution(src,f.tr)-1,list=(a[k]??(a.at(-1)?.[0]==='*'?a.at(-1):''))?.replace(/^\*/,'');
       for(const cmd of list?list.split('§'):[])apply(parseFx(f.tr.replace(/[=?~].*/,'')+':'+sh2(cmd)),p,src,undefined,it);
       break;
     }

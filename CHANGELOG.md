@@ -12,6 +12,15 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.69 (2027-01-01)
+
+- 73 more cards run by themselves, among them Ixidron, Yedora, Zimone Mystery Unraveler, Kaust, Yarus, Kozilek the Broken Reality, Ghastly Conscription, Jeskai Infiltrator, Willbender, Ruthless Ripper and Deathmist Raptor.
+- Cards can be turned face down again, and effects can put cards onto the battlefield face down, also as artifact creatures or lands.
+- Turning a card face up happens at once: nobody can respond, and it also works under split second.
+- Morph by revealing a card, and mana that may only be spent on face-down cards.
+- Some cards let you look at face-down cards of the others. Only you see them then.
+- "Skips the next untap step" works.
+
 ## 24.68 (2027-01-01)
 
 - 101 more cards run by themselves, among them Caged Sun, Gauntlet of Power, Iona, Oona, Crosis, Rith, Voice of All, Giver of Runes, Brave the Elements, Nyx Lotus, Dark Depths, Darksteel Reactor, Endrek Sahr, Yisan and Sudden Spoiling.

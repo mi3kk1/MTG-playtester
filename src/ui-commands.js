@@ -804,7 +804,7 @@ const CM = {
     const z = where(j.id).z,
       F = (z === 'gy' ? gyAb(j) : z === 'bf' ? abilsFor(p, j) : abils(j)).filter(f => f.tr === a.tr),
       g = a.g || {};
-    if (!F.length || (splitSecondActive() && !F.every(manaActivation))) return;
+    if (!F.length || (splitSecondActive() && !F.every(f => manaActivation(f) || isUp(f)))) return;
     const c = card(j);
     if (F[0].op === 'at') {
       const b = abil(p, j, F[0]);
@@ -831,7 +831,7 @@ const CM = {
     // "You may sacrifice a creature. If you do, add {B}{B}{B}" waits for the payment
     if (
       copiesWaiting ||
-      F.every(f => ['M', 'cw', 'et', 'sr', 'cs', 'rg', 'stn'].includes(f.op) && !needT(f) && !f.pay)
+      F.every(f => ['M', 'cw', 'et', 'sr', 'cs', 'rg', 'stn', 'fu'].includes(f.op) && !needT(f) && !f.pay)
     ) {
       // "only once each turn" is normally used up on the way to the stack
       for (const x of (F[0].cnd || '').split('&')) if (/^o1(!|$)/.test(x)) cond(x, p, j);

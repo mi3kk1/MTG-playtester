@@ -797,3 +797,10 @@ Fixed:
 
 Open (from the pull request, accepted):
 - Curses of a color stay on a player who gains protection from that color.
+
+## Check of version 24.69 (requests 393 to 398, PR 61)
+
+Tried at the table as a person, besides the tests of the package: about 35 situations, each with a look at what every seat and a spectator sees. Among them Yedora's Forest giving mana, Yarus with a creature and an instant card, Ashcloud Phoenix, Backslide, Mischievous Quanar in response to an own spell, Brine Elemental over two untap steps, Ghastly Conscription, Jeskai Infiltrator, Ixidron and Ixidor with an instant card, mana of Overgrown Zealot for turning up only, a face-down creature that is stolen, cloned, destroyed or returned to hand, turning up in an opponent's turn.
+
+Fixed:
+- `seesDown` failed for a spectator (seat -1). The server builds that view after every step of every online game, also without a spectator, so each online game would have stopped as soon as a card lay face down. The seat may be missing now. Test in `learning-393.test.mjs`.

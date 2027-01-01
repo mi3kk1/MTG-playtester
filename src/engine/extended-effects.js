@@ -725,6 +725,7 @@ function apply1(f,p,src,n,it){ // true = done
     // GROUP) and, with O, to each opponent. That creature is the source, all at once.
     case'cdm':{
       if(!t||t.c!==p.i||!fit(t,a[0]||'Creature',p))break;
+      if(a[3]==='u'&&canTurnUp(t))turnUp(p,t,false); // turn it face up first (Showstopping Surprise)
       const n=pow(t);
       if(n<=0){log(p.i,`${card(t).n} deals no damage.`,'q');break}
       const L=all().filter(i=>i!==t&&card(i).cr&&(!a[1]||fit(i,a[1],p)));
@@ -771,21 +772,23 @@ function apply1(f,p,src,n,it){ // true = done
             i=L[rulePick(q,['manifestHand',src.id,it.g,k],`${sn} — choose the card to put face down`,L.map(x=>card(x).n),L.indexOf(worst),null,L.map(cardChoice))];
           }else i=(owner||q).lib[0];
           if(!i)break;
-          const r=faceDown(q,i,how);if(r)X.tok=r.id;
+          const r=faceDown(q,i,how);if(r){X.tok=r.id;(X.fdl??=[]).push(r.id)}
         }
       }
       break;
     }
     // mnd,WHO,TIMES: manifest dread. Look at the top two cards, one goes onto the battlefield face down and the other into the graveyard
-    case'mnd':for(let k=a[1]?+a[1]:1;k-->0;)for(const q of a[0]&&a[0]!=='Y'?whoP(a[0],p,f,it):[p]){
+    case'mnd':for(let k=a[1]?N(a[1]):1;k-->0;)for(const q of a[0]&&a[0]!=='Y'?whoP(a[0],p,f,it):[p]){
       const L=q.lib.slice(0,2);if(!L.length)continue;
       const best=L.length>1&&manifestWorth(q,L[1])>manifestWorth(q,L[0])?1:0;
       const pick=L.length>1?rulePick(q,['manifestDread',src.id,it.g,q.i,k],`${sn} — which card goes face down onto the battlefield? The other goes to the graveyard`,L.map(x=>card(x).n),best,null,L.map(cardChoice)):0;
       const rest=L[1-pick],r=faceDown(q,L[pick],'');
-      if(r)X.tok=r.id;
+      if(r){X.tok=r.id;(X.fdl??=[]).push(r.id)}
       if(rest)move(rest,'gy',{force:1});
-      evp('mdY',q);
+      evp('mdY',q,rest&&where(rest.id)?.z==='gy'?{subj:info(rest)}:{}); // the card put into the graveyard
     }break;
+    // fdc,N: N +1/+1 counters on each card put face down this way
+    case'fdc':{const n=N(a[0]);if(n>0)for(const id of X.fdl||[]){const i=byId(id);if(i)put(i,'p1',n)}break}
     // inc,N,WHO,TIMES: an Incubator token with N +1/+1 counters; itr turns one over
     case'inc':for(const q of whoP(a[1]||'Y',p,f,it)){
       const n=Math.max(0,a[0]==='Tm'?X.tg?.mv||0:num(a[0],a[1]&&a[1]!=='Y'?p:q,it)??0);
