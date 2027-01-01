@@ -540,7 +540,7 @@ function harmOf(){
 const harmBox=x=>`<div class="hrmb" role="note" style="--sc:${TABLE.colOf(x.p)[1]}">${x.c?cardEl({...x.c,id:-8},{a:'noop'}):''}<div><small>Hostile effect</small><b>${TABLE.sym(x.p)}${esc(x.p.name)}</b><span class="hrmn" lang="en">${esc(x.n)}</span><span>${x.w}</span></div></div>`;
 const mwBar=()=>{const tot=Math.max(1,U.mwTot||0),ms=Math.max(0,Math.min(tot,(U.mwEnd||0)-Date.now()));return`<div class="mwbar" role="timer" aria-label="Time to respond"><i style="animation-duration:${tot}ms;animation-delay:-${tot-ms}ms"></i></div>`};
 const respond=i=>{if(sneakPay(ME(),i))return true;const c=card(i),t=G.stack.at(-1);if(!(c.inst||c.fx.some(f=>f.op==='flashCost')||hasFlash(ME(),i)))return false;if(K(c,'C','S').length&&!modalCtr(c)&&!counterTargets(c).length)return false;return kann(i)};
-const pickOk=(i,P)=>i.id!==P.no&&matches(i,P.t==='bra'?P.ty:P.ts)&&(!P.flt||fit(i,P.flt,ME()));
+const pickOk=(i,P)=>i.id!==P.no&&!(P.t==='sac'&&unsacrificed(i))&&matches(i,P.t==='bra'?P.ty:P.ts)&&(!P.flt||fit(i,P.flt,ME()));
 function mine(p=ME()){ // the board in the large area: yours, or the one you switched to (TABLE.shown)
   if(!p.bf.length&&p.ph?.length)return`<div class="row"><button data-a="zone" data-p="${p.i}" data-z="ph">Phased out ${p.ph.length}</button></div>`;
   if(!p.bf.length&&!isMe(p.i))return`<p class="dim">${esc(p.name)}’s battlefield is still empty.</p>`;

@@ -52,7 +52,7 @@ function damageStopped(s,t,cb){
   if(s.nby?.t===G.turns&&(cb||s.nby.a))return true;
   if(s.id==null||!G.at)return false;
   const S=byId(s.id); // an Aura: "prevent all damage that would be dealt by enchanted creature"
-  return !!S&&atts(S).some(z=>card(z).fx.some(f=>f.op==='pdx'&&f.tr==='N'&&(f.a[0]!=='c'||cb)));
+  return !!S&&atts(S).some(z=>card(z).fx.some(f=>f.op==='pdx'&&f.tr==='N'&&(!f.cnd||cond(f.cnd,G.players[z.c],z))&&(f.a[0]!=='c'||cb)));
 }
 /* psh,TO,FROM,KIND,AMOUNT,THEN: a shield for the rest of the turn.
    TO and FROM: parts joined by &. '' everything, Y you, P each player, S this card, H what it is attached to, Z the earlier
@@ -281,7 +281,7 @@ const sacrificeBanned=q=>CAUSE!=null&&CAUSE!==q.i&&stat(q,'nsa').length>0;
 function edict(q,ts,n,sn,flt,g,xid,group){
   const cannot=()=>{if(g==='d'&&q.hand.length)apply({op:'Q',a:['1','T'],tf:q.i,m:0,tr:'S',by:CAUSE??undefined},q,where(xid)?.c||null,undefined,{})}; // "each player who can't discards a card"
   if(sacrificeBanned(q)){log(q.i,`${sn}: ${nm(q)} can’t be made to sacrifice.`,'q');cannot();return}
-  let L=q.bf.filter(i=>matches(i,ts)&&!(g==='o'&&i.id===xid)&&(!flt||fit(i,flt,q)));if(g==='g'&&L.length){const m=Math.max(...L.map(i=>card(i).cmc));L=L.filter(i=>card(i).cmc===m);flt='mv'+m}
+  let L=q.bf.filter(i=>matches(i,ts)&&!unsacrificed(i)&&!(g==='o'&&i.id===xid)&&(!flt||fit(i,flt,q)));if(g==='g'&&L.length){const m=Math.max(...L.map(i=>card(i).cmc));L=L.filter(i=>card(i).cmc===m);flt='mv'+m}
   if(g==='p'&&L.length){const m=Math.max(...L.map(pow));L=L.filter(i=>pow(i)===m);if(m>=0)flt=(flt?flt.split('/').map(x=>x+'.pw'+m).join('/'):'pw'+m)} // the greatest power among them
   if(!L.length){cannot();return}
   if(q.ai)for(const i of L.sort((a,b)=>val(a)-val(b)).slice(0,n)){log(q.i,`${q.name} sacrifices ${card(i).n}.`);effectSacrifice(i,group)}

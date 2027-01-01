@@ -912,3 +912,16 @@ Tests in `learning-448.test.mjs`.
 Settled by this package: the server's `atk` refuses permanents that can't attack.
 
 Open: that a creature must attack is enforced by the page only, not by the server. Venser's -1 reaches only the creatures that are there when it resolves. Mana abilities are still free under Oppressive Rays when mana is paid automatically.
+
+## Check of version 24.80 (requests 456 to 463, PR 71)
+
+All 199 changed cards were compared with their texts, keywords included. Tried at the table as a person, besides the tests of the package: about 80 situations. Among them Equipment that moves, is destroyed or whose creature leaves or is blinked, costs paid with the Equipment, abilities on opponents' creatures, mana from a creature that just arrived, and the top card of the library in every player's view.
+
+Fixed:
+- The Reaver Cleaver made its Treasures twice for damage to a planeswalker: `learn.js` adds the `xhW` trigger itself.
+- The Spear of Bashenga: `evmon` looks at the attacker in an attack trigger. New condition `defmon`: the defending player is the monarch.
+- "When ~ enters, if enchanted permanent is …" (Volition Reins, Howl of the Hunt) was asked before the Aura was attached and never happened. `etb` shows the condition the host now, and for a person, who picks it afterwards, it waits for the resolution.
+- Assault Suit: an edict could be answered with the creature that can't be sacrificed, and then nothing was sacrificed.
+Tests in `learning-456.test.mjs` and `sc-learning-456-engine.js`.
+
+Open: abilities "enchanted creature has …" that are written as a trigger of the Aura (Combat Research, Glowcap Lantern's top card) belong to the controller of the Aura, which only matters on an opponent's creature. Nerd Rage there doesn't change that opponent's hand size.

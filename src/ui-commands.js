@@ -534,7 +534,11 @@ const CM = {
           current.t === 'disc'
             ? p.hand
             : p.bf.filter(
-                i => i.id !== current.no && matches(i, current.ts) && (!current.flt || fit(i, current.flt, p))
+                i =>
+                  i.id !== current.no &&
+                  matches(i, current.ts) &&
+                  !(current.t === 'sac' && unsacrificed(i)) &&
+                  (!current.flt || fit(i, current.flt, p))
               );
       if (
         !Array.isArray(a.ids) ||
@@ -829,7 +833,7 @@ const CM = {
     }
     const b = abil(p, j, F[0], { x: wholeX(a.x), ch: g });
     if (!b) return;
-    const src = { ...j };
+    const src = abilitySource(j, b);
     log(HU, `You activate ${c.n}.`);
     const u = payAbil(p, j, Object.assign(b, g, { limitKey: b.limitKey, exs: b.exs, sac: b.sac }), g.S, g.D),
       it = { sac: u, g: G.nid++, x: b.x, activated: true };

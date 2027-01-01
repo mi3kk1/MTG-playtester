@@ -536,6 +536,8 @@ function apply1(f,p,src,n,it){ // true = done
     case'xcn':exileCastNow(f,p,src,X,it,N,sn);break;
     case'gcm':massControl(f,p,src,X,it,sn);break;
     case'swc':exchangeControl(f,p,t,src,it,sn);break;
+    case'giv':toGiver(f,p,it,sn);break;
+    case'gea':massGear(f,p,src,it,X,sn);break;
     case'eqa':attachByEffect(f,p,t,X,it,src,sn);break;
     case'own':returnToOwners(f,p,src);break;
     case'ply':break; // only chooses the player (X.tp)
@@ -561,7 +563,7 @@ function apply1(f,p,src,n,it){ // true = done
     case'dsl':{const i=byId(src.id);if(i)strike(i,'#'+a[0],p,it,sn);break} // it deals damage to itself
     case'dpw':{if(a[0]==='A'){for(const i of p.bf.filter(i=>card(i).cr)){const x=pow(i),y=tou(i);i.mp=(i.mp||0)+x;if(a[1]==='b')i.mq=(i.mq||0)+y}log(p.i,`${sn}: the power${a[1]==='b'?' and toughness':''} of each creature ${vai(p)?p.name+' controls':'you control'} is doubled.`,'q');break}const i=a[0]==='S'?byId(src.id):t||(p.ai?ctAim(p,{op:'P',a:['1','T']},it)[0]:null);if(i){X.tg=info(i);const q=tou(i);i.mp=(i.mp||0)+pow(i);if(a[1]==='b')i.mq=(i.mq||0)+q;log(p.i,`${card(i).n} now has power ${pow(i)}${a[1]==='b'?` and toughness ${tou(i)}`:''}.`,'q')}break}
     case'mbk':{const at=a[0]==='Z'?byId(f.me):a[0]==='J'?byId(it?.subj?.id):src;if(t&&at&&t.id!==at.id&&(!a[2]||fit(t,a[2],p))){t.mbk={t:G.turns,id:at.id};log(p.i,`${card(t).n} blocks ${card(at).n} this turn if able.`,'q')}break} // Z: the earlier target of the same spell
-    case'una':{const i=byId(src.id),h=i?.at!=null&&byId(i.at);if(!i||i.at==null)break;i.at=null;log(p.i,`${sn} comes off${h?' '+card(h).n:''}.`,'q');sba();break} // reconfigure: unattach it
+    case'una':{const i=byId(src.id);if(!i||i.at==null)break;comesOff(i);sba();break} // reconfigure: unattach it
     case'nbk':noBlockTurn(f,p,src,X,t,sn);break;
     case'nbs':if(t&&(!a[0]||fit(t,a[0],p))){t.nbs={t:G.turns,id:src.id};log(p.i,`${card(t).n} can’t block ${sn} this turn.`,'q')}break;
     case'mbt':{const i=byId(src.id);if(i){i.mbt={t:G.turns,n:(i.mbt?.t===G.turns?i.mbt.n:0)+N(a[0]||'1')};log(p.i,`${sn} can block ${i.mbt.n} additional creature${i.mbt.n>1?'s':''} this turn.`,'q')}break}
@@ -577,7 +579,7 @@ function apply1(f,p,src,n,it){ // true = done
       break;
     }
     // dss: destroy this permanent itself
-    case'dss':{const i=byId(src.id);if(i){strike(i,'d',p,it||src,sn);if(!byId(src.id))X.leftSource=1}break}
+    case'dss':{const i=byId(src.id);if(i){if(a[0]==='f')i.nrt=G.turns;/* f: it can't be regenerated */strike(i,'d',p,it||src,sn);if(!byId(src.id))X.leftSource=1}break}
     // skt,WHO: that player skips their next turn
     case'skt':for(const q of whoP(a[0]||'Y',p,f,it)){q.skt=(q.skt||0)+1;log(p.i,`${vai(q)?q.name+' will skip their':'You will skip your'} next turn.`,q.i===HU?'bad':'q')}break;
     case'lkw':{if(a[1]==='A'){for(const i of all())if(card(i).cr)loseKeywords(i,a[0]);log(p.i,`All creatures lose ${[...a[0]].map(k=>KWN[k]||k).join(' and ')} ${lastingEnd()}.`,'q');break}const t2=a[1]==='S'?byId(src.id):a[1]==='Z'?byId(X.tg?.id):a[1]==='X'?byId(it?.subj?.id):t;if(t2){loseKeywords(t2,a[0]);log(p.i,`${card(t2).n} loses ${[...a[0]].map(k=>KWN[k]||k).join(' and ')} ${lastingEnd()}.`,'q')}break}

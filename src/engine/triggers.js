@@ -30,7 +30,7 @@ function grantedTriggers(i){
     if(F==='X'?s.at!==i.id:F==='Q'?!inPair(s,i):scope==='C'?!(i.cmd&&i.o===s.c&&card(i).cr&&(!F||fit(i,F,P))):scope!=='A'&&s.c!==i.c||!fit(i,F,P))continue;
     if(f.cnd&&!cond(f.cnd,P,s)||!survivesLoss(i,'gt',s.layerStamp))continue;
     // "only once each turn" is counted for each source of the ability
-    r.push(sh2(rule).replace('o1!9','o1!g'+s.id));
+    r.push(withGiver(sh2(rule),s).replace('o1!9','o1!g'+s.id));
   }
   return r;
 }
@@ -79,7 +79,7 @@ const CAUSES={
   h:/^(?:h|H|Hc|HO|xh|xhp|hpE|dpS)$/,
   c:/^(?:[cC]A?2?|mg|hr)$/,
   g:/^lg$/,
-  w:/^(?:wd|w2|wO2?)$/,
+  w:/^(?:wd|w[23]|wO2?)$/,
   t:/^(?:zsa?|zia?|zo)$/,
 };
 // N:nbt,CAUSES,CAUSING,WHO: such objects entering (e) or dying (d) don't cause abilities to trigger; WHO O: only not those of permanents of its opponents
@@ -263,9 +263,14 @@ function etb(i,it={}){
   if(!p.ai&&c.fx.some(f=>f.tr==='N'&&f.op==='cct'))G.prompts.unshift({t:'cty',h:p.i,s:c.n}); // "as it enters, choose a creature type": the player's chosen type (@)
   {const f=c.fx.find(f=>f.tr==='N'&&f.op==='dvr');if(f&&!i.dvd){i.dvd=1;devour(p,i,+f.a[0]||1,f.a[1])}}
   if(c.aura&&c.fx.some(f=>f.op==='J'&&(f.a[3]||'').includes('a')));else if(c.aura&&!p.ai&&!it.host)p.tr.push({id:G.nid++,s:i.id,n:c.n,src:{...i},f:auraTarget(c),it:{}});
-  queue(p,i,fl(i,'e').filter(f=>it.kick||f.op!=='cp'||f.a[0]!=='S'||f.a[1]!=='kk'),{...it,subj:info(i)});
+  const worn=c.aura&&(p.ai||it.host)&&!c.fx.some(f=>f.op==='J'&&(f.a[3]||'').includes('a')),host=worn?it.host||auraHost(p,i):null;
+  // an Aura enters attached: conditions of its own trigger about the enchanted permanent (hst, att) look at the host it gets right after this.
+  // A person picks the host as the first thing after this, so there the condition waits until the ability resolves.
+  const later=c.aura&&!worn&&!p.ai,hostCnd=f=>f.cnd&&/^\^?(?:hst|att)\b/.test(f.cnd);
+  const seen=host&&c.fx.some(f=>f.tr==='e'&&hostCnd(f))?{...i,at:host.id}:i;
+  queue(p,seen,fl(i,'e').filter(f=>it.kick||f.op!=='cp'||f.a[0]!=='S'||f.a[1]!=='kk').map(f=>later&&hostCnd(f)?{...f,cnd:'>'+f.cnd}:f),{...it,subj:info(i)});
   if(it.em)queue(p,i,p.bf.flatMap(s=>fl(s,'ne')),it);if(c.t.includes('Room'))queue(p,i,fl(i,'ul'),it);
-  if(c.aura&&(p.ai||it.host)&&!c.fx.some(f=>f.op==='J'&&(f.a[3]||'').includes('a')))attach(i,it.host||auraHost(p,i));
+  if(worn)attach(i,host);
   if(lastChapter(c))put(i,'lo',1);
   hint(p,i,c);arrive(i);sba();
 }
@@ -374,8 +379,10 @@ function attach(i,h){G.at=1;const aimed=i.aimed;delete i.aimed; // its host beca
     return;
   }
   if(!h){if(card(i).aura)move(i,'gy');return}if(h.pl!=null){i.atp=h.pl;log(i.c,`${card(i).n} curses ${nm(G.players[h.pl])}.`,h.pl===HU?'bad':'');return}const oldHost=i.at!=null&&byId(i.at);
-  if(i.at!==h.id)i.layerStamp=nextLayerStamp();
+  const moved=i.at!==h.id;
+  if(moved)i.layerStamp=nextLayerStamp();
   i.at=h.id;i.ra=0;
+  if(moved){unattached(i,oldHost);nowAttached(i,h)}
   if(card(i).fx.some(f=>f.op==='moon'||f.op==='lza')){
     if(oldHost&&oldHost!==h)syncAuras(oldHost);
     syncAuras(h);

@@ -135,7 +135,7 @@ function becomeLook(p,src,i,spec,forGood,sn){
 function addTypes(i,types){for(const t of types)if(!fit(i,t,G.players[i.c]))(i.armyTypes??=[]).push(t)}
 
 // the damage of a creature with toxic: that many poison counters
-const toxic=i=>fl(i,'N').reduce((n,f)=>f.op==='tox'?n+ +f.a[0]:n,0);
+const toxic=i=>[...fl(i,'N'),...(G.at?atts(i).flatMap(s=>card(s).fx).filter(f=>f.op==='ga'&&f.a[0]==='X'&&f.a[1].startsWith('N:tox')).map(f=>({op:'tox',a:[f.a[1].split('@')[1]]})):[])].reduce((n,f)=>f.op==='tox'?n+ +f.a[0]:n,0);
 
 // how often this ability of this object has resolved this turn, this time included
 function countResolution(src,tr){
@@ -394,10 +394,10 @@ function lastingEffect(f,p,src,n,it){
         ['Decline',...L.map(([s,i])=>`${card(s).n} from ${card(i).n}`)],0,null,[null,...L.map(([,i])=>cardChoice(i))]);
       if(!k||!L[k-1])break;
       const [s,i]=L[k-1];
-      s.at=null;
+      comesOff(s);
       if(!i.tap){i.tap=1;btEv(p,i)}
       grantUntilCleanup(i,a[0]);
-      log(p.i,`${sn}: ${card(s).n} comes off ${card(i).n}.`,'q');break;
+      break;
     }
     // Your creatures gain each of these keywords that one of them has.
     case'okw':{

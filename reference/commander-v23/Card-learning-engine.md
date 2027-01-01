@@ -760,3 +760,23 @@ A kind is `p1`, `m1`, `loy`, `lore`, `qc` (the card's own counters), `age`, a ke
 **Fixed on the way.** "Whenever one or more …" (`ob`) counted one event until the next spell or ability resolved; now each declaration of attackers and each damage step is its own event. The server checks that a declared attacker can attack. `hst!mine` and `hst!opp` are seen from the Aura's controller.
 
 **Known gaps.** That a creature must attack is enforced by the page, not by the server. Still asking: Gideon Jura, Public Enemy, War's Toll, Siren's Call, Xantcha, Camouflage, Raging River.
+
+## Requests 456–463: Auras and Equipment (worn.js)
+
+**The Aura or Equipment in an ability it gives (456).** `$$` in `N:ga,X,…` and `N:gt,X,…` stands for the Aura or Equipment itself. It is replaced by id and object id when the ability is handed out. Cost `&W!MODE!WHAT[!b]`: MODE `s` sacrifice, `x` exile, `u` unattach, `t` tap; WHAT `$$`, `S` (the source of the ability) or `H` (what ~ is attached to). With `!b` the Equipment is the source of the effect ("~ deals 2 damage"). `giv,$$,DO`: `h` to hand, `d` destroy, `s` sacrifice, `q` a counter on it, `r` remove one (sets `did`), `rd` remove one and destroy it with the last.
+
+**Attached and unattached (457).** `xun`: ~ becomes unattached (also when ~ leaves), `xat`: ~ becomes attached to a creature; the event permanent is `J`, so `sj,d` destroys it and `sj,q` lets its controller sacrifice it. If the creature itself left, `sj` does nothing.
+
+**All at once (458).** `gea,DO,FILTER,TO[,A]`: `a` attach, `u` unattach, `d` destroy; TO `S`, `J`, `Z` or `X` (attached permanent); `A`: everybody's Equipment.
+
+**Blocks of the attached creature (459).** `xbl` becomes blocked (once), `xbb=F` becomes blocked by a creature (for each one), `xbx=F` blocks or becomes blocked by a creature (for each one, that creature is `J`).
+
+**Amounts (460).** `at.AMOUNT` is read from the attached permanent, with "you" as its controller: `at.op`, `at.hn`, `at.gCreature`, `at.mv`, `at.cols`, `at.c1`. `gv.$$` counters on the Aura or Equipment, `curs` Curses on the enchanted player, `aWorn.Attached` Auras and Equipment on it. In nested rules the event amount is `evamt`. `F,X,…` fights with the attached creature.
+
+**Control and more (461).** `enx,c,WHO,FLAGS`: WHO (`Y`, or `X` for the player of the event) gains control of the attached permanent until end of turn, `u` untap, `H` haste. Flag `S` of `N:A`: can't be sacrificed. `N:asUnblocked,X` for the attached creature.
+
+**Conditions (462).** `att!COND` asks COND for the attached permanent and its controller (`att!untapped`, `att!atd`, `att!mon`, `att!ctl!Creature!2`), `sjf!FILTER` asks for the event permanent. `N:xp,noid`: protection from the colors outside your commander's identity. `w3`: you draw your third card in a turn.
+
+**Lands (463).** `N:t,fN`: enters tapped unless you control N or fewer other lands.
+
+**Known gaps.** Role tokens are not attached yet, so every card that makes one asks. Still asking: Nim Deathmantle, Licids, Flickerform, Gift of Immortality, Swift Reconfiguration, Runes, most Curses.

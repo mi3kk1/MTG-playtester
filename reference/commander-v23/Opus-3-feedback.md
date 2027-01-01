@@ -454,3 +454,7 @@ PR 69 (requests 442 to 447) is in main with three small fixes: Lily Bowen (write
 PR 70 (requests 448 to 455) is in main. Eleven cards had lost a sentence or a keyword without anyone being told. A rule in `rules.js` that is only a string switches the card to automatic whatever is missing. So, for every hand rule: compare it with the text sentence by sentence, and the keywords too (`{kw:"…",fx:`…`}` when the database lacks one). What can't be done needs `N:?,…` or `z:?,…`.
 
 Ask again, engine support is missing: Nils (a counter on up to one creature per player), Zangief (a trigger on excess damage), Glaring Spotlight (targets despite hexproof). In `cbt` the filter for "other creatures" is `notZ`, not `oth`. Details: Quality-control.md, "Check of version 24.79".
+
+## Review of engine package 61: merged as version 24.80
+
+PR 71 (requests 456 to 463) is in main. Four small defects, all fixed in the review. Worth knowing: `learn.js` adds the planeswalker and battle triggers (`xhW`, `xhB`) itself, so a hand rule needs only `xh`. In attack triggers "that player" is the attacker, use `defmon` for the monarch who is attacked. Conditions `hst` and `att` work in an Aura's own enters trigger now. Please try one case with a planeswalker for every "player or planeswalker". Details: Quality-control.md, "Check of version 24.80".

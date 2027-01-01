@@ -27,10 +27,11 @@ function powerNow(id,object,k){
 const defender=it=>G.players[it?.def??G.cb?.atks.find(a=>a.id===it?.id)?.def];
 function num(s,p,it){if(s==='KGN'||s==='KGP')return cxo(it)[s==='KGN'?'gdn':'gdw']||0; // creatures goaded this way, their total power
   if(it?.ty!=null&&p&&p.typ!==it.ty){const o=p.typ;p.typ=it.ty;try{return num(s,p,it)}finally{p.typ=o}} // a spell's chosen type (cty)
-  if(s==='aAura.Attached'||s==='aEquipment.Attached'){
+  if(s==='aAura.Attached'||s==='aEquipment.Attached'||s==='aWorn.Attached'){ // aWorn: Auras and Equipment
     const owner=byId(it?.id);
-    return owner?atts(owner).filter(x=>card(x).t.split(' ').includes(s.split('.')[0].slice(1))).length:0;
+    return owner?atts(owner).filter(x=>card(x).t.split(' ').some(t=>s[1]==='W'?t==='Aura'||t==='Equipment':t===s.split('.')[0].slice(1))).length:0;
   }
+  if(typeof s==='string'&&(s==='curs'||/^(at|gv)\./.test(s)))return wornAmount(s,it);
   if(typeof s==='string'&&s.startsWith('each:'))return num(s.slice(5),p,it); // counted for each player on their own (perPlayer)
   if(typeof s==='string'&&/^xw(\.[^+*]*|Types|MVs|Pow)$/.test(s))return exiledAmount(s,it,p); // cards exiled with the source
   if(s==='nmt')return cxo(it).nmh||0; // cards with the chosen name found by the effect before

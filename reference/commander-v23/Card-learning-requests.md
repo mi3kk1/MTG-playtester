@@ -578,3 +578,11 @@ Since 2026-12-23 card learning may change engine files again, as a pull request 
 | 453 | Opus 3 (done, in main) | keyword `l`, keyword `a` | blocks each combat if able, attacks as though it had no defender | 5 | Razorgrass Screen |
 | 454 | Opus 3 (done, in main) | `N:atw,N,FILTER`, `N:blw` | can't attack or block without others | 3 | Orcish Conscripts, Okk |
 | 455 | Opus 3 (done, in main) | `gd` with more targets, `P` and `s`; `N:gds` | goad for as long as, for each opponent, by a rule | 9 | Kang, Havoc Eater, Koloth |
+| 456 | Opus 3 (done, in main) | `$$` in `N:ga` and `N:gt`, cost `&W!MODE!WHAT` | abilities an Aura or Equipment gives that use it themselves; the attached permanent as a cost | 45 | Blazing Torch, Leonin Bola, Foot Chopper |
+| 457 | Opus 3 (done, in main) | triggers `xun`, `xat` | becomes unattached, becomes attached | 6 | Grafted Wargear, Captain's Hook |
+| 458 | Opus 3 (done, in main) | `gea` | all Equipment or Auras at once: attach, unattach, destroy | 7 | Balan, Turn to Slag, Treefolk Mystic |
+| 459 | Opus 3 (done, in main) | triggers `xbl`, `xbb`, `xbx` | the attached creature blocks or becomes blocked | 9 | Infiltration Lens, Venom |
+| 460 | Opus 3 (done, in main) | amounts `at.`, `gv.`, `curs`, `aWorn.Attached`; `F,X` | amounts read from the attached creature; it fights | 25 | Righteous Authority, Pitiless Fists |
+| 461 | Opus 3 (done, in main) | `enx,c`, flag `S` of `N:A`, `N:lm` on any permanent | lending the attached permanent, can't be sacrificed, gives a mana ability | 15 | Assault Suit, Frenzied Fugue, Paradise Mantle |
+| 462 | Opus 3 (done, in main) | conditions `att!COND`, `sjf!FILTER`; `N:xp,noid`; `w3` | what holds for the attached permanent or its controller | 12 | Commander's Plate, Favorable Destiny |
+| 463 | Opus 3 (done, in main) | `N:t,f1` | lands that enter tapped with two or more other lands | 4 | Den of the Bugbear, Lair of the Hydra |

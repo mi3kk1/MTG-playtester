@@ -12,6 +12,12 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.80 (2027-01-01)
+
+- Almost 200 more Auras, Equipment and a few lands run by themselves, among them Sunforger, Blazing Torch, Grafted Wargear, Assault Suit, Kaldra Compleat, Sword of War and Peace, Commander's Plate, Paradise Mantle, the five Ordeals and the creature lands Den of the Bugbear, Cave of the Frost Dragon, Hall of Storm Giants and Lair of the Hydra.
+- Equipment and Auras can be unattached, sacrificed or tapped as the price of an ability they give, and they notice when they come off a creature.
+- A creature that can't be sacrificed (Assault Suit) can't be chosen when you have to sacrifice one.
+
 ## 24.79 (2027-01-01)
 
 - Almost 200 more cards run by themselves, most of them about attacking and blocking, among them Doran, High Alert, Assault Formation, Ensnaring Bridge, Archangel of Tithes, Crashing Boars, Goblin Goon, Medomai and Predatory Impetus.
