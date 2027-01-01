@@ -881,3 +881,15 @@ Fixed:
 Tests in `learning-436.test.mjs` and `u9.json`.
 
 Open: with an alternative cost only kickers that cost mana without {X} are possible; squad, strive, replicate and the like aren't, and computers don't kick a spell they cast that way. A person who casts for madness with {X} gets the greatest X. Nix doesn't counter the copy of a spell that was paid for.
+
+## Check of version 24.78 (requests 442 to 447, PR 69)
+
+All 83 changed cards were compared with their texts. Tried at the table as a person, besides the tests of the package: about 75 situations. Among them moves of every kind of counter (+1/+1, -1/-1, keyword, stun, loyalty, lore, a card's own kind), moves under Doubling Season, targets in the wrong order, last chapters reached by another lore counter, and counters of permanents that leave.
+
+Fixed:
+- Lily Bowen: with a power of 9 to 16 she doubled her counters and lost all but one in the same upkeep. Her two conditions were decided separately (`>#^` instead of `>^#`).
+- "If it had counters on it" and the number of those counters left out loyalty (`cc` in `info`): Resourceful Defense and Yuna didn't trigger for a planeswalker.
+- Slumber counters (Arixmethes) weren't known to the new effects: Vampire Hexmage couldn't wake it.
+Tests in `learning-442.test.mjs`.
+
+Open: once cards that forbid counters run by themselves (Tatterkite, Solemnity, Melira's Keepers, Blossombind), a move onto such a permanent must not remove the counters from the other one (CR 122.5, `counterMayLand`). Today these cards ask. Arixmethes still asks for its own slumber counter when you cast a spell.

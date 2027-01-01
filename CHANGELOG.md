@@ -12,6 +12,13 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.78 (2027-01-01)
+
+- 83 more cards run by themselves, among them Resourceful Defense, Vampire Hexmage, Hex Parasite, Denry Klin, Sarulf, The Thing, Goldberry, Black Panther, Yuna, Tidus, Daghatar and Skyship Plunderer.
+- Counters can be moved, removed, doubled and given to another permanent. You choose which kind and how many.
+- For madness and miracle with {X} you choose X yourself.
+- Loyalty counters count as counters when a planeswalker leaves the battlefield, and the slumber counters of Arixmethes can be removed or moved by other cards.
+
 ## 24.77 (2027-01-01)
 
 - 214 more cards run by themselves, among them Prossh, Marath, Raggadragga, Engineered Explosives, Embermouth Sentinel, Skizzik, Urza's Rage, Molten Collapse, Witch's Oven and the five Volvers and Battlemages.

@@ -564,3 +564,9 @@ Since 2026-12-23 card learning may change engine files again, as a pull request 
 | 439 | Opus 3 (done, in main) | `aw,COST,surge\|prowl\|free\|web\|paid`, `prw`, `surge` | alternative costs that are remembered | 45 | Notorious Throng, Restart Sequence, Scarlet Spider, Avacyn's Judgment |
 | 440 | Opus 3 (done, in main) | `N:kk,A,d,B`, `kik!N`, `wkk`, `c=Kicked`, `ssp` | two kickers, kicked spells | 35 | Anavolver, Sunscape Battlemage, Hallar, Molten Disaster |
 | 441 | Opus 3 (done, in main) | `aw,COST\|&R!ubk!1,snk`, `snk` | sneak | 28 | Karai, Oroku Saki, Splinter's Technique |
+| 442 | Opus 3 (done, in main) | `mvc,FROM,TO,KIND,HOW,…` | move counters | 25 | Resourceful Defense, Bioshift, Fate Transfer |
+| 443 | Opus 3 (done, in main) | `rca,WHO,FILTER,KIND,HOW,MAX` | remove counters | 12 | Vampire Hexmage, Hex Parasite |
+| 444 | Opus 3 (done, in main) | `eck`, `dbp`, `ct,dbl` | one more of each kind, double every kind | 10 | The Thing, Aetheric Amplifier, Arcade Cabinet |
+| 445 | Opus 3 (done, in main) | `pcs,FROM,TO,FILTER,KIND` | the same counters again | 11 | Denry Klin, Reluctant Role Model |
+| 446 | Opus 3 (done, in main) | `knS`, `kn.`, `cts.`, `ctn.`, `ctx:`, `S,c,cn:KIND`, `noncmdr` | counting counters, control while a counter is there | 9 | Storm of Forms, Shield Broker |
+| 447 | Opus 3 (done, in main) | madness and miracle with {X} | a person chooses X | 5 | Avacyn's Judgment, Entreat the Angels |

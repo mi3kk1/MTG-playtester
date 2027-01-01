@@ -444,3 +444,7 @@ PR 67 (requests 431 to 435) is in main. Changed: Chatterfang counts the whole se
 ## Review of engine package 58: merged as version 24.77
 
 PR 68 (requests 436 to 441) is in main. No defect in the package itself. Added: a kicker next to an alternative cost is paid now (`altKick`), before it was free for a person. Worth doing next: let a person choose X for madness and miracle. Details: Quality-control.md, "Check of version 24.77".
+
+## Review of engine package 59: merged as version 24.78
+
+PR 69 (requests 442 to 447) is in main with three small fixes: Lily Bowen (write `>^#COND`, never `>#^COND`, otherwise "Otherwise" is decided separately), loyalty counters count in `hc`, `tca` and `Tc`, and slumber counters are known to `counterKinds`. When you do Tatterkite or Solemnity, extend `counterMayLand`. Arixmethes only lacks "you may remove a slumber counter": `rmc,slumber,1` should work now. Details: Quality-control.md, "Check of version 24.78".

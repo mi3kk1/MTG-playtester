@@ -107,7 +107,7 @@ function chooseFoe(p,src,it,sn,what,pub=null){
   return fo[fo.length>1?rulePick(p,['foe',src.id,it.g],`${sn}: ${pub?pub+'. ':''}which opponent ${what}?`,fo.map(x=>x.name),0,null,null,pub):0];
 }
 function apply1(f,p,src,n,it){ // true = done
-  const a=f.a,X=cxo(it),N=s=>n??(/^tn\./.test(s)?num(s,p,{...it,tf:f.tf}):p.ai?numAI(s,p,it):num(s,p,it)??1),me=vai(p)?p.name:'You',sn=src?card(src).n:'',t=f.tg!=null?byId(f.tg):null;
+  const a=f.a,X=cxo(it),N=s=>n??(/^c?tn\./.test(s)?num(s,p,{...it,tf:f.tf}):p.ai?numAI(s,p,it):num(s,p,it)??1),me=vai(p)?p.name:'You',sn=src?card(src).n:'',t=f.tg!=null?byId(f.tg):null;
   const L=()=>{const c=pool(f,p,it);if(f.tgs)return f.tgs.map(id=>where(id)?.c).filter(Boolean);if(f.tg!=null)return[where(f.tg)?.c].filter(Boolean);return p.ai||f.auto?c:[]};
   switch(f.op){
     case'pk':{const k=numAI(a[2]||'1',p,it),C=L().sort((x,y)=>a[3]==='bf'?val(y)-val(x):hv(p,y)-hv(p,x)).slice(0,k);X.did=C.length?1:0;for(const i of C){log(p.i,`${sn}: ${card(i).n} ${a[3]==='bf'?'enters the battlefield':a[3]==='top'?'goes on top of the library':'to hand'}.`);const r=move(i,a[3]||'hand',a[3]==='bf'?{c:p.i,tap:a[4]==='t'?1:0}:{force:1});if(r)etb(r)}break}
@@ -842,6 +842,11 @@ function apply1(f,p,src,n,it){ // true = done
     case'xse':{const i=a[0]==='T'?t:byId(src.id);if(!i||where(i.id)?.z!=='bf')break;log(p.i,`${sn}: ${card(i).n} is exiled until the next end step.`,'q');move(i,'ex',{force:1});(G.blk??=[]).push({id:i.id,c:i.o});break} // exile it, return it at the beginning of the next end step
     case'lac':{const me=byId(src.id);if(!t||!me)break;strike(t,'#'+pow(me),p,it||src,sn);me.nby={t:G.turns,a:0};break} // "have it deal damage equal to its power to target creature. If you do, ~ assigns no combat damage this turn"
     case'mny':anyNumber(f,p,src,it);break;
+    case'mvc':moveEffect(f,p,t,src,X,it,sn);break;
+    case'rca':removeCounters(f,p,t,src,X,it,sn);break;
+    case'eck':counterAgain(f,p,t,src,X,it,sn);break;
+    case'dbp':for(const q of whoP(a[0],p,f,it))doubleSeat(p,q);break;
+    case'pcs':copyCounters(f,p,t,src,X,it,sn);break;
     case'nac':{const me=byId(src.id);if(me){me.nby={t:G.turns,a:me.nby?.t===G.turns?me.nby.a:0};log(p.i,`${sn} assigns no combat damage this turn.`,'q')}break}
     case'nes':planEndStep(p,src,a,it,X);break;
     case'tcp':copyTokens(f,p,src,X,it,sn);break;

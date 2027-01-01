@@ -195,6 +195,7 @@ function enter(n,x,o={}){
       if(k[0]==='$'){if(!lifeFixed(p)&&(p.ai?p.life>12&&G.round<9:o.pay)){hurt(p,+k.slice(1)||2,c.n)}else{n.tap=1;if(!p.ai&&o.pay===undefined&&G.active>=0&&!lifeFixed(p))G.prompts.push({t:'shock',h:p.i,id:n.id,n:+k.slice(1)||2,s:c.n})}}
       else if(k[0]==='#'?L.filter(i=>card(i).t.includes(k.slice(1,-1))).length<+k.at(-1):k==='b2'?L.filter(i=>card(i).t.startsWith('Basic')).length<2:k==='o2'?foes(p).length<2:k==='l13'?!alive().some(q=>q.life<=13):k==='ol8'?foes(p).reduce((a,q)=>a+lands(q),0)<8:k==='lc'?!p.bf.some(i=>card(i).cr&&card(i).leg):k==='f2'?L.length>2:k==='s2'?L.length<2:k[0]==='h'?!p.hand.some(h=>k.split('/').slice(1).some(t=>card(h).t.includes(t))):!k.split('/').some(t=>L.some(i=>card(i).t.includes(t))))n.tap=1}}
   if(c.unl&&c.cr){if(p.ai){if(!(p.life<15&&G.round>4))rawC(n,'p1',1)}else if(G.active>=0)G.prompts.push({t:'unl',h:p.i,id:n.id,s:c.n})}
+  if(c.fx.some(f=>f.op==='e'&&f.tr==='N'&&/^cj\./.test(f.a[0])))choosePlayer(p,n,c); // the counters it enters with depend on the chosen player (Canker Abomination)
   entC(n,p,x,o.cast);if(c.p==='0'&&c.cr&&x&&!n.p1&&!c.fx.some(f=>f.tr==='e'&&f.op==='cln'))n.p1=n.pe=x;
   if(c.cr&&all().some(s=>s.atp===n.c&&card(s).fx.some(f=>f.op==='tt')))n.tap=1;if(ttO(n,p))n.tap=1;if(n.tap&&stat(p,'av').some(({f})=>!f.a[0]||fit(n,f.a[0],p)))n.tap=0;if(c.fx.some(f=>f.op==='spd'))p.spd??=1;
 }
@@ -205,7 +206,8 @@ function madness(p,n,cost){const c=flatCost(p,n,cost),nm=card(n).n;c.cmc??=c.g+c
   G.prompts.push({t:'mad',h:p.i,id:n.id,c,s:nm,k:cost})}
 // miracle: the first card drawn this turn may be cast right away for its miracle cost
 // miracle with {X}: X is the largest amount the player can pay, as for normal casts
-function mirPay(p,c){if(!c.x){const pl=planPay(p,c);return pl&&{pl,x:0}}for(let x=Math.floor((avail(p)-c.cmc)/c.x);x>0;x--){const pl=planPay(p,c,0,x);if(pl)return{pl,x}}return null}
+// x: exactly this X, 0 too, if it can be paid
+function mirPay(p,c,x0){if(c.x&&x0!=null){const pl=planPay(p,c,0,x0);return pl&&{pl,x:x0}}if(!c.x){const pl=planPay(p,c);return pl&&{pl,x:0}}for(let x=Math.floor((avail(p)-c.cmc)/c.x);x>0;x--){const pl=planPay(p,c,0,x);if(pl)return{pl,x}}return null}
 function miracle(p,h,cost){const c=flatCost(p,h,cost),nm=card(h).n;c.cmc??=c.g+c.pips.length;
   if(p.ai){const q=mirPay(p,c),f=card(h).fx.filter(f=>f.tr==='S');if(q&&!card(h).land&&f.reduce((a,f)=>a+fxScore(p,f,{}),0)>0){log(p.i,`${p.name} reveals ${nm} and casts it for its miracle cost${q.x?` with X=${q.x}`:''}.`,'q');cast(p,h,{pay:{pl:q.pl},x:q.x})}return}
   G.prompts.push({t:'mad',mir:1,h:p.i,id:h.id,c,s:nm,k:cost})}

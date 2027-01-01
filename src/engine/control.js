@@ -23,6 +23,7 @@ const controlEnds=e=>!!e.untilCleanup||e.nextTurn!=null&&G.active===e.seat&&G.tu
 function gainControl(i,seat,mode,src,session){
   const e={seat,stamp:nextLayerStamp()};
   if(mode==='e'||mode==='u')e.untilCleanup=true;
+  if(mode?.startsWith('cn:')){e.k=mode.slice(3);if(!cnt(i,e.k))put(i,e.k,1);if(!cnt(i,e.k))return} // with a counter, for as long as it has one
   if(mode==='N')e.nextTurn=G.turns; // until the end of your next turn
   if(mode==='c'||mode==='b'||session){
     const s=byId(src?.id);
@@ -156,6 +157,7 @@ function ctlSync(cleaning=false){
       const aura=auras.get(i);
       if(i.controlEffects)i.controlEffects=i.controlEffects.filter(e=>{
         if(G.players[e.seat]?.dead||cleaning&&controlEnds(e))return false;
+        if(e.k&&!cnt(i,e.k))return false;
         if(e.s==null)return true;
         const x=byId(e.s);
         return x&&x.objectId===e.objectId&&(e.n==null||wtOn(e));

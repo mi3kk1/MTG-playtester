@@ -232,6 +232,11 @@ const CM = {
       (a.ids.length !== 2 || !swapOrder(ME(), swapFor(t.f, t.s), a.ids.map(byId)))
     )
       return;
+    if (t.f.op === 'mvc' && a.ids.length) {
+      const order = a.ids.length === 2 && moveOrder(ME(), moveFor(t.f, t.s), a.ids.map(byId));
+      if (!order) return;
+      a = { ...a, ids: order.map(i => i.id) };
+    }
     if (t.f.op === 'eqa' && a.ids.length) {
       const it = { ...t.it, id: t.s },
         r = attachSplit(ME(), t.f, a.ids.map(byId), it);
@@ -289,7 +294,7 @@ const CM = {
     if (foeOnly(t.f) && !foes(ME()).some(q => q.i === a.p && !pHx(q))) return;
     if (t.f.op !== 'at' || t.ann) {
       const q = G.players[a.p];
-      if (playerOps.has(t.f.op) ? !mayAim(ME(), q, t) : q === ME() && pState(q, 'e')) return;
+      if (playerOps.has(t.f.op) || counterPlayers(t.f) ? !mayAim(ME(), q, t) : q === ME() && pState(q, 'e')) return;
     }
     if (t.f.op === 'at' && !t.ann) {
       dropTr(t);
@@ -421,12 +426,15 @@ const CM = {
   cmzno(a) {
     answerCommander(HU, 'cmzno', a?.objectId);
   },
-  madyes() {
-    const P = G.prompts.shift(),
+  madyes(a) {
+    const P = G.prompts[0],
       w = where(P.id),
       q = G.players[P.h],
-      m = mirPay(q, P.c),
+      m = mirPay(q, P.c, P.c.x ? wholeX(a?.x) : undefined),
       pl = m?.pl;
+    // an X that can't be paid: the question stays
+    if (!pl && P.c.x && a?.x != null && (mirPay(q, P.c) || mirPay(q, P.c, 0))) return;
+    G.prompts.shift();
     if (w?.z === (P.mir ? 'hand' : 'ex') && pl) {
       log(P.h, `You cast ${P.s} for its ${P.mir ? 'miracle' : 'madness'} cost${m?.x ? ` with X=${m.x}` : ''}.`, 'q');
       cast(q, w.c, { pay: { pl, ...(!P.mir && { surge: 1 }) }, x: m?.x || 0 });
@@ -1324,7 +1332,8 @@ const H = {
     act('cmzcz', { objectId: G.prompts[0]?.objectId });
   },
   madyes() {
-    act('madyes');
+    const x = document.getElementById('madx')?.value;
+    act('madyes', x == null || x === '' ? {} : { x: wholeX(x) });
   },
   unlyes() {
     act('unlyes');
@@ -1537,7 +1546,7 @@ const H = {
   },
   tp(d) {
     const M = U.mode;
-    if (!(isPl(M.f) || ((M.f.op === 'K' || M.f.op === 'pvn') && M.f.a[0].includes('f')))) return;
+    if (!aimsSeat(M.f)) return;
     const t = M.t;
     U.mode = null;
     act('tp', { t: t.id, p: +d.p });

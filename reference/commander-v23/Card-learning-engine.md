@@ -715,4 +715,24 @@ Every rule changes the same event once (CR 614.5), also when several permanents 
 
 **Fixed on the way.** A computer player that divided damage "among any number of targets" could choose itself. `H,each:AMOUNT,T` counted for you and not for that player. `ohand!N`: an opponent has at least N more cards in hand. Two parts of one cast trigger are two abilities and resolve last first: write the later one with a late condition (`c=Kicked?>evn!1!1:…`).
 
-**Known gaps.** A person who casts for madness with {X} gets the greatest X they can pay. Still asking: Chamber Sentry, Curse of Fool's Wisdom, Gyrus, Tide Shaper, Vine Gecko, Nightshade Assassin, Thieving Skydiver, Earwig Squad, Stinkdrinker Bandit, Ana Battlemage, Anax, Anoint with Affliction, Shepherd of the Clouds.
+**Known gaps.** Still asking: Chamber Sentry, Curse of Fool's Wisdom, Gyrus, Tide Shaper, Vine Gecko, Nightshade Assassin, Thieving Skydiver, Earwig Squad, Stinkdrinker Bandit, Ana Battlemage, Anax, Anoint with Affliction, Shepherd of the Clouds.
+
+## Requests 442–447: counters that move, go or are given again (counter-moves.js)
+
+A kind is `p1`, `m1`, `loy`, `lore`, `qc` (the card's own counters), `age`, a keyword letter or a name. Without a kind, every kind counts.
+
+**Move counters (442).** `mvc,FROM,TO,KIND,HOW,FILTER1,FILTER2,c`. FROM is `S`, `T` (target) or `A` (chosen on resolution), TO is `S`, `T`, `J` or `Z`. HOW: a number or amount (default 1), `a` all, `u` any number, `o` one or more, `e` one of each kind that isn't there yet. With two targets the first one gives. `c`: both have the same controller. Nothing moves if the counter can't be put there. Afterwards `rmd` is how many moved.
+
+**Remove counters (443).** `rca,WHO,FILTER,KIND,HOW,MAX`. WHO: `T`, `Tf`, `To` targets, `A` all, `V` all permanents of "that player", `S`, `Z`, `J`, `H`. HOW: empty all, `b` all but one, `u` any number, `uN` up to N together. `rmd` is how many this effect removed.
+
+**Each kind, and players (444).** `eck,WHO,FILTER,r`: one more counter of each kind that is there. `dbp,WHO`: double the counters of a player. `ct,dbl,1,WHO,FILTER,SIDE,MAX`: double every kind on permanents.
+
+**The same counters again (445).** `pcs,FROM,TO,FILTER,KIND`: put the counters that FROM has, or had as it left (`X` the object of the trigger, `S`, `K`), on TO (`T`, `S`, `J`, `N` the tokens just made).
+
+**Counting them (446).** Amounts `knS` and `kn.FILTER` (kinds of counters), `cts.FILTER[:KIND]` (counters on your permanents), `ctn.FILTER[:KIND]` (on those of the player named before), `ctx:KIND` (on the object of the trigger as it last was). Control `S,c,cn:shield,FILTER` lasts as long as the counter is there. Filter `noncmdr`.
+
+**Madness and miracle with {X} (447).** A person chooses X, also 0.
+
+**Fixed on the way.** "As ~ enters, choose an opponent" is asked before the counters it enters with are counted (`N:e,cj.…`).
+
+**Known gaps.** Computers don't take ice counters off Dark Depths and keep Sarulf's counters. Still asking: costs with {Q}, Reyhan, Thief of Blood, Clockspinning, Suncleanser, Simic Guildmage, Protean Hydra, Tetravus, Omo.

@@ -34,6 +34,7 @@ Edit the smallest relevant file here. The ordered list in [build.cjs](build.cjs)
 | Cards chosen from a revealed hand, discards caused by an opponent, connive, villainous choices | hand-effects.js |
 | "Instead" effects: tokens, redirected damage, draws, mill, life | replacing.js |
 | How a spell was cast: kickers, alternative costs, sneak, amounts that depend on it | cast-ways.js |
+| Counters that move, are removed, doubled or copied to another permanent | counter-moves.js |
 | A color chosen as a permanent enters or as an effect resolves | colors.js |
 | Cast, counter, resolve, priority, APNAP | stack.js, priority.js |
 | Lands, activation, attacks and blocks | actions.js, combat.js |
