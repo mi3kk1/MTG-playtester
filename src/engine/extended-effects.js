@@ -499,10 +499,12 @@ function apply1(f,p,src,n,it){ // true = done
       break;
     }
     case'cln':{const i=byId(src.id),o=t||(p.ai?a[2]!=='t'&&all().filter(x=>x.id!==src.id&&fit(x,a[0],p)).sort((x,y)=>val(y)-val(x))[0]:null);if(!i||!o||i===o)break;
+      const embalmed=i.copyNMC;
       copyInto(i,o,a[2]==='e'||a[2]==='t'); // e: until end of turn with haste, t: until end of turn
       if(a[2]==='e')i.copyKW=(i.copyKW||'')+'H';
       if(a[2]==='v')i.copyVehicle=true;
       if(a[1])i.noc=1;
+      if(a[4]==='emb'&&embalmed)copyExcept(i,'col:W+t:Zombie+nmc'); // "except if ~ was embalmed …"
       copyExcept(i,a[3],it);
       if(globalRules.has(i.k)||G.layers)refreshLayers();
       if(card(i).loy!=null&&i.loy==null)i.loy=+card(i).loy;
@@ -619,10 +621,10 @@ function apply1(f,p,src,n,it){ // true = done
       }break}
     // imp,FILTER: you may exile such a card from your hand, imprinted on this permanent (Chrome Mox)
     case'imp':{
-      const s=byId(src.id),L=p.hand.filter(i=>!a[0]||fit(i,dynF(a[0],p,it),p)).sort((x,y)=>hv(p,x)-hv(p,y));if(!s||!L.length)break;
-      const auto=p.hand.length>2&&card(L[0]).col||/^Instant/.test(a[0])?0:L.length,k=rulePick(p,['imp',src.id],`${sn}: exile a card from your hand?`,[...L.map(i=>card(i).n),'None'],auto,null,[...L.map(cardChoice),null]);
+      const s=byId(src.id),copied=a[1]==='c',L=p.hand.filter(i=>!a[0]||fit(i,dynF(a[0],p,it),p)).sort((x,y)=>copied?val(y)-val(x):hv(p,x)-hv(p,y));if(!s||!L.length)break; // a[1] c: a token copy of it follows
+      const auto=copied||p.hand.length>2&&card(L[0]).col||/^Instant/.test(a[0])?0:L.length,k=rulePick(p,['imp',src.id],`${sn}: exile a card from your hand?`,[...L.map(i=>card(i).n),'None'],auto,null,[...L.map(cardChoice),null]);
       if(k>=L.length)break;
-      const i=L[k];move(i,'ex',{force:1});const w=where(i.id);if(w?.z==='ex'){w.c.av=src.id;w.c.avo=src.objectId??s.objectId}log(p.i,`${sn}: ${card(i).n} is exiled.`,'q');break}
+      const i=L[k];if(copied)recordExile(X,i);move(i,'ex',{force:1});const w=where(i.id);if(w?.z==='ex'){w.c.av=src.id;w.c.avo=src.objectId??s.objectId}log(p.i,`${sn}: ${card(i).n} is exiled.`,'q');break}
     case'j8':{
       const V=startSearch(p,sn),got=[];if(!V)break;
       for(const q of apnapSeats().map(k=>G.players[k]).filter(q=>!q.dead)){
@@ -755,7 +757,7 @@ function apply1(f,p,src,n,it){ // true = done
     case'ovm':p.ovm=1;log(p.i,`${sn}: the next instant or sorcery can’t be countered.`,'q');break;
     case'ifx':break;
     case'mc':{const i=t,m=f.me!=null?byId(f.me):null;if(!i||!m)break;const k=m.p1>0?'p1':m.p1<0?'m1':m.qc>0?'qc':Object.keys(m.ct||{})[0]||(m.loy>0?'loy':m.lo?'lo':null);if(!k)break;take(m,k,1);put(i,k,1);log(p.i,`${sn}: one counter from ${card(m).n} to ${card(i).n}.`);break}
-    case'stn':{const i=byId(src.id);if(!i)break;i.qc=(i.qc||0)+(it.sac?.p||0);log(p.i,`${sn}: ${i.qc} of ${a[0]} charge counters.`,'q');if(i.qc>=+a[0]&&!i.acp){i.ac=1;i.acp=1;i.kx=(i.kx||'')+(a[1]||'');log(p.i,`${sn} is now a creature.`,p.i!==HU?'bad':'good')}break}
+    case'stn':{const i=byId(src.id);if(!i)break;i.qc=(i.qc||0)+(it.sac?.p||0);log(p.i,`${sn}: ${i.qc} of ${a[0]} charge counters.`,'q');if(i.qc>=+a[0]&&!i.acp&&a[1]!=='-'){i.ac=1;i.acp=1;i.kx=(i.kx||'')+(a[1]||'');log(p.i,`${sn} is now a creature.`,p.i!==HU?'bad':'good')}break}
     case'kc':{const i=t||byId(X.tg?.id);if(i)for(const k of a[0])put(i,k,1);break}
     case'pc':{const i=a[1]==='S'?byId(src?.id):t||p.bf.filter(i=>card(i).cr).sort((x,y)=>val(y)-val(x))[0];if(i&&a[0]==='*'&&!p.ai){G.prompts.unshift({t:'pcol',h:p.i,id:i.id,s:sn});break}const C=a[0]==='*'?pcAI(p,i):a[0];if(i){(i.gx??=[]).push('N:pr2,'+C);log(p.i,`${card(i).n} has protection from ${C.toLowerCase()} until end of turn.`)}break}
     case'shs':{if(f.tr==='S'){X.spellZone='lib';break}const w=where(src.id);/* a trigger from the graveyard finds the card only there */if(w&&w.z!=='lib'&&(w.z==='gy'||f.tr!=='pgs'&&f.tr!=='dS')){const q=G.players[w.c.o];move(w.c,'lib',{force:1});shuffle(q.lib);log(p.i,`${sn} is shuffled into the library.`,'q')}break}
@@ -831,6 +833,8 @@ function apply1(f,p,src,n,it){ // true = done
     case'mny':anyNumber(f,p,src,it);break;
     case'nac':{const me=byId(src.id);if(me){me.nby={t:G.turns,a:me.nby?.t===G.turns?me.nby.a:0};log(p.i,`${sn} assigns no combat damage this turn.`,'q')}break}
     case'nes':planEndStep(p,src,a,it,X);break;
+    case'tcp':copyTokens(f,p,src,X,it,sn);break;
+    case'xtk':removeTokens(f,p,src,X,it,sn);break;
     case'rbi':{if(X.lostSource)break;let w=null;for(const id of a[3]==='dc'?[X.dc?.at(-1)?.id]:X.tg?[X.tg.id]:[(f.tr[0]==='c'?null:it?.subj?.id)??src?.id]){const z=id!=null&&where(id);if(z&&(z.z==='gy'||z.z==='ex')){w=z;break}}if(!w)break;/* dc: the card just discarded; else the creature that died, the target just exiled (Flicker) or the card itself ("exile ~, then return it") */if(a[0]==='h'){move(w.c,'hand');log(p.i,`${sn}: ${card(w.c).n} returns to its owner’s hand.`,'q');break}const r=move(w.c,'bf',{c:a[2]==='y'?p.i:w.c.o,tap:a[0]==='t'?1:0});if(!r)break;if(a[0]==='t')r.tap=1;if(a[1]){const[k,n]=a[1].split('*');put(r,k,+n||1)}if(a[4]&&(card(r).cr||a[4].includes('Creature')))becomeMore(p,r,a[4],'p',sn,it);log(p.i,`${sn}: ${card(r).n} returns to the battlefield.`,'q');etb(r);break} // "return it (that card) to the battlefield [tapped] under its owner's (your) control [with a … counter on it]"
     case'sux':{const me=byId(src.id);if(!me)break;const ok=i=>i&&i.c===p.i&&i.id!==me.id&&where(i.id)?.z==='bf'&&fit(i,a[0],p);let c=t&&ok(t)?t:null;if(p.ai&&!c){const L=p.bf.filter(ok).sort((x,y)=>val(x)-val(y));if(L[0]&&val(L[0])<val(me)*.9)c=L[0]}
       if(c&&a[2]==='p'){tapAll([c]);log(p.i,`${sn}: ${card(c).n} is tapped instead.`,'q')}else if(c&&a[2]==='x'){log(p.i,`${sn}: ${card(c).n} is exiled instead.`,'q');const r=move(c,'ex');if(r)r.xw=me.id}else if(c){log(p.i,`${sn}: ${card(c).n} is sacrificed instead.`,'q');sacr(c)}else if(a[1]==='t'){tapAll([me]);log(p.i,`${sn} is tapped.`,'q')}else{log(p.i,`${sn} is sacrificed.`,'q');sacr(me)}break} // "sacrifice (tap) ~ unless you sacrifice a …"

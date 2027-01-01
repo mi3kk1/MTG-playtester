@@ -58,7 +58,7 @@ const marks=p=>p.pm||(p.pm={});
 function putP(q,k,n,by=q.i){if(q.dead||n<=0)return;if(k==='poison'&&stat(q,'npo').length){log(q.i,`${vai(q)?q.name:'You'} can’t get poison counters.`,'q');return}n=playerCtr(G.players[by]||q,q,n);if(n<=0)return;const m=marks(q);m[k]=(m[k]||0)+n;log(q.i,`${vai(q)?q.name+' gets':'You get'} ${n}× ${({poison:'poison',energy:'energy',experience:'experience'})[k]||k}${k==='poison'?` (${m[k]} of 10)`:` (now ${m[k]})`}.`,k==='poison'&&!q.i?'bad':'q');}
 const unt=i=>{if(!i.tap)return;if(cnt(i,'stun')){take(i,'stun',1);log(i.c,`${card(i).n}: removes a stun counter instead of untapping.`,'q')}else{i.tap=0;const L=fl(i,'bu');if(L.length&&G.active>=0)queue(G.players[i.c],i,L)}};
 // any counters as a cost: whatever hurts least goes first
-const anyPick=(p,o,self)=>p.bf.filter(i=>allC(i)-(i.loy||0)-(i.lo||0)>0&&(!o||i.id!==self&&card(i).cr)).sort((a,b)=>(cnt(b,'m1')+cnt(b,'stun')-cnt(a,'m1')-cnt(a,'stun'))||(b.qc||0)-(a.qc||0)||val(a)-val(b));
+const anyPick=(p,o,self)=>p.bf.filter(i=>allC(i)-(i.loy||0)-(i.lo||0)>0&&(!o||i.id!==self&&(o===2||card(i).cr))).sort((a,b)=>(cnt(b,'m1')+cnt(b,'stun')-cnt(a,'m1')-cnt(a,'stun'))||(b.qc||0)-(a.qc||0)||val(a)-val(b));
 const anyKind=i=>cnt(i,'m1')?'m1':cnt(i,'stun')?'stun':i.qc?'qc':Object.keys(i.ct||{})[0]||(i.p1>0?'p1':null);
 const info=i=>({...(i.p1||i.ct?{cl:[...(i.p1>0?[['p1',i.p1]]:i.p1<0?[['m1',-i.p1]]:[]),...Object.entries(i.ct||{})]}:{}),p1c:cnt(i,'p1'),cc:allC(i)-(i.loy||0),...(ownCtr(i)&&{oc:ownCtr(i)}),id:i.id,...(i.objectId!=null&&{objectId:i.objectId}),c:i.c,o:i.o??i.c,n:card(i).n,p:pow(i),q:tou(i),...((isTok(i)||i.cu||i.k0)&&{lk:copyValues(i)}),mv:card(i).cmc,ang:card(i).t.includes('Angel'),t:card(i).t});
 const numAI=(s,p,it)=>num(s,p,it)??2;

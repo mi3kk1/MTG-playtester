@@ -155,7 +155,7 @@ function apply0(f,p,src,n,it){
       if(a[2]==='c'){for(const q of whoP(a[1],p,f,it)){const L=q.hand.filter(h=>!a[3]||fit(h,a[3],q)).sort((x,y)=>card(y).cmc+val(y)*.3-card(x).cmc-val(x)*.3);log(p.i,`${sn}: ${q.i===HU&&!G.net?'you reveal':q.name+' reveals'} ${q.hand.length?group(q.hand.map(h=>card(h).n)):'an empty hand'}.`,'q');for(let k=Math.min(L.length,N(a[0]));k-->0;){
         // a person chooses from the revealed hand
         const h=L.splice(p.ai||L.length<=k+1?0:rulePick(p,['handPick',src?.id??0,q.i,k],`${sn}: choose a card from ${q===p?'your':q.name+'’s'} hand.`,L.map(i=>card(i).n),0,{seat:q.i,names:q.hand.map(i=>card(i).n).sort()}),1)[0];if(a[4]==='x'){X.exiledMV=card(h).cmc;recordExile(X,h);log(p.i,`${card(h).n} is exiled.`,q.i===HU?'bad':'');move(h,'ex',{force:1});const w=where(h.id);if(w&&src)w.c.xw=src.id;continue}recordDiscard(X,h);log(p.i,`${card(h).n} is discarded.`,q.i===HU?'bad':'');move(h,'gy')}}break}if(a[2]==='r'){for(const q of whoP(a[1]||'Y',p,f,it))for(let k=Math.min(q.hand.length,N(a[0]));k-->0&&q.hand.length;){const h=pick(q.hand);recordDiscard(X,h);log(p.i,`${sn}: ${card(h).n} is discarded at random.`,'q');move(h,'gy')}break}if(a[0]==='9')G.mxd=0;for(const q of whoP(a[1],p,f,it)){const k=Math.min(q.hand.length,NQ(a[0],q));if(a[0]==='9')G.mxd=Math.max(G.mxd,q.hand.length);if(!k)continue;if(q.ai||a[0]==='9')for(let j=0;j<k;j++){const h=a[0]==='9'?q.hand[0]:worst(q);recordDiscard(X,h);move(h,'gy')}else G.prompts.push({t:'disc',h:q.i,n:k,s:sn,discardGroup:it.g});log(p.i,`${sn}: ${q.i===HU&&!G.net?'you discard':q.name+' discards'} ${k}.`,q.i===HU?'bad':'')}break;
-    case'U':{if(!p.ai&&!searchRule(p))break;const V=startSearch(p,sn);if(!V){shuffle(p.lib);break}const F=dynF(a[2],p,it),C=V.look().filter(i=>!F||fit(i,F,p)),pickU=L=>L.length&&(G.sim||smart(p))&&!'gxb'.includes(a[0]||'-')?kiTutor(p,L,a[0]==='t'?'t':'hand'):L.sort((x,y)=>'gx'.includes(a[0]||'-')?(card(y).cr?val(y):0)-(card(x).cr?val(x):0):card(y).cmc+card(y).fx.length-card(x).cmc-card(x).fx.length)[0];for(let k=a[1]?p.ai?numAI(a[1],p,it):N(a[1]):1;k-->0;){const L=C.filter(i=>where(i.id)?.z==='lib'),i=V.by||!p.ai?findCard(p,V,L,sn,[src?.id??0,k],!F,pickU):pickU(L);if(i==='exiled')continue;if(!i)break;if(a[0]==='x'){move(i,'ex',{force:1});const w=where(i.id);if(w)w.c.av=src.id}else if(a[0]==='b'&&card(i).perm){const r=move(i,'bf',{c:p.i});if(r)etb(r)}else if(a[0]==='t'){shuffle(p.lib);move(i,'top',{force:1});log(p.i,`${sn}: one card on top of the library.`,'q');return sba()}else{move(i,a[0]==='g'?'gy':'hand',{force:1});if(a[0]!=='g')X.tk=(X.tk||0)+1;if(G.sim&&a[0]!=='g'){const w=where(i.id);if(w)w.c.tu=1}}}shuffle(p.lib);log(p.i,`${sn} searches the library.`,'q');break}
+    case'U':{if(!p.ai&&!searchRule(p))break;const V=startSearch(p,sn);if(!V){shuffle(p.lib);break}const F=dynF(a[2],p,it),had=new Set(),C=V.look().filter(i=>!F||fit(i,F,p)),pickU=L=>L.length&&(G.sim||smart(p))&&!'gxb'.includes(a[0]||'-')?kiTutor(p,L,a[0]==='t'?'t':'hand'):L.sort((x,y)=>'gx'.includes(a[0]||'-')?(card(y).cr?val(y):0)-(card(x).cr?val(x):0):card(y).cmc+card(y).fx.length-card(x).cmc-card(x).fx.length)[0];for(let k=a[1]?p.ai?numAI(a[1],p,it):N(a[1]):1;k-->0;){const L=C.filter(i=>where(i.id)?.z==='lib'&&!(a[3]==='dn'&&had.has(card(i).n))),i=V.by||!p.ai?findCard(p,V,L,sn,[src?.id??0,k],!F,pickU):pickU(L);if(i==='exiled')continue;if(!i)break;had.add(card(i).n);if(a[0]==='x'){move(i,'ex',{force:1});const w=where(i.id);if(w)w.c.av=src.id}else if(a[0]==='b'&&card(i).perm){const r=move(i,'bf',{c:p.i});if(r)etb(r)}else if(a[0]==='t'){shuffle(p.lib);move(i,'top',{force:1});log(p.i,`${sn}: one card on top of the library.`,'q');return sba()}else{move(i,a[0]==='g'?'gy':'hand',{force:1});if(a[0]!=='g')X.tk=(X.tk||0)+1;if(G.sim&&a[0]!=='g'){const w=where(i.id);if(w)w.c.tu=1}}}shuffle(p.lib);log(p.i,`${sn} searches the library.`,'q');break}
     // slg,FILTER,TO: search your library and/or graveyard for a card; TO h hand, b battlefield, bt tapped. The library is only
     // shuffled if it was searched. The rules about searching (search.js) concern the library alone.
     case'slg':{
@@ -414,6 +414,7 @@ function apply0(f,p,src,n,it){
       if(a[0]==='S'&&a[1]==='kk'){
         for(let j=0;Number.isSafeInteger(it.kick)&&j<it.kick;j++)apply0({...f,a:['S']},p,src,undefined,it);
         break}
+      it=swapOnce(it,p,sn);
       // Jx: exile the card of the event from the graveyard, and only then; Z: the earlier target; V: what was sacrificed;
       // E: what was exiled or discarded as a cost
       if(/^(Jx|Z|V|E)$/.test(a[0])){
@@ -427,14 +428,14 @@ function apply0(f,p,src,n,it){
         apply0({...f,a:['=','',...a.slice(2)],of:o,tg:undefined},p,src,undefined,it);
         break;
       }
-      if(a[8]){ // a[8]: that many copies
-        const target=t?.id??f.tg;
-        for(let j=num(a[8],p,it)??1;j-->0;)apply0({...f,a:a.slice(0,8),tg:target},p,src,undefined,it);
-        break;
-      }
       if(a[9]){ // a[9]: up to that many targets
         const L=f.tg!=null||t?[t?.id??f.tg]:(a[0]==='A'?all():p.bf).filter(i=>fit(i,dynF(a[1],p,it),p)&&(i.c===p.i||!has(i,'X'))).sort((x,y)=>val(y)-val(x)).slice(0,num(a[9],p,it)||1).map(i=>i.id);
         for(const id of L)apply0({...f,a:a.slice(0,9),tg:id},p,src,undefined,it);
+        break;
+      }
+      if(a[8]){ // a[8]: that many copies
+        const target=t?.id??f.tg??(/^[AT]?$/.test(a[0])?copyPick(p,a[0],dynF(a[1],p,it),src,a[4],a[7])?.id:undefined);
+        for(let j=num(a[8],p,it)??1;j-->0;)apply0({...f,a:a.slice(0,8),tg:target},p,src,undefined,it);
         break;
       }
       // F: a copy of each permanent that fits, all chosen before the first token
@@ -442,9 +443,9 @@ function apply0(f,p,src,n,it){
         for(const x of all().filter(i=>fit(i,a[1],p)))apply0({...f,a:['=','',...a.slice(2)],of:x},p,src,undefined,it);
         break;
       }
-      if(!it.nd){const z=all().filter(s=>card(s).aT&&(s.c===p.i||card(s).fx.some(f=>f.op==='tdb'&&f.a[0]==='A'))).length;if(z){const T0=t?.id??f.tg;for(let k=Math.min(8,2**z);k-->0;)apply0({...f,tg:T0},p,src,undefined,{...it,nd:1});break}}const[w,,e,k,pt,ac]=a,flt=dynF(a[1],p,it.id!=null?it:{...it,id:src.id});if(/^[AT]$/.test(w)&&f.tg!=null&&!t)break;let o=t;if(w==='=')o=f.of;else if(w==='J'&&it.subj?.lk&&!byId(it.subj.id))o=it.subj.lk;else if(w==='J'){const x=it.subj?.id!=null?where(it.subj.id):null;o=x&&(x.z==='bf'||x.z==='gy'||x.z==='ex')?x.c:null}else if(w==='S')o=byId(src.id)||src;else if(w==='X'){const me=byId(src.id);o=me?.at!=null?byId(me.at):null}else if(!o){const L=(w==='A'?all():p.bf).filter(i=>fit(i,flt,p)&&i.id!==src.id&&!card(i).land&&!card(i).aura&&!(card(i).leg&&!pt&&i.c===p.i));o=L.sort((x,y)=>val(y)+fl(y,'e').length*1.5-val(x)-fl(x,'e').length*1.5)[0]}
-      if(!o||w==='T'&&(o.c!==p.i||flt&&!fit(o,flt,p)))break;const n={id:G.nid++,objectId:nextObject(),o:p.i,c:p.i,sick:1,tk:1};copyInto(n,o);X.tok=n.id;
-      if(ac)n.ac=1,n.acp=1;if(a[6])n.tap=1;if(pt){const[x,y]=pt.split('/');n.bp=+x;n.bq=+y;n.prt=1}if(k)n.copyKW=(n.copyKW||'')+k;if(e)if(e[0]==='c')n.eoc={t:G.turns,k:e[1]};else n.eot=e;if(card(n).loy!=null)n.loy=card(n).loy;copyExcept(n,a[7],it);entC(n,p);p.bf.push(n);if(a[6]==='a')joinAttack(p,[n],{...it,def:G.cb?.atks.find(x=>x.id===o.id)?.def??it.def},src);log(p.i,`${sn}: copy of ${card(n).n}${pt?' as '+pt:''}${e?' until end of turn':''}.`,'');evp('tc',p,{subj:info(n)});etb(n);break}
+      if(!it.nd){const z=all().filter(s=>card(s).aT&&(s.c===p.i||card(s).fx.some(f=>f.op==='tdb'&&f.a[0]==='A'))).length;if(z){const T0=t?.id??f.tg;for(let k=Math.min(8,2**z);k-->0;)apply0({...f,tg:T0},p,src,undefined,{...it,nd:1});break}}let[w,,e,k,pt,ac]=a,ex=a[7];const flt=dynF(a[1],p,it.id!=null?it:{...it,id:src.id});if(/^[AT]$/.test(w)&&f.tg!=null&&!t)break;let o=t;if(w==='=')o=f.of;else if(w==='J'&&it.subj?.lk&&!byId(it.subj.id))o=it.subj.lk;else if(w==='J'){const x=it.subj?.id!=null?where(it.subj.id):null;o=x&&(x.z==='bf'||x.z==='gy'||x.z==='ex')?x.c:null}else if(w==='S')o=byId(src.id)||src;else if(w==='X'){const me=byId(src.id);o=me?.at!=null?byId(me.at):null}else if(!o)o=copyPick(p,w,flt,src,pt,ex);
+      if(!o||w==='T'&&(o.c!==p.i||flt&&!fit(o,flt,p)))break;const n={id:G.nid++,objectId:nextObject(),o:p.i,c:p.i,sick:1,tk:1};if(it.swap){o=it.swap;pt='';ex=''}copyInto(n,o);X.tok=n.id;(X.toks??=[]).push(n.id);if(card(src).fx.some(f=>f.op==='xtk'))n.mw=madeWith(src);
+      if(ac)n.ac=1,n.acp=1;if(a[6]&&a[6]!=='b')n.tap=1;if(pt){const[x,y]=pt.split('/');n.bp=+x;n.bq=+y;n.prt=1}if(k)n.copyKW=(n.copyKW||'')+k;if(e)if(e[0]==='c')n.eoc={t:G.turns,k:e[1]};else if(e[0]==='y'||e==='E')(G.nes??=[]).push({id:n.id,object:n.objectId,z:'bf',p:p.i,act:e==='E'?'E':e[1],how:e[0]==='y'?'y':'',n:sn});else n.eot=e;copyExcept(n,ex,it);if(card(n).loy!=null&&n.loy==null)n.loy=card(n).loy;entC(n,p);p.bf.push(n);if(a[6]?.[0]==='a')joinAttack(p,[n],{...it,def:G.cb?.atks.find(x=>x.id===o.id)?.def??it.def},src,a[6][1]!=null?+a[6][1]:undefined);if(a[6]==='b'&&card(n).cr&&G.cb?.atks.some(x=>x.id===o.id))(G.cb.bl[o.id]??=[]).push(n.id);log(p.i,`${sn}: copy of ${card(n).n}${pt?' as '+pt:''}${e?' until end of turn':''}.`,'');evp('tc',p,{subj:info(n)});etb(n);break}
     case'noCombat':case'drawInstead':{
       const live=byId(src.id);
       if(f.op==='drawInstead'&&rulePick(p,['drawInstead',src.id,it.g],'Draw instead of assigning combat damage?',

@@ -524,3 +524,8 @@ Since 2026-12-23 card learning may change engine files again, as a pull request 
 | 399 | Opus 3 (done, in main) | `N:tty` | permanents, spells and cards that have further types | 30 | Maskwood Nexus, Arcane Adaptation, Ashaya, Bello |
 | 400 | Opus 3 (done, in main) | `tgp…look,t…`, `lok,Z,t…` | a permanent gains types, a size and keywords for a turn, for good or with a counter | 32 | Olivia Voldaren, Liquimetal Coating, Zur |
 | 401 | Opus 3 (done, in main) | `J` and `rbi` with types, `?wst!TYPE` | returned cards that have further types | 14 | Ever After, Storm of Souls, Valkyrie's Call |
+| 402 | Opus 3 (in review) | `tcp` | token copies without one single target | 45 | Clone Legion, Mirror Match, Ghired, Vesuvan Duplimancy |
+| 403 | Opus 3 (in review) | `xtk`, `N:tcr`, more exceptions of `cp` | tokens that leave again, copies instead of tokens | 20 | Esix, Dual Nature, Satya |
+| 404 | Opus 3 (in review) | `N:f,Em`, `N:f,Et`, `nmc` | embalm and eternalize as abilities | 27 | Fanatic of Rhonas, Vizier of Many Faces |
+| 405 | Opus 3 (in review) | `?emi` | eminence: triggers from the command zone | 4 | Edgar Markov, Inalla, Arahbo, Sidar Jabari |
+| 406 | Opus 3 (in review) | `cco`, `&c!N!p`, `&G!F.eq#x!1`, kicker `m` with cards | casting times, costs | 10 | Mirror Match, Osgir, Thrill-Kill Disciple, Ruthless Radrat |

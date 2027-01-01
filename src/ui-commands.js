@@ -856,21 +856,6 @@ const CM = {
       q = w && gyCast(ME(), w.c, { ch: g });
     if (!q) return;
     if (q.gk === 'Un') return unearth(ME(), w.c, q.pl);
-    if (['Em', 'Et'].includes(q.gk)) {
-      doPay(ME(), q.pl);
-      abilityUsed(ME(), w.c, null, {});
-      const c = card(w.c);
-      move(w.c, 'ex');
-      const n = { id: G.nid++, k: w.c.k, o: HU, c: HU, tk: 1, sick: 1 };
-      if (q.gk === 'Et') {
-        n.bp = 4;
-        n.bq = 4;
-      }
-      ME().bf.push(n);
-      log(HU, `${c.n}: token copy created.`);
-      etb(n);
-      return;
-    }
     const pay = askGraveX(ME(), w.c, q, g);
     cast(ME(), w.c, { pay, x: pay.x || 0, sacs: g.S || [], discs: g.D, ch: g });
   },
