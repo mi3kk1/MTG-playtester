@@ -414,3 +414,7 @@ PR 60 (requests 386 to 392) is in main, no card data and no engine source change
 ## Review of engine package 51: merged as version 24.69
 
 PR 61 (requests 393 to 398) is in main with one important fix, no card data changed: `seesDown(G.players[seat], i)` threw for seat -1. `server/game-worker.mjs` asks for `view(-1)` after every step, so online games would have stopped. Whatever you change in `seen` (`server/engine-host.js`) must work without a player; call `H.view(-1)` in the tests, too. Details: Quality-control.md, "Check of version 24.69".
+
+## Review of engine package 52: merged as version 24.70
+
+PR 62 (requests 399 to 401) is in main with two small engine fixes, no card data changed: Opalescence with Enchanted Evening (`opalStamp` reads `i.wear`), and the condition of `N:tty` is asked in each round of `giveTypes`, so that Starfield of Nyx counts given types. Details and open points: Quality-control.md, "Check of version 24.70".

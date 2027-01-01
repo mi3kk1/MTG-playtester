@@ -36,7 +36,8 @@ function refreshLayers(){
   G.layers=rules;
 }
 function opalStamp(i,c){
-  if(!c.t.includes('Enchantment')||c.aura)return -1;
+  // Enchanted Evening makes it an enchantment: i.wear is added to the card only after this view
+  if(c.aura||!c.t.includes('Enchantment')&&!i.wear?.some(w=>/(^| )Enchantment( |,)/.test(w)))return -1;
   let latest=-1;
   for(const s of G.layers.opal)if(s.id!==i.id)latest=Math.max(latest,s.stamp);
   return latest;
@@ -101,18 +102,64 @@ function wearView(c,s){
     for(const x of T)if(mainTypes.has(x)&&x!=='Creature'&&!W.includes(x))W.push(x);
     if(cr)W.push('Creature',...c.t.split(' ').slice(k<0?1e3:k+1).filter(x=>W.includes(x)&&!nonCreatureTypes.has(x)));
     W=W.filter((x,j)=>W.lastIndexOf(x)===j);
-    for(const x of T)if(!mainTypes.has(x)&&!W.includes(x))W.push(x);
-    M.set(s,{...c,cr,...(how.includes('e')&&cr?{chg:true}:{}),t:W.join(' '),land:W.includes('Land'),...(cr&&c.p==null?{p:'0',q:'0'}:{}),...(how.includes('w')?{loy:undefined}:{}),
+    for(const x of T)if(!mainTypes.has(x)&&x[0]!=='-'&&!W.includes(x))W.push(x);
+    for(const x of T)if(x[0]==='-')W=W.filter(y=>y!==x.slice(1)); // "and isn't an artifact"
+    const land=W.includes('Land'),basics=land?T.filter(x=>BLT.test(x)):[]; // a Forest in addition: it also has {T}: Add {G}
+    const mana=basics.length?{c:[...new Set((c.mana?.c||'')+basics.map(x=>BLC[x]).join(''))].join(''),n:c.mana?.n||'1',f:c.mana?.f||''}:c.mana;
+    M.set(s,{...c,cr,...(how.includes('e')&&cr?{chg:true}:{}),t:W.join(' '),land,mana,...(T.includes('Legendary')&&{leg:true}),...(cr&&c.p==null?{p:'0',q:'0'}:{}),...(how.includes('w')?{loy:undefined}:{}),
       ...(col?{col:col==='C'?'':col[0]==='+'?[...new Set((c.col||'')+col.slice(1))].join(''):col}:{})});
   }
   return M.get(s);
 }
-// Read again whenever something is attached and in every check of state-based actions; the later timestamp decides the base values.
+// Read again whenever something is attached or enters and in every check of state-based actions; the later timestamp decides the base values.
+// N:tty,TYPES,WHO,FILTER,COLORS,P/Q,HOW (request 399): the permanents of WHO (Y yours, A everybody's, O your opponents', C commander
+// creatures you own, G only cards in your graveyard; o behind it: not this one) that fit FILTER have these types in addition; @ the chosen
+// type. COLORS as for N:bea. P/Q: their base power and toughness, mv: their mana value. HOW: e every creature type, z the same is true for
+// your spells and for the cards you own that aren't on the battlefield.
+function typeGivers(){
+  const L=[];
+  for(const s of all())if(card0(s)?.tty){const p=G.players[s.c];for(const f of card(s).fx)if(f.tr==='N'&&f.op==='tty')L.push({s,f,p})}
+  return L.sort((x,y)=>(x.s.layerStamp||0)-(y.s.layerStamp||0));
+}
+const givenTypes=(f,p)=>(f.a[0]||'').split(' ').map(t=>t==='@'?p.typ||'':t).filter(Boolean).join(' ');
+function giveTypes(givers){
+  // twice: a type that one of them gives can be what the next one asks for, in its filter or its condition
+  const on=({s,f,p})=>!f.cnd||cond(f.cnd,p,s);
+  for(let round=0;round<(givers.length>1?2:1);round++)for(const g of givers){
+    if(!on(g))continue;
+    const {s,f,p}=g,[,who='Y',flt,col='',size,how='']=f.a,types=givenTypes(f,p),e=how.includes('e');
+    if(who[0]==='G'||!types&&!col&&!size&&!e)continue;
+    const word=[types,col,e?'e':''].join(','),key=s.id+':'+word;
+    for(const i of who[0]==='A'||who[0]==='C'?all():who[0]==='O'?foes(p).flatMap(q=>q.bf):p.bf){
+      if(who[1]==='o'&&i.id===s.id||i.wearBy?.includes(key)||who[0]==='C'&&!(i.cmd&&i.o===p.i&&card(i).cr)||flt&&!fit(i,flt,p))continue;
+      (i.wearBy??=[]).push(key);
+      if(types||col||e)(i.wear??=[]).push(word);
+      if(size&&(i.wearPT?.stamp??-1)<=(s.layerStamp||0)){const [P,Q=P]=size==='mv'?[card(i).cmc]:size.split('/').map(v=>/^\d+$/.test(v)?+v:Math.max(0,num(v,p,s)||0));i.wearPT={stamp:s.layerStamp||0,p:P,q:Q}}
+    }
+  }
+  for(const i of all())delete i.wearBy;
+  // what isn't on the battlefield: p.oft, read by offType
+  for(const q of G.players)delete q.oft;
+  delete G.oft;
+  for(const g of givers){
+    if(!on(g))continue;
+    const {f,p}=g,own=f.a[1]?.[0]==='G',how=f.a[5]||'';
+    if(!own&&!how.includes('z'))continue;
+    const types=givenTypes(f,p);
+    if(types||how.includes('e')){(p.oft??=[]).push({t:types.split(' ').filter(Boolean),f:f.a[2]||'',...(how.includes('e')&&{e:1}),...(own&&{g:1})});G.oft=1}
+  }
+}
+// does a spell or a card that isn't on the battlefield have this type through N:tty? p: who asks, if nobody owns what is looked at
+function offType(c,t,i,p){
+  if(i?.id!=null&&byId(i.id))return false;
+  const spell=i&&G.stack.find(s=>!s.trig&&s.c===i),q=G.players[spell?spell.p:i?.o??p?.i];
+  return !!q?.oft?.some(e=>(e.e?CTY.has(t):e.t.includes(t))&&(!e.g||i?.id!=null&&where(i.id)?.z==='gy')&&e.f.split('/').some(x=>x.split('.').every(m=>m==='perm'?c.perm:m.startsWith('non')?!isT(c,m.slice(3)):isT(c,m))));
+}
 function syncWear(){
   let hosts;
   if(G.at)for(const s of all())if(s.at!=null&&card(s).bea){const h=byId(s.at);if(h)((hosts??=new Map()).get(h)||hosts.set(h,[]).get(h)).push(s)}
   for(const i of all()){
-    if(!i.wear&&!hosts?.has(i))continue;
+    if(!i.wear&&!i.wearPT&&!hosts?.has(i))continue;
     delete i.wear;delete i.wearPT;
     for(const s of(hosts?.get(i)||[]).sort((a,b)=>(a.layerStamp||0)-(b.layerStamp||0)))for(const f of card(s).fx){
       const p=G.players[s.c],[size,types='',col='',how='',flt]=f.a;
@@ -121,6 +168,9 @@ function syncWear(){
       if(size){const [P,Q=P]=size.split('/').map(v=>/^\d+$/.test(v)?+v:Math.max(0,num(v,p,s)||0));i.wearPT={stamp:s.layerStamp||0,p:P,q:Q}}
     }
   }
+  const givers=typeGivers();
+  if(givers.length){giveTypes(givers);G.tty=1}
+  else if(G.tty){giveTypes(givers);delete G.tty}
 }
 const lookViews=new WeakMap();
 function lookView(c,s){
@@ -129,6 +179,7 @@ function lookView(c,s){
   if(!M.has(s)){
     let v=c;
     if(s[0]==='c')v={...c,col:s[1]==='+'?[...new Set((c.col||'')+s.slice(2))].join(''):s==='cC'?'':s.slice(1)};
+    else if(s[0]==='t'){const [types,col='']=s.slice(1).split('/');v=wearView(c,types+','+col+',')} // types (and colors) in addition (request 400)
     else if(s==='n')v=withoutAbilities(c);
     else if(s[0]==='b'){
       const [type,col]=s.slice(1).split('/'),words=c.t.split(' '),k=words.lastIndexOf('Creature');
@@ -153,7 +204,7 @@ function card(i){
   if(base?.chc&&i.chosenColor&&derived.fx.length)derived=chosenColorView(derived,i.chosenColor);
   if(base?.itc&&derived.cr&&derived.fx.length)derived=chosenTypeView(derived,G?.players[i.c]?.typ);
   if(i.wear)for(const s of i.wear)derived=wearView(derived,s);
-  if(i.lok)for(const e of i.lok)if(e.t==null||e.t===G?.turns)derived=lookView(derived,e.s);
+  if(i.lok)for(const e of i.lok)if((e.t==null||e.t===G?.turns)&&(e.w==null||(i.ct?.[e.w]||card0(i).qn===e.w&&i.qc)>0))derived=lookView(derived,e.s);
   if(i.kwPlus)derived={...derived,kw:[...new Set((derived.kw||'')+i.kwPlus)].join('')}; // "it gains haste" without an end
   if(i.eotTypes&&i.eotTypes.t===G?.turns&&derived.cr)derived={...derived,t:derived.t+' '+i.eotTypes.L.join(' ')}; // bpt,P,Q,A,FILTER,TYPE until end of turn
   if(i.allTypes!=null&&i.allTypes===G?.turns&&derived.cr&&!derived.chg)derived=allTypes(derived);

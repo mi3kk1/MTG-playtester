@@ -804,3 +804,15 @@ Tried at the table as a person, besides the tests of the package: about 35 situa
 
 Fixed:
 - `seesDown` failed for a spectator (seat -1). The server builds that view after every step of every online game, also without a spectator, so each online game would have stopped as soon as a card lay face down. The seat may be missing now. Test in `learning-393.test.mjs`.
+
+## Check of version 24.70 (requests 399 to 401, PR 62)
+
+Tried at the table as a person, besides the tests of the package: about 90 situations, with the view of every seat and of a spectator. Among them Ashaya (landfall, mana, tokens, Stone Rain, Armageddon, a creature back in hand), Toph, Maskwood Nexus, Encroaching Mycosynth and Biotransference with a creature spell, Kudo and March of the World Ooze in both orders, Olivia, Ygra, Bello in the next player's turn, Infernal Vessel and Valkyrie's Call twice, copies of all kinds, sources that leave.
+
+Fixed:
+- Opalescence didn't see what Enchanted Evening makes an enchantment. Lands are 0/0 creatures now and die, in either order (`opalStamp`).
+- The condition of `N:tty` was asked before any type was given. Starfield of Nyx now counts the permanents that Enchanted Evening makes enchantments (`giveTypes`). Tests for both in `learning-399.test.mjs`.
+
+Open:
+- Blood Moon doesn't see the types that `N:tty` gives: a creature that is a Forest through Ashaya stays one (dependency, CR 613.8).
+- The server command `land` checks neither the zone nor that the card is a land. The page never offers it, but a changed browser could play any card that way. Older than this package.

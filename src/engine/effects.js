@@ -129,7 +129,7 @@ function apply0(f,p,src,n,it){
       if(a[3]==='ae'){ // "for each opponent, … tapped and attacking that player"
         for(const q of foes(p)){const R=token(p,+a[1],N(a[0]),true,size);if(G.cb?.p===p.i)joinAttack(p,R,it,src,q.i)}
         log(p.i,`${sn}: ${N(a[0])}× ${c.n} for each opponent, attacking.`,p.i!==HU?'bad':'');break}
-      if('CZTX'.includes(a[2]||'-')){const q=a[2]==='X'?whoP('X',p,f,it)[0]:a[2]==='T'?G.players[f.tf??-1]:G.players[a[2]==='Z'?X.tg?.c??-1:it?.ctl??X.tg?.c??-1];if(q&&!q.dead){const at=a[3]==='a'&&a[2]==='X'&&G.cb?.p===q.i&&!G.players[it?.def??-1]?.dead?it?.def:null,R=token(q,+a[1],N(a[0]),a[3]==='a'||a[3]==='t',size);if(at!=null)joinAttack(q,R,it,src,at); /* O,N,TOKEN,X,a: tapped and attacking the player of this trigger */log(p.i,`${vai(q)?q.name+' gets':'You get'} ${N(a[0])}× ${c.n}.`)}break}const k=N(a[0]);if(k>0){if(a[2]==='A'||a[2]==='O'){for(const q of a[2]==='O'?foes(p):alive())token(q,+a[1],k,a[3]==='t',size);log(p.i,`${sn}: Each ${a[2]==='O'?'opponent':'player'} gets ${k}× ${c.n}.`);break}const R=token(p,+a[1],k,(a[3]||'').includes('t')||(a[3]||'').includes('a'),size);X.tok=R[0]?.id;if((a[3]||'').includes('a'))joinAttack(p,R,it,src);if((a[3]||'').includes('x'))for(const i of R){if(a[3].includes('a'))i.my=1;else i.eot='x'};if((a[3]||'').includes('s'))for(const i of R)i.eot='s';log(p.i,`${me} ${vai(p)?'creates':'create'} ${k}× ${c.n}${size?' '+size.join('/'):c.p?` ${c.p}/${c.q}`:''}.`)}
+      if('CZTX'.includes(a[2]||'-')){const q=a[2]==='X'?whoP('X',p,f,it)[0]:a[2]==='T'?G.players[f.tf??-1]:G.players[a[2]==='Z'?X.tg?.c??-1:it?.ctl??X.tg?.c??-1];if(q&&!q.dead){const at=a[3]==='a'&&a[2]==='X'&&G.cb?.p===q.i&&!G.players[it?.def??-1]?.dead?it?.def:null,R=token(q,+a[1],N(a[0]),a[3]==='a'||a[3]==='t',size);if(at!=null)joinAttack(q,R,it,src,at); /* O,N,TOKEN,X,a: tapped and attacking the player of this trigger */log(p.i,`${vai(q)?q.name+' gets':'You get'} ${N(a[0])}× ${c.n}.`)}break}const k=N(a[0]);if(k>0){if(a[2]==='A'||a[2]==='O'){for(const q of a[2]==='O'?foes(p):alive())token(q,+a[1],k,a[3]==='t',size);log(p.i,`${sn}: Each ${a[2]==='O'?'opponent':'player'} gets ${k}× ${c.n}.`);break}const R=token(p,+a[1],k,(a[3]||'').includes('t')||(a[3]||'').includes('a'),size);X.tok=R[0]?.id;if(/[aA]/.test(a[3]||''))joinAttack(p,R,it,src);/* A: attacking, but not tapped */if((a[3]||'').includes('x'))for(const i of R){if(a[3].includes('a'))i.my=1;else i.eot='x'};if((a[3]||'').includes('s'))for(const i of R)i.eot='s';log(p.i,`${me} ${vai(p)?'creates':'create'} ${k}× ${c.n}${size?' '+size.join('/'):c.p?` ${c.p}/${c.q}`:''}.`)}
       if(a[4]==='tf'&&p.bf.filter(i=>card(i).cr&&fit(i,a[5],p)).length>=+a[6]){
         const live=byId(src.id);
         if(live&&live.objectId===src.objectId&&!live.f)apply0({tr:f.tr,op:'tf',a:[]},p,live,undefined,it);
@@ -258,7 +258,7 @@ function apply0(f,p,src,n,it){
           apply0({tr:f.tr,op:'cp',a:['=','',a[5]||'',a[6]||'','','',a[7]||'',a[8]||'',...(a[9]?[a[9]]:[])],of:o},p,src,undefined,it);
           if(own)break;continue;
         }
-        const x=move(i,'bf',{c:(a[3]||'').includes('O')?i.o:q.i,tap:/[tA]/.test(a[3]||'')?1:0});if(x){got.push(x);markReturned(x,a[3]||'',p,src,it)}if(own)break}}
+        const x=move(i,'bf',{c:(a[3]||'').includes('O')?i.o:q.i,tap:/[tA]/.test(a[3]||'')?1:0});if(x){got.push(x);markReturned(x,a[3]||'',p,src,it,a[11])}if(own)break}}
       if((a[3]||'').includes('a')&&!got.length){const s=byId(src.id);if(s)move(s,'gy')}
       if(got.length){if(!it.subj)it.subj=info(got[0]);X.tg??=info(got[0]);if(f.tg==null)X.tl=got.map(info);log(p.i,`${sn}: ${group(got.map(x=>card(x).n))} ${got.length>1?'enter':'enters'} the battlefield from the graveyard.`,p.i!==HU?'bad':'');for(const x of got)if(byId(x.id))etb(x)}break}
     case'h':{if(a[0]==='all'){for(const i of [...p.gy])if(fit(i,dynF(a[1],p,it),p))move(i,'hand');break}if(a[2]==='bottom'||a[2]==='ontop'){
@@ -524,6 +524,6 @@ function apply0(f,p,src,n,it){
   }
   sba();
 }
-const CN={ingredient:'ingredient',supply:'supply',verse:'verse',spore:'spore',storage:'storage',depletion:'depletion',ice:'ice',wish:'wish',divinity:'divinity',fade:'fade',level:'level',p1:'+1/+1',m1:'−1/−1',loy:'loyalty',defense:'defense',lo:'chapter',qc:'counter',stun:'stun',shield:'shield',finality:'finality',charge:'charge',oil:'oil',time:'time',quest:'quest',F:'flying',R:'reach',T:'trample',H:'haste',V:'vigilance',D:'deathtouch',L:'lifelink',1:'first strike',2:'double strike',I:'indestructible',X:'hexproof',M:'menace'};
+const CN={5:'shadow',ingredient:'ingredient',supply:'supply',verse:'verse',spore:'spore',storage:'storage',depletion:'depletion',ice:'ice',wish:'wish',divinity:'divinity',fade:'fade',level:'level',p1:'+1/+1',m1:'−1/−1',loy:'loyalty',defense:'defense',lo:'chapter',qc:'counter',stun:'stun',shield:'shield',finality:'finality',charge:'charge',oil:'oil',time:'time',quest:'quest',F:'flying',R:'reach',T:'trample',H:'haste',V:'vigilance',D:'deathtouch',L:'lifelink',1:'first strike',2:'double strike',I:'indestructible',X:'hexproof',M:'menace'};
 const ctN=k=>CN[k]||k[0].toUpperCase()+k.slice(1);
 const nm=q=>vai(q)?q.name:'you',vnm=q=>vai(q)?q.name:'dir';

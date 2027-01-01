@@ -255,7 +255,7 @@ T('player hexproof, ward costs from the text',()=>{
 T('clones and the draw at the next upkeep',()=>{
   A('Clone copies any creature',fx('Clone','cln').some(f=>f.tr==='e'&&f.a[0]==='Creature'));
   A('Mirror Image: only my creatures',fx('Mirror Image','cln').some(f=>f.a[0]==='Creature.mine'));
-  A('Phantasmal Image: copy plus a prompt for the exception',fx('Phantasmal Image','cln').length===1&&fx('Phantasmal Image','?').length===1);
+  A('Phantasmal Image: copy with the exception, without a prompt',fx('Phantasmal Image','cln').length===1&&fx('Phantasmal Image','cln')[0].a[3]==='t:Illusion+x:zsa:ss'&&!fx('Phantasmal Image','?').length);
   const big=put('Serra Angel',0),c=put('Clone',1);E.etb(c);E.sba();A('the computer\'s Clone copies the angel',on(c)&&E.card(b(c)).n==='Serra Angel',JSON.stringify(b(c)));
   const m=put('Clone',0);E.etb(m);A('my Clone waits for my choice',P.tr.some(t=>t.s===m.id&&t.f.op==='cln'));E.sba();A('and does not die as a 0/0 meanwhile',on(m));
   P.tr=P.tr.filter(t=>t.s!==m.id);E.sba();A('declined: it dies',!on(m));

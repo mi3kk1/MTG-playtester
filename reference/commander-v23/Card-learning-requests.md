@@ -521,3 +521,6 @@ Since 2026-12-23 card learning may change engine files again, as a pull request 
 | 396 | Opus 3 (done, in main) | `lkf`, `lkd`, `seesDown` | looking at face-down creatures | 7 | Keeper of the Lens, Smoke Teller |
 | 397 | Opus 3 (done, in main) | `mrs` with `turnsUp` | mana for face-down spells and for turning up | 4 | Tin Street Gossip |
 | 398 | Opus 3 (done, in main) | `skn`, `nab`, `nth *` | smaller ones | 3 | Brine Elemental, Kadena’s Silencer |
+| 399 | Opus 3 (done, in main) | `N:tty` | permanents, spells and cards that have further types | 30 | Maskwood Nexus, Arcane Adaptation, Ashaya, Bello |
+| 400 | Opus 3 (done, in main) | `tgp…look,t…`, `lok,Z,t…` | a permanent gains types, a size and keywords for a turn, for good or with a counter | 32 | Olivia Voldaren, Liquimetal Coating, Zur |
+| 401 | Opus 3 (done, in main) | `J` and `rbi` with types, `?wst!TYPE` | returned cards that have further types | 14 | Ever After, Storm of Souls, Valkyrie's Call |

@@ -12,6 +12,14 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.70 (2027-01-01)
+
+- 102 more cards run by themselves, among them Maskwood Nexus, Arcane Adaptation, Xenograft, Ashaya, Opalescence, Starfield of Nyx, Enchanted Evening, Prismatic Omen, Olivia Voldaren, Captivating Vampire, Chainer, Phantasmal Image, Copy Artifact, Ygra, Kudo and Guide of Souls.
+- Cards can have further types, colors or another base size: while a permanent is there, for a turn, for good, or when they come back from the graveyard. Cards in your hand, library and graveyard count too where the text says so.
+- Equipment can give ward.
+- An equip ability that works only once each turn can no longer be used twice.
+- Abilities that a permanent gives only under a condition ("during your turn") are there only then.
+
 ## 24.69 (2027-01-01)
 
 - 73 more cards run by themselves, among them Ixidron, Yedora, Zimone Mystery Unraveler, Kaust, Yarus, Kozilek the Broken Reality, Ghastly Conscription, Jeskai Infiltrator, Willbender, Ruthless Ripper and Deathmist Raptor.

@@ -588,3 +588,15 @@ Conditions: `died!N!FILTER` (creatures that died this turn), `mayh` (this card w
 **Smaller ones (398).** `skn,WHO` skips the next untap step. `nab,O` counters all abilities your opponents control. `nth`: an entry with `*` in front also counts for every later time. `mdY` carries the card put into the graveyard (`rbi,h`).
 
 **Known gaps.** `lkd,P` has no card yet. Still asking: Missy, Etrata, Cloudform and its two siblings, Vesuvan Shapeshifter, Aurelia's Vindicator, Tribal Forcemage, Boltbender.
+
+## Requests 399–401: further types
+
+**While a permanent is there (399, views.js).** `N:tty,TYPES,WHO,FILTER,COLORS,P/Q,HOW`: the permanents of WHO that fit FILTER have these types in addition. WHO `Y` yours, `A` everybody's, `O` your opponents', `C` commander creatures you own, `G` only cards in your graveyard; `o` behind it leaves out the source. TYPES are words, `@` is the chosen creature type; COLORS as for `N:bea` (`B` replaces, `+B` adds, `C` colorless); P/Q is a base size, `mv` the mana value. HOW `e` every creature type, `z` "the same is true for your spells and the cards you own off the battlefield". `N?my:tty` and other conditions work. The result is kept in `i.wear`, `i.wearPT` and, for `z` and `G`, in `p.oft`, which only filters read (`offType`): the card itself doesn't show the type in the hand. `syncWear` renews it after every attachment, entry and check of state-based actions; `etb` does so before the triggers look at the permanent. A basic land type given to a land brings its mana ability, the plain type `Land` doesn't. Two of them are looked at twice, so that one may ask for a type the other gives.
+
+**For a turn, for good, or with a counter (400, lasting-effects.js).** `tgp,FILTER,WHO,look,tTYPES/COLORS/P/Q/KEYWORDS[,p|cn:KIND]` with a target, `lok,Z,tTYPES…` for the target of the effect before it. A word with `-` in front is taken away. `p` for good, `cn:flood` as long as it has such a counter, otherwise until end of turn. P may be `mv` or `x`.
+
+**Cards that return (401).** The 12th argument of `J` and the 5th of `rbi` are such a spec ("It's a Zombie in addition to its other types"). It is there before the triggers of entering. `rbi` takes several counters as `p1*2`. `?wst!TYPE`: what died had this type.
+
+**Fixed on the way.** `N:ga` with a condition now asks it. An equipped creature can have ward through `N:ga,X,N:wd@1`. A person could use an equip ability with `?o1` more than once each turn. `O,N,TOKEN,Y,A`: attacking, but not tapped. A copy with changeling (`x:N:chg`) has every creature type.
+
+**Known gaps.** The layers of CR 613 aren't ordered by dependency beyond the second look. Two separate effects that give a creature type and take it away go by their order. Still asking: Mephidross Vampire, Displaced Dinosaurs, Dancer's Chakrams, Summoner's Grimoire, Astrologian's Planisphere, Deep Freeze, Phantasmal Form, Clavileño, Sensei Golden-Tail, Xathrid Gorgon.
