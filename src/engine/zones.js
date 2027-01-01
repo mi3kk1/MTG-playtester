@@ -189,7 +189,7 @@ function enter(n,x,o={}){
   const c=enteringView(n),p=G.players[n.c];if(c.sl){n.sl=c.sl;n.tap=1}
   if(c.kw.includes('t')||o.tap)n.tap=1;if(x)n.x=x;
   if(c.loy!=null)n.loy=c.loy;
-  if(c.bat){rawC(n,'defense',c.dfn);n.pr=protOf(p,c);if(n.pr!==p.i&&G.active>=0)log(p.i,`${G.players[n.pr].name} protects ${c.n}.`,'q')}
+  if(c.bat){rawC(n,'defense',ctMore(n,'defense',c.dfn,'',n.c));n.pr=protOf(p,c);if(n.pr!==p.i&&G.active>=0)log(p.i,`${G.players[n.pr].name} protects ${c.n}.`,'q')}
   for(const f of c.fx)if(f.tr==='N'){if(f.op==='y')n.loy=num(f.a[0],p)||0;
     if(f.op==='t'&&c.land&&!o.tap){const k=f.a[0],L=p.bf.filter(i=>card(i).land&&i.id!==n.id);
       if(k[0]==='$'){if(!lifeFixed(p)&&(p.ai?p.life>12&&G.round<9:o.pay)){hurt(p,+k.slice(1)||2,c.n)}else{n.tap=1;if(!p.ai&&o.pay===undefined&&G.active>=0&&!lifeFixed(p))G.prompts.push({t:'shock',h:p.i,id:n.id,n:+k.slice(1)||2,s:c.n})}}
@@ -224,7 +224,7 @@ function lgMod(p,n){
   mods.sort((a,b)=>Number(a.op[0]==='x')-Number(b.op[0]==='x'));
   return replaceAmount(p,'Life gain',n,mods);
 }
-function gain(p,n){if(n<=0||p.dead||noGain(p))return;if(G.players.some(q=>stat(q,'ngl').some(({f})=>f.a[0]==='A'||q!==p)))return;n=lgMod(p,n);p.life+=n;p.gained=(p.gained||0)+n;evp('lg',p,{amt:n});if(p.vz)for(const q of foes(p))hurt(q,n*p.vz,'Vizkopa Guildmage',0,false,p.i)}
+function gain(p,n){if(n<=0||p.dead||noGain(p))return;if(G.players.some(q=>stat(q,'ngl').some(({f})=>f.a[0]==='A'||q!==p)))return;if(gainReplaced(p,n))return;n=lgMod(p,n);p.life+=n;p.gained=(p.gained||0)+n;evp('lg',p,{amt:n});if(p.vz)for(const q of foes(p))hurt(q,n*p.vz,'Vizkopa Guildmage',0,false,p.i)}
 // Offer eligible dredge cards before inspecting the library.
 function replaceDraw(p){
   if(p.ai||G.sim||!decisionFrame||G.active<0||p.dead||!p.gy.length)return false;
@@ -253,11 +253,14 @@ function drawBan(p){
     if(f.op==='mxd'&&f.tr==='N'&&(f.a[0]==='A'||(f.a[0]==='Y')===(s.c===p.i))&&(p.dw||0)>=+f.a[1])return s;
   return null;
 }
+let DRU=[]; // the rules that already changed the draw whose replacement is being carried out
 function drawRules(p,used,many){
   const L=[],first=G.step==='draw'&&G.active===p.i&&p.dst!==G.turns;
+  if(!many)for(const r of p.ndr||[])if(r.t===G.turns&&!used.includes(r.id))L.push({s:{...r.src,id:r.id,c:r.c,real:r.src.id},f:{a:['Y','',r.what,'']},r});
   for(const s of all())if(card(s).dwr&&!used.includes(s.id))for(const f of card(s).fx){
     if(f.op!=='dwr'||f.tr!=='N'||f.a[0]==='Y'&&s.c!==p.i||f.a[0]==='O'&&s.c===p.i)continue;
-    if((f.a[1]==='two')!==!!many||f.a[1]==='nfd'&&first)continue;
+    if(/^(two|ins)$/.test(f.a[1])!==!!many||f.a[1]==='two'&&many<2||f.a[1]==='nfd'&&first)continue;
+    if((f.a[3]||'').includes('1')&&(first||(p.dw||0)>(p.dst===G.turns?1:0)||s.dwx===G.turns))continue; // the first such draw each turn
     if(f.cnd&&!cond(f.cnd,G.players[s.c],s))continue;
     L.push({s,f});
   }
@@ -269,15 +272,23 @@ function drawInstead(p,used,many){
   if(!L.length)return false;
   const names=[...new Set(L.map(x=>card(x.s).n))];
   const k=names.length>1?rulePick(p,['drawRule',p.dw||0,used,L.map(x=>x.s.id)],'You would draw: apply first',L.map(x=>card(x.s).n),0,null,L.map(x=>cardChoice(x.s))):0;
-  const {s,f}=L[k],q=G.players[s.c],what=f.a[2],U=[...used,s.id];
+  const {s,f,r}=L[k],q=G.players[s.c],what=f.a[2],U=[...used,s.id];
+  if((f.a[3]||'').includes('?')&&rulePick(p,['drawMay',p.dw||0,s.id],`${card(s).n}: replace this draw?`,['Yes','Draw the card'],what==='0'&&p.lib.length>3?1:0))return drawInstead(p,U,many);
+  if((f.a[3]||'').includes('1'))s.dwx=G.turns;
+  if(r?.once)p.ndr=p.ndr.filter(x=>x!==r);
   if(/^\d+$/.test(what))draw(p,+what,U);
+  else if(what==='+1')draw(p,many+1,U);
   else if(what==='you'){log(q.i,`${card(s).n}: ${vai(q)?q.name+' draws':'you draw'} instead of ${vai(p)?p.name:'you'}.`,'q');draw(q,1,U)}
   else if(what==='each'){draw(q,1,U);draw(p,1,U)}
-  else{const e=parseFx('N:'+what.replace(/@/g,','));apply(e,q,s,undefined,{g:G.nid++,xc:p.i})}
+  else{ // effects, several joined by &&; ~ in front: the drawing player carries them out
+    const own=what[0]==='~',by=own?p:q,at=r?{...s,id:s.real}:s,it={g:G.nid++,xc:p.i},old=DRU;
+    DRU=U;
+    try{for(const x of what.slice(own?1:0).split('&&'))apply({...parseFx('S:'+x.replace(/@/g,',')),...(r?.aim||{})},by,at,undefined,it)}finally{DRU=old}
+  }
   return true;
 }
-function draw(p,n,used=[]){
-  if(n>1&&drawInstead(p,used,true))return;
+function draw(p,n,used=DRU){
+  if(n>0&&drawInstead(p,used,n))return;
   for(let k=0;k<n;k++){if(drawBan(p))return;if(drawInstead(p,used))continue;if(!p.lib.length){if(!p.dead&&stat(p,'lmw').length){apply({tr:'N',op:'win',a:[]},p,stat(p,'lmw')[0].s,undefined,{});return}if(!p.dead)p.failedDraw=1;return}if(replaceDraw(p))continue;
     const dh=p.lib.shift();dh.objectId=nextObject();dh.dwt=G.turns+':'+dh.objectId;p.hand.push(dh);if(G.active>=0&&!p.dead){p.dw=(p.dw||0)+1;if(p.dw===1&&!G.sim){const mr=card(dh).fx.find(f=>f.op==='mir'&&f.tr==='N');if(mr)miracle(p,dh,mr.a[0])}const fd=G.step==='draw'&&G.active===p.i&&p.dst!==G.turns?1:0;if(fd)p.dst=G.turns;evp('wd',p,{fd});if(p.dw===2){evp('w2',p);for(const q of foes(p))evp('wO2',q,{xc:p.i})}for(const q of foes(p))evp('wO',q,{xc:p.i,fd})}}
 }
@@ -347,7 +358,7 @@ function tapMany(L,at){
 function tapAll(L){const T=L.filter(i=>i&&!i.tap);for(const i of T)i.tap=1;tapMany(T);return T.length}
 function preventPlayerHit(p,n,src){
   if((G.pva||[]).some(x=>x.t===G.turns&&(x.w==='ycy'&&x.p===p.i||src==='combat damage'&&(x.w==='Pc'||x.w==='yP'&&x.p===p.i)))){log(p.i,`Damage to ${nm(p)} is prevented.`,'q');return true}
-  if(p.bf.some(i=>card(i).fx.some(f=>f.op==='S'&&f.tr==='N'))){log(p.i,`Damage prevented, ${n*2} cards milled.`);for(let k=n*2;k-->0&&p.lib.length;)move(p.lib[0],'gy',{force:1});return true}
+  if(p.bf.some(i=>card(i).fx.some(f=>f.op==='S'&&f.tr==='N'))){log(p.i,`Damage prevented, ${n*2} cards milled.`);for(let k=millAmount(p,n*2);k-->0&&p.lib.length;)move(p.lib[0],'gy',{force:1});return true}
   return false;
 }
 // what cost a player life last, for the table: who (p) lost how much (n) to what (src) and whose it was (by; the player's own cost otherwise)
@@ -361,7 +372,7 @@ function hurt(p,n,src,dmg,checked=false,by){
   if(dmg && !checked && preventPlayerHit(p,n,src))return;
   if(dmg)p.dmgd=(p.dmgd||0)+n;
   // damage is dealt even if the life total can't change; N:lflr and the flag m keep it from bringing the total below 1
-  const floor=dmg&&p.life-n<1&&(pState(p,'m')||stat(p,'lflr').length>0),k=lifeFixed(p)?0:floor?Math.max(0,p.life-1):n;
+  const floor=dmg&&p.life-n<1&&(pState(p,'m')||stat(p,'lflr').length>0),k=lifeFixed(p)?0:floor?Math.max(0,p.life-1):lossAmount(p,n);
   if(k){
     const A=G.players[G.active];
     if(A&&A!==p&&A.spd&&A.spd<4&&A.spt!==G.turns){A.spd++;A.spt=G.turns}

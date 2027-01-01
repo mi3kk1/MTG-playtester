@@ -101,6 +101,7 @@ function connive(i,n,p,sn){
   const q=i?G.players[i.c]:p;
   if(!(n>0)||q.dead)return;
   const name=i?card(i).n:sn;
+  const more=stat(q,'cnd').length;if(i&&more)draw(q,more); // N:cnd: you draw a card first
   draw(q,n);
   log(q.i,`${name}: Connive ${n}.`,'q');
   if(q.ai){

@@ -56,6 +56,12 @@ function emptyMana(){
       const n=all?old[k]:Math.min(old[k],L.reduce((a,o)=>a+o.n,0));
       if(n){pool[k]=n;left[k]=L}
     }
+    // N:kpm,C: unspent mana becomes colorless (or that color) instead of being lost
+    const keep=q.bf.length&&!q.dead&&stat(q,'kpm')[0]?.f.a[0];
+    if(keep){
+      const lost=Object.keys(old).reduce((a,k)=>a+old[k]-(pool[k]||0),0);
+      if(lost>0)pool[keep]=(pool[keep]||0)+lost;
+    }
     q.pool=pool;
     if(q.manaOrigins)q.manaOrigins=left;
     for(const i of q.bf)if(i.pm)delete i.pm;
@@ -82,7 +88,7 @@ function startTurn(p,x){
   G.spl={n:G.players.reduce((a,q)=>a+(q.sp||0),0),mx:Math.max(0,...G.players.map(q=>q.sp||0))}; // spells cast last turn (werewolves)
   for(const q of G.players){q.ns=0;q.isc=0;q.le=0;q.ht=0;q.vz=0;q.nx=0;q.dw=0;q.lost=0;q.dmgd=0;q.gained=0;q.sp=0;q.spn=0;q.zh=0;q.cdd=0;q.cdn=0;q.cdg=0;q.dcn=0}G.died=0;G.dd=[];G.lk={};G.dt=[];G.once={};for(const i of G.players.flatMap(q=>q.gy))if(i.gc)i.gc=0;
   log(p.i,`Round ${G.round}: ${vai(p)?p.name:'Your turn'}${x?' (extra turn)':''}`,'turn');
-  if(orb&&un){log(p.i,`Mesmeric Orb: ${vai(p)?p.name+' mills':'you mill'} ${un}.`,'q');while(un-->0&&p.lib.length)move(p.lib[0],'gy',{force:1})}
+  if(orb&&un){log(p.i,`Mesmeric Orb: ${vai(p)?p.name+' mills':'you mill'} ${un}.`,'q');un*=millAmount(p,1);while(un-->0&&p.lib.length)move(p.lib[0],'gy',{force:1})}
   G.step='upkeep';
   dues(p);if(G.ini===p.i&&!x)venture(p,1);phase('u',p);
   for(const d of(G.nu||[]).splice(0)){const q=G.players[d.p];if(!q.dead)apply(d.f,q,d.src,undefined,{g:G.nid++})}

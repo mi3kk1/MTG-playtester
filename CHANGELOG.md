@@ -12,6 +12,12 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.76 (2027-01-01)
+
+- 137 more cards run by themselves, among them Chatterfang, Jinnie Fay, Peregrin Took, Xorn, Pariah, Palisade Giant, Bruvac the Grandiloquent, Tainted Remedy, Bloodletter of Aclazotz, Abundance, Underrealm Lich, Obosh, Kruphix and Soul-Scar Mage.
+- "Instead" effects are carried out: other or additional tokens, damage that goes to something else, something else instead of a draw, and changes to life, mill and unspent mana. If several apply, the affected player chooses the order.
+- Planeswalkers enter with twice the loyalty under Doubling Season, and battles with twice the defense. Vorinclex, Doc Samson and Pir also change the counters for a loyalty ability.
+
 ## 24.75 (2027-01-01)
 
 - 152 more cards run by themselves, among them Brain Maggot, Kitesail Freebooter, Vendilion Clique, Elite Spellbinder, Raffine, Fable of the Mirror-Breaker, Hypnotic Specter, Loxodon Smiter, Obstinate Baloth, Dark Deal, Tamiyo, Collector of Tales and The Valeyard.

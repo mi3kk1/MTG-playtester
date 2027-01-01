@@ -11,7 +11,7 @@ function spreadTop(f,p,src,it,sn){
   const places=p.ai?[...f.a[0]].sort((x,y)=>'xhtgb'.indexOf(x)-'xhtgb'.indexOf(y)):[...f.a[0]]; // a computer looks first for what it can play now
   for(const c of places){
     if(!L.length)break;
-    const auto=L.indexOf(best(c)),k=L.length>1?rulePick(p,['spreadTop',src?.id,it?.g,to.length],`${sn}: which card goes ${W[c]}?`,L.map(i=>card(i).n),auto,null,L.map(cardChoice)):0;
+    const auto=L.indexOf(best(c)),k=L.length>1&&places.slice(to.length).some(x=>x!=='g')?rulePick(p,['spreadTop',src?.id,it?.g,to.length],`${sn}: which card goes ${W[c]}?`,L.map(i=>card(i).n),auto,null,L.map(cardChoice)):0;
     to.push([c,L.splice(k,1)[0]]);
   }
   for(const [c,i] of to){

@@ -436,3 +436,7 @@ PR 65 (requests 419 to 424) is in main with one fix, no card data changed. `cx.t
 ## Review of engine package 56: merged as version 24.75
 
 PR 66 (requests 425 to 430) is in main with two fixes. A new rule that forbids something (`ndc`) has to be asked in every older operation that does it: `Q` has its own branch `c` for Duress and Thoughtseize, and `card-names.js` discards, too. In the data, Vendilion Clique got the flag `r` of `hnd` (the chosen card is revealed). Details: Quality-control.md, "Check of version 24.75".
+
+## Review of engine package 57: merged as version 24.76
+
+PR 67 (requests 431 to 435) is in main. Changed: Chatterfang counts the whole set of Academy Manufactor, and planeswalkers and battles enter with the counters that Doubling Season, Vorinclex, Doc Samson and Pir give (`N:cm` has a fifth argument `E`: only counters an effect puts, not costs). When a new card uses an old operation such as `N:cm,…,*`, please also try it with planeswalkers. Details: Quality-control.md, "Check of version 24.76".

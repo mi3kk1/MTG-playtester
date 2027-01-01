@@ -860,3 +860,14 @@ Fixed:
 Tests in `learning-425.test.mjs`.
 
 Open: the small points named in the pull request ("target creature connives" offers a person only creatures of their own).
+
+## Check of version 24.76 (requests 431 to 435, PR 67)
+
+All 137 changed cards were compared with their texts. Tried at the table as a person, besides the tests of the package: about 60 situations. Among them several token rules at once (Academy Manufactor, Peregrin Took, Chatterfang, Doubling Season, Worldwalker Helm), two cards that want the same damage, redirected combat damage with lifelink and deathtouch, Abundance and Obstinate Familiar for each card of a Divination, a library looked at instead of a draw in the view of the others, two rules about the amount of damage in either order.
+
+Fixed:
+- Chatterfang with Academy Manufactor made one Squirrel for a Treasure instead of three. "That many" extras without a filter count the whole set now (`setSize`).
+- Older gap, found with Doc Samson: a planeswalker entered with its printed loyalty and a battle with its printed defense, whatever Doubling Season, Vorinclex or Pir said. `entC` and `enter` ask `ctMore` now, and so does a Clone. The cost of a loyalty ability asks it, too (`why` is `cost`); Doubling Season has the new argument `E` of `N:cm`, because it only counts what an effect puts.
+Tests in `learning-431.test.mjs`.
+
+Open: Aladdin's Lamp can be activated with X = 0 (the draw then happens as usual). When several rules change the loyalty for a cost, they are applied in the best order without a question. The points named in the pull request (Words cycle and Aladdin's Lamp aren't used by computers, replaced scry and explore).

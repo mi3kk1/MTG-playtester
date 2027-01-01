@@ -40,6 +40,17 @@ function tokenOriginals(f,p,src,X,it,sn){
   const pool=from[0]==='B'?same(it?.subj):from[0]==='L'?exiledWith(src,flt,p):from[0]==='W'?[...new Set(it?.tgs||[])].map(byId).filter(i=>i&&fit(i,flt,p)&&i.id!==src.id):all().filter(i=>fit(i,flt,p));
   return chosen(pool);
 }
+// what cp copies
+function copyOriginal(f,p,src,t,it){
+  const [w='',flt0,,,pt]=f.a,x=w==='J'&&it.subj?.id!=null?where(it.subj.id):null;
+  switch(w){
+    case'=':return f.of;
+    case'J':return it.subj?.lk&&!byId(it.subj.id)?it.subj.lk:x&&(x.z==='bf'||x.z==='gy'||x.z==='ex')?x.c:null;
+    case'S':return byId(src.id)||src;
+    case'X':{const me=byId(src.id);return me?.at!=null?byId(me.at):null}
+  }
+  return t||(/^[AT]$/.test(w)&&f.tg!=null?null:copyPick(p,w,dynF(flt0,p,it.id!=null?it:{...it,id:src.id}),src,pt,f.a[7]));
+}
 // what a token copy of i is worth to a computer player: a second legendary permanent of its own only replaces the first
 const copyValue=(p,i)=>card(i).leg&&i.c===p.i?.1:val(i)+(i.p1>0?-i.p1:0);
 function copyTokens(f,p,src,X,it,sn){
