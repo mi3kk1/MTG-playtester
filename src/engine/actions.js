@@ -45,7 +45,9 @@ const abilsFor=(p,i)=>i.c===p.i?abils(i):abils(i).filter(anyAb);
 const selfOnly=f=>['b','i','rmc','qc','dss'].includes(f.op)||f.op==='P'&&f.a[1]==='S'||f.op==='lkw'&&f.a[1]==='S'||f.op==='dpw'&&f.a[0]==='S'||f.op==='lab'&&f.a[0]==='S';
 // makes the permanent itself better: a computer player never pays for that on someone else's
 const giftOnly=f=>f.op==='P'&&f.a[1]==='S'||f.op==='b'&&f.a[0][0]!=='-'||f.op==='dpw'&&f.a[0]==='S';
-function abil(p,i,f,o={}){if(splitSecondActive()&&!manaActivation(f))return null;if(gyShort(p,i,card(i).fx.find(g=>g.tr===f.tr)||f,{id:i.id,x:o.x}))return null;return withPay({ab:i},()=>abil1(p,i,f,o))} // restricted mana (mrs) knows it pays for an ability of i
+// turning a face-down permanent up is a special action: it doesn't use the stack and nobody can respond (CR 116.2b)
+const isUp=f=>f.op==='fu';
+function abil(p,i,f,o={}){if(f.op==='fu'&&staysDown(i)||splitSecondActive()&&!manaActivation(f)&&f.op!=='fu')return null;if(gyShort(p,i,card(i).fx.find(g=>g.tr===f.tr)||f,{id:i.id,x:o.x}))return null;return withPay({ab:f.op==='fu'?{...i,fu:f.a[0]==='d'||f.a[0]==='m'&&i.mf==='c'?2:1}:f.op==='ulk'?{...i,ulk:1}:i},()=>abil1(p,i,f,o))} // restricted mana (mrs) knows it pays for an ability of i
 // N:limit,<activation>,twice|exhaust|power. The receipt belongs to this object.
 function activationLimit(i,f){
   return card(i).fx.find(r=>r.tr==='N'&&r.op==='limit'&&r.a[0]===f.tr)?.a[1];
@@ -108,7 +110,7 @@ function abil1(p,i,f,o={}){
   if(f.tr[0]==='L'){if(i.lu===G.turns&&(i.lun||1)>=loyaltyUses(p,i)||alive().some(q=>stat(q,'nolo').length))return null;const k=f.tr.slice(1).replace(/[a-z]$/,''),d=k[1]==='X'?0:+k;
     if(k==='-X'){const x=loyaltyX(p,i,f,o);return Number.isInteger(x)&&x>=0&&x<=(i.loy||0)?{loy:0-x,x}:null}
     if(i.loy+d<0)return null;return{loy:d}}
-  if(!/^[aqg]/.test(f.tr))return null;if(locked(i,'x')||f.op!=='M'&&locked(i,'m'))return null;
+  if(!/^[aqg]/.test(f.tr))return null;if(f.op!=='fu'&&(locked(i,'x')||f.op!=='M'&&locked(i,'m')))return null;
   if(f.cnd&&f.cnd[0]!=='>'&&!f.cnd.split('&').every(x=>/^o1(!|$)/.test(x)?i[onceKey(x.split('!')[1])]!==G.turns:cond(x,p,i)))return null; // o1 is only looked at here; it is used up when the ability is put on the stack
   const [cs,e0]=f.tr.slice(1).split('|'),e=(e0||'').replace('pC','p'+ncol(p));let x=extras(e);const fl=x.fl;if(fl.includes('x')&&p.ai)return null;if(fl.includes('b')&&(i.atk!==G.turns||i.used))return null;if(fl.includes('m')&&!(p.spd>=4))return null;{const v=fl.match(/v(\d)/);if(v&&(i.lv||1)!==+v[1])return null}
   if(fl.includes('T')&&(i.tap||(card(i).cr&&i.sick&&!tapReady(i))))return null;
@@ -256,6 +258,6 @@ function aiAct(p){
   if(b.h&&b.pay.gk==='Un')unearth(p,b.h,b.pay.pl);
   else if(b.h)cast(p,b.h,{pay:b.pay,x:b.pay.x,alt:b.alt,sacs:b.sacs,em:b.em});
   else if(b.h2){payAbil(p,b.i,b.a);abilityUsed(p,b.i,null,{});const h=byId(b.h2);if(h&&byId(b.i.id))attach(b.i,h)}
-  else{const src={...b.i},tr=b.f.tr,F=(p.gy.some(x=>x.id===b.i.id)?gyAb(b.i):abils(b.i)).filter(f=>f.tr===tr);log(p.i,`${p.name} activates ${card(src).n}.`);const u=payAbil(p,b.i,b.a);const g=G.nid++;if(b.a.dc)((G.cx??={})[g]={dc:b.a.dc});{const it={sac:u,g,x:b.a.x,activated:true};queue(p,src,F,it);abilityUsed(p,src,F,it)}}
+  else{const src={...b.i},tr=b.f.tr,F=(p.gy.some(x=>x.id===b.i.id)?gyAb(b.i):abils(b.i)).filter(f=>f.tr===tr);if(F.every(isUp)){const u=payAbil(p,b.i,b.a);for(const f of F)apply(f,p,src,undefined,{sac:u,x:b.a.x,g:G.nid++});return true}log(p.i,`${p.name} activates ${card(src).n}.`);const u=payAbil(p,b.i,b.a);const g=G.nid++;if(b.a.dc)((G.cx??={})[g]={dc:b.a.dc});{const it={sac:u,g,x:b.a.x,activated:true};queue(p,src,F,it);abilityUsed(p,src,F,it)}}
   return true;
 }

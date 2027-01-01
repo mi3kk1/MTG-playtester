@@ -5,8 +5,8 @@
 // fs=null: an ability that is carried out at once (unearth, ninjutsu, the computer's equip). It counts, but can't be copied: nothing is offered.
 function abilityUsed(p,src,fs,it){
   if(!fs)fs=[{tr:p.bf.some(i=>i.id===src.id)?'q':'g',op:'',a:[]}];
-  // plotting, foretelling and suspending a card are special actions, not abilities
-  if(!fs.length||fs.every(f=>manaActivation(f)||/^(?:plt|fts|sus)$/.test(f.op)))return;
+  // plotting, foretelling and suspending a card and turning one face up are special actions, not abilities
+  if(!fs.length||fs.every(f=>manaActivation(f)||/^(?:plt|fts|sus|fu)$/.test(f.op)))return;
   const table=/^[aqL]/.test(fs[0].tr); // "an ability of a creature" means one on the battlefield, not a cycled creature card
   const act={p:p.i,src:{...src},fs:fs.map(f=>({...f})),it:{...it},kind:/^L[-+]/.test(fs[0].tr)?'L':'',...(G.cx?.[it.g]&&{cx:structuredClone(G.cx[it.g])})};
   const u={...info(src),c:p.i},X={subj:u,xc:p.i,act};

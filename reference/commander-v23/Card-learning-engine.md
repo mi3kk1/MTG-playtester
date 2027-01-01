@@ -569,3 +569,22 @@ Conditions: `died!N!FILTER` (creatures that died this turn), `mayh` (this card w
 **Fixed on the way.** Protection gained in response now also stops a spell of a computer. Computers no longer aim at a player with protection. `i` (return ~ to hand) counts for `left`.
 
 **Known gaps.** Curses of a color stay on a player who gains protection from it. `M,one` counts as mana of any color for extra-mana rules.
+
+## Requests 393–398: cards turned face down and face up (facedown.js)
+
+**Kinds of face-down permanents (393).** `i.mf` says how it got there: nothing for a spell cast face down, `m` manifested, `c` cloaked, `x` put or turned face down by another effect. Only `m` and `c` are turned up for the mana cost, only `c` and a spell cast with disguise have ward {2}. `i.fdk`, "TYPE/P/Q", is what it is instead of a plain 2/2 creature (`Artifact Creature Cyberman/2/2`, `Land — Forest`).
+
+- `tdn,WHO,FILTER,KIND`: turn face down. WHO `S` ~, `T` a target, `*` any number of targets, `O` all other nontoken ones. A double-faced card stays as it is. `N:tdn,O,Creature` happens as the permanent enters (Ixidron). The filter `hasMorph` means a creature with morph or megamorph, not disguise.
+- `fdp,WHO,FLAGS,KIND`: put cards onto the battlefield face down. WHO `J` the card of the trigger, `S` ~, `M` the creature cards milled this way, `H` any number from your hand, `l2` the top two of that player's library. FLAGS `o` owner's control, `t` tapped, `p` only a permanent card, `u` then turn it up, `c` face up or down as you like.
+
+**Piles and a look at the top cards (394).** `pil,WHAT,HOW` exiles cards in a face-down pile, shuffles it and manifests (`m`) or cloaks (`c`) them, `t` tapped. WHAT `S` ~ and the top card, `c` a target creature and the top two, `T` the creature cards in a target player's graveyard, `D` any number of your creatures with disguise. The cards get new ids, or the other players could tell them apart; a commander keeps its own. `mnl,N,K,HOW,REST`: look at N, put K down, the rest `b` at the bottom or `e` on top or bottom. `mnd,Y,N` repeats; `fdc,N` puts counters on each card put down this way, amount `fdl` counts them.
+
+**Turning up (395).** `fu` is a special action (CR 116.2b): it happens at once, doesn't use the stack, works under split second and isn't an activated ability. X of the cost reaches the `tu` trigger. `tup,C,FILTER`: you may turn up one you choose, without a target; the flag `s` sacrifices it at the next end step. `cdm,…,u` turns the creature up first. `N:mph,COST,d,AMOUNT`: the cost is lower by AMOUNT. `N:mpc,N`: all morph costs cost more. `N:ntu`: nothing of the opponents is turned up in your turn. `tux:atc`: an Aura is attached as it is turned up. Filter `tuT`: turned up this turn. Condition `tupd`: you turned one up or one entered face down under your control this turn.
+
+**Who may look (396).** `seesDown(player, permanent)` decides it for the server and the interface. `N:lkf`: you see all of them. `lkd,WHO`: `T` a target, `P` those of a target player, `C` those in combat, `E` all until end of turn. The log never names the card, everybody reads it.
+
+**Mana (397).** `N:mrs,F,AB` knows `faceDown` for a spell cast face down and, for abilities, `turnsUp`, `turnsMorph` (not disguise or cloak) and `unlocks` (a door).
+
+**Smaller ones (398).** `skn,WHO` skips the next untap step. `nab,O` counters all abilities your opponents control. `nth`: an entry with `*` in front also counts for every later time. `mdY` carries the card put into the graveyard (`rbi,h`).
+
+**Known gaps.** `lkd,P` has no card yet. Still asking: Missy, Etrata, Cloudform and its two siblings, Vesuvan Shapeshifter, Aurelia's Vindicator, Tribal Forcemage, Boltbender.

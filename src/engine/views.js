@@ -171,10 +171,10 @@ function cardV(i){if(i.vr==='m')return MOON(i.vm);let b=card0({...i,vr:i.vr==='z
     if(i.an&&!(i.anStamp>i.auraStamp))b=anv(b,i.an);
     else if(i.ac)b=crv(b);
   }
-  const k=i.vr+'|'+b.n+'|'+(i.f||0)+(i.vr==='fd'?i.mf||'':'');let c=vrC.get(i.vr==='z'?k+'|'+(i.vz||''):k);if(c&&c.src===b)return c;
+  const k=i.vr+'|'+b.n+'|'+(i.f||0)+(i.vr==='fd'?(i.mf||'')+(i.fdk||''):'');let c=vrC.get(i.vr==='z'?k+'|'+(i.vz||''):k);if(c&&c.src===b)return c;
   if(i.vr==='fd'){
     // mf: manifested (m) or cloaked (c, with ward 2) instead of cast face down. A creature card is also turned up for its mana cost.
-    const m=morphOf(b),d=i.mf?i.mf==='c':m?.a[1]==='d',up=i.mf&&b.cr&&b.cost?[`a${b.cost}|:fu,m`]:[];c=mkCard(['Face-down creature','','Creature','2/2','',d?'W':'','',[...(m?[`a${m.a[0].includes('|')?m.a[0]:m.a[0]+'|'}:fu`]:[]),...up,...(d?['N:wd,2']:[])].join(';')].join('\t'))}
+    const m=morphOf(b),d=i.mf?i.mf==='c':m?.a[1]==='d',[ft,fp,fq]=(i.fdk||'Creature/2/2').split('/'),up=/^[mc]$/.test(i.mf||'')&&b.cr&&b.cost?[`a${b.cost}|:fu,m`]:[];c=mkCard([fp==null?'Face-down land':'Face-down creature','',ft,fp==null?'':fp+'/'+fq,'',d?'W':'',fp==null?BLC[ft.split(' ').pop()]+':1:':'',[...(m?[`a${m.a[0].includes('|')?m.a[0]:m.a[0]+'|'}:fu,${m.a[1]==='d'?'d':''},${m.a[2]||''}`]:[]),...up,...(d?['N:wd,2']:[])].join(';')].join('\t'))}
   else if(i.vr==='b'){const o=b.back||b.front;c=Object.assign({},b,{n:(b.back?b.n+' // '+o.n:o.n+' // '+b.n),fx:b.back?[...b.fx,...o.fx]:[...o.fx,...b.fx]})}
   else if(i.vr==='g')c=Object.assign({},b,{cr:false,t:b.t.replace('Creature ','')});
   else if(i.vr==='z'){c=lzaCard(b,i.vz||'');vrC.set(k+'|'+(i.vz||''),c);return c} // an Aura: "loses all abilities and is a … with base power and toughness …" (N:lza,type,P/Q,colors,keywords)

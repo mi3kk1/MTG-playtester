@@ -515,3 +515,9 @@ Since 2026-12-23 card learning may change engine files again, as a pull request 
 | 390 | Opus 3 (done, in main) | `st?STATE`, `olf`, `nhd`, `ocl`, `dfmc` | state triggers | 19 | Dark Depths, Mazemind Tome, Darksteel Reactor |
 | 391 | Opus 3 (done, in main) | `&q!N` | counters on the source as a cost | 4 | Yisan, Netherborn Altar |
 | 392 | Opus 3 (done, in main) | `shp` | whole boards lose all abilities | 5 | Sudden Spoiling, Polymorphist's Jest |
+| 393 | Opus 3 (done, in review) | `tdn`, `fdp`, `i.fdk` | cards turned or put face down, as another kind of permanent | 17 | Cyber Conversion, Ixidron, Yedora, The Cyber-Controller |
+| 394 | Opus 3 (done, in review) | `pil`, `mnl`, `fdc` | face-down piles, manifest some of the top cards | 8 | Ghastly Conscription, Hide in Plain Sight |
+| 395 | Opus 3 (done, in review) | `fu`, `tup,C`, `mpc`, `ntu` | turning up as a special action, its costs and triggers | 34 | Zimone, Kaust, Ruthless Ripper |
+| 396 | Opus 3 (done, in review) | `lkf`, `lkd`, `seesDown` | looking at face-down creatures | 7 | Keeper of the Lens, Smoke Teller |
+| 397 | Opus 3 (done, in review) | `mrs` with `turnsUp` | mana for face-down spells and for turning up | 4 | Tin Street Gossip |
+| 398 | Opus 3 (done, in review) | `skn`, `nab`, `nth *` | smaller ones | 3 | Brine Elemental, Kadena’s Silencer |

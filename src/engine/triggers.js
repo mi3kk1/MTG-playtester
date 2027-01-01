@@ -247,6 +247,7 @@ function entryChoices(p,i,c){
     log(p.i,`${c.n}: ${vai(p)?p.name+' chooses':'you choose'} ${i.anchor}.`);
   }
   choosePlayer(p,i,c);
+  for(const f of c.fx)if(f.tr==='N'&&f.op==='tdn')turnsDown(f,p,i); // "as it enters, turn all other … face down" (Ixidron)
 }
 function etb(i,it={}){
   i.layerStamp=nextLayerStamp();
