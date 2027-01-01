@@ -270,9 +270,10 @@ function effectSacrifice(i,group){
 // N:nsa: spells and abilities your opponents control can't cause you to sacrifice permanents (CR 101.2).
 // SRC and CAUSE describe the effect that is being carried out. Costs you pay are not affected.
 let CAUSE=null;
+const asCause=(by,run)=>{const c=CAUSE;CAUSE=by??null;try{return run()}finally{CAUSE=c}}; // a choice that is carried out later
 const sacrificeBanned=q=>CAUSE!=null&&CAUSE!==q.i&&stat(q,'nsa').length>0;
 function edict(q,ts,n,sn,flt,g,xid,group){
-  const cannot=()=>{if(g==='d'&&q.hand.length)apply({op:'Q',a:['1','T'],tf:q.i,m:0,tr:'S'},q,where(xid)?.c||null,undefined,{})}; // "each player who can't discards a card"
+  const cannot=()=>{if(g==='d'&&q.hand.length)apply({op:'Q',a:['1','T'],tf:q.i,m:0,tr:'S',by:CAUSE??undefined},q,where(xid)?.c||null,undefined,{})}; // "each player who can't discards a card"
   if(sacrificeBanned(q)){log(q.i,`${sn}: ${nm(q)} can’t be made to sacrifice.`,'q');cannot();return}
   let L=q.bf.filter(i=>matches(i,ts)&&!(g==='o'&&i.id===xid)&&(!flt||fit(i,flt,q)));if(g==='g'&&L.length){const m=Math.max(...L.map(i=>card(i).cmc));L=L.filter(i=>card(i).cmc===m);flt='mv'+m}
   if(g==='p'&&L.length){const m=Math.max(...L.map(pow));L=L.filter(i=>pow(i)===m);if(m>=0)flt=(flt?flt.split('/').map(x=>x+'.pw'+m).join('/'):'pw'+m)} // the greatest power among them

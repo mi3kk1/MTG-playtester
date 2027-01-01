@@ -66,21 +66,23 @@ function cdmWorth(p,f,me){
   return v;
 }
 const cdmAim=(p,f,it)=>p.bf.filter(i=>card(i).cr&&fit(i,f.a[0]||'Creature',p)&&!prot(i,it)&&!has(i,'0')).map(i=>[i,cdmWorth(p,f,i)]).sort((x,y)=>y[1]-x[1])[0]?.[0];
-const foeOnly=f=>!!f.foe||['ru','xfc','xpl','xcn','tcp','hcf','rch'].includes(f.op)&&/^s?To$/.test(f.a[0])||['gwk','rsk','cgh','obs','rwt','lsx'].includes(f.op)||f.op==='D'&&f.a[2]==='both'||f.op==='H'&&f.a[2]==='O'||f.op==='at'&&f.a[0]==='P'&&f.a[3]==='O';
+const foeOnly=f=>!!f.foe||['ru','xfc','xpl','xcn','tcp','hcf','rch','hnd','gdc','dhd','vil'].includes(f.op)&&/^s?To$/.test(f.a[0])||['gwk','rsk','cgh','obs','rwt','lsx'].includes(f.op)||f.op==='D'&&f.a[2]==='both'||f.op==='H'&&f.a[2]==='O'||f.op==='at'&&f.a[0]==='P'&&f.a[3]==='O';
 // Effects whose first argument is the player they affect, T for a target.
 // lsg,WHO[,FILTER]: those players lose the game; FILTER: only if they control such a permanent, with ^ only if they don't (request 284)
 const losesGame=(p,f,q)=>!cantLose(q)&&(!f.a[1]||q.bf.some(i=>fit(i,f.a[1].replace(/^\^/,''),q))!==(f.a[1][0]==='^'));
-const playerOps=new Set(['rch','tcp','pst','lse','lsx','ply','gcm','ltk','Z','epl','lsg','xnn','dnn','nrv','tnv','xlb','cmh','clr','shp']);
+const playerOps=new Set(['rch','hnd','gdc','dhd','vil','tcp','pst','lse','lsx','ply','gcm','ltk','Z','epl','lsg','xnn','dnn','nrv','tnv','xlb','cmh','clr','shp']);
 // what such an effect on q is worth to p
 // effects that go on with the player an earlier part of the instruction targeted: what they are worth to p if that is q
 const followsPlayer=g=>g.op==='apc'&&g.a[2]==='U'||(g.a||[]).some(x=>/^tn\./.test(x));
 const followWorth=(p,L,it,q)=>L.reduce((n,g)=>n+(g.op==='apc'&&g.a[2]==='U'?boardWorth(p,g,it,q):(g.a||[]).reduce((m,x)=>m+(/^tn\./.test(x)?num(x,p,{...it,tf:q.i})||0:0),0)),0);
 // tcp,T: the permanents of a target player (To: of an opponent)
-const aimsAtPlayer=f=>playerOps.has(f.op)&&(f.a[0]==='T'||['tcp','rch'].includes(f.op)&&f.a[0]==='To');
+const aimsAtPlayer=f=>playerOps.has(f.op)&&(f.a[0]==='T'||['tcp','rch','hnd','gdc','dhd','vil'].includes(f.op)&&f.a[0]==='To');
 function lifeWorth(p,f,q,it){
   const side=q===p?1:-1;
   if(f.op==='tcp')return copiesWorth(p,f,it,[q]);
   if(f.op==='rch')return chosenWorth(p,f,it,[q]);
+  if(f.op==='hnd'||f.op==='gdc')return q===p||!q.hand.length?-1:2+q.hand.length*.3;
+  if(f.op==='dhd'||f.op==='vil')return q===p?-1:1+threat(q)*.01;
   if(f.op==='lsg')return losesGame(p,f,q)?-side*60:0;
   if(f.op==='pst')return side*(/[zZ]/.test(f.a[1])?-1.5:lifeDanger(q)?8:.4);
   if(f.op==='epl'){const v=eplFx(f.a[3]).reduce((s,e)=>s+eplWorth(q,e,it),0);return(f.a[2]||'').includes('n')?-side*v:side*v}
@@ -213,6 +215,11 @@ function aim0(p,fs,it){
     else if(f.op==='nrt'){const c=foes(p).flatMap(q=>q.bf).filter(i=>card(i).cr&&!has(i,'X')).sort((x,y)=>(y.rg?10:0)+val(y)-(x.rg?10:0)-val(x))[0];if(c)f.tg=c.id}
     else if(f.op==='nby'){const c=(G.cb?G.cb.atks.map(a=>byId(a.id)).filter(i=>i&&i.c!==p.i):foes(p).flatMap(q=>q.bf).filter(i=>card(i).cr)).filter(i=>(!f.a[1]||fit(i,f.a[1],p))&&!has(i,'X')&&!prot(i,it)).sort((x,y)=>pow(y)-pow(x))[0];if(c)f.tg=c.id}
     else if(f.op==='mbk'){const me=f.a[0]==='Z'?byId(r.slice(0,r.indexOf(f)).filter(g=>g.tg!=null).at(-1)?.tg):byId(it?.id),c=me&&foes(p).flatMap(q=>q.bf).filter(i=>i!==me&&card(i).cr&&!i.tap&&!has(i,'X')&&pow(me)>=tou(i)).sort((x,y)=>val(y)-val(x))[0];if(c)f.tg=c.id}
+    else if(f.op==='cn'&&f.a[1]==='T'){ // the creature that gets most out of a counter
+      const n=f.a[3]?numAI(f.a[3],p,it)||0:1,L=n?p.bf.filter(i=>card(i).cr&&(!f.a[2]||fit(i,f.a[2],p))&&!prot(i,it)).sort((x,y)=>canAtk(y)-canAtk(x)||val(y)-val(x)).slice(0,n).map(i=>i.id):[];
+      f.tg=L[0]??-1;
+      if(L.length>1)f.tgs=L;
+    }
     else if(f.op==='nbk'&&f.a[1]==='T'){const c=p.bf.filter(i=>card(i).cr&&(!f.a[4]||fit(i,f.a[4],p))&&!prot(i,it)&&f.a[5]!=='O').sort((x,y)=>(canAtk(y)||isAtkE(y))-(canAtk(x)||isAtkE(x))||pow(y)-pow(x))[0];if(c)f.tg=c.id}
     else if(f.op==='nbs'){const c=foes(p).flatMap(q=>q.bf).filter(i=>card(i).cr&&!i.tap&&!has(i,'X')).sort((x,y)=>tou(y)-tou(x))[0];if(c)f.tg=c.id}
     else if(f.op==='lkw'&&!f.a[1]){const c=foes(p).flatMap(q=>q.bf).filter(i=>card(i).cr&&[...f.a[0]].some(k=>has(i,k))&&!has(i,'X')).sort((x,y)=>val(y)-val(x))[0];if(c)f.tg=c.id}
@@ -241,7 +248,7 @@ function aim0(p,fs,it){
     else if(f.op==='lookHand')f.tf=foes(p).filter(q=>mayAim(p,q,it)).sort((a,b)=>threat(b)-threat(a))[0]?.i;
     else if(f.op==='shuffleGY'&&f.a[0]==='T')f.tf=foes(p).find(q=>mayAim(p,q,it))?.i;
     else if(f.op==='G'&&f.a[0]==='1'){const L=gyAim(p,f,it).map(i=>i.id);f.tg=L[0]??-1;if(gyCount(f)!=='1')f.tgs=L}
-    else if(f.op==='G'&&!'AOY'.includes(f.a[0])){const L=foes(p),q=L.sort((a,b)=>gv(b)-gv(a))[0];if(q)f.tf=q.i}
+    else if(f.op==='G'&&!'AOYU'.includes(f.a[0])){const L=foes(p),q=L.sort((a,b)=>gv(b)-gv(a))[0];if(q)f.tf=q.i}
     else if(ctWho(f)==='T'){const L=ctAim(p,f,it),k=f.op==='P'?numAI(f.a[3]||'1',p,it):f.op==='ct'&&f.a[5]?numAI(f.a[5],p,it):f.op==='dbc'&&f.a[2]?numAI(f.a[2],p,it):1;if(k<1)f.tg=-1;else if(L[0]){f.tg=L[0].id;if(k>1&&L.length>1&&f.a[4]!=='d')f.tgs=L.slice(0,k).map(i=>i.id)}}
     else if(f.op==='P'&&f.a[1]==='G')f.tf=f.a[0][0]==='-'?topT(p,it).i:p.i;
     else if(f.op==='D'&&f.a[1]==='T'&&f.a[2]!=='Y'){

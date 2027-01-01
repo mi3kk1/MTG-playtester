@@ -584,7 +584,7 @@ const CM = {
         log(HU, `You ${P.t === 'sac' ? 'sacrifice' : 'discard'} ${card(i).n}.`);
         if (P.t === 'disc' && P.discardGroup != null) recordDiscard(cxo({ g: P.discardGroup }), i);
         if (P.t === 'sac') effectSacrifice(i, P.sacGroup);
-        else move(i, 'gy');
+        else asCause(P.by, () => move(i, 'gy'));
       }
     }
     if (P.cleanup) finishCleanup(ME());

@@ -547,3 +547,9 @@ Since 2026-12-23 card learning may change engine files again, as a pull request 
 | 422 | Opus 3 (done, in main) | `zg,…,esN`, `N:fbs` | escape or flashback given to cards | 4 | Confession Dial, Desdemona, Lier, Return the Past |
 | 423 | Opus 3 (done, in main) | `xsj,UNTIL`, `gcs,…,o`, `cdz`, filter words | play a discarded card, one spell from the graveyard | 9 | Containment Construct, Moonstone, Chainer, Aurora Phoenix |
 | 424 | Opus 3 (done, in main) | `esc`, `ftd` | it escaped, it was foretold | 25 | Uro, Kroxa, Phlage, Polukranos, Haunting Voyage |
+| 425 | Opus 3 (in review) | `hnd,WHO,FILTER,N,TO,FLAGS,REVEAL` | you choose cards from a player's hand | 58 | Kitesail Freebooter, Elite Spellbinder, Blackmail, Lobotomy |
+| 426 | Opus 3 (in review) | `cn,N,T\|J\|Z,…`, `wcv` | connive for any creature | 13 | Raffine, Ultron, Baron Strucker, Doctor Doom |
+| 427 | Opus 3 (in review) | `N:dcb`, `wxs`, `wxd`, `dcf`, `N:ndc` | discards caused by an opponent | 15 | Loxodon Smiter, Dodecapod, Metrognome, Tamiyo |
+| 428 | Opus 3 (in review) | `dhd,WHO,MORE,TOKEN` | discard the hand, then that many | 8 | Dark Deal, Incendiary Command, Awaken the Erstwhile |
+| 429 | Opus 3 (in review) | `vil,WHO,…`, `N:vlm` | villainous choice | 4 | Sycorax Commander, The Dalek Emperor, The Valeyard |
+| 430 | Opus 3 (in review) | `gdc,WHO,FILTER` | discard the card with the greatest mana value | 2 | Citystalker Connoisseur, Draconic Fealty |

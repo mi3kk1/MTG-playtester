@@ -31,6 +31,7 @@ Edit the smallest relevant file here. The ordered list in [build.cjs](build.cjs)
 | Choices among cards and permanents while an effect resolves | card-picks.js |
 | Casting without paying: cascade, discover, rebound, cipher, ripple, hideaway, copies from graveyards | free-casting.js |
 | Cards chosen in graveyards while an effect resolves, cards that return attached, escape given to a card | graveyard-returns.js |
+| Cards chosen from a revealed hand, discards caused by an opponent, connive, villainous choices | hand-effects.js |
 | A color chosen as a permanent enters or as an effect resolves | colors.js |
 | Cast, counter, resolve, priority, APNAP | stack.js, priority.js |
 | Lands, activation, attacks and blocks | actions.js, combat.js |
