@@ -84,7 +84,7 @@ function eplRun(L,q,src,it,sn,by){
     if(DUTY[e.op]){DUTY[e.op].run(q,e,src,it,sn);continue}
     if(e.op==='cdr'){draw(by,+e.a[0]);continue}
     if(e.op==='pm'){const pl=planPay(q,eplCost(e,q,it));if(pl){doPay(q,pl);log(q.i,`${sn}: ${q.name} pays ${eplText(q,e,it).slice(4)}.`,'q')}continue}
-    if(!EPL_ZONE[e.op]||eplAll(e)||q.ai&&(e.op==='E'||e.op==='Q'&&!e.a[3])||e.op==='Q'&&e.a[2]){apply0(e,q,src,undefined,it);continue}
+    if(!EPL_ZONE[e.op]||eplAll(e)||q.ai&&(e.op==='E'||e.op==='Q'&&!e.a[3])||e.op==='Q'&&e.a[2]){apply0(e.op==='Q'?{...e,by:by.i}:e,q,src,undefined,it);continue}
     for(let k=num(e.op==='nto'||e.op==='pch'?'1':e.a[e.op==='E'?1:0],q,it)??1;k-->0;){
       const pool=eplPool(q,e,it);if(!pool.length)break;
       const kinds=new Map();for(const i of pool){const t=EPL_ZONE[e.op]==='battlefield'?permKey(i):card(i).n;if(!kinds.has(t))kinds.set(t,i)}
@@ -223,7 +223,8 @@ function apply1(f,p,src,n,it){ // true = done
     case'hw':playHidden(f,p,src,it,sn);break; // free-casting.js
     case'lx':for(const i of p.ex.filter(i=>i.av===src.id)){log(p.i,`${sn} reveals ${card(i).n}.`);if(card(i).cr)hurt(p,card(i).cmc,sn)}break;
     case'mld':{const q=p.bf.find(i=>i.k===a[0].replace(/‚/g,',')&&i.o===p.i),i=byId(src.id);if(!q||!i)break;const m={id:q.id,k:q.k,o:q.o,c:q.o};if(q.cmd)m.cmd=1;p.bf.splice(p.bf.indexOf(q),1);p.ex.push(m);i.mel=m.id;i.f=1;i.tap=a[1]==='a'?1:0;i.p1=a[1]==='a'?0:(i.p1||0)+(q.p1||0);if(a[1]==='a'&&G.cb)G.cb.atks=G.cb.atks.filter(x=>x.id!==q.id);log(p.i,`${card(q).n} and ${sn} meld into ${card(i).n}.`,p.i!==HU?'bad':'good');if(a[1]==='a')queue(p,i,fl(i,'e'));break}
-    case'cn':{const i=a[1]==='T'?t||p.bf.filter(i=>card(i).cr).sort((x,y)=>val(y)-val(x))[0]:byId(src.id),k=N(a[0]);if(!k)break;draw(p,k);log(p.i,`${i?card(i).n:sn}: Connive ${k}.`,'q');if(p.ai)for(let j=0;j<k&&p.hand.length;j++){const h=worst(p),l=card(h).land;move(h,'gy');if(!l&&i&&byId(i.id))put(i,'p1',1)}else G.prompts.push({t:'disc',h:p.i,n:Math.min(k,p.hand.length),s:`Connive (${sn})`,cn:i?.id});break}
+    case'cn':{const i=conniver(f,src,t,X,it);if(i||!a[1])connive(i,N(a[0]),p,sn);break}
+    case'hnd':chooseFromHand(f,p,src,X,it,N,sn);break;case'dhd':discardAndDraw(f,p,X,it,sn);break;case'vil':villainous(f,p,src,it,sn);break;case'gdc':discardGreatest(f,p,X,it,sn);break;
     case'kp':for(const q of foes(p)){const keep=new Set();for(const y of'caepl'){const b=q.bf.filter(i=>matches(i,y)).sort((x,z)=>val(z)-val(x))[0];if(b)keep.add(b.id)}const R=q.bf.filter(i=>!keep.has(i.id));if(q.ai)for(const i of R){if(byId(i.id))sacr(i)}else if(R.length&&!sacrificeBanned(q))G.prompts.push({t:'sac',h:q.i,n:R.length,ts:'caepl',s:sn});log(p.i,`${sn}: ${nm(q)==='you'?'You keep':q.name+' keeps'} only one permanent of each type.`,q.i?'':'bad')}break;
     case'kb':for(const q of alive()){const C=q.bf.filter(i=>matches(i,a[0])).sort((x,z)=>val(z)-val(x));if(C.length<2)continue;if(q.ai)for(const i of C.slice(1))strike(i,a[1],p,it||src,null);else G.prompts.push({t:'keep',h:q.i,n:1,ts:a[0],m:a[1],s:sn})}log(p.i,`${sn}: each player keeps only one.`,'bad');break;
     case'rg':{const L=rgWho(f,p,src,t,X);for(const i of L)i.rg=(i.rg||0)+1;if(L.length)log(p.i,`${group(L.map(i=>card(i).n))} ${L.length>1?'have':'has'} a regeneration shield.`,'q');break}

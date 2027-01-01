@@ -662,3 +662,21 @@ Conditions: `died!N!FILTER` (creatures that died this turn), `mayh` (this card w
 **Fixed on the way.** `?tgf` after a card went to the hand always was false (Cemetery Recruitment drew no card for a changeling). A graveyard target is checked once more on resolution ("mana value less than or equal to …"). An Aura that enchants lands could be put on a creature when it entered without being cast. `fgy!Y`: from your own graveyard.
 
 **Known gaps.** Auras that come back together can't enchant each other. `cn,N,T` only takes creatures of yours. Still asking: Angel of Serenity, Dawnbreak Reclaimer, Grave Sifter, Afterlife from the Loam, Rekindling Phoenix, Sevinne, Squee the Immortal, The Master Transcendent.
+
+## Requests 425–430: hands and discards (hand-effects.js)
+
+**Chosen from a hand (425).** `hnd,WHO,FILTER,N,TO,FLAGS,REVEAL`: that player reveals their hand and you choose N cards (or `all`) that fit. TO: `d` discarded, `x` exiled, `u` exiled until ~ leaves, `p` exiled and you may play it (`pa` with mana of any type, `pc` only while you control ~), `o` exiled and its owner may play it for {2} more, `b`, `t`, `3`, `s` into the library. FLAGS: `l` only you look, `m` you may, `u` up to N, `g` also cards in the graveyard that fit, `G` any card of the graveyard, `y` only the graveyard. REVEAL: the player shows only that many cards of their choice. Whoever chooses sees the hand once, also when nothing can be chosen. Later parts read the card with `evn!did`, `dl.…`, `mvDiscarded`, `xnm`.
+
+**Connive (426).** `cn,N[,T|J|Z[,FILTER[,COUNT]]]`: ~, a target, the creature of the trigger or the earlier target connives N. A creature that left still makes its controller draw and discard. Trigger `wcv`.
+
+**Discards caused by an opponent (427).** `N:dcb[,COUNTERS]`: ~ enters the battlefield instead of going to the graveyard. `wxs`: when you discard ~. `wxd`: when an opponent's spell or ability makes you discard ~ (X is that player). `dcf` is the condition for `wx`. `N:ndc`: opponents can't cause you to discard. The cause is kept with the prompt, so it also holds when a person answers later. The cleanup step and costs are nobody's effect.
+
+**Discard the hand (428).** `dhd,WHO,MORE,TOKEN`: discard the hand, then draw that many plus MORE, or create that many tokens.
+
+**Villainous choice (429).** `vil,WHO,LABEL=EFFECTS,LABEL=EFFECTS`: each of these players chooses in turn order; `^` in front means that you carry it out. `N:vlm`: one more time (The Valeyard).
+
+**The greatest mana value (430).** `gdc,WHO,FILTER`.
+
+**Also new.** `G,U` exiles the graveyard of the player named before. `dl.…` and `mvDiscarded` know the card discarded as a spell's additional cost (Grab the Prize).
+
+**Known gaps.** `cn,N,T` offers a person only creatures of their own. Still asking: Binding Negotiation, Reckoner Shakedown, Collective Brutality, Thought-Stalker Warlock, Baleful Stare, Mardu Charm, Kamiz, Khorvath's Fury, Davros, Anje, The Raven Man.

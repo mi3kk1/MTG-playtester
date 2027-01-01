@@ -119,7 +119,7 @@ function nameEffect(f,p,src,it,sn,X,N){
     for(const q of who()){
       reveal(q,q.hand);
       const L=q.hand.filter(i=>hasName(i,X));X.nmh=L.length;
-      for(const h of L.slice(0,a[1]?+a[1]:Infinity)){recordDiscard(X,h);log(p.i,`${sn}: ${card(h).n} is discarded.`,q.i===HU?'bad':'q');move(h,'gy')}
+      if(!discardBanned(q))for(const h of L.slice(0,a[1]?+a[1]:Infinity)){recordDiscard(X,h);log(p.i,`${sn}: ${card(h).n} is discarded.`,q.i===HU?'bad':'q');move(h,'gy')}
     }
   }else if(f.op==='nrv'){
     if(a[0]==='M')X.nmh=(X.ml||[]).map(id=>where(id)).filter(w=>w&&hasName(w.c,X)).length;
@@ -129,7 +129,7 @@ function nameEffect(f,p,src,it,sn,X,N){
       for(let k=a[0]==='R'?1:N(a[1]);k-->0&&L.length;)R.push(...L.splice(L.indexOf(pick(L)),1));
       reveal(q,R);
       const H1=R.filter(i=>hasName(i,X));X.nmh=H1.length;
-      if(a[0]!=='R')for(const h of H1){recordDiscard(X,h);log(p.i,`${sn}: ${card(h).n} is discarded.`,q.i===HU?'bad':'q');move(h,'gy')}
+      if(a[0]!=='R'&&!discardBanned(q))for(const h of H1){recordDiscard(X,h);log(p.i,`${sn}: ${card(h).n} is discarded.`,q.i===HU?'bad':'q');move(h,'gy')}
     }
   }else if(f.op==='cns'){
     const first=p.lib.slice(0,N(a[0])||0);

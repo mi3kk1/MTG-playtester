@@ -122,6 +122,7 @@ function move(i,z,o={}){
   if(i.preparedBy!=null){const s=preparedSource(i);if(s)delete s.prepared;w.p.ex.splice(w.i,1);return}
   if(i.cmd)G.prompts=G.prompts.filter(t=>t.t!=='cmz'||t.id!==i.id);
   if(!o.force)z=commanderDestination(i,z);
+  if(z==='gy'&&w.z==='hand'&&CAUSE!=null&&!o.nomad){const r=discardOntoBattlefield(i);if(r)return r}
   const from=w.z,ctrl=G.players[i.c],c=card(i),u=from==='bf'?info(i):null,un=from==='bf'&&z==='gy'&&c.cr&&!isTok(i)&&((has(i,'u')&&!(i.p1>0))?1:(has(i,'p')&&!(i.p1<0))?-1:0);
   if(u&&c.cr)(G.lk??={})[i.id]={o:i.objectId,p:u.p,q:u.q}; // last power and toughness, for effects that resolve later this turn
   if(from==='bf')for(const s of G.stack)if(s.it?.helper===i.id&&s.it.helperObject===i.objectId)s.it.helperPower=pow(i);
@@ -163,7 +164,7 @@ function move(i,z,o={}){
     if(z==='ex'&&SRC?.id!=null&&SRC.id!==i.id){if(from==='bf')n.xw=SRC.id;n.xl=SRC.id;if(SRC.objectId!=null)n.xlo=SRC.objectId} // the source of the effect (exile-links.js)
     if(z==='bf')ret=n;
     if(z==='gy'&&from!=='gy')gyArrival(n,from);
-    if(own.shl){own.shl=0;shuffle(own.lib)}if(z==='gy'){if(from==='hand'||from==='lib')n.gd=G.turns;n.gz=from+G.turns;if(dbk(n.k)?.perm){own.dscN=own.dscT===G.turns?(own.dscN||0)+1:1;own.dsc=own.dscT=G.turns}if(G.active>=0&&!own.dead)for(const s of withEm(own)){if(s.iga!=null&&s.iga===G.an)continue;const L=fl(s,'ig').filter(f=>fit(n,f.flt,own));if(L.length){s.iga=G.an;queue(own,s,L,{subj:{...info(n),t:dbk(n.k)?.t||''}})}}}if(died)(G.dt??=[]).push(i.id);if(from==='hand'&&(z==='gy'||z==='ex'&&(mad||stat(own,'dx').length))&&!own.dead&&G.active>=0){own.dcn=(own.dcn||0)+1;const u=info(n);ev('wx',own,n,u);for(const q of foes(own))ev('wxO',q,n,u,{xc:own.i})};if(mad)madness(own,n,mad.a[0]);
+    if(own.shl){own.shl=0;shuffle(own.lib)}if(z==='gy'){if(from==='hand'||from==='lib')n.gd=G.turns;n.gz=from+G.turns;if(dbk(n.k)?.perm){own.dscN=own.dscT===G.turns?(own.dscN||0)+1:1;own.dsc=own.dscT=G.turns}if(G.active>=0&&!own.dead)for(const s of withEm(own)){if(s.iga!=null&&s.iga===G.an)continue;const L=fl(s,'ig').filter(f=>fit(n,f.flt,own));if(L.length){s.iga=G.an;queue(own,s,L,{subj:{...info(n),t:dbk(n.k)?.t||''}})}}}if(died)(G.dt??=[]).push(i.id);if(from==='hand'&&(z==='gy'||z==='ex'&&(mad||stat(own,'dx').length))&&!own.dead&&G.active>=0)discardedEvents(own,n);if(mad)madness(own,n,mad.a[0]);
   }
   if(taker){log(taker.s.c,`${c.n} is exiled instead of dying (${card(taker.s).n}).`,'q');if(taker.f.a[1])token(G.players[taker.s.c],/^\d+$/.test(taker.f.a[1])?+taker.f.a[1]:tokIx(taker.f.a[1]),1);
     if(taker.f.a[3]){
@@ -385,6 +386,6 @@ function hitBySource(p,s,n){
   }
 }
 // cards exiled "until ~ leaves the battlefield" (xu) or returned by a leave trigger (rx) come back
-function xBack(id,m,sn){for(const q of G.players)for(const x of[...q.ex]){if(m==='u'?!(x.xu&&x.xw===id):x.xw!==id&&x.av!==id)continue;delete x.xw;delete x.xu;const n=card(x).n;if(m==='h'){move(x,'hand');log(x.o,`${n} returns to its owner's hand.`,'q')}else{const r=move(x,'bf',{c:x.o});if(r){log(x.o,`${n} returns to the battlefield.`,'q');etb(r)}}}}
+function xBack(id,m,sn){for(const q of G.players)for(const x of[...q.ex]){if(m==='u'?!(x.xu&&x.xw===id):x.xw!==id&&x.av!==id)continue;const hand=m==='h'||m==='u'&&x.xu==='h';delete x.xw;delete x.xu;const n=card(x).n;if(hand){move(x,'hand');log(x.o,`${n} returns to its owner's hand.`,'q')}else{const r=move(x,'bf',{c:x.o});if(r){log(x.o,`${n} returns to the battlefield.`,'q');etb(r)}}}}
 // a clone whose "enter as a copy" choice is still waiting is not a 0/0 yet
 const cpW=i=>i.k0==null&&card(i).fx.some(f=>f.op==='cln'&&f.tr==='e')&&(G.players.some(q=>q.tr.some(t=>t.s===i.id&&t.f.op==='cln'))||G.stack.some(s=>s.c?.id===i.id&&s.fx?.some(f=>f.op==='cln')));

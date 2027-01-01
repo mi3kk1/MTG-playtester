@@ -849,3 +849,14 @@ Fixed:
 - Pre-War Formalwear was not attached when a person picked the card: the target in `cx.tg` still had the object id from the graveyard, and `eqa,S,Z` compares it. `J` now takes over the new id. Test in `learning-419.test.mjs`.
 
 Open: the small points named in the pull request (Daretti's sacrifice can be declined after activating, Obscura Confluence's connive only for creatures of yours, Auras that return together can't enchant each other).
+
+## Check of version 24.75 (requests 425 to 430, PR 66)
+
+Tried at the table as a person, besides the tests of the package: about 45 situations. Among them cards that come back when Brain Maggot or Deep-Cavern Bat leaves, a hand that only one player may see in the view of the others and of a spectator, discards caused by yourself and by an opponent, both at once with Dark Deal, connive of a chosen creature, a card cast for {2} more by its owner.
+
+Fixed:
+- `N:ndc` (Tamiyo, Collector of Tales) did not stop `Q,N,T,c` (Duress, Thoughtseize) and discards of named cards (`dnn`, `nrv`). They ask `discardBanned` now.
+- Vendilion Clique: the chosen card is revealed (new flag `r` of `hnd`). The log said only "a card".
+Tests in `learning-425.test.mjs`.
+
+Open: the small points named in the pull request ("target creature connives" offers a person only creatures of their own).

@@ -432,3 +432,7 @@ Afterwards (24.73): `freeWorth` and `spellScore` called each other endlessly wit
 ## Review of engine package 55: merged as version 24.74
 
 PR 65 (requests 419 to 424) is in main with one fix, no card data changed. `cx.tg` of a targeted graveyard card keeps its old object id after the move; whatever compares ids later (`eqa,S,Z`) found nothing for a person. Your test with computers passed because nothing is targeted there. Please give every card with a later part about the returned card (`Z`) a test as a person. Details: Quality-control.md, "Check of version 24.74".
+
+## Review of engine package 56: merged as version 24.75
+
+PR 66 (requests 425 to 430) is in main with two fixes. A new rule that forbids something (`ndc`) has to be asked in every older operation that does it: `Q` has its own branch `c` for Duress and Thoughtseize, and `card-names.js` discards, too. In the data, Vendilion Clique got the flag `r` of `hnd` (the chosen card is revealed). Details: Quality-control.md, "Check of version 24.75".

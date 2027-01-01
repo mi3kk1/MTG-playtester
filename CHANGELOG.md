@@ -12,6 +12,13 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.75 (2027-01-01)
+
+- 152 more cards run by themselves, among them Brain Maggot, Kitesail Freebooter, Vendilion Clique, Elite Spellbinder, Raffine, Fable of the Mirror-Breaker, Hypnotic Specter, Loxodon Smiter, Obstinate Baloth, Dark Deal, Tamiyo, Collector of Tales and The Valeyard.
+- When a card lets you look at an opponent's hand, you see the hand and choose the card. Nobody else sees a hand that only you may look at.
+- Connive, learn and villainous choices are carried out, and cards that an opponent makes you discard can react to it.
+- Tamiyo, Collector of Tales also protects you from Duress and Thoughtseize.
+
 ## 24.74 (2027-01-01)
 
 - 138 more cards run by themselves, among them Uro, Kroxa, Phlage, Polukranos, Chainer, Lier, Daretti, Breach the Multiverse, Eerie Ultimatum, Dredge the Mire, Scrap Mastery, Augusta, Tariel and Endurance.
