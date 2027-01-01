@@ -282,7 +282,7 @@ test('embalm counts as activating an ability, casting does not', () => {
   const g = put(H, 0, 'Sacred Cat', 'gy');
   pool(H);
   const l = life(H, 0);
-  act(H, 0, 'gyc', { id: g.id });
+  act(H, 0, 'abil', { id: g.id, tr: 'gW|E' });
   calm(H);
   expect(names(H, 0)).toContain('Sacred Cat');
   expect(life(H, 0)).toBe(l - 1);

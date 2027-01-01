@@ -109,7 +109,11 @@ function pop() {
       const kk = kickOf(c),
         squad = squadOf(c);
       if (kk && !ct)
-        for (let n = 1; n <= (squad ? Math.max(1, avail(p)) : 'msr'.includes(kk.a[1] || '-') ? 5 : 1); n++) {
+        for (
+          let n = 1;
+          n <= (squad ? (kickCost(kk).ex ? 20 : Math.max(1, avail(p))) : 'msr'.includes(kk.a[1] || '-') ? 5 : 1);
+          n++
+        ) {
           const z = payFor(i, null, 0, { kick: n });
           if (n > 1 && !z.ok) break;
           m.push(
@@ -346,8 +350,6 @@ function pop() {
             Fl: 'Flashback',
             Ha: 'Harmonize',
             Un: 'Unearth',
-            Em: 'Embalm',
-            Et: 'Eternalize',
             Es: 'Escape',
             Js: 'Jump-start',
             Rt: 'Retrace',

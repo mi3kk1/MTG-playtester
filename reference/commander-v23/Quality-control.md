@@ -816,3 +816,12 @@ Fixed:
 Open:
 - Blood Moon doesn't see the types that `N:tty` gives: a creature that is a Forest through Ashaya stays one (dependency, CR 613.8).
 - The server command `land` checks neither the zone nor that the card is a land. The page never offers it, but a changed browser could play any card that way. Older than this package.
+
+## Check of version 24.71 (requests 402 to 406, PR 63)
+
+Tried at the table as a person, besides the tests of the package: about 80 situations, with the view of every seat and of a spectator. Among them the four eminence commanders in the command zone and on the battlefield, Esix with tokens, copies, Treasures, attacking tokens, X = 0 and a refusal, embalm and eternalize with a discard and at the wrong time, squad with discarded and exiled cards, Myrkul, Brenard, Kaya, Oko, Yenna with an Aura, Shredder, Mardu Siegebreaker, Mirror Universe Intrusion with a wrong target.
+
+Fixed:
+- A person who exiled one card from a graveyard with a click (`tc`, `exileFromGy` in `ui-flow.js`) got a card that didn't belong to the permanent: `xl` was missing, because `SRC` wasn't set. Dino DNA could not copy it, and Hazel's Brewmaster (older) had no abilities from it. Test in `learning-402.test.mjs`.
+
+Open: the small points named in the pull request (Vesuvan Duplimancy with a declined second target, unearth without the stack, Myrkul's fixed 20).

@@ -12,6 +12,14 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.71 (2027-01-01)
+
+- 99 more cards run by themselves, among them Edgar Markov, Inalla, Arahbo, Sidar Jabari, Esix, Clone Legion, both Ghireds, Brenard, Myrkul, Satya, Osgir, Saheeli Rai, Ocelot Pride, Progenitor Mimic and Kambal.
+- Eminence: abilities of a commander that work from the command zone.
+- Embalm and eternalize use the stack, ask for every cost and make the right Zombie token. Computer players use them too.
+- Spells that may be cast "only during combat" can no longer be cast at another time.
+- A card that you exile from a graveyard by clicking it belongs to the permanent that exiled it, for example for Hazel's Brewmaster.
+
 ## 24.70 (2027-01-01)
 
 - 102 more cards run by themselves, among them Maskwood Nexus, Arcane Adaptation, Xenograft, Ashaya, Opalescence, Starfield of Nyx, Enchanted Evening, Prismatic Omen, Olivia Voldaren, Captivating Vampire, Chainer, Phantasmal Image, Copy Artifact, Ygra, Kudo and Guide of Souls.

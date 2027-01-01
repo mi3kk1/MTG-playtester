@@ -572,7 +572,8 @@ function aimAt(t, x) {
       stgFire(
         p,
         t.src,
-        (x.tgs || [x.tg]).filter(k => typeof k === 'number')
+        (x.tgs || [x.tg]).filter(k => typeof k === 'number'),
+        t.it.pAim?.length || p.tr.some(o => o !== t && o.s === t.s && o.it?.g === t.it?.g && needT(o.f))
       );
     }
     // heroic: once per spell and target
@@ -589,7 +590,10 @@ function exileFromGy(t, id) {
   setCx(t.it, { tg: info(w.c) });
   recordExile(cxo(t.it), w.c);
   log(HU, `${card(w.c).n} is exiled from the graveyard.`, 'q');
+  const before = SRC;
+  SRC = byId(t.s) || t.src || null; // the card belongs to this permanent: "exiled with ~"
   move(w.c, 'ex');
+  SRC = before;
 }
 function doTr(t, x = {}, nv) {
   const p = ME(),
@@ -673,7 +677,7 @@ function askCost(ex, self, txt, go) {
   if (ex.gyx) st.push({ ty: 'G', z: 'gy', flt: ex.gyx.flt, n: ex.gyx.n });
   if (ex.zx) st.push({ ty: 'Z', z: 'bf', flt: ex.zx.flt, n: ex.zx.n, o: 1 });
   if (ex.hx) st.push({ ty: 'H', z: 'hand', flt: ex.hx.flt, n: ex.hx.n });
-  if (ex.any === 1) st.push({ ty: 'M', z: 'bf', flt: ex.anyo ? 'Creature' : '', n: 1, o: ex.anyo });
+  if (ex.any === 1) st.push({ ty: 'M', z: 'bf', flt: ex.anyo === 1 ? 'Creature' : '', n: 1, o: ex.anyo });
   if (ex.each) st.push({ ty: 'K', z: 'bf', flt: 'Creature.p1c', n: ex.each });
   if (ex.blight) st.push({ ty: 'bl', z: 'bf', flt: 'Creature', n: 1 });
   if (ex.evidence != null)

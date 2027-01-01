@@ -27,6 +27,7 @@ Edit the smallest relevant file here. The ordered list in [build.cjs](build.cjs)
 | Join forces, demonstrate, the chosen player | shared-choices.js |
 | Time counters, suspend from other places, time travel | suspend.js |
 | Cards exiled with a permanent and what it does with them later | exile-links.js |
+| Token copies of what is not one single target, tokens that leave again, copies instead of tokens | token-copies.js |
 | Choices among cards and permanents while an effect resolves | card-picks.js |
 | A color chosen as a permanent enters or as an effect resolves | colors.js |
 | Cast, counter, resolve, priority, APNAP | stack.js, priority.js |

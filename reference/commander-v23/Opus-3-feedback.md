@@ -418,3 +418,7 @@ PR 61 (requests 393 to 398) is in main with one important fix, no card data chan
 ## Review of engine package 52: merged as version 24.70
 
 PR 62 (requests 399 to 401) is in main with two small engine fixes, no card data changed: Opalescence with Enchanted Evening (`opalStamp` reads `i.wear`), and the condition of `N:tty` is asked in each round of `giveTypes`, so that Starfield of Nyx counts given types. Details and open points: Quality-control.md, "Check of version 24.70".
+
+## Review of engine package 53: merged as version 24.71
+
+PR 63 (requests 402 to 406) is in main with one fix, no card data changed. `G,1` with one card goes through the command `tc` for a person, not `pk`; there the exiled card had no `xl`, so "exiled with ~" found nothing (Dino DNA, older: Hazel's Brewmaster). When a card uses the exiled card later, please test it with `answer(H, 'tc', { id })`, too. Also run `bunx prettier@3 --check src/ui-actions.js`; it needed formatting. Details: Quality-control.md, "Check of version 24.71".

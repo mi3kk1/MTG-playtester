@@ -600,3 +600,19 @@ Conditions: `died!N!FILTER` (creatures that died this turn), `mayh` (this card w
 **Fixed on the way.** `N:ga` with a condition now asks it. An equipped creature can have ward through `N:ga,X,N:wd@1`. A person could use an equip ability with `?o1` more than once each turn. `O,N,TOKEN,Y,A`: attacking, but not tapped. A copy with changeling (`x:N:chg`) has every creature type.
 
 **Known gaps.** The layers of CR 613 aren't ordered by dependency beyond the second look. Two separate effects that give a creature type and take it away go by their order. Still asking: Mephidross Vampire, Displaced Dinosaurs, Dancer's Chakrams, Summoner's Grimoire, Astrologian's Planisphere, Deep Freeze, Phantasmal Form, Clavileño, Sensei Golden-Tail, Xathrid Gorgon.
+
+## Requests 402–406: token copies (token-copies.js)
+
+**Copies without one single target (402).** `tcp,SRC,FILTER,WHO,HOW,EXCEPT,END,KW,N`. SRC says what is copied: `F` everything that fits, `T` everything that fits of a target player (`To` an opponent), `C` one of your choice, `J` the object of the trigger, `Z` the earlier target, `S` ~, `X` the attached permanent, `G`, `K`, `N`, `D` what this effect exiled, destroyed, put onto the battlefield or discarded (`Gc`: up to one of the exiled cards), `L` a card exiled with ~, `W` a target of the triggering spell, `B` everything that entered together (`Bc` one of them). All originals are noted before the first token is made. WHO creates them, HOW says tapped, attacking or blocking. The full list is at the top of the file.
+
+**Copies that end, and copies instead of tokens (403).** END of `cp` and `tcp`: `y…` at your next end step, `E` sacrificed at the next end step unless its mana value is paid in energy. `xtk,WHICH,FILTER,ACT` exiles or sacrifices tokens made with ~ or named like the object of the trigger. `N:tcr,WHAT[,my]`: the first tokens of each turn may be copies instead. `N:tcr` is asked once for an effect. New exceptions: `name:`, `only:TYPES`, `loy:N`, `nmc` (no mana cost).
+
+**Embalm and eternalize (404).** They still are `N:f,Em,COST` and `N:f,Et,COST` in the data. `mkCard` turns them into `gCOST|E?srs:tcp,S,…`: an ability that uses the stack, pays every part of its cost, and makes a white (or 4/4 black) Zombie copy without a mana cost. Before, a person got a plain copy at once, without the discard, and a computer never used it. `cln,…,,,,emb`: an embalmed Vizier of Many Faces keeps these changes.
+
+**Eminence (405).** A trigger with the condition `emi` also works while ~ is in the command zone. `withCmd(p)` gives these commanders to the four places where such triggers are looked for (`evp`, `n`, `c`, `k2`); `trigRules` leaves only their `emi` abilities. A static eminence ability doesn't exist yet (The Ur-Dragon uses `c…,em`).
+
+**Casting times and costs (406).** `N:cco,WHEN` is checked in `noCastNow` now, for a person too; `blk` is the declare blockers step. `&c!N!p` takes the counter from another permanent, `!o` from another creature. `{X}` with `&G!F.eq#x!1` exiles a card with mana value X. A kicker that may be paid any number of times (`m`) can cost cards to discard or to exile from the graveyard each time.
+
+**Conditions.** `?stg1!F` the spell has one single target and it fits, `?tok!F` the token just created fits, `?istok`, `?sbjcst` the object of the trigger was cast, `?atpl` it attacks a player, `?atf!F!A` any attacker fits.
+
+**Known gaps.** `?stg1`: a person who declines an optional second target gets no copy. Unearth still works without the stack. Still asking: cipher, Hofri, Springheart, Stangg, Delina, Court of Vantress, Dance of Many.

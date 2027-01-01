@@ -71,7 +71,8 @@ const aim=()=>E.aim(p,[{...k}],{self:e})?.[0]?.tg;
 check('199 unearth, embalm and eternalize only as a sorcery; flashback of an instant at any time',()=>{
   p.pool={C:9,W:9,U:9,R:9,G:9,B:9};
   for(const [k,free] of [['Archfiend of Sorrows',0],['Anointer Priest',0],['Adorned Pouncer',0],['Think Twice',1]]){
-    const i=put(k,p,'gy');main(p);assert(E.gyCast(p,i),k);main(q);assert.equal(!!E.gyCast(p,i),!!free,k);
+    const i=put(k,p,'gy');const ok=()=>{const f=E.card(i).fx.find(f=>f.tr[0]==='g');return f?E.abil(p,i,f):E.gyCast(p,i)}; // embalm and eternalize are abilities
+    main(p);assert(ok(),k);main(q);assert.equal(!!ok(),!!free,k);
   }
 });
 // ---------- 200 reconfigure ----------
