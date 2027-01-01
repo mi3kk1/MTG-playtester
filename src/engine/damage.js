@@ -52,7 +52,7 @@ function damageStopped(s,t,cb){
   if(s.nby?.t===G.turns&&(cb||s.nby.a))return true;
   if(s.id==null||!G.at)return false;
   const S=byId(s.id); // an Aura: "prevent all damage that would be dealt by enchanted creature"
-  return !!S&&atts(S).some(z=>card(z).fx.some(f=>f.op==='pdx'&&f.tr==='N'&&(f.a[0]!=='c'||cb)));
+  return !!S&&atts(S).some(z=>card(z).fx.some(f=>f.op==='pdx'&&f.tr==='N'&&(!f.cnd||cond(f.cnd,G.players[z.c],z))&&(f.a[0]!=='c'||cb)));
 }
 /* psh,TO,FROM,KIND,AMOUNT,THEN: a shield for the rest of the turn.
    TO and FROM: parts joined by &. '' everything, Y you, P each player, S this card, H what it is attached to, Z the earlier

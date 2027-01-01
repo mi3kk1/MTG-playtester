@@ -1,5 +1,5 @@
 /* maximum hand size: 7; N:M none (N:M,A for every player); N:mhs,+N/-N/=N yours; N:mhs,-N,O each opponent's */
-function hsMax(p){let n=7,set=null;for(const q of G.players)for(const i of withEm(q))for(const f of card(i).fx){if(f.tr!=='N')continue;const me=q===p;if(f.op==='M'&&(me||f.a[0]==='A'))return Infinity;if(f.op==='mhs'&&(f.a[1]==='O'?!me:f.a[1]==='J'?i.chp===p.i:me)){const v=f.a[0];if(v[0]==='=')set=+v.slice(1);else n+=+v}}return Math.max(0,set??n)}
+function hsMax(p){let n=7,set=null;for(const q of G.players)for(const i of withEm(q))for(const f of card(i).fx){if(f.tr!=='N'||f.cnd&&(f.op==='M'||f.op==='mhs')&&!cond(f.cnd,q,i))continue;const me=q===p;if(f.op==='M'&&(me||f.a[0]==='A'))return Infinity;if(f.op==='mhs'&&(f.a[1]==='O'?!me:f.a[1]==='J'?i.chp===p.i:me)){const v=f.a[0];if(v[0]==='=')set=+v.slice(1);else n+=+v}}return Math.max(0,set??n)}
 // Checkpoint real table steps only. AI simulations use advance() directly.
 // A failed automatic step pauses the table. Reject a bad command without
 // letting one player's input lock the other seats out of the game.

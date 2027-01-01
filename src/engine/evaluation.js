@@ -29,7 +29,9 @@ function ownColor(p,colors){
 let PGc=null;
 const protGivers=()=>{const k=bfKey();if(PGc?.g!==G||PGc.k!==k)PGc={g:G,k,L:all().flatMap(s=>card(s).fx.filter(f=>f.op==='ga'&&f.tr==='N'&&f.a[1].startsWith('N:pr2@')).map(f=>({s,f})))};return PGc.L};
 const givenProt=i=>{const L=protGivers();return L.length?L.filter(({s,f})=>(s.c===i.c||f.a[3]==='A')&&!(f.a[2]&&s.id===i.id)&&fit(i,f.a[0],G.players[i.c])).map(({f})=>pfx(sh2(f.a[1]))):L};
-const protL=i=>[...givenProt(i),...fl(i,'N').filter(f=>f.op==='pr2'&&(f.a[0]!=='chosen'||i.chosenColor)&&(!f.cnd||cond(f.cnd,G.players[i.c],i))).map(f=>f.a[0]==='chosen'?{...f,a:[PCN[i.chosenColor]]}:f),...atts(i).flatMap(s=>card(s).fx.filter(f=>f.op==='xp'))];
+// N:xp,noid: protection from each color that isn't in your commander's color identity
+const outsideColors=p=>{const C=identityOf(p);return C==null?'nothing':Object.keys(PCN).filter(k=>!C.includes(k)).map(k=>PCN[k]).join('/')||'nothing'};
+const protL=i=>[...givenProt(i),...fl(i,'N').filter(f=>f.op==='pr2'&&(f.a[0]!=='chosen'||i.chosenColor)&&(!f.cnd||cond(f.cnd,G.players[i.c],i))).map(f=>f.a[0]==='chosen'?{...f,a:[PCN[i.chosenColor]]}:f),...atts(i).flatMap(s=>card(s).fx.filter(f=>f.op==='xp').map(f=>f.a[0]==='noid'?{...f,a:[outsideColors(G.players[s.c]),...f.a.slice(1)]}:f))];
 // Protection makes an Aura or Equipment that has the quality fall off (CR 702.16c-d). xp's second field is the card's own
 // exception: "This effect doesn't remove this Aura" (self) or "… doesn't remove Auras" (auras).
 const repels=(h,s)=>{

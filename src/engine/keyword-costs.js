@@ -49,6 +49,7 @@ function keywordCostWorth(p,x,self){
   if(x.blight){const L=blightPool(p).map(i=>blightLoss(i,x.blight));n+=L.length?Math.min(...L):9}
   if(x.evidence!=null)n+=(evidencePick(p,x.evidence,self)||[]).reduce((s,i)=>s+graveUse(i)*.4,0);
   if(x.either)n+=1+Math.min(9,...eitherPool(p,x.either,self).map(i=>eitherLoss(p,i)));
+  if(x.worn)n+=wornCostWorth(x,self);
   if(x.proc)n+=.1;
   if(x.forage)n+=(foragePick(p,self)||[]).reduce((s,i)=>s+(p.gy.includes(i)?graveUse(i)*.4:.8),0);
   if(x.team!=null)n+=(teamPick(p,x.team)||[]).reduce((s,i)=>s+.2+pow(i)*(G.active===p.i&&!i.sick&&G.step==='precombatMain'?.4:.2),0);

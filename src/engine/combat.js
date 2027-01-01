@@ -333,15 +333,18 @@ function aiNinja(p){for(let k=0;k<3;k++){const O=njOpts(p);let b=null,bs=0;for(c
 function unbl(){ // "attacks and isn't blocked" triggers; returns how many were queued
   blTax();
   const cb=G.cb,p=G.players[cb.p];let n=0;for(const x of cb.atks){if(isBlocked(cb,x))continue;const a=byId(x.id),F=a?fl(a,'ubk'):[];if(!F.length)continue;n+=F.length;queue(p,a,F,{subj:info(a),def:x.def,xc:p.i})}return n}
+// xbx[=FILTER]: the attached creature blocks or becomes blocked by a creature, xbb: only the latter. The event is about that other creature.
+const metInCombat=(s,tr,z)=>queue(G.players[s.c],s,fl(s,tr).filter(f=>!f.flt||fit(z,f.flt,G.players[s.c])),{subj:info(z),xc:z.c});
 function blocked(){ // triggers on blocking
   blTax();fixBlocks(G.cb);
   const cb=G.cb,p=G.players[cb.p];for(const k in cb.bl){const a=byId(+k),B=cb.bl[k].map(byId).filter(Boolean);if(!a||!B.length)continue;const d=cb.atks.find(x=>x.id===a.id)?.def,it={subj:info(a),def:d,xc:p.i};
     if(a.ring&&p.ring>=3)for(const b of B)
       G.stack.push(markAbility({id:G.nid++,trig:1,p:p.i,c:{...a},fx:[{tr:'bb',op:'ringDelay',a:[]}],it:{blocker:b.id,object:b.objectId}}));
     queue(p,a,fl(a,'bl').filter(f=>f.flt==null),it);for(const s of withEm(p))queue(p,s,fl(s,'bl').filter(f=>f.flt!=null&&fit(a,f.flt,p)),it);
+    for(const s of atts(a))queue(G.players[s.c],s,fl(s,'xbl'),it); // the attached creature becomes blocked
     if(has(a,'h'))for(const b of B)if(!has(b,'h')){b.mp=(b.mp||0)-1;b.mq=(b.mq||0)-1;log(p.i,`Flanking: ${card(b).n} gets -1/-1.`,'q')}
     for(const b of B)queue(p,a,fl(a,'bb').filter(f=>!f.flt||fit(b,f.flt,p)),{subj:info(b),def:d,xc:b.c});
-    for(const b of B){queue(G.players[b.c],b,fl(b,'bk').filter(f=>!f.flt||fit(a,f.flt,G.players[b.c])),{subj:info(a),xc:b.c});for(const s of atts(b))queue(G.players[s.c],s,fl(s,'xb'),{subj:info(b),xc:b.c})}}
+    for(const b of B){queue(G.players[b.c],b,fl(b,'bk').filter(f=>!f.flt||fit(a,f.flt,G.players[b.c])),{subj:info(a),xc:b.c});for(const s of atts(b)){queue(G.players[s.c],s,fl(s,'xb'),{subj:info(b),xc:b.c});metInCombat(s,'xbx',a)}for(const s of atts(a)){metInCombat(s,'xbx',b);metInCombat(s,'xbb',b)}}}
   // bkA=FILTER: every blocking creature once, whoever controls it and however many attackers it blocks
   const B=[...new Set(Object.values(cb.bl).flat())].map(byId).filter(Boolean);
   if(B.length)for(const q of alive())for(const s of withEm(q))if((card(s).aB||s.gx)&&onDuty(s))for(const b of B)queue(q,s,fl(s,'bkA').filter(f=>fit(b,f.flt,q)),{subj:info(b),xc:b.c})}
@@ -380,7 +383,7 @@ function hitPlace(t,n,s,c){
 }
 function assignUnblocked(p,i,pass,target){
   const grants=s=>s&&s.c===p.i&&card(s).fx.some(f=>f.tr==='N'&&f.op==='asUnblocked'&&(s===i||f.a[0]==='team'));
-  if(!target||!G.cb.atks.some(a=>grants(byId(a.id))))return false;
+  if(!target||!G.cb.atks.some(a=>grants(byId(a.id)))&&!atts(i).some(z=>card(z).fx.some(f=>f.op==='asUnblocked'&&f.a[0]==='X')))return false; // X: on an Aura, the enchanted creature
   const name=target.life!=null?target.name:card(target).n;
   const yes=rulePick(p,['asUnblocked',i.id,pass],card(i).n+' — Combat damage',
     ['Assign normally','Assign to '+name],p.ai?1:0);

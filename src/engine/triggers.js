@@ -30,7 +30,7 @@ function grantedTriggers(i){
     if(F==='X'?s.at!==i.id:F==='Q'?!inPair(s,i):scope==='C'?!(i.cmd&&i.o===s.c&&card(i).cr&&(!F||fit(i,F,P))):scope!=='A'&&s.c!==i.c||!fit(i,F,P))continue;
     if(f.cnd&&!cond(f.cnd,P,s)||!survivesLoss(i,'gt',s.layerStamp))continue;
     // "only once each turn" is counted for each source of the ability
-    r.push(sh2(rule).replace('o1!9','o1!g'+s.id));
+    r.push(withGiver(sh2(rule),s).replace('o1!9','o1!g'+s.id));
   }
   return r;
 }
@@ -79,7 +79,7 @@ const CAUSES={
   h:/^(?:h|H|Hc|HO|xh|xhp|hpE|dpS)$/,
   c:/^(?:[cC]A?2?|mg|hr)$/,
   g:/^lg$/,
-  w:/^(?:wd|w2|wO2?)$/,
+  w:/^(?:wd|w[23]|wO2?)$/,
   t:/^(?:zsa?|zia?|zo)$/,
 };
 // N:nbt,CAUSES,CAUSING,WHO: such objects entering (e) or dying (d) don't cause abilities to trigger; WHO O: only not those of permanents of its opponents
@@ -374,8 +374,10 @@ function attach(i,h){G.at=1;const aimed=i.aimed;delete i.aimed; // its host beca
     return;
   }
   if(!h){if(card(i).aura)move(i,'gy');return}if(h.pl!=null){i.atp=h.pl;log(i.c,`${card(i).n} curses ${nm(G.players[h.pl])}.`,h.pl===HU?'bad':'');return}const oldHost=i.at!=null&&byId(i.at);
-  if(i.at!==h.id)i.layerStamp=nextLayerStamp();
+  const moved=i.at!==h.id;
+  if(moved)i.layerStamp=nextLayerStamp();
   i.at=h.id;i.ra=0;
+  if(moved){unattached(i,oldHost);nowAttached(i,h)}
   if(card(i).fx.some(f=>f.op==='moon'||f.op==='lza')){
     if(oldHost&&oldHost!==h)syncAuras(oldHost);
     syncAuras(h);

@@ -96,7 +96,7 @@ T('granted cost: other creatures', w => {
 });
 T('granted upkeep and end step triggers', () => {
   A("Cathar's Call has its trigger once", fx("Cathar's Call").filter(x => x.startsWith('xz:')).length === 1, fx("Cathar's Call"));
-  A('Psychic Overload keeps asking', !auto('Psychic Overload'));
+  A('Psychic Overload: its controller discards two artifact cards to untap', auto('Psychic Overload'));
   A('Nurturing Presence grants its trigger (request 209)', auto('Nurturing Presence') && fx('Nurturing Presence').includes('N:gt,X,n=Creature:b@1@1@'), fx('Nurturing Presence'));
 }, [true]);
 T('a cost reduction that counts', w => {
@@ -401,7 +401,7 @@ T('attach to the new token', w => {
   fire(b, 'e');
   const t = p.bf.find(x => x.t != null);
   A('the Soldier carries the Blade' + w, !!t && b.at === t.id && E.pow(t) === 2);
-  A('Foot Chopper keeps asking' + w, !auto('Foot Chopper'));
+  A('Foot Chopper runs (sc-learning-456-engine.js)' + w, auto('Foot Chopper'));
 });
 T('Paradox Zone', w => {
   const z = put('Paradox Zone', p, 'bf', { qc: 3 });
