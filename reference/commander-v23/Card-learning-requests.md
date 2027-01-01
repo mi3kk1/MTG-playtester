@@ -541,3 +541,9 @@ Since 2026-12-23 card learning may change engine files again, as a pull request 
 | 416 | Opus 3 (done, in main) | `nst` | the next spell this turn has a further rule (cascade …) | 3 | Dark Apostle, Sloppity Bilepiper, Yidris, Maelstrom Wielder |
 | 417 | Opus 3 (done, in main) | `xut`, `voi`, `hw,N,c` | exile until …, void counters, hideaway asks | 5 | Improvisation Capstone, Smuggler's Buggy, Evercoat Ursine, Rabble Rousing |
 | 418 | Opus 3 (done, in main) | `sxl` | the resolving spell is exiled with ~ | 3 | River Song's Diary, Rod of Absorption, Goliath Daydreamer |
+| 419 | Opus 3 (done, in main) | `rch` | cards chosen in graveyards on resolution | 45 | Breach the Multiverse, Technomancer, Endurance, Creeping Renaissance, Retether |
+| 420 | Opus 3 (done, in main) | HOST of `J` and `rch`, `bre …Z`, `eqa,S,Z` | cards that return attached | 10 | Mantle of the Ancients, Gryff's Boon, Unfinished Business, Iridescent Drake |
+| 421 | Opus 3 (done, in main) | `X,FILTER` | permanents and graveyard cards swap places | 1 | Scrap Mastery |
+| 422 | Opus 3 (done, in main) | `zg,…,esN`, `N:fbs` | escape or flashback given to cards | 4 | Confession Dial, Desdemona, Lier, Return the Past |
+| 423 | Opus 3 (done, in main) | `xsj,UNTIL`, `gcs,…,o`, `cdz`, filter words | play a discarded card, one spell from the graveyard | 9 | Containment Construct, Moonstone, Chainer, Aurora Phoenix |
+| 424 | Opus 3 (done, in main) | `esc`, `ftd` | it escaped, it was foretold | 25 | Uro, Kroxa, Phlage, Polukranos, Haunting Voyage |

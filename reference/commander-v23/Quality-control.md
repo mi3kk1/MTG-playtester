@@ -840,3 +840,12 @@ Open: an additional cost with a number of your choice (`vary`) counts as zero fo
 ## Version 24.73: endless loop in 24.72 fixed
 
 The computer games with the changed cards found it ("Maximum call stack size exceeded", 3 of 27 games), but 24.72 was merged before that result was read. Our mistake in the review, not one of the tests. `freeWorth` asks `spellScore`, which asks `freeWorth` again when a graveyard or hand holds two cards that cast for free (Mizzix's Mastery, Invoke Calamity). Inside such a look another one now counts as a fixed value (`freeLooks`). Test in `sc-learning-407-engine.js`.
+
+## Check of version 24.74 (requests 419 to 424, PR 65)
+
+Tried at the table as a person, besides the tests of the package: about 90 situations. Among them escape with too few cards, escaped creatures that go back to the hand, choices by each opponent, Auras without a legal host, several attached cards at once, damage equal to the returned card, cards from the hand or graveyard with the view of the other seats and of a spectator, Living Death and Scrap Mastery with both sides.
+
+Fixed:
+- Pre-War Formalwear was not attached when a person picked the card: the target in `cx.tg` still had the object id from the graveyard, and `eqa,S,Z` compares it. `J` now takes over the new id. Test in `learning-419.test.mjs`.
+
+Open: the small points named in the pull request (Daretti's sacrifice can be declined after activating, Obscura Confluence's connive only for creatures of yours, Auras that return together can't enchant each other).

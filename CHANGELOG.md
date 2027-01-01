@@ -12,6 +12,12 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.74 (2027-01-01)
+
+- 138 more cards run by themselves, among them Uro, Kroxa, Phlage, Polukranos, Chainer, Lier, Daretti, Breach the Multiverse, Eerie Ultimatum, Dredge the Mire, Scrap Mastery, Augusta, Tariel and Endurance.
+- Escape: you choose the cards to exile, and "unless it escaped" and "escapes with counters" count.
+- You choose the cards that come back from graveyards, and what a returning Aura or Equipment is attached to. An Aura that can't be attached stays in the graveyard.
+
 ## 24.73 (2027-01-01)
 
 - Computer players no longer crash when two cards could cast each other for free, for example two Mizzix's Masteries (an error of 24.72).

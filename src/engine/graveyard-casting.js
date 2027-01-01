@@ -21,9 +21,10 @@ function gyRules(p,i){
   const rank=r=>(r.a[2]?2:0)+(r.s&&!r.F.includes('*')?1:0);
   return R.sort((a,b)=>rank(a)-rank(b));
 }
-const gyRef=r=>({F:r.F,...(r.s&&{s:r.s.id})});
+const gyRef=r=>({F:r.F,...(r.s&&{s:r.s.id}),...(r.F.includes('o')&&{a:r.a[0]})});
 // the permission is used: once each turn, or for one of the card's types (the player chooses which)
 function useGyRule(p,i,ref){
+  if(ref.F.includes('o')){const k=(p.gcs||[]).findIndex(e=>e.t===G.turns&&e.a[0]===ref.a&&e.a[1]===ref.F);if(k>=0)p.gcs.splice(k,1);return} // gcs,FILTER,o: only one spell
   const s=ref.s!=null&&withEm(p).find(x=>x.id===ref.s);
   if(!s||ref.F.includes('*'))return;
   if(!ref.F.includes('m')){s.spt=G.turns;return}

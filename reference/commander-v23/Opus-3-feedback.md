@@ -428,3 +428,7 @@ PR 63 (requests 402 to 406) is in main with one fix, no card data changed. `G,1`
 PR 64 (requests 407 to 418) is in main with two fixes, no card data changed. Additional costs were paid in `freeCast`, but not when the player casts from the hand with a permission (`o.aw`, `fcp` and the older `fcs`); and cost increases such as Thalia's were missing from `freeTax`. When a mechanic has two ways in (an effect that casts, a permission to cast), please test costs on both. Details: Quality-control.md, "Check of version 24.72".
 
 Afterwards (24.73): `freeWorth` and `spellScore` called each other endlessly with two free-casting cards in one zone. A score that looks at other cards needs a limit like `freeLooks`; please run computer games with the new cards in all four decks.
+
+## Review of engine package 55: merged as version 24.74
+
+PR 65 (requests 419 to 424) is in main with one fix, no card data changed. `cx.tg` of a targeted graveyard card keeps its old object id after the move; whatever compares ids later (`eqa,S,Z`) found nothing for a person. Your test with computers passed because nothing is targeted there. Please give every card with a later part about the returned card (`Z`) a test as a person. Details: Quality-control.md, "Check of version 24.74".
