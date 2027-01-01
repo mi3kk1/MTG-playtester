@@ -84,3 +84,5 @@ Also checked on 2026-12-28 (commit `229cb1b`): the patterns "each other creature
 2026-12-31, interface on main 24.64: all interface tests pass (about 2,200 cases, `u1` to `u9`, `u-plus`, `u-attack`, `u-target`, `u-hand`, `u-combat`, `u-x`, `u-priority`, `u-design`, `u-online`). New mechanics (naming a card, piles, distributing counters, manifest, earthbend) played as a person in the browser: they ask and resolve as the text says.
 
 2026-12-31, computer speed: the smart AI thinks against a fixed clock (level 2: 720 to 800 ms per decision), so a faster engine does not shorten the wait. Findings and options: [AI-thinking-time.md](AI-thinking-time.md). Decided and built in 24.67: shorter budget, one number (`THINK` in `src/ai.js`).
+
+2027-01-01, main 24.69: changed and new automatic cards checked (1 changed, 22 of 347 new), no new defects. Still open for Opus 3: R11 (Relentless Dead doesn't check mana value X).
