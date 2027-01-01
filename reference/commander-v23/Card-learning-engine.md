@@ -698,3 +698,21 @@ Every rule changes the same event once (CR 614.5), also when several permanents 
 **Computers.** `redirectPlan` looks at the running combat and the stack and weighs who would be hit before and after. Without coming damage the effect isn't used.
 
 **Known gaps.** Still asking: Uba Mask, Lich, Nefarious Lich, Delaying Shield, Shining Shoal, Reverberation, Ascent of the Worthy, Overblaze, Jeska, Bitter Feud, Scion of Halaster, Ormos, Tekuthal, Words of War, Words of Wind, Aether Refinery, Izzet Generatorium, Gisa, The Darkness Crystal, Undead Alchemist, Ojer Taq, Ojer Axonil. Replaced scry and explore aren't covered.
+
+## Requests 436–441: how a spell was cast (cast-ways.js)
+
+**One amount or another (436).** `if~COND~A~B` is an amount: A if the condition holds, else B. It works wherever an amount is read (`D,if~cov~2~1,Y`, `K,c,#if~kik~4~2`, `-if~…`), and the condition is asked on resolution. Use it for "…, it deals 4 damage instead". With another target or another effect, write two parts: `S?^kik:…;S?kik:…`.
+
+**How many modes (437).** `N:mx,HOW`: a number, `k` two if kicked, `e` all if kicked, `c` two with a commander, `if~COND~N~M`.
+
+**The mana that was paid (438).** Conditions `adm` (three mana of one color), `lpd` (less mana was spent on that spell than its mana value, `lpd!T` the spell just countered), `gtp` (more than ~'s power). Amounts `manaEv`, `scEv` (colors of mana spent on that spell), `lackEv` (how much less than its mana value), `Tpaid` (spent on the countered spell, kept for a later `dly`). Filters `Unpaid`, `manab` (has a mana ability). `C,A,,ifUnpaid` and `ifKicked`: a person may aim at any spell, the effect checks it.
+
+**Alternative costs that are remembered (439).** `N?COND:aw,COST,KIND` with the kinds `surge`, `prowl`, `free` (freerunning), `web` (web-slinging), `paid` (any other). Afterwards the condition `surge` holds for the spell and for the permanent. Madness sets it too, and a madness cost may have {X}. `prw!Goblin/Rogue` and `prw!Assassin/cmd`: such a creature dealt combat damage to a player under your control this turn. `rmv`: the mana value of the creature returned as a cost.
+
+**Kickers (440).** `N:kk,COST1,d,COST2` has two different kickers; `o.kick` is then 1, 2 or 3 (both), and `kik!1`, `kik!2` ask for one of them. A permanent asks `wkk[!N]`. `c=Kicked` and the filter `hasKick` only know real kickers, not bargain, squad, offspring, entwine, teamwork or buyback (`isKicked`). `kkEv`: how often that spell was kicked. `N?kik:ssp`: split second if kicked.
+
+**Sneak (441).** `N?snk:aw,COST|&R!ubk!1,snk`: in the declare blockers step, for an unblocked attacker that returns to its owner's hand, from the hand or the command zone. A creature enters tapped and attacks what that attacker attacked.
+
+**Fixed on the way.** A computer player that divided damage "among any number of targets" could choose itself. `H,each:AMOUNT,T` counted for you and not for that player. `ohand!N`: an opponent has at least N more cards in hand. Two parts of one cast trigger are two abilities and resolve last first: write the later one with a late condition (`c=Kicked?>evn!1!1:…`).
+
+**Known gaps.** A person who casts for madness with {X} gets the greatest X they can pay. Still asking: Chamber Sentry, Curse of Fool's Wisdom, Gyrus, Tide Shaper, Vine Gecko, Nightshade Assassin, Thieving Skydiver, Earwig Squad, Stinkdrinker Bandit, Ana Battlemage, Anax, Anoint with Affliction, Shepherd of the Clouds.

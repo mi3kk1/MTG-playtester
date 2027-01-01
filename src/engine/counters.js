@@ -40,14 +40,14 @@ function take(i,k,n){if(i)rawC(i,k,-n)}
 function ctEv(i,n){if(!byId(i.id))return;if((G.ced||0)>60)throw new Error('Counter event nesting exceeded');G.ced=(G.ced||0)+1;const first=i.pt!==G.turns;i.pt=G.turns;const P=G.players[i.c];let u=null;for(const s of withEm(P)){if(!s.gx&&!card(s).aP&&!grantedTriggers(s).length)continue;const L=[...fl(s,'pc'),...(s.id!==i.id?fl(s,'pco'):fl(s,'pcs'))].filter(f=>fit(i,f.flt,P));if(L.length&&onDuty(s))queue(P,s,L,{subj:u??=info(i),amt:n,first})}G.ced--}
 // counters something enters with
 // a planeswalker enters with that many loyalty counters, so the rules about counters change them
-function entC(n,p,x,cast){if(n.loy>0)n.loy=ctMore(n,'loy',n.loy,'',n.c);const c=enteringView(n);let b=0;for(const f of c.fx)if(f.tr==='N'&&f.op==='e'&&(!f.cnd||cond(f.cnd,p,n,{x,from:cast?.from??null,fz:cast?.from,kick:cast?.kick,esc:cast?.esc}))){const k=f.a[1]||'p1',v=num(f.a[0],p,{x,id:n.id,spent:n.spent??cast?.spent??{colors:{}},kick:cast?.kick,ms:cast?.ms??0})??(p.ai?2:0);if(k==='p1')b+=v;else if(v>0)rawC(n,k,ctMore(n,k,v,'',n.c))}
+function entC(n,p,x,cast){if(n.loy>0)n.loy=ctMore(n,'loy',n.loy,'',n.c);const c=enteringView(n);let b=0;for(const f of c.fx)if(f.tr==='N'&&f.op==='e'&&(!f.cnd||cond(f.cnd,p,n,{x,from:cast?.from??null,fz:cast?.from,kick:cast?.kick,km:cast?.km,surge:cast?.surge,esc:cast?.esc}))){const k=f.a[1]||'p1',v=num(f.a[0],p,{x,id:n.id,spent:n.spent??cast?.spent??{colors:{}},kick:cast?.kick,km:cast?.km,rmv:cast?.rmv,surge:cast?.surge,esc:cast?.esc,from:cast?.from??null,fz:cast?.from,ms:cast?.ms??0})??(p.ai?2:0);if(k==='p1')b+=v;else if(v>0)rawC(n,k,ctMore(n,k,v,'',n.c))}
   // N:xe,FILTER,N,KIND,c,TYPES: others enter with N more counters, +1/+1 without KIND (request 288); also from effects that last for a while
   for(const s of withEm(p))if(s.id!==n.id)for(const f of card(s).fx)if(f.tr==='N'&&f.op==='xe'&&fit(n,f.a[0],p)&&!(f.a[3]==='c'&&!cast)&&(!f.cnd||cond(f.cnd,p,s))){
     const v=num(f.a[1],p,{id:s.id,nid:n.id})||0,k=f.a[2]||'p1';
     if(f.a[4])addTypes(n,f.a[4].split(' ')); // "and as a Mutant in addition to its other types"
     if(k==='p1')b+=v;else if(v>0)rawC(n,k,ctMore(n,k,v,'',n.c));
   }
-  for(const f of c.fx)if(f.tr==='N'&&f.op==='ek'&&(!f.cnd||cond(f.cnd,p,n,{x,from:cast?.from??null,fz:cast?.from,kick:cast?.kick,esc:cast?.esc})))n.kx=(n.kx||'')+f.a[0];
+  for(const f of c.fx)if(f.tr==='N'&&f.op==='ek'&&(!f.cnd||cond(f.cnd,p,n,{x,from:cast?.from??null,fz:cast?.from,kick:cast?.kick,km:cast?.km,surge:cast?.surge,esc:cast?.esc})))n.kx=(n.kx||'')+f.a[0];
   if(cast?.rider){b+=cast.rider.n;if(cast.rider.k)n.kw=(n.kw||'')+cast.rider.k}
   if(b>0){b=ctMore(n,'p1',b,'',n.c);n.p1=(n.p1||0)+b;n.pe=b}n.ent=G.turns}
 // "double the number of each kind of counter on": as many again of every kind (CR 701.10e)

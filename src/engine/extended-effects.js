@@ -450,7 +450,7 @@ function apply1(f,p,src,n,it){ // true = done
     case'ht':p.ht=(p.ht||0)+1;log(p.i,`${sn}: Islands give 1 extra blue mana this turn.`);break;
     case'nu':(G.nu??=[]).push({p:a[3]==='C'?it.ctl??p.i:p.i,f:{op:a[0],a:a.slice(1,3),tr:'S'},src:{...src}});break;
     // delayed until your next upkeep (u) or your next main phase (m); an amount from the countered spell is fixed now (request 230)
-    case'dly':{const b=a.slice(2).map(x=>/^T[mpt]$/.test(x)?''+(num(x,p,it)||0):x);(G.dly??=[]).push({p:p.i,w:a[0],f:{op:a[1],a:b,tr:'S'},src:{...src}});break}
+    case'dly':{const b=a.slice(2).map(x=>/^T([mpt]|paid)$/.test(x)?''+(num(x,p,it)||0):x);(G.dly??=[]).push({p:p.i,w:a[0],f:{op:a[1],a:b,tr:'S'},src:{...src}});break}
     // pay or lose the game (the Pacts)
     case'pct':{const c=parseCost(a[0]);c.cmc??=c.g+c.pips.length;
       if(p.ai){const pl=planPay(p,c);if(pl){doPay(p,pl);log(p.i,`${p.name} pays for ${sn}.`,'q')}else lose(p,sn)}

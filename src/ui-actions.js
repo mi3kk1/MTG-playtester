@@ -111,15 +111,54 @@ function pop() {
       if (kk && !ct)
         for (
           let n = 1;
-          n <= (squad ? (kickCost(kk).ex ? 20 : Math.max(1, avail(p))) : 'msr'.includes(kk.a[1] || '-') ? 5 : 1);
+          n <=
+          (squad
+            ? kickCost(kk).ex
+              ? 20
+              : Math.max(1, avail(p))
+            : twoKicks(kk)
+              ? 3
+              : 'msr'.includes(kk.a[1] || '-')
+                ? 5
+                : 1);
           n++
         ) {
           const z = payFor(i, null, 0, { kick: n });
-          if (n > 1 && !z.ok) break;
+          if (n > 1 && !z.ok && !twoKicks(kk)) break;
           m.push(
             B(
               'cast',
-              `${squad ? 'Squad ×' + n : kk.a[1] === 's' ? `Strive, ${n + 1} targets` : kk.a[1] === 'm' ? 'kicked ' + n + '×' : kk.a[1] === 'r' ? 'Replicate ×' + n : kk.a[1] === 'w' ? 'With awaken' : c.n === 'Tooth and Nail' || kk.a[1] === 'e' ? 'With entwine' : kk.a[1] === 'g' ? 'With gift' : kk.a[1] === 'f' ? 'Both halves (fuse)' : kk.a[1] === 'a' ? 'With the additional cost' : kk.a[1] === 'o' ? 'With offspring' : kk.a[1] === 'b' ? 'With buyback' : 'With kicker'}, ${z.n} mana${kickCost(kk).ex ? ', ' + costT('', '|' + kk.a[0].split('|')[1]).replace(/^free/, '') : ''}`,
+              `${
+                twoKicks(kk)
+                  ? 'With kicker ' +
+                    [kk.a[0], kk.a[2]]
+                      .filter((x, k) => n & (k + 1))
+                      .map(x => costT(x, '').replace(/ mana$/, ''))
+                      .join(' and ')
+                  : squad
+                    ? 'Squad ×' + n
+                    : kk.a[1] === 's'
+                      ? `Strive, ${n + 1} targets`
+                      : kk.a[1] === 'm'
+                        ? 'kicked ' + n + '×'
+                        : kk.a[1] === 'r'
+                          ? 'Replicate ×' + n
+                          : kk.a[1] === 'w'
+                            ? 'With awaken'
+                            : c.n === 'Tooth and Nail' || kk.a[1] === 'e'
+                              ? 'With entwine'
+                              : kk.a[1] === 'g'
+                                ? 'With gift'
+                                : kk.a[1] === 'f'
+                                  ? 'Both halves (fuse)'
+                                  : kk.a[1] === 'a'
+                                    ? 'With the additional cost'
+                                    : kk.a[1] === 'o'
+                                      ? 'With offspring'
+                                      : kk.a[1] === 'b'
+                                        ? 'With buyback'
+                                        : 'With kicker'
+              }, ${z.n} mana${kickCost(kk).ex ? ', ' + costT('', '|' + kk.a[0].split('|')[1]).replace(/^free/, '') : ''}`,
               `${id} data-kick="${n}"${z.ok ? '' : ' disabled'}`
             )
           );
@@ -162,8 +201,15 @@ function pop() {
             m.push(
               B(
                 'cast',
-                (f.a[1] === 'surge'
-                  ? 'Surge: '
+                (KNOWNALT.test(f.a[1] || '')
+                  ? {
+                      surge: 'Surge: ',
+                      prowl: 'Prowl: ',
+                      free: 'Freerunning: ',
+                      web: 'Web-slinging: ',
+                      snk: 'Sneak: ',
+                      paid: 'Instead: '
+                    }[f.a[1]]
                   : f.a[1] === 'bw'
                     ? 'Bestow (as an Aura): '
                     : f.a[1] === 'fd'

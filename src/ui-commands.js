@@ -425,11 +425,11 @@ const CM = {
     const P = G.prompts.shift(),
       w = where(P.id),
       q = G.players[P.h],
-      m = P.mir ? mirPay(q, P.c) : null,
-      pl = P.mir ? m?.pl : planPay(q, P.c);
+      m = mirPay(q, P.c),
+      pl = m?.pl;
     if (w?.z === (P.mir ? 'hand' : 'ex') && pl) {
       log(P.h, `You cast ${P.s} for its ${P.mir ? 'miracle' : 'madness'} cost${m?.x ? ` with X=${m.x}` : ''}.`, 'q');
-      cast(q, w.c, { pay: { pl }, x: m?.x || 0 });
+      cast(q, w.c, { pay: { pl, ...(!P.mir && { surge: 1 }) }, x: m?.x || 0 });
     } else if (!P.mir) madGy(w?.c || { id: P.id });
   },
   madno() {

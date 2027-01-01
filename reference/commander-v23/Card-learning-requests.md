@@ -558,3 +558,9 @@ Since 2026-12-23 card learning may change engine files again, as a pull request 
 | 433 | Opus 3 (done, in main) | `N:dwr` with `ins`, `?`, `1`; `ndr,…`, `abu`, `gyi`, `sgs`, `lko` | something else instead of a draw | 22 | Underrealm Lich, Abundance, Quantum Riddler, Words of Worship |
 | 434 | Opus 3 (done, in main) | `lgl`, `llx`, `mlx`, `pcm`, `cm,…,B`, `cnd`, `prx`, `kpm` | life, mill, counters and unspent mana | 15 | Bruvac, Tainted Remedy, Bloodletter of Aclazotz, Kruphix |
 | 435 | Opus 3 (done, in main) | `sd` with `c`, `=`, `^`, `l`, `i`; `sdm,…` | how much damage, or something else | 32 | Fated Firepower, Obosh, Soul-Scar Mage, Insult |
+| 436 | Opus 3 (in review) | `if~COND~A~B` | one amount or another | 75 | Electrostatic Bolt, Chandra's Triumph, Flow State, Nasty End |
+| 437 | Opus 3 (in review) | `N:mx,if~…`, `k`, `e`, `c` | how many modes | 11 | Flame of Anor, Inscription of Abundance, Prophetic Titan |
+| 438 | Opus 3 (in review) | `adm`, `lpd`, `gtp`, `manaEv`, `scEv`, `Tpaid`, … | the mana that was paid | 40 | Raggadragga, Tellah, Nix, Mana Sculpt |
+| 439 | Opus 3 (in review) | `aw,COST,surge\|prowl\|free\|web\|paid`, `prw`, `surge` | alternative costs that are remembered | 45 | Notorious Throng, Restart Sequence, Scarlet Spider, Avacyn's Judgment |
+| 440 | Opus 3 (in review) | `N:kk,A,d,B`, `kik!N`, `wkk`, `c=Kicked`, `ssp` | two kickers, kicked spells | 35 | Anavolver, Sunscape Battlemage, Hallar, Molten Disaster |
+| 441 | Opus 3 (in review) | `aw,COST\|&R!ubk!1,snk`, `snk` | sneak | 28 | Karai, Oroku Saki, Splinter's Technique |

@@ -79,6 +79,7 @@ function num(s,p,it){if(it?.ty!=null&&p&&p.typ!==it.ty){const o=p.typ;p.typ=it.t
   // request 212: amounts for "costs less"
   if(s==='attackedAll'||s==='attackedMine')return(s==='attackedMine'?[p]:G.players).reduce((n,q)=>n+(q.atkd?.t===G.turns?q.atkd.L.length:0),0); // creatures that attacked this turn
   if(s==='foeSpells')return foes(p).reduce((n,q)=>n+(q.sp||0),0); // spells your opponents cast this turn
+  if(s==='dmgFoes')return foes(p).reduce((n,q)=>n+(q.dmgd||0),0); // damage dealt to your opponents this turn
   if(s==='foesHurt')return foes(p).filter(q=>q.dmgd>0).length; // opponents dealt damage this turn
   if(s==='sacAll')return G.players.reduce((n,q)=>n+(q.sct?.t===G.turns?q.sct.L.length:0),0); // permanents sacrificed this turn
   if(typeof s==='string'&&!/[+*]/.test(s)){
@@ -93,6 +94,11 @@ function num(s,p,it){if(it?.ty!=null&&p&&p.typ!==it.ty){const o=p.typ;p.typ=it.t
   if(s==='evx')return it?.subj?.x??null; // X of the spell of the trigger
   if(s==='fmh')return foes(p).filter(q=>q.hand.length>p.hand.length).length; // opponents with more cards in hand
   if(s==='tgSacrificed')return(cxo(it).sl||[]).reduce((n,i)=>n+(i.tu||0),0);
+  if(s==='kkEv')return it?.subj?.kk||0; // how often that spell was kicked
+  if(s==='scEv')return it?.subj?.sc||0; // colors of mana spent to cast that spell
+  if(s==='Tpaid')return cxo(it).tg?.paid??null; // mana spent to cast the countered spell
+  if(s==='lackEv')return Math.max(0,(it?.subj?.mv||0)-(it?.subj?.paid||0)); // how much less mana was spent to cast that spell than its mana value
+  if(s==='rmv')return it?.rmv||0; // mana value of the creature returned to pay the web-slinging cost
   if(s==='manaEv')return it?.subj?.paid??null; // mana spent to cast the spell of the trigger
   if(s==='diedMine')return p.cdd||0; // creatures that died under your control this turn
   if(s==='discardedTurn')return p.dcn||0;
@@ -199,6 +205,7 @@ function num(s,p,it){if(it?.ty!=null&&p&&p.typ!==it.ty){const o=p.typ;p.typ=it.t
   }
   if(typeof s==='string'&&s.startsWith('tn.')&&!/[+*]/.test(s))return G.players[it?.tf??cxo(it).tp??p.i].bf.filter(i=>fit(i,s.slice(3),p)).length;
   if(s==null||s==='')return 1;if(/^\d+$/.test(s))return +s;if(s==='pty')return partySize(p);
+  if(s.startsWith('if~'))return ifAmount(s,p,it);
   const m=s.match(/^(.*?)([*+])(-?[\d.]+)$/);if(m){const b=num(m[1],p,it);return b==null?null:m[2]==='*'?Math.floor(b*m[3]):Math.max(0,b+ +m[3])}
   if(s[0]==='k'&&/^k\d+\/\d+$/.test(s)){const[a,b]=s.slice(1).split('/');return it?.kick?+a:+b}
   const u=it?.subj;
