@@ -986,3 +986,21 @@ Accepted: two Kimahris that copy each other keep one trigger each instead of col
 Open, as Opus 3 reported: Metamorphic Alteration, Wall of Stolen Identity, Mocking Doppelganger, Deceiver of Form, Dermotaxi, Soul Foundry, Prototype Portal, Hall of Echoes, Springheart Nantuko and Hofri still ask.
 
 Seen once in `tests/u-phone.js` and not in the next run (the games are random): on a phone 350 px wide, in the view of all boards, an opponent's battlefield was a little taller than its frame. This package doesn't touch the phone layout. Open for the interface.
+
+## Check of version 24.87 (requests 498 to 503, PR 78)
+
+All changed cards were compared with their texts, keywords and mana included; for the roughly 100 cards whose mana only got a flag, that flag was checked against the sentence. Tried at the table as a person, besides the tests of the package: about 80 situations with signets, bounce lands, lotuses, restricted mana, Auras on lands, tapping by hand and taking it back.
+
+Fixed, with tests in `learning-498.test.mjs`:
+
+- With several signets the plan tapped one that wasn't needed. `planPay` leaves out every source with a fee that it can do without.
+- Taking back a signet tapped by hand lost the {1} that had paid for it. It returns to the pool (`paid` in `i.pm`).
+- What was left over from a source with a fee and a restriction (Great Hall of the Citadel) had lost the restriction.
+- Lotus Ring did nothing: an activated ability is given with `N:ga`, `N:gt` is for triggers. Its test didn't try the ring.
+- The test of Steelswarm Operator ended in a comparison that could never fail. It checks the payment now.
+
+Open:
+
+- A bounce land that makes more than its two mana (Wild Growth, Mana Reflection) gives any combination of the colors. What Timeless Lotus leaves over after a generic cost is any combination of the remaining colors, too.
+- Under Urborg, Tomb of Yawgmoth or Chromatic Lantern a bounce land gives two mana of the added color. It should give one, as a separate ability. This is older than the package; `modes` could do it now.
+- As Opus 3 reported: restricted mana doesn't pay taxes, and mana for kicked spells, cumulative upkeep, foretelling, freerunning and devoid still asks.

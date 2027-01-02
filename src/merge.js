@@ -663,11 +663,25 @@ lines=lines.map(l=>{
 lines=lines.map(l=>{const f=l.split('\t');if(!/[?&]o1[&~:]/.test(f[7]||''))return l;const o=ORA[f[0].replace(/^>/,'')]?.[0]||'';if(!/for the first time each turn/i.test(o)||/only once each turn/i.test(o))return l;f[7]=f[7].replace(/([?&])o1(?=[&~:])/g,'$1o1!f');gs['first time each turn']=(gs['first time each turn']||0)+1;return f.join('\t')});
 // a two-faced card (transform, modal, adventure, split, flip) is automatic only when every face is: a back face that asks makes the front ask too
 lines=lines.map((l,i)=>{const f=l.split('\t');if(f[0][0]==='>'||f[9])return l;let j=i+1,bad=false;while((lines[j]||'')[0]==='>'){if(lines[j].split('\t')[9])bad=true;j++}if(!bad)return l;while(f.length<10)f.push('');f[9]='1';return f.join('\t').replace(/\t+$/,'')});
+// "N mana of any one color" (u) and "add {G}{U}" (e: one of each) aren't N mana of any of these colors
+const oneOfEach=(o,c,n)=>new RegExp('\\{T\\}[^.:\\n"]*: Add (?:\\{['+c+']\\}){'+n+'}\\.').test(o)&&o.match(/: Add (?:\{[WUBRGC]\})+\./g).some(x=>{const L=x.match(/[WUBRGC](?=\})/g);return L.length===n&&new Set(L).size===n&&L.every(k=>c.includes(k))});
+lines=lines.map(l=>{
+  const f=l.split('\t'),sig=/^[WUBRGC]{2}:1:$/.test(f[6]||'')&&(ORA[f[0]]?.[0]||'').match(/(?:^|\\n)\{1\}, \{T\}: Add \{([WUBRG])\}\{([WUBRG])\}\.(?:$|\\n)/);
+  if(sig&&f[6].includes(sig[1])&&f[6].includes(sig[2])&&!/: Add .*: Add /.test(ORA[f[0]][0])){f[6]=f[6].slice(0,2)+':2-1:e';gs['signet']=(gs.signet||0)+1;return f.join('\t')} // {1} in, {G}{U} out
+  const m=(f[6]||'').match(/^([WUBRGC]{2,}):([^:]+):(.*)$/);
+  if(!m||m[2]==='1'||/[ue]/.test(m[3].split('d')[0]))return l;
+  const o=ORA[f[0].replace(/^>/,'')]?.[0]||'',n=m[2].match(/^(\d+)(?:-\d+)?$/);
+  const k=/\{T\}[^.:\n]*: (?:Choose a color\. )?Add [^.]*\bmana of (?:any one|that) color\b/.test(o)&&!/in any combination of/.test(o)?'u':n&&+n[1]===m[1].length&&oneOfEach(o,m[1],+n[1])?'e':'';
+  if(!k)return l;
+  f[6]=m[1]+':'+m[2]+':'+k+m[3];
+  gs['mana of one color or one of each']=(gs['mana of one color or one of each']||0)+1;
+  return f.join('\t');
+});
 // Append army types after all existing token references have been resolved.
 for(const type of ['Orc','Zombie','Goblin'])X.tokIx('{'+type+' Army~0/0~B~~Creature '+type+' Army');
 // tokens whose own ability the data lacks, by index: [keywords, rules] (changeling, decayed, toxic 1, prowess, "can't block")
-const TOKFIX={17:['','N:chg'],223:['j','k:eoc,q'],358:['','N:tox,1'],515:['','c=nonCreature:b,1,1,'],631:['j',''],/* Role tokens */85:['','N:K,-;N:bea,1/1'],117:['','N:K,+;N:A,1,1,T'],121:['','N:K,+;N:A,1,1,,;N:ga,X,N:wd@1'],195:['','N:K,+;N:A,1,1,,;dS:L,1,O'],229:['','N:K,+;N:gt,X,k?slf!Creature.tq4:P@1@S'],285:['','N:K,+;N:A,nEnchantment,nEnchantment,,'],331:['','N:K,+;N:A,1,1,,;N:lm,G,1'],376:['','N:K,+;N:A,1,1,,;N:gt,X,k:w@1'],555:['','N:K,+;N:A,0,0,VDH,;N:ga,X,N:ub@Creature.pl3;N:npv,c,Y;N:gt,X,h:K@p@#evamt@1@@defp@O']};
-const tk=[...B.split('\n').map((l,i)=>{const x=TOKFIX[i];if(!x)return l;const f=l.split('\t');f[4]=x[0];f[6]=x[1];return f.map(v=>v??'').join('\t')}),...X.TOK.slice(n0).map(c=>[c.n,c.col,c.t,c.p!=null?c.p+'/'+c.q:'',c.kw,c.mana?c.mana.c+':'+c.mana.n+':'+c.mana.f:'',c.rx&&c.rx!==X.TFX[c.n]?c.rx:''].join('\t').replace(/\t$/,''))];
+const TOKFIX={70:['','N:mrs,Artifact,*','C:1:'],256:['I','N:mrs,Artifact,*','C:1:'],27:['','','RG:1:'],17:['','N:chg'],223:['j','k:eoc,q'],358:['','N:tox,1'],515:['','c=nonCreature:b,1,1,'],631:['j',''],/* Role tokens */85:['','N:K,-;N:bea,1/1'],117:['','N:K,+;N:A,1,1,T'],121:['','N:K,+;N:A,1,1,,;N:ga,X,N:wd@1'],195:['','N:K,+;N:A,1,1,,;dS:L,1,O'],229:['','N:K,+;N:gt,X,k?slf!Creature.tq4:P@1@S'],285:['','N:K,+;N:A,nEnchantment,nEnchantment,,'],331:['','N:K,+;N:A,1,1,,;N:lm,G,1'],376:['','N:K,+;N:A,1,1,,;N:gt,X,k:w@1'],555:['','N:K,+;N:A,0,0,VDH,;N:ga,X,N:ub@Creature.pl3;N:npv,c,Y;N:gt,X,h:K@p@#evamt@1@@defp@O']};
+const tk=[...B.split('\n').map((l,i)=>{const x=TOKFIX[i];if(!x)return l;const f=l.split('\t');f[4]=x[0];f[6]=x[1];if(x[2])f[5]=x[2];return f.map(v=>v??'').join('\t')}),...X.TOK.slice(n0).map(c=>[c.n,c.col,c.t,c.p!=null?c.p+'/'+c.q:'',c.kw,c.mana?c.mana.c+':'+c.mana.n+':'+c.mana.f:'',c.rx&&c.rx!==X.TFX[c.n]?c.rx:''].join('\t').replace(/\t$/,''))];
 // g[9]=3: gzip header says Unix on every platform, so cards.gz is byte-identical wherever it is built
 const txt=lines.join('\n')+'\n===\n'+tk.join('\n');fs.writeFileSync('cards.txt',txt);const g=zlib.gzipSync(txt,{level:9});g[9]=3;fs.writeFileSync('cards.gz',g);
 if(process.env.FORGED_LIST)fs.writeFileSync(process.env.FORGED_LIST,FORGED.join('\n')+'\n');

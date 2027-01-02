@@ -8,7 +8,7 @@ Edit the smallest relevant file here. The ordered list in [build.cjs](build.cjs)
 | Game creation, lookups, logging, derived card views | state.js, views.js |
 | Copy and text changes, control, keyword order, P/T | copy-text.js, control.js, anthems.js, characteristics.js |
 | Conditions, dynamic numbers, counters | conditions.js, values.js, counters.js |
-| Mana, filters, casting legality, split second, additional costs | mana.js, casting-costs.js, payments.js, keyword-costs.js (blight, evidence, forage, teamwork), variable-costs.js ("sacrifice X creatures", "discard any number of cards", energy) |
+| Mana (several abilities and restrictions: `moreMana`, `oneSource`, `manaPays`), filters, casting legality, split second, additional costs | mana.js, casting-costs.js, payments.js, keyword-costs.js (blight, evidence, forage, teamwork), variable-costs.js ("sacrifice X creatures", "discard any number of cards", energy) |
 | Zone identity, commanders, SBA checkpoints, token creation | zones.js, checkpoints.js, tokens.js |
 | Face-down permanents (morph, manifest, cloak) and Incubator tokens | facedown.js |
 | Soulbond: pairs of creatures | soulbond.js |

@@ -482,3 +482,7 @@ PR 76 (requests 481 to 491) is in main with one fix: Power of Persuasion used `s
 ## Review of engine package 67: merged as version 24.86
 
 PR 77 (requests 492 to 497) is in main with two fixes. Scion of the Ur-Dragon didn't work for a person, because a person's search goes through the command `srch` and not through the engine: a card whose later part uses what an earlier part found needs a test for a person. And The Mycosynth Gardens had lost a mana ability: besides rules and keywords, please compare the mana column of every card you give a hand rule. Details: Quality-control.md, "Check of version 24.86".
+
+## Review of engine package 68: merged as version 24.87
+
+PR 78 (requests 498 to 503) is in main with four small fixes: signets tapped for nothing, the {1} lost when a signet is taken back, a restriction lost on left over mana, and Lotus Ring. Two hints. `N:gt` gives triggers only, an activated ability needs `N:ga`. And a test that names a card should use it: the one for "Leyline Immersion, Discreet Retreat and Lotus Ring" never touched the ring, and the last line of the Steelswarm Operator test could not fail. Details and open points: Quality-control.md, "Check of version 24.87".

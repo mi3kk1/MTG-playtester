@@ -12,6 +12,12 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.87 (2027-01-02)
+
+- "Three mana of any one color" is one color now, and a bounce land gives one mana of each of its colors: Gilded Lotus no longer pays for three colors at once. If mana is left over or you tap by hand, you name the color.
+- Signets and lands like them cost their {1}. If you tap one by mistake and take it back, you get that mana back.
+- 61 more cards run by themselves, most of them with mana for certain spells or abilities only: Plaza of Heroes, Galazeth Prismari, Resonating Lute, Leyline Immersion and others. Powerstones and Vibranium make mana.
+
 ## 24.86 (2027-01-02)
 
 - More than 70 more cards run by themselves, most of them copies: Body Double, Mockingbird, Vesuva, The Mimeoplasm, Lazav, Scion of the Ur-Dragon, Blade of Shared Souls, True Polymorph and others. What a permanent copies is chosen while it enters, so it has the counters and the enter abilities of the copy.
