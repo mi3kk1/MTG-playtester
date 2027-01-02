@@ -98,6 +98,7 @@ function apply0(f,p,src,n,it){
         if(a[5]==='R'&&!(hit>0))i.nrt=nr;
         if(snap&&byId(i.id)!==i)recordKill(X,snap);
         if(byId(i.id)!==i)(X.gone??=[]).push(owner);
+        if(a[1]==='x'&&where(i.id)?.z==='ex')recordExile(X,where(i.id).c); // "each card exiled this way"
         if(creature&&a[1]==='d'&&byId(i.id)!==i)X.wkBy[owner]=(X.wkBy[owner]||0)+1;
         if(a[1]==='d'||a[1]==='x'?byId(i.id)!==i:!isTok(i)){X.wk++;if(!isTok(i))X.wkNontoken++}
       }});break}

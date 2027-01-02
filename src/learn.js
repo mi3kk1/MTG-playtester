@@ -1179,6 +1179,11 @@ function lplay(s,X){
   if(m=s.match(/^up to (two|three|four) target creatures( you control)?( each)? ((?:get|gain) .+ until end of turn)$/i)){
     const r=lcl('target creature'+(m[2]||'')+' '+m[4].replace(/^(get|gain)\b/i,'$1s').replace(/ and gain /i,' and gains '),X);if(!r||r.length!==1||!/^p,/.test(r[0]))return null;
     const z=r[0].split(',');if(z.length>6)return null;while(z.length<6)z.push('');if(z[4]&&z[4]!=='*')return null;z[4]='';z[5]=z[5]||(m[2]?'mine':'Creature');return[z.join(',')+','+ln(m[1])]}
+  /* requests 510 and 511: a target with a filter, all opposing creatures, all unblocked ones, and until your next turn */
+  if(m=s.match(/^(another target creature(?: you control| an opponent controls)?|target creature other than ~|target creature you control|creatures your opponents control|each unblocked creature) (?:has|have) base power and toughness (\d+)\/(\d+) until end of turn$/i)){
+    const w=m[1].toLowerCase();return[`bpt,${m[2]},${m[3]},`+(w==='each unblocked creature'?'AA,ubk':/^creatures/.test(w)?'AO':'T,'+[/^another|other than/.test(w)&&'oth',/you control$/.test(w)&&'mine',/opponent controls$/.test(w)&&'opp'].filter(Boolean).join('.'))]}
+  if(m=s.match(/^(up to one )?target ((?:artifact|creature|planeswalker)(?:(?:,? or |, )(?:artifact|creature|planeswalker))*)( an opponent controls)? loses all abilities until your next turn(\. if it's a creature, it also has base power and toughness (\d+)\/(\d+) until your next turn)?$/i)){
+    const T=m[2].split(/,? or |, /).map(x=>x[0].toUpperCase()+x.slice(1)).join('/');return[`tgp,${T},${m[3]?'O':'A'},shape,${m[4]?`/${m[5]}/${m[6]}/`:'///'},,${m[1]?'1':''},yn`]}
   /* request 99 and bpt: base power and toughness until end of turn, with an ability gained at the same time */
   if(m=s.match(/^(?:until end of turn, )?(~|it|target creature|creatures you control) (?:has|have) base power and toughness (\d+|x)\/(\d+|x)(?: until end of turn)?(?:,? and (?:gains?|has|have) (.+?))?(?: until end of turn)?(?:, where x is (.+))?$/i)){
     if(!/until end of turn/i.test(s)||m[1]==='it')return null;const x=m[5]?lcount(m[5]):null;if(/x/i.test(m[2]+m[3])&&m[5]&&!x)return null;

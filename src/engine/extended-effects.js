@@ -683,12 +683,13 @@ function apply1(f,p,src,n,it){ // true = done
     case'shfl':shuffle(p.lib);log(p.i,`${sn}: ${vai(p)?p.name+' shuffles':'you shuffle'} the library.`,'q');break;
     case'bpt':{
       // A: each creature you control now that fits a[3]; a[4]=all: they gain all creature types.
-      if(a[2]==='A'){
-        const L=p.bf.filter(i=>card(i).cr&&(!a[3]||fit(i,dynF(a[3],p,it),p))),P=num(a[0],p,it)??0,Q=num(a[1],p,it)??0;
+      // AA: everyone's, AO: those of your opponents
+      if(a[2][0]==='A'){
+        const L=(a[2]==='AA'?all():a[2]==='AO'?foes(p).flatMap(q=>q.bf):p.bf).filter(i=>card(i).cr&&(!a[3]||fit(i,dynF(a[3],p,it),p))),P=num(a[0],p,it)??0,Q=num(a[1],p,it)??0;
         for(const i of L){setBasePT(i,P,Q);if(a[4]==='all')i.allTypes=G.turns;else if(a[4])i.eotTypes={t:G.turns,L:[...(i.eotTypes?.t===G.turns?i.eotTypes.L:[]),a[4]]}}
-        log(p.i,`${sn}: ${L.length} creature${L.length===1?' has':'s have'} base power and toughness ${P}/${Q} until end of turn.`,'q');break;
+        log(p.i,`${sn}: ${L.length} creature${L.length===1?' has':'s have'} base power and toughness ${P}/${Q} ${lastingEnd()}.`,'q');break;
       }
-      const i=a[2]==='T'?t:a[2]==='Z'?byId(X.tg?.id):byId(src.id);if(i){const P=num(a[0],p,it)??0,Q=num(a[1],p,it)??0;setBasePT(i,P,Q);log(p.i,`${card(i).n} has base power and toughness ${P}/${Q} until end of turn.`,'q')}break}
+      const i=a[2]==='T'?t:a[2]==='Z'?byId(X.tg?.id):byId(src.id);if(i){const P=num(a[0],p,it)??0,Q=num(a[1],p,it)??0;setBasePT(i,P,Q);log(p.i,`${card(i).n} has base power and toughness ${P}/${Q} ${lastingEnd()}.`,'q')}break}
     case'utl':{let n=N(a[0]);const L=p.bf.filter(i=>card(i).land&&i.tap).sort((x,y)=>(card(y).mana?.n||'').length-(card(x).mana?.n||'').length);let k=0;for(const i of L){if(k>=n)break;unt(i);k++}if(k)log(p.i,`${sn}: ${k} land${k>1?'s':''} untapped.`,'q');break}
     case'tlb':{const w=where(a[1]==='J'?it?.subj?.id:src.id);if(a[0]&&w&&w.z!=='lib'){if(!/^(?:dS|exS)$/.test(f.tr)||w.z==='gy'||w.z==='ex')libraryPlace(w.c,a[0],p,sn);break}if(w&&w.z!=='lib'){move(w.c,'top',{force:1});log(p.i,`${sn} is put on top of its owner’s library.`,'q')}break}
     case'slb':{if(f.tr==='S'){X.spellZone='bot';break}/* the resolving spell itself */const w=where(src.id);if(w&&w.z!=='lib'){move(w.c,'lib',{force:1})}break}
