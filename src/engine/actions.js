@@ -25,7 +25,7 @@ function bestLand(p,L){
   return [...L].sort((a,b)=>sc(b)-sc(a))[0];
 }
 function playLand(p,i,f,pay){
-  p.land++;if(i.xp?.one!=null)clearOne(i.xp.one);const gl=p.gy.includes(i)&&gyLand(p,i)===2&&gyRules(p,i)[0];if(gl)useGyRule(p,i,gyRef(gl));const tl=p.lib[0]===i?useTop(p,i):'',n=move(i,'bf',f?{f:1,pay,c:p.i}:{pay,c:p.i});if(!n){G.plg=0;log(p.i,`${card(i).n} doesn't enter.`,'q');return}if(gl)gyEnter(n,gl.F);if(tl)gyEnter(n,tl);G.plg=1;log(p.i,`${vai(p)?p.name+' plays':'You play'} ${card(n).n}.`,'q');
+  p.land++;if(i.xp?.one!=null)clearOne(i.xp.one);const gl=p.gy.includes(i)&&gyLand(p,i)===2&&gyRules(p,i)[0];if(gl)useGyRule(p,i,gyRef(gl));const tl=p.lib[0]===i?useTop(p,i):'',lk=[i.xl,i.xlo],n=move(i,'bf',f?{f:1,pay,c:p.i}:{pay,c:p.i});if(!n){G.plg=0;log(p.i,`${card(i).n} doesn't enter.`,'q');return}if(gl)gyEnter(n,gl.F);if(tl)gyEnter(n,tl);if(n.ff==='ex')playedFromExile(p,n,lk);G.plg=1;log(p.i,`${vai(p)?p.name+' plays':'You play'} ${card(n).n}.`,'q');
   const fe=card(n).fx.find(f=>f.tr[0]==='a'&&/T.*s/.test(f.tr)&&f.op==='R'&&f.a[1]==='b');
   if(p.ai&&fe&&!card(n).mana){const L=p.lib.filter(x=>card(x).land&&fit(x,fe.a[2]||'Basic',p));if(!searchRule(p)){const b=bestLand(p,L);move(n,'gy');searched(p);if(b){if(/p1/.test(fe.tr))hurt(p,1,card(n).n);const r=move(b,'bf',{tap:fe.a[3]==='u'?0:1});etb(r)}shuffle(p.lib);G.plg=0;return}}
   etb(n);G.plg=0;

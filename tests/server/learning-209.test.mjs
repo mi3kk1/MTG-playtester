@@ -85,7 +85,7 @@ test('Passionate Archaeologist: the person chooses the opponent, and only for sp
   settle(H);
   expect(ones(H).length).toBe(0);
   expect(names(H, 0)).toContain('Craw Wurm');
-  const e = put(H, 0, 'Craw Wurm', 'ex', { pt: H.G.turns, pb: 0 });
+  const e = put(H, 0, 'Craw Wurm', 'ex', { xp: { p: 0, t: H.G.turns } });
   pool(H);
   act(H, 0, 'cast', { id: e.id, o: {} });
   settle(H);

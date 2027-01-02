@@ -55,7 +55,7 @@ const eplAll=e=>e.a[0]==='9'||e.a[0]==='all';
 // can that player do it at all ("each opponent who can't …")?
 const eplCan=(q,e,it)=>DUTY[e.op]?DUTY[e.op].can(q,e,it):e.op==='lp'?q.life>=(num(e.a[0],q,it)??1)&&!noLifeOrSacrifice():e.op==='pm'?!!planPay(q,eplCost(e,q,it)):EPL_ZONE[e.op]&&(!eplAll(e)||e.op==='Q')?eplPool(q,e,it).length>0:true;
 function eplText(q,e,it){
-  const a=e.a,n=e.op==='nto'?1:eplAll(e)?9:num(a[e.op==='E'?1:0],q,it)??1,// "Land.Plains/Land.Island": Plains or Island
+  const a=e.a,n=e.op==='nto'?1:eplAll(e)?9:num(a[e.op==='E'||e.op==='spm'?1:0],q,it)??1,// "Land.Plains/Land.Island": Plains or Island
     F=x=>(x||'').split('/').map(y=>{const W=y.split('.').filter(w=>/^[A-Z]/.test(w)),B=W.filter(w=>/^(Plains|Island|Swamp|Mountain|Forest)$/.test(w));return B.length?B.join(' '):!W.length&&y==='token'?y:W.join(' ').toLowerCase()}).filter(Boolean).join(' or ');
   if(DUTY[e.op])return DUTY[e.op].text(e);
   if(e.op==='pm'&&a[1]){const c=eplCost(e,q,it),s=(c.g||!c.pips.length?`{${c.g}}`:'')+symbols(a[0]).filter(x=>!/^\d+$/.test(x)).map(x=>`{${x}}`).join('').repeat(a[1]?Math.max(0,num(a[1],q,{...it,id:it?.sid??it?.id})||0):1);return`pay ${s}`}
@@ -73,7 +73,8 @@ function eplText(q,e,it){
     case'pa':return`put ${n===1?'a':n} ${F(a[1])||'permanent'} card${n===1?'':'s'} from your hand onto the battlefield`;
     case'pch':return`put ${n} +1/+1 counter${n===1?'':'s'} on a creature you control`;
     case'cp':return'create a token that’s a copy of it';
-    case'P':return'put counters on each creature you control';
+    case'P':return a[1]==='S'?`put ${n===1?'a':n} +1/+1 counter${n===1?'':'s'} on it`:'put counters on each creature you control';
+    case'spm':return`get ${n} ${a[0]}`;
     default:return EPM_T[e.op]?.([String(n===9&&eplAll(e)?'9':n),...a.slice(1)])||'do that';
   }
 }

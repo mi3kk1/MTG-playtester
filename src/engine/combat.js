@@ -150,7 +150,7 @@ function declare(p,atks){
   G.cb={p:p.i,atks,bl:{},s:0};p.rd=G.turns;
   if(p.atkd?.t!==G.turns)p.atkd={t:G.turns,L:[]};
   for(const a of atks){const o=byId(a.id);if(a.pw==null&&card(o).fx.some(f=>f.op==='rop'))o.la=a.def}
-  for(const a of atks){const o=byId(a.id),k=o.id+':'+(o.objectId??0);if(!p.atkd.L.includes(k))p.atkd.L.push(k);if(isTok(o))p.atkd.tok=1;o.atn={t:G.turns,n:o.atn?.t===G.turns?o.atn.n+1:1}} // every creature declared as an attacker this turn
+  for(const a of atks){const o=byId(a.id),k=o.id+':'+(o.objectId??0);if(!p.atkd.L.includes(k))p.atkd.L.push(k);if(isTok(o))p.atkd.tok=1;(p.atkd.A??=[]).push({...cardSeen(o),...(o.cmd&&{cmd:1})});o.atn={t:G.turns,n:o.atn?.t===G.turns?o.atn.n+1:1}} // every creature declared as an attacker this turn
   for(const a of atks)if(a.pw==null&&a.def!==p.i&&!(p.atkd.foes??=[]).includes(a.def))p.atkd.foes.push(a.def); // opponents attacked this turn, not their planeswalkers
  
   {const T=atks.map(a=>byId(a.id)).filter(i=>!has(i,'V')&&!i.tap);for(const i of T)i.tap=1;tapMany(T,1)}
@@ -445,5 +445,6 @@ function finishCombatStep(){
     if(!G.players[d.seat].dead)G.stack.push(markAbility({id:G.nid++,trig:1,p:d.seat,c:d.src,fx:[{tr:'endCombat',op:'ringSac',a:[]}],it:d}));
   }
   delete G.ringDelays;
+  if(G.players[G.active]&&!G.players[G.active].dead)evp('oce',G.players[G.active]); // at end of combat on your turn
   G.once={};for(const i of all())if(i.my)move(i,'ex');for(const i of all())if(i.dec===G.turns){delete i.dec;strike(i,'d',G.players[i.c],null,'End of combat')}for(const i of all())if(i.eoc?.t===G.turns){const k=i.eoc.k;delete i.eoc;const q=G.players[i.c];if(k==='q'){log(q.i,`End of combat: ${card(i).n} is sacrificed.`,'q');sacr(i)}else if(k==='d')strike(i,'d',q,null,'End of combat');else if(k==='x'){log(q.i,`End of combat: ${card(i).n} is exiled.`,'q');move(i,'ex',{force:1})}else if(k==='h'){log(q.i,`End of combat: ${card(i).n} returns to hand.`,'q');move(i,'hand')}else if(k==='r'&&cnt(i,'p1')){take(i,'p1',1);log(q.i,`End of combat: ${card(i).n} loses a +1/+1 counter.`,'q')}}G.cb=null;sba();
 }

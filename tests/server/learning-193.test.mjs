@@ -95,8 +95,6 @@ test('193 a person: Gwen Stacy exiles the top card for as long as you control he
   const H = table(), [a] = lib(H, 0, 'Shock', 'Forest'), g = H.G;
   cast(H, 'Gwen Stacy');
   settle(H);
-  act(H, 0, 'trdrop', { t: first(H).id }); // the text the engine doesn't know
-  settle(H);
   expect(ex(H, a).xp.ws).toBe(1);
   play(H, a);
   expect(ex(H, a)).toBeFalsy();

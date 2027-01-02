@@ -129,6 +129,13 @@ function cond(c,p,s,it){
     case'stg1':{const L=[...new Set(it?.tgs||[])],i=L.length===1&&!it.tpl&&byId(L[0]);return !!i&&fit(i,a[1],p)} // the spell has one single target, which fits
     case'stgn':return new Set(it?.tgs||[]).size+(+it?.tpl||0)===1; // the spell has one single target, a permanent or a player
     // nthc!FILTER!N[!ZONE]: the spell of the event is the Nth spell like that you cast this turn (from ZONE; nh anywhere but the hand)
+    case'fxw':return playedWith(s,it); // the card played was exiled with ~
+    case'ffx':return byId(it?.subj?.id)?.ff==='ex'; // that permanent entered from exile
+    case'rdw':return p.atkd?.t===G.turns&&attackedWithA(p,s,a[1]); // rdw!FILTER: you attacked with one this turn (S: with ~, cmdr: a commander)
+    case'nhA':return alive().every(q=>!q.hand.length); // each player has no cards in hand
+    case'lbA':return alive().some(q=>q.lib.length<=+a[1]); // a library has N or fewer cards in it
+    case'dmh':{const q=G.players[it?.def??-1];return !!q&&q.hand.length>p.hand.length} // the defending player has more cards in hand than you
+    case'pfx':return p.pfx===G.turns; // you played a card from exile this turn
     case'nthc':return num('cbf.'+a[1]+(a[3]?'@'+a[3]:''),p,it)===(+a[2]||1)-1&&(!a[3]||(a[3]==='nh'?it?.fz!=='hand':it?.fz===a[3]));
     case'tga':{const s=eventSpell(it);return !!s&&targetsOf(s).length>0} // the spell of the event has a target
     case'mvp':{const i=byId(s?.id);return !!i&&it?.subj?.mv===pow(i)} // its mana value is ~'s power
@@ -141,4 +148,10 @@ function cond(c,p,s,it){
     case'dcf':return it?.by!=null;/* an opponent's spell or ability caused the discard (wx) */
     case'cov':return new Set(p.bf.filter(i=>card(i).cr).map(pow)).size>=3;case'sp0':return!p.sp;case'sp1':return(p.sp||0)===1;case'spn1':return(p.spn||0)===1;case'gol':return(p.gained||0)>0||(p.lost||0)>0;case'ob':{const b=byId(s?.id)||s;if(!b||b.obe===G.ev)return false;b.obe=G.ev;if(s)s.obe=G.ev;return true} /* "whenever one or more …": once per event */case'dfc':{const x=(G.cb?.atks||[]).find(x=>x.id===s?.id),d=x&&G.players[x.def];return!!d&&d.bf.filter(i=>fit(i,a[1],d)).length>=+(a[2]||1)}case'lp0':return!p.land;case'nsl':return!(G.spl?.n);case'tsl':return(G.spl?.mx||0)>=2;case'gyc':return p.gy.filter(i=>fit(i,a[1],p)).length>=+a[2];case'dsc':return p.dsc===G.turns;case'fex':return it?.fz==='ex';case'tpa':return(byId(s.id)||s).tpa===G.an;case'd7':return foes(p).some(q=>(q.lost||0)>=7);case'oll':return foes(p).some(q=>q.lost>0);case'iatk':return(G.cb?.atks||[]).some(x=>x.id===s?.id);case'odd':return foes(p).some(q=>q.dmgd>0);case'hle':return p.hand.length<=+a[1];case'cbl':if(p.bf.length>=10)p.cbl=1;return!!p.cbl;case'tct':return!!p.lib[0]&&card(p.lib[0]).cr&&fit(p.lib[0],'@',p);case'asc2':return(byId(s.id)||s).mgn===+a[1];case'c1':return cnt(byId(s.id)||s,'p1')>=+a[1];case'cn':return cnt(byId(s.id)||s,a[1])>=+(a[2]||1);case'cs':return allC(byId(s.id)||s)>=+(a[1]||1);case'hc':return(it?.subj?.cc||0)>0;case'hp1':return(it?.subj?.p1c||0)>0;case'x':return(it?.x||0)>=+a[1];case'sad':return(byId(s.id)||s).sad===G.turns;case'pf':return!!it?.first;case'ev':return!!it?.evk;case'dcl':return!!it?.decl;case'fh':return it?.from==='hand';case'trn':return(G.cb?.atks||[]).some(x=>x.id!==s.id&&byId(x.id)?.c===p.i&&pow(byId(x.id))>pow(byId(s.id)||s));case'mk':return(p.pm?.[a[1]]||0)>=+a[2];case'ut':{const i=byId(s.id);return!!i&&!i.tap}case'al':return G.cb?.atks.length===1;case'hl':{const h=byId(s.at);return!!h&&card(h).leg}case'hh':{const h=byId(s.at);return!!h&&isT(card(h),'Human')}case'hu':{const h=byId(s.at);return!!h&&!h.tap}case'tcr':return!!p.lib[0]&&card(p.lib[0]).cr;case'qc':return((byId(s.id)||s).qc||0)>=+a[1];case'fly':return!!it?.subj&&!!byId(it.subj.id)&&has(byId(it.subj.id),'F');case'zh':return!!p.zh;}
   return true;
+}
+// the player declared such a creature as an attacker this turn, whatever became of it
+function attackedWithA(p,s,F){
+  if(F==='S')return p.atkd.L.includes(s?.id+':'+(s?.objectId??0));
+  if(F==='cmdr')return (p.atkd.A||[]).some(e=>e.cmd);
+  return seenThisWay(p.atkd.A,F,p)>0;
 }
