@@ -53,12 +53,22 @@ function copyInto(i,o,temporary=false){
 // col:WU = those colors instead (C: colorless), cad:B = those colors in addition, sub:Type Type = those creature types instead of its own.
 // nmc = it has no mana cost, name:NAME = its name, only:Type = it loses all other card types, loy:N = its starting loyalty.
 // The counters are placed as it enters; the rest stays part of the copy.
-function copyExcept(i,ex,it,own){
+// sup:Snow = that supertype in addition, ct:KIND = it enters with one such counter, same = with as many counters of each kind as the original,
+// cr:… and my:… = the exception behind it only if it is a creature, or if you control the original. ⁺ in a rule stands for +.
+function copyExcept(i,ex,it,own,orig){
   if(!i||!ex)return;
-  for(const e of ex.split('+')){
+  for(let e of ex.split('+')){
+    if(e.startsWith('cr:')){if(!card(i).cr)continue;e=e.slice(3)}
+    if(e.startsWith('my:')){if(orig?.c!==i.c)continue;e=e.slice(3)}
+    e=e.replaceAll('⁺','+');
+    if(e.startsWith('sup:')){i.copyAddT=[i.copyAddT,e.slice(4)].filter(Boolean).join(' ');continue}
+    if(e.startsWith('ct:')){const k=e.slice(3);rawC(i,k,ctMore(i,k,1,'',i.c));continue}
+    if(e==='same'){for(const [k,n] of orig?counterKinds(orig):[])if(n>0)put(i,k,n);continue}
     if(e==='nl')i.copyNL=1;
     else if(e==='nsb')i.copyNSB=1; // without soulbond (sbp)
-    else if(e==='self'){if(own?.fx.length)i.copyFx=[...(i.copyFx||[]),...own.fx]}
+    else if(e==='self'){if(own?.fx.length)keepRules(i,own.fx)}
+    else if(e==='self1'){if(own)keepRules(i,own.one||[])} // only this effect, for a trigger other abilities may have, too
+    else if(e.startsWith('vn:')){if(!card(i).fx.some(f=>f.op==='van'))i.copyFx=[...(i.copyFx||[]),plainFx(pfx(`N:e,${e.slice(3)},time`)),plainFx(pfx('u:van'))]} // vanishing unless it has it
     else if(e==='nm'){if(own)i.copyName=own.name}
     else if(e==='leg')i.copyLeg=1;
     else if(e==='nmc')i.copyNMC=1;
@@ -66,7 +76,12 @@ function copyExcept(i,ex,it,own){
     else if(e.startsWith('only:'))i.copyOnly=e.slice(5);
     else if(e.startsWith('loy:'))i.copyLoy=+e.slice(4);
     else if(e.startsWith('pt:')){i.prt=1;[i.bp,i.bq]=e.slice(3).split('/').map(Number)}
-    else if(e.startsWith('x:'))i.copyFx=[...(i.copyFx||[]),plainFx(pfx(sh2(e.slice(2))))];
+    else if(e.startsWith('x:')){
+      // nmM in the filter of a trigger is the name it has as a copy
+      const k=e.indexOf(':',2),rule=(k<0?'':e.slice(2,k).replace(/(^|[=./])nmM(?=$|[./?~])/g,(_,b)=>b+'nm_'+encodeURIComponent(card(i).n).replaceAll('.','%2E')))+e.slice(k<0?2:k);
+      i.copyFx=[...(i.copyFx||[]),plainFx(pfx(sh2(rule)))];
+      if(rule.startsWith('N:p@')){delete i.prt;delete i.bp;delete i.bq}
+    }
     else if(e.startsWith('t:'))i.copyAddT=[...new Set([...(i.copyAddT||'').split(' '),...e.slice(2).split(' ')].filter(Boolean))].join(' ');
     else if(e.startsWith('col:'))i.copyCol=e.slice(4);
     else if(e.startsWith('cad:'))i.copyAddC=(i.copyAddC||'')+e.slice(4);
@@ -76,28 +91,42 @@ function copyExcept(i,ex,it,own){
     else if(e.startsWith('c:')){const n=e[2]==='X'?+(it?.x||0):+e.slice(2);if(n>0){if(card(i).loy!=null&&!card(i).cr)i.loy=(i.loy??+card(i).loy)+n;else put(i,'p1',n)}}
   }
 }
+// "and it has this ability": not once more if the original has exactly that ability, or copies of copies would collect more and more of them
+function keepRules(i,rules){
+  const have=new Set(card(i).fx.map(f=>JSON.stringify(plainFx(f)))),mine=new Map(rules.map(f=>[JSON.stringify(f),f]));
+  if([...mine.keys()].some(k=>!have.has(k)))i.copyFx=[...(i.copyFx||[]),...mine.values()];
+}
 const plainFx=({tr,op,a,m,flt,cnd,pay,foe})=>({tr,op,a:[...a],m,...(flt!=null&&{flt}),...(cnd&&{cnd}),...(pay&&{pay}),...(foe&&{foe})});
 // i, which is on the battlefield already, becomes a copy of o (CR 707.2): counters, attachments and whether it is tapped
 // stay, and nothing enters. f is the effect that says so.
 function becomeCopy(i,o,f,temporary,ex,it){
   if(!i||!o||i===o)return false;
-  const c=card(i),same=g=>g.tr===f.tr&&g.flt===f.flt&&(g.cnd||'')===(f.cnd||''),own={name:c.n,fx:c.fx.filter(same).map(plainFx)};
-  copyInto(i,o,temporary);
-  copyExcept(i,ex,it,own);
+  const c=card(i),late=g=>/^[>#]/.test(g.cnd||'')?'':g.cnd||'',same=g=>g.tr===f.tr&&g.flt===f.flt&&late(g)===late(f),own={name:c.n,fx:c.fx.filter(same).map(plainFx),one:[plainFx(f)]};
+  const until=typeof temporary==='object'?temporary:null;
+  // a copy until end of turn on top of one that lasts longer: afterwards that one is back
+  if(temporary&&!until&&i.copyUntil&&i.copyRestore){const r={copyRestore:i.copyRestore,copyUntil:i.copyUntil};for(const k of copyFields)if(i[k]!=null)r[k]=i[k];i.copyRestore=r;delete i.copyUntil}
+  copyInto(i,o,!!temporary);
+  if(until){while(i.copyRestore?.copyRestore)i.copyRestore=i.copyRestore.copyRestore;i.copyUntil=until;G.cpu=1}
+  copyExcept(i,ex,it,own,o);
   // a lasting copy made while another copy effect runs out at end of turn: the lasting one stays
-  if(!temporary&&i.copyRestore){i.copyRestore={};for(const k of copyFields)if(i[k]!=null)i.copyRestore[k]=i[k]}
+  if(!temporary&&i.copyRestore){i.copyRestore={};delete i.copyUntil;for(const k of copyFields)if(i[k]!=null)i.copyRestore[k]=i[k]}
   if(card(i).loy!=null&&i.loy==null)i.loy=0;
   return true;
 }
 function restoreCopy(i){
   if(!i.copyRestore)return;
+  const r=i.copyRestore;
   for(const k of copyFields)delete i[k];
-  Object.assign(i,i.copyRestore);delete i.copyRestore;
+  delete i.copyRestore;delete i.copyUntil;
+  Object.assign(i,r);
 }
 const copiedViews=new WeakMap();
+// the given rules as text; the lists are replaced, never changed
+const rulesKeys=new WeakMap();
+const rulesKey=L=>rulesKeys.get(L)??(rulesKeys.set(L,JSON.stringify(L)),rulesKeys.get(L));
 function copyView(i,c){
   if(i.copyColor==null&&!i.copyType&&!i.copyKW&&!i.copyVehicle&&!i.prt&&!i.copyNL&&!i.copyAddT&&!i.copyFx&&!i.copyName&&!i.copyLeg&&i.copyCol==null&&!i.copyAddC&&!i.copySub&&!i.copyOnly&&i.copyLoy==null&&!i.copyNMC)return c;
-  const key=[i.copyKW,i.copyVehicle,i.bp,i.bq,i.copyColor??'-',i.copyType,i.copyNL?1:0,i.copyAddT||'',i.copyName||'',i.copyLeg?1:0,i.copyFx?JSON.stringify(i.copyFx):'',i.copyCol??'-',i.copyAddC||'',i.copySub||'',i.copyOnly||'',i.copyLoy??'',i.copyNMC?1:0].join('|');
+  const key=[i.copyKW,i.copyVehicle,i.bp,i.bq,i.copyColor??'-',i.copyType,i.copyNL?1:0,i.copyAddT||'',i.copyName||'',i.copyLeg?1:0,i.copyFx?rulesKey(i.copyFx):'',i.copyCol??'-',i.copyAddC||'',i.copySub||'',i.copyOnly||'',i.copyLoy??'',i.copyNMC?1:0].join('|');
   let views=copiedViews.get(c);
   if(!views)copiedViews.set(c,views=new Map());
   if(!views.has(key)){
@@ -111,10 +140,10 @@ function copyView(i,c){
     if(i.copyOnly){v.t=[...v.t.split(' ').filter(w=>/^(Legendary|Basic|Snow|World)$/.test(w)),i.copyOnly].join(' ');v.cr=/\bCreature\b/.test(i.copyOnly);v.land=/\bLand\b/.test(i.copyOnly);v.aura=false;if(v.loy!=null)v.loy=null}
     if(i.copyLoy!=null&&v.loy!=null)v.loy=i.copyLoy;
     if(i.copyNMC)Object.assign(v,{cost:'',c:parseCost(''),cmc:0});
-    if(i.copyAddT)for(const w of i.copyAddT.split(' '))if(!v.t.split(' ').includes(w)){v.t+=' '+w;if(w==='Creature')v.cr=true}
+    if(i.copyAddT)for(const w of i.copyAddT.split(' '))if(!v.t.split(' ').includes(w)){v.t=/^(Snow|World|Basic)$/.test(w)?w+' '+v.t:v.t+' '+w;if(w==='Creature')v.cr=true}
     if(i.copyName)v.n=i.copyName;
     if(i.copyLeg&&!v.leg){v.t='Legendary '+v.t;v.leg=true}
-    if(i.copyFx){v.fx=[...v.fx,...i.copyFx];if(i.copyFx.some(f=>f.tr==='N'&&f.op==='chg'))v.chg=true}
+    if(i.copyFx){const own=i.copyFx.findLast(f=>f.tr==='N'&&f.op==='p');v.fx=[...(own?v.fx.filter(f=>!(f.tr==='N'&&f.op==='p')):v.fx),...i.copyFx.filter(f=>f===own||!(f.tr==='N'&&f.op==='p'))];if(own)v.p=v.q='*';fxFlags(v);if(i.copyFx.some(f=>f.tr==='N'&&f.op==='chg'))v.chg=true}
     if(i.prt){v.p=String(i.bp);v.q=String(i.bq)}
     if(i.copyVehicle)Object.assign(v,{cr:false,t:(c.leg?'Legendary ':'')+'Artifact Vehicle',fx:[...c.fx,parseFx('a|:cw,3')]});
     views.set(key,v);

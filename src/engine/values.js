@@ -228,7 +228,7 @@ function num(s,p,it){if(s==='KGN'||s==='KGP')return cxo(it)[s==='KGN'?'gdn':'gdw
   const m=s.match(/^(.*?)([*+])(-?[\d.]+)$/);if(m){const b=num(m[1],p,it);return b==null?null:m[2]==='*'?Math.floor(b*m[3]):Math.max(0,b+ +m[3])}
   if(s[0]==='k'&&/^k\d+\/\d+$/.test(s)){const[a,b]=s.slice(1).split('/');return it?.kick?+a:+b}
   const u=it?.subj;
-  switch(s){case'x':return it?.x??null;case'fdl':return(cxo(it).fdl||[]).length;case'ms':return it?.ms??null;case'@':case'evamt':return it?.amt??null;case'tp':case'tt':case'tm':{
+  switch(s){case'x':return it?.x??null;case'fdl':return(cxo(it).fdl||[]).length;case'ms':return it?.ms??0;case'@':case'evamt':return it?.amt??null;case'tp':case'tt':case'tm':{
     // A counter effect binds the stack object. Otherwise lowercase prefers the event.
     const ref=cxo(it).countered??u??cxo(it).tg;
     if(ref&&ref===u&&s!=='tm'){const now=powerNow(u.id,u.objectId,s==='tp'?'p':'q');if(now!=null)return now}

@@ -52,7 +52,7 @@ function copyOriginal(f,p,src,t,it){
   return t||(/^[AT]$/.test(w)&&f.tg!=null?null:copyPick(p,w,dynF(flt0,p,it.id!=null?it:{...it,id:src.id}),src,pt,f.a[7]));
 }
 // what a token copy of i is worth to a computer player: a second legendary permanent of its own only replaces the first
-const copyValue=(p,i)=>card(i).leg&&i.c===p.i?.1:val(i)+(i.p1>0?-i.p1:0);
+const copyValue=(p,i)=>card(i).leg&&i.c===p.i?.1:val(i.c==null?{...i,c:p.i}:i)+(i.p1>0?-i.p1:0); // an exiled card has no controller
 function copyTokens(f,p,src,X,it,sn){
   const [from='',flt='',who='',how='',ex='',end='',kw='',count='']=f.a,times=count?num(count,p,it)||0:1;
   const own={},again=from[0]==='C',L=again?null:tokenOriginals(f,p,src,X,it,sn).map(x=>({c:x.c,o:{...x.o}}));

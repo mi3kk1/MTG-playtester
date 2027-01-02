@@ -31,6 +31,7 @@ Edit the smallest relevant file here. The ordered list in [build.cjs](build.cjs)
 | Time counters, suspend from other places, time travel | suspend.js |
 | Cards exiled with a permanent and what it does with them later | exile-links.js |
 | Token copies of what is not one single target, tokens that leave again, copies instead of tokens | token-copies.js |
+| Permanents that enter as a copy or become one, and how long that lasts | becoming.js |
 | Choices among cards and permanents while an effect resolves | card-picks.js |
 | Casting without paying: cascade, discover, rebound, cipher, ripple, hideaway, copies from graveyards | free-casting.js |
 | Copies of spells, casualty, conspire, replicate, playing from the top of the library | spell-copies.js |

@@ -478,3 +478,7 @@ PR 75 (requests 478 to 480) is in main with one small fix: `sch` named every car
 ## Review of engine package 66: merged as version 24.85
 
 PR 76 (requests 481 to 491) is in main with one fix: Power of Persuasion used `sj,S` without its third argument, so control never ended. The card text in the interface still said "until the end of your next turn", so reading it there doesn't show such a mistake. For every effect with a duration, please test that it ends. Details: Quality-control.md, "Check of version 24.85".
+
+## Review of engine package 67: merged as version 24.86
+
+PR 77 (requests 492 to 497) is in main with two fixes. Scion of the Ur-Dragon didn't work for a person, because a person's search goes through the command `srch` and not through the engine: a card whose later part uses what an earlier part found needs a test for a person. And The Mycosynth Gardens had lost a mana ability: besides rules and keywords, please compare the mana column of every card you give a hand rule. Details: Quality-control.md, "Check of version 24.86".

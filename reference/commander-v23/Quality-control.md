@@ -971,3 +971,18 @@ All changed cards were compared with their texts, keywords included. Tried at th
 Fixed: Power of Persuasion on a 20 gave control for good (`sj,S` without a duration); it is `sj,S,N` now, until the end of your next turn. The log line of `sj,S` said "undefined gains control". Test in `learning-481.test.mjs`.
 
 Open, as Opus 3 reported: prevention divided among targets (Remedy, Embolden), Hallow, Battletide Alchemist, Protean Hydra, Deadlock Trap and Hammer Jammer still ask.
+
+## Check of version 24.86 (requests 492 to 497, PR 77)
+
+All 72 changed cards were compared with their texts, keywords and mana included. Tried at the table as a person, besides the tests of the package: about 55 situations. Among them copies of planeswalkers, Sagas, Classes, battles, Auras and Equipment, copies that blink or go back to the hand, two copy effects on one permanent and every way a copy ends.
+
+Fixed, with tests in `learning-492.test.mjs`:
+
+- Scion of the Ur-Dragon never became a copy for a person: only the computer's search remembered the card found (`X.su`), not the server command `srch`. It is kept only when the card goes to a public zone.
+- The Mycosynth Gardens lost "{1}, {T}: Add one mana of any color". A hand rule in `rules.js` switched off the step of `merge.js` that restores such a filter from the text. That step runs for hand rules without their own `mana`, too; no other card changed.
+
+Accepted: two Kimahris that copy each other keep one trigger each instead of collecting them, which leaves the letter of the rules.
+
+Open, as Opus 3 reported: Metamorphic Alteration, Wall of Stolen Identity, Mocking Doppelganger, Deceiver of Form, Dermotaxi, Soul Foundry, Prototype Portal, Hall of Echoes, Springheart Nantuko and Hofri still ask.
+
+Seen once in `tests/u-phone.js` and not in the next run (the games are random): on a phone 350 px wide, in the view of all boards, an opponent's battlefield was a little taller than its frame. This package doesn't touch the phone layout. Open for the interface.

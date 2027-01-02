@@ -959,6 +959,7 @@ const CM = {
       X.tk = (X.tk || 0) + 1; // put into the hand this way
     }
     if (z === 'ex' && p.sqg != null) recordExile(cxo({ g: p.sqg }), i); // exiled this way
+    if (p.sqg != null && z !== 'hand' && !hid) cxo({ g: p.sqg }).su = info(i); // the card found (bec,S,F)
     const r = move(i, z, z === 'bf' ? { c: HU, tap: f.op === 'R' && f.a[3] !== 'u' ? 1 : 0 } : { force: 1 });
     const fr = r && f.op === 'R' && f.a[3] === 'q';
     if (f.a[0] === 'x') {

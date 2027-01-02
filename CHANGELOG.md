@@ -12,6 +12,12 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.86 (2027-01-02)
+
+- More than 70 more cards run by themselves, most of them copies: Body Double, Mockingbird, Vesuva, The Mimeoplasm, Lazav, Scion of the Ur-Dragon, Blade of Shared Souls, True Polymorph and others. What a permanent copies is chosen while it enters, so it has the counters and the enter abilities of the copy.
+- Copies end when they should: at the end of the turn, before your next turn or when an Equipment moves on.
+- Tamiyo, Compleated Sage enters with two fewer loyalty counters if you paid life for it.
+
 ## 24.85 (2027-01-02)
 
 - More than 130 more cards run by themselves. They prevent damage and do something with it (Comeuppance, Inkshield, New Way Forward, Hostility), let you pay any amount of energy (Galvanic Discharge, Harnessed Lightning, Aetherworks Marvel) or roll dice (Ancient Brass Dragon, Clown Car). Ivory Mask and True Believer give you shroud.
