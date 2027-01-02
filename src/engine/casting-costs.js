@@ -230,7 +230,7 @@ const sacPool=(p,s,self)=>p.bf.filter(i=>fit(i,s.flt==='Permanent'?'':s.flt,p)&&
 // 1 a rule for lands (N:lg[,FILTER]) or Yawgmoth's Will, 2 a permission that is used up or adds something (N:sp)
 const gyLand=(p,i)=>card(i).land&&(p.fcll===G.turns||stat(p,'lg').some(({f})=>!f.a[0]||fit(i,f.a[0],p))?1:gyRules(p,i).length?2:0);
 const canPayLife=(p,n)=>!n||p.life>=n+(p.ai?8:0)&&!lifeFixed(p)&&!noLifeOrSacrifice(); // a computer player keeps some life
-const xpOk=(p,i)=>{const x=i.xp;if(!x||x.p!==p.i)return false;if(x.flt&&(card(i).land||!fit(i,x.flt,p)))return false;if(x.ws&&(x.ws===2?!byId(x.s):byId(x.s)?.c!==p.i)||x.pl&&!card(i).land&&!canPayLife(p,card(i).cmc)||x.ue&&G.turns>=x.t&&['end','cleanup'].includes(G.step))return false;if(x.ls&&!linkedPlayOk(p,i,x))return false;if(x.t==='k')return G.active===p.i&&p.atkd?.t===G.turns&&!!p.atkd?.tok;if(x.nt!=null&&(G.turns<=x.nt||x.so&&(G.active!==p.i||G.stack.length)))return false;if(x.t==='e')return G.active===p.i&&p.snt===G.turns&&!!byId(x.s);return x.t==null||G.turns<=x.t};
+const xpOk=(p,i)=>{const x=i.xp;if(!x||x.p!==p.i)return false;if(x.flt&&(card(i).land||!fit(i,x.flt,p)))return false;if(x.ws&&(x.ws===2?!byId(x.s):byId(x.s)?.c!==p.i)||x.pl&&!card(i).land&&!canPayLife(p,card(i).cmc)||x.ue&&G.turns>=x.t&&['end','cleanup'].includes(G.step))return false;if(x.ls?!linkedPlayOk(p,i,x):x.cnd&&!cond(x.cnd,p,permitSource(p,x)))return false;if(x.ce&&G.turns>=x.t&&['postcombatMain','end','cleanup'].includes(G.step))return false;if(x.t==='k')return G.active===p.i&&p.atkd?.t===G.turns&&!!p.atkd?.tok;if(x.nt!=null&&(G.turns<=x.nt||x.so&&(G.active!==p.i||G.stack.length)))return false;if(x.t==='e')return G.active===p.i&&p.snt===G.turns&&!!byId(x.s);return x.t==null||G.turns<=x.t};
 const xpL=p=>G.players.flatMap(q=>[...q.ex,...q.gy].filter(i=>i.xp&&xpOk(p,i)||q===p&&(i.im===G.turns||i.imE>=G.turns||i.preparedBy!=null&&preparedSource(i)?.c===p.i)));
 // N:ltop,R: the top card of that library is revealed to everyone (Future Sight)
 const topShown=p=>stat(p,'ltop').some(({f})=>f.a[0]==='R');
@@ -507,4 +507,8 @@ function canCast0(p,i,alt,o={}){
   if(!alt&&c.kw.includes('Z')&&p.ai&&G.round>3&&!altOf(c).length){const f=p.hand.find(h=>h!==i&&card(h).col.includes(c.col[0]));if(f)return{pitch:f.id}}
   return null;
 }
-
+// the source of a permission with a condition, or what is known about it once it is gone
+function permitSource(p,x){
+  const s=byId(x.s);
+  return s&&(x.so1==null||s.objectId===x.so1)?s:{id:x.s,k:x.k,c:p.i,objectId:x.so1};
+}

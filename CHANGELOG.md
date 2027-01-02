@@ -12,6 +12,12 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.83 (2027-01-02)
+
+- More than 70 more cards run by themselves, most of them let you play cards from exile: Prosper, Tome-Bound, Chandra, Torch of Defiance, Laelia, the Blade Reforged, Etali, Primal Conqueror, Faldorn, Dread Wolf Herald, Robber of the Rich, Furious Rise and others. They know how long and under which condition the card may be played.
+- Computer players no longer draw such a card, they have to play it in time like you.
+- Online, a card in exile can only be played when something allows it.
+
 ## 24.82 (2027-01-02)
 
 - Almost 150 more cards run by themselves, most of them copy spells: Double Vision, Thousand-Year Storm, Hive Mind, Krark, the Thumbless, Mirrorwing Dragon, Silverquill, the Disputant, Fork, Narset's Reversal and others. Whoever makes a copy may choose new targets.

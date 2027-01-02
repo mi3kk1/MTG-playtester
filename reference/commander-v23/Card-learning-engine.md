@@ -810,3 +810,17 @@ A kind is `p1`, `m1`, `loy`, `lore`, `qc` (the card's own counters), `age`, a ke
 **Computers and people.** People get a chance to answer their own spell when a card in hand or an ability can copy it, permanent spells included; before, only instants in hand counted. Computers use these abilities, too (`aiKopie`), and spread the targets of several copies. The server checks that a card cast or played from the library is the top one and may be played.
 
 **Known gaps.** Still asking: epic spells, Ob Nixilis, the Adversary, Chef's Kiss, Radiate, Wild Ricochet, Odds, Zevlor, Magus Lucea Kane, Loki, copies of abilities of other kinds. A computer doesn’t answer its own spell with a modal copy spell (Choreographed Sparks).
+
+## Requests 473–477: playing cards from exile (reveal.js, exile-links.js)
+
+**From the top of a library (473).** `xpl,WHO,N,PICK,FILTER,UNTIL,OPTS,COND`. New: PICK `r` takes N random cards of the library that fit FILTER. UNTIL `C` casts them right now for their costs, `m` is until the end of combat on your next turn, `r` until the source exiles another card this way. OPTS: a digit says how many of them may be played, `P` lets their owner play them, `R` does the same but counts the time from your turns, `x` (with `k1`) lets you exile any of the cards, and FILTER only says what may be cast. COND is asked about the source whenever a card is to be played; if the source is gone, what was last known counts. WHO `N` is the owner of the permanent of the event, `R` a random opponent.
+
+**Until a card fits (474).** `xfc,WHO,FILTER,REST,COND,MODE,NUMBER`. MODE `l` casts for life and `e` for energy equal to the mana value, `q` casts nothing: the cards stay for the next effect, for example `xpu,nonLand,t`. NUMBER asks for more than one card that fits.
+
+**Permissions and conditions (475).** `xpu,FILTER,FLAGS,UNTIL` with the flag `t` covers only the cards this effect exiled. `ffx`: it entered from exile. `fxw`: it was exiled with this card. `pfx`: you played a card from exile this turn. `rdw!F`: you attacked with a creature of type F this turn (`cmdr`: with a commander). `nhA`: no player has cards in hand. `lbA!N`: a library has N or fewer cards. `dmh`: the defending player has more cards in hand than you. See `reference/commands.md`. `pylA`: any player plays a land.
+
+**Server (477).** `cast` and `land` refuse a card in exile unless the player may play it (`xpL`). Until now the page alone took care of that.
+
+**Computers.** `im` no longer puts the card into a computer's hand: it stays in exile with the same time limit as for a person.
+
+**Known gaps.** Still asking: Ardent Dustspeaker, Abstract Performance, Aminatou's Augury, Dance with Calamity, Dream Harvest, Court of Locthwain, Evelyn, Share the Spoils, Season of the Bold, Invasion of Alara, Plargg and Nassari, Possibility Storm. Jessica Jones gets her stun counter as an effect, not as a cost.

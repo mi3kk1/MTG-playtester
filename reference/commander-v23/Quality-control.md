@@ -946,3 +946,12 @@ Fixed: The Walls of Ba Sing Se and Dawnglade Regent had the same error as Avacyn
 Tests in `learning-468.test.mjs` and `sc-learning-468-engine.js`.
 
 Open: computers don't answer their own spell with a modal copy spell (Choreographed Sparks).
+
+## Check of version 24.83 (requests 473 to 477, PR 74)
+
+All 74 changed cards were compared with their texts, keywords included. Tried at the table as a person, besides the tests of the package: about 25 situations. Among them permissions whose source is gone, cards face down in exile in every player's view, and cards of other players.
+
+Fixed: the new check for cards in exile (`exiledOk`) also refused a card that went to exile after its Adventure, so no person could cast Bonecrusher Giant and its like from there any more. It is allowed again, for its owner and not as an Adventure a second time.
+Test in `learning-473.test.mjs`.
+
+Open: computers don't cast a card that is on an Adventure (`i.adv` isn't in `xpL`).

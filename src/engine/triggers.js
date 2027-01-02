@@ -214,7 +214,7 @@ function arrive(i){ // other cards react to something entering
   for(const s of all())if(s.id!==i.id)queue(G.players[s.c],s,fl(s,'nA').filter(f=>fit(i,f.flt,G.players[s.c])&&!(s.atp!=null&&s.atp!==i.c)),{subj:u}); // a Curse: only what the enchanted player controls
   for(const s of[...p.gy])if(card(s).gR)queue(p,s,fl(s,'n').filter(f=>(f.op==='bre'||fromGY(f))&&fit(i,f.flt,p)),{subj:u}); // "return ~ from your graveyard" triggers work from the graveyard
   for(const q of alive())for(const s of[...q.gy])if(card(s).gR)queue(q,s,fl(s,'nA').filter(f=>(f.op==='bre'||fromGY(f))&&fit(i,f.flt,q)),{subj:u});
-  if(G.plg)ev('pyl',p,i,u); // "whenever you play a land"
+  if(G.plg){ev('pyl',p,i,u);for(const q of alive())ev('pylA',q,i,u)} // pylA: any player; "whenever you play a land"
   for(const q of foes(p)){ev('m',q,i,u);ev(G.plg?'mp':'mq',q,i,u)}
 }
 // prompt if part of your card doesn't run automatically and there is no stop of its own for it

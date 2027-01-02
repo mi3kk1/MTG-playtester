@@ -105,6 +105,8 @@ function pickModes(t, ids, done) {
       .filter(y => !t.ann || announces(y))
   );
 }
+// a card in exile can be played only with a permission: one of an effect, or its own after its Adventure (then not as an Adventure again)
+const exiledOk = (w, f) => w.z !== 'ex' || (w.p === ME() && !!w.c.adv && !f) || xpL(ME()).some(x => x.id === w.c.id);
 const CM = {
   rulePick(a) {
     return answerRule(HU, a);
@@ -695,6 +697,7 @@ const CM = {
   cast(a) {
     const w = where(a.id);
     if (!w || (w.z === 'lib' && (w.p !== ME() || w.i || !topOk(ME(), w.c)))) return;
+    if (!exiledOk(w, a.o?.f)) return;
     if (a.wsp) {
       const q = stat(ME(), 'wsp').find(({ s }) => s.wst !== G.turns);
       if (q) q.s.wst = G.turns;
@@ -706,6 +709,7 @@ const CM = {
   land(a) {
     const w = where(a.id);
     if (w?.z === 'lib' && (w.p !== ME() || w.i || !topOk(ME(), w.c))) return;
+    if (w && !exiledOk(w)) return;
     if (w && G.mine === HU + 1 && ME().land < landMax(ME()) && !noLandFrom(ME(), w.c))
       playLand(ME(), w.c, a.b ? 1 : 0, !!a.pay);
   },

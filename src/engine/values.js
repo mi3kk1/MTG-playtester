@@ -77,6 +77,8 @@ function num(s,p,it){if(s==='KGN'||s==='KGP')return cxo(it)[s==='KGN'?'gdn':'gdw
   if(s==='lifeLosers')return G.players.filter(q=>q.lost>0).length; // players who lost life this turn
   if(s==='attacks')return it?.atn&&it.atn.t===G.turns?it.atn.n:0; // how often this creature attacked this turn
   if(typeof s==='string'&&s.startsWith('colors.'))return [...'WUBRG'].filter(k=>p.bf.some(i=>card(i).col.includes(k)&&fit(i,s.slice(7),p))).length;
+  if(typeof s==='string'&&s.startsWith('dn.'))return new Set(p.bf.filter(i=>fit(i,s.slice(3),p)).map(i=>card(i).n)).size; // different names
+  if(typeof s==='string'&&s.startsWith('oty.'))return cardTypes(p.bf.filter(i=>i.id!==it?.id&&fit(i,s.slice(4),p))); // card types among your other permanents
   if(s==='landNames')return new Set(p.bf.filter(i=>card(i).land).map(i=>card(i).n)).size;
   if(s==='colorCount')return [...'WUBRG'].filter(k=>p.bf.some(i=>card(i).col.includes(k))).length;
   if(s==='allGY'||typeof s==='string'&&s.startsWith('allGY.')&&!/[+*]/.test(s)){

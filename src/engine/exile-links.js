@@ -13,6 +13,21 @@ function exiledAmount(s,it,p){
   if(s==='xwPow'){const x=L.filter(x=>card(x).cr).at(-1);return x?exiledSize(x)[0]:0}
   return L.length;
 }
+// a land was played from exile: lk is the source that had exiled it (condition fxw)
+function playedFromExile(p,n,lk){p.pfx=G.turns;if(lk[0]!=null)n.xlk=lk}
+// fxw: the spell cast or the land played was exiled with this source
+function playedWith(s,it){
+  const k=it?.xlk||byId(it?.subj?.id)?.xlk,o=s?.objectId??byId(s?.id)?.objectId;
+  return !!k&&k[0]===s?.id&&(k[1]==null||o==null||k[1]===o);
+}
+// trigger xle: one or more cards are put into exile from your library and/or your graveyard, once for each effect
+function exiledFromPiles(own){
+  if(own.dead)return;
+  for(const s of withEm(own)){
+    const L=fl(s,'xle');
+    if(L.length&&s.xla!==G.an){s.xla=G.an;queue(own,s,L,{})}
+  }
+}
 const exiledSize=x=>{const c=card(x),v=n=>/^-?\d+$/.test(n)?+n:pure(()=>star(''+n,{...x,c:x.o}))||0;return[v(c.p),v(c.q)]};
 /* choose up to n of the linked cards L. opt: "None" is possible. The computer takes the first ones, sorted by the caller. */
 function chooseLinked(L,n,p,src,it,title,opt){
@@ -73,10 +88,11 @@ function linkedCast(f,p,src,it,N,sn){
   }
 }
 /* xpu,FILTER,FLAGS,UNTIL: you may play the cards exiled with the source (FILTER: cast only such spells), UNTIL as for xpl.
-   FLAGS: i only cards you own, a mana of any type, f without paying, o only one of them, p choose that one now. */
+   FLAGS: i only cards you own, a mana of any type, f without paying, o only one of them, p choose that one now, t only those this effect has just exiled. */
 function linkedPermit(f,p,src,X,it,sn){
   const [flt='',fl='',until='0']=f.a,has=k=>fl.includes(k);
-  let L=exiledWith(src,'',p).filter(i=>!(has('i')&&i.o!==p.i)&&(!flt||!card(i).land&&fit(i,flt,p)));
+  const now=new Set((X.xl||[]).map(e=>e.id));
+  let L=(has('t')?[...now].map(id=>where(id)).filter(w=>w?.z==='ex').map(w=>w.c):exiledWith(src,'',p)).filter(i=>!(has('i')&&i.o!==p.i)&&(!flt||!card(i).land&&fit(i,flt,p)));
   if(has('p'))L=chooseLinked(L.sort((x,y)=>card(y).cmc-card(x).cmc),1,p,src,it,`${sn}: which card may you play?`);
   if(!L.length)return;
   const one=has('o')?G.nid++:null;

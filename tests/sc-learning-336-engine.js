@@ -86,7 +86,7 @@ check('Gutsplitter Gang: life or counters',()=>{const i=put('Gutsplitter Gang');
 check('Bogslither’s Embrace: the cheaper of blight and {3}',()=>{const B=put('Hill Giant',q);const i=cz("Bogslither's Embrace",['Shivan Dragon']);pay(i);assert.equal(zone(B),'ex')});
 check('Wild Unraveling: no creature and no spare mana, not castable',()=>{const i=put('Wild Unraveling',p,'hand');p.pool={U:2};stackFoe();assert(!E.canCast(p,i));p.pool={U:3};assert(E.canCast(p,i))});
 check('Sting-Slinger: the blighted creature pays',()=>{const i=put('Sting-Slinger');use(i,p,'L');assert.deepEqual([q.life,r.life],[38,38]);assert.equal(p.bf.reduce((n,x)=>n+m1(x),0)>0||!p.bf.includes(i),true)});
-check('Shadow Urchin: cards by the number of counters, none without',()=>{put('Shadow Urchin');const B=put('Hill Giant',p,'bf',{p1:3});E.sacr(B);done();assert.equal(p.hand.length,3);const C=put('Hill Giant');E.sacr(C);done();assert.equal(p.hand.length,3)});
+check('Shadow Urchin: cards by the number of counters, none without',()=>{put('Shadow Urchin');const B=put('Hill Giant',p,'bf',{p1:3});E.sacr(B);done();assert.equal(p.ex.length,3);const C=put('Hill Giant');E.sacr(C);done();assert.equal(p.ex.length,3)});
 
 // collect evidence (339)
 check('Axebane Ferox: Ward collects evidence 4',()=>{const i=put('Axebane Ferox',q),A=gyN(p,'Forest','Shivan Dragon');castAt('Murder',p,[i]);assert.equal(zone(i),'gy');assert.equal(zone(A[1]),'ex');const j=put('Axebane Ferox',q);castAt('Murder',p,[j]);assert.equal(zone(j),'bf')});

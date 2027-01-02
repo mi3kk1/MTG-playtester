@@ -466,3 +466,7 @@ PR 72 (requests 464 to 467) is in main. Three small defects in card rules, all f
 ## Review of engine package 63: merged as version 24.82
 
 PR 73 (requests 468 to 472) is in main, no defect in it. The Walls of Ba Sing Se and Dawnglade Regent needed the same fix as Avacyn, and so did the text reader (`learn.js`), which wrote the wrong rule for every new card of this kind. Please look for the whole class when you find an error in a rule: every card with `N:N,,` whose text says permanents. Before you build on a new main, take main's `src/cards.gz` first: the last three tokens had changed their numbers again, which would break saved games. Details: Quality-control.md, "Check of version 24.82".
+
+## Review of engine package 64: merged as version 24.83
+
+PR 74 (requests 473 to 477) is in main with one serious fix: the new check for cards in exile asked only `xpL` and so refused every card on an Adventure (`i.adv`). The page has its own line for these cards in `ui-actions.js`. When a server command gets stricter, please list every button that leads to it and test one case for each. Open for you: computers never cast a card that is on an Adventure. Details: Quality-control.md, "Check of version 24.83".
