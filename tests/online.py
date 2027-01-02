@@ -55,6 +55,16 @@ try:
       B.wait_for_selector('#chatp .chl:has-text("Good luck, have fun")',timeout=5000)
     except Exception as e:bad.append('chat: '+str(e)[:200])
     A.click('#netbar [data-a=chtoggle]');B.click('#netbar [data-a=chtoggle]')
+    # opening hands: everyone is asked at the same time, and a mulligan of one leaves the others' choice alone
+    if not os.environ.get('CLOCK'):
+      for w in W:
+        try:PG[w].wait_for_selector('[data-a=keep]:not([disabled])',timeout=8000)
+        except Exception:bad.append('opening hand: '+w+' is not asked with the others')
+      B.click('[data-a=mull]')
+      try:B.wait_for_selector('.det:has-text("Mulligan 1"), .game:has-text("Mulligan 1")',timeout=8000)
+      except Exception as e:bad.append('mulligan: '+str(e)[:150])
+      if A.locator('[data-a=keep]:not([disabled])').count()!=1:bad.append('opening hand: a mulligan closed the choice of another player')
+      if os.environ.get('SHOT'):B.screenshot(path=os.environ['SHOT']+'.mulligan.png')
     if os.environ.get('STOPS'):  # every player sets stops in everyone's upkeep and end step and 2 seconds of "Moment!"
       for pg in PG.values():
         sheet=pg.locator('.pbt [data-a=tstops]')  # on a phone the stops lie in a sheet
@@ -82,18 +92,30 @@ try:
       A.click('#oper [data-opt=player]');A.locator('#oper [data-opp]').nth(1).click();op('−5');has(A,'#oper [data-opp].on:has-text("35")','life')
       A.fill('#optk','Soldier 2/2');A.fill('#optq','2');op('Create token')
       A.locator('#oper [data-opp]').nth(0).click();A.fill('#optk','Knight 3/3');A.fill('#optq','1');op('Create token')
-      has(B,'.c[aria-label^="Soldier"]','token')
+      if not os.environ.get('PHONE'):has(B,'.c[aria-label^="Soldier"]','token')  # a phone shows only the opening hand while it is being chosen
       A.click('#oper [data-opa=side]');A.locator('.c[aria-label^="Knight"]').first.click();has(A,'#oper p b:has-text("Knight")','a click chooses the card')
       A.fill('#opx','7');A.fill('#opy','6');op('Set');op('+1/+1')
       has(A,'.c[aria-label^="Knight"]:has-text("8/7")','power and toughness')
       for w,h in((1920,1080),(1300,850),(390,844)):
         A.set_viewport_size({'width':w,'height':h});A.wait_for_timeout(400);r=A.evaluate("(()=>{const e=document.querySelector('#oper'),r=e.getBoundingClientRect();return[r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight+1,e.scrollWidth<=e.clientWidth+1]})()")
         ck(f'the panel fits {w}x{h} {r}',all(r))
-        for k in('flow','player','card'):
+        for k in('flow','player','card','team'):
           A.click(f'#oper [data-opt={k}]')
           if os.environ.get('SHOT'):A.screenshot(path=os.environ['SHOT']+f'.op{w}{k}.png')
       A.set_viewport_size({'width':1300,'height':850});op('Step back');A.wait_for_timeout(400)
       op('Go on');has(B,'#netbar:not(:has-text("Paused"))','the game goes on')
+      # a sub-operator gets the panel, the role can be handed over and taken back
+      bop=lambda t:B.click(f'#oper button:has-text("{t}")')
+      A.click('#oper [data-opt=team]');op('Make sub-operator');has(B,'#netbar [data-a=operator]','a sub-operator gets the button')
+      B.click('#netbar [data-a=operator]');B.click('#oper [data-opt=player]');ck('sub-operators cannot remove players or name others',B.locator('#oper [data-opa=kick], #oper [data-opt=team]').count()==0)
+      B.locator('#oper [data-opp]').nth(0).click();bop('+5');has(A,'#netbar .optag:has-text("Ann, Ben")','both are named');has(B,'#oper [data-opp].on:has-text("45")','a sub-operator changes the table')
+      if os.environ.get('SHOT'):A.screenshot(path=os.environ['SHOT']+'.team.png')
+      op('Hand over the role');op('Really hand over?');has(B,'#oper [data-opt=team]','the new operator names operators');has(A,'#oper button:has-text("Take the role back")','the host can take it back')
+      ck('without the role the tools are gone',A.locator('#oper [data-opt]').count()==0)
+      if os.environ.get('SHOT'):A.screenshot(path=os.environ['SHOT']+'.handed.png');B.screenshot(path=os.environ['SHOT']+'.newop.png')
+      op('Take the role back');has(A,'#oper [data-opt=team]','taken back')
+      try:B.wait_for_selector('#netbar [data-a=operator]',state='detached',timeout=8000)
+      except Exception:bad.append('operator: the button stays after the role is gone')
       op('Switch off');has(A,'#oper button:has-text("Switch on operator mode")','off');A.click('[data-a=operator]');ck('closed',A.locator('#oper').count()==0)
       print('operator mode checked')
     done=0;idle=0;clicks=[]

@@ -146,7 +146,7 @@ const momentMine=()=>{const it=G?.stack.at(-1);return it&&!it.ok&&!G.over&&!G.fa
 // whose decision is it? null: nobody's, the holder lets the computer opponents play on
 // Publish one decision number per actionable window, independent of view
 // delivery, clocks and reconnects. Never include a private prompt payload.
-// Several players can have a window at once (combat stops, blocks), each with a number of their own: seat → {ref, key, id}.
+// Several players can have a window at once (combat stops, blocks, mulligans), each with a number of their own: seat → {ref, key, id}.
 let decisionSerial=0, lastDecision=new Map();
 function decisionFields(){
   const top=G.stack.at(-1),prompt=G.prompts[0];
@@ -159,7 +159,7 @@ function decisionFields(){
   const ref=pending?prompt:effect||top||stopNow()||G;
   const open=moment?[seat]:openSeats();
   // what the others in a shared window do leaves this player's number alone, unless something was put on the stack
-  const key=[seat,kind,step,G.turns,...(kind==='stop'&&sharedStop()||pending&&prompt.t==='block'?[G.prioritySeq]:[G.ev,G.priority?.seq])].join('|');
+  const key=[seat,kind,step,G.turns,...(kind==='stop'&&sharedStop()||pending&&sharedPrompt(prompt)?[G.prioritySeq]:[G.ev,G.priority?.seq])].join('|');
   for(const k of lastDecision.keys())if(k!==seat&&!open.includes(k))lastDecision.delete(k);
   let d=lastDecision.get(seat);
   if(!d||d.ref!==ref||d.key!==key)lastDecision.set(seat,d={ref,key,id:seat==null?null:++decisionSerial});
@@ -167,7 +167,9 @@ function decisionFields(){
     prioritySeat:kind==='prompt'||kind==='effect'?null:seat};
 }
 function invalidateDecision(seat){if(seat==null)lastDecision.clear();else lastDecision.delete(seat)}
-// In combat everyone who may respond is asked at the same time, and so are all players who can block.
+// In combat everyone who may respond is asked at the same time, and so are all players who can block. Before the game
+// everyone chooses an opening hand at the same time. sharedPrompt: which prompts are open together with this one.
+const PRE_GAME=['mull','bottom'],sharedPrompt=P=>P.t==='block'?x=>x.t==='block':PRE_GAME.includes(P.t)?x=>PRE_GAME.includes(x.t):null;
 const sharedStop=()=>{const t=stopNow();return t&&!t.ord&&(combatStop()||G.tasks[1]?.t==='decl')?t:null}; // decl: the attack waits for this stop; ord: someone holds the game here, turn order
 const combatStop=()=>{const t=stopNow();return!!t&&(t.k===4||!!G.cb)};
 // the button that passes for the combat, with the next own stop it would end at
@@ -177,17 +179,17 @@ function openSeats(){
   const o=owner(),P=G?.prompts[0];if(o==null)return[];
   const here=k=>G.players[k]&&!G.players[k].ai&&!G.players[k].dead;
   if(P&&!(P.t==='block'&&G.stack.length)){
-    if(P.t!=='block')return[o];
-    const n=G.prompts.findIndex(x=>x.t!=='block'),L=(n<0?G.prompts:G.prompts.slice(0,n)).map(x=>x.h??0).filter(here);
+    const same=sharedPrompt(P);if(!same)return[o];
+    const n=G.prompts.findIndex(x=>!same(x)),L=(n<0?G.prompts:G.prompts.slice(0,n)).map(x=>x.h??0).filter(here);
     return L.length?L:[o]}
   const t=sharedStop();
   return t&&!G.players.some(q=>here(q.i)&&q.tr.length)?t.w.filter(here):[o]}
-// The whole interface reads the first block prompt and the first seat of a stop. This puts the seat's own one there;
+// The whole interface reads the first prompt and the first seat of a stop. This puts the seat's own one there;
 // returns how to undo it.
 function faceTo(seat){
   if(!openSeats().includes(seat)||owner()===seat)return()=>{};
-  const P=G.prompts,t=stopNow();
-  if(P[0]?.t==='block'&&!G.stack.length){const old=[...P],k=P.findIndex(x=>x.t==='block'&&(x.h??0)===seat);P.unshift(...P.splice(k,1));return()=>P.splice(0,P.length,...old)}
+  const P=G.prompts,t=stopNow(),same=P[0]&&!(P[0].t==='block'&&G.stack.length)&&sharedPrompt(P[0]);
+  if(same){const old=[...P],k=P.findIndex(x=>same(x)&&(x.h??0)===seat);P.unshift(...P.splice(k,1));return()=>P.splice(0,P.length,...old)}
   const old=t.w;t.w=[seat,...old.filter(k=>k!==seat)];return()=>{t.w=old}}
 function owner(){
   if(!G||G.over||G.fault||G.opPause)return null; // opPause: the operator (server/operator.js) has stopped the game
@@ -267,14 +269,14 @@ function netBar(){
   let b=$('#netbar');const de=document.documentElement.style;if(!G?.net||U.view!=='game'){if(b){b.remove();de.removeProperty('--nbh')}chatPanel();operPanel();return}
   if(!b){b=document.createElement('div');b.id='netbar';b.setAttribute('aria-live','polite');document.body.prepend(b);b.addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(a&&H[a])H[a]()})}
   const o=owner(),nm=k=>k===o&&o!==HU&&G.open?.length>1?G.open.map(j=>esc(G.players[j]?.name||'?')).join(', '):esc(G.players[k]?.name||'?'),off=o!=null&&!onlineIds().has(G.net.ids[o]);
-  const op=G.op!=null&&G.players[G.op]?esc(G.players[G.op].name):null;
-  const t=G.opPause?`<b>Paused by the operator</b>${G.op===HU&&!NET.spec?'':` (${op})`}`:G.fault?'Game paused ('+esc(G.fault)+')':G.over?(onHost()?'The game is over.':`The game is over. ${esc(ON.room?.seats.find(s=>s.id===ON.room.host)?.name||'The host')} can open the table again.`)
+  const op=G.op!=null&&G.players[G.op]?[G.op,...(G.subs||[])].map(k=>esc(G.players[k].name)).join(', '):null;
+  const t=G.opPause?`<b>Paused by the operator</b>${opMine()?'':` (${op})`}`:G.fault?'Game paused ('+esc(G.fault)+')':G.over?(onHost()?'The game is over.':`The game is over. ${esc(ON.room?.seats.find(s=>s.id===ON.room.host)?.name||'The host')} can open the table again.`)
     :NET.spec?`<b>You are watching.</b> ${o!=null?`Waiting for ${nm(o)}. `:''}You get a seat when this game is over.`
-    :G.players[HU]?.away?`<b>${G.players[HU].away===3?'The host has handed your seat to the computer.':G.players[HU].away===2?'Your connection was lost.':'Your time ran out.'}</b> The computer is playing for you.`+' <button class="b s p" data-a="netback">Take my seat back</button>'
+    :G.players[HU]?.away?`<b>${G.players[HU].away===3?'The operator has handed your seat to the computer.':G.players[HU].away===2?'Your connection was lost.':'Your time ran out.'}</b> The computer is playing for you.`+' <button class="b s p" data-a="netback">Take my seat back</button>'
     :NET.wait?'Sending …':o===HU?'<b>Your decision</b>':o!=null?`Waiting for <b>${nm(o)}</b>${off?' (connection lost, the seat is kept for a while)':''} …`:'The computer opponents are playing …';
   const ck=NET.clk&&NET.clk.s===o&&!G.over&&!NET.wait&&!G.players[HU]?.away?Math.max(0,Math.ceil((NET.clk.end-Date.now())/1000)):null;clearTimeout(NET.tk);if(ck!=null&&ck>0)NET.tk=setTimeout(netBar,1000);
   b.className=o!=null&&isMe(o)?'me':'';
-  b.innerHTML=`<span>Online · table ${esc(G.net.code||ON.room?.code||'')}</span><span class="nt">${t}${ck!=null?` <span class="${ck<=20?'bad':'dim'}" title="Time for this decision; after that the computer plays for ${o===HU?'you':nm(o)}">${Math.floor(ck/60)}:${String(ck%60).padStart(2,'0')}</span>`:''}</span>${op!=null?`<span class="optag${G.op===HU&&!NET.spec?' me':''}">Operator: ${op}</span>`:''}${onHost()&&!NET.spec?`<button class="b s${OPER.open?' p':''}" data-a="operator" aria-expanded="${OPER.open}">Operator</button>`:''}${onHost()?(G.over?'<button class="b s p" data-a="onend">Back to the table</button>':'<button class="b s" data-a="onstop">End game</button>'):''}<button class="b s${ON.chOpen?' p':''}" data-a="chtoggle" aria-expanded="${!!ON.chOpen}">Chat${ON.unread?` <span class="tag">${ON.unread}</span>`:''}</button><button class="b s" data-a="onquit">Leave</button>`;de.setProperty('--nbh',b.offsetHeight+'px');if(scrollY)scrollTo(0,0);chatPanel();operPanel()}
+  b.innerHTML=`<span>Online · table ${esc(G.net.code||ON.room?.code||'')}</span><span class="nt">${t}${ck!=null?` <span class="${ck<=20?'bad':'dim'}" title="Time for this decision; after that the computer plays for ${o===HU?'you':nm(o)}">${Math.floor(ck/60)}:${String(ck%60).padStart(2,'0')}</span>`:''}</span>${op!=null?`<span class="optag${opMine()?' me':''}">Operator: ${op}</span>`:''}${onHost()&&!NET.spec||opMay()?`<button class="b s${OPER.open?' p':''}" data-a="operator" aria-expanded="${OPER.open}">Operator</button>`:''}${onHost()?(G.over?'<button class="b s p" data-a="onend">Back to the table</button>':'<button class="b s" data-a="onstop">End game</button>'):''}<button class="b s${ON.chOpen?' p':''}" data-a="chtoggle" aria-expanded="${!!ON.chOpen}">Chat${ON.unread?` <span class="tag">${ON.unread}</span>`:''}</button><button class="b s" data-a="onquit">Leave</button>`;de.setProperty('--nbh',b.offsetHeight+'px');if(scrollY)scrollTo(0,0);chatPanel();operPanel()}
 // what someone who is only watching may click: look at cards, zones, the log and the menu
 const NETVIEW=new Set(['onstop','ft','sel','zone','dclose','pl','more','close','showlog','noop','onend','onquit','lands','setup','again','onagain','netback','chtoggle','pHelp','pFull','fbOpen']);
 // only the player whose decision it is can act; everyone else (and that player while a command is on its way) watches

@@ -81,8 +81,15 @@ Browser C ─┘   (Caddy, frp)       └─ table 2: …
   While every player is offline the game stands still: no clock runs, the computer takes no seat, and whoever comes back
   first goes on (`hold`). If the server needs the memory, it closes the table that was left alone for the longest time.
 - **The host role** survives a reload. After the grace time the next player online holds it, and the host gets it back on
-  returning; operator mode goes with the role. If the host's connection drops, or anyone leaves, between "Start game" and
+  returning; the operator role goes with it unless it was handed to another player. If the host's connection drops, or anyone leaves, between "Start game" and
   the deal, no cards are dealt and everyone is back at the table (`cancelDeal` in `server/lobby.mjs`).
+- **Opening hands.** Everyone chooses at the same time: the prompts `mull` and `bottom` of all seats are open together
+  (`sharedPrompt` and `openSeats` in `src/ui-online.js`, as with blocks), each with its own decision number and clock. The
+  game starts when the last one has kept. Until then a seat can send nothing but `keep`, `mull` and `picked`.
+- **Operators.** Every `op` command is checked in `server/operator.js`. The operator is the host, or the player the role was
+  handed to (`G.opr`; views carry the seat as `opl`); `lead {p}` hands it over, and the host can always take it back.
+  `sub {p, on}` names sub-operators (`G.subs`): they use the whole panel and may switch the mode on, but can't name
+  operators or remove players. Whoever leaves the table loses the role; it goes back to the host.
 - **Stops and "Moment!".** Each player picks phases in the stop strip (kept in their browser) and the browser sends
   them with the command `stops` (`G.stops[seat] = {seat whose turn: bits}`, bit k = phase k of Untap, Upkeep, Draw,
   Main 1, Combat, Main 2, End; `G.mom[seat]` = Moment! seconds). Every phase of a turn is a task `{t:'stp',k,p}` in
@@ -97,7 +104,8 @@ Browser C ─┘   (Caddy, frp)       └─ table 2: …
 
 - No browser receives another player's hand, any library order, or library cards it may not look at. The server
   tests (`tests/server/game.test.mjs`) and `tests/online.py` (two real browsers) check every message for this.
-- Since version 24.5 the tools below work online only while the host has operator mode on (`G.op`).
+- Since version 24.5 the tools below work online only while operator mode is on (`G.op`), also leaving out a forced
+  sacrifice ("Prevented", command `skip`).
 - The manual tools of the playtester (move a card, change life, mill, take control …) stay available to the player
   whose decision it is, as in solo play. They can only name cards that player can see.
 - The log is per player: a line that names a card only one player may know (a card found and put into a hand, a card put on top of a library, a card moved by hand out of a hand or library) reads "a card" for everybody else (`log(p, s, k, x)`, `x` is the short version). Cards exiled face down (`fdx`) and face-down creatures (`vr: 'fd'`) show as face-down cards to the other players.

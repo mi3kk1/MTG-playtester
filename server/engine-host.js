@@ -11,7 +11,7 @@ const HOST = (() => {
   const CLK = new Map();            // the clocks of the deciding seats: seat → end, time in ms
   const LRN = new Map();            // card name → the looked-up card data the host sent (other browsers get it when the card shows)
 
-  const OP = Operator((seat, id) => !!VIS.get(seat)?.has(id)); // the host's operator mode (operator.js)
+  const OP = Operator((seat, id) => !!VIS.get(seat)?.has(id)); // operator mode (operator.js)
 
   // ---- starting and running the game
 
@@ -43,7 +43,7 @@ const HOST = (() => {
       net: { v: 2, code: m.code || '', ids: m.players.map(p => p.id ?? null) },
     });
     G.ich = null;
-    OP.forget();
+    OP.begin(m.players[m.host] && !m.players[m.host].ai ? m.host : HU);
     return drive();
   }
 
@@ -257,7 +257,11 @@ const HOST = (() => {
     // the ids of a mode choice are option numbers, not cards (CM.mo checks them)
     if (!idsOk(seat, n === 'mo' ? { ...a, ids: null } : a)) return 'That card is not visible to you.';
     HU = seat;
-    if (!handOk() && byHand(n, a, seat)) return HANDNO;
+    const hand = byHand(n, a, seat);
+    if (!handOk() && hand) return HANDNO;
+    // opening hands: nothing else before they are chosen, and no mulligan afterwards
+    if (PRE_GAME.includes(pending) ? !hand && !FREE.has(n) && !(pending === 'mull' ? ['keep', 'mull'] : ['picked']).includes(n) : ['keep', 'mull'].includes(n))
+      return PRE_GAME.includes(pending) ? 'Choose your opening hand first.' : 'The opening hands are chosen already.';
     if (!['stops', 'unpeek'].includes(n)) OP.remember();
     const note = handNote(seat, n, a);
     return tableStep(() => {
@@ -295,6 +299,7 @@ const HOST = (() => {
     const p = G?.players[seat];
     if (!p || p.dead || (p.ai && !p.away)) return;
     delete p.away;
+    OP.gone(seat);
     p.sm = false;
     handOver(p);
     log(-1, `${p.name} has left the table, the computer plays on for them.`, 'q');
@@ -369,7 +374,7 @@ const HOST = (() => {
     delete g.ruleReplay;
     if (g.cstop) g.cstop = { [seat]: g.cstop[seat] || 0 }; // where someone means to act in combat is their secret
     delete g.afterChoices;
-    Object.assign(g,decisionFields(),{open:openSeats(),opBack:OP.steps()});
+    Object.assign(g,decisionFields(),{open:openSeats(),opBack:OP.steps(),opl:OP.lead()});
     // pub: public text of a rule question (revealed cards), shown to the waiting seats too
     g.prompts = g.prompts.map(p => (p.mir || p.t === 'rulePick') && p.h !== seat ? { t: 'waiting', h: p.h, ...(p.t === 'rulePick' && p.pub && { pub: p.pub }) } : p);
     let k = 0;

@@ -23,7 +23,7 @@ const trOf = id => ME().tr.find(x => x.id === id),
 // looks that a card asks for open it themselves.
 const libFree = p => p?.manT === G.turns && handOk();
 // Tools by hand (moving cards, life, mana, tokens, casting for free …) go past the rules. Alone everyone may use them;
-// online only while the host has operator mode on (G.op, server/operator.js). The server refuses them otherwise.
+// online only while operator mode is on (G.op, server/operator.js). The server refuses them otherwise.
 const HANDS = new Set([
   'put',
   'pt',
@@ -51,6 +51,8 @@ const handOk = () => !G?.net || G.op != null;
 function byHand(n, a = {}, seat = HU) {
   if (n === 'shuf' && a.q && G.players[seat]?.sqv) return false; // closing a search that a card asked for, also without a find
   if (HANDS.has(n)) return true;
+  // leaving out a choice that isn't optional ("Prevented"); declining to pay and keeping the trigger order are normal moves
+  if (n === 'skip') return !['counterPay', 'trOrder'].includes(G.prompts[0]?.t);
   const p = G.players[seat],
     w = a.id != null && where(a.id);
   if (n === 'peek') return !a.fx;
@@ -61,7 +63,7 @@ function byHand(n, a = {}, seat = HU) {
   if (n === 'cast') return !!a.adj || (!!a.o?.free && !(a.wsp && stat(p, 'wsp').some(({ s }) => s.wst !== G.turns)));
   return false;
 }
-const HANDNO = 'Tools by hand work online only while the host has operator mode on.';
+const HANDNO = 'Tools by hand work online only while operator mode is on.';
 // the target of the attack: any living opponent (a human one too, online), or 'w'+id for a planeswalker or battle.
 // The first target is picked automatically; when the player then picks one, the creatures already marked
 // for that automatic target go along. After that each creature keeps the target it was marked for (a click
@@ -559,6 +561,14 @@ const CM = {
       )
         return;
     }
+    if (
+      current?.t === 'bottom' &&
+      (!Array.isArray(a.ids) ||
+        new Set(a.ids).size !== a.ids.length ||
+        a.ids.length !== Math.min(current.n, ME().hand.length) ||
+        a.ids.some(id => !ME().hand.some(i => i.id === id)))
+    )
+      return;
     if (
       current?.cleanup &&
       (!Array.isArray(a.ids) ||

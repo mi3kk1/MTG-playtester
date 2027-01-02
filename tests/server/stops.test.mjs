@@ -24,7 +24,7 @@ function decide(H, s, seen) {
     if (P.t === 'due' || P.t === 'shock') return ['dueno', {}];
     if (P.t === 'bra') return ['braok', {}];
     if (P.t === 'rulePick') return ['rulePick', { seq: P.seq, pick: 0 }];
-    return ['skip', {}];
+    G.op ??= 0; return ['skip', {}]; // needs operator mode
   }
   if (p.tr.length) return ['trdrop', { t: p.tr[0].id }];
   const it = G.stack.at(-1);

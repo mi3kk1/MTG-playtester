@@ -16501,7 +16501,7 @@ function advance(max=1e5){
     if(G.over)return'over';
     if(G.fault)return'paused';
     if(G.prompts.length&&!(G.prompts[0].t==='block'&&G.stack.length)){ // prompts that can't be fulfilled (e.g. a second sacrifice without a creature) are dropped
-      const P=G.prompts[0],p=G.players[P.h??0],n=P.t==='sac'?p.bf.filter(i=>matches(i,P.ts)&&!unsacrificed(i)&&(!P.flt||fit(i,P.flt,p))).length:P.t==='keep'?p.bf.filter(i=>matches(i,P.ts)).length:'due shock'.includes(P.t)?(P.lose||byId(P.id)?1:0):'tax bra'.includes(P.t)?99:P.t==='disc'||P.t==='bottom'||P.t==='top'?p.hand.length:P.t==='block'&&!G.cb?.atks.some(a=>a.def===(P.h??0))?0:99;
+      const P=G.prompts[0],p=G.players[P.h??0],n=P.t==='sac'?p.bf.filter(i=>i.id!==P.no&&matches(i,P.ts)&&!unsacrificed(i)&&(!P.flt||fit(i,P.flt,p))).length:P.t==='keep'?p.bf.filter(i=>matches(i,P.ts)).length:'due shock'.includes(P.t)?(P.lose||byId(P.id)?1:0):'tax bra'.includes(P.t)?99:P.t==='disc'||P.t==='bottom'||P.t==='top'?p.hand.length:P.t==='block'&&!G.cb?.atks.some(a=>a.def===(P.h??0))?0:99;
       if(!n){G.prompts.shift();continue}if(P.n>n&&'disc sac bottom top keep'.includes(P.t))P.n=n;return'prompt'}
     prepareStack();
     if (G.prompts[0]?.t === 'trOrder') return 'prompt';
@@ -21642,7 +21642,7 @@ const manual=c=>c.un>0||c.fx.some(f=>f.op==='?');
 // the label on the card: only a card on which nothing at all runs by itself says "by hand"
 const manL=c=>c.cr||c.kw||c.mana||c.fx.some(f=>f.op!=='?')?'partly automatic':'by hand';
 const manN=c=>Math.max(c.un||0,c.fx.filter(f=>f.op==='?').length);
-const manBox=(c,kurz)=>{const H=c.fx.filter(f=>f.op==='?'&&f.a[0]);return`<div class="man"><b>${manN(c)===1?'One part':manN(c)+' parts'} of this card ${manN(c)===1?'doesn’t':'don’t'} run automatically</b>${kurz?'':`<span>${H.length?H.map(f=>esc(trT(f))+'“'+esc(qt(f.a))+'”').join('<br>'):'Read the card text. '+(handOk()?'Do the rest on the card via “More …”.':'The rest needs operator mode, which the host can switch on.')}</span>`}</div>`};
+const manBox=(c,kurz)=>{const H=c.fx.filter(f=>f.op==='?'&&f.a[0]);return`<div class="man"><b>${manN(c)===1?'One part':manN(c)+' parts'} of this card ${manN(c)===1?'doesn’t':'don’t'} run automatically</b>${kurz?'':`<span>${H.length?H.map(f=>esc(trT(f))+'“'+esc(qt(f.a))+'”').join('<br>'):'Read the card text. '+(handOk()?'Do the rest on the card via “More …”.':'The rest needs operator mode, which the operator can switch on.')}</span>`}</div>`};
 const ik=i=>i.t!=null&&!i.ck?'T'+i.t:card(i).n;
 function cardEl(i,o={}){if(i.fdx!=null&&i.fdx!==HU&&!G?.net)i={...i,k:HIDK}; /* exiled face down (the server hides it in online games) */
   const c=card(i),im=imgOf(ik(i)),cr=c.cr&&!o.raw,ch=im&&o.bf&&(pow(i)+'/'+tou(i)!==c.p+'/'+c.q);
@@ -21853,7 +21853,7 @@ function setup() {
   const ok = S.seats[0] && getDeck(S.seats[0]).n >= 40 && S.seats.slice(1).some(k => k && getDeck(k).n >= 40);
   app.innerHTML = `<div class="setup lob">${MENU.top()}
   ${ON.tab === 'online' ? onPage() : soloPage(ok)}
-  <footer class="foot">Decks can be imported from files of Cockatrice, Moxfield, Archidekt, Arena, MTGO, Forge and XMage, pasted as text, or dropped anywhere on this page. More in <button class="lk" data-a="mSet">Settings</button>.<br><b class="ver">Version 24.88, 2027-01-02</b></footer></div>${impDlg()}${chkDlg()}${PLUS.dlg()}`;
+  <footer class="foot">Decks can be imported from files of Cockatrice, Moxfield, Archidekt, Arena, MTGO, Forge and XMage, pasted as text, or dropped anywhere on this page. More in <button class="lk" data-a="mSet">Settings</button>.<br><b class="ver">Version 24.89, 2027-01-02</b></footer></div>${impDlg()}${chkDlg()}${PLUS.dlg()}`;
   PLUS.edWire();
   if (ON.avail && ON.tab === 'online') onDeckSync();
 }
@@ -22345,10 +22345,10 @@ function stepAll(){
   if(M?.k==='cost'&&M.of==='vary'){const n=M.ids.length,w=esc(flT(M.flt==='Permanent'?'':M.flt)||(M.z==='bf'?'permanent':'card'));return{big,h:`<h2>${{S:'Sacrifice',T:'Tap',R:'Return to hand:',D:'Discard',H:'Exile from your hand:',G:'Exile'}[M.ty]} any number: ${w}${M.rnd?', at random':''}${M.min?` (at least ${M.min})`:''}</h2>${M.rnd?'<p>Mark as many cards as you want to discard. Which ones is random.</p>':''}<p>${esc(M.txt)}</p>`,main:['costok',`Pay (${n})`,costFits(M)?'':'disabled'],alt:[['cancel','Cancel']]}}
   if(M?.k==='cost')return{big,h:`<h2>${M.z==='bf'?`${{T:'Tap',R:'Return to hand:',bl:'Blight:'}[M.ty]||'Sacrifice'} ${M.n}× ${esc(flT(M.flt==='Permanent'?'':M.flt)||'permanent')}`:M.z==='gy'?`Exile ${M.n} from the graveyard`:`Discard ${M.n}× ${esc(flT(M.flt)||'card')}`}</h2><p>${esc(M.txt)}</p>`,main:['costok',`Pay (${M.ids.length}/${M.n})`,M.ids.length===M.n?'':'disabled'],alt:[['cancel','Cancel']]};
   if(M?.k==='atk'){const n=Object.keys(M.atk).length,by={};for(const d of Object.values(M.atk))by[d]=(by[d]||0)+1;const sum=Object.entries(by).map(([d,k])=>`${k} → <b>${defNm(/^w/.test(d)?d:+d)}</b>`).join(', ');return{big,h:`<h2>Who attacks?</h2><p>Click your creatures. They attack <b>${defNm(U.def)}</b>.</p>${n?`<p>Attacking now: ${sum}</p>`:''}<p class="dim">For a different target, click that opponent${M.W?.length?', planeswalker or battle':''} first.</p>`,main:['atkgo',n?`Attack with ${n}`:'Attack',n?'':'disabled','r'],alt:[['atkall','All'],['cancel','Cancel']]}}
-  if(P?.t==='mull'){const l=me.hand.filter(i=>card(i).land).length,fr=G.opts.mull==='free';return{big,h:`<h2>Opening hand with ${l} ${l===1?'land':'lands'}</h2><p>${esc(G.start!==HU?G.players[G.start].name+' starts.':'You start.')}</p><p class="dim">${fr?`Mulligans are free, you always get 7 new cards.${me.mull?` So far ${me.mull}.`:''}`:me.mull?`Mulligan ${me.mull}${me.mull>1?`. If you keep, ${me.mull===2?'1 card goes':(me.mull-1)+' cards go'} to the bottom of the library.`:', still free.'}`:'The first mulligan is free.'}</p>`,main:['keep','Keep'],alt:[['mull','Mulligan']]}}
+  if(P?.t==='mull'){const l=me.hand.filter(i=>card(i).land).length,fr=G.opts.mull==='free';return{big,h:`<h2>Opening hand with ${l} ${l===1?'land':'lands'}</h2><p>${esc(G.start!==HU?G.players[G.start].name+' starts.':'You start.')}</p><p class="dim">${fr?`Mulligans are free, you always get 7 new cards.${me.mull?` So far ${me.mull}.`:''}`:me.mull?`Mulligan ${me.mull}${me.mull>1?`. If you keep, ${me.mull===2?'1 card goes':(me.mull-1)+' cards go'} to the bottom of the library.`:', still free.'}`:'The first mulligan is free.'}</p>${G.net&&G.open?.length>1?`<p class="dim">Everyone decides at the same time. Still choosing: ${G.open.filter(k=>k!==HU).map(k=>esc(G.players[k].name)).join(', ')}.</p>`:''}`,main:['keep','Keep'],alt:[['mull','Mulligan']]}}
   if(t&&U.wait==='ask'&&U.ask==='fof'){const T=me.lib.slice(0,+t.f.a[0]||5).sort((x,y)=>hv(me,y)-hv(me,x)),q=L=>`<div class="pl5">${L.map(i=>cardEl(i,{a:'noop'})).join('')}</div>`;return{big,h:`<h2>${esc(t.n)}: Which pile do you take?</h2><p class="dim">An opponent split the top cards like this. The other pile goes to the graveyard.</p>`+q(T.slice(0,1))+B('fof','Take this card','data-n="0"')+q(T.slice(1))+B('fof',`Take these ${T.length-1}`,'data-n="1"'),main:['fof',`Take ${T.length-1} cards`,'data-n="1"'],alt:[]}}
   if(t&&U.wait==='step')return{big,h:`<h2>${me.tr.length>1?me.tr.length+' effects waiting':'Your effect'}</h2>`+neu()+list(),main:['go','Do it'],alt:[['trx','Skip',`data-id="${t.id}"`]]};
-  if(t&&U.wait==='ask'&&U.ask==='man'){const c=card(t.src);return{big,h:`<h2>You do this by hand</h2>`+(t.f.a[0]?`<div class="man"><b>${esc(trT(t.f))||'Effect:'}</b><span>“${esc(qt(t.f.a))}”</span></div>`:manBox(c))+(handOk()?'':'<p>Online this needs operator mode: ask the host to switch it on, then come back to this effect.</p>')+`<div class="ci">${cardEl({...t.src,id:-5},{a:'noop'})}<div><h2 lang="en">${esc(t.n)}</h2><span class="dim">${esc(typ(c.t))}</span></div></div>`+neu(),main:['tr','Done',`data-id="${t.id}"`],alt:[['mute','Stop reporting this',`data-id="${t.id}"`]]}}
+  if(t&&U.wait==='ask'&&U.ask==='man'){const c=card(t.src);return{big,h:`<h2>You do this by hand</h2>`+(t.f.a[0]?`<div class="man"><b>${esc(trT(t.f))||'Effect:'}</b><span>“${esc(qt(t.f.a))}”</span></div>`:manBox(c))+(handOk()?'':'<p>Online this needs operator mode: ask the operator to switch it on, then come back to this effect.</p>')+`<div class="ci">${cardEl({...t.src,id:-5},{a:'noop'})}<div><h2 lang="en">${esc(t.n)}</h2><span class="dim">${esc(typ(c.t))}</span></div></div>`+neu(),main:['tr','Done',`data-id="${t.id}"`],alt:[['mute','Stop reporting this',`data-id="${t.id}"`]]}}
   if(t&&U.wait==='ask'){const k=U.ask,b={pay:['tr',t.f.pay==='|'?'Yes':t.f.pay?.[0]==='^'?'Choose targets':'Pay'],srch:['tr','Search for a card'],look:['tr','Look'],man:['tr','Done'],num:['tr','Do it']}[k]||['tr','Continue'];return{big,h:`<h2>${k==='man'?'You do this by hand':k==='pay'?'Do you want to?':'Your decision'}</h2>`+neu()+list(),main:[b[0],b[1],`data-id="${t.id}"`],alt:[k==='man'?['mute','Stop reporting this',`data-id="${t.id}"`]:['trx',k==='pay'?t.f.pay==='|'?'No':'Don’t pay':'Skip',`data-id="${t.id}"`]]}}
   if(t&&U.run){const n=me.tr.length;return{big,h:`<h2>${n>1?n+' effects one after another':'Effect'}</h2>`+list(),main:U.hold?['go','Continue']:['fast','Skip','','n'],alt:U.hold?[['trx','Skip',`data-id="${t.id}"`]]:[['hold','Stop']]}}
   if(P?.t==='tax')return{big,h:`<h2>${esc(P.s)}</h2>`+neu()+`<p>${esc(G.players[P.p].name)}: ${esc(cap(fxT(P.f)))}, unless you pay ${P.n} mana.</p>`,main:['taxno','Don’t pay','','n'],alt:[['taxyes',`Pay ${P.n} mana`,planPay(me,{g:P.n,pips:[],x:0})?'':'disabled']]};
@@ -22369,7 +22369,7 @@ function stepAll(){
   if(P?.t==='shock')return{big,h:`<h2>${esc(P.s)}</h2><p>Pay ${P.n} life so the land enters untapped.</p>`,main:['dueno','Leave it tapped','','n'],alt:[['shyes',`Pay ${P.n} life`]]};
   if(P?.t==='due'){const pl=planPay(me,P.c)&&(!P.e||exOk(me,extras(P.e),P.id)),due=[P.c.cmc||!P.e?`${P.c.cmc} mana`:'',P.e?costT('0',P.e).replace(/^0 mana(, | and )?/,''):''].filter(Boolean).join(' and ');return{big,h:`<h2>${esc(P.w)}: ${esc(P.s)}</h2><p>Pay: ${due}. Otherwise ${P.lose?'you lose the game':'the card is sacrificed'}.</p>`,main:['dueyes',`Pay ${P.e?'it':due}`,pl?'':'disabled'],alt:[['dueno',P.lose?'Lose the game':'Sacrifice']]}}
   if(P?.t==='bra')return{big,h:`<h2>${esc(P.s)}</h2><p>Sacrifice a card that shares a type (green border), otherwise you lose 2 life and ${esc(G.players[P.p].name)} draws a card.</p>`,main:['braok',U.picks.length?'Sacrifice':'Don’t sacrifice']  ,alt:[]};
-  if(P&&P.t!=='block')return{big,h:`<h2>${P.t==='disc'?`Discard ${P.n} card${P.n>1?'s':''}`:P.t==='sac'?(P.any?'Sacrifice any number':`Sacrifice ${P.n}`):P.t==='keep'?(P.n>1?`You keep ${P.n}, the rest is sacrificed`:'You keep one'):P.t==='top'?`Put ${P.n} on top of the library`:`Put ${P.n} on the bottom of the library`}</h2><p>${P.s?esc(P.s)+'. ':''}Click the cards ${P.t==='sac'||P.t==='keep'?'on your battlefield':'in your hand'}.${P.t==='top'?' The last one you click ends up on top.':''}</p>`,main:['picked',P.any?`Confirm (${U.picks.length})`:`Confirm (${U.picks.length}/${P.n})`,P.any||U.picks.length===P.n||P.bl&&U.picks.length===1&&(typeof P.bl==='string'?fit(where(U.picks[0]).c,P.bl,ME()):card(where(U.picks[0]).c).t.startsWith('Basic'))?'':'disabled'],alt:P.t==='sac'&&!P.any?[['skip','Prevented']]:[]};
+  if(P&&P.t!=='block')return{big,h:`<h2>${P.t==='disc'?`Discard ${P.n} card${P.n>1?'s':''}`:P.t==='sac'?(P.any?'Sacrifice any number':`Sacrifice ${P.n}`):P.t==='keep'?(P.n>1?`You keep ${P.n}, the rest is sacrificed`:'You keep one'):P.t==='top'?`Put ${P.n} on top of the library`:`Put ${P.n} on the bottom of the library`}</h2><p>${P.s?esc(P.s)+'. ':''}Click the cards ${P.t==='sac'||P.t==='keep'?'on your battlefield':'in your hand'}.${P.t==='top'?' The last one you click ends up on top.':''}</p>`,main:['picked',P.any?`Confirm (${U.picks.length})`:`Confirm (${U.picks.length}/${P.n})`,P.any||U.picks.length===P.n||P.bl&&U.picks.length===1&&(typeof P.bl==='string'?fit(where(U.picks[0]).c,P.bl,ME()):card(where(U.picks[0]).c).t.startsWith('Basic'))?'':'disabled'],alt:P.t==='sac'&&!P.any&&handOk()?[['skip','Prevented']]:[]};
   if(P){const V=kampfV().filter(r=>r.d===HU),sp=V.reduce((s,r)=>s+(r.w!=null?0:r.p),0),st=V.reduce((s,r)=>s+(r.w!=null?0:r.t),0),m=new Map();for(const r of V){const a=byId(r.id),k=(G.cb.bl[r.id]||[]).length?r.id:stackKey(a)+r.p;m.has(k)?m.get(k).q++:m.set(k,{r,a,q:1})}
     return{big,h:`<h2>${esc(G.players[G.cb.p].name)} attacks you</h2><p>${U.blk?`Which attacker does ${esc(SHORT(byId(U.blk)))} block?`:'To block, click your creature first, then the attacker.'}</p><div class="bls">${[...m.values()].map(({r,a,q})=>{const K=[...new Set(card(a).kw+anthems(a).k)].filter(k=>'FTD1M2LI'.includes(k)).map(k=>KN[k]).join(', '),L=G.cb.bl[a.id]||[];return`<div class="bl">${cardEl(a,{bf:1,a:'blk',atk:1,q})}<div class="kr"><b>${esc(SHORT(a))}</b> <span class="dim">${r.k}${K?', '+K:''}</span>${L.length&&!r.g?`<span class="bad">${esc(SHORT(byId(L[0])))} alone isn’t enough, this takes two blockers</span>`:''}${kTxt(r,1,q)}</div></div>`}).join('')}</div>`,main:['blkgo',sp?`Take ${sp} damage${st?`<small>including ${st} trample</small>`:''}`:'Resolve combat','','r'],alt:Object.keys(G.cb.bl).length?[['blkno','Undo blocks']]:handOk()?[['fog','Prevented']]:[]}}
   if(U.wait==='stop'){const st=stopNow(),a=G.players[st?.p??G.active];return{big,h:(st?.beforeBlocks?'<h2>Attackers declared</h2><p>Cast an instant or activate an ability before blockers are declared.</p>':st?.afterStack?'<h2>Priority</h2><p>The stack is empty. Act now or pass priority.</p>':st?.bw?`<h2>${st.bw===2?'First-strike damage is dealt':'Blockers are declared'}</h2><p>Before ${st.bw===2?'regular':'combat'} damage: cast instants or activate abilities now, or go on.</p>`:`<h2>Stop: ${PHN[st?.k??0]} · ${a.i===HU?'your turn':esc(a.name)+'’s turn'}</h2><p>You set a stop here. Cast instants or activate abilities now, or go on.</p>`)+(me.hand.some(respond)?'<p class="dim">The cards with a green border can be cast now.</p>':'')+neu()+logs(10),main:['pass','Continue'],alt:combatStop()?[['passc',nextHold()]]:[]}}
@@ -22470,7 +22470,7 @@ function pop() {
       ).entries()
     ]);
     return `<h3>Menu</h3><div class="row">${B('showlog', 'Log')}${G.net ? B('setup', 'Leave the table') : B('mHome', 'Main menu')}${B('pHelp', 'Shortcuts <kbd>?</kbd>')}${B('fbOpen', 'Report a bug')}${document.fullscreenEnabled ? B('pFull', document.fullscreenElement ? 'Leave full screen' : 'Full screen') : ''}${matchMedia('(hover:hover)').matches ? B('thov', `Hand card details on hover: <b>${S.hhov ? 'On' : 'Off'}</b> <kbd>H</kbd>`, `aria-pressed="${!!S.hhov}"`) : ''}${G.over || ME().dead || netWatch() ? '' : B('pConc', U.cc ? 'Really concede?' : 'Concede')}</div><label>Advance effects<select id="tempo" data-c="opt">${TEMPO.map(([v, t]) => `<option value="${v}"${S.tempo === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label>Appearance<select id="theme" data-c="opt">${THEMES.map(([v, t]) => `<option value="${v}"${S.theme === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>${SOUND.controls()}<label>Hand order<select id="hsort" data-c="opt">${PLUS.HSORT.map(([v, t]) => `<option value="${v}"${(S.hsort || '') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-    ${netWatch() ? '' : !handOk() ? `<div class="row">${B('die', 'Roll a d20')}</div>` : `<details${U.mo ? ' open' : ''}><summary>Intervene by hand</summary><div class="row">${B('draw1', 'Draw a card')}${libFree(ME()) ? B('scry', 'Look at top cards') : ''}${B('mymill', 'Mill 1')}${libFree(ME()) ? B('shuf', 'Shuffle') : ''}${B('die', 'Roll a d20')}${B('untapall', 'Untap all')}</div><label>Create token<input id="tokn" list="tokl" placeholder="e.g. Zombie 2/2"></label><datalist id="tokl">${T.map(x => `<option value="${esc(x[0])}">`).join('')}</datalist><div class="row"><input type="number" id="tokq" value="1" min="1" max="40" aria-label="Number">${B('tok', 'Create')}</div></details>`}<p class="ver">Version 24.88, 2027-01-02</p>`;
+    ${netWatch() ? '' : !handOk() ? `<div class="row">${B('die', 'Roll a d20')}</div>` : `<details${U.mo ? ' open' : ''}><summary>Intervene by hand</summary><div class="row">${B('draw1', 'Draw a card')}${libFree(ME()) ? B('scry', 'Look at top cards') : ''}${B('mymill', 'Mill 1')}${libFree(ME()) ? B('shuf', 'Shuffle') : ''}${B('die', 'Roll a d20')}${B('untapall', 'Untap all')}</div><label>Create token<input id="tokn" list="tokl" placeholder="e.g. Zombie 2/2"></label><datalist id="tokl">${T.map(x => `<option value="${esc(x[0])}">`).join('')}</datalist><div class="row"><input type="number" id="tokq" value="1" min="1" max="40" aria-label="Number">${B('tok', 'Create')}</div></details>`}<p class="ver">Version 24.89, 2027-01-02</p>`;
   }
   const w = U.sel != null && !U.mode && where(U.sel);
   if (!w || G.over || G.prompts[0]?.t === 'mull') return '';
@@ -23992,7 +23992,7 @@ const trOf = id => ME().tr.find(x => x.id === id),
 // looks that a card asks for open it themselves.
 const libFree = p => p?.manT === G.turns && handOk();
 // Tools by hand (moving cards, life, mana, tokens, casting for free …) go past the rules. Alone everyone may use them;
-// online only while the host has operator mode on (G.op, server/operator.js). The server refuses them otherwise.
+// online only while operator mode is on (G.op, server/operator.js). The server refuses them otherwise.
 const HANDS = new Set([
   'put',
   'pt',
@@ -24020,6 +24020,8 @@ const handOk = () => !G?.net || G.op != null;
 function byHand(n, a = {}, seat = HU) {
   if (n === 'shuf' && a.q && G.players[seat]?.sqv) return false; // closing a search that a card asked for, also without a find
   if (HANDS.has(n)) return true;
+  // leaving out a choice that isn't optional ("Prevented"); declining to pay and keeping the trigger order are normal moves
+  if (n === 'skip') return !['counterPay', 'trOrder'].includes(G.prompts[0]?.t);
   const p = G.players[seat],
     w = a.id != null && where(a.id);
   if (n === 'peek') return !a.fx;
@@ -24030,7 +24032,7 @@ function byHand(n, a = {}, seat = HU) {
   if (n === 'cast') return !!a.adj || (!!a.o?.free && !(a.wsp && stat(p, 'wsp').some(({ s }) => s.wst !== G.turns)));
   return false;
 }
-const HANDNO = 'Tools by hand work online only while the host has operator mode on.';
+const HANDNO = 'Tools by hand work online only while operator mode is on.';
 // the target of the attack: any living opponent (a human one too, online), or 'w'+id for a planeswalker or battle.
 // The first target is picked automatically; when the player then picks one, the creatures already marked
 // for that automatic target go along. After that each creature keeps the target it was marked for (a click
@@ -24528,6 +24530,14 @@ const CM = {
       )
         return;
     }
+    if (
+      current?.t === 'bottom' &&
+      (!Array.isArray(a.ids) ||
+        new Set(a.ids).size !== a.ids.length ||
+        a.ids.length !== Math.min(current.n, ME().hand.length) ||
+        a.ids.some(id => !ME().hand.some(i => i.id === id)))
+    )
+      return;
     if (
       current?.cleanup &&
       (!Array.isArray(a.ids) ||
@@ -26414,7 +26424,7 @@ const momentMine=()=>{const it=G?.stack.at(-1);return it&&!it.ok&&!G.over&&!G.fa
 // whose decision is it? null: nobody's, the holder lets the computer opponents play on
 // Publish one decision number per actionable window, independent of view
 // delivery, clocks and reconnects. Never include a private prompt payload.
-// Several players can have a window at once (combat stops, blocks), each with a number of their own: seat → {ref, key, id}.
+// Several players can have a window at once (combat stops, blocks, mulligans), each with a number of their own: seat → {ref, key, id}.
 let decisionSerial=0, lastDecision=new Map();
 function decisionFields(){
   const top=G.stack.at(-1),prompt=G.prompts[0];
@@ -26427,7 +26437,7 @@ function decisionFields(){
   const ref=pending?prompt:effect||top||stopNow()||G;
   const open=moment?[seat]:openSeats();
   // what the others in a shared window do leaves this player's number alone, unless something was put on the stack
-  const key=[seat,kind,step,G.turns,...(kind==='stop'&&sharedStop()||pending&&prompt.t==='block'?[G.prioritySeq]:[G.ev,G.priority?.seq])].join('|');
+  const key=[seat,kind,step,G.turns,...(kind==='stop'&&sharedStop()||pending&&sharedPrompt(prompt)?[G.prioritySeq]:[G.ev,G.priority?.seq])].join('|');
   for(const k of lastDecision.keys())if(k!==seat&&!open.includes(k))lastDecision.delete(k);
   let d=lastDecision.get(seat);
   if(!d||d.ref!==ref||d.key!==key)lastDecision.set(seat,d={ref,key,id:seat==null?null:++decisionSerial});
@@ -26435,7 +26445,9 @@ function decisionFields(){
     prioritySeat:kind==='prompt'||kind==='effect'?null:seat};
 }
 function invalidateDecision(seat){if(seat==null)lastDecision.clear();else lastDecision.delete(seat)}
-// In combat everyone who may respond is asked at the same time, and so are all players who can block.
+// In combat everyone who may respond is asked at the same time, and so are all players who can block. Before the game
+// everyone chooses an opening hand at the same time. sharedPrompt: which prompts are open together with this one.
+const PRE_GAME=['mull','bottom'],sharedPrompt=P=>P.t==='block'?x=>x.t==='block':PRE_GAME.includes(P.t)?x=>PRE_GAME.includes(x.t):null;
 const sharedStop=()=>{const t=stopNow();return t&&!t.ord&&(combatStop()||G.tasks[1]?.t==='decl')?t:null}; // decl: the attack waits for this stop; ord: someone holds the game here, turn order
 const combatStop=()=>{const t=stopNow();return!!t&&(t.k===4||!!G.cb)};
 // the button that passes for the combat, with the next own stop it would end at
@@ -26445,17 +26457,17 @@ function openSeats(){
   const o=owner(),P=G?.prompts[0];if(o==null)return[];
   const here=k=>G.players[k]&&!G.players[k].ai&&!G.players[k].dead;
   if(P&&!(P.t==='block'&&G.stack.length)){
-    if(P.t!=='block')return[o];
-    const n=G.prompts.findIndex(x=>x.t!=='block'),L=(n<0?G.prompts:G.prompts.slice(0,n)).map(x=>x.h??0).filter(here);
+    const same=sharedPrompt(P);if(!same)return[o];
+    const n=G.prompts.findIndex(x=>!same(x)),L=(n<0?G.prompts:G.prompts.slice(0,n)).map(x=>x.h??0).filter(here);
     return L.length?L:[o]}
   const t=sharedStop();
   return t&&!G.players.some(q=>here(q.i)&&q.tr.length)?t.w.filter(here):[o]}
-// The whole interface reads the first block prompt and the first seat of a stop. This puts the seat's own one there;
+// The whole interface reads the first prompt and the first seat of a stop. This puts the seat's own one there;
 // returns how to undo it.
 function faceTo(seat){
   if(!openSeats().includes(seat)||owner()===seat)return()=>{};
-  const P=G.prompts,t=stopNow();
-  if(P[0]?.t==='block'&&!G.stack.length){const old=[...P],k=P.findIndex(x=>x.t==='block'&&(x.h??0)===seat);P.unshift(...P.splice(k,1));return()=>P.splice(0,P.length,...old)}
+  const P=G.prompts,t=stopNow(),same=P[0]&&!(P[0].t==='block'&&G.stack.length)&&sharedPrompt(P[0]);
+  if(same){const old=[...P],k=P.findIndex(x=>same(x)&&(x.h??0)===seat);P.unshift(...P.splice(k,1));return()=>P.splice(0,P.length,...old)}
   const old=t.w;t.w=[seat,...old.filter(k=>k!==seat)];return()=>{t.w=old}}
 function owner(){
   if(!G||G.over||G.fault||G.opPause)return null; // opPause: the operator (server/operator.js) has stopped the game
@@ -26535,14 +26547,14 @@ function netBar(){
   let b=$('#netbar');const de=document.documentElement.style;if(!G?.net||U.view!=='game'){if(b){b.remove();de.removeProperty('--nbh')}chatPanel();operPanel();return}
   if(!b){b=document.createElement('div');b.id='netbar';b.setAttribute('aria-live','polite');document.body.prepend(b);b.addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(a&&H[a])H[a]()})}
   const o=owner(),nm=k=>k===o&&o!==HU&&G.open?.length>1?G.open.map(j=>esc(G.players[j]?.name||'?')).join(', '):esc(G.players[k]?.name||'?'),off=o!=null&&!onlineIds().has(G.net.ids[o]);
-  const op=G.op!=null&&G.players[G.op]?esc(G.players[G.op].name):null;
-  const t=G.opPause?`<b>Paused by the operator</b>${G.op===HU&&!NET.spec?'':` (${op})`}`:G.fault?'Game paused ('+esc(G.fault)+')':G.over?(onHost()?'The game is over.':`The game is over. ${esc(ON.room?.seats.find(s=>s.id===ON.room.host)?.name||'The host')} can open the table again.`)
+  const op=G.op!=null&&G.players[G.op]?[G.op,...(G.subs||[])].map(k=>esc(G.players[k].name)).join(', '):null;
+  const t=G.opPause?`<b>Paused by the operator</b>${opMine()?'':` (${op})`}`:G.fault?'Game paused ('+esc(G.fault)+')':G.over?(onHost()?'The game is over.':`The game is over. ${esc(ON.room?.seats.find(s=>s.id===ON.room.host)?.name||'The host')} can open the table again.`)
     :NET.spec?`<b>You are watching.</b> ${o!=null?`Waiting for ${nm(o)}. `:''}You get a seat when this game is over.`
-    :G.players[HU]?.away?`<b>${G.players[HU].away===3?'The host has handed your seat to the computer.':G.players[HU].away===2?'Your connection was lost.':'Your time ran out.'}</b> The computer is playing for you.`+' <button class="b s p" data-a="netback">Take my seat back</button>'
+    :G.players[HU]?.away?`<b>${G.players[HU].away===3?'The operator has handed your seat to the computer.':G.players[HU].away===2?'Your connection was lost.':'Your time ran out.'}</b> The computer is playing for you.`+' <button class="b s p" data-a="netback">Take my seat back</button>'
     :NET.wait?'Sending …':o===HU?'<b>Your decision</b>':o!=null?`Waiting for <b>${nm(o)}</b>${off?' (connection lost, the seat is kept for a while)':''} …`:'The computer opponents are playing …';
   const ck=NET.clk&&NET.clk.s===o&&!G.over&&!NET.wait&&!G.players[HU]?.away?Math.max(0,Math.ceil((NET.clk.end-Date.now())/1000)):null;clearTimeout(NET.tk);if(ck!=null&&ck>0)NET.tk=setTimeout(netBar,1000);
   b.className=o!=null&&isMe(o)?'me':'';
-  b.innerHTML=`<span>Online · table ${esc(G.net.code||ON.room?.code||'')}</span><span class="nt">${t}${ck!=null?` <span class="${ck<=20?'bad':'dim'}" title="Time for this decision; after that the computer plays for ${o===HU?'you':nm(o)}">${Math.floor(ck/60)}:${String(ck%60).padStart(2,'0')}</span>`:''}</span>${op!=null?`<span class="optag${G.op===HU&&!NET.spec?' me':''}">Operator: ${op}</span>`:''}${onHost()&&!NET.spec?`<button class="b s${OPER.open?' p':''}" data-a="operator" aria-expanded="${OPER.open}">Operator</button>`:''}${onHost()?(G.over?'<button class="b s p" data-a="onend">Back to the table</button>':'<button class="b s" data-a="onstop">End game</button>'):''}<button class="b s${ON.chOpen?' p':''}" data-a="chtoggle" aria-expanded="${!!ON.chOpen}">Chat${ON.unread?` <span class="tag">${ON.unread}</span>`:''}</button><button class="b s" data-a="onquit">Leave</button>`;de.setProperty('--nbh',b.offsetHeight+'px');if(scrollY)scrollTo(0,0);chatPanel();operPanel()}
+  b.innerHTML=`<span>Online · table ${esc(G.net.code||ON.room?.code||'')}</span><span class="nt">${t}${ck!=null?` <span class="${ck<=20?'bad':'dim'}" title="Time for this decision; after that the computer plays for ${o===HU?'you':nm(o)}">${Math.floor(ck/60)}:${String(ck%60).padStart(2,'0')}</span>`:''}</span>${op!=null?`<span class="optag${opMine()?' me':''}">Operator: ${op}</span>`:''}${onHost()&&!NET.spec||opMay()?`<button class="b s${OPER.open?' p':''}" data-a="operator" aria-expanded="${OPER.open}">Operator</button>`:''}${onHost()?(G.over?'<button class="b s p" data-a="onend">Back to the table</button>':'<button class="b s" data-a="onstop">End game</button>'):''}<button class="b s${ON.chOpen?' p':''}" data-a="chtoggle" aria-expanded="${!!ON.chOpen}">Chat${ON.unread?` <span class="tag">${ON.unread}</span>`:''}</button><button class="b s" data-a="onquit">Leave</button>`;de.setProperty('--nbh',b.offsetHeight+'px');if(scrollY)scrollTo(0,0);chatPanel();operPanel()}
 // what someone who is only watching may click: look at cards, zones, the log and the menu
 const NETVIEW=new Set(['onstop','ft','sel','zone','dclose','pl','more','close','showlog','noop','onend','onquit','lands','setup','again','onagain','netback','chtoggle','pHelp','pFull','fbOpen']);
 // only the player whose decision it is can act; everyone else (and that player while a command is on its way) watches
@@ -26588,10 +26600,13 @@ app.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(/^pt[pq]$/.test(
   if(q&&/^[A-Za-z0-9]{6}$/.test(q)){ON.code=q.toUpperCase();ON.tab='online'}if(q||sp.has('online'))history.replaceState(null,'',location.pathname);
   if(onSS.get()){ON.tab='online';onConnect()}if((U.view==='setup'||U.view==='home'||U.view==='settings')&&$('.setup'))render()})();
 // ---------- Operator mode ----------
-// A panel for the host: every step, card and player of the table can be set by hand. The server does it (server/operator.js),
+// A panel for the operator (the host, or whoever got the role) and the sub-operators: every step, card and player of the table can be set by hand. The server does it (server/operator.js),
 // checks who may, and writes it into everyone's log. Cards are chosen by clicking them on the table while the panel is open.
 const OPER = { open: false, id: null, p: 0, html: '', sure: 0, tab: 'flow', right: false, fold: false };
-const OPTAB = [['flow', 'Game'], ['card', 'Card'], ['player', 'Player']];
+const OPTAB = [['flow', 'Game'], ['card', 'Card'], ['player', 'Player'], ['team', 'Team']];
+// may this player operate, and is the mode on for them? G.opl: seat of the operator, also while the mode is off
+const opMay = () => !!G?.net && !NET.spec && (G.opl === HU || !!G.subs?.includes(HU));
+const opMine = () => G?.op != null && opMay();
 const opSend = a => onSend({ t: 'act', n: 'op', a });
 const opB = (l, a, x = '') => `<button type="button" data-op='${esc(JSON.stringify(a))}'${x}>${l}</button>`;
 function opCard() {
@@ -26618,14 +26633,23 @@ function opPlayer() {
   <div class="r"><span>Mana</span>${[...'WUBRGC'].map(c => b(pips(c), { k: 'mana', c }, ` aria-label="Add ${c}"`)).join('')}</div>
   ${['poison', 'energy', 'experience'].map(c => `<div class="r"><span>${cap(c)} ${pm(c)}</span>${b('−', { k: 'pm', c, n: -1 }, ` aria-label="One ${c} less"`)}${b('+', { k: 'pm', c, n: 1 }, ` aria-label="One ${c} more"`)}</div>`).join('')}
   <div class="r"><input id="optk" placeholder="Soldier 1/1" aria-label="Token" size="14"><input class="n" id="optq" inputmode="numeric" value="1" aria-label="How many"><button type="button" data-opa="tok">Create token</button></div>
-  <div class="r">${G.net.ids[p.i] != null ? b(p.away ? 'Give the seat back' : 'Computer plays this seat', { k: 'seat', on: p.away ? 0 : 1 }) : ''}<button type="button" class="bad" data-opa="kick">${OPER.sure > Date.now() ? 'Really remove them?' : 'Remove from the game'}</button></div>`;
+  <div class="r">${G.net.ids[p.i] != null ? b(p.away ? 'Give the seat back' : 'Computer plays this seat', { k: 'seat', on: p.away ? 0 : 1 }) : ''}${G.opl === HU ? `<button type="button" class="bad" data-opa="kick">${OPER.sure > Date.now() ? 'Really remove them?' : 'Remove from the game'}</button>` : ''}</div>`;
+}
+// who operates: the operator hands the role over or names sub-operators
+function opTeam() {
+  const L = G.players.filter(p => p.i !== G.opl && !p.ai && G.net.ids[p.i] != null);
+  return `<h3>Operators</h3>${L.map(p => { const s = !!G.subs?.includes(p.i); return `<div class="r"><span>${esc(p.name)}${s ? ' · sub-operator' : ''}</span>${opB(s ? 'No longer sub-operator' : 'Make sub-operator', { k: 'sub', p: p.i, on: s ? 0 : 1 })}<button type="button" data-oplead="${p.i}">${OPER.lead === p.i && OPER.sure > Date.now() ? 'Really hand over?' : 'Hand over the role'}</button></div>`; }).join('') || '<p>Nobody else is here to take the role.</p>'}
+  <p>A sub-operator can use this panel like you, but can’t name operators or remove players. If you hand over the role, the other player decides about operators from then on${onHost() ? '; as the host you can always take it back' : ''}.</p>`;
 }
 function opBody() {
-  if (G.op !== HU) return `<p>For emergencies: you can set every step, card and player of this table by hand, also when it isn’t your turn. Everyone sees that the mode is on and reads every change in the log. Hands and libraries of the others stay hidden from you. While it is on, every player can also use the tools by hand (life, mana, moving cards) when it is their decision.</p><div class="r">${opB('Switch on operator mode', { k: 'on' }, ' class="on"')}</div>`;
+  const lead = G.opl === HU, back = onHost() && !lead ? `<div class="r"><span>Operator: ${esc(G.players[G.opl].name)}</span>${opB('Take the role back', { k: 'lead', p: HU })}</div>` : '';
+  if (!opMay()) return back;
+  if (G.op == null) return `<p>For emergencies: you can set every step, card and player of this table by hand, also when it isn’t your turn. Everyone sees that the mode is on and reads every change in the log. Hands and libraries of the others stay hidden from you. While it is on, every player can also use the tools by hand (life, mana, moving cards) when it is their decision.</p><div class="r">${opB('Switch on operator mode', { k: 'on' }, ' class="on"')}</div>${lead ? opTeam() : back}`;
   const open = G.opPause || G.over ? [] : momentOpenNow() ? [G.priority.seat] : G.open || [], S = [...G.stack].reverse();
-  return `<div class="r">${G.opPause ? opB('Go on', { k: 'pause', on: 0 }, ' class="on"') : opB('Pause the game', { k: 'pause', on: 1 })}${opB(`Step back${G.opBack ? ' (' + G.opBack + ')' : ''}`, { k: 'back' }, G.opBack ? '' : ' disabled')}${opB('Switch off', { k: 'off' })}</div>
-  <div class="r optb">${OPTAB.map(([k, l]) => `<button type="button" data-opt="${k}" aria-pressed="${k === OPER.tab}"${k === OPER.tab ? ' class="on"' : ''}>${l}</button>`).join('')}</div>
-  ${OPER.tab === 'card' ? opCard() : OPER.tab === 'player' ? opPlayer() : opFlow(open, S)}`;
+  const tab = OPER.tab === 'team' && !lead ? 'flow' : OPER.tab;
+  return `${back}<div class="r">${G.opPause ? opB('Go on', { k: 'pause', on: 0 }, ' class="on"') : opB('Pause the game', { k: 'pause', on: 1 })}${opB(`Step back${G.opBack ? ' (' + G.opBack + ')' : ''}`, { k: 'back' }, G.opBack ? '' : ' disabled')}${opB('Switch off', { k: 'off' })}</div>
+  <div class="r optb">${OPTAB.filter(t => lead || t[0] !== 'team').map(([k, l]) => `<button type="button" data-opt="${k}" aria-pressed="${k === tab}"${k === tab ? ' class="on"' : ''}>${l}</button>`).join('')}</div>
+  ${tab === 'card' ? opCard() : tab === 'player' ? opPlayer() : tab === 'team' ? opTeam() : opFlow(open, S)}`;
 }
 const opFlow = (open, S) => `<h3>Waiting for</h3>${open.map(k => `<div class="r"><span>${esc(G.players[k].name)}</span>${opB('Decide for them', { k: 'force', p: k })}</div>`).join('') || `<p>${G.opPause ? 'The game is paused. Your changes still work.' : 'Nobody'}</p>`}
   <h3>Stack</h3>${S.map((s, k) => `<div class="r"><span lang="en">${esc(card(s.c).n)} · ${esc(G.players[s.p].name)}</span>${k ? '' : opB('Resolve', { k: 'resolve', id: s.id })}${opB('Remove', { k: 'remove', id: s.id })}</div>`).join('') || '<p>Empty</p>'}
@@ -26635,13 +26659,13 @@ const momentOpenNow = () => !!G.stack.at(-1) && momentOpen(G.stack.at(-1));
 function operPanel() {
   let e = $('#oper');
   for (const x of document.querySelectorAll('.opsel')) x.classList.remove('opsel');
-  if (!OPER.open || !G?.net || U.view !== 'game' || NET.spec || !onHost()) { e?.remove(); OPER.html = ''; return; }
+  if (!OPER.open || !G?.net || U.view !== 'game' || NET.spec || !(onHost() || opMay())) { e?.remove(); OPER.html = ''; return; }
   if (!e) {
     e = document.createElement('section'); e.id = 'oper'; e.setAttribute('aria-label', 'Operator mode'); document.body.append(e); OPER.html = '';
     e.addEventListener('click', opClick);
     e.addEventListener('keydown', x => { x.stopPropagation(); if (x.key === 'Escape') H.operator(); });
   }
-  if (G.op === HU && OPER.id != null) { const w = where(OPER.id), c = w && elOf({ id: OPER.id }); if (c?.classList.contains('c')) c.classList.add('opsel'); }
+  if (opMine() && OPER.id != null) { const w = where(OPER.id), c = w && elOf({ id: OPER.id }); if (c?.classList.contains('c')) c.classList.add('opsel'); }
   const h = `<header><b>Operator mode</b><button type="button" class="mv" data-opa="side" aria-label="Move the panel to the other side">⇄</button><button type="button" data-opa="fold" aria-expanded="${!OPER.fold}">${OPER.fold ? 'Unfold' : 'Fold'}</button><button type="button" data-opa="close" aria-label="Close">×</button></header>${U.note ? `<p class="err" role="alert">${esc(U.note)}</p>` : ''}${OPER.fold ? '' : opBody()}`;
   e.classList.toggle('rt', OPER.right);
   if (h === OPER.html) return;
@@ -26656,7 +26680,12 @@ function opClick(ev) {
   if (!b) return;
   U.note = '';
   if (b.dataset.op) return opSend(JSON.parse(b.dataset.op));
-  if (b.dataset.opt) { OPER.tab = b.dataset.opt; return operPanel(); }
+  if (b.dataset.opt) { OPER.sure = 0; OPER.tab = b.dataset.opt; return operPanel(); }
+  if (b.dataset.oplead) { // asks once more, like removing a player
+    const p = +b.dataset.oplead;
+    if (OPER.lead === p && OPER.sure > Date.now()) { OPER.sure = 0; OPER.lead = null; return opSend({ k: 'lead', p }); }
+    OPER.lead = p; OPER.sure = Date.now() + 5000; setTimeout(operPanel, 5050); return operPanel();
+  }
   if (b.dataset.opp) { OPER.p = +b.dataset.opp; OPER.sure = 0; return operPanel(); }
   const id = OPER.id, to = +$('#opto')?.value;
   switch (b.dataset.opa) {
@@ -26675,7 +26704,7 @@ function opClick(ev) {
 }
 // a click on a card chooses it for the panel; the table reacts as always
 document.addEventListener('click', e => {
-  if (!OPER.open || G?.op !== HU || e.target.closest('#oper')) return;
+  if (!OPER.open || !opMine() || e.target.closest('#oper')) return;
   const id = +e.target.closest('[data-id]')?.dataset.id;
   if (id > 0 && where(id)) { OPER.id = id; OPER.tab = 'card'; operPanel(); }
 }, true);
@@ -30151,7 +30180,7 @@ const MENU = (() => {
       ${tile('mSet', 'Settings', 'Look and playmat, how the table plays, names, backups and shortcuts.', 'set')}
     </nav>
     <p class="dim s mhint">Press <kbd>?</kbd> at the table for all shortcuts.</p>
-    <footer class="foot">${CREDIT}<br><b class="ver">Version 24.88, 2027-01-02</b></footer></div>`;
+    <footer class="foot">${CREDIT}<br><b class="ver">Version 24.89, 2027-01-02</b></footer></div>`;
     $('.mt')?.focus({ preventScroll: true });
   }
 
@@ -30175,7 +30204,7 @@ const MENU = (() => {
         : 'Your decks, settings and learned cards are kept in this browser only.'
     } Save a backup file to move them to another browser or computer.</p><div class="row">${B('pBak', 'Back up everything')}${B('pRes', 'Restore a backup')}${B('mDecks', 'Open the deck library')}</div></section>
     <section class="msec"><h2>Help</h2><div class="row">${B('mTut', 'Start the tutorial')}${B('mKeys', 'Keyboard and mouse shortcuts')}${B('fbOpen', 'Report a bug or an idea')}</div></section>
-    <footer class="foot">${CREDIT}<br><b class="ver">Version 24.88, 2027-01-02</b></footer></div>`;
+    <footer class="foot">${CREDIT}<br><b class="ver">Version 24.89, 2027-01-02</b></footer></div>`;
   }
 
   // heading of the solo and online page
@@ -30252,7 +30281,7 @@ const MENU = (() => {
       if (text.length < 3) return void (m.textContent = 'Please write a few words.');
       const kind = d.querySelector('input[name=fbk]:checked')?.value || 'bug',
         ctx = d.querySelector('#fbl')?.checked ? fbLog() : '',
-        version = 'Version 24.88, 2027-01-02'.replace(/<[^>]*>/g, '').slice(0, 40);
+        version = 'Version 24.89, 2027-01-02'.replace(/<[^>]*>/g, '').slice(0, 40);
       if (!srv) {
         const all = `[${kind === 'idea' ? 'Idea' : 'Bug'}] ${version}\n${text}${ctx ? '\n\n' + ctx : ''}`;
         try {
@@ -32243,7 +32272,7 @@ const SOUND = (() => {
     return {
       lc: G.lc || 0,
       turns: G.turns || 0,
-      mull: G.prompts[0]?.t === 'mull',
+      mull: ['mull', 'bottom'].includes(G.prompts[0]?.t), // online someone else's may still be open
       turn: G.active === HU && !!G.mine && !G.over,
       wait: !G.over && G.active !== HU && !NET.wait && (G.net ? !NET.spec && owner() === HU : WAITS.has(U.wait)),
       over: G.over ? ((G.net ? G.over.w === HU : G.over.win) ? 'win' : 'lose') : '',

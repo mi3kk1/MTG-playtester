@@ -30,7 +30,7 @@ function decide(H, s, tried) {
     if (P.t === 'bra') return ['braok', {}];
     if (P.t === 'vote') return ['vote', { b: Math.random() < .5 ? 0 : 1 }];
     if (P.t === 'cmz') return [P.un || Math.random() < .5 ? 'cmzcz' : 'cmzno', {objectId:P.objectId}];
-    return ['skip', {}];
+    G.op ??= 0; return ['skip', {}]; // needs operator mode
   }
   if (p.tr.length) return ['trdrop', { t: p.tr[0].id }];
   const st = G.tasks[0];
