@@ -12,6 +12,26 @@ For everyone who does card learning or extends the engine for it. Opus 4 checks 
 
 Before you open it: integrate current `main`, change only `src/engine/*.js` (never `src/engine.js`), run `node tools/build.mjs` and commit the result, then `bun test tests/server` and all `tests/sc*.js` from `src`.
 
+## Open request from play: deck "Gonti, Extra Turns" (2027-01-02, checked at version 24.87)
+
+Wish of the repository owner: please make these cards run by themselves next. The deck has 87 different cards. 79 count as automatic; all of them were compared with their texts and about 35 situations were tried at the table.
+
+**Eight cards still ask:**
+
+- **Heartless Conscription.** The exile works. Missing: playing the cards with mana of any type, and exiling itself. Text: Exile all creatures. For each card exiled this way, you may play that card for as long as it remains exiled, and mana of any type can be spent to cast that spell. Exile Heartless Conscription.
+- **Inkfathom Witch.** Missing: base power and toughness for every unblocked creature. Text: Fear (This creature can't be blocked except by artifact creatures and/or black creatures.) / {2}{U}{B}: Each unblocked creature has base power and toughness 4/1 until end of turn.
+- **Azure Beastbinder.** Missing: the attack trigger, until your next turn. Text: Vigilance / This creature can't be blocked by creatures with power 2 or greater. / Whenever this creature attacks, up to one target artifact, creature, or planeswalker an opponent controls loses all abilities until your next turn. If it's a creature, it also has base power and toughness 2/2 until your next turn.
+- **Doc Aurlock, Grizzled Genius.** Missing: cheaper spells from graveyard and exile, and cheaper plotting. Text: Spells you cast from your graveyard or from exile cost {2} less to cast. / Plotting cards from your hand costs {2} less.
+- **Dream-Thief's Bandana.** Gonti, Canny Acquisitor already does the same with `xpl,X,1,,,*,ad`. Text: Whenever equipped creature deals combat damage to a player, look at the top card of their library, then exile it face down. For as long as it remains exiled, you may play it, and mana of any type can be spent to cast that spell. / Equip {1}
+- **Thieving Skydiver.** Stealing works when kicked. Missing: {X} can't be 0, and attaching a stolen Equipment. Text: Kicker {X}. X can't be 0. (You may pay an additional {X} as you cast this spell.) / Flying / When this creature enters, if it was kicked, gain control of target artifact with mana value X or less. If that artifact is an Equipment, attach it to this creature.
+- **Siphon Insight.** Close to `xpl,To,…` of Gonti, Lord of Luxury: two cards, one exiled, the other to the bottom. Text: Look at the top two cards of target opponent's library. Exile one of them face down and put the other on the bottom of that library. You may play the exiled card for as long as it remains exiled, and you may spend mana as though it were mana of any color to cast that spell. / Flashback {1}{U}{B}
+- **Gonti, Night Minister.** Tried at the table: a card of another player cast by its controller made no Treasure, so check `cA` as well. The player who may play the exiled card is the controller of the creature that dealt the damage, which can be an opponent. Text: Whenever a player casts a spell they don't own, that player creates a Treasure token. / Whenever a creature deals combat damage to one of your opponents, its controller looks at the top card of that opponent's library and exiles it face down. They may play that card for as long as it remains exiled. Mana of any type can be spent to cast a spell this way.
+
+**Three of the 79 automatic cards are wrong:**
+
+- **Flooded Grove** and **Twilight Mire** (and the other filter lands, such as Sunken Ruins): they give one colored mana for nothing, and with a Forest Flooded Grove can't pay {U}{U}. Needed: a fee of one hybrid mana, {G/U} in, {G}{G}, {G}{U} or {U}{U} out. Since request 498 the land can keep "{T}: Add {C}" next to it as an ability of its own.
+- **Reality Shift:** the player who casts it manifests, not the controller of the exiled creature. `S:mnf,1,Z` is right; Opus 4 corrects it with the next version, nothing to do for you.
+
 ## Pull request 4 (requests 91–100): in `main`
 
 All points of the review are fixed (checked at 0f542c1): Genesis is checked and paid on resolution, the Embrose check is back, mana riders stay with the mana, Living Death exiles, sacrifices and returns together, and the card findings R1–R7 are corrected. Cards that need these operations can be merged now. Nothing is open here. The follow-up (pull request 8: stun counters by a computer, Second Chance) is in `main` too.
