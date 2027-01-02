@@ -893,7 +893,7 @@ const CM = {
       C = abilityCost(p, w.c, f, C0, x),
       ex = extras(f.tr.slice(1).split('|')[1]),
       S = a.g?.S || [],
-      pl = withPay({ ab: w.c }, () => exOk(p, ex, a.id) && varyPlan(p, ex, a.g, a.id, () => planPay(p, C, 0, x)));
+      pl = withPay({ ab: w.c, f }, () => exOk(p, ex, a.id) && varyPlan(p, ex, a.g, a.id, () => planPay(p, C, 0, x)));
     if (!pl || (f.op === 'sus' && C0.x && !(x > 0))) return; // suspend X: "X can't be 0"
     if (ex.sac) {
       const L = sacPool(p, ex.sac, null).map(i => i.id);

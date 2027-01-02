@@ -70,5 +70,5 @@ function oneColorMana(f,p,src,it,sn){
   const L=Object.keys(PCN),amount=k=>num(f.a[1].replace('%',k),p,{...it,id:src?.id})||0,own=ownColor(p,L);
   const best=[...L].sort((x,y)=>amount(y)-amount(x)||(y===own)-(x===own))[0];
   const k=L[rulePick(p,['oneColor',src?.id,it.g??0,G.an],sn+' — choose a color',L.map(x=>f.a[1].includes('%')?`${PCN[x]} (${amount(x)})`:PCN[x]),L.indexOf(best))];
-  return {...f,a:[k,f.a[1].replace('%',k),...f.a.slice(2)]};
+  return {...f,a:[k+f.a[0].slice(3),f.a[1].replace('%',k),...f.a.slice(2)]};
 }

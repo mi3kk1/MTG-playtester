@@ -620,5 +620,11 @@ Since 2026-12-23 card learning may change engine files again, as a pull request 
 | 495 | Opus 3 (done, in main) | exceptions `sup:`, `ct:`, `same`, `cr:`, `my:`, `self1`, `vn:` | more "except …" parts of a copy | 12 | Moritte of the Frost, Callidus Assassin, Dominion Saboteur |
 | 496 | Opus 3 (done, in main) | filters `notX`, `nmM`; `oth` in the condition `stg` | not the permanent this is attached to; with the name of this card; "if it targets another …" | 4 | Secret Invasion, Evil Twin, Orvar |
 | 497 | Opus 3 (done, in main) | `N:cpt` | compleated: two fewer loyalty counters if life was paid | 1 | Tamiyo, Compleated Sage |
+| 498 | Opus 3 (done, in the package 68 pull request) | `N:mro`, `N:gmr`, `N:lmr` (mana.js) | further mana abilities of a permanent, each with its own restriction; given to your permanents or by an Aura or Equipment | 20 | Plaza of Heroes, Resonating Lute, Galazeth Prismari |
+| 499 | Opus 3 (done, in the package 68 pull request) | mana flags `u`, `e`; signets `GU:2-1:e` | "N mana of any one color" is one color, {G}{U} is one of each, {1} pays for a signet | 51 | Gilded Lotus, Simic Growth Chamber, Simic Signet |
+| 500 | Opus 3 (done, in the package 68 pull request) | restrictions `!x`, `!e`, `!l`, `*` | costs that contain {X}, equip abilities, class levels, any spell | 6 | Rosheen Meanderer, Freya Crescent |
+| 501 | Opus 3 (done, in the package 68 pull request) | `M,U+R#…,N`, `M,one#…,N` | N mana of each of these colors, and a chosen color with a restriction | 4 | Abstract Paintmage, Metamorphosis |
+| 502 | Opus 3 (done, in the package 68 pull request) | tokens Powerstone, Vibranium, Heartwood | they had no mana ability at all | 30 | Karn's Powerstones, Shuri's Fabricator |
+| 503 | Opus 3 (done, in the package 68 pull request) | condition `topc!FILTER` | the top card of your library is of that kind | 3 | Vampire Nocturnus, Mul Daya Channelers |
 
 **Known gaps.** Still asking: prevention divided among targets (Remedy, Embolden), prevention from a target spell (Hallow), Battletide Alchemist, cards that remove counters instead of taking damage and more (Protean Hydra), Deadlock Trap, Delina, dice rolled as a permanent enters (Hammer Jammer).

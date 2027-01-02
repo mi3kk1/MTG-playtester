@@ -221,8 +221,8 @@ const flatCost=(p,i,alt)=>flat(costOf(p,i,alt));
 const feePlan=(p,s,S)=>planP(p,[],s.fee,(S||sources(p)).filter(x=>!x.fee));
 function tapMana(p,i,o={}){
   if(i.tap&&i.pmx!=null&&i.pmx===G.turns)return; // something has seen it (tms, tmA)
-  if(i.tap){const m=i.pm;if(m&&(p.pool[m.k]||0)>=m.n){p.pool[m.k]-=m.n;if(p.manaOrigins?.[m.k])p.manaOrigins[m.k]=p.manaOrigins[m.k].filter(o=>o.id!==i.id);if(m.l)p.life++}i.pm=null;i.tap=0;return}
-  const S=sources(p),s=S.find(x=>x.i===i);let c=s?.c,n=s?.n;
+  if(i.tap){const m=i.pm,K=m&&(m.each?[...m.k]:[m.k]),n=m&&(m.each?1:m.n);if(m&&K.every(k=>(p.pool[k]||0)>=n)){for(const k of K){p.pool[k]-=n;if(p.manaOrigins?.[k])p.manaOrigins[k]=p.manaOrigins[k].filter(o=>o.id!==i.id)}if(m.l)p.life++}i.pm=null;i.tap=0;return}
+  let S=sources(p),s=S.find(x=>x.i===i),c=s?.c,n=s?.n;
   if(s?.fee){const q=o.pl?null:feePlan(p,s,S);if(q){doPay(p,q);log(p.i,`${card(i).n}: ${s.fee} mana paid, ${s.n}× ${s.c} in the pool.`,'q')}else if(s.pl){c=s.pl;n=s.pn}else return}
   if (s && G.priority?.seat === p.i) {
     // Mana abilities resolve immediately but break the chain of passes.
@@ -230,7 +230,9 @@ function tapMana(p,i,o={}){
     G.priorityStart = p.i;
   }
   if(s?.alt&&rulePick(p,['tapC',i.id,i.objectId,G.turns],`${card(i).n} — which mana?`,[`{${s.alt.c}} ×${s.alt.n}`,`${[...c].map(k=>`{${k}}`).join('/')} ×${n}`],0)===0){c=s.alt.c;n=s.alt.n}
-  tapForMana(p,i);if(s){const sn=Math.min(s.sn||0,n);if(sn)floatMana(p,c,sn,i,false,true);if(n>sn)floatMana(p,c,n-sn,i,false,false);i.pm={k:c,n};if(card(i).mana?.f.includes('p')&&!s.sw&&!c.includes('C')){i.pm.l=1;hurt(p,1,card(i).n)}if(card(i).mana?.f.includes('z')&&!c.includes('C'))i.frz=1;if(s.s)sacr(i)}
+  if(s?.modes){const q=s.modes[rulePick(p,['tapM',i.id,i.objectId,G.turns],`${card(i).n} — which mana?`,s.modes.map(m=>`${[...m.c].map(k=>`{${k}}`).join('/')} ×${m.n}`),0)];c=q.c;n=q.n;s={...s,...q}}
+  if(s?.one&&c.length>1&&n>1)c=oneColor(p,i,c,n);
+  tapForMana(p,i);if(s){const sn=Math.min(s.sn||0,n),each=s.each&&c.length===n;if(each)for(const k of c)floatMana(p,k,1,i,false,!!sn);else{if(sn)floatMana(p,c,sn,i,false,true);if(n>sn)floatMana(p,c,n-sn,i,false,false)}i.pm={k:c,n,...(each&&{each:1})};if(card(i).mana?.f.includes('p')&&!s.sw&&!c.includes('C')){i.pm.l=1;hurt(p,1,card(i).n)}if(card(i).mana?.f.includes('z')&&!c.includes('C'))i.frz=1;if(s.s)sacr(i)}
 }
 const hasCmd=p=>p.bf.some(i=>i.cmd);
 const dvv=i=>card(i).cr?5+val(i):card(i).gy?4:card(i).land?0:1;
@@ -509,7 +511,9 @@ function canCast0(p,i,alt,o={}){
   if(!alt&&c.kw.includes('z')&&hasCmd(p))return{free:1};
   let {cost,extra}=costOf(p,i,alt),x=0;if(o.less)extra-=o.less;if(o.exm)cost=addCost(cost,parseCost(o.exm));const sp0=!alt&&spr(c);if(sp0)return sprPay(p,i,c,sp0,{cost,extra},o.md);const kk=!alt&&kickOf(c);if(kk&&(p.ai||o.kick)){const{mana:kc,ex:k1}=kickCost(kk);if(k1){for(let n=o.kick||(kk.a[1]==='m'?6:1);n>0;n--){const ke=kickCost(kk,n).ex;if(ke&&exOk(p,ke,i.id)&&(o.kick||kickWorth(p,ke))){const pl=withTeam(p,ke,o.ch?.tw,()=>varyPlan(p,ke,o.ch,i.id,()=>planPay(p,addCost(cost,kc,n),extra)));if(pl)return{pl,x:0,kick:n,ex:ke}}if(o.kick)return null}}else if(o.kick||!cost.x)for(let n=o.kick||('mr'.includes(kk.a[1]||'-')?6:kk.a[1]==='s'?Math.min(7,spellTargets(p,i,c)-1):twoKicks(kk)?3:1);n>0;n--){const C=addCost(cost,kickMana(kk,n)),x=C.x?Math.max(0,Math.floor((avail(p)-C.pips.length-C.g-extra)/C.x)):0,pl=C.x&&!x?null:planPay(p,C,extra,x);if(pl)return{pl,x,kick:n};if(o.kick)return null}}
   if(cost.x){x=Math.max(0,Math.floor((avail(p)-cost.pips.length-cost.g-extra)/cost.x));x=Math.min(x,maxX(p,c));if(!x&&!o.x0)return null}/* o.x0: a person may choose X = 0 */
-  const pl=planPay(p,cost,extra,x);
+  let pl=planPay(p,cost,extra,x);
+  // a source that makes the color it needs may give less than avail counted (request 498)
+  while(!pl&&cost.x&&x>1)pl=planPay(p,cost,extra,--x);
   if(pl)return{pl,x};
   if(c.kw.includes('v')){const G0=p.gy.filter(h=>h.id!==i.id);for(let n=1;n<=Math.min(cost.g+Math.max(0,extra),G0.length);n++){const q=planPay(p,cost,extra-n,x);if(q)return{pl:q,x,dv:G0.sort((a,b)=>dvv(a)-dvv(b)).slice(0,n).map(h=>h.id)}}}
   for(const [k,T] of[['%','Artifact'],['$','Creature']])if(c.kw.includes(k)){const L=p.bf.filter(h=>isT(card(h),T)&&!h.tap).sort((a,b)=>!!card(a).mana-!!card(b).mana||pow(a)-pow(b));

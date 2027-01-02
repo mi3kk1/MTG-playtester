@@ -864,3 +864,15 @@ A kind is `p1`, `m1`, `loy`, `lore`, `qc` (the card's own counters), `age`, a ke
 **Compleated (497).** `N:cpt`; the spell notes in `cpl` how many Phyrexian symbols were paid with life.
 
 **Known gaps.** Still asking: Metamorphic Alteration, Wall of Stolen Identity, Mocking Doppelganger, Deceiver of Form, Dermotaxi, Soul Foundry and Prototype Portal (X is a mana value in the cost), Hall of Echoes, Firion, Springheart Nantuko, Hofri, Nahiri the Unforgiving.
+
+## Requests 498–503: mana that may only be spent on certain things (mana.js)
+
+**Several mana abilities (498).** The mana column holds one ability. Others stand in the rules: `N:mro,COLORS,N[,F[,AB[,one]]]` on the permanent, `N:gmr,FILTER,COLORS,…` for your permanents that fit, `N:lmr,COLORS,…` on an Aura or Equipment. F is what spells it may pay for (`-` none, `*` all, empty with an empty AB: no restriction), AB what abilities, as in `N:mrs`. COLORS may be `chosen` or `among.FILTER`. `sources` still returns one entry per permanent: abilities that make one mana are one choice of colors, others go into `modes`, and `planP` tries them if the first one doesn't work out (four sources at most, 120 tries). An ability that doesn't sacrifice goes first, so a Treasure under Galazeth Prismari stays (`keep` in the plan).
+
+**One color, one of each (499).** Flag `u` in the mana column: all of it is one color; `e`: one of each color named. merge.js sets both from the text. What is left over keeps the color that was spent; if none was needed yet, the player names it. A signet is `GU:2-1:e`, so it needs {1} from somewhere else.
+
+**Restrictions for abilities (500).** In AB, separated by `|`: a filter for the source, `*`, `!x` a cost with {X}, `!e` equip, `!l` class levels. `withPay` gets the ability as `f`.
+
+**By hand.** Tapping a permanent by hand offers only mana without a restriction, as before; restricted mana is used when the spell or ability is paid for.
+
+**Known gaps.** Restricted mana doesn't pay taxes (ward, attack taxes). Still asking: mana for kicked spells, cumulative upkeep, foretelling, freerunning, devoid and colorless permanents, Interplanar Beacon (two different colors), Food Chain, Jegantha and others whose mana can't pay generic costs. With doubled mana {G}{U}{G}{U} is any combination of both colors.
