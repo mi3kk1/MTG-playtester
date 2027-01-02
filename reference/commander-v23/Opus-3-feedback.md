@@ -474,3 +474,7 @@ PR 74 (requests 473 to 477) is in main with one serious fix: the new check for c
 ## Review of engine package 65: merged as version 24.84
 
 PR 75 (requests 478 to 480) is in main with one small fix: `sch` named every card in the log when `TO` was the battlefield, also one that went to the hand without being revealed (Treasure Chest). With `?` the public part is now decided card by card. Details: Quality-control.md, "Check of version 24.84".
+
+## Review of engine package 66: merged as version 24.85
+
+PR 76 (requests 481 to 491) is in main with one fix: Power of Persuasion used `sj,S` without its third argument, so control never ended. The card text in the interface still said "until the end of your next turn", so reading it there doesn't show such a mistake. For every effect with a duration, please test that it ends. Details: Quality-control.md, "Check of version 24.85".

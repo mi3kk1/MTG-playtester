@@ -362,8 +362,8 @@ function tapMany(L,at){
 // taps the untapped ones of these cards and tells everyone
 function tapAll(L){const T=L.filter(i=>i&&!i.tap);for(const i of T)i.tap=1;tapMany(T);return T.length}
 function preventPlayerHit(p,n,src){
-  if((G.pva||[]).some(x=>x.t===G.turns&&(x.w==='ycy'&&x.p===p.i||src==='combat damage'&&(x.w==='Pc'||x.w==='yP'&&x.p===p.i)))){log(p.i,`Damage to ${nm(p)} is prevented.`,'q');return true}
-  if(p.bf.some(i=>card(i).fx.some(f=>f.op==='S'&&f.tr==='N'))){log(p.i,`Damage prevented, ${n*2} cards milled.`);for(let k=millAmount(p,n*2);k-->0&&p.lib.length;)move(p.lib[0],'gy',{force:1});return true}
+  if((G.pva||[]).some(x=>x.t===G.turns&&(x.w==='ycy'&&x.p===p.i||src==='combat damage'&&(x.w==='Pc'||x.w==='yP'&&x.p===p.i)))){log(p.i,`Damage to ${nm(p)} is prevented.`,'q');heldBack(p,n);return true}
+  if(p.bf.some(i=>card(i).fx.some(f=>f.op==='S'&&f.tr==='N'))){log(p.i,`Damage prevented, ${n*2} cards milled.`);heldBack(p,n);for(let k=millAmount(p,n*2);k-->0&&p.lib.length;)move(p.lib[0],'gy',{force:1});return true}
   return false;
 }
 // what cost a player life last, for the table: who (p) lost how much (n) to what (src) and whose it was (by; the player's own cost otherwise)

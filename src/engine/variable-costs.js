@@ -51,6 +51,10 @@ function varyWorth(p,fx,it){
   return fx.reduce((s,f)=>{
     const a=f.a,counted=/^(?:x|mn)\b/;
     if(f.op==='wyd')return s+varyWorth(p,a.slice(1).map(x=>x.replace(/^\?mn!1:/,'')).map(x=>({tr:'S',op:x.split('@')[0],a:x.split('@').slice(1),m:0})),it)*((cxo(it).mn??1)?1:0);
+    if(f.op==='B'&&(a[3]||'').includes('#')){ // which creatures get it depends on the number
+      const flt=dynF(a[3],p,it),L=p.bf.filter(i=>card(i).cr&&fit(i,flt,p));
+      return s+L.reduce((v,i)=>v+(/I/.test(a[2]||'')?val(i)*.8:.5),0);
+    }
     if(f.op==='O'&&a[4]==='size')return s+(numAI(a[0],p,it)||0)*((numAI(a[5],p,it)||0)*.9);
     if(f.op==='divide'){ // creatures it can kill, cheapest first; what is left goes to a player
       let n=numAI(a[0],p,it)||0,v=0;
@@ -164,4 +168,54 @@ function anyNumber(f,p,src,it){
   log(p.i,`${who} ${{s:'sacrifice',d:'discard',t:'tap',x:'exile',h:'return'}[act]}${s} ${names}${act==='h'?' to hand':''}.`,'q');
   if(act==='t'){for(const i of L)i.tap=1;tapMany(L);return}
   together(()=>{for(const i of L)act==='s'?sacr(i):move(i,{d:'gy',x:'ex',h:'hand'}[act],act==='x'?{force:1}:{})});
+}
+
+// ---------- Energy (requests 486 to 489) ----------
+// Every payment goes through here: cards ask how much was paid this turn (condition enu!N).
+function payEnergy(p,n){
+  if(!(n>0))return;
+  marks(p).energy-=n;
+  p.enu={t:G.turns,n:(p.enu?.t===G.turns?p.enu.n:0)+n};
+}
+// pen: while the ability resolves, its player may pay any amount of energy; pen,AMOUNT: that amount or nothing (pen,AMOUNT,!: it has to be paid if it can be). Like the number of mny
+// the amount paid is mn (for a fixed amount 1 if it was paid, so that a cost of 0 counts, too), and mn!1 asks whether something was paid.
+function penBest(p,f,src,it,more=0){
+  const X=cxo(it),had=X.mn,have=(marks(p).energy||0)+more,own=(X.on&&effectList||it?.fx)?.filter(g=>g!==f&&g.op!=='pen'&&g.op!=='spm'&&g.tr===f.tr);
+  const rest=own?.length?own:src?card(src).fx.filter(g=>g.tr===f.tr&&g!==f&&g.op!=='pen'&&g.op!=='spm'):[];
+  const fix=f.a[0]?num(f.a[0],p,it):null,sum=n=>{
+    X.mn=n;
+    return rest.reduce((s,g)=>s+(g.cnd&&!cond(g.cnd.replace(/^>/,''),p,src,it)?0:varyWorth(p,[g],it)),0);
+  };
+  try{
+    if(f.a[0])return fix!=null&&fix<=have&&sum(1)-sum(0)>fix*.3?1:0;
+    let best=0,top=sum(0);
+    for(let n=1;n<=Math.min(have,30);n++){const v=sum(n)-n*.3;if(v>top+1e-9){top=v;best=n}}
+    return best;
+  }finally{if(had==null)delete X.mn;else X.mn=had}
+}
+function payAnyEnergy(f,p,src,it,sn){
+  const X=cxo(it);
+  if(/^T[mpt]$/.test(f.a[0]||'')&&!X.tg){ // "equal to that permanent's mana value": the target belongs to a later part
+    const back=p.ai&&effectList?.find(g=>g.op==='J'&&g.tg==null); // a computer picks the card it returns only now: the best one it can pay for
+    if(back)back.tg=reanT(p,{...back,a:[back.a[0],back.a[1],dynF(back.a[2],p,it)]},i=>card(i).cmc<=(marks(p).energy||0),it)?.id;
+    const picked=p.ai?null:Object.values(p.tr.find(t=>t.chosen&&t.s===src?.id)?.chosen||{}).find(c=>c.tg!=null); // what a person chose while casting
+    const id=p.ai?effectList?.find(g=>g.tg!=null)?.tg:picked?.tg,w=id!=null&&where(id);if(w)X.tg={...info(w.c),o:w.c.o};
+  }
+  const have=marks(p).energy||0,fix=f.a[0]?num(f.a[0],p,it):null,best=p.ai?penBest(p,f,src,it):0;
+  let n=0;
+  if(f.a[0]){
+    if(fix!=null&&fix<=have&&(f.a[1]==='!'||rulePick(p,['pen',src?.id,it?.g,f.ax??0],`${sn}: pay ${fix} energy?`,['Pay '+fix,'Don’t pay'],p.ai&&best?0:1)===0)){n=fix;X.mn=1}
+    else X.mn=0;
+  }else X.mn=n=have?rulePick(p,['pen',src?.id,it?.g,f.ax??0],`${sn}: how much energy do you pay?`,Array.from({length:have+1},(_,k)=>String(k)),best):0;
+  payEnergy(p,n);
+  if(n)log(p.i,`${sn}: ${vai(p)?p.name+' pays':'You pay'} ${n} energy.`,'q');
+}
+// "Pay X {E}" in the cost of an ability (&E!X): what a computer player pays
+function energyX(p,i,f,most){
+  let best=null,top=.05;
+  for(let n=1;n<=Math.min(most,30);n++){
+    const fs=card(i).fx.filter(g=>g.tr===f.tr).map(g=>({...g,a:[...g.a]})),it={...i,x:n,self:i},v=varyWorth(p,aim0(p,fs,it),it)-n*.3;
+    if(v>top){top=v;best=n}
+  }
+  return best;
 }

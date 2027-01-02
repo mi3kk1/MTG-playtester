@@ -342,7 +342,7 @@ function runEndStep(){
     if(back?w.z==='bf':w.z!=='bf'&&e.act!=='h')continue;
     if(e.act==='E'){ // sacrifice it unless you pay energy equal to its mana value
       const n=card(i).cmc,can=i.c===p.i&&(marks(p).energy||0)>=n;
-      if(can&&rulePick(p,['energyKeep',i.id,G.turns],`${e.n}: pay ${n} energy to keep ${card(i).n}?`,['Pay','Sacrifice it'],val(i)>n*.3?0:1)===0){if(n)marks(p).energy-=n;log(p.i,`${e.n}: ${n} energy is paid for ${card(i).n}.`,'q');continue}
+      if(can&&rulePick(p,['energyKeep',i.id,G.turns],`${e.n}: pay ${n} energy to keep ${card(i).n}?`,['Pay','Sacrifice it'],val(i)>n*.3?0:1)===0){payEnergy(p,n);log(p.i,`${e.n}: ${n} energy is paid for ${card(i).n}.`,'q');continue}
       e.act='s';
     }
     log(e.p,`${e.n}: ${card(i).n} ${({s:'is sacrificed',S:'is sacrificed',d:'is destroyed',x:'is exiled',h:'returns to hand'})[e.act]||'returns to the battlefield'}.`,'q');

@@ -393,7 +393,7 @@ function assignUnblocked(p,i,pass,target){
 function combatDmg(ps=[1,2],deferEnd=false){ // ps: the damage steps to run now (first strike [1], regular [2])
   const cb=G.cb;if(!cb)return;
   G.step=ps[0]===1?'firstStrikeDamage':'combatDamage';
-  const fog=G.fog&&![...cb.atks.map(a=>a.id),...Object.values(cb.bl).flat()].some(id=>{const i=byId(id);return i&&unpreventable(G.players[i.c],i,1)});
+  const fog=G.fog&&!alive().some(q=>withEm(q).some(z=>fl(z,'pdY').length))&&![...cb.atks.map(a=>a.id),...Object.values(cb.bl).flat()].some(id=>{const i=byId(id);return i&&unpreventable(G.players[i.c],i,1)});
   if(fog){if(ps.includes(2)){log(cb.p,'Combat damage is prevented.');if(G.fog===2)G.fog=0}}
   else{
   for(const d of new Set(cb.atks.map(a=>a.def)))if(d!==cb.p&&cb.atks.some(a=>a.def===d&&a.pw==null&&byId(a.id)&&!isBlocked(cb,a)))for(const s of[...G.players[d].bf])if(card(s).fx.some(f=>f.op==='jwl')){const q=G.players[cb.p];gainControl(s,q.i);s.tap=0;log(q.i,`${nm(q)==='you'?'You take':q.name+' takes'} ${card(s).n} and draws three cards.`.replace('take Coveted Jewel and draws','take Coveted Jewel and draw'),d?'':'bad');draw(q,3)}
@@ -418,7 +418,7 @@ function combatDmg(ps=[1,2],deferEnd=false){ // ps: the damage steps to run now 
     }
     for(const [bid,L] of MB){const b=byId(bid);if(!b||!act(b))continue;let n=combatPower(b);const A=L.map(byId).filter(Boolean);for(const a of A){const k=a===A.at(-1)?n:Math.min(n,has(b,'D')?1:Math.max(0,tou(a)-(a.dmg||0)));if(k>0)hit.push([b,a,k]);n-=k}}
     const watch=alive().flatMap(q=>[...withEm(q)].filter(z=>z.gx||card(z).aO||grantedTriggers(z).length).map(z=>[q,z]));
-    RDHIT=hit;
+    RDHIT=hit;G.adh=1;
     const late=[],dealt=new Map(),count=(s,n)=>dealt.set(s,(dealt.get(s)||0)+n);for(const [s,t,n0,tr,wq,done] of hit){RDU=done||[];const iP=t.life!==undefined&&!!t.lib,n=schad(G.players[s.c],s,iP?t:G.players[t.c],iP?null:t,n0,1);if(n<=0)continue;
       if(wq){if(!byId(t.id))continue;const r=KS?.find(r=>r.id===s.id);if(r){r.p+=n;if(tr){r.t+=n;r.t1=(r.t1||0)+n}r.j=1}const k=sumW[t.id]??={n:card(t).n,d:0,t:0,c:t.c};k.d+=n;if(tr)k.t+=n;if(has(s,'L'))gain(G.players[s.c],n);if(!card(t).cr)count(s,n);dmgW(t,n,s,late);continue}if(iP&&t.palm){t.palm=0;log(t.i,`Deflecting Palm prevents ${n} damage from ${card(s).n}.`,'good');dmgP(G.players[s.c],n,t,{k:'Deflecting Palm',id:-1,c:t.i,o:t.i},'Deflecting Palm');continue}
       if(iP && preventPlayerHit(t,n,'combat damage'))continue;
@@ -428,7 +428,7 @@ function combatDmg(ps=[1,2],deferEnd=false){ // ps: the damage steps to run now 
         {const tx=toxic(s);if(has(s,'n'))putP(t,'poison',n+tx,s.c);else{hurt(t,n,'combat damage',1,true,s.c);if(tx&&!t.dead)putP(t,'poison',tx,s.c)}}const P=G.players[s.c];if(card(s).t.includes('Pirate')){if(t.pdn?.t!==G.turns)t.pdn={t:G.turns,L:[]};if(!t.pdn.L.includes(s.id))t.pdn.L.push(s.id)}if(!G.sim){const k=t.i+'-'+P.i;(G.grud??={})[k]=Math.min(6,(G.grud[k]||0)+n*.15)}if(n>=5)evp('d5',P);if(card(s).t.includes('Human')&&stat(t,'mik').length&&byId(s.id))strike(s,'d',t,s,'Mikaeus, the Unhallowed');if(G.mon===t.i){G.mon=P.i;log(P.i,vai(P)?`${P.name} becomes the monarch.`:'You become the monarch.')}if(card(s).t.includes('Zombie'))P.zh=1;
         if(G.over)break;const X={subj:info(s),xc:t.i,def:t.i,amt:n};queue(P,s,trigs(s,'h'),X);noteHit(s,t);for(const z of all())if(z.atp===t.i)queue(G.players[z.c],z,fl(z,'hpE').filter(f=>fit(s,f.flt,G.players[z.c])),X);for(const z of atts(s))queue(G.players[z.c],z,fl(z,'xh'),X);if(watch.length)combatHit(watch,s,t,n,pass);dmgEv(P,s,t,n,pass);const HG=P.gy.filter(z=>card(z).gR&&card(z).aH),HB=[...withEm(P).filter(z=>z.gx||z.ring||card(z).aH||grantedTriggers(z).length),...HG],hf=(z,tr)=>HG.includes(z)?fl(z,tr).filter(f=>f.op==='bre'||fromGY(f)):fl(z,tr);for(const z of HB)queue(P,z,hf(z,'Hc').filter(f=>fit(s,f.flt,P)),X);for(const z of HB)for(const f of hf(z,'H')){const key=z.id+':'+t.i;if((G.once??={})[key])continue;if(fit(s,f.flt,P)){G.once[key]=1;queue(P,z,hf(z,'H').filter(g=>fit(s,g.flt,P)),X)}}}
       else if(hurtCr(t,n,late,s)&&has(s,'D')&&!has(t,'I'))t.dmg=999}
-    RDHIT=null;if(G.over)break;for(const [,n,s] of late)count(s,n);for(const [s,n] of dealt)dealtBy(s,n,1);for(const t of new Set(late.map(x=>x[0])))enrage(t,late.filter(x=>x[0]===t).reduce((a,x)=>a+x[1],0));zeile(pass);if(G.over)break;sba();
+    RDHIT=null;delete G.adh;if(G.over)break;dealAfter();for(const [,n,s] of late)count(s,n);for(const [s,n] of dealt)dealtBy(s,n,1);for(const t of new Set(late.map(x=>x[0])))enrage(t,late.filter(x=>x[0]===t).reduce((a,x)=>a+x[1],0));zeile(pass);if(G.over)break;sba();
   }
   for(const k in sumW){const w=sumW[k];log(cb.p,`${w.d} combat damage to ${w.n}${w.t?w.d===w.t?', all of it trample':`, including ${w.t} trample`:''}.`,w.c===HU?'bad':'');if(KS)G.log.at(-1).ks=1}
   for(const k in sum){log(cb.p,`${sum[k]} combat damage to ${nm(G.players[k])}${trp[k]?sum[k]===trp[k]?', all of it trample':`, including ${trp[k]} trample`:''}.`,k==='0'?'bad':'');if(KS)G.log.at(-1).ks=1}

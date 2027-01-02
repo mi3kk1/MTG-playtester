@@ -152,6 +152,11 @@ function repeatModes(p,M,[count,kind],it){
 }
 function aim(p,fs,it){ // the AI picks targets
   // "sacrifice any number of creatures. Damage equal to …": the number it will choose decides which targets are worth it
+  const pay=fs.find(f=>f.op==='pen');
+  if(pay&&cxo(it).mn==null){ // the energy the same effect gives first can be paid, too
+    const gain=fs.slice(0,fs.indexOf(pay)).reduce((n,f)=>n+(f.op==='spm'&&f.a[0]==='energy'?num(f.a[1],p,it)||0:0),0),have=(marks(p).energy||0)+gain;
+    cxo(it).mn=pay.a[0]?1:have;try{return aim0(p,fs,it)}finally{delete cxo(it).mn}
+  }
   const any=fs.find(f=>f.op==='mny');
   if(any&&cxo(it).mn==null){const b=mnyBest(p,any,it?.c?.k!=null?it.c:byId(it?.id)||(it?.k!=null?it:it?.self)||null,it);if(b)cxo(it).mn=b.n;try{return aim0(p,fs,it)}finally{delete cxo(it).mn}}
   return aim0(p,fs,it);
@@ -159,7 +164,12 @@ function aim(p,fs,it){ // the AI picks targets
 function aim0(p,fs,it){
   for(const f of fs)if(f.op==='ncO'&&f.a[0]==='T'&&f.tf==null)f.tf=topT(p).i;
   redirectAim(p,fs,it);
-  for(const f of fs)if(f.op==='pvn'&&f.a[0]!=='Y'&&f.a[0]!=='S'&&!f.a[7]&&f.a[1]!=='0'){const inC=i=>i.dmg>0||!!G.cb?.atks.some(x=>x.id===i.id)||Object.values(G.cb?.bl||{}).some(b=>b.includes(i.id));const c=p.bf.filter(i=>matches(i,f.a[0])&&(card(i).cr||f.a[2])&&(!f.a[2]||fit(i,f.a[2],p))&&!prot(i,it)&&inC(i)).sort((x,y)=>val(y)-val(x))[0];if(c)f.tg=c.id;else if(f.a[0].includes('f'))f.tf=p.i}
+  const back=fs.find(f=>(f.op==='psh'||f.op==='pvn')&&/(^|\+)([^!?@]+\?)?Z/.test(f.a[4]||'')); // "deals that much damage to any target"
+  if(back)for(const f of fs)if(f.op==='pvn'&&f.a[1]==='0'&&f.tg==null&&f.tf==null){
+    if(f.a[0].includes('f'))f.tf=topT(p).i;
+    else{const c=foes(p).flatMap(q=>q.bf).filter(i=>card(i).cr&&!has(i,'X')&&!prot(i,it)).sort((x,y)=>val(y)-val(x))[0];if(c)f.tg=c.id}
+  }
+  for(const f of fs)if(f.op==='pvn'&&f.a[0]!=='Y'&&f.a[0]!=='S'&&!f.a[7]&&f.a[1]!=='0'){const inC=i=>i.dmg>0||!!G.cb?.atks.some(x=>x.id===i.id)||Object.values(G.cb?.bl||{}).some(b=>b.includes(i.id));const C=p.bf.filter(i=>matches(i,f.a[0])&&(card(i).cr||f.a[2])&&(!f.a[2]||fit(i,f.a[2],p))&&!prot(i,it)&&inC(i)).sort((x,y)=>val(y)-val(x)),c=C[0];if(c&&f.a[3]){f.tgs=C.slice(0,f.a[3]==='*'?99:num(f.a[3],p,it)||0).map(i=>i.id);f.tg=f.tgs[0]}else if(c)f.tg=c.id;else if(f.a[0].includes('f'))f.tf=p.i}
   const r=fs.filter(f=>!f.m).map(f=>({...f})),M=[];for(const f of fs){if(f.m===1)M.push([f]);else if(f.m===2&&M.length)M.at(-1).push(f)}
   const me0=it?.id!=null&&byId(it.id),mu1=me0&&card(me0).fx.some(f=>f.op==='mxu')?me0:null;if(mu1){const U=modesUsed(mu1);for(let k=M.length;k--;)if(U.includes(modeKey(M[k][0])))M.splice(k,1)}
   const pw=M.length&&srcC(it)?.fx.find(f=>f.op==='pw')?.a.map(Number);
@@ -218,7 +228,7 @@ function aim0(p,fs,it){
     else if(f.op==='xse'&&f.a[0]==='T'){const c=p.bf.filter(i=>card(i).cr&&!prot(i,it)&&i.id!==it?.id&&fl(i,'e').length).sort((x,y)=>val(y)-val(x))[0];if(c)f.tg=c.id}
     else if(f.op==='zfk'&&f.a[0]==='T'){const c=p.bf.filter(i=>card(i).cr&&!prot(i,it)&&i.id!==it?.id).sort((x,y)=>val(y)-val(x))[0];if(c)f.tg=c.id}
     else if(f.op==='nrt'){const c=foes(p).flatMap(q=>q.bf).filter(i=>card(i).cr&&!has(i,'X')).sort((x,y)=>(y.rg?10:0)+val(y)-(x.rg?10:0)-val(x))[0];if(c)f.tg=c.id}
-    else if(f.op==='nby'){const c=(G.cb?G.cb.atks.map(a=>byId(a.id)).filter(i=>i&&i.c!==p.i):foes(p).flatMap(q=>q.bf).filter(i=>card(i).cr)).filter(i=>(!f.a[1]||fit(i,f.a[1],p))&&!has(i,'X')&&!prot(i,it)).sort((x,y)=>pow(y)-pow(x))[0];if(c)f.tg=c.id}
+    else if(f.op==='nby'){const C=(G.cb?G.cb.atks.map(a=>byId(a.id)).filter(i=>i&&i.c!==p.i):foes(p).flatMap(q=>q.bf).filter(i=>card(i).cr)).filter(i=>(!f.a[1]||fit(i,f.a[1],p))&&!has(i,'X')&&!prot(i,it)).sort((x,y)=>pow(y)-pow(x)),n=f.a[5]?f.a[5]==='*'?99:num(f.a[5],p,it)||0:0;if(n&&C.length){f.tgs=C.slice(0,n).map(i=>i.id);f.tg=f.tgs[0]}else if(C[0]&&!f.a[5])f.tg=C[0].id}
     else if(f.op==='cbt'&&f.a[1]==='T'){const L=orderAim(p,f,it);if(f.a[4])f.tgs=L.map(i=>i.id);f.tg=L[0]?.id??-1}
     else if(f.op==='gd'&&f.a[0]==='T'&&f.a[3]&&!eachFoe(f)){const L=foes(p).flatMap(q=>q.bf).filter(i=>card(i).cr&&(!f.a[1]||fit(i,f.a[1],p))&&!has(i,'X')&&!prot(i,it)&&!goaders(i).includes(p.i)).sort((x,y)=>pow(y)-pow(x)).slice(0,f.a[3]==='*'?99:numAI(f.a[3],p,it)||0);f.tgs=L.map(i=>i.id);f.tg=L[0]?.id??-1}
     else if(f.op==='mbk'){const me=f.a[0]==='Z'?byId(r.slice(0,r.indexOf(f)).filter(g=>g.tg!=null).at(-1)?.tg):byId(f.a[0]==='J'?it?.subj?.id:it?.id),c=me&&foes(p).flatMap(q=>q.bf).filter(i=>i!==me&&card(i).cr&&(!f.a[2]||fit(i,f.a[2],p))&&!i.tap&&!has(i,'X')&&pow(me)>=tou(i)).sort((x,y)=>val(y)-val(x))[0];if(c)f.tg=c.id}

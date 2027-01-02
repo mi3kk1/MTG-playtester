@@ -83,7 +83,7 @@ function rollDice(f,p,src,X,it,N,sn){
     if(hi!==lo&&rulePick(p,['die',src?.id,it?.g],`${sn}: which result do you choose?`,[`${hi} (the other is ${lo})`,`${lo} (the other is ${hi})`],0)===1)v=lo;
     X.roll2=v===hi?lo:hi;
   }
-  X.rollDiff=hi-lo;
+  X.rollDiff=hi-lo;X.rolls=kept;
   const add=f.a[3]||'',by=add?num(add.replace(/^-/,''),p,it)||0:0;
   X.roll=v+(add[0]==='-'?-by:by);
   log(p.i,`${sn}: ${vai(p)?p.name+' rolls':'You roll'} ${n===1?`${[8,11,18].includes(v)?'an':'a'} ${v} on a d${faces}`:`${kept.join(' and ')} on ${n} d${faces}`}${spare?` (${all.join(', ')})`:''}${by?`, with the bonus ${X.roll}`:''}.`,'q');

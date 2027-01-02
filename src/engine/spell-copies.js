@@ -249,7 +249,7 @@ function payCopyCosts(p,i,c,R){
       const pool=t==='T'?p.bf.filter(b=>!b.tap&&!taps.includes(b)&&fit(b,flt,p)):null;
       const unit=pool||E?null:x.arg?parseCost(x.arg):c.c;
       if(unit&&!unit.pips.length&&!unit.g)continue; // a cost of nothing: no end to it
-      let max=pool?pool.length:E?Math.floor((p.en||0)/+E[1]):0;
+      let max=pool?pool.length:E?Math.floor((marks(p).energy||0)/+E[1]):0;
       if(unit)while(max<20&&planPay(p,addCost(parseCost('0'),{...unit,x:0},max+1)))max++;
       if(!max)continue;
       x.n=rulePick(p,['replicate',i.id,x.ask],`${c.n} — Replicate: how many times?`,Array.from({length:max+1},(_,n)=>String(n)),p.ai&&!pool?max:0);
@@ -257,7 +257,7 @@ function payCopyCosts(p,i,c,R){
       if(pool)for(let j=0;j<x.n;j++){
         const C=pool.filter(b=>!taps.includes(b)),b=C[C.length===1?0:rulePick(p,['replicateTap',i.id,x.ask,j],`${c.n} — tap which one?`,C.map(b=>card(b).n),0,null,C.map(cardChoice))];
         taps.push(b);
-      }else if(E)p.en-=x.n*+E[1];
+      }else if(E)payEnergy(p,x.n*+E[1]);
       else doPay(p,planPay(p,addCost(parseCost('0'),{...unit,x:0},x.n)));
       log(p.i,`${c.n}: replicated ${x.n}×.`,'q');
     }

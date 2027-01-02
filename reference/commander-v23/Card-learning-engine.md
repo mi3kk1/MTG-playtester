@@ -836,3 +836,17 @@ A kind is `p1`, `m1`, `loy`, `lore`, `qc` (the card's own counters), `age`, a ke
 **People.** Only the one who searches sees the library. Cards without a quality ("a card") are not named in the log. An Aura that enters attached asks for no target, and only Auras that fit are offered. Opposition Agent, Aven Mindcensor and "can't search" work as before. A search of somebody else's library doesn't count as that player's search.
 
 **Known gaps.** Still asking: Iron Man, Titan of Innovation (the new Treasure may pay, but the price is checked when the ability triggers), Druid of the Emerald Grove (the die is rolled after the search), searches that exile into piles, Rings of Brighthearth-like answers during a search.
+
+## Requests 481–491: preventing damage, energy and dice (damage.js, variable-costs.js, chance.js)
+
+**Shields (481).** `psh,TO,FROM,KIND,AMOUNT,THEN,UNTIL`. AMOUNT `h1`: half of the next damage, rounded down; `b1`: all but 1 of it. TO `=FILTER`: the permanents that fit when it resolves. FROM `*c`: sources of a colour of your choice, `?FILTER` or `?any`: one source of your choice. UNTIL `n`: until your next turn. In filters `notZ` is "other than the target", `notS` "other than this card".
+
+**What happens then (482).** THEN codes are joined by `+`, each may start with `FILTER?` for the source: `H` you gain that much life, `P` counters on the creature, `D` the source's controller draws, `Y` you draw, `M` each opponent mills, `X` you exile the top cards, `G` you exile from your graveyard, `O<token>` or `O@{spec}` tokens, `Z`/`Zm` that much damage to the aimed target (must/may), `C` to the source's controller, `W` to the source if it is a creature, else to its controller, `R`/`r` +1/+1 counters are removed (`r`: only the number removed counts afterwards), `c<KIND>` one counter, `!OP@ARGS` a trigger of its own (amount `evamt`). `R`, `r` and `c` happen for damage that can't be prevented, too. Returned damage is dealt after the damage that caused it, in combat after the whole combat damage.
+
+**Other prevention (483–485).** `sd,bN,…` prevents damage of N or less. `pvn,KIND,AMOUNT,FILTER,COUNT,THEN,FROM,DMGKIND,REDIRECT,UNTIL`; with AMOUNT 0 it only aims for a later part. `nby,KIND,FILTER,…,COUNT`: target creatures deal no damage. Trigger `pdY`; player shroud `N:phx,s`.
+
+**Energy (486–489).** Every payment goes through `payEnergy`. `pen`: any amount, asked as the ability resolves; `pen,AMOUNT`: that amount or nothing; `pen,AMOUNT,!`: it has to be paid if it can be. Later parts read `mn` and ask `mn!1`. For a stated amount `mn` is 1 or 0, so that a price of 0 counts, too. Cost `&E!X`. A target of a later `>mn!…` part is chosen while casting, before anything is paid.
+
+**Dice (490).** After `die`: `rlE` even and `rlO` odd results, `rlN6` how many sixes, `rlD` the most dice with the same result.
+
+**Blocking filters (491).** `blkMe`: a creature blocking this one, `blkBy`: a creature blocked by it.

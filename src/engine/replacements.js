@@ -64,12 +64,13 @@ function replaceAmount(p,kind,n,effects,preview=false){
       ?rulePick(p,[kind,n,remaining.map(e=>e.id)],kind+' ('+n+'): apply first',
         remaining.map(e=>e.name+' '+(e.op==='h'?'÷2':e.op)),0,null,
         remaining.map(e=>cardChoice(byId(e.id)))):0;
-    const {op,use}=remaining.splice(index,1)[0];
+    const {op,use,held}=remaining.splice(index,1)[0],before=n;
     if(op==='prevent'){n=use(n);continue}
-    if(op==='m1'){n=Math.min(n,1);continue}
+    if(op==='m1'){if(!preview&&n>1)held?.(n-1);n=Math.min(n,1);continue}
     if('c=^'.includes(op[0])){const k=Number(op.slice(1));n=op[0]==='c'?Math.min(n,k):op[0]==='='?k:Math.max(n,k);continue} // at most, exactly, at least
     n=op==='h'?Math.floor(n/2):op[0]==='x'?n*Number(op.slice(1)):Math.max(0,n+Number(op));
     if(!Number.isFinite(n))throw new Error('Invalid replacement amount');
+    if(!preview&&n<before)held?.(before-n);
   }
   return n;
 }

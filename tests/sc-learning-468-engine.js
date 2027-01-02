@@ -169,7 +169,7 @@ check('Hatchery Sliver replicates itself, then gives it to others',()=>{played('
 check('Raiding Schemes and Barkshell Blessing: conspire taps two creatures of a colour',()=>{const a=B1('Grizzly Bears',p,{sick:1}),b=B1('Grizzly Bears',p,{sick:1}),c=B1('Shivan Dragon');B1('Raiding Schemes');filler();played('Battlegrowth',{G:1});assert(now(a).tap&&now(b).tap);assert.equal(ct(a,'p1')+ct(b,'p1')+ct(c,'p1'),2)});
 check('Raiding Schemes: no creature of that colour, no copy',()=>{const a=B1('Grizzly Bears',p,{sick:1}),b=B1('Grizzly Bears',p,{sick:1});B1('Raiding Schemes');filler();assert.equal(drawn(()=>played('Divination',{U:3})),2);assert(!now(a).tap)});
 check('Ghastly Discovery has conspire itself',()=>{filler();const a=B1('Fugitive Wizard',p,{sick:1}),b=B1('Fugitive Wizard',p,{sick:1});assert.equal(drawn(()=>played('Ghastly Discovery',{U:3})),2);assert(now(a).tap&&now(b).tap)});
-check('Reiterating Bolt: three energy for each copy',()=>{p.en=7;const L=[0,1,2].map(()=>B1('Hill Giant',q));played('Reiterating Bolt',{R:3});assert.equal(p.en,1);assert.equal(L.filter(x=>zone(x)==='gy').length,3)});
+check('Reiterating Bolt: three energy for each copy',()=>{(p.pm=p.pm||{}).energy=7;const L=[0,1,2].map(()=>B1('Hill Giant',q));played('Reiterating Bolt',{R:3});assert.equal(p.pm.energy,1);assert.equal(L.filter(x=>zone(x)==='gy').length,3)});
 check('Follow the Bodies and Ominous Harvest: gravestorm',()=>{filler();played('Follow the Bodies',{U:3});assert.equal(toks().length,1);kill(B1('Grizzly Bears'));kill(B1('Grizzly Bears',q));played('Follow the Bodies',{U:3});assert.equal(toks().length,4)});
 // 471: from the top of the library
 const topc=(i,s=p)=>{full(s);return E.topOk(s,i)&&E.canCast(s,i)};

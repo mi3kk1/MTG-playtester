@@ -963,3 +963,11 @@ All 163 changed cards were compared with their texts, keywords included. Tried a
 Fixed: the log named a card that an effect without a quality could put onto the battlefield, also when it went to the hand (Treasure Chest on a 20). Now only cards that go to a public zone, or that an opponent chooses among, are named. Test in `learning-478.test.mjs`.
 
 Open, as Opus 3 reported: Scheming Symmetry lets a person choose only one player; Iron Man, Titan of Innovation and Druid of the Emerald Grove still ask; Auratouched Mage that has left the battlefield also finds Auras that couldn't have enchanted it.
+
+## Check of version 24.85 (requests 481 to 491, PR 76)
+
+All changed cards were compared with their texts, keywords included. Tried at the table as a person, besides the tests of the package: about 45 situations. Among them damage that is dealt back during combat, damage that can't be prevented, two effects that change the same damage, forged amounts of X energy, and every row of several dice tables.
+
+Fixed: Power of Persuasion on a 20 gave control for good (`sj,S` without a duration); it is `sj,S,N` now, until the end of your next turn. The log line of `sj,S` said "undefined gains control". Test in `learning-481.test.mjs`.
+
+Open, as Opus 3 reported: prevention divided among targets (Remedy, Embolden), Hallow, Battletide Alchemist, Protean Hydra, Deadlock Trap and Hammer Jammer still ask.
