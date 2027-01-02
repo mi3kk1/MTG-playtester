@@ -631,5 +631,10 @@ Since 2026-12-23 card learning may change engine files again, as a pull request 
 | 506 | Opus 3 (done, in main) | `zsa?o1!f:cts` | counter the spell or ability this permanent just became the target of | 5 | Kira, Glyph Keeper, both Glasskites |
 | 507 | Opus 3 (done, in main) | `nax,Z`; `lab,Z,///,w` | its activated abilities can't be activated this turn; it loses all abilities for as long as ~ remains | 3 | Interdict, Trickbind, Tishana's Tidebinder |
 | 508 | Opus 3 (done, in main) | `cab,…,A,n`; `N:mx,1u` | copy an ability of any player, or with an ability that can't be copied itself; choose up to one mode | 4 | Shark Pup, Gogo, Ertai Resurrected |
+| 509 | Opus 3 (done, in the package 70 pull request) | mana column `CGU:2-1:Cf`; `WUBRG:1-2:C` | the fee is one mana of these two colors, two mana in any combination come out; a fee that is larger than what comes out | 15 | Flooded Grove, Twilight Mire, Henge of Ramos, Crystal Quarry |
+| 510 | Opus 3 (done, in the package 70 pull request) | `tgp,FILTER,O,shape,/2/2/,,1,yn` | loses all abilities (and has a base size, if it is a creature) until your next turn | 1 | Azure Beastbinder |
+| 511 | Opus 3 (done, in the package 70 pull request) | `bpt,P,Q,AA` / `AO`, filter `ubk` | base power and toughness of everyone's or the opponents' creatures | 2 | Inkfathom Witch, Flatline |
+| 512 | Opus 3 (done, in the package 70 pull request) | `S:W,c,x,A,Creature;S:xpu,,ta,*`; `HO=Creature:epl,X,,,xpl@F@1@@@*@ad` | play what a sweep exiled; the controller of the creature that dealt the damage finds the card | 2 | Heartless Conscription, Gonti, Night Minister |
+| 513 | Opus 3 (done, in the package 70 pull request) | `N:acl,,2,,0yp`; `cA?sbo`; `N:kk,X,,,x1` | plotting costs less; the caster doesn't own the spell; the X of a kicker can't be 0 | 3 | Doc Aurlock, Gonti, Night Minister, Thieving Skydiver |
 
 **Known gaps.** Still asking: prevention divided among targets (Remedy, Embolden), prevention from a target spell (Hallow), Battletide Alchemist, cards that remove counters instead of taking damage and more (Protean Hydra), Deadlock Trap, Delina, dice rolled as a permanent enters (Hammer Jammer).

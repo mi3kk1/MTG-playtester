@@ -137,7 +137,7 @@ function sources(p){
     let more='';const also={}; // extra mana only when it is tapped for that color (a[3])
     for(const e of ex)if(extraFor(e,i,c,add)){if(e.f.a[3]){const k=colorLetter(e.f.a[3]);if(k)also[k]=(also[k]||0)+1;continue}bon++;if(/^[WUBRGC]+$/.test(e.f.a[1]||''))more+=e.f.a[1]}
     if(also[m.c]){bon+=also[m.c];delete also[m.c]} // it can't make anything else
-    let cc=m.c;if(x){const own=(m.f.match(/[WUBRGC]/g)||[]).join('');pl=[...new Set(own+(swap?[]:add).map(t=>LC[t]).join(''))].join('');cc=swap||m.f.includes('i')?m.c:c.mana?.c||m.c;if(own==='C')cc=cc.replace('C','')||'C';full=(num(x[1],p,{id:i.id})||0)*mul;fee=+x[2];if(full+bon<=fee&&pl&&![...cc].some(k=>!pl.includes(k)))fee=full=0;else if(full<1)continue;n=fee?full:1;if(!fee)cc=pl}else n=(num(m.n,p,{id:i.id})??(p.ai?2:1))*mul;
+    let cc=m.c;if(x){const own=(m.f.match(/[WUBRGC]/g)||[]).join('');pl=[...new Set(own+(swap?[]:add).map(t=>LC[t]).join(''))].join('');cc=swap||m.f.includes('i')?m.c:c.mana?.c||m.c;if(own==='C')cc=cc.replace('C','')||'C';full=(num(x[1],p,{id:i.id})||0)*mul;fee=+x[2];if(full+bon<=fee&&pl&&!((full+bon===fee||/^\d+$/.test(x[1]))&&[...cc].some(k=>!pl.includes(k))))fee=full=0;else if(full<1)continue;n=fee?full:1;if(!fee)cc=pl}else n=(num(m.n,p,{id:i.id})??(p.ai?2:1))*mul;
     const own=/\bSnow\b/.test(c.t)?n:0;n+=bon;if(c.land)for(const a of atts(i))for(const f of card(a).fx)if(f.op==='xm'){const k=f.a[0]==='chosen'?a.chosenColor:f.a[0];if(k){n+=Math.max(0,num(f.a[1]||'1',G.players[a.c],{id:a.id})??1);cc=[...new Set(cc+k)].join('')}} // N:xm,chosen: the color chosen as the Aura entered
     if(more)cc=[...new Set(cc+more)].join('');
     if(n<1)continue;

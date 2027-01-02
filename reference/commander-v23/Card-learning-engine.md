@@ -890,3 +890,15 @@ A kind is `p1`, `m1`, `loy`, `lore`, `qc` (the card's own counters), `age`, a ke
 **Computers.** An ability is worth what its effects are worth to its controller (`abilityWorth`); from 1.5 on they think about countering it.
 
 **Known gaps.** A person can't counter an ability of their own that still waits. Abilities of persons that never lie on the stack (equipping, some choices) can't be countered by an opponent. Exploit needs something to counter (Overcharged Amalgam). Diffusion Sliver has ward {2}. Still asking: Strict Proctor, Ayesha Tanaka, Consign to Memory (copies of a counterspell keep its target), Psychic Rebuttal, Insidious Will, Kopala, Radiant Performer.
+
+## A deck from the table (509 to 513)
+
+**A fee of one color (509).** Flag `f` in the mana column: the fee isn't generic but one mana of the colors named (`CGU:2-1:Cf`: {G/U} in, two mana in any combination of {G} and {U} out, {C} without the fee). `merge.js` sets it from the text of the ten filter lands. The source carries `fc`. `feeOrders` tries each color for the fee and both orders of two such lands, since one can pay for the other. A fee may also be larger than what comes out (`WUBRG:1-2:C`), if a color comes out that the land doesn't make without it.
+
+**Until your next turn (510).** `reshape` and `setBasePT` know `yn`: the entry of `i.lok` carries `yn`, the entry of `i.ynt` carries `none` (all abilities from before are lost) and `bp`/`bq` (base size). `endLasting` removes both. A permanent that isn't a creature as the effect resolves gets no size.
+
+**Exiled by a sweep (512).** `W` with `x` notes what it put into exile (`X.xl`), so `xpu` with flag `t` and amounts such as the cards exiled this way can follow.
+
+**Own graveyard.** `N:c,fromGY.own,-2,Y` is "from your graveyard", `fromGY` alone any graveyard.
+
+**Known gaps.** Lands with two different fees ({1}: {G}, {2}: {R} or {W}: An-Havva Township and its cycle) still ask.
