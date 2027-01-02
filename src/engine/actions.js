@@ -65,7 +65,7 @@ function sweepX(p,i,f,most){
   return best;
 }
 // is X chosen for this ability: in its mana cost, or as a number of counters to remove?
-const asksX=f=>!VARYC.test(f.tr)&&(f.tr==='L-X'||/^[aq][^|]*X/.test(f.tr)||/^[aq].*&C!X/.test(f.tr));
+const asksX=f=>!VARYC.test(f.tr)&&(f.tr==='L-X'||/^[aq][^|]*X/.test(f.tr)||/^[aq].*&[CE]!X/.test(f.tr));
 // "{X}, exile a card with mana value X from your graveyard": the mana value of the best card p can pay for
 function gyardX(p,flt,cost){
   const c=parseCost(cost),most=(avail(p)-c.cmc)/(c.x||1);
@@ -129,11 +129,17 @@ function abil1(p,i,f,o={}){
     if(!Number.isInteger(X)||X<0||X>most){i.tap=was;return null}
     x.ctr.n=X;C={...C,x:0};
   }
+  if(x.en==='X'){ // "Pay X {E}"
+    const most=marks(p).energy||0;
+    X=o.x??(p.ai?energyX(p,i,f,most):most);
+    if(!Number.isInteger(X)||X<0||X>most){i.tap=was;return null}
+    x.en=X;
+  }
   // "Remove all counters from ~": how many there were is X
   if(x.ctr?.n==='all'){X=cnt(i,x.ctr.k);x.ctr.n=X}
   if(C.x)C=abilityCost(p,i,f,printed,X);
   const pl=ok&&varyPlan(p,x,o.ch,i.id,()=>planPay(p,C,0,X));i.tap=was;
-  return pl?{pl,limitKey:limit?f.tr:null,tap:fl.includes('T'),...(fl.includes('T')&&manaActivation(f)&&{forMana:f}),sac:fl.includes('s'),exs:fl.includes('E'),oth:fl.includes('x'),life:x.life,S:x.sac,D:x.disc,ex:{...x,life:0},x:C.x||x.vary||x.ctr&&/&C!(?:X|all)/.test(f.tr)?X:undefined,rq:(fl.match(/Q(\d+)/)||[])[1]}:null;
+  return pl?{pl,limitKey:limit?f.tr:null,tap:fl.includes('T'),...(fl.includes('T')&&manaActivation(f)&&{forMana:f}),sac:fl.includes('s'),exs:fl.includes('E'),oth:fl.includes('x'),life:x.life,S:x.sac,D:x.disc,ex:{...x,life:0},x:C.x||x.vary||x.ctr&&/&C!(?:X|all)/.test(f.tr)||/&E!X/.test(f.tr)?X:undefined,rq:(fl.match(/Q(\d+)/)||[])[1]}:null;
 }
 function aiSaddle(p){for(const i of p.bf)for(const f of card(i).fx)if(f.op==='sdl'&&i.sad!==G.turns&&canAtk(i)){const C=crew(p,i,+f.a[0]);if(C&&C.every(id=>!canAtk(byId(id))||pow(byId(id))<2)){tapAll(C.map(byId));i.sad=G.turns;log(p.i,`${card(i).n} is being saddled.`,'q')}}}
 // who crews a Vehicle: weak creatures or ones that just entered go first

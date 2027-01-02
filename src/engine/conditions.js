@@ -36,6 +36,7 @@ function cond(c,p,s,it){
     case'chs':return !!s&&(byId(s.id)||s).anchor===a[1]; // the anchor word chosen as it entered
     case'omore':return foes(p).some(q=>countOf(q,a[1])>=countOf(p,a[1])+ +(a[2]||1)); // an opponent controls more of these than you (at least N more)
     // request 212: num!AMOUNT!N an amount is N or more; foe!FILTER!N one opponent controls N or more; ocast / odrew!N one opponent cast / drew N this turn
+    case'enu':return(p.enu?.t===G.turns?p.enu.n:0)>=(+a[1]||1); // energy paid this turn
     case'num':return(num(a.slice(1,-1).join('!').replace(/\both\b/,()=>'no'+(s?.id??-1)),p,s)||0)>=+a.at(-1);
     case'foe':return foes(p).some(q=>q.bf.filter(i=>fit(i,a[1],q)).length>=+(a[2]||1));
     case'foeNo':return foes(p).some(q=>!q.bf.some(i=>fit(i,a[1],q)));
@@ -44,7 +45,7 @@ function cond(c,p,s,it){
     case'odrew':return foes(p).some(q=>(q.dw||0)>=+a[1]);
     // request 217: top!FILTER!K you control the one with the greatest K (p power, q toughness, m mana value) on the battlefield, or one tied for it
     case'top':{const v=i=>a[2]==='m'?card(i).cmc:a[2]==='q'?tou(i):pow(i),L=all().filter(i=>fit(i,a[1],G.players[i.c])&&(a[2]==='m'||card(i).cr));
-      return L.length>0&&L.some(i=>i.c===p.i&&v(i)===Math.max(...L.map(v)))}
+      return L.length>0&&L.some(i=>(a[3]==='h'?i.id===byId(s?.id)?.at:i.c===p.i)&&v(i)===Math.max(...L.map(v)))}
     case'xrl':case'xrn':case'xra':{const L=cxo(it).xrc||[];return L.length>0&&(a[0]==='xra'||L.some(x=>!!card(x).land===(a[0]==='xrl')))} // the card xr moved was a land, wasn't one, or there was one
     case'evn':{const v=num(a.slice(1,-1).join('!'),p,/^(?:xw[.TMP]|knS$)/.test(a[1])?s:it||s);return v!=null&&v>=+a.at(-1)} // an amount of "that player" is N or more
     case'evmon':return G.mon!=null&&G.mon===eventPlayer(it||{})?.i; // that player is the monarch

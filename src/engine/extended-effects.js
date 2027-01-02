@@ -558,13 +558,13 @@ function apply1(f,p,src,n,it){ // true = done
     case'sgs':revealFitting(f,p,sn);break;case'lko':keepOneOnTop(f,p,src,it,N,sn);break;
     case'xdt':(G.xdt??=[]).push({t:G.turns,p:p.i,w:a[0]||''});G.xdt=G.xdt.filter(e=>e.t===G.turns);break;
     case'npv':{if(G.npv?.t!==G.turns)G.npv={t:G.turns,L:[]};if(a[0]==='S')G.npv.L.push(src.id+':'+(src.objectId??0));else{G.npv.all=1;log(p.i,`${sn}: damage can’t be prevented this turn.`,'q')}break}
-    case'pvn':{const k=a[1]==='1x'?1:N(a[1]),o=a[0]==='Y'?p:a[0]==='S'?byId(src.id):f.tf!=null?G.players[f.tf]:t;if(a[1]==='0'){if(o)X.rd1=o.lib?{seat:o.i}:{id:o.id};break} // only aims
+    case'pvn':{const k=a[1]==='1x'?1:N(a[1]),o=a[0]==='Y'?p:a[0]==='S'?byId(src.id):f.tf!=null?G.players[f.tf]:t;if(a[1]==='0'){if(o){X.rd1=o.lib?{seat:o.i}:{id:o.id};X.hit=o.lib?{seat:o.i}:{id:o.id,obj:o.objectId??0}}break} // only aims
       if(a[7]){ // TO>DEST: damage is dealt to something else (replacing.js)
       if(o){const[to,dest]=a[7].split('>');redirectEffect({...f,a:[to,a[5]||'',a[6]||'',a[1],dest]},p,src,{...X,...(o.lib?{tgl:'p',tp:o.i,tg:null}:{tgl:'',tg:o})},N,sn)}
       break}
-      if((a[4]||a[5]||a[6])&&o){shieldEffect({...f,a:['Z',a[5]||'',a[6]||'',a[1]==='*'?'':a[1],a[4]||'']},p,src,{...X,...(o.lib?{tgl:'p',tp:o.i}:{tgl:'',tg:o})},N,sn);break}if(a[1]==='*'){if(o&&!o.lib){o.pva=G.turns;log(p.i,`${sn}: all damage to ${card(o).n} this turn is prevented.`,'q')}break}if(o&&k>0){o.pvn={t:G.turns,n:(o.pvn?.t===G.turns?o.pvn.n:0)+k};log(p.i,`${sn}: the next ${k} damage to ${o.lib?nm(o):card(o).n} this turn is prevented.`,'q')}break}
+      if((a[4]||a[5]||a[6]||a[8])&&o){shieldEffect({...f,a:['Z',a[5]||'',a[6]||'',a[1]==='*'?'':a[1],a[4]||'',a[8]||'']},p,src,{...X,...(o.lib?{tgl:'p',tp:o.i}:{tgl:'',tg:o})},N,sn);break}if(a[1]==='*'){if(o&&!o.lib){o.pva=G.turns;log(p.i,`${sn}: all damage to ${card(o).n} this turn is prevented.`,'q')}break}if(o&&k>0){o.pvn={t:G.turns,n:(o.pvn?.t===G.turns?o.pvn.n:0)+k};log(p.i,`${sn}: the next ${k} damage to ${o.lib?nm(o):card(o).n} this turn is prevented.`,'q')}break}
     case'ndm':{const i=t||byId(X.tg?.id);if(i)i.ndm=G.turns;break}
-    case'nby':if(t){X.tg=info(t);t.nby={t:G.turns,a:a[2]==='a'?1:0};log(p.i,`${sn}: ${a[2]==='a'?'all':'combat'} damage ${card(t).n} would deal this turn is prevented.`,'q');if(a[3])shieldEffect({...f,a:['Z','',a[2]==='a'?'':'c']},p,src,X,N,sn)}break;
+    case'nby':if(t){X.tg=info(t);const old=t.nby,lives=old&&(old.t===G.turns||old.u>=G.turns),u=a[4]==='n'?playWindow(p,'u').t:0;t.nby={t:G.turns,a:a[2]==='a'||lives&&old.a?1:0,...((u||lives&&old.u)&&{u:Math.max(u,lives&&old.u||0)})};log(p.i,`${sn}: ${a[2]==='a'?'all':'combat'} damage ${card(t).n} would deal ${u?'until the next turn of '+p.name:'this turn'} is prevented.`,'q');if(a[3])shieldEffect({...f,a:['Z','',a[2]==='a'?'':'c','','',a[4]||'']},p,src,X,N,sn)}break;
     case'palm':p.palm=1;log(p.i,`${sn}: the next damage to ${vai(p)?p.name:'you'} is thrown back.`,p.i!==HU?'bad':'good');break;
     case'kz':{const i=byId(X.tg?.id);if(i)strike(i,a[0],p,it||src,sn);break}
     case'dsl':{const i=byId(src.id);if(i)strike(i,'#'+a[0],p,it,sn);break} // it deals damage to itself
@@ -853,6 +853,7 @@ function apply1(f,p,src,n,it){ // true = done
     case'xse':{const i=a[0]==='T'?t:byId(src.id);if(!i||where(i.id)?.z!=='bf')break;log(p.i,`${sn}: ${card(i).n} is exiled until the next end step.`,'q');move(i,'ex',{force:1});(G.blk??=[]).push({id:i.id,c:i.o});break} // exile it, return it at the beginning of the next end step
     case'lac':{const me=byId(src.id);if(!t||!me)break;strike(t,'#'+pow(me),p,it||src,sn);me.nby={t:G.turns,a:0};break} // "have it deal damage equal to its power to target creature. If you do, ~ assigns no combat damage this turn"
     case'mny':anyNumber(f,p,src,it);break;
+    case'pen':payAnyEnergy(f,p,src,it,sn);break;
     case'mvc':moveEffect(f,p,t,src,X,it,sn);break;
     case'rca':removeCounters(f,p,t,src,X,it,sn);break;
     case'eck':counterAgain(f,p,t,src,X,it,sn);break;

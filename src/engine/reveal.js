@@ -86,7 +86,7 @@ function exileUntil(f,p,src,X,it,N,sn){
     if(rulePick(r,['castFree',src?.id,it?.g,i.id],`${sn}: cast ${c.n} ${price}?`,['Yes','No'],good?0:1,null,[cardChoice(i),null])===0&&freeCast(r,i)){
       noteFree(it,c.cmc);
       if(c.cmc&&mode==='l')hurt(r,c.cmc,sn);
-      if(mode==='e')r.pm.energy-=c.cmc;
+      if(mode==='e')payEnergy(r,c.cmc);
     }
   }
   for(const h of hits){

@@ -74,7 +74,7 @@ const DUTY={
     text:e=>`remove ${e.a[1]==='1'?'a':e.a[1]} ${ctN(e.a[0])} counter${e.a[1]==='1'?'':'s'} from it`.replace(/counters? counter/,'counter'),
     run:(q,e,src,it,sn)=>{const i=byId(src.id);if(i){take(i,e.a[0],+e.a[1]);log(q.i,`${sn}: ${e.a[1]}× ${ctN(e.a[0])} removed.`,'q')}}},
   en:{can:(q,e)=>(marks(q).energy||0)>=+e.a[0],worth:(q,e)=>-.3*e.a[0],text:e=>`pay ${'{E}'.repeat(+e.a[0])}`,
-    run:(q,e,src,it,sn)=>{marks(q).energy-=+e.a[0];log(q.i,`${sn}: ${q.name} pays ${e.a[0]} energy.`,'q')}},
+    run:(q,e,src,it,sn)=>{payEnergy(q,+e.a[0]);log(q.i,`${sn}: ${q.name} pays ${e.a[0]} energy.`,'q')}},
 };
 // what happens to this permanent itself when nothing is paid, as a loss for its controller
 const SELF_LOSS={ss:1,dss:1,i:.5,pho:.3,tps:.25,S:1};
