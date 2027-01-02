@@ -204,7 +204,7 @@ function card(i){
   if(base?.chc&&i.chosenColor&&derived.fx.length)derived=chosenColorView(derived,i.chosenColor);
   if(base?.itc&&derived.cr&&derived.fx.length)derived=chosenTypeView(derived,G?.players[i.c]?.typ);
   if(i.wear)for(const s of i.wear)derived=wearView(derived,s);
-  if(i.lok)for(const e of i.lok)if((e.t==null||e.t===G?.turns)&&(e.w==null||(i.ct?.[e.w]||card0(i).qn===e.w&&i.qc)>0))derived=lookView(derived,e.s);
+  if(i.lok)for(const e of i.lok)if((e.t==null||e.t===G?.turns)&&(e.by==null||byId(e.by)&&byId(e.by).objectId===e.bo)&&(e.w==null||(i.ct?.[e.w]||card0(i).qn===e.w&&i.qc)>0))derived=lookView(derived,e.s);
   if(i.kwPlus)derived={...derived,kw:[...new Set((derived.kw||'')+i.kwPlus)].join('')}; // "it gains haste" without an end
   if(i.eotTypes&&i.eotTypes.t===G?.turns&&derived.cr)derived={...derived,t:derived.t+' '+i.eotTypes.L.join(' ')}; // bpt,P,Q,A,FILTER,TYPE until end of turn
   if(i.allTypes!=null&&i.allTypes===G?.turns&&derived.cr&&!derived.chg)derived=allTypes(derived);

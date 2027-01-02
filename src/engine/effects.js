@@ -64,7 +64,22 @@ function apply0(f,p,src,n,it){
       if(a[6]==='U'&&a[1]==='x'){const w=where(t.id);if(w?.z==='ex'&&src&&w.c.xw===src.id){if(where(src.id)?.z==='bf'||phasedOut().some(i=>i.id===src.id))w.c.xu=1;else xBack(src.id,'')}}if(dz>0&&!f.mlt&&src&&(card(src).inst||card(src).sorc))evp('ic',p,{amt:dz});if(a[6]==='L'&&!t.t){const w=where(t.id);if(w?.z==='ex')w.c.av=src.id}}break;
     case'S':if(t&&(!a[2]||fit(t,dynF(a[2],p,{...it,id:src?.id??it?.id}),p))){gainControl(t,p.i,a[1],src);if(a[1]==='e'){t.tap=0;grantUntilCleanup(t,'H')}if(a[1]==='L'&&p.bf.some(i=>i!==t&&i.id!==src.id&&card(i).col.includes('W')&&!card(i).land))put(t,'L',1)}break;
     case'tpo':{/* tpo[,FLT,A,o]: tap all FLT (creatures) of the opponents, A = of every player, o = other than this */const k=tapAll(alive().filter(q=>a[1]==='A'||(q===p)===(a[1]==='Y')).flatMap(q=>q.bf.filter(i=>(a[0]?fit(i,a[0],q):card(i).cr)&&!(a[2]==='o'&&i.id===src?.id))));log(p.i,a[1]==='A'?`${sn} taps ${k} permanent${k===1?'':'s'}.`:`${sn} taps ${k} creature${k===1?'':'s'} of ${vai(p)?p.name+'’s':'your'} opponents.`,'q');break}
-    case'C':if(it?.ctr!=null&&(it.mdc||f.tr!=='S'))counterIt(p,it.ctr,a[1]?N(a[1]):0,sn,f,it,src&&card(src).fx);break; // a modal spell's counter mode: the spell chosen when it was cast
+    case'C':{ // a modal spell's counter mode: what was chosen when it was cast
+      if(f.tr==='S'&&!it?.mdc)break;
+      // A mode of a triggered or activated ability, and a second counter mode of a spell, choose now.
+      const at=it.ctr!=null&&G.stack.find(s=>s.id===it.ctr),own=src?{...src}:it,more=f.tr==='S'&&(at?!ctrOk(f,at,p,it.id):!!X.countered);
+      const id=it.ctr!=null&&!more?it.ctr:more||!/^[ScC]/.test(f.tr)?chooseCounter(p,own,f,it.g,more)?.id:null;
+      if(id!=null)counterIt(p,id,a[1]?N(a[1]):0,sn,f,it,src&&card(src).fx);
+      break;
+    }
+    // cts: counter the spell or ability that this permanent has just become the target of
+    case'cts':{
+      const s=[...G.stack].reverse().find(s=>s.p===it?.xc&&targetsOf(s).includes(it.subj?.id??src?.id));
+      if(s)counterIt(p,s.id,0,sn,f,it);
+      break;
+    }
+    // nax: activated abilities of the permanent before (Z) can't be activated this turn
+    case'nax':{const i=byId(X.tg?.id);if(i){i.nax=G.turns;log(p.i,`${sn}: abilities of ${card(i).n} can’t be activated this turn.`,i.c===HU&&p.i!==HU?'bad':'q')}break}
     case'cas':for(const s of [...G.stack].reverse())if(!s.trig&&s.c&&(!a[0]||fit(s.c,a[0],p)))counterIt(p,s.id,0,sn,null,it);break; // counter all other spells
     case'W':{
       const filter=dynF(a[3],p,it);

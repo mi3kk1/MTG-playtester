@@ -200,11 +200,11 @@ function costOf(p,i,alt,fd){
     if(!f.a[1]){cut(n);continue}
     cutPips(n,f.a[1]); // N:r,N,PIPS: colored mana less per count
   }
-  // N:counterLess,FILTER,N[,COLORS]: "costs {N} less if it targets a blue spell" (Mystical Dispute). The spell it is
+  // N:counterLess,FILTER,N[,COLORS[,AIMS]]: "costs {N} less if it targets a blue spell" (Mystical Dispute). The spell it is
   // cast at is known while it is paid for; before that, any spell it could counter counts.
   for(const f of c.fx)if(f.tr==='N'&&f.op==='counterLess'){
-    const counter=c.fx.find(g=>g.tr==='S'&&g.op==='C'),L=COUNTERED?[COUNTERED]:G.stack.filter(t=>ctrOk(counter,t));
-    if(!L.some(t=>costHit(card(t.c),f.a[0],G.players[t.p],t.c)))continue;
+    const counter=c.fx.find(g=>g.tr==='S'&&g.op==='C'),L=COUNTERED?[COUNTERED]:G.stack.filter(t=>ctrOk(counter,t,p));
+    if(!L.some(t=>costHit(card(t.c),f.a[0],G.players[t.p],t.c)&&(!f.a[3]||aimsFit(t,f.a[3],p))))continue;
     if(+f.a[1])cut(+f.a[1]);
     if(f.a[2])cutPips(1,f.a[2]);
   }
@@ -330,21 +330,22 @@ function counterTo(p,t,fx,sn,context){
   else if(dest==='xF'||!card(w.c).land)w.c.xp={p:p.i,t:null,s:context?.id,fc:'0'};
 }
 function counterIt(p,sid,un,sn,fx,context,list){const k=G.stack.findIndex(s=>s.id===sid);if(k<0)return false;const t=G.stack[k],q=G.players[t.p];
-  if(t.trig)return false;
-  keepForCopies(t);
+  if(t.trig&&!fx?.a[0]?.includes('+')&&fx?.op!=='cts')return false;
+  if(!t.trig)keepForCopies(t);
   // Save last known characteristics before the stack object changes zones.
   const remember=()=>{
     if(!context)return;
-    const c=card(t.c),snap={...info(t.c),o:t.c.o,c:t.p,mv:c.cmc+(t.x||0)*(c.c.x||0),paid:paidMana(t.spent)};
+    // the source of an ability, as long as it is still that permanent: "destroy that permanent"
+    const at=t.trig&&where(t.c.id),c=card(t.c),snap={...info(t.c),o:t.c.o,c:t.p,mv:c.cmc+(t.x||0)*(c.c.x||0),paid:paidMana(t.spent),...(t.trig&&!(at?.z==='bf'&&at.c.objectId===t.c.objectId)&&{id:-1})};
     noteWas(cxo(context),t.c,p,list,{},{...c,cmc:snap.mv}); // X counts on the stack
     Object.assign(cxo(context),{tg:snap,countered:snap});
     context.targetController=t.p;
   };
   // An uncounterable spell is still a legal target: the rest of the effect uses it (CR 608.2c).
-  if(ucnt(t)){if(!fx||ctrOk(fx,t))remember();log(p.i,`${card(t.c).n} can’t be countered.`,'q');return false}if(fx&&!ctrOk(fx,t))return false;if(fx&&ifMiss(fx.a[2],t.c)){log(p.i,`${sn}: ${card(t.c).n} doesn’t match, so nothing happens.`,'q');return false}
+  const ok=!fx||fx.op==='cts'||ctrOk(fx,t,p,context?.id);if(ucnt(t)){if(ok)remember();log(p.i,`${card(t.c).n} can’t be countered.`,'q');return false}if(!ok)return false;if(fx&&fx.op!=='cts'&&ifMiss(fx.a[2],t.c)){log(p.i,`${sn}: ${card(t.c).n} doesn’t match, so nothing happens.`,'q');return false}
   if(un&&q.ai){const pl=planPay(q,{g:un,pips:[],x:0});if(pl){doPay(q,pl);log(q.i,`${q.name} pays ${un}.`);return false}}
   remember();
-  G.stack.splice(k,1);log(p.i,`${sn} counters ${card(t.c).n}.`,t.p===HU?'bad':'good');if(!t.trig)evp('ctr',p);if(G.net?t.p!==p.i:t.p===HU)stOf(t.p).ctr++;
+  G.stack.splice(k,1);log(p.i,`${sn} counters ${t.trig?'an ability of ':''}${card(t.c).n}.`,t.p===HU?'bad':'good');if(t.trig)return true;evp('ctr',p);if(G.net?t.p!==p.i:t.p===HU)stOf(t.p).ctr++;
   if(context?.g!=null)(cxo(context).cd??=[]).push({...t.c,id:-1,c:t.p}); // countered this way, a copy of a spell too
   if(!t.copy){
     counterTo(p,t,fx,sn,context);

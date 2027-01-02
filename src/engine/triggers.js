@@ -161,12 +161,9 @@ function queue(p,src,fs,it={}){
   // "Counter that spell" on a cast trigger names no target, and its open clauses are handled by hand.
   if(/^[cC]/.test(fs[0].tr)&&it.sid!=null&&it.ctr==null&&!card(src).un&&fs.some(f=>f.op==='C'||f.op==='tx'&&f.a.includes('C')))it.ctr=it.sid; // "counter that spell"
   if(fs[0].tr!=='S'&&fs[0].op==='C'&&!fs[0].m&&it.ctr==null&&!(/^[cC]/.test(fs[0].tr)&&card(src).un)){
-    const targets=G.stack.filter(s=>ctrOk(fs[0],s)).reverse();
-    if(!targets.length)return;
-    const k=rulePick(p,['counterTrigger',src.id,targets.map(s=>s.id)],'Choose a spell for '+card(src).n,
-      targets.map(s=>card(s.c).n+' #'+s.id),Math.max(0,targets.findIndex(s=>s.p!==p.i)),null,
-      targets.map(s=>({...cardChoice(s.c),stackId:s.id})));
-    it.ctr=targets[k].id;
+    const target=chooseCounter(p,src,fs[0],it.g);
+    if(!target)return;
+    it.ctr=target.id;
   }
   if(fs[0].tr!=='S'&&!isAb(fs[0])&&gyShort(p,src,fs[0],{...it,id:src.id}))return;
   if(fs[0].op==='divide'&&fs[0].tr!=='S'){
@@ -195,6 +192,9 @@ function queue(p,src,fs,it={}){
   const c0={...src,...it,id:src.id},tf=aim(p,fs,c0);if(G.fix?.id===src.id){const f=tf.find(f=>'KS'.includes(f.op));if(f){f.tg=G.fix.tg;f.tf=G.fix.tf;if(f.tgs)f.tgs=null}}for(const f of tf){if(f.tg!=null&&!wardPay(p,f.tg))f.tg=f.tgs=null;for(const id of f.tgs||(f.tg!=null?[f.tg]:[]))if(typeof id==='number')zielA(p,byId(id))}
   if(!tf.length)return;
   if(tf[1]?.needsTarget&&tf[0].tg==null)return;
+  // a chosen mode that counters: what it counters is chosen now, too
+  const counters=it.ctr==null&&tf[0].tr!=='S'&&!(/^[cC]/.test(tf[0].tr)&&card(src).un)&&tf.find(f=>f.op==='C');
+  if(counters){const t=chooseCounter(p,src,counters,it.g);if(t)it.ctr=t.id}
   const warded=!aimPlayers(p,tf);
   // triggered and activated abilities go on the stack (spell effects, statics and mana abilities don't), so players can respond
   if(onStk(tf[0])||tf.some(f=>hits0(f,{p:p.i,it})))G.stack.push(markAbility({id:G.nid++,p:p.i,c:{...src},trig:1,ab:isAb(tf[0])?1:0,fx:tf,ai:0,it,...(warded&&{wardFailed:true})}));

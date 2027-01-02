@@ -98,7 +98,7 @@ function pop() {
       m.push(
         B(
           'cast',
-          (ctr ? (counterTargets(c).length > 1 ? 'Choose spell to counter' : `Counter ${esc(SHORT(ctr.c))}`) : 'Cast') +
+          (ctr ? (counterTargets(c).length > 1 ? 'Choose what to counter' : `Counter ${esc(SHORT(ctr.c))}`) : 'Cast') +
             (q.free ? ' (free)' : ` for ${q.n}${q.ab ? '+' : ''} mana`),
           id + (q.ok ? '' : ' disabled'),
           1

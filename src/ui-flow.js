@@ -668,7 +668,7 @@ function doTr(t, x = {}, nv) {
     let k = G.stack.length;
     while (k > 0 && G.stack[k - 1].hb && G.stack[k - 1].p === HU) k--;
     G.stack.splice(k, 0, markAbility(it));
-  } else {
+  } else if (early || !counteredAtOnce(p, x, src)) {
     for (let k = t.k || 1; k-- > 0;) apply(f, p, src, v, h);
     if (t.f.op === 'L') G.drain = h.drain ?? v;
   }
@@ -766,8 +766,8 @@ function castMe(i, o = {}, xv) {
       const pick = rulePick(
         p,
         ['counter', i.id, choices.map(t => t.id)],
-        'Choose a spell for ' + c.n,
-        choices.map(t => card(t.c).n + ' (' + G.players[t.p].name + ') #' + t.id),
+        'Choose what to counter with ' + c.n,
+        choices.map(t => card(t.c).n + (t.trig ? ' (ability)' : '') + ' (' + G.players[t.p].name + ') #' + t.id),
         0,
         null,
         choices.map(t => ({ ...cardChoice(t.c), stackId: t.id }))

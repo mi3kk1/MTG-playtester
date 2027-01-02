@@ -876,3 +876,17 @@ A kind is `p1`, `m1`, `loy`, `lore`, `qc` (the card's own counters), `age`, a ke
 **By hand.** Tapping a permanent by hand offers only mana without a restriction, as before; restricted mana is used when the spell or ability is paid for.
 
 **Known gaps.** Restricted mana doesn't pay taxes (ward, attack taxes). Still asking: mana for kicked spells, cumulative upkeep, foretelling, freerunning, devoid and colorless permanents, Interplanar Beacon (two different colors), Food Chain, Jegantha and others whose mana can't pay generic costs. With doubled mana {G}{U}{G}{U} is any combination of both colors.
+
+## Requests 504–508: countering abilities, and what a spell or ability targets (stack.js)
+
+**`C` for abilities (504).** KIND is what spells it counters (`A`, `c`, `n`, `i`, or `-` for none), followed by `+` and letters for abilities: `a` activated, `t` triggered, `l` loyalty only. Loyalty abilities are activated abilities, so `a` counters them, too. FILTER applies to spells only, SOURCE (a[6]) to the source of an ability, WHO (a[7]) is `O` for an opponent's and `u` for "up to one". A countered ability is gone as a whole, with the parts that were still to come. `Z` is its source afterwards, but `byId` finds it only while it is still the same permanent ("destroy that permanent").
+
+**AIMS (505), a[5].** Joined with `+`: `Y` you, `P` any player, `S` this permanent, otherwise a filter for permanents seen from the controller of the counterspell. One fitting target is enough. A target that has left doesn't count any more. `ctrOk(f,entry,p,self)` always needs the player; without it every AIMS that names you or yours is false.
+
+**When it is chosen.** A spell names its target when it is cast (`o.ctr`), a triggered or activated ability when it goes on the stack (`chooseCounter` in `queue`, `pickModes` for a person's modal ability). The second counter mode of one spell chooses when it resolves. `countersAbility` decides whether a person is asked about an opponent's ability at all.
+
+**Kira (506).** `cts` is a triggered ability that lies above the spell or ability that caused it (`onTrigger`). `o1!f` limits it to the first time each turn, for each creature on its own. What a person does without the stack, such as attaching an Equipment, is stopped by `counteredAtOnce`.
+
+**Computers.** An ability is worth what its effects are worth to its controller (`abilityWorth`); from 1.5 on they think about countering it.
+
+**Known gaps.** A person can't counter an ability of their own that still waits. Abilities of persons that never lie on the stack (equipping, some choices) can't be countered by an opponent. Exploit needs something to counter (Overcharged Amalgam). Diffusion Sliver has ward {2}. Still asking: Strict Proctor, Ayesha Tanaka, Consign to Memory (copies of a counterspell keep its target), Psychic Rebuttal, Insidious Will, Kopala, Radiant Performer.
