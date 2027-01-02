@@ -3431,11 +3431,11 @@ function cardV(i){if(i.vr==='m')return MOON(i.vm);let b=card0({...i,vr:i.vr==='z
 const morphOf=c=>c.fx.find(f=>f.tr==='N'&&f.op==='mph');
 // Layer 1 (CR 707.2). Copy only the current face and explicit copy
 // exceptions. Never snapshot counters, text changes or derived views.
-const copyFields=['k','k0','f','t2','copyCustom','copyDown','copyKW','noc','copyVehicle','bp','bq','prt','copyNL','copyNSB','copyAddT','copyFx','copyName','copyLeg','ck','copyCol','copyAddC','copySub','copyOnly','copyLoy','copyNMC'];
+const copyFields=['k','k0','f','copyColor','copyType','t2','copyCustom','copyDown','copyKW','noc','copyVehicle','bp','bq','prt','copyNL','copyNSB','copyAddT','copyFx','copyName','copyLeg','ck','copyCol','copyAddC','copySub','copyOnly','copyLoy','copyNMC'];
 // What a copy of i needs once i itself is gone (a token, or a permanent that was a copy): last known information.
 function copyValues(i){
   const r={};
-  for(const k of ['t','cu','vr','copyColor','copyType',...copyFields])if(i[k]!=null)r[k]=i[k];
+  for(const k of ['t','cu','vr',...copyFields])if(i[k]!=null)r[k]=i[k];
   return r;
 }
 // The object of a trigger or effect to copy: its last known values if it was a token or a copy, otherwise the card wherever it is now.
@@ -3443,15 +3443,22 @@ const copySource=u=>!u?null:u.lk??(u.id!=null&&where(u.id)?.c)??null;
 const faceDownCopy=mkCard('\t\tCreature\t2/2');
 function copyInto(i,o,temporary=false){
   if(i===o)return;
-  if(temporary&&!i.copyRestore){
-    i.copyRestore={};
-    for(const k of copyFields)if(i[k]!=null)i.copyRestore[k]=i[k];
-    if(o.copyColor!=null)i.copyColor=o.copyColor;
-    if(o.copyType)i.copyType=o.copyType;
+  // Preserve each distinct duration. Consecutive end-of-turn copies expire together.
+  if(temporary&&(!i.copyRestore||i.copyUntil||typeof temporary==='object')){
+    const prior={};
+    for(const k of copyFields)if(i[k]!=null)prior[k]=i[k];
+    if(i.copyRestore)prior.copyRestore=i.copyRestore;
+    if(i.copyUntil)prior.copyUntil=i.copyUntil;
+    i.copyRestore=prior;
+    delete i.copyUntil;
+  }else if(!temporary){
+    delete i.copyRestore;delete i.copyUntil;
   }
   // ck: a token (with its own i.t or i.cu) that copies a card
   const own=i.t!=null||i.cu,original=!own&&(i.k0||i.k);
   for(const k of copyFields)delete i[k];
+  if(o.copyColor!=null)i.copyColor=o.copyColor;
+  if(o.copyType)i.copyType=o.copyType;
   if(original){i.k0=original;i.k=original}
   if(o.vr==='fd'||o.copyDown)i.copyDown=true;
   else{
@@ -3533,16 +3540,21 @@ const plainFx=({tr,op,a,m,flt,cnd,pay,foe})=>({tr,op,a:[...a],m,...(flt!=null&&{
 function becomeCopy(i,o,f,temporary,ex,it){
   if(!i||!o||i===o)return false;
   const c=card(i),late=g=>/^[>#]/.test(g.cnd||'')?'':g.cnd||'',same=g=>g.tr===f.tr&&g.flt===f.flt&&late(g)===late(f),own={name:c.n,fx:c.fx.filter(same).map(plainFx),one:[plainFx(f)]};
-  const until=typeof temporary==='object'?temporary:null;
-  // a copy until end of turn on top of one that lasts longer: afterwards that one is back
-  if(temporary&&!until&&i.copyUntil&&i.copyRestore){const r={copyRestore:i.copyRestore,copyUntil:i.copyUntil};for(const k of copyFields)if(i[k]!=null)r[k]=i[k];i.copyRestore=r;delete i.copyUntil}
-  copyInto(i,o,!!temporary);
-  if(until){while(i.copyRestore?.copyRestore)i.copyRestore=i.copyRestore.copyRestore;i.copyUntil=until;G.cpu=1}
+  copyInto(i,o,temporary);
+  if(temporary&&typeof temporary==='object'){i.copyUntil=temporary;G.cpu=1}
   copyExcept(i,ex,it,own,o);
-  // a lasting copy made while another copy effect runs out at end of turn: the lasting one stays
-  if(!temporary&&i.copyRestore){i.copyRestore={};delete i.copyUntil;for(const k of copyFields)if(i[k]!=null)i.copyRestore[k]=i[k]}
   if(card(i).loy!=null&&i.loy==null)i.loy=0;
   return true;
+}
+// An older copy can expire while hidden by another. Remove it before it can resurface.
+function expireCopies(i,expired){
+  let changed=false;
+  for(let layer=i;layer.copyRestore;){
+    if(!expired(layer.copyUntil)){layer=layer.copyRestore;continue}
+    restoreCopy(layer);
+    if(layer===i)changed=true;
+  }
+  return changed;
 }
 function restoreCopy(i){
   if(!i.copyRestore)return;
@@ -3964,7 +3976,10 @@ function boost(i,p,q,keys){
 }
 function endLasting(p){
   for(const i of[...all(),...phasedOut()]){
-    if(i.copyUntil?.c===p.i||i.copyUntil?.c!=null&&G.players[i.copyUntil.c].dead){const n=card(i).n;restoreCopy(i);refreshLayers();log(i.c,`${n} is ${card(i).n} again.`,'q')}
+    if(i.copyRestore){
+      const n=card(i).n;
+      if(expireCopies(i,u=>u?.c!=null&&(u.c===p.i||G.players[u.c].dead))){refreshLayers();log(i.c,`${n} is ${card(i).n} again.`,'q')}
+    }
     if(i.ynt){
       i.ynt=i.ynt.filter(e=>e.c!==p.i&&!G.players[e.c].dead);
       if(!i.ynt.length)delete i.ynt;
@@ -6294,7 +6309,7 @@ const nameKind=k=>k?k.toLowerCase().split('.').join(' ')+' ':'';
 // what everybody can see: a list of suggestions must not give a hidden card away
 function publicNames(p,kind){
   const L=[];
-  for(const q of [...foes(p),p])for(const i of [...q.cmd,...q.bf,...q.gy,...q.ex])if(!i.fdx&&i.vr!=='fd'&&(!i.tk||find(card(i).n)))L.push(card(i).n);
+  for(const q of [...foes(p),p])for(const i of [...q.cmd,...q.bf,...q.gy,...q.ex])if(i.fdx==null&&i.vr!=='fd'&&(!i.tk||find(card(i).n)))L.push(card(i).n);
   for(const s of G.stack)if(!s.trig&&s.c.vr!=='fd')L.push(card(s.c).n);
   return [...new Set(L)].filter(n=>nameFits(n,kind)).slice(0,40);
 }
@@ -6313,7 +6328,7 @@ function askName(player,key,title,kind,fallback,look=null){
 const NAME_GUESSES=['Cyclonic Rift','Rhystic Study','Smothering Tithe','Swords to Plowshares','Demonic Tutor','Toxic Deluge','Eternal Witness','Beast Within','Blasphemous Act',
   'Dockside Extortionist','Solemn Simulacrum','Sol Ring','Arcane Signet','Command Tower','Reliquary Tower','Forest'];
 function guessName(q,kind){
-  const id=new Set(q?identityOf(q)??'WUBRG':[...'WUBRG']),seen=new Set(q?[...q.bf,...q.gy,...q.ex].map(i=>card(i).n):[]);
+  const id=new Set(q?identityOf(q)??'WUBRG':[...'WUBRG']),seen=new Set(q?[...q.bf,...q.gy,...q.ex].filter(i=>i.fdx==null&&i.vr!=='fd').map(i=>card(i).n):[]);
   const L=NAME_GUESSES.filter(n=>nameFits(n,kind)),fit1=n=>[...(find(n).col||'')].every(k=>id.has(k));
   return L.find(n=>fit1(n)&&!seen.has(n))||L[0]||NAMES.find(n=>nameFits(n,kind))||'Sol Ring';
 }
@@ -9833,12 +9848,15 @@ function becomesCopy(f,p,src,X,it,sn){
   if(!o)return;
   const L=(pick||all().filter(i=>fit(i,dynF(who.slice(1),p,it),p))).filter(i=>i&&i.id!==o.id);
   if(!L.length)return;
+  // The copiable values of a token omit its identity. Track the target itself for duration.
+  const tracked=until==='h'&&f.a[1]==='Z'?X.tg:o;
+  if(until==='h'&&(!tracked||tracked.id==null))return;
   const model={...o,...(o.ct&&{ct:{...o.ct}})},n=card(o).n;
   const worth=copyValue(p,o);
   if((f.a[4]||'').includes('m')&&rulePick(p,['becomeCopy',src.id,o.id,it?.g],`${sn} — ${pick?card(L[0]).n:'they'} become${pick?'s':''} a copy of ${n}?`,['Yes','No'],L.reduce((s,i)=>s+(worth-val(i))*(i.c===p.i?1:-1),0)>0?0:1))return;
   for(const i of L){
     const was=card(i).n;
-    becomeCopy(i,model,f,until==='u'||until==='k'?{s:src.id,o:me.objectId??0,...(until==='k'&&{k:i.id})}:until==='h'?{s:o.id,o:o.objectId??0,h:1}:until==='n'?{c:p.i}:until,f.a[3],it);
+    becomeCopy(i,model,f,until==='u'||until==='k'?{s:src.id,o:me.objectId??0,...(until==='k'&&{k:i.id})}:until==='h'?{s:tracked.id,o:tracked.objectId??0,h:1}:until==='n'?{c:p.i}:until,f.a[3],it);
     log(p.i,`${was} becomes a copy of ${n}${{t:' until end of turn',n:' until your next turn'}[until]||''}.`,i.c===HU?'good':'q');
   }
   refreshLayers();
@@ -9847,11 +9865,14 @@ function becomesCopy(f,p,src,X,it,sn){
 function syncCopies(){
   if(!G.cpu)return;
   for(const i of[...all(),...phasedOut()]){
-    const u=i.copyUntil;
-    if(u?.s==null)continue;
-    const s=byId(u.s)||phasedOut().find(x=>x.id===u.s);
-    if(s&&(s.objectId??0)===u.o&&(u.k==null||s.at===u.k)&&(!u.h||s.tap))continue;
-    const was=card(i).n;restoreCopy(i);refreshLayers();
+    if(!i.copyRestore)continue;
+    const was=card(i).n;
+    if(!expireCopies(i,u=>{
+      if(u?.s==null)return false;
+      const s=byId(u.s)||phasedOut().find(x=>x.id===u.s);
+      return !s||(s.objectId??0)!==u.o||(u.k!=null&&s.at!==u.k)||(u.h&&!s.tap);
+    }))continue;
+    refreshLayers();
     log(i.c,`${was} is ${card(i).n} again.`,'q');
   }
 }
@@ -15624,6 +15645,14 @@ function assignUnblocked(p,i,pass,target){
 }
 function combatDmg(ps=[1,2],deferEnd=false){ // ps: the damage steps to run now (first strike [1], regular [2])
   const cb=G.cb;if(!cb)return;
+  // CR 510.4: remember both sides at the start of the first step, even under Fog.
+  if(ps[0]===1){
+    cb.firstStrikers={};
+    for(const id of [...cb.atks.map(a=>a.id),...Object.values(cb.bl).flat()]){
+      const i=byId(id);
+      if(i&&(has(i,'1')||has(i,'2')))cb.firstStrikers[id]=i.objectId??0;
+    }
+  }
   G.step=ps[0]===1?'firstStrikeDamage':'combatDamage';
   const fog=G.fog&&!alive().some(q=>withEm(q).some(z=>fl(z,'pdY').length))&&![...cb.atks.map(a=>a.id),...Object.values(cb.bl).flat()].some(id=>{const i=byId(id);return i&&unpreventable(G.players[i.c],i,1)});
   if(fog){if(ps.includes(2)){log(cb.p,'Combat damage is prevented.');if(G.fog===2)G.fog=0}}
@@ -15638,7 +15667,8 @@ function combatDmg(ps=[1,2],deferEnd=false){ // ps: the damage steps to run now 
   for(const pass of ps){
     nextEvent();
     G.step=pass===1?'firstStrikeDamage':'combatDamage';
-    const act=i=>i.noCombat!==G.turns&&(pass===1?has(i,'1')||has(i,'2'):!has(i,'1')||has(i,'2'));
+    const first=i=>cb.firstStrikers?.[i.id]===(i.objectId??0);
+    const act=i=>i.noCombat!==G.turns&&(pass===1?first(i):!first(i)||has(i,'2'));
     if(pass===1&&![...cb.atks.map(a=>a.id),...Object.values(cb.bl).flat()].some(id=>{const i=byId(id);return i&&act(i)}))continue;
     const hit=[];
     for(const a of cb.atks){const i=byId(a.id);if(!i)continue;const d=G.players[a.def],W=a.pw!=null?byId(a.pw):null,to=(n,tr)=>{if(a.pw==null)hit.push([i,d,n,tr]);else if(W)hit.push([i,W,n,tr,1])}; // a removed planeswalker or battle takes no damage
@@ -16200,7 +16230,7 @@ function finishCleanup(p){
 }
 function cleanup(){ctlSync(true);delete G.epm;delete G.nbr;
   // effects until end of turn also end for what is phased out (CR 702.26f)
-  for(const i of [...all(),...phasedOut()]){if(!i.copyUntil)restoreCopy(i);if(i.controlEffects)i.controlEffects=i.controlEffects.filter(e=>!controlEnds(e));if(i.lok){i.lok=i.lok.filter(e=>e.t==null);if(!i.lok.length)delete i.lok}
+  for(const i of [...all(),...phasedOut()]){if(i.copyRestore)expireCopies(i,u=>!u);if(i.controlEffects)i.controlEffects=i.controlEffects.filter(e=>!controlEnds(e));if(i.lok){i.lok=i.lok.filter(e=>e.t==null);if(!i.lok.length)delete i.lok}
     if(i.textChanges){
       i.textChanges=i.textChanges.filter(e=>!e.temporary);
       if(!i.textChanges.length)delete i.textChanges;

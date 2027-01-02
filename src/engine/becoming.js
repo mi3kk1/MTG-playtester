@@ -73,12 +73,15 @@ function becomesCopy(f,p,src,X,it,sn){
   if(!o)return;
   const L=(pick||all().filter(i=>fit(i,dynF(who.slice(1),p,it),p))).filter(i=>i&&i.id!==o.id);
   if(!L.length)return;
+  // The copiable values of a token omit its identity. Track the target itself for duration.
+  const tracked=until==='h'&&f.a[1]==='Z'?X.tg:o;
+  if(until==='h'&&(!tracked||tracked.id==null))return;
   const model={...o,...(o.ct&&{ct:{...o.ct}})},n=card(o).n;
   const worth=copyValue(p,o);
   if((f.a[4]||'').includes('m')&&rulePick(p,['becomeCopy',src.id,o.id,it?.g],`${sn} — ${pick?card(L[0]).n:'they'} become${pick?'s':''} a copy of ${n}?`,['Yes','No'],L.reduce((s,i)=>s+(worth-val(i))*(i.c===p.i?1:-1),0)>0?0:1))return;
   for(const i of L){
     const was=card(i).n;
-    becomeCopy(i,model,f,until==='u'||until==='k'?{s:src.id,o:me.objectId??0,...(until==='k'&&{k:i.id})}:until==='h'?{s:o.id,o:o.objectId??0,h:1}:until==='n'?{c:p.i}:until,f.a[3],it);
+    becomeCopy(i,model,f,until==='u'||until==='k'?{s:src.id,o:me.objectId??0,...(until==='k'&&{k:i.id})}:until==='h'?{s:tracked.id,o:tracked.objectId??0,h:1}:until==='n'?{c:p.i}:until,f.a[3],it);
     log(p.i,`${was} becomes a copy of ${n}${{t:' until end of turn',n:' until your next turn'}[until]||''}.`,i.c===HU?'good':'q');
   }
   refreshLayers();
@@ -87,11 +90,14 @@ function becomesCopy(f,p,src,X,it,sn){
 function syncCopies(){
   if(!G.cpu)return;
   for(const i of[...all(),...phasedOut()]){
-    const u=i.copyUntil;
-    if(u?.s==null)continue;
-    const s=byId(u.s)||phasedOut().find(x=>x.id===u.s);
-    if(s&&(s.objectId??0)===u.o&&(u.k==null||s.at===u.k)&&(!u.h||s.tap))continue;
-    const was=card(i).n;restoreCopy(i);refreshLayers();
+    if(!i.copyRestore)continue;
+    const was=card(i).n;
+    if(!expireCopies(i,u=>{
+      if(u?.s==null)return false;
+      const s=byId(u.s)||phasedOut().find(x=>x.id===u.s);
+      return !s||(s.objectId??0)!==u.o||(u.k!=null&&s.at!==u.k)||(u.h&&!s.tap);
+    }))continue;
+    refreshLayers();
     log(i.c,`${was} is ${card(i).n} again.`,'q');
   }
 }

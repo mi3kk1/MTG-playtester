@@ -278,3 +278,29 @@ test('a Clone of Meddling Mage names a card of its own', () => {
   act(H, 0, 'rulePick', { seq: H.G.prompts[0].seq, pick: 'Shock' }); calm(H);
   expect(H.G.players[0].bf.map(i => i.nmd)).toEqual(['Opt', 'Shock']);
 });
+
+test('Wall of Mourning hides all three cards even from spectators', () => {
+  const H = table();
+  top(H, 0, 'Shivan Dragon');
+  cast(H, 'Wall of Mourning');
+  calm(H);
+  expect(H.G.players[0].ex[0].k).toBe('Shivan Dragon');
+  for (const seat of [-1, 0, 1, 2, 3]) {
+    expect(H.view(seat).players[0].ex.map(i => i.k)).toEqual(Array(3).fill('Face-down card'));
+  }
+});
+
+test('Pithing Needle never suggests a face-down exile, including one seen by seat zero', () => {
+  const H = table();
+  Object.assign(H.G, { active: 1, mine: 2 });
+  put(H, 2, 'Shivan Dragon', 'ex', { fdx: 0 });
+  put(H, 2, 'Hill Giant', 'ex');
+  expect(H.view(0).players[2].ex[0].k).toBe('Shivan Dragon');
+  const needle = put(H, 1, 'Pithing Needle', 'hand');
+  H.G.players[1].pool = { C: 1 };
+  expect(act(H, 1, 'cast', { id: needle.id, o: {} })).toBe('');
+  calm(H);
+  const options = H.view(1).prompts[0].options;
+  expect(options).toContain('Hill Giant');
+  expect(options).not.toContain('Shivan Dragon');
+});

@@ -9,7 +9,10 @@ function boost(i,p,q,keys){
 }
 function endLasting(p){
   for(const i of[...all(),...phasedOut()]){
-    if(i.copyUntil?.c===p.i||i.copyUntil?.c!=null&&G.players[i.copyUntil.c].dead){const n=card(i).n;restoreCopy(i);refreshLayers();log(i.c,`${n} is ${card(i).n} again.`,'q')}
+    if(i.copyRestore){
+      const n=card(i).n;
+      if(expireCopies(i,u=>u?.c!=null&&(u.c===p.i||G.players[u.c].dead))){refreshLayers();log(i.c,`${n} is ${card(i).n} again.`,'q')}
+    }
     if(i.ynt){
       i.ynt=i.ynt.filter(e=>e.c!==p.i&&!G.players[e.c].dead);
       if(!i.ynt.length)delete i.ynt;

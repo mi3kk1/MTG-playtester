@@ -141,7 +141,7 @@ function finishCleanup(p){
 }
 function cleanup(){ctlSync(true);delete G.epm;delete G.nbr;
   // effects until end of turn also end for what is phased out (CR 702.26f)
-  for(const i of [...all(),...phasedOut()]){if(!i.copyUntil)restoreCopy(i);if(i.controlEffects)i.controlEffects=i.controlEffects.filter(e=>!controlEnds(e));if(i.lok){i.lok=i.lok.filter(e=>e.t==null);if(!i.lok.length)delete i.lok}
+  for(const i of [...all(),...phasedOut()]){if(i.copyRestore)expireCopies(i,u=>!u);if(i.controlEffects)i.controlEffects=i.controlEffects.filter(e=>!controlEnds(e));if(i.lok){i.lok=i.lok.filter(e=>e.t==null);if(!i.lok.length)delete i.lok}
     if(i.textChanges){
       i.textChanges=i.textChanges.filter(e=>!e.temporary);
       if(!i.textChanges.length)delete i.textChanges;

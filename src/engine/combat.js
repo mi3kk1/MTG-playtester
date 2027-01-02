@@ -392,6 +392,14 @@ function assignUnblocked(p,i,pass,target){
 }
 function combatDmg(ps=[1,2],deferEnd=false){ // ps: the damage steps to run now (first strike [1], regular [2])
   const cb=G.cb;if(!cb)return;
+  // CR 510.4: remember both sides at the start of the first step, even under Fog.
+  if(ps[0]===1){
+    cb.firstStrikers={};
+    for(const id of [...cb.atks.map(a=>a.id),...Object.values(cb.bl).flat()]){
+      const i=byId(id);
+      if(i&&(has(i,'1')||has(i,'2')))cb.firstStrikers[id]=i.objectId??0;
+    }
+  }
   G.step=ps[0]===1?'firstStrikeDamage':'combatDamage';
   const fog=G.fog&&!alive().some(q=>withEm(q).some(z=>fl(z,'pdY').length))&&![...cb.atks.map(a=>a.id),...Object.values(cb.bl).flat()].some(id=>{const i=byId(id);return i&&unpreventable(G.players[i.c],i,1)});
   if(fog){if(ps.includes(2)){log(cb.p,'Combat damage is prevented.');if(G.fog===2)G.fog=0}}
@@ -406,7 +414,8 @@ function combatDmg(ps=[1,2],deferEnd=false){ // ps: the damage steps to run now 
   for(const pass of ps){
     nextEvent();
     G.step=pass===1?'firstStrikeDamage':'combatDamage';
-    const act=i=>i.noCombat!==G.turns&&(pass===1?has(i,'1')||has(i,'2'):!has(i,'1')||has(i,'2'));
+    const first=i=>cb.firstStrikers?.[i.id]===(i.objectId??0);
+    const act=i=>i.noCombat!==G.turns&&(pass===1?first(i):!first(i)||has(i,'2'));
     if(pass===1&&![...cb.atks.map(a=>a.id),...Object.values(cb.bl).flat()].some(id=>{const i=byId(id);return i&&act(i)}))continue;
     const hit=[];
     for(const a of cb.atks){const i=byId(a.id);if(!i)continue;const d=G.players[a.def],W=a.pw!=null?byId(a.pw):null,to=(n,tr)=>{if(a.pw==null)hit.push([i,d,n,tr]);else if(W)hit.push([i,W,n,tr,1])}; // a removed planeswalker or battle takes no damage

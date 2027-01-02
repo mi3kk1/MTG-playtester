@@ -1,10 +1,10 @@
 // Layer 1 (CR 707.2). Copy only the current face and explicit copy
 // exceptions. Never snapshot counters, text changes or derived views.
-const copyFields=['k','k0','f','t2','copyCustom','copyDown','copyKW','noc','copyVehicle','bp','bq','prt','copyNL','copyNSB','copyAddT','copyFx','copyName','copyLeg','ck','copyCol','copyAddC','copySub','copyOnly','copyLoy','copyNMC'];
+const copyFields=['k','k0','f','copyColor','copyType','t2','copyCustom','copyDown','copyKW','noc','copyVehicle','bp','bq','prt','copyNL','copyNSB','copyAddT','copyFx','copyName','copyLeg','ck','copyCol','copyAddC','copySub','copyOnly','copyLoy','copyNMC'];
 // What a copy of i needs once i itself is gone (a token, or a permanent that was a copy): last known information.
 function copyValues(i){
   const r={};
-  for(const k of ['t','cu','vr','copyColor','copyType',...copyFields])if(i[k]!=null)r[k]=i[k];
+  for(const k of ['t','cu','vr',...copyFields])if(i[k]!=null)r[k]=i[k];
   return r;
 }
 // The object of a trigger or effect to copy: its last known values if it was a token or a copy, otherwise the card wherever it is now.
@@ -12,15 +12,22 @@ const copySource=u=>!u?null:u.lk??(u.id!=null&&where(u.id)?.c)??null;
 const faceDownCopy=mkCard('\t\tCreature\t2/2');
 function copyInto(i,o,temporary=false){
   if(i===o)return;
-  if(temporary&&!i.copyRestore){
-    i.copyRestore={};
-    for(const k of copyFields)if(i[k]!=null)i.copyRestore[k]=i[k];
-    if(o.copyColor!=null)i.copyColor=o.copyColor;
-    if(o.copyType)i.copyType=o.copyType;
+  // Preserve each distinct duration. Consecutive end-of-turn copies expire together.
+  if(temporary&&(!i.copyRestore||i.copyUntil||typeof temporary==='object')){
+    const prior={};
+    for(const k of copyFields)if(i[k]!=null)prior[k]=i[k];
+    if(i.copyRestore)prior.copyRestore=i.copyRestore;
+    if(i.copyUntil)prior.copyUntil=i.copyUntil;
+    i.copyRestore=prior;
+    delete i.copyUntil;
+  }else if(!temporary){
+    delete i.copyRestore;delete i.copyUntil;
   }
   // ck: a token (with its own i.t or i.cu) that copies a card
   const own=i.t!=null||i.cu,original=!own&&(i.k0||i.k);
   for(const k of copyFields)delete i[k];
+  if(o.copyColor!=null)i.copyColor=o.copyColor;
+  if(o.copyType)i.copyType=o.copyType;
   if(original){i.k0=original;i.k=original}
   if(o.vr==='fd'||o.copyDown)i.copyDown=true;
   else{
@@ -102,16 +109,21 @@ const plainFx=({tr,op,a,m,flt,cnd,pay,foe})=>({tr,op,a:[...a],m,...(flt!=null&&{
 function becomeCopy(i,o,f,temporary,ex,it){
   if(!i||!o||i===o)return false;
   const c=card(i),late=g=>/^[>#]/.test(g.cnd||'')?'':g.cnd||'',same=g=>g.tr===f.tr&&g.flt===f.flt&&late(g)===late(f),own={name:c.n,fx:c.fx.filter(same).map(plainFx),one:[plainFx(f)]};
-  const until=typeof temporary==='object'?temporary:null;
-  // a copy until end of turn on top of one that lasts longer: afterwards that one is back
-  if(temporary&&!until&&i.copyUntil&&i.copyRestore){const r={copyRestore:i.copyRestore,copyUntil:i.copyUntil};for(const k of copyFields)if(i[k]!=null)r[k]=i[k];i.copyRestore=r;delete i.copyUntil}
-  copyInto(i,o,!!temporary);
-  if(until){while(i.copyRestore?.copyRestore)i.copyRestore=i.copyRestore.copyRestore;i.copyUntil=until;G.cpu=1}
+  copyInto(i,o,temporary);
+  if(temporary&&typeof temporary==='object'){i.copyUntil=temporary;G.cpu=1}
   copyExcept(i,ex,it,own,o);
-  // a lasting copy made while another copy effect runs out at end of turn: the lasting one stays
-  if(!temporary&&i.copyRestore){i.copyRestore={};delete i.copyUntil;for(const k of copyFields)if(i[k]!=null)i.copyRestore[k]=i[k]}
   if(card(i).loy!=null&&i.loy==null)i.loy=0;
   return true;
+}
+// An older copy can expire while hidden by another. Remove it before it can resurface.
+function expireCopies(i,expired){
+  let changed=false;
+  for(let layer=i;layer.copyRestore;){
+    if(!expired(layer.copyUntil)){layer=layer.copyRestore;continue}
+    restoreCopy(layer);
+    if(layer===i)changed=true;
+  }
+  return changed;
 }
 function restoreCopy(i){
   if(!i.copyRestore)return;
