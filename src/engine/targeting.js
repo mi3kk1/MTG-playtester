@@ -122,18 +122,31 @@ function spellTargets(p,i,c){
   return Math.max(1,...L.map(f=>f.tgs?.length||1));
 }
 // bcp: the permanent to copy
-const copyTarget=(p,f,i,self)=>!(f.a[4]!=='M'&&i.id===self)&&(f.a[1]!=='Y'||i.c===p.i)&&(f.a[1]!=='O'||i.c!==p.i)&&(i.c===p.i||!has(i,'X'))&&(!f.a[0]||fit(i,f.a[0],p));
+// bcp,…,Z,WHICH: an earlier target becomes the copy. The pair that gains the most: i becomes a copy of o
+function copyPair(p,f,it){
+  let best=null,top=.3;
+  const S=all().filter(i=>copyTarget(p,f,i,it?.id,it||{})&&!prot(i,it)),one=i=>card(i).leg&&!/(^|\+)nl(\+|$)/.test(f.a[3]||'')&&p.bf.some(x=>card(x).n===card(i).n)?.1:val(i);
+  const D=all().filter(i=>fit(i,f.a[5]||'Creature',p)&&(i.c===p.i||!has(i,'X'))&&!prot(i,it)).slice(0,60);
+  const hi=S.sort((x,y)=>one(y)-one(x)).slice(0,2),lo=S.length?all().filter(i=>copyTarget(p,f,i,it?.id,it||{})).sort((x,y)=>val(x)-val(y)).slice(0,2):[];
+  for(const i of D)for(const o of i.c===p.i?hi:lo)if(o!==i){const v=(one(o)-val(i))*(i.c===p.i?1:-1);if(v>top){top=v;best={i,o,v}}}
+  return best;
+}
+const copyTarget=(p,f,i,self,it={id:self})=>!(f.a[4]!=='M'&&f.a[4]!=='Z'&&i.id===(f.a[4]==='X'?byId(self)?.at:self))&&(f.a[1]!=='Y'||i.c===p.i)&&(f.a[1]!=='O'||i.c!==p.i)&&(i.c===p.i||!has(i,'X'))&&(!f.a[0]||fit(i,dynF(f.a[0],p,it),p));
 // what becoming a copy of i is worth to a computer player
 function copyGain(p,f,i,self){
+  if(f.a[4]==='Z')return copyPair(p,f,byId(self)||{id:self})?.v??-1;
   if(f.a[4]==='M')return all().filter(x=>x!==i&&fit(x,f.a[5],p)).reduce((s,x)=>s+(val(i)-val(x))*(x.c===p.i?1:-1),0);
-  const me=byId(self),c=card(i),X=(f.a[3]||'').split('+');
+  const me=f.a[4]==='X'?byId(byId(self)?.at??-1):byId(self),c=card(i),X=(f.a[3]||'').split('+');
   // a second legend with that name would cost one of the two
   if(c.leg&&!X.includes('nl')&&!X.includes('nm')&&p.bf.some(x=>x.id!==self&&card(x).leg&&card(x).n===c.n))return-1;
+  // with its own size it stays a creature: it only gains what it copies
+  if(me&&!c.cr&&X.some(e=>e.startsWith('pt:')))return val(i)*.5;
   return me?val(i)-val(me):0;
 }
 function copyAim(p,f,it){
+  if(f.a[4]==='Z')return copyPair(p,f,it)?.o??null;
   let best=null,top=.3;
-  for(const i of all())if(copyTarget(p,f,i,it?.id)&&!prot(i,it)){const v=copyGain(p,f,i,it?.id);if(v>top){top=v;best=i}}
+  for(const i of all())if(copyTarget(p,f,i,it?.id,it||{})&&!prot(i,it)){const v=copyGain(p,f,i,it?.id);if(v>top){top=v;best=i}}
   return best;
 }
 const lookHandOk=(p,f,q)=>!!q&&!q.dead&&mayAim(p,q)&&(q!==p||f.a[0]!=='O');
@@ -198,6 +211,7 @@ function aim0(p,fs,it){
       continue;
     }
     if(f.op==='K'&&/^[Ee]$/.test(f.a[6]||'')){const b=blinkTarget(p,f,it);if(b)f.tg=b.i.id}
+    else if(f.op==='J'&&f.a[3]==='='){if(f.tg==null)f.tg=reanT(p,{...f,a:[f.a[0],f.a[1],dynF(f.a[2],p,it)]},null,it)?.id??-1}
     else if(f.op==='p'&&f.a[5]){
       // up to N targets
       const n=numAI(f.a[5],p,it)||0,filter=dynF(f.a[4],p,it),away=weakens(f.a);
@@ -250,7 +264,7 @@ function aim0(p,fs,it){
     else if(f.op==='bku'){const me=it?.id!=null&&byId(it.id),L=p.bf.filter(i=>card(i).cr&&i.id!==me?.id&&!i.sick&&!i.tap).sort((x,y)=>pow(y)-pow(x));f.tg=(G.active===p.i&&L[0]?L[0]:me||L[0])?.id} // backup: on a creature that can still attack this turn, else on itself
     else if((f.op==='frp'||f.op==='emb')&&f.a[1]==='T')f.tf=topT(p,it).i;
     else if(f.op==='spm'&&f.a[2]==='T')f.tf=f.a[0]==='poison'?foes(p).filter(q=>mayAim(p,q)).sort((x,y)=>(y.pm?.poison||0)-(x.pm?.poison||0)||threat(y)-threat(x))[0]?.i:p.i;
-    else if(f.op==='bcp'&&(f.a[4]||'')[0]!=='J')f.tg=copyAim(p,f,it)?.id??-1;
+    else if(f.op==='bcp'&&(f.a[4]||'')[0]!=='J'&&f.tg==null){const P=f.a[4]==='Z'&&copyPair(p,f,it);if(P){f.tg=P.o.id;const g=r.slice(0,r.indexOf(f)).filter(g=>g.tg!=null).at(-1);if(g)g.tg=P.i.id}else f.tg=copyAim(p,f,it)?.id??-1}
     else if(f.op==='cln'&&f.a[2]==='t'){const c=all().filter(i=>i.id!==it?.id&&fit(i,f.a[0],p)&&(i.c===p.i||!has(i,'X'))&&!prot(i,it)).sort((x,y)=>val(y)-val(x))[0];if(c)f.tg=c.id}
     else if(f.op==='at'&&f.tg==null&&!f.a[0]){const me=it?.id!=null&&byId(it.id);if(me&&card(me).t.includes('Equipment')){const x=p.bf.filter(i=>card(i).cr&&i.id!==me.id&&canEquip(i,me)).sort((a,b)=>val(b)-val(a))[0];if(x)f.tg=x.id}}
     else if(f.op==='rol'){if(f.a[1]==='T'){const L=roleAim(p,f,it),n=f.a[4]?numAI(f.a[4],p,it)||1:0,M=n?L.filter(x=>x[1]>0).slice(0,n):L.slice(0,1);f.tg=M[0]?.[0].id??-1;if(M.length>1)f.tgs=M.map(x=>x[0].id)}}

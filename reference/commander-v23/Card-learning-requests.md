@@ -614,5 +614,11 @@ Since 2026-12-23 card learning may change engine files again, as a pull request 
 | 489 | Opus 3 (done, in main) | replicate paid with energy (spell-copies.js) | the computer read the wrong energy counter and never paid | – | – |
 | 490 | Opus 3 (done, in main) | amounts `rlE`, `rlO`, `rlN<N>`, `rlD` (chance.js) | even and odd results, how often a number was rolled, doubles | 3 | Celebr-8000, Clown Car |
 | 491 | Opus 3 (done, in main) | filters `blkMe`, `blkBy`; condition `top!F!p!h` | the creatures that block this one or are blocked by it; the attached creature | 8 | Cromat, Master of Arms |
+| 492 | Opus 3 (done, in the package 67 pull request) | `N:ecp`, `N:ecw` (becoming.js) | this enters as a copy of a permanent or of a card in a graveyard, chosen before it is on the battlefield; your creatures enter as copies of something else | 33 | Body Double, Mockingbird, Vesuva, Essence of the Wild |
+| 493 | Opus 3 (done, in the package 67 pull request) | op `bec` (becoming.js) | a permanent becomes a copy of a card that isn't on the battlefield, or of what an earlier part aimed at | 20 | Lazav, Dimir Doppelganger, Scion of the Ur-Dragon |
+| 494 | Opus 3 (done, in the package 67 pull request) | `bcp` UNTIL `n`, `k`; MODE `Z`, `X`; filters with X | copies until your next turn, as long as something is attached or tapped; two targets; the attached permanent | 13 | Crystalline Resonance, Blade of Shared Souls, True Polymorph |
+| 495 | Opus 3 (done, in the package 67 pull request) | exceptions `sup:`, `ct:`, `same`, `cr:`, `my:`, `self1`, `vn:` | more "except …" parts of a copy | 12 | Moritte of the Frost, Callidus Assassin, Dominion Saboteur |
+| 496 | Opus 3 (done, in the package 67 pull request) | filters `notX`, `nmM`; `oth` in the condition `stg` | not the permanent this is attached to; with the name of this card; "if it targets another …" | 4 | Secret Invasion, Evil Twin, Orvar |
+| 497 | Opus 3 (done, in the package 67 pull request) | `N:cpt` | compleated: two fewer loyalty counters if life was paid | 1 | Tamiyo, Compleated Sage |
 
 **Known gaps.** Still asking: prevention divided among targets (Remedy, Embolden), prevention from a target spell (Hallow), Battletide Alchemist, cards that remove counters instead of taking damage and more (Protean Hydra), Deadlock Trap, Delina, dice rolled as a permanent enters (Hammer Jammer).

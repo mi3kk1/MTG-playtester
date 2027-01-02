@@ -494,17 +494,18 @@ function apply1(f,p,src,n,it){ // true = done
       }
       break;
     }
+    case'bec':becomesCopy(f,p,src,X,it,sn);break;
     case'bcp':{ // bcp,FILTER,WHO,UNTIL,EXCEPT,MODE[,WHICH]: a permanent becomes a copy of the target
-      // UNTIL t: until end of turn. MODE J: a copy of the trigger's subject, no target. M: every other permanent that fits WHICH becomes the copy.
+      // UNTIL t: until end of turn, n: until your next turn. k: as long as ~ stays attached. MODE Z: the earlier target becomes the copy, WHICH is its filter. X: the permanent ~ is attached to. MODE J: a copy of the trigger's subject, no target. M: every other permanent that fits WHICH becomes the copy.
       const mode=(a[4]||'')[0]||'',me=byId(src.id),w=mode==='J'&&it?.subj?.id!=null?where(it.subj.id):null;
       const o=mode==='J'?w&&(w.z==='bf'||w.z==='gy')?w.c:null:t;
       if(!o)break;
-      const L=mode==='M'?all().filter(i=>i!==o&&fit(i,a[5],p)):me?[me]:[];
+      const L=mode==='M'?all().filter(i=>i!==o&&fit(i,a[5],p)):mode==='Z'?[byId(f.me)].filter(i=>i&&i!==o):mode==='X'?[byId(me?.at??-1)].filter(i=>i&&i!==o):me?[me]:[],until=a[2]==='n'?{c:p.i}:a[2]==='k'?me&&{s:src.id,o:me.objectId??0,k:me.at}:a[2]==='t',when=a[2]==='t'?' until end of turn':a[2]==='n'?' until your next turn':'';
       // "you may have it become a copy of that creature"
       if(a[4]==='Jm'&&me&&rulePick(p,['becomeCopy',src.id,o.id,G.an],`${sn} — become a copy of ${card(o).n}?`,['Yes','No'],val(o)>val(me)?0:1))break;
       const target={...o,...(o.ct&&{ct:{...o.ct}})},n=card(o).n;let k=0;
-      for(const i of L){const was=card(i).n;if(becomeCopy(i,target,f,a[2]==='t',a[3],it)){k++;if(mode!=='M')log(p.i,`${was} becomes a copy of ${n}${a[2]==='t'?' until end of turn':''}.`,i.c===HU?'good':'q')}}
-      if(mode==='M')log(p.i,`${sn}: ${k} permanent${k===1?' becomes a copy':'s become copies'} of ${n}${a[2]==='t'?' until end of turn':''}.`,'q');
+      for(const i of L){const was=card(i).n;if(becomeCopy(i,target,f,until,a[3],it)){k++;if(mode!=='M')log(p.i,`${was} becomes a copy of ${n}${when}.`,i.c===HU?'good':'q')}}
+      if(mode==='M')log(p.i,`${sn}: ${k} permanent${k===1?' becomes a copy':'s become copies'} of ${n}${when}.`,'q');
       if(G.layers||L.some(i=>globalRules.has(i.k)))refreshLayers();
       break;
     }
@@ -515,7 +516,7 @@ function apply1(f,p,src,n,it){ // true = done
       if(a[2]==='v')i.copyVehicle=true;
       if(a[1])i.noc=1;
       if(a[4]==='emb'&&embalmed)copyExcept(i,'col:W+t:Zombie+nmc'); // "except if ~ was embalmed …"
-      copyExcept(i,a[3],it);
+      copyExcept(i,a[3],it,undefined,o);if(!a[1])entersAsCopy(p,i);
       if(globalRules.has(i.k)||G.layers)refreshLayers();
       if(card(i).loy!=null&&i.loy==null)i.loy=ctMore(i,'loy',+card(i).loy,'',i.c);
       log(p.i,`${sn} becomes a copy of ${card(i).n}.`);
@@ -682,7 +683,7 @@ function apply1(f,p,src,n,it){ // true = done
         for(const i of L){setBasePT(i,P,Q);if(a[4]==='all')i.allTypes=G.turns;else if(a[4])i.eotTypes={t:G.turns,L:[...(i.eotTypes?.t===G.turns?i.eotTypes.L:[]),a[4]]}}
         log(p.i,`${sn}: ${L.length} creature${L.length===1?' has':'s have'} base power and toughness ${P}/${Q} until end of turn.`,'q');break;
       }
-      const i=a[2]==='T'?t:a[2]==='Z'?byId(X.tg?.id):byId(src.id);if(i){setBasePT(i,+a[0],+a[1]);log(p.i,`${card(i).n} has base power and toughness ${a[0]}/${a[1]} until end of turn.`,'q')}break}
+      const i=a[2]==='T'?t:a[2]==='Z'?byId(X.tg?.id):byId(src.id);if(i){const P=num(a[0],p,it)??0,Q=num(a[1],p,it)??0;setBasePT(i,P,Q);log(p.i,`${card(i).n} has base power and toughness ${P}/${Q} until end of turn.`,'q')}break}
     case'utl':{let n=N(a[0]);const L=p.bf.filter(i=>card(i).land&&i.tap).sort((x,y)=>(card(y).mana?.n||'').length-(card(x).mana?.n||'').length);let k=0;for(const i of L){if(k>=n)break;unt(i);k++}if(k)log(p.i,`${sn}: ${k} land${k>1?'s':''} untapped.`,'q');break}
     case'tlb':{const w=where(a[1]==='J'?it?.subj?.id:src.id);if(a[0]&&w&&w.z!=='lib'){if(!/^(?:dS|exS)$/.test(f.tr)||w.z==='gy'||w.z==='ex')libraryPlace(w.c,a[0],p,sn);break}if(w&&w.z!=='lib'){move(w.c,'top',{force:1});log(p.i,`${sn} is put on top of its owner’s library.`,'q')}break}
     case'slb':{if(f.tr==='S'){X.spellZone='bot';break}/* the resolving spell itself */const w=where(src.id);if(w&&w.z!=='lib'){move(w.c,'lib',{force:1})}break}

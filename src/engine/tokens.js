@@ -15,7 +15,7 @@ function token(p,t,n,tap,size,made){
   const r=[];n*=tokenFactor(p,t);
   if(!Number.isFinite(n)||n>4096)throw new Error('Token batch exceeds engine budget');
   const swap=n>0?tokensInstead(p,TOK[t].cr?((size?size[0]:+TOK[t].p||0)+(size?size[1]:+TOK[t].q||0))*.6:.8,TOK[original].n):null;
-  for(let k=0;k<n;k++){const i={id:G.nid++,objectId:nextObject(),layerStamp:nextLayerStamp(),...(swap?{tk:1}:{t}),o:p.i,c:p.i,sick:1};if(swap){copyInto(i,swap);if(card(i).loy!=null)i.loy=card(i).loy}else if(size&&t===original){i.bp=size[0];i.bq=size[1];i.prt=1}if(tap||ttO(i,p))i.tap=1;entC(i,p);p.bf.push(i);r.push(i)}
+  for(let k=0;k<n;k++){const i={id:G.nid++,objectId:nextObject(),layerStamp:nextLayerStamp(),...(swap?{tk:1}:{t}),o:p.i,c:p.i,sick:1};if(swap){copyInto(i,swap);if(card(i).loy!=null)i.loy=card(i).loy}else if(size&&t===original){i.bp=size[0];i.bq=size[1];i.prt=1}if(tap||ttO(i,p))i.tap=1;entersAsCopy(p,i);if(i.ck&&card(i).loy!=null)i.loy??=card(i).loy;entC(i,p);p.bf.push(i);r.push(i)}
   for(const i of r)recordEntry(p,i);
   if((G.td||0)>=60)throw new Error('Nested token events exceed engine budget');
   G.td=(G.td||0)+1;

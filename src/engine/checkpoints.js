@@ -117,7 +117,7 @@ function syncAuras(i){
   }
   i.vz=fields.join(',');
 }
-function sbaRound(){refreshLayers();monarchReturns();syncLinkedPlay();syncExiledSize();ctlSync();syncWear();pairsEnd();protChk();
+function sbaRound(){refreshLayers();monarchReturns();syncLinkedPlay();syncExiledSize();syncCopies();ctlSync();syncWear();pairsEnd();protChk();
   if(G.xq?.length){const L=G.xq;G.xq=[];for(const id of L)xBack(id,'u')}
   {let L=null,AL=null;for(const i of all()){if(i.alk)delete i.alk;const c=i.k?dbk(i.k):null;
       if(i.vr==='m'||i.vr==='z')syncAuras(i);

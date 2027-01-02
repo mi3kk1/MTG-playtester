@@ -2,17 +2,18 @@
 // shared context of all effects of a trigger: target hit (tg), milled cards (ml), discarded cards (dc), new token (tok)
 const cxo=it=>it?.g!=null?((G.cx??={})[it.g]??={}):{};
 function sourceFilter(flt,id){
-  return flt?.replace(/(^|[./])(oth|hitBy|blkMe|blkBy)(?=$|[./])/g,(_,sep,word)=>sep+(word==='oth'?'no':word)+id);
+  // notX: not the permanent this is attached to
+  return flt?.replace(/(^|[./])(oth|hitBy|blkMe|blkBy|notX)(?=$|[./])/g,(_,sep,word)=>sep+(word==='notX'?'no'+(byId(id)?.at??0):(word==='oth'?'no':word)+id));
 }
 // "died": a card this effect destroyed; "nsac": not one that was sacrificed this way. The ids take the place of the word.
 const wayIds=L=>(L||[]).map(i=>i.x0).join('_')||'0';
 const wayFilter=(flt,it)=>/(?:^|[./])(?:died|nsac)(?=$|[./])/.test(flt)?flt.replace(/(^|[./])died(?=$|[./])/g,(_,s)=>s+'is_'+wayIds(cxo(it).kl)).replace(/(^|[./])nsac(?=$|[./])/g,(_,s)=>s+'nis_'+wayIds(cxo(it).sl)):flt;
 // the filter words nmJ, nmZ, nmS (named like the permanent of the event, the target, what was sacrificed), tyS and clS (shares a creature type,
 // a colour with what was sacrificed), nmY (named like another creature you control), clM (with this card), clL (with a legendary creature you control) become fixed words
-const LINKWORDS=/(^|[./])(nm[JZSY]|ty[S]|cl[SML])(?=$|[./])/g;
+const LINKWORDS=/(^|[./])(nm[JZSYM]|ty[S]|cl[SML])(?=$|[./])/g;
 function linkedFilter(flt,p,it){
-  if(!/(?:^|[./])(?:nm[JZSY]|tyS|cl[SML])(?=$|[./])/.test(flt))return flt;
-  const o={J:it?.subj,Z:cxo(it).tg,S:it?.sac};
+  if(!/(?:^|[./])(?:nm[JZSYM]|tyS|cl[SML])(?=$|[./])/.test(flt))return flt;
+  const me=byId(it?.c?.id??it?.id),o={J:it?.subj,Z:cxo(it).tg,S:it?.sac,M:me&&{n:card(me).n}};
   return flt.replace(LINKWORDS,(_,s,w)=>{
     const k=w.slice(0,2),x=o[w[2]];
     if(w==='nmY')return s+'nms_'+p.bf.filter(i=>card(i).cr&&i.id!==(it?.c?.id??it?.id)).map(i=>encodeURIComponent(card(i).n).replaceAll('.','%2E')).join('_');

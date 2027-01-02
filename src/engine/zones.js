@@ -188,7 +188,8 @@ function move(i,z,o={}){
 // CR 614.12: existing continuous effects also affect how a permanent enters.
 const enteringView=i=>G.layers?globalView(i,card0(i)):card(i);
 function enter(n,x,o={}){
-  const c=enteringView(n),p=G.players[n.c];if(c.sl){n.sl=c.sl;n.tap=1}
+  const p=G.players[n.c];entersAsCopy(p,n,o.cast);
+  const c=enteringView(n);if(c.sl){n.sl=c.sl;n.tap=1}
   if(c.kw.includes('t')||o.tap)n.tap=1;if(x)n.x=x;
   if(c.loy!=null)n.loy=c.loy;
   if(c.bat){rawC(n,'defense',ctMore(n,'defense',c.dfn,'',n.c));n.pr=protOf(p,c);if(n.pr!==p.i&&G.active>=0)log(p.i,`${G.players[n.pr].name} protects ${c.n}.`,'q')}

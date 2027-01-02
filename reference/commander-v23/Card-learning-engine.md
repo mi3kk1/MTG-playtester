@@ -850,3 +850,17 @@ A kind is `p1`, `m1`, `loy`, `lore`, `qc` (the card's own counters), `age`, a ke
 **Dice (490).** After `die`: `rlE` even and `rlO` odd results, `rlN6` how many sixes, `rlD` the most dice with the same result.
 
 **Blocking filters (491).** `blkMe`: a creature blocking this one, `blkBy`: a creature blocked by it.
+
+## Requests 492–497: entering as a copy and becoming a copy (becoming.js, copy-text.js)
+
+**Entering as a copy (492).** `N:ecp,FILTER,FROM,EXCEPT,FLAGS,RULE`. FROM `b` battlefield, `g` graveyards, `G` your graveyard. FLAGS `t` enters tapped if it is a copy, `m` The Mimeoplasm's second card. RULE runs when something was chosen (`xsj`: exile that card). The choice is made in `entersAsCopy`, before the permanent is on the battlefield, and doesn't target. Every way to enter goes through it: cast, reanimated, token copies. If the chosen card has `N:ecp` itself, its choice follows. `#ms` in FILTER is the mana spent. `N:ecw,FILTER,SRC`: permanents of yours that fit enter as a copy of this card (`S`) or of the attached one (`X`). The older trigger `e:cln` stays for the cards that have it.
+
+**Becoming a copy (493).** `bec,WHO,OF,UNTIL,EXCEPT,FLAGS`. WHO `S` this, `Z` the earlier target, `J` the object of the event, `X` the attached permanent, `=FILTER` all of yours that fit. OF `J`, `Z`, `V` sacrificed, `E` exiled or discarded as a cost, `F` found by the search, `G` exiled by an earlier part, `L` exiled with this, `C` chosen, `T` the top card of your library; the last four take a filter. UNTIL as below. FLAGS `m`: you may.
+
+**How long (494).** `t` end of turn, `n` your next turn, `k` as long as this is attached to it, `u` until this leaves, `h` as long as the original stays tapped, empty: for good. `i.copyUntil` holds it and `syncCopies` ends it. A shorter copy on top of a longer one gives back the longer one.
+
+**Exceptions (495).** `sup:Snow` a supertype, `ct:KIND` a counter, `same` the counters of the original, `cr:…` only if it is a creature, `my:…` only if you control the original, `self1` only this effect, `vn:3` vanishing unless it has it. `x:N:p@AMOUNT` sets its size. `⁺` in a rule stands for `+`. A kept ability (`self`) isn't added a second time if the original has exactly the same one; otherwise copies of copies collect them without end.
+
+**Compleated (497).** `N:cpt`; the spell notes in `cpl` how many Phyrexian symbols were paid with life.
+
+**Known gaps.** Still asking: Metamorphic Alteration, Wall of Stolen Identity, Mocking Doppelganger, Deceiver of Form, Dermotaxi, Soul Foundry and Prototype Portal (X is a mana value in the cost), Hall of Echoes, Firion, Springheart Nantuko, Hofri, Nahiri the Unforgiving.
