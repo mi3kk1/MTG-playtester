@@ -104,7 +104,7 @@ const lifeDanger=q=>!!G.cb&&G.cb.atks.reduce((s,a)=>{const i=a.def===q.i&&byId(a
 const lifeAim=(p,f,it)=>alive().filter(q=>mayAim(p,q,it)&&(q!==p||!foeOnly(f))).sort((x,y)=>lifeWorth(p,f,y,it)-lifeWorth(p,f,x,it))[0];
 // apl,COUNT,WHO,OP,…: up to COUNT target players (WHO O: opponents) each get the effect; with =FILTER instead of OP the
 // effect behind it happens once with X = the matching permanents those players control
-const aplFits=(p,f,q,it)=>mayAim(p,q,it)&&(f.a[1]!=='O'||q!==p);
+const aplFits=(p,f,q,it)=>mayAim(p,q,it)&&(f.a[1]!=='O'||q!==p)&&(f.a[1]!=='E'||q.i!==it?.xc); // E: everybody but the player of this trigger
 const aplSum=f=>f.a[2][0]==='='?f.a[2].slice(1):null;
 const aplOne=(f,q)=>({tr:f.tr,op:f.a[2],a:f.a.slice(3),tf:q.i});
 function aimSeats(p,f,it){
@@ -241,7 +241,8 @@ function aim0(p,fs,it){
     else if(f.op==='bcp'&&(f.a[4]||'')[0]!=='J')f.tg=copyAim(p,f,it)?.id??-1;
     else if(f.op==='cln'&&f.a[2]==='t'){const c=all().filter(i=>i.id!==it?.id&&fit(i,f.a[0],p)&&(i.c===p.i||!has(i,'X'))&&!prot(i,it)).sort((x,y)=>val(y)-val(x))[0];if(c)f.tg=c.id}
     else if(f.op==='at'&&f.tg==null&&!f.a[0]){const me=it?.id!=null&&byId(it.id);if(me&&card(me).t.includes('Equipment')){const x=p.bf.filter(i=>card(i).cr&&i.id!==me.id&&canEquip(i,me)).sort((a,b)=>val(b)-val(a))[0];if(x)f.tg=x.id}}
-    else if(f.op==='bcr'){if(f.a[0][0]==='T'){const c=becomeAim(p,f,it),n=+f.a[0].slice(1)||1;if(c){f.tg=c.id;if(n>1)f.tgs=[c,...p.bf.filter(i=>i!==c&&becomesFit(p,f,i)&&!card(i).cr&&!i.tap&&(!i.sick||(f.a[2]||'').includes('H'))&&!prot(i,it))].slice(0,n).map(i=>i.id)}}}
+    else if(f.op==='rol'){if(f.a[1]==='T'){const L=roleAim(p,f,it),n=f.a[4]?numAI(f.a[4],p,it)||1:0,M=n?L.filter(x=>x[1]>0).slice(0,n):L.slice(0,1);f.tg=M[0]?.[0].id??-1;if(M.length>1)f.tgs=M.map(x=>x[0].id)}}
+    else if(f.op==='bcr'){if(f.a[0][0]==='T'){const c=becomeAim(p,f,it),n=+f.a[0].slice(1)||1;if(c){f.tg=c.id;if(n>1)f.tgs=[c,...p.bf.filter(i=>i!==c&&becomesFit(p,f,i)&&!card(i).cr&&(lastsLong(f.a[5])||!i.tap&&(!i.sick||(f.a[2]||'').includes('H')))&&!prot(i,it))].slice(0,n).map(i=>i.id)}}}
     else if(f.op==='tdn'&&/^[T*]$/.test(f.a[0])){
       const L=all().filter(i=>downFits(p,f,i)&&!prot(i,it)).map(i=>[i,downWorth(p,i,f.a[2])]).filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]).map(x=>x[0].id);
       f.tg=L[0]??-1;if(f.a[0]==='*')f.tgs=L;
@@ -301,7 +302,7 @@ function aim0(p,fs,it){
 }
 const gv=q=>q.gy.filter(i=>card(i).cr).reduce((a,i)=>a+val(i),0);
 const top=p=>[...foes(p)].sort((a,b)=>threat(b)-threat(a))[0]||p,topT=(p,it)=>[...foes(p)].filter(q=>mayAim(p,q,it)).sort((a,b)=>threat(b)-threat(a))[0]||top(p);
-const whoP=(w,p,f,it)=>w==='O'?foes(p):w==='E'?foes(p).filter(q=>q.i!==(it?.def??it?.xc)):w==='A'?alive():w==='Y'?[p]:w==='P'?[G.players[it?.xc??G.active]].filter(q=>q&&!q.dead):w==='X'?[G.players[it?.xc??it?.subj?.c??-1]].filter(Boolean):w==='F'?[G.players[it?.def??-1]].filter(Boolean):w==='J'?[lastChosen(it)].filter(q=>q&&!q.dead)/* the player chosen as the source entered */:w==='S'?[G.players[byId(it?.id)?.c??-1]].filter(Boolean)/* the controller of the source, whoever activated it (Xantcha) */:w==='U'?[G.players[cxo(it).tp??p.i]]:w==='V'?[G.players[cxo(it).tp??cxo(it).tg?.c??-1]].filter(q=>q&&!q.dead):w==='W'?[G.players[cxo(it).tg?.o??-1]].filter(q=>q&&!q.dead):w==='Z'?[G.players[cxo(it).tg?.c??it?.targetController??-1]].filter(Boolean):f.tf!=null?[G.players[f.tf]]:[];
+const whoP=(w,p,f,it)=>w==='O'?foes(p):w==='E'?foes(p).filter(q=>q.i!==(it?.def??it?.xc)):w==='A'?alive():w==='Y'?[p]:w==='P'?[G.players[it?.xc??G.active]].filter(q=>q&&!q.dead):w==='X'?[G.players[it?.xc??it?.subj?.c??byId(it?.id)?.atp??-1]].filter(Boolean):w==='F'?[G.players[it?.def??-1]].filter(Boolean):w==='J'?[lastChosen(it)].filter(q=>q&&!q.dead)/* the player chosen as the source entered */:w==='S'?[G.players[byId(it?.id)?.c??-1]].filter(Boolean)/* the controller of the source, whoever activated it (Xantcha) */:w==='U'?[G.players[cxo(it).tp??p.i]]:w==='V'?[G.players[cxo(it).tp??cxo(it).tg?.c??-1]].filter(q=>q&&!q.dead):w==='W'?[G.players[cxo(it).tg?.o??-1]].filter(q=>q&&!q.dead):w==='Z'?[G.players[cxo(it).tg?.c??it?.targetController??-1]].filter(Boolean):f.tf!=null?[G.players[f.tf]]:[];
 // n overrides the number (you can adjust it)
 const MI={v:(f,p,it)=>.35*numAI(f.a[0],p,it),w:(f,p,it)=>.3*numAI(f.a[0],p,it),Z:()=>10,nu:f=>f.a[0]==='D'&&f.a[3]!=='C'?1.8*f.a[1]:0,hi:()=>1,im:(f,p,it)=>-.6*numAI(f.a[0],p,it),lvu:()=>1.5,slv:()=>1,dg:f=>f.a[2]==='hand'?.9:0,pk:()=>.9,sus:()=>2,hx:()=>1,U:f=>f.a[0]==='t'?2.2:f.a[0]==='x'?2.4:0};
 let AD=0;

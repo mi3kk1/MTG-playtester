@@ -15,7 +15,9 @@ function cond(c,p,s,it){
   if(/^\^?#/.test(c)){const no=c[0]==='^',k=c.slice(no?2:1),v=cxo(it).kept?.[p.i+' '+k]??cond(k,p,s,it);return !!v!==no}
   if(c.includes('&'))return c.split('&').every(x=>cond(x,p,s,it));if(c.startsWith('^roll!')&&(cxo(it).roll??it?.roll)==null)return false;/* "otherwise" needs a roll */if(c[0]==='^')return!cond(c.slice(1),p,s,it);const more=(f)=>{const d=G.players[it?.def??it?.xc??-1];return!!d&&alive().every(q=>q===d||f(d)>f(q))};
   const a=c.split('!');switch(a[0]){
-    case'wst':return !!it?.subj&&isT(it.subj,a[1]); // what died or left had this type (as it last was on the battlefield)
+    case'wst':return !!it?.subj&&(a[1]==='Creature'?/\bCreature\b/.test(it.subj.t):isT(it.subj,a[1])); // what died or left had this type (as it last was on the battlefield)
+    case'enp':{const me=byId(s?.id)||s;return me?.atp!=null&&me.atp===(it?.xc??p.i)} // the player of this event is the one ~ enchants
+    case'epc':{const q=G.players[it?.xc??-1];return!!q&&q.bf.filter(i=>fit(i,a[1],q)).length>=+(a[2]||1)} // epc!FILTER!N: that player controls N or more
     case'slf':{const i=byId(s?.id);return!!i&&fit(i,a[1],p)} // this permanent fits a filter
     case'esc':return!!it?.esc; // it was cast for its escape cost
     case'ftd':return!!it?.ftd; // this spell was foretold
@@ -84,6 +86,7 @@ function cond(c,p,s,it){
     case'csf':return castSoFar(p,a[1])>=+(a[2]||1); // csf!FILTER!N: you cast N or more such spells this turn
     case'xtn':return !!G.xt; // it is an extra turn
     case'anyb':return all().filter(i=>fit(i,a[1],p)&&!(a[3]==='o'&&i.id===s?.id)).length>=+(a[2]||1); // on the battlefield, whoever controls it
+    case'rng':return(p.ring||0)>=+(a[1]||1); // the Ring has tempted you N or more times (up to four)
     case'rgb':return !!(byId(s?.id)||s)?.ring; // it is your Ring-bearer
     case'cse':return allC(byId(s.id)||s)%2===0; // an even number of counters on it
     case'exn':return G.players.reduce((n,q)=>n+q.ex.length,0)>=+a[1]; // cards in exile

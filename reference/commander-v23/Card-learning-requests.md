@@ -586,3 +586,7 @@ Since 2026-12-23 card learning may change engine files again, as a pull request 
 | 461 | Opus 3 (done, in main) | `enx,c`, flag `S` of `N:A`, `N:lm` on any permanent | lending the attached permanent, can't be sacrificed, gives a mana ability | 15 | Assault Suit, Frenzied Fugue, Paradise Mantle |
 | 462 | Opus 3 (done, in main) | conditions `att!COND`, `sjf!FILTER`; `N:xp,noid`; `w3` | what holds for the attached permanent or its controller | 12 | Commander's Plate, Favorable Destiny |
 | 463 | Opus 3 (done, in main) | `N:t,f1` | lands that enter tapped with two or more other lands | 4 | Den of the Bugbear, Lair of the Hydra |
+| 464 | Opus 3 (done, in main) | `rol,TOKEN,WHO,FILTER,SIDE,MAX,KEYWORDS`; `rbi` with a Role | Role tokens, attached as they are created, one for each player on a creature | 45 | Ellivere, Gylwain, Royal Treatment |
+| 465 | Opus 3 (done, in main) | `bcr` with HOW `b s t c e D`, WHO `R`, size `-` and `*`; `unb`; `anv`, `sdl,N,J`; `N:tty,…,S` | how long something stays what it became; Vehicles as creatures | 40 | Skilled Animator, Liege of the Tangle, Hedge Whisperer |
+| 466 | Opus 3 (done, in main) | `bcr` with `p` and a RULE | abilities and types gained for good | 12 | Figure of Destiny, Frodo, Ascendant Spirit |
+| 467 | Opus 3 (done, in main) | `crs,R`, trigger `xgo`, `pyl`, conditions `enp`, `epc`, `rng`, amounts `gyIn`, `gyInX`, `N:one,,E` | Curses on the player they enchant; "whenever you play a land" | 13 | Maddening Hex, Cruel Reality, Infernal Sovereign |

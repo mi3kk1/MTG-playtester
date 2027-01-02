@@ -666,7 +666,7 @@ lines=lines.map((l,i)=>{const f=l.split('\t');if(f[0][0]==='>'||f[9])return l;le
 // Append army types after all existing token references have been resolved.
 for(const type of ['Orc','Zombie','Goblin'])X.tokIx('{'+type+' Army~0/0~B~~Creature '+type+' Army');
 // tokens whose own ability the data lacks, by index: [keywords, rules] (changeling, decayed, toxic 1, prowess, "can't block")
-const TOKFIX={17:['','N:chg'],223:['j','k:eoc,q'],358:['','N:tox,1'],515:['','c=nonCreature:b,1,1,'],631:['j','']};
+const TOKFIX={17:['','N:chg'],223:['j','k:eoc,q'],358:['','N:tox,1'],515:['','c=nonCreature:b,1,1,'],631:['j',''],/* Role tokens */85:['','N:K,-;N:bea,1/1'],117:['','N:K,+;N:A,1,1,T'],121:['','N:K,+;N:A,1,1,,;N:ga,X,N:wd@1'],195:['','N:K,+;N:A,1,1,,;dS:L,1,O'],229:['','N:K,+;N:gt,X,k?slf!Creature.tq4:P@1@S'],285:['','N:K,+;N:A,nEnchantment,nEnchantment,,'],331:['','N:K,+;N:A,1,1,,;N:lm,G,1'],376:['','N:K,+;N:A,1,1,,;N:gt,X,k:w@1'],555:['','N:K,+;N:A,0,0,VDH,;N:ga,X,N:ub@Creature.pl3;N:npv,c,Y;N:gt,X,h:K@p@#evamt@1@@defp@O']};
 const tk=[...B.split('\n').map((l,i)=>{const x=TOKFIX[i];if(!x)return l;const f=l.split('\t');f[4]=x[0];f[6]=x[1];return f.map(v=>v??'').join('\t')}),...X.TOK.slice(n0).map(c=>[c.n,c.col,c.t,c.p!=null?c.p+'/'+c.q:'',c.kw,c.mana?c.mana.c+':'+c.mana.n+':'+c.mana.f:'',c.rx&&c.rx!==X.TFX[c.n]?c.rx:''].join('\t').replace(/\t$/,''))];
 // g[9]=3: gzip header says Unix on every platform, so cards.gz is byte-identical wherever it is built
 const txt=lines.join('\n')+'\n===\n'+tk.join('\n');fs.writeFileSync('cards.txt',txt);const g=zlib.gzipSync(txt,{level:9});g[9]=3;fs.writeFileSync('cards.gz',g);

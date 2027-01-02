@@ -17,10 +17,11 @@ function grantTarget(p,f,i,self){
 }
 const becomesFit=(p,f,i)=>(f.a[7]!=='Y'||i.c===p.i)&&(i.c===p.i||f.a[0][0]!=='T'||!has(i,'X'))&&(!f.a[6]||fit(i,f.a[6],p));
 // the computer animates its own permanents: for good the one that costs it least, for a turn one that can attack
+const lastsLong=(how='')=>/[pbstc]/.test(how)&&!how.includes('D'); // for good or for longer than this turn
 function becomeAim(p,f,it){
   // something that isn't a creature yet, otherwise a creature that is smaller than what it becomes
   const fits=p.bf.filter(i=>becomesFit(p,f,i)&&!prot(i,it)),still=fits.filter(i=>!card(i).cr),[P,Q]=(f.a[1]||'').split('/').map(Number);
-  const L=still.length||!(P+Q)?still:fits.filter(i=>P>=pow(i)&&Q>=tou(i)&&P+Q>pow(i)+tou(i)),good=(f.a[5]||'').includes('p');
+  const L=still.length||!(P+Q)?still:fits.filter(i=>P>=pow(i)&&Q>=tou(i)&&P+Q>pow(i)+tou(i)),good=lastsLong(f.a[5]);
   const quick=(f.a[2]||'').includes('H'),ready=L.filter(i=>!i.tap&&(!i.sick||quick));
   const M=good?L:G.active===p.i&&!G.cb?ready:[];
   return M.sort((x,y)=>(good?(x.sick?1:0)-(y.sick?1:0):0)||val(x)-val(y))[0]||null;
@@ -268,25 +269,34 @@ function lastingEffect(f,p,src,n,it){
       }
       break;
     }
-    // bcr,WHO,P/Q,KEYWORDS,TYPES,COLORS,HOW,FILTER,SIDE,RULE (request 272): becomes a creature. WHO: S this, Z the permanent named before, E the enchanted one,
+    // bcr,WHO,P/Q,KEYWORDS,TYPES,COLORS,HOW,FILTER,SIDE,RULE (request 272): becomes a creature. WHO: S this, Z the permanent named before, E the enchanted one, R the land just put onto the battlefield,
     // T a target (T3 up to three), A all; HOW: p for good, else until end of turn; n only if it isn't a creature, m you may, z not for X = 0. TYPES * is every
     // creature type, = in front replaces the other types. RULE is a quoted ability, only until end of turn. An amount after it: that many +1/+1 counters.
+    // Requests 465 and 466. P/Q - keeps the size it has, a star is worked out all the time by the RULE `N:p@AMOUNT`; with p the RULE stays for good.
+    // HOW: b for as long as ~ is on the battlefield, s as long as you control ~, t as long as ~ is tapped, c as long as it has a counter
+    // of the kind in the last argument, e until end of combat; D sacrifice it at the beginning of the next end step.
     case'bcr':{
-      const who=a[0][0],how=a[5]||'',L=how.includes('z')&&!(it.x>0)?[]:who==='S'?[here()]:who==='E'?[byId(byId(src?.id)?.at)]:who==='Z'?[byId(X.tg?.id)]:who==='K'?(X.toks||[]).map(byId):who==='A'?all().filter(i=>becomesFit(p,f,i)):[f.tg!=null?byId(f.tg):p.ai?becomeAim(p,f,{...it,id:src.id}):null];
-      const [P,Q=P]=a[1].split('/').map(v=>/^\d+$/.test(v)?+v:Math.max(0,num(v,p,it)||0));
+      const who=a[0][0],how=a[5]||'',L=how.includes('z')&&!(it.x>0)?[]:who==='S'?[here()]:who==='E'?[byId(byId(src?.id)?.at)]:who==='Z'?[byId(X.tg?.id)]:who==='K'?(X.toks||[]).map(byId):who==='R'?[byId(X.lnd)]:who==='A'?all().filter(i=>becomesFit(p,f,i)):[f.tg!=null?byId(f.tg):p.ai?becomeAim(p,f,{...it,id:src.id}):null];
+      const keep=a[1]==='-',size=keep?[0,0]:a[1].split('/').map(v=>/^\d+$/.test(v)?+v:v==='*'?v:Math.max(0,num(v,p,it)||0)),stays=/[bstce]/.exec(how)?.[0],made=[];
       for(const i of L){
         if(!i||who==='T'&&(!becomesFit(p,f,i)||prot(i,{...src,c:p.i}))||how.includes('n')&&card(i).cr)continue;
+        const [P,Q=P]=keep?[card(i).p||0,card(i).q||0]:size;
         // "you may have it become …": a computer player only wants it on its own turn, before combat
         if(how.includes('m')&&!rulePick(p,['become',src.id,i.id,G.an],`${sn} — ${card(i).n} becomes a ${P}/${Q} creature?`,['No','Yes'],G.active===p.i&&!G.cb&&(!i.sick||has(i,'H'))?1:0))continue;
+        const still=how.includes('p')&&LASTING==null;
         animatePermanent(i,[P,Q,a[2]||'',a[3]||'',...(a[4]?[a[4]]:[])].join('~'));
-        if(how.includes('p')&&LASTING==null){i.anp=i.an;i.anpStamp=i.anStamp;delete i.anu}
-        if(a[8])(i.gx??=[]).push(sh2(a[8]));
+        if(still){i.anp=i.an;i.anpStamp=i.anStamp;delete i.anu;delete i.anw}
+        else if(stays==='c')put(i,a[10],1);
+        if(!still&&stays)becomeWhile(i,stays,src,p,a[10]);
+        if(a[8])for(const rule of a[8].split('+'))still?gainForGood(i,sh2(rule)):(i.gx??=[]).push(sh2(rule));
+        if(how.includes('D'))i.eot='s';
+        made.push(i);
         if(how.includes('U'))unt(i);
         if(a[9]){const n=Math.max(0,num(a[9],p,it)||0);if(n)put(i,'p1',n)}
         // k, earthbend: "When it dies or is exiled, return it to the battlefield tapped under your control."
         if(how.includes('k'))(i.ebk??=[]).push({p:p.i,s:{id:src.id,k:src.k,c:p.i,o:src.o??p.i,...(src.t!=null&&{t:src.t})}});
         if(who==='T')X.tg={...info(i),o:i.o};
-        log(p.i,`${sn&&i.id!==src.id?sn+': ':''}${card(i).n} becomes a ${P}/${Q} creature${how.includes('p')&&LASTING==null?'':' '+lastingEnd()}.`,i.c===HU&&p.i!==HU?'bad':'q');
+        log(p.i,`${sn&&i.id!==src.id?sn+': ':''}${card(i).n} becomes ${keep||P==='*'?'a':`a ${P}/${Q}`} creature${still||stays?'':' '+lastingEnd()}.`,i.c===HU&&p.i!==HU?'bad':'q');
       }
       refreshLayers();
       break;

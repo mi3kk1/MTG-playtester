@@ -960,6 +960,7 @@ const CM = {
       if (x) x.c.av = a.s;
       if (x && hid) x.c.fdx = p.i;
     }
+    if (r && p.sqg != null) cxo({ g: p.sqg }).lnd = r.id; // "that land becomes …"
     if (r) etb(r);
     if (fr) fractal(r);
     if (a.last) {

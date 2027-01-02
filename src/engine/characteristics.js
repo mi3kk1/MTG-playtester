@@ -22,7 +22,7 @@ function endLasting(p){
   }
 }
 const lastingEnd=()=>LASTING==null?'until end of turn':'until '+(vai(G.players[LASTING])?G.players[LASTING].name+'’s':'your')+' next turn';
-const star=(v,i)=>{if(/^-?\d+$/.test(v))return +v;const f=card(i).fx.find(f=>f.tr==='N'&&f.op==='p');if(/^\*\+\d+$/.test(v))v=v.slice(2)+'+*';if(f)return (num(f.a[0],G.players[i.c],i)||0)+(parseInt(v)||0);return (i.star??Math.max(1,card(i).cmc))+(parseInt(v)||0)};
+const star=(v,i)=>{if(/^-?\d+$/.test(v))return +v;const f=i.gx&&i.gx.map(pfx).findLast(f=>f.tr==='N'&&f.op==='p')||card(i).fx.find(f=>f.tr==='N'&&f.op==='p');if(/^\*\+\d+$/.test(v))v=v.slice(2)+'+*';if(f)return (num(f.a[0],G.players[i.c],i)||0)+(parseInt(v)||0);return (i.star??Math.max(1,card(i).cmc))+(parseInt(v)||0)};
 // "for as long as ~ remains tapped": a tie names its source and the source's tap session (wtn)
 const wtOn=e=>{const x=e&&byId(e.s);return!!x&&!!x.tap&&x.wtn===e.n},wtB=(i,k)=>{let s=0;for(const e of i.wtp)if(wtOn(e))s+=k?e.q:e.p;return s};
 // CR 613.4. Keep layer order independent of battlefield array order and card IDs.
@@ -49,7 +49,7 @@ function setBasePT(i,p,q){i.bt={t:G.turns,stamp:nextLayerStamp(),p,q}}
 function reshape(i,spec,forGood){
   const [type,P,Q,col='']=spec.split('/'),stamp=nextLayerStamp();
   if(type||col||forGood)(i.lok??=[]).push({...(!forGood&&{t:G.turns}),s:type||col?'b'+type+'/'+col:'n'});
-  if(forGood){if(P)i.setPT={stamp,p:+P,q:+Q};i.noAb=stamp;delete i.gx}
+  if(forGood){if(P)i.setPT={stamp,p:+P,q:+Q};i.noAb=stamp;delete i.gx;delete i.gxp}
   else{if(P)i.bt={t:G.turns,stamp,p:+P,q:+Q};i.nul=G.turns;i.nulStamp=stamp}
 }
 function layer7(i,toughness){

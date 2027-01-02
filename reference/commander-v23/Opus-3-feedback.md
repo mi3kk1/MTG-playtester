@@ -458,3 +458,7 @@ Ask again, engine support is missing: Nils (a counter on up to one creature per 
 ## Review of engine package 61: merged as version 24.80
 
 PR 71 (requests 456 to 463) is in main. Four small defects, all fixed in the review. Worth knowing: `learn.js` adds the planeswalker and battle triggers (`xhW`, `xhB`) itself, so a hand rule needs only `xh`. In attack triggers "that player" is the attacker, use `defmon` for the monarch who is attacked. Conditions `hst` and `att` work in an Aura's own enters trigger now. Please try one case with a planeswalker for every "player or planeswalker". Details: Quality-control.md, "Check of version 24.80".
+
+## Review of engine package 62: merged as version 24.81
+
+PR 72 (requests 464 to 467) is in main. Three small defects in card rules, all fixed in the review. Worth knowing: an amount the engine doesn't know gives `null`, and a computer then guesses a number. The test for Curse of Vengeance passed only because the guess happened to be 2. Please use amounts other than 1 and 2 in tests. For a card's own counters use `qc`. `bcr` with the size `-` and no types resets the types, so name them again. Details: Quality-control.md, "Check of version 24.81".

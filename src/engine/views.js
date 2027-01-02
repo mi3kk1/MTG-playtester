@@ -113,7 +113,7 @@ function wearView(c,s){
 }
 // Read again whenever something is attached or enters and in every check of state-based actions; the later timestamp decides the base values.
 // N:tty,TYPES,WHO,FILTER,COLORS,P/Q,HOW (request 399): the permanents of WHO (Y yours, A everybody's, O your opponents', C commander
-// creatures you own, G only cards in your graveyard; o behind it: not this one) that fit FILTER have these types in addition; @ the chosen
+// creatures you own, S this card itself, G only cards in your graveyard; o behind it: not this one) that fit FILTER have these types in addition; @ the chosen
 // type. COLORS as for N:bea. P/Q: their base power and toughness, mv: their mana value. HOW: e every creature type, z the same is true for
 // your spells and for the cards you own that aren't on the battlefield.
 function typeGivers(){
@@ -130,7 +130,7 @@ function giveTypes(givers){
     const {s,f,p}=g,[,who='Y',flt,col='',size,how='']=f.a,types=givenTypes(f,p),e=how.includes('e');
     if(who[0]==='G'||!types&&!col&&!size&&!e)continue;
     const word=[types,col,e?'e':''].join(','),key=s.id+':'+word;
-    for(const i of who[0]==='A'||who[0]==='C'?all():who[0]==='O'?foes(p).flatMap(q=>q.bf):p.bf){
+    for(const i of who[0]==='S'?[byId(s.id)].filter(Boolean):who[0]==='A'||who[0]==='C'?all():who[0]==='O'?foes(p).flatMap(q=>q.bf):p.bf){
       if(who[1]==='o'&&i.id===s.id||i.wearBy?.includes(key)||who[0]==='C'&&!(i.cmd&&i.o===p.i&&card(i).cr)||flt&&!fit(i,flt,p))continue;
       (i.wearBy??=[]).push(key);
       if(types||col||e)(i.wear??=[]).push(word);

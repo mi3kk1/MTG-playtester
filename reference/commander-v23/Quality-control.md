@@ -925,3 +925,15 @@ Fixed:
 Tests in `learning-456.test.mjs` and `sc-learning-456-engine.js`.
 
 Open: abilities "enchanted creature has …" that are written as a trigger of the Aura (Combat Research, Glowcap Lantern's top card) belong to the controller of the Aura, which only matters on an opponent's creature. Nerd Rage there doesn't change that opponent's hand size.
+
+## Check of version 24.81 (requests 464 to 467, PR 72)
+
+All 110 changed cards were compared with their texts, keywords included. Tried at the table as a person, besides the tests of the package: about 60 situations. Among them Roles that are replaced, lose their creature or are on an opponent's creature, animated permanents that are bounced, blinked or lose their source, and Curses whose player loses.
+
+Fixed:
+- Chimeric Mass and Myth Realized died as 0/0 when they became creatures: `cc` is not an amount the engine knows. The rules use `qc` now (the card's own counters).
+- Curse of Vengeance had the same amount. A computer got 2 life and 2 cards whatever the number of counters was, because an unknown amount falls back to a guess, and a person was asked to do it by hand. The `xgo` trigger carries what the Curse last was (`subj`).
+- Ascendant Spirit lost Warrior and Angel with its last ability, which then couldn't be used again.
+Tests in `learning-464.test.mjs` and `sc-learning-464-engine.js`.
+
+Open: Cruel Reality asks whether the player controls a creature or planeswalker, not whether it can be sacrificed.
