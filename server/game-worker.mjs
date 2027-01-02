@@ -1,7 +1,7 @@
 // One online game, in its own worker thread (see game.mjs). Messages in: init, start, act, leave, away.
 // The clock: with opts.clock (seconds) a player who takes longer for one decision is replaced by the computer
 // until they send 'back'; every command of theirs starts their time again.
-// hold {on}: nobody is connected, the game stands still. host {seat}: the host changed, operator mode goes with the role.
+// hold {on}: nobody is connected, the game stands still. host {seat}: the host changed, see pass in operator.js.
 // Messages out: views {seq, views:[JSON per seat], over}, error {seat, msg}.
 import { makeHost } from './game.mjs';
 
@@ -62,8 +62,9 @@ function expire(s) {
   if (H.open().includes(s) && (H.passStop(s) || H.away(s))) run(); else { arm(); post(); }
 }
 function handle(m) {
-  // the operator can step in between two steps, also when the game does not come to rest
-  if (busy && (held || !(m.t === 'act' && m.n === 'op'))) return queue.push(m);
+  // the operator can step in between two steps, and a player can take their seat back, also when the game does not come to
+  // rest (the computer plays for everyone)
+  if (busy && (held || !(m.t === 'act' && ['op', 'back'].includes(m.n)))) return queue.push(m);
   if (m.t === 'act') {
     const err = H.onlineAct(m.seat, m.n, m.a);
     if (err) { postMessage({ t: 'error', seat: m.seat, msg: err }); post(); return; }

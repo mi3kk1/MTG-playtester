@@ -122,7 +122,7 @@ const SOUND = (() => {
     return {
       lc: G.lc || 0,
       turns: G.turns || 0,
-      mull: G.prompts[0]?.t === 'mull',
+      mull: ['mull', 'bottom'].includes(G.prompts[0]?.t), // online someone else's may still be open
       turn: G.active === HU && !!G.mine && !G.over,
       wait: !G.over && G.active !== HU && !NET.wait && (G.net ? !NET.spec && owner() === HU : WAITS.has(U.wait)),
       over: G.over ? ((G.net ? G.over.w === HU : G.over.win) ? 'win' : 'lose') : '',

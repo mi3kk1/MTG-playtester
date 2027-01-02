@@ -12,6 +12,13 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.89 (2027-01-02)
+
+- Online, everyone chooses their opening hand at the same time. The panel says who is still choosing, and the game starts when the last player has kept.
+- Online, a forced sacrifice no longer has the button "Prevented". It is there only while operator mode is on.
+- The host can hand the operator role to another player and take it back, or name sub-operators ("Team" in the operator panel). Sub-operators can do everything except naming operators and removing players, and they can switch the mode on themselves.
+- "Take my seat back" works at once, also while the computer plays for everyone.
+
 ## 24.88 (2027-01-02)
 
 - Spells and creatures that counter abilities work: Stifle, Disallow, Tale's End, Tishana's Tidebinder, Nimble Obstructionist and others. If you could counter an opponent's ability and pay for it, the game asks you.

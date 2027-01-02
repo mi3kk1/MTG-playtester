@@ -100,6 +100,9 @@ with sync_playwright() as p:
       view(js);pg.evaluate("d=>TT.E('U.pl=null;U.sel=null;U.more=0;U.mo=0;render();'+d)",do);n2+=pg.locator(HB).count()
     pg.evaluate("TT.E('U.pl=null;U.sel=null;U.more=0;U.mo=0;render()')");return n2
   MY="G.active=0;G.mine=1;"
+  SAC="G.prompts=[{t:'sac',h:0,n:1,ts:'c',s:'Test',sacGroup:1}];"
+  view(SAC);A('a forced sacrifice has no way out by hand online',pg.locator('[data-a=skip]').count()==0 and pg.locator('[data-a=picked]').count()==1)
+  view(SAC+'G.op=0;');A('with operator mode it has one',pg.locator('[data-a=skip]:has-text("Prevented")').count()==1)
   n0=tools(MY);A('no tools by hand online',n0==0,n0);n0=tools(MY+"G.op=0;");A('operator mode brings them back',n0>20,n0)
   view(MY);pg.evaluate("TT.E('U.sel=G.players[0].bf[0].id;render()')");A('a land still taps for mana',pg.locator('[data-a=tap]').count()==1)
   view(CB%'{}'+"G.prompts=[{t:'block',h:0}]");A('nobody can prevent the damage by hand',pg.locator('[data-a=fog]').count()==0 and pg.locator('[data-a=blkgo]').count()==1)

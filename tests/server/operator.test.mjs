@@ -1,4 +1,4 @@
-// Operator mode: the host of an online table sets everything right by hand (server/operator.js).
+// Operator mode: the host of an online table, or who they name, sets everything right by hand (server/operator.js).
 import { test, expect } from 'bun:test';
 import { makeHost } from '../../server/game.mjs';
 import decks from '../test-decks.js';
@@ -188,7 +188,7 @@ test('tools by hand work only while operator mode is on, normal moves always', (
     ['cast', { id: hand.id, o: { free: 1 } }], ['cast', { id: hand.id, adj: -2 }], ['cast', { id: hand.id, o: { free: 1 }, wsp: 1 }]];
   const state = () => JSON.stringify(H.G.players.map(p => [p.life, p.hand, p.bf, p.gy, p.ex, p.pool, p.lib.length]));
   const before = state();
-  for (const [n, a] of tools) expect([n, act(H, 3, n, a)]).toEqual([n, 'Tools by hand work online only while the host has operator mode on.']);
+  for (const [n, a] of tools) expect([n, act(H, 3, n, a)]).toEqual([n, 'Tools by hand work online only while operator mode is on.']);
   expect(state()).toBe(before);
   expect(act(H, 3, 'tap', { id: land.id })).toBe(''); // mana from an own land, and back
   expect(P(H, 3).pool.G).toBe(1);
@@ -212,4 +212,74 @@ test('scry still puts a card on the bottom without operator mode', () => {
   expect(H.view(3).players[3].lib[0].id).toBe(top);
   expect(act(H, 3, 'mv', { id: top, z: 'lib' })).toBe('');
   expect(P(H, 3).lib.at(-1).id).toBe(top);
+});
+
+const opBy = (H, s, k, a = {}) => { H.view(s); return H.onlineAct(s, 'op', { k, ...a }); };
+test('sub-operators use the panel, but only the operator names operators and removes players', () => {
+  const H = table();
+  expect(opBy(H, 1, 'on')).not.toBe('');
+  expect(opBy(H, 1, 'sub', { p: 1, on: 1 })).not.toBe('');
+  ok(H, 'sub', { p: 1, on: 1 }); expect(op(H, 'sub', { p: 1, on: 1 })).not.toBe(''); expect(op(H, 'sub', { p: 0, on: 1 })).not.toBe('');
+  expect([H.view(2).subs, H.view(2).opl, H.view(2).op]).toEqual([[1], 0, undefined]);
+  expect(opBy(H, 1, 'on')).toBe(''); // also when the operator is not there
+  expect(opBy(H, 1, 'life', { p: 2, n: -3 })).toBe('');
+  expect([H.G.op, P(H, 2).life]).toEqual([0, 37]);
+  expect(JSON.stringify(H.view(3).log)).toContain('Sub-operator B: C is at 37 life');
+  ok(H, 'life', { p: 2, n: 1 });
+  expect(H.G.log.at(-1).s).toStartWith('Operator A');
+  const c = put(H, 0, 'Lightning Bolt', 'hand'); // they see no more than their own seat
+  expect(opBy(H, 1, 'move', { id: c.id, z: 'gy' })).toBe('That card is not visible to you.');
+  for (const [k, a] of [['kick', { p: 2 }], ['sub', { p: 2, on: 1 }], ['lead', { p: 1 }], ['lead', { p: 2 }]]) expect([k, opBy(H, 1, k, a)]).not.toEqual([k, '']);
+  for (const [k, a] of [['life', { p: 1, n: 1 }], ['off', {}], ['lead', { p: 2 }], ['back', {}]]) expect([k, opBy(H, 2, k, a)]).not.toEqual([k, '']);
+  ok(H, 'sub', { p: 1, on: 0 });
+  expect(opBy(H, 1, 'life', { p: 2, n: 1 })).not.toBe('');
+  expect(H.G.subs).toBeUndefined();
+});
+
+test('the role can be handed over, and the host can take it back', () => {
+  const H = started();
+  ok(H, 'sub', { p: 1, on: 1 }); ok(H, 'life', { p: 3, n: -1 });
+  for (const p of [0, 9, null, '1']) expect(op(H, 'lead', { p })).not.toBe('');
+  ok(H, 'lead', { p: 1 });
+  expect([H.G.op, H.view(0).opl, H.G.subs]).toEqual([1, 1, undefined]);
+  expect(op(H, 'life', { p: 2, n: -3 })).not.toBe('');
+  expect(opBy(H, 1, 'back')).toBe(''); // a step back changes the game, not who operates
+  expect([P(H, 3).life, H.G.op, H.view(1).opl]).toEqual([40, 1, 1]);
+  expect(opBy(H, 1, 'pause', { on: 0 })).toBe('');
+  expect(H.host(2)).toBe(true); // the host role moves: the role that was handed over stays
+  expect(H.G.op).toBe(1);
+  expect(op(H, 'lead', { p: 0 })).not.toBe(''); // no longer the host
+  expect(opBy(H, 2, 'lead', { p: 3 })).not.toBe('');
+  expect(opBy(H, 2, 'lead', { p: 2 })).toBe('');
+  expect([H.G.op, H.G.opr]).toEqual([2, undefined]);
+});
+
+test('if the operator leaves the table, the role goes back to the host', () => {
+  const H = started();
+  ok(H, 'lead', { p: 1 });
+  expect(opBy(H, 1, 'sub', { p: 2, on: 1 })).toBe('');
+  H.leave(2); expect(H.G.subs).toBeUndefined();
+  H.leave(1);
+  expect([H.G.op, H.view(0).opl]).toEqual([0, 0]);
+  ok(H, 'life', { p: 3, n: 1 });
+});
+
+test('a sacrifice cannot be skipped by hand without operator mode', () => {
+  const H = table(), a = put(H, 3, 'Grizzly Bears'); put(H, 3, 'Grizzly Bears');
+  H.G.prompts = [{ t: 'sac', h: 3, n: 1, ts: 'c', s: 'Test', sacGroup: 1 }];
+  expect(H.drive()).toBe('prompt');
+  expect(act(H, 3, 'skip')).toContain('operator mode');
+  expect(act(H, 3, 'picked', { ids: [a.id] })).toBe('');
+  expect([H.G.prompts.length, P(H, 3).bf.length]).toEqual([0, 1]);
+  H.G.prompts = [{ t: 'sac', h: 3, n: 1, ts: 'c', s: 'Test', sacGroup: 1 }];
+  ok(H, 'on');
+  expect(act(H, 3, 'skip')).toBe('');
+  expect(P(H, 3).bf).toHaveLength(1);
+});
+
+test('a sacrifice nobody can make any more does not hold up the table', () => {
+  const H = table(), a = put(H, 3, 'Grizzly Bears');
+  H.G.prompts = [{ t: 'sac', h: 3, n: 1, ts: 'c', s: 'Test', sacGroup: 1, no: a.id }];
+  H.drive();
+  expect(H.G.prompts).toHaveLength(0);
 });

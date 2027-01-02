@@ -161,10 +161,10 @@ test('a game: decks, ready, a computer opponent, start, the game on the server, 
   expect(JSON.stringify(vb.g.players.map(p => p.lib))).not.toContain('Swamp');
   a.say({ t: 'deal', learned: [] });
   expect(a.last()).toMatchObject({ t: 'error', code: 'room' });
-  // commands: only the player who decides; the others are told why not
-  b.say({ t: 'act', n: 'keep', a: {} });
+  // commands: only the player who decides; the others are told why not (opening hands are chosen by all at the same time)
+  b.say({ t: 'act', n: 'end', a: {} });
   expect(b.last()).toMatchObject({ t: 'error', code: 'act' });
-  b.say({ t: 'act', n: 'op', a: { k: 'on' } }); // operator mode belongs to the host
+  b.say({ t: 'act', n: 'op', a: { k: 'on' } }); // operator mode belongs to the host until they name someone
   expect(b.last()).toMatchObject({ t: 'error', code: 'act' });
   for (const bad of [{ n: 5 }, { n: 'keep', a: [] }]) { a.say({ t: 'act', ...bad }); expect(a.last()).toMatchObject({ t: 'error', code: 'act' }); }
   a.say({ t: 'act', n: 'keep', a: {} });

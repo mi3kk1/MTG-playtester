@@ -87,13 +87,13 @@ export function createLobby({ maxRooms = 50, maxGames = Infinity, maxSeats = 4, 
       onError(m) { if (r.game !== g) return; const id = m.seat != null ? r.ids[m.seat] : null; for (const x of id ? [id] : everyone(r)) fail(clients.get(x), 'act', m.msg); },
     });
     const g = r.game;
-    g.start({ code: r.code, opts: d.opts, learned, players: d.players.map(p => ({ id: p.id, name: p.name, ai: p.ai, deck: { text: p.deck.text, c: p.deck.c } })) });
+    g.start({ code: r.code, host: r.ids.indexOf(r.host), opts: d.opts, learned, players: d.players.map(p => ({ id: p.id, name: p.name, ai: p.ai, deck: { text: p.deck.text, c: p.deck.c } })) });
   }
 
   const allGone = r => r.seats.every(id => clients.get(id).gone);
   // nobody is there to play: the game stands still until the first player is back
   function hold(r) { const on = allGone(r); if (r.game && on !== !!r.held) { r.held = on; r.game.hold?.(on); } }
-  // the host role goes to another seat; operator mode, if it is on, goes with it
+  // the host role goes to another seat; the operator role goes with it unless it was handed to someone (operator.js)
   function setHost(r, id) {
     if (r.host === id) return;
     r.host = id;
@@ -300,7 +300,6 @@ export function createLobby({ maxRooms = 50, maxGames = Infinity, maxSeats = 4, 
       const r = roomOf(c), k = r ? seatOf(r, c) : -1;
       if (!r?.game || k < 0) return fail(c, 'room', 'No game is running at your table.');
       if (typeof m.n !== 'string' || m.n.length > 20 || (m.a != null && (typeof m.a !== 'object' || Array.isArray(m.a)))) return fail(c, 'act', 'Not a game action.');
-      if (m.n === 'op' && !isHost(c, r)) return fail(c, 'act', 'Only the host can operate the table.');
       r.game.act(k, m.n, m.a || {});
     },
     // returns the id the connection belongs to from now on

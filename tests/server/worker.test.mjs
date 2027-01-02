@@ -33,7 +33,7 @@ test('a refused command does not hold up a player who leaves', async () => {
       last = s + '|' + q.decisionId;
       if (P?.t === 'mull') t.act(s, 'keep');
       else if (P?.t === 'disc') t.act(s, 'picked', { ids: me.hand.slice(0, P.n).map(i => i.id) });
-      else if (P) t.act(s, 'skip');
+      else if (P) { t.act(0, 'op', { k: 'on' }); t.act(0, 'op', { k: 'force', p: s }); }
       else if (me.tr.length) t.act(s, 'trdrop', { t: me.tr[0].id });
       else t.act(s, q.stack.length ? 'ok' : q.mine ? 'end' : 'pass');
       return false;
@@ -69,7 +69,7 @@ test('operator mode goes with the host role', async () => {
   const t = table(['Ann', 'Ben']);
   try {
     await t.until(() => t.now(0)?.prompts.length);
-    t.game.host(1); // not on: nothing happens
+    t.game.host(1); t.game.host(0); // not on: only who may switch it on changes
     t.game.act(0, 'op', { k: 'on' });
     await t.until(() => t.now(0).op === 0);
     t.game.act(0, 'op', { k: 'pause', on: true });

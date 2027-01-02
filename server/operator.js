@@ -1,13 +1,25 @@
 // Operator mode: the host sets the table right by hand when something is stuck or went wrong. Evaluated in the same scope
-// as engine-host.js (see game.mjs). server/lobby.mjs lets only the host of the table send 'op'; everything an operator
-// does is written into everyone's log. The operator sees no more than their own seat sees: no hands, no libraries.
-// G.op: seat of the operator, or missing. G.opPause: the game stands still until the operator goes on.
+// as engine-host.js (see game.mjs). Everything an operator does is written into everyone's log. The operator sees no more than their own seat sees: no hands, no libraries.
+// Who may: the operator (the host of the table, or the player the role was handed to: G.opr) and the sub-operators they
+// named (G.subs). Sub-operators can do everything except naming operators and removing players. The host can always take the
+// role back. Every 'op' of every player arrives here and is checked in operate().
+// G.op: seat of the operator while the mode is on, or missing. G.opPause: the game stands still until the operator goes on.
 const Operator = visible => {
   const HIST = [], KEEP = 15; // the state before each of the last commands, for "step back"
   const remember = () => { HIST.push(structuredClone(G)); if (HIST.length > KEEP) HIST.shift(); };
   const seat = p => Number.isInteger(p) && G.players[p] || null;
   const int = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
-  const say = s => log(-1, `Operator ${G.players[G.op]?.name ?? ''}: ${s}.`, 'q');
+  let host = 0, actor = 0; // seat of the table's host; who is operating right now
+  const lead = () => G.opr ?? host;
+  const may = s => s === lead() || !!G.subs?.includes(s);
+  const say = s => log(-1, `${actor === lead() ? 'Operator' : 'Sub-operator'} ${G.players[actor]?.name ?? ''}: ${s}.`, 'q');
+  const unsub = s => { G.subs = (G.subs || []).filter(k => k !== s); if (!G.subs.length) delete G.subs; };
+  // the role goes to seat s; the host needs no entry, so that it keeps going with the host role
+  function setLead(s) {
+    if (s === host) delete G.opr; else G.opr = s;
+    unsub(s);
+    if (G.op != null) G.op = s;
+  }
   const live = q => q && !q.dead;
 
   // take something off the stack without any effect
@@ -148,6 +160,7 @@ const Operator = visible => {
   }
   // in tableStep like every command, so a rule question it raises (a commander's zone) is asked and then replayed
   CM.op = a => {
+    actor = a.by;
     const e = run(a);
     if (e) throw Object.assign(new Error(e), { refused: e });
   };
@@ -160,14 +173,34 @@ const Operator = visible => {
 
   // the command of the operator; returns an error text or ''
   function operate(s, a, seats) {
-    if (a.k === 'on') { if (G.op !== s) { G.op = s; say('operator mode is on'); } return ''; }
-    if (G.op !== s) return 'Switch on operator mode first.';
+    actor = s;
+    if (a.k === 'lead') { // hand the role over, or the host takes it back
+      const p = seat(a.p);
+      if (s !== lead() && !(s === host && a.p === host)) return 'Only the operator can hand over the role.';
+      if (!p || p.ai || a.p === lead()) return 'That is not possible.';
+      if (s === a.p) { setLead(s); say('takes the operator role back'); }
+      else { say(`hands the operator role to ${p.name}`); setLead(a.p); }
+      return '';
+    }
+    if (a.k === 'sub') {
+      const p = seat(a.p);
+      if (s !== lead()) return 'Only the operator can name sub-operators.';
+      if (!p || p.i === s || a.on && p.ai || !a.on === !G.subs?.includes(p.i)) return 'That is not possible.';
+      unsub(p.i);
+      if (a.on) (G.subs ??= []).push(p.i);
+      say(`${p.name} is ${a.on ? 'now' : 'no longer'} a sub-operator`);
+      return '';
+    }
+    if (!may(s)) return 'Only the operator can do that.';
+    if (a.k === 'on') { if (G.op == null) { G.op = lead(); say('operator mode is on'); } return ''; }
+    if (G.op == null) return 'Switch on operator mode first.';
+    if (a.k === 'kick' && s !== lead()) return 'Only the operator can remove a player.';
     if (a.k === 'off') { say('operator mode is off'); delete G.op; delete G.opPause; return ''; }
     if (a.k === 'back') {
       const old = HIST.pop();
       if (!old) return 'There is no earlier step.';
       // settings and who sits where stay as they are now
-      const now = G, keep = ['stops', 'fullPriority', 'mom', 'op'];
+      const now = G, keep = ['stops', 'fullPriority', 'mom', 'op', 'opr', 'subs'];
       G = old;
       for (const k of keep) if (now[k] === undefined) delete G[k]; else G[k] = now[k];
       for (const p of G.players) for (const k of ['ai', 'away']) if (now.players[p.i][k] === undefined) delete p[k]; else p[k] = now.players[p.i][k];
@@ -201,19 +234,30 @@ const Operator = visible => {
     HU = s;
     let refused = '';
     const e = tableStep(() => {
-      const r = run(a);
+      const r = run({ ...a, by: s });
       if (r) { refused = r; return ''; }
       sba();
       return '';
-    }, true, { name: 'op', args: a, actor: s });
+    }, true, { name: 'op', args: { ...a, by: s }, actor: s });
     if (refused || e) { HIST.pop(); G = before; if (fault) G.fault = fault; }
     return refused || e || '';
   }
-  // the host role went to another seat while operator mode is on: the new host operates (true if something changed)
+  // the host role is at another seat now; the operator role goes with it unless it was handed to someone (true if something changed)
   function pass(s) {
-    if (G.op == null || G.op === s || !G.players[s]) return false;
-    G.op = s; say('operator mode goes to the new host');
+    if (host === s || !G.players[s]) return false;
+    host = s;
+    if (G.opr === s) delete G.opr;
+    if (G.opr == null) {
+      unsub(s);
+      if (G.op != null) { G.op = s; actor = s; say('operator mode goes to the new host'); }
+    }
     return true;
   }
-  return { operate, pass, remember, forget: () => { HIST.length = 0; }, steps: () => HIST.length };
+  // this player has left the table for good
+  function gone(s) {
+    unsub(s);
+    if (G.opr === s) setLead(host);
+  }
+  const begin = s => { HIST.length = 0; host = s; };
+  return { operate, pass, gone, remember, begin, lead, steps: () => HIST.length };
 };

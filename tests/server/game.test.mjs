@@ -40,8 +40,7 @@ test('views hide other hands and every library', () => {
 
 test('only the deciding seat may act, and only on cards it can see', () => {
   const H = table();
-  expect(H.owner()).toBe(0); // mulligan decisions: Ann first
-  expect(H.act(1, 'keep', {})).toMatch(/not your decision/);
+  expect(H.open()).toEqual([0, 1]); // everyone chooses an opening hand at the same time
   expect(H.act(0, 'nonsense', {})).toMatch(/Unknown/);
   H.view(0);
   const hidden = H.G.players[1].hand[0].id;
@@ -50,6 +49,7 @@ test('only the deciding seat may act, and only on cards it can see', () => {
   expect(H.act(0, 'keep', {})).toBe('');
   H.drive();
   expect(H.owner()).toBe(1);
+  expect(H.act(0, 'keep', {})).toMatch(/not your decision/);
   expect(H.act(1, 'keep', {})).toBe('');
   H.drive();
 });
@@ -88,13 +88,14 @@ function decide(H, s) {
     if (P.t === 'mull') return ['keep', {}];
     if (P.t === 'block') return ['blk', { bl: {} }];
     if (['disc', 'bottom', 'top'].includes(P.t)) return ['picked', { ids: p.hand.slice(0, P.n).map(i => i.id) }];
-    if (P.t === 'sac' || P.t === 'keep') return ['skip', {}];
+    if (P.t === 'sac' || P.t === 'keep') { G.op = 0; return ['skip', {}]; } // needs operator mode
     if (P.t === 'tax' || P.t === 'w2') return [P.t === 'tax' ? 'taxno' : 'w2', { b: 0 }];
     if (P.t === 'due' || P.t === 'shock') return ['dueno', {}];
     if (P.t === 'bra') return ['braok', {}];
     return ['skip', {}];
   }
   if (p.tr.length) return ['trdrop', { t: p.tr[0].id }];
+  if (!G.stack.length && G.tasks[0]?.t === 'stp' && G.tasks[0].w?.[0] === s) return ['pass', {}]; // a stop, e.g. after attackers are declared
   const it = G.stack.at(-1);
   if (it && !it.ok) return ['ok', {}];
   if (G.mine === s + 1) {
@@ -189,14 +190,14 @@ test('the clock: when a decision takes too long the computer plays the seat unti
   const { createGame } = await import('../../server/game.mjs');
   const got = [];
   let wake = () => {};
-  const g = createGame({ pace: 0, onViews: m => { got.push(m); wake(); }, onError: m => { got.push({ err: m }); wake(); } });
+  const g = createGame({ pace: 20, onViews: m => { got.push(m); wake(); }, onError: m => { got.push({ err: m }); wake(); } });
   const until = async f => { for (let n = 0; n < 60; n++) { const v = got.at(-1)?.views && JSON.parse(got.at(-1).views[0]); if (v && f(v)) return v; await new Promise(r => { wake = r; setTimeout(r, 500); }); } throw new Error('timeout'); };
   try {
     g.start({ code: 'CLOCK1', opts: { lvl: '0', clock: '0.6' }, players: [{ id: 'a', name: 'Ann', deck: deck('zul') }, { id: 'b', name: 'Ben', deck: deck('krenko') }] });
     const v0 = await until(v => v.clock);
     expect(v0.clock.s).toBe(0);
     expect(v0.clock.left).toBeLessThanOrEqual(600);
-    const v1 = await until(v => v.players[0].away);
+    const v1 = await until(v => v.players[0].away); // Ben's time runs out with it: the computer plays for both, Ann still gets in
     expect(v1.log.some(e => /Ann ran out of time/.test(e.s))).toBe(true);
     g.act(0, 'back', {});
     const v2 = await until(v => !v.players[0].away);
