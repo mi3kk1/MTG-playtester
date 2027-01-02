@@ -21,12 +21,14 @@ function joinForces(f,p,src,X,it,sn){
 /* dm (request 376, demonstrate): when you cast this spell, you may copy it. If you do, choose an opponent to also copy it.
    Each of the two players may choose new targets for their copy. */
 function demonstrate(f,p,src,X,it,sn){
-  const y=G.stack.find(s=>s.c.id===src.id&&!s.trig);
+  // dm,e: a permanent gives demonstrate to the spell of the event
+  const y=f.a[0]==='e'?eventSpell(it):G.stack.find(s=>s.c.id===src.id&&!s.trig);
+  if(f.a[0]==='e'&&y)sn=card(y.c).n;
   // a computer player would aim its copy at the same target: a second removal then does nothing
   const same=p.ai&&(y.fx||[]).some(e=>e.op==='K'&&e.tg!=null);
-  if(!y||rulePick(p,['demonstrate',src.id,it.g],`${sn}: demonstrate?`,['Copy it, and an opponent copies it too','Don’t copy it'],same?1:0))return;
+  if(!y||cantCopySpell(y)||rulePick(p,['demonstrate',src.id,it.g],`${sn}: demonstrate?`,['Copy it, and an opponent copies it too','Don’t copy it'],same?1:0))return;
   const o=chooseFoe(p,src,it,sn,'also copies it');
-  copyFor(p,y,sn);
+  for(let j=copyCount(p,1);j-->0;)copyFor(p,y,sn);
   if(o)copyFor(o,y,sn);
 }
 // a copy of the spell y on the stack that q controls
@@ -39,7 +41,7 @@ function copyFor(q,y,sn){
     delete z.ann;delete z.fx;
     if(q.ai)finishCast(q,z);else announceCopy(q,z);
   }
-  mgc(q,card(y.c));
+  spellCopied(q,z);
   log(q.i,`${q.name} copies ${sn}.`,q.i!==HU?'bad':'q');
 }
 /* N:chp,WHO,HINT (request 377): as this permanent enters, choose a player (A) or an opponent (O); i.chp is the seat.

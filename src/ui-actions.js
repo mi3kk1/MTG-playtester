@@ -77,6 +77,7 @@ function pop() {
       else {
         const sh = c.fx.find(f => f.op === 't' && f.a[0][0] === '$');
         if (p.land >= landMax(p)) m.push(B('land', 'Land limit reached this turn', id + ' disabled', 1));
+        else if (noLandFrom(p, i)) m.push(B('land', 'Can’t be played from there', id + ' disabled', 1));
         else if (sh)
           m.push(
             B('land', `Untapped (${sh.a[0].slice(1) || 2} life)`, id + ' data-pay="1"', 1),

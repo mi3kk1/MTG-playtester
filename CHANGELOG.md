@@ -12,6 +12,13 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.82 (2027-01-02)
+
+- Almost 150 more cards run by themselves, most of them copy spells: Double Vision, Thousand-Year Storm, Hive Mind, Krark, the Thumbless, Mirrorwing Dragon, Silverquill, the Disputant, Fork, Narset's Reversal and others. Whoever makes a copy may choose new targets.
+- Casualty, conspire, replicate and demonstrate work when another card gives them to your spells.
+- More cards let you play from the top of your library, also once each turn, with flash or for an extra cost: The Fourth Doctor, Elsha of the Infinite, Falco Spara, Experimental Frenzy.
+- Avacyn, Angel of Hope, Privileged Position, Sigarda, Font of Blessings, Dawnglade Regent and The Walls of Ba Sing Se protect all your other permanents, not only creatures.
+
 ## 24.81 (2027-01-02)
 
 - 110 more cards run by themselves. Role tokens attach to their creature and replace each other (Monstrous Rage, Ellivere of the Wild Court, Asinine Antics and others).

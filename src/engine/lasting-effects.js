@@ -163,6 +163,7 @@ const targetsOf=entry=>(entry.fx||[]).flatMap(f=>f?f.tgs||(f.tf!=null?['p'+f.tf]
 const targetsOnly=(entry,id)=>{const T=targetsOf(entry);return T.length>0&&T.every(x=>x===id)};
 // copy a spell or ability that targets only `self` for each other creature of p that it could target (Zada, Agrus Kos)
 function spreadCopies(p,entry,self,sn){
+  if(cantCopySpell(entry))return;
   const aimed=entry.fx.filter(f=>f.tg===self||f.tgs?.includes(self));
   const L=p.bf.filter(i=>i.id!==self&&card(i).cr&&aimed.every(f=>couldTarget(p,entry,f,i)));
   for(const i of L){
@@ -178,7 +179,7 @@ function spreadCopies(p,entry,self,sn){
     copy.ctl=i.c;
     G.stack.push(bindTargets(copy));
     if(entry.trig)zielA(p,i);
-    else{zielt(p,i);mgc(p,card(copy.c))}
+    else{zielt(p,i);spellCopied(p,copy)}
   }
   log(p.i,`${sn}: ${L.length} cop${L.length===1?'y':'ies'} of ${card(entry.c).n}.`,'q');
 }
@@ -489,12 +490,6 @@ function lastingEffect(f,p,src,n,it){
     }
     // The spell of the event is exiled as it resolves and returns to its owner's hand at the beginning of the next end step.
     case'rsp':{const s=G.stack.find(s=>!s.trig&&!s.copy&&s.c?.id===it.subj?.id);if(s)s.returnTo={p:p.i,n:sn};break}
-    // copies of the spell of the event for each other creature it could target
-    case'spc':{
-      const s=G.stack.find(s=>!s.trig&&s.c?.id===it.subj?.id)||it.lastSpell;
-      if(s&&targetsOnly(s,src.id))spreadCopies(p,s,src.id,sn);
-      break;
-    }
     case'spa':{const s=G.stack.find(s=>s.id===it.entry)||it.entryCopy;if(s)spreadCopies(p,s,src.id,sn);break}
     // Return the target spell to its owner's hand (a permanent instead is an ordinary K, chosen in queue).
     case'rso':{
@@ -510,7 +505,7 @@ function lastingEffect(f,p,src,n,it){
   return true;
 }
 // A spell that leaves the stack is still copied by a trigger that waits for it (its last known information).
-function keepForCopies(spell){for(const s of G.stack)if(s.trig&&s.it?.subj?.id===spell.c?.id&&s.fx?.some(f=>f.op==='spc'))s.it.lastSpell=structuredClone(spell)}
+function keepForCopies(spell){for(const s of G.stack)if(s.trig&&s.it?.subj?.id===spell.c?.id&&s.fx?.some(f=>isCopyOf(f.op)))s.it.lastSpell=structuredClone(spell)}
 const byLib=(p,id)=>p.lib.find(i=>i.id===id);
 const flTxt=s=>s.toLowerCase().split('/').join(' or ');
 // "return target spell or permanent to its owner's hand": the player says first which of the two it is

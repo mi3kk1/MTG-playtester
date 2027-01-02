@@ -457,8 +457,8 @@ both('Malicious Affliction: a copy only after a creature died', n => {
     if (g.stack.at(-1).trig) E.resolve();
     seen.push(g.stack.length);
     flush(() => ({ tg: L.find(on)?.id }));
-    // the computer's copy keeps the target, a person chooses another one
-    A(n + ' ' + died, L.filter(on).length === (p.ai ? 1 : 1 - died) && seen.at(-1) === 1 + died, L.filter(on).length + ' ' + seen);
+    // the copy takes another creature, also for a computer
+    A(n + ' ' + died, L.filter(on).length === 1 - died && seen.at(-1) === 1 + died, L.filter(on).length + ' ' + seen);
   }
 });
 T("Mentor's Guidance is copied with a Wizard", () => {

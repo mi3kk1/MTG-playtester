@@ -462,3 +462,7 @@ PR 71 (requests 456 to 463) is in main. Four small defects, all fixed in the rev
 ## Review of engine package 62: merged as version 24.81
 
 PR 72 (requests 464 to 467) is in main. Three small defects in card rules, all fixed in the review. Worth knowing: an amount the engine doesn't know gives `null`, and a computer then guesses a number. The test for Curse of Vengeance passed only because the guess happened to be 2. Please use amounts other than 1 and 2 in tests. For a card's own counters use `qc`. `bcr` with the size `-` and no types resets the types, so name them again. Details: Quality-control.md, "Check of version 24.81".
+
+## Review of engine package 63: merged as version 24.82
+
+PR 73 (requests 468 to 472) is in main, no defect in it. The Walls of Ba Sing Se and Dawnglade Regent needed the same fix as Avacyn, and so did the text reader (`learn.js`), which wrote the wrong rule for every new card of this kind. Please look for the whole class when you find an error in a rule: every card with `N:N,,` whose text says permanents. Before you build on a new main, take main's `src/cards.gz` first: the last three tokens had changed their numbers again, which would break saved games. Details: Quality-control.md, "Check of version 24.82".

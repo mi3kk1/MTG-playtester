@@ -937,3 +937,12 @@ Fixed:
 Tests in `learning-464.test.mjs` and `sc-learning-464-engine.js`.
 
 Open: Cruel Reality asks whether the player controls a creature or planeswalker, not whether it can be sacrificed.
+
+## Check of version 24.82 (requests 468 to 472, PR 73)
+
+All 149 changed cards were compared with their texts, keywords included. Tried at the table as a person, besides the tests of the package: about 45 situations. Among them copies with X, of a commander, of Auras and permanents, copies several players make, storm with the spells of the others, one more copy with Twinning Staff, and cards from the top of the library on an opponent's turn, for life and once each turn. Commands with cards of another player's library or deeper in the own one are refused.
+
+Fixed: The Walls of Ba Sing Se and Dawnglade Regent had the same error as Avacyn (request 472), only creatures were protected. The text reader (`learn.js`) wrote that rule itself; it writes `perm` now. No defect in the package itself. The numbers of the last tokens had moved (Cat, Dog, Frog); rebuilt from main's `cards.gz`, they are unchanged and the ten new ones are at the end.
+Tests in `learning-468.test.mjs` and `sc-learning-468-engine.js`.
+
+Open: computers don't answer their own spell with a modal copy spell (Choreographed Sparks).
