@@ -106,7 +106,7 @@ function nameEffect(f,p,src,it,sn,X,N){
   const reveal=(q,L)=>log(q.i,`${sn}: ${you(q)?'you reveal':q.name+' reveals'} ${L.length?group(L.map(i=>card(i).n)):'nothing'}.`,'q');
   if(f.op==='xnn'){
     for(const q of who()){
-      const V=startSearch(p,sn),max=a[1]?N(a[1]):Infinity;
+      const V=startSearch(p,sn,q===p),max=a[1]?N(a[1]):Infinity;
       const L=(V?['gy','hand','lib']:['gy','hand']).flatMap(z=>(z==='lib'?V.lookIn(q):q[z]).filter(i=>hasName(i,X))).slice(0,max),hand=L.filter(i=>q.hand.includes(i)).length;
       X.nmh=L.length;
       together(()=>{for(const i of L)move(i,'ex',{force:1})});

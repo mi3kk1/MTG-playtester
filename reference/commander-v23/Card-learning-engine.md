@@ -824,3 +824,15 @@ A kind is `p1`, `m1`, `loy`, `lore`, `qc` (the card's own counters), `age`, a ke
 **Computers.** `im` no longer puts the card into a computer's hand: it stays in exile with the same time limit as for a person.
 
 **Known gaps.** Still asking: Ardent Dustspeaker, Abstract Performance, Aminatou's Augury, Dance with Calamity, Dream Harvest, Court of Locthwain, Evelyn, Share the Spoils, Season of the Bold, Invasion of Alara, Plargg and Nassari, Possibility Storm. Jessica Jones gets her stun counter as an effect, not as a cost.
+
+## Requests 478–480: searching libraries (searching.js)
+
+**The search (478).** `sch,WHO,WHERE,N,SLOTS,TO,OPTS,REST,SPLIT`. WHO is the player whose cards are searched (`Z`: the controller of the target); that player searches and decides, with the option `y` you do. WHERE: `l` library, `g` graveyard, `h` hand; with "and/or" the library is searched only if the player wants to, `L` always. N cards for each slot, `*` any number. SLOTS are filters joined with `&`: `Island&Swamp&Mountain` finds one of each. TO: `h`, `b`, `bt`, `g`, `t` top, `3` third from the top, `x`, `xf` face down, `l` it stays in the library. The head of `src/engine/searching.js` lists OPTS and SPLIT. Examples: `S:sch,Y,l,4,,g,dn,h,U2` (Gifts Ungiven), `dS:sch,Y,l,*,Creature,b,tot6` (Protean Hulk), `S:sch,To,l,1,Creature,b,y` (Bribery).
+
+**Afterwards.** `N` is the first permanent that entered, `fnd!FILTER` asks whether a card found fits, `fnd.FILTER` counts them, `fmv` is their total mana value. Exiled cards are "exiled this way" (`xpu,…,t`, `xcs`, `xl.`).
+
+**Linked filters (479).** `nmJ`, `nmZ`, `nmS`: the same name as the object of the event, as the target, as what was sacrificed; `nmY`: as another creature you control. `tyS` and `clS` do it for creature types and colours, `clL` for the colours of your legendary creatures. `newType`: a land that shares no land type with your lands.
+
+**People.** Only the one who searches sees the library. Cards without a quality ("a card") are not named in the log. An Aura that enters attached asks for no target, and only Auras that fit are offered. Opposition Agent, Aven Mindcensor and "can't search" work as before. A search of somebody else's library doesn't count as that player's search.
+
+**Known gaps.** Still asking: Iron Man, Titan of Innovation (the new Treasure may pay, but the price is checked when the ability triggers), Druid of the Emerald Grove (the die is rolled after the search), searches that exile into piles, Rings of Brighthearth-like answers during a search.

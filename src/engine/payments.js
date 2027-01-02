@@ -7,7 +7,21 @@ function sourceFilter(flt,id){
 // "died": a card this effect destroyed; "nsac": not one that was sacrificed this way. The ids take the place of the word.
 const wayIds=L=>(L||[]).map(i=>i.x0).join('_')||'0';
 const wayFilter=(flt,it)=>/(?:^|[./])(?:died|nsac)(?=$|[./])/.test(flt)?flt.replace(/(^|[./])died(?=$|[./])/g,(_,s)=>s+'is_'+wayIds(cxo(it).kl)).replace(/(^|[./])nsac(?=$|[./])/g,(_,s)=>s+'nis_'+wayIds(cxo(it).sl)):flt;
-const dynF=(flt,p,it)=>flt?sourceFilter(wayFilter(flt,it),it?.c?.id??it?.id).replace(/#([\w@]+(?:[*+]-?\d+)?)/g,(_,c)=>num(c,p,it)??0):flt;
+// the filter words nmJ, nmZ, nmS (named like the permanent of the event, the target, what was sacrificed), tyS and clS (shares a creature type,
+// a colour with what was sacrificed), nmY (named like another creature you control), clM (with this card), clL (with a legendary creature you control) become fixed words
+const LINKWORDS=/(^|[./])(nm[JZSY]|ty[S]|cl[SML])(?=$|[./])/g;
+function linkedFilter(flt,p,it){
+  if(!/(?:^|[./])(?:nm[JZSY]|tyS|cl[SML])(?=$|[./])/.test(flt))return flt;
+  const o={J:it?.subj,Z:cxo(it).tg,S:it?.sac};
+  return flt.replace(LINKWORDS,(_,s,w)=>{
+    const k=w.slice(0,2),x=o[w[2]];
+    if(w==='nmY')return s+'nms_'+p.bf.filter(i=>card(i).cr&&i.id!==(it?.c?.id??it?.id)).map(i=>encodeURIComponent(card(i).n).replaceAll('.','%2E')).join('_');
+    if(k==='nm')return s+'nm_'+encodeURIComponent(x?.n||'-').replaceAll('.','%2E');
+    if(k==='ty')return s+'tys_'+(x?(x.t.split('—')[1]||x.t).trim().split(/\s+/).filter(t=>!/^(Legendary|Artifact|Creature|Enchantment|Land|Basic|Snow|Kindred|Token|Planeswalker)$/.test(t)).join('_'):'');
+    return s+'cls_'+(w[2]==='S'?x?.col||'':w[2]==='M'?card(byId(it?.id)||it?.c||{k:'Forest'}).col:[...new Set(p.bf.filter(i=>card(i).cr&&card(i).t.includes('Legendary')).flatMap(i=>[...card(i).col||'']))].join(''));
+  });
+}
+const dynF=(flt,p,it)=>flt?sourceFilter(wayFilter(linkedFilter(flt,p,it),it),it?.c?.id??it?.id).replace(/#([\w@]+(?:[*+]-?\d+)?)/g,(_,c)=>num(c,p,it)??0):flt;
 // "another target": filter word ntg on a later part of the same spell or ability. The targets chosen before, as ids and 'p2' for a
 // player: for a spell being cast those of its other parts, otherwise those of the parts that were already carried out.
 const NTG=/(?:^|[./])ntg(?=$|[./])/,otherTarget=f=>!!f&&f.a.some(x=>typeof x==='string'&&NTG.test(x));
@@ -79,10 +93,10 @@ function costForbidden(x,self){
 }
 // &S!Swamp/Forest!2!!p: one permanent for each filter, a land with both types counts for only one of them
 function sacPair(p,s,L=sacPool(p,s,null)){
-  const [a,b]=s.flt.split('/');
+  const F=s.flt.split('/');
   L=[...L].sort((x,y)=>val(x)-val(y));
-  for(const x of L)if(fit(x,a,p))for(const y of L)if(y!==x&&fit(y,b,p))return [x,y];
-  return null;
+  const rest=(k,got)=>{if(k===F.length)return got;for(const x of L)if(!got.includes(x)&&fit(x,F[k],p)){const r=rest(k+1,[...got,x]);if(r)return r}return null};
+  return rest(0,[]);
 }
 // permanents that can be returned to hand as a cost (o: another one than the source)
 const retPool=(p,r,self)=>p.bf.filter(i=>fit(i,r.flt==='Permanent'?'':r.flt,p)&&!(r.o&&i.id===self));
@@ -106,7 +120,7 @@ function exPay(p,x,self,ch={}){
   if(x.tapc){const L=(ch.T||tapPool(p,x.tapc,self?.id??self).slice(0,x.tapc.n).map(i=>i.id)).map(byId).filter(Boolean);for(const i of L){i.tap=1;r.sac=info(i)}tapMany(L)}
   if(x.ret)for(const id of ch.R||retPool(p,x.ret,self).sort((a,b)=>(b.tap||0)-(a.tap||0)||val(a)-val(b)).slice(0,x.ret.n).map(i=>i.id)){const i=byId(id);if(i){const atk=G.cb?.atks.find(a=>a.id===id);(r.ret??=[]).push({...info(i),...(atk&&{atk:{def:atk.def,...(atk.pw!=null&&{pw:atk.pw})}})});move(i,'hand')}}
   if(x.gyx)for(const i of ch.G?ch.G.map(id=>where(id)?.c).filter(Boolean):p.gy.filter(i=>fit(i,x.gyx.flt,p)&&i.id!==self).sort((a,b)=>val(a)-val(b)).slice(0,x.gyx.n)){(r.dc??=[]).push(info(i));log(p.i,`${card(i).n} is exiled from the graveyard.`,'q');move(i,'ex',{force:1})}
-  if(x.sac)for(const id of ch.S&&(ch.S.length||!x.sac.n)&&(!x.sac.pair||sacPair(p,x.sac,[...new Set(ch.S)].map(byId).filter(i=>i?.c===p.i)))?ch.S.slice(0,x.sac.pair?2:undefined):aiSac(p,x.sac,x.sac.o?self:null).map(i=>i.id)){const i=byId(id);if(i){log(p.i,`${card(i).n} is sacrificed.`,'q');const sk=goneSnap(i);r.sac=sacr(i);if(r.sac)r.sac={...r.sac,sk}}}
+  if(x.sac)for(const id of ch.S&&(ch.S.length||!x.sac.n)&&(!x.sac.pair||sacPair(p,x.sac,[...new Set(ch.S)].map(byId).filter(i=>i?.c===p.i)))?ch.S.slice(0,x.sac.pair?x.sac.n:undefined):aiSac(p,x.sac,x.sac.o?self:null).map(i=>i.id)){const i=byId(id);if(i){log(p.i,`${card(i).n} is sacrificed.`,'q');const sk=goneSnap(i);r.sac=sacr(i);if(r.sac)r.sac={...r.sac,sk}}}
   if(x.disc){r.dc=[];for(let k=0;k<x.disc;k++){const H=p.hand.filter(h=>h.id!==self&&(!x.dfl||fit(h,x.dfl,p))),h=x.drnd?pick(H):H.find(h=>h.id===ch.D?.[k])||H.sort((a,b)=>hv(p,a)-hv(p,b))[0];if(h){r.dc.push({...info(h),k:h.k});log(p.i,`${card(h).n} is discarded${x.drnd?' at random':''}.`,'q');move(h,'gy')}}}
   if(x.zx){r.zx=[];for(const id of ch.Z||p.bf.filter(i=>i.id!==self&&fit(i,x.zx.flt,p)).sort((a,b)=>val(a)-val(b)).slice(0,x.zx.n).map(i=>i.id)){const i=byId(id);if(i){log(p.i,`${card(i).n} is exiled.`,'q');move(i,'ex',{force:1});r.zx.push(id)}}G.zxl=r.zx}
   if(x.hx)for(const id of ch.H||p.hand.filter(h=>h.id!==self&&fit(h,x.hx.flt,p)).sort((a,b)=>hv(p,a)-hv(p,b)).slice(0,x.hx.n).map(h=>h.id)){const h=where(id)?.c;if(h){log(p.i,`${card(h).n} is exiled from hand.`,'q');move(h,'ex',{force:1})}}

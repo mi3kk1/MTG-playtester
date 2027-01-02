@@ -114,7 +114,7 @@ for(const o of[0,1])for(const n of['Merchant of Many Hats','Kraul Swarm','Salvag
 auto('Salvage Titan','Gutterbones','World Breaker');
 A('Two counters from among creatures can come from one creature: Novijen Sages still ask',!!E.find('Novijen Sages').un&&!!E.find('Hopeful Initiate').un);
 A('The graveyard cost is paid first and leaves a target (sc-learning-286-engine.js): automatic',['Kroxa and Kunoros','Young Necromancer','Master Skald'].every(n=>!E.find(n).un));
-A('Gate to the Afterlife asks: the optional draw is missing in the data',!!E.find('Gate to the Afterlife').un);
+A('Gate to the Afterlife: the optional draw comes with its discard',!E.find('Gate to the Afterlife').un&&E.find('Gate to the Afterlife').fx.some(f=>f.op==='epl'&&f.a[2]==='m'));
 
 // ---- package 3: creatures with one unread sentence, checked by hand ----
 for(const o of[0,1]){const w=o?' (computer)':' (person)',M=(k,z='bf')=>put(k,z,o),Y=(k,z='bf')=>put(k,z,1-o),me=()=>g.players[o],foe=()=>g.players[1-o];

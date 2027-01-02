@@ -25,6 +25,7 @@ Edit the smallest relevant file here. The ordered list in [build.cjs](build.cjs)
 | Looking at the top of a library | library-look.js |
 | Kinship, modes never chosen again, random attacks, control by comparison, payments of "unless you …" | turn-triggers.js |
 | Rules about searching a library (who may search, how far, whose choice) | search.js |
+| Searching for several cards, in other zones or other libraries, and what goes where (`sch`) | searching.js |
 | Coin flips and clashes | chance.js |
 | Join forces, demonstrate, the chosen player | shared-choices.js |
 | Time counters, suspend from other places, time travel | suspend.js |
