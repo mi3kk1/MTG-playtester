@@ -668,6 +668,8 @@ const oneOfEach=(o,c,n)=>new RegExp('\\{T\\}[^.:\\n"]*: Add (?:\\{['+c+']\\}){'+
 lines=lines.map(l=>{
   const f=l.split('\t'),sig=/^[WUBRGC]{2}:1:$/.test(f[6]||'')&&(ORA[f[0]]?.[0]||'').match(/(?:^|\\n)\{1\}, \{T\}: Add \{([WUBRG])\}\{([WUBRG])\}\.(?:$|\\n)/);
   if(sig&&f[6].includes(sig[1])&&f[6].includes(sig[2])&&!/: Add .*: Add /.test(ORA[f[0]][0])){f[6]=f[6].slice(0,2)+':2-1:e';gs['signet']=(gs.signet||0)+1;return f.join('\t')} // {1} in, {G}{U} out
+  const two=/^[WUBRGC]{3}:1:$/.test(f[6]||'')&&(ORA[f[0]]?.[0]||'').match(/^\{T\}: Add \{C\}\.\\n\{([WUBRG])\/([WUBRG])\}, \{T\}: Add \{\1\}\{\1\}, \{\1\}\{\2\}, or \{\2\}\{\2\}\.$/);
+  if(two){f[6]=`C${two[1]}${two[2]}:2-1:Cf`;gs['filter land']=(gs['filter land']||0)+1;return f.join('\t')} // {G/U} in, {G}{G}, {G}{U} or {U}{U} out
   const m=(f[6]||'').match(/^([WUBRGC]{2,}):([^:]+):(.*)$/);
   if(!m||m[2]==='1'||/[ue]/.test(m[3].split('d')[0]))return l;
   const o=ORA[f[0].replace(/^>/,'')]?.[0]||'',n=m[2].match(/^(\d+)(?:-\d+)?$/);

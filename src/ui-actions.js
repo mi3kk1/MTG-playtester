@@ -349,7 +349,7 @@ function pop() {
       m.push(
         B(
           'tap',
-          `Pay ${sq.fee} mana, tap: ${sq.n}× ${pips(sq.c.length > 4 ? 'C' : sq.c)}`,
+          `Pay ${sq.fc ? `{${[...sq.fc].join('/')}}` : sq.fee + ' mana'}, tap: ${sq.n}× ${pips(sq.c.length > 4 ? 'C' : sq.c)}`,
           id + (feePlan(p, sq, SQ) ? '' : ' disabled'),
           1
         )

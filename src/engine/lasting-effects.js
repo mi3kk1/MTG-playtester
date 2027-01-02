@@ -51,6 +51,8 @@ function grantAim(p,f,it){
 // what a computer player gains: something good of an opponent gets small, or something small of its own gets big
 function shapeGain(p,f,i){
   const spec=f.a[3].split('/'),sized=!!spec[1],P=sized?+spec[1]:pow(i),Q=sized?+spec[2]:tou(i),now=val(i),then=P*.8+Q*.4;
+  // until its next turn: a good permanent of an opponent is out of the way for a whole round
+  if(f.yn)return i.c===p.i?-1:(now-(card(i).cr?Math.min(now,then):0))*.4+(card(i).cr&&!i.tap?.3:0);
   if(!sized&&f.a[4]!=='p'){const n=Math.min(1.5,(i.kw||card(i).kw||'').length*.3);return i.c===p.i?-n:n}
   if(f.a[4]==='p')return i.c===p.i?(i.at!=null||i.cmd?0:then-now-(card(i).loy!=null?3:0)):now-then;
   const fights=G.cb&&!G.cb.done&&(G.cb.atks.some(a=>a.id===i.id)||Object.values(G.cb.bl).flat().includes(i.id));
@@ -88,7 +90,7 @@ function grantApply(f,p,src,i,sn,it){
     case'look':x[0][0]==='t'?becomeMore(p,i,x[0],x[1],sn,it??null):becomeLook(p,src,i,x[0],x[1]==='p',sn);break;
     case'shape':{
       reshape(i,x[0],x[1]==='p');
-      log(p.i,`${sn}: ${name} ${shapeT(x[0])}${x[1]==='p'?'':' until end of turn'}.`,i.c===HU&&p.i!==HU?'bad':'q');break;
+      log(p.i,`${sn}: ${name} ${shapeT(card(i).cr?x[0]:x[0].replace(/^\/\d+\/\d+\//,'///'))}${x[1]==='p'?'':' '+lastingEnd()}.`,i.c===HU&&p.i!==HU?'bad':'q');break;
     }
     case'awaken':{
       const n=put(i,'p1',+x[0]);

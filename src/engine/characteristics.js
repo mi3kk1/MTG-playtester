@@ -14,6 +14,10 @@ function endLasting(p){
       i.ynt=i.ynt.filter(e=>e.c!==p.i&&!G.players[e.c].dead);
       if(!i.ynt.length)delete i.ynt;
     }
+    if(i.lok?.some(e=>e.yn!=null)){
+      i.lok=i.lok.filter(e=>e.yn==null||e.yn!==p.i&&!G.players[e.yn].dead);
+      if(!i.lok.length)delete i.lok;
+    }
     if(i.anu&&(i.anu.c===p.i||G.players[i.anu.c].dead)){
       delete i.an;delete i.anStamp;
       if(i.anu.spec){i.anp=i.an=i.anu.spec;i.anpStamp=i.anStamp=i.anu.stamp}
@@ -44,11 +48,19 @@ function setStats(i,p,q){
   const dp=powR(i),dq=touR(i);
   i.setPT.p=p-dp;i.setPT.q=q-dq;
 }
-function setBasePT(i,p,q){i.bt={t:G.turns,stamp:nextLayerStamp(),p,q}}
+function setBasePT(i,p,q){if(LASTING!=null){(i.ynt??=[]).push({c:LASTING,stamp:nextLayerStamp(),bp:p,bq:q});return}i.bt={t:G.turns,stamp:nextLayerStamp(),p,q}}
 // "loses all abilities and becomes a green Elk creature with base power and toughness 3/3": SPEC TYPE/P/Q/COLORS, for good or until end of turn.
 // Without TYPE and COLORS it stays what it is, without P it keeps its size ("loses all abilities until end of turn")
+// With LASTING until that player's next turn: the look (lok) and an entry of ynt carry its seat (request 510).
 function reshape(i,spec,forGood){
   const [type,P,Q,col='']=spec.split('/'),stamp=nextLayerStamp();
+  if(!forGood&&LASTING!=null){
+    const sized=P&&(type||card(i).cr); // "If it's a creature, it also has base power and toughness 2/2"
+    (i.lok??=[]).push({yn:LASTING,s:type||col?'b'+type+'/'+col:'n'});
+    (i.ynt??=[]).push({c:LASTING,stamp,none:1,...(sized&&{bp:+P,bq:+Q})});
+    if(i.gxp)i.gx=[...i.gxp];else delete i.gx;
+    return;
+  }
   if(type||col||forGood)(i.lok??=[]).push({...(!forGood&&{t:G.turns}),s:type||col?'b'+type+'/'+col:'n'});
   if(forGood){if(P)i.setPT={stamp,p:+P,q:+Q};i.noAb=stamp;delete i.gx;delete i.gxp}
   else{if(P)i.bt={t:G.turns,stamp,p:+P,q:+Q};i.nul=G.turns;i.nulStamp=stamp}
@@ -68,6 +80,7 @@ function layer7(i,toughness){
   if(i.auraPT&&(!setter||i.auraPT.stamp>=setter.stamp))setter=i.auraPT;
   if(i.wearPT&&(!setter||i.wearPT.stamp>=setter.stamp))setter=i.wearPT;
   if(i.setPT&&(!setter||i.setPT.stamp>=setter.stamp))setter=i.setPT;
+  if(i.ynt)for(const e of i.ynt)if(e.bp!=null&&(!setter||e.stamp>=(setter.stamp||0)))setter={stamp:e.stamp,p:e.bp,q:e.bq};
   if(i.an&&i.anStamp&&(!setter||i.anStamp>setter.stamp)){
     const [p,q]=i.an.split('~');
     setter={p:star(p,i),q:star(q,i)};
@@ -89,7 +102,7 @@ function survivesLoss(i,k,stamp=0){
   if(i.noAb!=null&&k!=='j'&&stamp<=i.noAb)return false; // for good (request 267)
   if((i.vr==='z'||i.vr==='m')&&stamp<(i.auraStamp||0))return false;
   if(i.alk?.[k]!=null&&stamp<=i.alk[k])return false;
-  if(i.ynt?.some(e=>e.l?.includes(k)&&stamp<=e.stamp))return false;
+  if(i.ynt?.some(e=>(e.none?k!=='j':e.l?.includes(k))&&stamp<=e.stamp))return false;
   return !(i.lkw?.t===G.turns&&i.lkw.k.includes(k)&&stamp<=(i.lkw.at?.[k]||0));
 }
 function grantUntilCleanup(i,keys){

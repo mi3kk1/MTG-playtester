@@ -148,6 +148,7 @@ function abilityCost(p,i,f,cost,chosenX){
   for(const q of G.players)for(const{s,f:r}of stat(q,'acl')){
     const [flt,n,who='',flags='']=r.a;
     if(q!==p&&who!=='A'||flags.includes('m')&&f.op==='M'||flags.includes('y')!==cycling&&!flags.includes('*')&&!flt.startsWith('nm_'))continue;
+    if(flags.includes('p')&&f.op!=='plt')continue; // yp: only plotting
     if(!(flt.startsWith('nm_')?costHit(card(i),flt):flt==='@x'?s.at===i.id:flt==='gy'?inGY&&card(i).cr:flags.includes('*')||flags.includes('y')||onBf&&fit(i,flt,q)))continue;
     const k=/^-\d+$/.test(n)?+n:num(n||'1',q,s)||0; // negative: costs more
     if(k<0||flags.includes('0'))cut+=k;else keep+=k;
@@ -218,7 +219,7 @@ function costOf(p,i,alt,fd){
 const flat=o=>{const g=Math.max(o.cost.x?-99:0,o.cost.g+o.extra);return{...o.cost,g,cmc:g+o.cost.pips.length}};
 const flatCost=(p,i,alt)=>flat(costOf(p,i,alt));
 // tap a source by hand: the mana goes to the pool, untapping takes it back
-const feePlan=(p,s,S)=>planP(p,[],s.fee,(S||sources(p)).filter(x=>!x.fee));
+const feePlan=(p,s,S)=>planP(p,s.fc?[s.fc]:[],s.fc?0:s.fee,(S||sources(p)).filter(x=>!x.fee));
 function tapMana(p,i,o={}){
   if(i.tap&&i.pmx!=null&&i.pmx===G.turns)return; // something has seen it (tms, tmA)
   if(i.tap){const m=i.pm,K=m&&(m.each?[...m.k]:[m.k]),n=m&&(m.each?1:m.n);if(m&&K.every(k=>(p.pool[k]||0)>=n)){for(const k of K){p.pool[k]-=n;if(p.manaOrigins?.[k])p.manaOrigins[k]=p.manaOrigins[k].filter(o=>o.id!==i.id)}if(m.l)p.life++;for(const d of m.paid||[])floatMana(p,d.key,1,byId(d.id))}i.pm=null;i.tap=0;return}

@@ -137,12 +137,12 @@ function sources(p){
     let more='';const also={}; // extra mana only when it is tapped for that color (a[3])
     for(const e of ex)if(extraFor(e,i,c,add)){if(e.f.a[3]){const k=colorLetter(e.f.a[3]);if(k)also[k]=(also[k]||0)+1;continue}bon++;if(/^[WUBRGC]+$/.test(e.f.a[1]||''))more+=e.f.a[1]}
     if(also[m.c]){bon+=also[m.c];delete also[m.c]} // it can't make anything else
-    let cc=m.c;if(x){const own=(m.f.match(/[WUBRGC]/g)||[]).join('');pl=[...new Set(own+(swap?[]:add).map(t=>LC[t]).join(''))].join('');cc=swap||m.f.includes('i')?m.c:c.mana?.c||m.c;if(own==='C')cc=cc.replace('C','')||'C';full=(num(x[1],p,{id:i.id})||0)*mul;fee=+x[2];if(full+bon<=fee&&pl&&!(full+bon===fee&&[...cc].some(k=>!pl.includes(k))))fee=full=0;else if(full<1)continue;n=fee?full:1;if(!fee)cc=pl}else n=(num(m.n,p,{id:i.id})??(p.ai?2:1))*mul;
+    let cc=m.c;if(x){const own=(m.f.match(/[WUBRGC]/g)||[]).join('');pl=[...new Set(own+(swap?[]:add).map(t=>LC[t]).join(''))].join('');cc=swap||m.f.includes('i')?m.c:c.mana?.c||m.c;if(own==='C')cc=cc.replace('C','')||'C';full=(num(x[1],p,{id:i.id})||0)*mul;fee=+x[2];if(full+bon<=fee&&pl&&![...cc].some(k=>!pl.includes(k)))fee=full=0;else if(full<1)continue;n=fee?full:1;if(!fee)cc=pl}else n=(num(m.n,p,{id:i.id})??(p.ai?2:1))*mul;
     const own=/\bSnow\b/.test(c.t)?n:0;n+=bon;if(c.land)for(const a of atts(i))for(const f of card(a).fx)if(f.op==='xm'){const k=f.a[0]==='chosen'?a.chosenColor:f.a[0];if(k){n+=Math.max(0,num(f.a[1]||'1',G.players[a.c],{id:a.id})??1);cc=[...new Set(cc+k)].join('')}} // N:xm,chosen: the color chosen as the Aura entered
     if(more)cc=[...new Set(cc+more)].join('');
     if(n<1)continue;
     if(p.ht&&c.land&&c.t.includes('Island')){n+=p.ht;cc=[...new Set(cc+'U')].join('')}if(m.f.includes('o')){const O=producible(p,foes(p),false);if(!O)continue;cc=O}if(/l/i.test(m.f)){const O=producible(p,[p],m.f.includes('l'));if(!O)continue;cc=O}const alsoK=Object.keys(also).filter(k=>cc.includes(k)).sort((x,y)=>also[y]-also[x])[0];
-    r.push({i,c:cc,n,...(m.f.includes('u')&&cc.length>1&&n>1&&{one:1}),...(m.f.includes('e')&&!swap&&n>1&&cc.length===n&&{each:1}),...(swap&&{sw:1}),...(only&&{only}),...(own&&{sn:own}),s:m.f.includes('s'),z:m.f.includes('z'),d:m.f.includes('d'),safe:m.f.split('d')[1]||'',...(fee?{fee,pl,pn:1+bon}:{}),...(alsoK&&!fee?{alt:{c:alsoK,n:n+also[alsoK]}}:{})})}
+    r.push({i,c:cc,n,...(m.f.includes('u')&&cc.length>1&&n>1&&{one:1}),...(m.f.includes('e')&&!swap&&n>1&&cc.length===n&&{each:1}),...(swap&&{sw:1}),...(only&&{only}),...(own&&{sn:own}),s:m.f.includes('s'),z:m.f.includes('z'),d:m.f.includes('d'),safe:m.f.split('d')[1]||'',...(fee?{fee,pl,pn:1+bon,...(m.f.includes('f')&&{fc:(c.mana?.c||m.c).replace('C','')})}:{}),...(alsoK&&!fee?{alt:{c:alsoK,n:n+also[alsoK]}}:{})})}
     if(r.length>from+1)r.push(oneSource(r.splice(from)))}
   if(p.ai&&!G.sim&&barbs.length)return spareLife(p,r,barbs).sort(byUse);
   return r.sort(byUse);
@@ -161,10 +161,20 @@ function planPay(p,cost,extra=0,x=0){
   const N=S.filter(s=>!s.fee),pl=L=>L.filter(s=>s.pl).map(s=>({...s,n:s.pn,c:s.pl})),ok=planP(p,cost.pips,g,N)||planP(p,cost.pips,g,[...N,...pl(F)]);if(ok)return smartManaPlan(p,cost.pips,g,N,ok);
   const filters=F.filter(s=>s.n===1&&s.fee===1),big=F.filter(s=>!filters.includes(s));
   const filtered=filterPlan(p,cost.pips,g,[...N,...pl(big)],filters);if(filtered)return filtered;
-  const attempt=L=>filterPlan(p,cost.pips,g,[...N,...pl(big.filter(s=>!L.includes(s)))],filters,L);
+  const attempt=L=>filterPlan(p,cost.pips,g,[...N,...pl(big.filter(s=>!L.some(x=>x.i===s.i)))],filters,L);
+  // Flooded Grove: the fee is one mana of certain colors, so the order and the color it takes matter
+  if(big.some(s=>s.fc)&&pips0Any(cost.pips,big))for(const L of feeOrders(big)){const r=attempt(L);if(r)return r}
   for(let k=1;k<=big.length;k++){let use=big.slice(0,k),r=attempt(use);if(!r)continue;
     for(const s of use){const less=use.filter(x=>x!==s),q=less.length&&attempt(less);if(q){use=less;r=q}} // no signet is tapped for nothing
     return r}return null}
+// fc: the colors that pay the fee of a filter land ({G/U}, {T}: add {G}{G}, {G}{U}, or {U}{U}), request 509
+const pips0Any=(pips,L)=>L.some(s=>s.fc&&pips.some(q=>[...q].some(k=>s.c.includes(k))));
+function feeOrders(big){
+  const L=[],M=big.slice(0,4),ways=s=>s.fc?[...s.fc].map(fc=>({...s,fc})):[s];
+  for(const s of M)for(const a of ways(s))L.push([a]);
+  for(const s of M)for(const t of M)if(s!==t)for(const a of ways(s))for(const b of ways(t))L.push([a,b]);
+  return L;
+}
 // "{1}, {T}: Add one mana of …" (Prophetic Prism): such a source turns one colored pip into {1}.
 // The plan taps it last, after the mana for its own cost.
 function filterPlan(p,pips,g,src,filters,act=[]){
@@ -353,10 +363,10 @@ function planQ(p,pips0,g,src,act,prefer,snowy=false){
   };
   const pips=snowy?pips0:[...pips0].sort((a,b)=>a.length-b.length);
   const plain=(have,snow)=>snowy&&have<=snow?1:0;
-  const pip1=pip=>{
-    const pk=Object.keys(pool).filter(k=>pool[k]>0&&usable(k)&&(pip==='S'?poolS[k]>0:[...pip].some(q=>manaKey(k).includes(q)))).sort((a,b)=>plain(pool[a],poolS[a])-plain(pool[b],poolS[b])||b.includes('#')-a.includes('#')||a.length-b.length)[0];if(pk){takePool(pk,pip);return true}
+  const pip1=(pip,fee)=>{
+    const pk=Object.keys(pool).filter(k=>pool[k]>0&&usable(k)&&(pip==='S'?poolS[k]>0:[...pip].some(q=>manaKey(k).includes(q)))).sort((a,b)=>plain(pool[a],poolS[a])-plain(pool[b],poolS[b])||b.includes('#')-a.includes('#')||a.length-b.length)[0];if(pk){takePool(pk,pip,fee);return true}
     const order=src.map((s,j)=>j);if(snowy)order.sort((a,b)=>plain(left[a],leftS[a])-plain(left[b],leftS[b]));
-    for(const j of order)if(left[j]>0&&(pip==='S'?leftS[j]>0:[...pip].some(k=>src[j].c.includes(k)))){take(j,pip);if(!use.includes(j))use.push(j);if(src[j].d&&!(pip==='S'&&src[j].c.includes('C'))&&![...pip].some(k=>k==='C'||src[j].safe.includes(k)&&src[j].c.includes(k)))life++;if(src[j].z&&!/C/.test(pip==='S'?src[j].c:pip))fz.push(src[j].i.id);return true}
+    for(const j of order)if(left[j]>0&&(pip==='S'?leftS[j]>0:[...pip].some(k=>src[j].c.includes(k)))){take(j,pip,fee);if(!use.includes(j))use.push(j);if(src[j].d&&!(pip==='S'&&src[j].c.includes('C'))&&![...pip].some(k=>k==='C'||src[j].safe.includes(k)&&src[j].c.includes(k)))life++;if(src[j].z&&!/C/.test(pip==='S'?src[j].c:pip))fz.push(src[j].i.id);return true}
     if(pip.includes('P')&&p.life>6&&!lifeFixed(p)&&!noLifeOrSacrifice()){life+=2;return true}return false};
   const gen=(g,fee=false)=>{
     for(const j of use)while(g>0&&left[j]>0){take(j,null,fee);g--}
@@ -371,8 +381,10 @@ function planQ(p,pips0,g,src,act,prefer,snowy=false){
       rest.splice(rest.indexOf(j),1);if(g>0&&left[j]>0){take(j,null,fee);g--}use.push(j);while(g>0&&left[j]>0){take(j,null,fee);g--}}
     return true};
   const ac=act.map(s=>s.c).join(''),late=act.length?pips.filter(q=>[...q].some(k=>ac.includes(k))):[];
+  // the pips that few other sources can pay take the filtered mana first
+  if(act.some(s=>s.fc)){const other=q=>src.filter(s=>[...q].some(k=>s.c.includes(k))).length;late.sort((a,b)=>a.length-b.length||other(a)-other(b))}
   for(const q of pips)if(!late.includes(q)&&!pip1(q))return null;
-  for(const s of act){if(!gen(s.fee,true))return null;const c=s.one?[...s.c].sort((x,y)=>late.filter(q=>q.includes(y)).length-late.filter(q=>q.includes(x)).length)[0]:s.c;for(const k of s.each?c:[c]){const n=s.each?1:s.n;const key=k+(s.only||'');debits.push({add:n,id:s.i.id,key});pool[key]=(pool[key]||0)+n}}
+  for(const s of act){if(s.fc?!pip1(s.fc,true):!gen(s.fee,true))return null;const c=s.one?[...s.c].sort((x,y)=>late.filter(q=>q.includes(y)).length-late.filter(q=>q.includes(x)).length)[0]:s.c;for(const k of s.each?c:[c]){const n=s.each?1:s.n;const key=k+(s.only||'');debits.push({add:n,id:s.i.id,key});pool[key]=(pool[key]||0)+n}}
   for(const q of late)if(!pip1(q))return null;
   if(!gen(g))return null;
   const over={},surplus=[];
