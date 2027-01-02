@@ -552,6 +552,12 @@ function aimAt(t, x) {
       return false;
     }
   }
+  // a spell that targets only players
+  if (cast && t.it.pAim?.length && !t.it.stgd && !(x.tgs || [x.tg]).some(k => typeof k === 'number')) {
+    const more = otherAims(p, t);
+    for (const o of p.tr) if (o.s === t.s) o.it.stgd = 1;
+    stgFire(p, t.src, [], t.it.pAim.length + (more ? 9 : 0));
+  }
   for (const id of x.tgs || [x.tg]) {
     const i = typeof id === 'number' && byId(id);
     if (!i) continue;
@@ -573,7 +579,7 @@ function aimAt(t, x) {
         p,
         t.src,
         (x.tgs || [x.tg]).filter(k => typeof k === 'number'),
-        t.it.pAim?.length || p.tr.some(o => o !== t && o.s === t.s && o.it?.g === t.it?.g && needT(o.f))
+        t.it.pAim?.length || otherAims(p, t)
       );
     }
     // heroic: once per spell and target
@@ -584,6 +590,8 @@ function aimAt(t, x) {
   }
   return true;
 }
+// other parts of the same spell still need a target
+const otherAims = (p, t) => p.tr.some(o => o !== t && o.s === t.s && o.it?.g === t.it?.g && needT(o.f));
 function exileFromGy(t, id) {
   const w = where(id);
   if (!w) return;

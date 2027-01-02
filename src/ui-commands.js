@@ -694,7 +694,7 @@ const CM = {
   },
   cast(a) {
     const w = where(a.id);
-    if (!w) return;
+    if (!w || (w.z === 'lib' && (w.p !== ME() || w.i || !topOk(ME(), w.c)))) return;
     if (a.wsp) {
       const q = stat(ME(), 'wsp').find(({ s }) => s.wst !== G.turns);
       if (q) q.s.wst = G.turns;
@@ -705,7 +705,9 @@ const CM = {
   },
   land(a) {
     const w = where(a.id);
-    if (w && G.mine === HU + 1 && ME().land < landMax(ME())) playLand(ME(), w.c, a.b ? 1 : 0, !!a.pay);
+    if (w?.z === 'lib' && (w.p !== ME() || w.i || !topOk(ME(), w.c))) return;
+    if (w && G.mine === HU + 1 && ME().land < landMax(ME()) && !noLandFrom(ME(), w.c))
+      playLand(ME(), w.c, a.b ? 1 : 0, !!a.pay);
   },
   put(a) {
     const w = where(a.id);
@@ -2128,7 +2130,7 @@ function quick(id) {
   const c = card(w.c);
   if (w.z === 'hand' || w.z === 'cmd' || xpL(ME()).some(x => x.id === id)) {
     if (c.land) {
-      if (G.mine && ME().land < landMax(ME())) {
+      if (G.mine && ME().land < landMax(ME()) && !noLandFrom(ME(), w.c)) {
         H.land({ id });
         return true;
       }

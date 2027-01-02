@@ -37,7 +37,7 @@ function copyResolving(p,src,n,sn){
   const c=card(y.c),{from,fz,...z}=structuredClone(y);
   for(;n-->0;){
     G.stack.push({...z,p:p.i,fx:p.ai?aim(p,c.fx.filter(f=>f.tr==='S'),z):y.p===p.i||y.ann?structuredClone(y.fx):undefined,ok:0,id:G.nid++,c:{...y.c,id:G.nid++,c:p.i},copy:1,sh:0,cpn:(y.cpn||0)+1,g:G.nid++});
-    announceCopy(p,G.stack.at(-1));mgc(p,c);
+    announceCopy(p,G.stack.at(-1));spellCopied(p,G.stack.at(-1));
     log(p.i,`${sn}: ${vai(p)||G.net?p.name+' copies':'you copy'} it.`,p.i!==HU?'bad':'q');
   }
 }
@@ -424,10 +424,13 @@ function apply1(f,p,src,n,it){ // true = done
     case'xi':for(const q of whoP(a[1],p,f,it)){const k=N(a[0]);for(let j=0;j<k&&q.lib.length;j++){X.exiledMV=card(q.lib[0]).cmc;recordExile(X,q.lib[0]);move(q.lib[0],'ex',{force:1})}log(p.i,`${sn}: ${k} cards of ${vnm(q)} exiled.`,q.i?'':'bad')}break;
     case'tsh':for(const q of foes(p)){let s=0,k=0;while(q.lib.length&&s<20){s+=card(q.lib[0]).cmc;k++;move(q.lib[0],'ex',{force:1})}log(p.i,`${sn}: ${k} cards of ${vnm(q)} exiled.`,q.i?'':'bad')}break;
     case'sr':{const y=p.tr[0];if(y){p.tr.splice(1,0,{...y,id:G.nid++,f:{...y.f},it:{...y.it}});log(p.i,`${sn} copies the effect of ${y.n}.`)}else log(p.i,`${sn}: none of your effects is waiting right now.`,'q');break}
-    case'cs':{const y=a[0]==='e'?G.stack.find(s=>!s.trig&&s.ctr==null&&s.c?.id===it.subj?.id):csPick(p,a[0],src,sn)/* e: the spell of the trigger */;if(y){for(let k=a[1]?N(a[1]):1;k-->0;){G.stack.push({...y,spent:undefined,p:p.i,fx:y.priced?y.fx.map(f=>({...f})):p.ai?aim(p,card(y.c).fx.filter(f=>f.tr==='S'),y):y.p===p.i||y.ann?y.fx:undefined,ok:0,id:G.nid++,c:{...y.c,id:G.nid++},copy:1,sh:0,g:G.nid++});announceCopy(p,G.stack.at(-1));mgc(p,card(y.c));log(p.i,`${sn} copies ${card(y.c).n}.`)}}else log(p.i,`${sn}: no matching spell of yours on the stack.`,'q');break}
+    case'rse':{const s=eventSpell(it),k=G.stack.indexOf(s);if(k<0)break;G.stack.splice(k,1);log(p.i,`${sn}: ${card(s.c).n} returns to its owner’s hand.`,'q');if(!s.copy)toZone(s.c,s.fb?'ex':'hand');break} // the spell of the event
+    case'cs':copySpells(f,p,src,it,sn,N);break;
+    case'spc':copyForOthers(f,p,src,it,sn);break;
     // cpy[,N]: whoever follows this copies the spell that is resolving and may choose new targets (Chain of Vapor, Sevinne's Reclamation). A copy wasn't cast.
     case'cpy':copyResolving(p,src,N(a[0]||'1'),sn);break;
-    case'cq':{const k=N(a[0]),y=G.stack.find(s=>s.c.id===src.id);for(let j=0;j<k&&y;j++)G.stack.push({...y,spent:undefined,id:G.nid++,c:{...y.c,id:G.nid++},copy:1,sh:1,g:G.nid++}),announceCopy(p,G.stack.at(-1)),mgc(p,card(y.c));if(k&&y)log(p.i,`${sn} is copied ${k}×.`);break}
+    // storm counts the spells cast before this one, not those cast in response
+    case'cq':{const y=G.stack.find(s=>s.c.id===src.id),k=!y||cantCopySpell(y)?0:copyCount(p,a[0]==='sa+-1'&&it.subj?.san!=null?it.subj.san-1:N(a[0]));for(let j=0;j<k;j++)makeSpellCopy(p,y,a[1]||'');if(k)log(p.i,`${sn} is copied ${k}×.`);break}
     case'ben':{const B=foes(p).map(q=>q.bf.filter(i=>card(i).cr).sort((x,y)=>pow(y)-pow(x))[0]).filter(Boolean);if(!B.length)break;const b=[...B].sort((x,y)=>val(y)-val(x))[0],y={id:G.nid++,o:p.i,c:p.i,tk:1,sick:1,objectId:nextObject(),copyColor:'',copyType:'Eldrazi',prt:1,bp:B.reduce((s,i)=>s+pow(i),0),bq:B.reduce((s,i)=>s+tou(i),0)};if(b.t!=null)y.t=b.t;else{y.k=b.k;if(b.f)y.f=1}p.bf.push(y);log(p.i,`${sn}: copy of ${card(y).n} as ${y.bp}/${y.bq}.`);etb(y);break}
     case'cla':clash(f,p,src,X,it,sn);break;
     case'ltk':lookTop(f,p,src,X,it,N,sn);break;
@@ -692,7 +695,7 @@ function apply1(f,p,src,n,it){ // true = done
     // your next turn, n until the end of your next turn; followed by 1 only for the first time ("When you next cast …").
     // srd,N,KEYWORDS: the creature spell this triggered for enters with N more +1/+1 counters (and these keywords)
     case'srd':{const y=G.stack.find(s=>s.id===it.sid);if(!y||!card(y.c).perm)break;const r=y.rider={n:0,k:'',...y.rider},n=N(a[0]);r.n+=n;r.k+=a[1]||'';log(p.i,`${sn}: ${card(y.c).n} will enter with ${n} more +1/+1 counter${n===1?'':'s'}.`,'q');break}
-    case'emb':if(a[2]){if(a[3]&&(!X.tg||X.tgGone))break;passing(p,+a[0],a[2],a[3]&&X.tg);log(p.i,`${sn}: its effect lasts ${UNTIL[a[2][0]]}.`,'q');break}
+    case'emb':if(a[2]){if(a[3]&&(!X.tg||X.tgGone))break;passing(p,+a[0],a[2],a[3]&&X.tg,it.x);log(p.i,`${sn}: its effect lasts ${UNTIL[a[2][0]]}.`,'q');break}
       for(const q of whoP(a[1]||'Y',p,f,it)){(q.em??=[]).push({id:G.nid++,t:+a[0],o:q.i,c:q.i});log(q.i,`${sn}: ${vai(q)?q.name+' gets':'You get'} an emblem.`,(q===p)!==(p.i===HU)?'bad':'good')}break;
     case'jc1':p.jc=G.turns+alive().length-1;log(p.i,`${sn}: attackers against ${vai(p)?p.name:'you'} have −1/−0 until the next turn.`,'q');break;
     // mayd,OP,…: "you may …" asked while the effect resolves. The computer does it unless its library runs out.

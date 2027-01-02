@@ -390,7 +390,11 @@ function apply0(f,p,src,n,it){
     case'et2':if(!p.ai){for(const q of alive()){const i=q.lib[0];if(!i)continue;move(i,'ex',{force:1});log(p.i,`${sn} exiles ${card(i).n} from ${vnm(q)}.`,'q');if(!card(i).land)p.tr.unshift({id:G.nid++,s:src.id,n:sn,src:{...src},f:{tr:'k',op:'fcx',a:[card(i).n.replace(/,/g,'‚')],pay:'|',tg:i.id},it:{},g:G.nid++})}break}
     for(const q of alive()){const i=q.lib[0];if(!i)continue;const c=card(i);move(i,'ex',{force:1});log(p.i,`${sn} exiles ${c.n} from ${vnm(q)}.`,'q');const w=where(i.id);if(!c.land&&w&&K(c,'C').length===0&&(!c.aura||p.ai))cast(p,w.c,{pay:{},x:0})}break;
     case'casualtyCopy':{
-      const spell=structuredClone(G.stack.find(s=>s.id===it.original)||it.lastSpell);
+      const original=G.stack.find(s=>s.id===it.original)||it.lastSpell;
+      if(original&&cantCopySpell(original)){log(p.i,`${sn} can’t be copied.`);break}
+      // conspire and replicate, and casualty for a permanent spell
+      if(!original?.priced){for(let j=copyCount(p,+(a[0]||1));j-->0;)makeSpellCopy(p,original);log(p.i,`${sn} is copied (${f.tr}).`);break}
+      const spell=structuredClone(original);
       const id=G.nid++,copy={...spell,id,g:id,c:{...spell.c,id:G.nid++,objectId:nextObject()},copy:1,sh:1};
       for(const k of ['spent','wardFailed','ok','hold','mw','fb'])delete copy[k];
       if(copy.priced){
@@ -406,7 +410,7 @@ function apply0(f,p,src,n,it){
           if(!wardPay(p,chosen.id))copy.wardFailed=true;
         }
       }
-      G.stack.push(copy);announceCopy(p,copy);mgc(p,card(copy.c));log(p.i,sn+' copied by casualty.');
+      G.stack.push(copy);announceCopy(p,copy);spellCopied(p,copy);log(p.i,sn+' copied by casualty.');
       break}
     case'enlistBoost':{
       const i=byId(src.id),b=byId(it.helper);

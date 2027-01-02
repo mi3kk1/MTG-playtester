@@ -27,7 +27,7 @@ const noGain=q=>!!q.lk||pState(q,'l')||pState(q,'z')||stat(q,'lkt').length>0;
 // Triggers for a while (emb with a third argument): they stand with the emblems of the player whose spell or ability
 // it was, whatever happens to its source. e.eu: t this turn, u until that player's next turn, n until the end of it.
 const UNTIL={t:'for this turn',u:'until your next turn',n:'until the end of your next turn'};
-function passing(p,t,until,on){(p.em??=[]).push({id:G.nid++,t,o:p.i,c:p.i,...(on&&{wt:on.id+'-'+(on.objectId??0)}),eu:until[0],...(until[1]&&{once:1})})}
+function passing(p,t,until,on,x){(p.em??=[]).push({id:G.nid++,t,o:p.i,c:p.i,...(on&&{wt:on.id+'-'+(on.objectId??0)}),eu:until[0],...(until[1]&&{once:1}),...(x&&{x})})}
 function endPassing(q,over){if(q.em?.some(e=>e.eu)){q.em=q.em.filter(e=>!e.eu||!over(e));if(!q.em.length)delete q.em}}
 function endStates(q,over){
   if(!q.pst)return;

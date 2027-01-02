@@ -42,6 +42,7 @@ const costHit=(c,flt,p,i,partial)=>!flt||flt.split('/').some(a=>!a||a.split('.')
   if(m==='hasMorph')return !!i&&i.vr!=='fd'&&/^m?$/.test(morphOf(c)?.a[1]??'-');
   if(m==='faceDown')return c===FDSPELL||!!i&&i.vr==='fd'; // a spell cast face down
   if(m==='tough')return c.cr&&(i&&G&&byId(i.id)===i?tou(i)>pow(i):(+c.q||0)>(+c.p||0)); // toughness greater than power
+  if(/^col\d$/.test(m))return (c.col||'').length===+m[3]; // exactly N colours
   if(m==='xcost')return !!c.c?.x; // {X} in its mana cost
   if(m==='notHand')return !!i&&!(i.wasCast&&i.cff==='hand'); // it wasn't cast from the hand
   if(m==='castOut')return !!i&&!!i.wasCast&&i.cff!=='hand'; // it was cast from anywhere other than the hand
@@ -79,7 +80,7 @@ function attacksPlayer(i,p,walkers){
 const isTok=i=>i.t!=null||!!i.cu&&!i.k||!!i.tk;
 /* the spells a player cast this turn, for "the first creature spell you cast each turn" (condition fst!FILTER!N: the next one
    that fits is the Nth). A face-down spell is kept without its name, since every player's list is public. */
-const noteCast=(p,i,back)=>{const L=p.csl&&p.csl.t===G.turns?p.csl.L:[];p.csl={t:G.turns,L:[...L,i.vr==='fd'?{fd:1}:{k:i.k,...(i.vr&&{vr:i.vr}),...(i.t!=null&&{t:i.t}),...(back&&{f:1})}]}};
+const noteCast=(p,i,back,z)=>{const L=p.csl&&p.csl.t===G.turns?p.csl.L:[];p.csl={t:G.turns,L:[...L,i.vr==='fd'?{fd:1,z}:{k:i.k,z,...(i.vr&&{vr:i.vr}),...(i.t!=null&&{t:i.t}),...(back&&{f:1})}]}};
 const castSoFar=(p,flt)=>!p.csl||p.csl.t!==G.turns?0:p.csl.L.filter(x=>costHit(x.fd?FDSPELL:x.f?card(x).back||card(x):card(x),flt,p)).length;
 const fit=(i,flt,p)=>costHit(card(i),flt,p,i);
 const total=(o,x=0)=>o.cost.pips.length+Math.max(0,o.cost.g+o.extra+(o.cost.x||0)*x);
@@ -91,7 +92,8 @@ function hasFlash(p,i){
   const c=card(i);
   return c.kw.includes('f')||c.fx.some(f=>f.tr==='N'&&f.op==='B'&&f.cnd&&(f.a[2]||'').includes('f')&&cond(f.cnd,p,i))||
     p.flg?.t===G.turns&&p.flg.L.some(e=>!e.f||fit(i,e.f,p))|| // this turn (op flg)
-    stat(p,'fls').some(({f})=>fit(i,f.a[0],p));
+    stat(p,'fls').some(({f})=>fit(i,f.a[0],p))||
+    p.lib[0]?.id===i.id&&topRules(p,i).some(({f})=>f.a[1]!=='pl'&&(f.a[1]||'').includes('f'));
 }
 function flashFee(p,i){
   const c=card(i),f=c.fx.find(x=>x.tr==='N'&&x.op==='flashCost');
@@ -233,7 +235,7 @@ const xpL=p=>G.players.flatMap(q=>[...q.ex,...q.gy].filter(i=>i.xp&&xpOk(p,i)||q
 // N:ltop,R: the top card of that library is revealed to everyone (Future Sight)
 const topShown=p=>stat(p,'ltop').some(({f})=>f.a[0]==='R');
 // N:tp,FILTER,pl: spells cast this way cost life equal to their mana value instead of mana (Bolas's Citadel)
-const topRules=(p,i)=>stat(p,'tp').filter(({f})=>fit(i,f.a[0],p));
+const topRules=(p,i)=>stat(p,'tp').filter(r=>topUsable(p,r)&&fit(i,r.f.a[0],p)&&(topCostPool(p,r.f,i)?.length??1));
 const topLife=(p,i)=>{if(p.lib[0]?.id!==i.id||card(i).land)return false;const L=topRules(p,i);return L.length>0&&L.every(({f})=>f.a[1]==='pl')};
 const topOk=(p,i)=>topRules(p,i).length>0&&(!topLife(p,i)||canPayLife(p,card(i).cmc)&&(!p.ai||p.life-card(i).cmc>7));
 const escL=(p,i)=>{if(card(i).land)return null;if(p.fcl===G.turns)return{k:'gc'};if(stat(p,'rtr').some(({f})=>fit(i,f.a[0],p)))return{k:'Rt',cost:card(i).cost+'|&D!1!Land'};const s=stat(p,'esc').find(({f})=>fit(i,f.a[0],p));if(s)return{k:'Es',cost:card(i).cost+'|&G!!'+s.f.a[2]};if(p.esc?.t===G.turns&&fit(i,p.esc.flt,p))return{k:'Es',cost:p.esc.cost};return null};
@@ -375,9 +377,11 @@ const altOf=(c,p,i)=>{const L=c.fx.filter(f=>f.tr==='N'&&f.op==='aw');if(morphOf
   return L};
 // N:ncz,WHO,ZONE: spells can't be cast from there (nh: from anywhere but the hand, else a list like gy/lib).
 // N:ncv,WHO,FILTER: … with mana value greater than the number of lands that player controls.
+// N:ncz,WHO,ZONES,L: lands can't be played from there either (Experimental Frenzy)
+const noLandFrom=(p,i)=>{const z=where(i.id)?.z;return all().some(s=>card(s).ban&&card(s).fx.some(f=>f.op==='ncz'&&f.a[2]==='L'&&(f.a[0]==='A'||(f.a[0]==='Y')===(s.c===p.i))&&f.a[1].split('/').includes(z)))};
 function zoneBan(p,i){
   const z=where(i.id)?.z;if(!z)return null;
-  for(const s of all())if(card(s).ban)for(const f of card(s).fx)if(f.op==='ncz'&&f.tr==='N'&&(f.a[0]==='A'||s.c!==p.i)&&(f.a[1]==='nh'?z!=='hand':f.a[1].split('/').includes(z)))return s;
+  for(const s of all())if(card(s).ban)for(const f of card(s).fx)if(f.op==='ncz'&&f.tr==='N'&&(f.a[0]==='A'||(f.a[0]==='Y')===(s.c===p.i))&&(f.a[1]==='nh'?z!=='hand':f.a[1].split('/').includes(z)))return s;
   return null;
 }
 // the highest X such a rule leaves: the mana value of a spell counts the chosen X

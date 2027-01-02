@@ -174,6 +174,7 @@ function move(i,z,o={}){
   }
   if(i.ebk&&from==='bf'&&(z==='gy'||z==='ex')&&!isTok(i))for(const e of i.ebk)if(!G.players[e.p].dead)queue(G.players[e.p],{...e.s},[{...pfx('dS:rbi,t,,y')}],{subj:u,xc:ctrl.i,db:1});
   if(i.dtd)laterDeath(i.dtd,ctrl,u,died&&c.cr);
+  if(died){G.pgyN=G.pgyT===G.turns?G.pgyN+1:1;G.pgyT=G.turns}
   if(died){if(c.cr){G.died=(G.died||0)+1;(G.dd??=[]).push({n:c.n,t:c.t,kw:c.kw,col:c.col,cr:1,...(c.chg&&{chg:1}),...(c.leg&&{leg:1})});ctrl.cdd=(ctrl.cdd||0)+1;if(snap.o!=null){const own=G.players[snap.o];own.cdg=(own.cdg||0)+1;if(!isTok(snap))own.cdn=(own.cdn||0)+1}}fireDeath(snap,ctrl,u,A);if(LBK){LBK.push({s:snap,c:ctrl.i});if(c.xtr||c.nbt)(LBK.rules??=[]).push(snap)}
     if(un&&where(i.id)?.z==='gy'){
       // a commander dies into the graveyard; its owner may put it into the command zone (rule 903.9a). Left in the

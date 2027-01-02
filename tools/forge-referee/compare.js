@@ -8,7 +8,7 @@ const SRC = path.join(__dirname, '../../src'), read = f => fs.readFileSync(path.
 function loadEngine() {
   const ui = read('ui-board.js').split('\n');
   const targets = ui.slice(0, 60).filter(l => /\bTG=new Set/.test(l)).slice(0, 1);
-  const rules = ui.slice(0, 40).filter(l => /^const (cr0|rtOf|needT|isPl|isGy|cand|ctWho)=/.test(l));
+  const rules = ui.slice(0, 40).filter(l => /^const (cr0|rtOf|castTarget|needT|isPl|isGy|cand|ctWho)=/.test(l));
   const a = ui.findIndex(l => l.startsWith('const okT=')), b = ui.findIndex((l, i) => i > a && /return false};$/.test(l));
   let engine = read('engine.js').split("if(typeof module")[0];
   const patch = (a, b) => { if (!engine.includes(a)) throw new Error(`engine changed, update compare.js: ${a}`); engine = engine.replace(a, b); };
@@ -209,7 +209,7 @@ function play(name, key, plan, answer, turn, ability) {
       Object.assign(it, { divided: true, shareCount: 1, fx: [isPlayer(at) ? { tr: 'S', op: 'L', a: [String(amount), 'T'], tf: seatOf(at) } : { tr: 'S', op: 'K', a: ['cpf', '#' + amount, '1', ''], tg: idOf(at) }] });
     }
     G.stack.push(X.bindTargets(it));
-    X.queue(me, { ...card, bf: 0 }, c.fx.filter(f => f.tr === 'cs'), { subj: { id: card.id, c: 0, n: c.n, mv: c.cmc, t: c.t } });
+    X.queue(me, { ...card, bf: 0 }, c.fx.filter(f => f.tr === 'cs'), { subj: { id: card.id, c: 0, n: c.n, mv: c.cmc, t: c.t }, fz: 'hand', ...(it.x && { x: it.x }) });
     return card.id;
   };
   for (const p of G.players) for (const x of p.bf) x.ent = G.turns; // in Forge "creatures that entered this turn" finds the whole table

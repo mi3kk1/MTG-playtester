@@ -127,6 +127,15 @@ function cond(c,p,s,it){
     case'atpl':{const x=(G.cb?.atks||[]).find(x=>x.id===s?.id);return !!x&&x.pw==null} // this creature attacks a player, no planeswalker
     case'emi':return /^(bf|cmd)$/.test(where(s?.id)?.z||''); // eminence: on the battlefield or in the command zone
     case'stg1':{const L=[...new Set(it?.tgs||[])],i=L.length===1&&!it.tpl&&byId(L[0]);return !!i&&fit(i,a[1],p)} // the spell has one single target, which fits
+    case'stgn':return new Set(it?.tgs||[]).size+(+it?.tpl||0)===1; // the spell has one single target, a permanent or a player
+    // nthc!FILTER!N[!ZONE]: the spell of the event is the Nth spell like that you cast this turn (from ZONE; nh anywhere but the hand)
+    case'nthc':return num('cbf.'+a[1]+(a[3]?'@'+a[3]:''),p,it)===(+a[2]||1)-1&&(!a[3]||(a[3]==='nh'?it?.fz!=='hand':it?.fz===a[3]));
+    case'tga':{const s=eventSpell(it);return !!s&&targetsOf(s).length>0} // the spell of the event has a target
+    case'mvp':{const i=byId(s?.id);return !!i&&it?.subj?.mv===pow(i)} // its mana value is ~'s power
+    case'flib':return it?.fz==='lib'; // the spell was cast from a library
+    case'sng':return !!it?.subj&&p.gy.some(i=>card(i).n===it.subj.n); // it has the same name as a card in your graveyard
+    // it shares no creature type with a creature you control or a creature card in your graveyard (Volo)
+    case'nct':{const s=eventSpell(it);return !!s&&!sharesType(card(s.c),[...p.bf,...p.gy].filter(i=>card(i).cr))}
     case'istok':return !!s&&isTok(byId(s.id)||s); // this permanent is a token
     case'tok':return !!cxo(it).tok&&(i=>!!i&&fit(i,a[1],p))(byId(cxo(it).tok)); // the last token created by this effect fits
     case'dcf':return it?.by!=null;/* an opponent's spell or ability caused the discard (wx) */

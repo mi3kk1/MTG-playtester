@@ -37,6 +37,7 @@ function gyEnter(n,F){
   if(F.includes('f'))rawC(n,'finality',1);
   if(F.includes('l'))n.lvx=1;
   if(F==='1')n.spx=1;
+  if(F.includes('h')&&card(n).cr)n.kw=(n.kw||'')+'H'; // from the top of the library (N:tp)
   const k=/c(\d)/.exec(F);
   if(k)put(n,'p1',+k[1]);
 }

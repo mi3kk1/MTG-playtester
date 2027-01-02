@@ -32,6 +32,7 @@ Edit the smallest relevant file here. The ordered list in [build.cjs](build.cjs)
 | Token copies of what is not one single target, tokens that leave again, copies instead of tokens | token-copies.js |
 | Choices among cards and permanents while an effect resolves | card-picks.js |
 | Casting without paying: cascade, discover, rebound, cipher, ripple, hideaway, copies from graveyards | free-casting.js |
+| Copies of spells, casualty, conspire, replicate, playing from the top of the library | spell-copies.js |
 | Cards chosen in graveyards while an effect resolves, cards that return attached, escape given to a card | graveyard-returns.js |
 | Cards chosen from a revealed hand, discards caused by an opponent, connive, villainous choices | hand-effects.js |
 | "Instead" effects: tokens, redirected damage, draws, mill, life | replacing.js |
