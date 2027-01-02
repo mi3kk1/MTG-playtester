@@ -123,8 +123,9 @@ function kiBlock(d){
   for(const b in s)(G.cb.bl[s[b]]??=[]).push(+b)}
 // ---- responses to the stack
 function kiCounter(it,q){
-  const me=it.p===q.i;if(me)return false;const aimed=(it.fx||[]).some(f=>f.tg!=null&&byId(f.tg)?.c===q.i)||it.ctr!=null&&G.stack.find(s=>s.id===it.ctr)?.p===q.i,w=imp(it);if(!aimed&&w<(it.trig?99:2.4))return false;
-  const M=[];const ct=canCounter(q,it);if(ct)M.push({k:'c',id:ct.h.id,ctr:it.id});
+  const me=it.p===q.i;if(me)return false;const aimed=(it.fx||[]).some(f=>f.tg!=null&&byId(f.tg)?.c===q.i)||it.ctr!=null&&G.stack.find(s=>s.id===it.ctr)?.p===q.i,able=[...q.hand,...q.bf].filter(i=>card(i).fx.some(f=>f.op==='C'&&/^(?:e$|a)/.test(f.tr)&&ctrOk(f,it,q,i.id))); // permanents and their abilities that counter it
+  const ct=canCounter(q,it);if(!aimed&&(it.trig?!ct&&!able.length||abilityWorth(it)<1.5:imp(it)<2.4))return false;
+  const M=[];if(ct)M.push({k:'c',id:ct.h.id,ctr:it.id});if(able.length)M.push(...moves(q,1).filter(m=>able.some(i=>i.id===m.id)));
   if(aimed||card(it.c).fx.some(f=>'WXE'.includes(f.op)))M.push(...moves(q,1).slice(0,10));if(!M.length)return false;
   const v0=sim(q,p=>{flush();return evalS(p)});if(v0==null)return false;let b=null,thr=G.opts.lvl>1?.5:1.2;
   for(const m of M){const v=sim(q,p=>{if(!doMove(p,m,{ctr:m.ctr}))return null;flush();return evalS(p)});if(v!=null&&v>(b?.v??v0+thr))b={v,m}}

@@ -111,8 +111,8 @@ function abil1(p,i,f,o={}){
   if(limit&&used&&(limit!=='twice'||used.turn===G.turns&&used.n>=2))return null;
   if(f.op==='divide'&&f.a[2]==='c'&&!all().some(t=>divideLegal(p,i,t,'c',sourceFilter(f.a[3],i.id))))return null;
   if(f.tr[0]==='g'&&!p.gy.includes(i))return null;
-  if(f.op==='C'&&!f.m&&!G.stack.some(s=>ctrOk(f,s)))return null; // no target: nothing may be paid
-  if(f.tr[0]==='L'){if(i.lu===G.turns&&(i.lun||1)>=loyaltyUses(p,i)||alive().some(q=>stat(q,'nolo').length))return null;const k=f.tr.slice(1).replace(/[a-z]$/,''),d=k[1]==='X'?0:+k;
+  if(f.op==='C'&&!f.m&&!G.stack.some(s=>ctrOk(f,s,p,i.id)))return null; // no target: nothing may be paid
+  if(f.tr[0]==='L'){if(i.nax===G.turns)return null;if(i.lu===G.turns&&(i.lun||1)>=loyaltyUses(p,i)||alive().some(q=>stat(q,'nolo').length))return null;const k=f.tr.slice(1).replace(/[a-z]$/,''),d=k[1]==='X'?0:+k;
     if(k==='-X'){const x=loyaltyX(p,i,f,o);return Number.isInteger(x)&&x>=0&&x<=(i.loy||0)?{loy:0-x,x}:null}
     if(i.loy+d<0)return null;return{loy:d}}
   if(!/^[aqg]/.test(f.tr))return null;if(f.op!=='fu'&&(locked(i,'x')||f.op!=='M'&&locked(i,'m')))return null;
@@ -137,6 +137,7 @@ function abil1(p,i,f,o={}){
   }
   // "Remove all counters from ~": how many there were is X
   if(x.ctr?.n==='all'){X=cnt(i,x.ctr.k);x.ctr.n=X}
+  if(f.op==='cab'&&C.x&&!(X>0))return null; // "X can't be 0" (Gogo)
   if(C.x)C=abilityCost(p,i,f,printed,X);
   const pl=ok&&varyPlan(p,x,o.ch,i.id,()=>planPay(p,C,0,X));i.tap=was;
   return pl?{pl,limitKey:limit?f.tr:null,tap:fl.includes('T'),...(fl.includes('T')&&manaActivation(f)&&{forMana:f}),sac:fl.includes('s'),exs:fl.includes('E'),oth:fl.includes('x'),life:x.life,S:x.sac,D:x.disc,ex:{...x,life:0},x:C.x||x.vary||x.ctr&&/&C!(?:X|all)/.test(f.tr)||/&E!X/.test(f.tr)?X:undefined,rq:(fl.match(/Q(\d+)/)||[])[1]}:null;

@@ -94,7 +94,7 @@ const wayWait=(t,p=ME())=>{
 function ask(t){const f=t.f,p=ME(),x=chosenFor(t);if(!t.ann&&wayWait(t)==='srch')return'wait';
   if(t.modes)return'';
   if(x){if(x.skip||x.gone||f.cnd?.[0]==='>'&&!cond(f.cnd,p,byId(t.s)||t.src,{...t.it,id:t.s}))return'-';return tnum(t)==null?'num':''}
-  if(f.op==='C'&&!t.opts){if(!G.stack.some(s=>s.id===t.it?.ctr))return'-';if(!f.pay)return''} // a modal spell's counter mode: its target was chosen when it was cast
+  if(f.op==='C'&&!t.opts){if(!G.stack.some(s=>s.id===t.it?.ctr||ctrOk(f,s,p,t.s)))return'-';if(!f.pay)return''} // a modal spell's counter mode: its target was chosen when it was cast
   /* "choose target creature …, then you may pay any amount of {E}. If you do, …": the target is chosen while casting */if(f.cnd?.[0]==='>'&&!(t.ann&&/^>mn!/.test(f.cnd))&&!cond(f.cnd,p,byId(t.s)||t.src,{...t.it,id:t.s}))return'-';
   if(f.pay)return payable(p,f,byId(t.s)||t.src)?'pay':'-';
   if(f.op==='mo')return'mo';if(f.op==='fof')return p.lib.length?'fof':'-';
@@ -453,7 +453,7 @@ function stepAll(){
   if(G.over){const o=G.over,s=G.net?G.sts?.[HU]||{ctr:0,rem:0,wipe:0,dmg:0}:G.st;return{big,h:`<h2>${o.draw?'Draw':(G.net?o.w===HU:o.win)?'Won':'Lost'} in round ${G.round}</h2><p>${(G.net?o.w===HU:o.win)?'':esc(o.why.charAt(0).toUpperCase()+o.why.slice(1))+'. '}Against you: ${s.ctr} spells countered, ${s.rem} cards removed, ${s.wipe} board wipes, ${s.dmg} damage.</p>`+logs(30),...(G.net?onHost()?{main:['again','Back to the table'],alt:[['setup','Leave the table']]}:{main:ON.rematch?['noop',`Ready again. Waiting for ${esc(ON.room?.seats.find(s=>s.id===ON.room.host)?.name||'the host')} …`]:['onagain','Play again with this table'],alt:[['setup','Leave the table']]}:{main:['again','Play again'],alt:[['setup','Change decks'],['mHome','Main menu']]})}}
   if(netWatch()){const o=owner(),off=o!=null&&!onlineIds().has(G.net.ids[o]); // online: someone else decides, this browser only shows the table
     return{h:`<h2>${o!=null&&isMe(o)||NET.wait?'One moment …':o!=null?'Waiting for '+(G.open?.length>1?G.open:[o]).map(k=>esc(G.players[k].name)).join(', '):esc(G.players[Math.max(0,G.active)].name)+'’s turn'}</h2><p class="dim">${off?'The connection is lost. The seat is kept for a while, then the computer plays on.':NET.wait?'Your action is on its way to the table.':'You can look around the table meanwhile. When it is your turn to decide, the buttons come back by themselves.'}</p>`+(P?.pub?`<p><b>${esc(P.pub)}</b></p>`:'')+logs(12),main:['noop','Waiting …','disabled','n'],alt:[]}}
-  if(P?.t==='counterPay')return{big,h:`<h2>Pay ${P.cost} mana?</h2><p>Pay to keep your spell from being countered.</p>`,
+  if(P?.t==='counterPay')return{big,h:`<h2>Pay ${P.cost} mana?</h2><p>Pay to keep your spell or ability from being countered.</p>`,
     main:['payun','Pay '+P.cost+' mana',planPay(me,{g:P.cost,pips:[],x:0})?'':'disabled'],alt:[['skip','Decline']]};
   if(P?.t==='rulePick'&&P.privateHand&&P.names==null&&P.options.length===1)return{big,h:'<h2>'+esc(P.title)+'</h2>'+lookHand(P),
     main:['rulePick','Continue',`data-seq="${P.seq}" data-pick="0"`],alt:[]};

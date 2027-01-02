@@ -85,7 +85,7 @@ function cast(p,i,o={}){
     if(!target||!f||(target.objectId??0)!==o.pay.objectId||!costTargetLegal(p,i,f,target))return null;
   }
   const requiredCounter=[counterOf(o.f?card(i).back:card(i),o.kick||o.pay?.kick)].find(f=>f&&(!f.cnd||KIK.test(f.cnd)));
-  if(requiredCounter&&!o.alt&&!o.copy&&!ctrOk(requiredCounter,G.stack.find(s=>s.id===o.ctr)))return null;
+  if(requiredCounter&&!o.alt&&!o.copy&&!ctrOk(requiredCounter,G.stack.find(s=>s.id===o.ctr),p,i.id))return null;
   // o: {pay, x, alt, f(face), gk(from the graveyard), em(emerge)}
   if(o.pay?.fd&&morphOf(card(i)))i.vr='fd';G.an=(G.an||0)+1;const w=where(i.id),c=o.f?card(i).back:card(i);let sc=o.sacs||[];
   // S?kik:divide,… counts only with the kicker; what was spent is known later (divide,…,COND in the last place)
@@ -338,7 +338,8 @@ const zielA=(p,i)=>{
   if(!i)return;
   const P=G.players[i.c];
   if(i.c!==p.i)youAimed(p,P);
-  queue(P,i,fl(i,'zsa'),{subj:info(i),xc:p.i});
+  const L=fl(i,'zsa');
+  queue(P,i,L,{subj:info(i),xc:p.i,...(L.some(f=>f.op==='cts')&&{onTrigger:1})}); // "counter that spell or ability" waits above it
   if(i.c!==p.i)for(const s of [...P.bf])queue(P,s,fl(s,'zia').filter(f=>fit(i,f.flt,P)),{subj:info(i),xc:p.i});
   targeted('zta',p,i);
 };
@@ -354,19 +355,69 @@ function foeSpellAims(p,i){const P=G.players[i.c];for(const s of [...P.bf])queue
 const zielt=(p,i)=>{queue(G.players[i.c],i,fl(i,'zs'),{subj:info(i),xc:p.i});targeted('zts',p,i);zielA(p,i);if(i.c!==p.i)foeSpellAims(p,i)};
 /* a counter effect can hit this spell: its kind (a[0]) and an optional filter (a[2], "spell with mana value 2") */
 // "Counter target spell unless …. If ~ was kicked, counter it instead" (request 341): the counter effect that counts
-const KIK=/^\^?kik$/,counterOf=(c,kick)=>{const L=K(c,'C','S').filter(f=>!f.m);return L.find(f=>f.cnd===(kick?'kik':'^kik'))||L.find(f=>!KIK.test(f.cnd||''))};
-const ctrOk=(f,it)=>{if(!it||it.trig||it.ab)return false;const c=card(it.c),k=f.a[0];return(k==='A'||(k==='c'&&c.cr)||(k==='n'&&!c.cr)||(k==='i'&&(c.inst||c.sorc))||(k==='s'&&!c.cr&&!c.land))&&(!f.a[2]||costHit(c.c?.x&&it.x?{...c,cmc:c.cmc+it.x*c.c.x}:c,f.a[2],G.players[it.p],it.c))}; /* on the stack an X spell's mana value includes X */
+const KIK=/^\^?kik$/,counterOf=(c,kick,it,p)=>{const A=K(c,'C','S'),L=A.filter(f=>!f.m);return L.find(f=>f.cnd===(kick?'kik':'^kik'))||L.find(f=>!KIK.test(f.cnd||''))||(it&&!modalCtr(c)?A.find(f=>ctrOk(f,it,p)):undefined)}; // it: for a card whose modes all counter something
+// What the counter effect f of p can hit. C,KIND+LETTERS,UNLESS,FILTER,DEST,DESTFILTER,AIMS,SOURCE,WHO (requests 504 and 505). KIND - : no
+// spells; LETTERS: a activated, t triggered, l loyalty abilities, from a source that fits SOURCE. AIMS: what the spell or ability targets,
+// see aimsFit. WHO with O: an opponent controls it; with u: "up to one". self: the permanent with the effect.
+function ctrOk(f,it,p,self){
+  if(!it)return false;
+  const [k,which='']=f.a[0].split('+'),aims=f.a[5],from=f.a[6],who=f.a[7]||'';
+  if(who.includes('O')&&it.p===p?.i||aims&&!aimsFit(it,aims,p,self))return false;
+  if(it.trig||it.ab)return !!which&&it.fx?.[0]?.tr!=='S'&&(which.includes(it.ab?'a':'t')||which.includes('l')&&!!it.ab&&it.fx?.[0]?.tr[0]==='L')&&(!from||fit(it.c,from,p));
+  const c=card(it.c);
+  return(k==='A'||(k==='c'&&c.cr)||(k==='n'&&!c.cr)||(k==='i'&&(c.inst||c.sorc))||(k==='s'&&!c.cr&&!c.land))&&(!f.a[2]||costHit(c.c?.x&&it.x?{...c,cmc:c.cmc+it.x*c.c.x}:c,f.a[2],G.players[it.p],it.c)); // on the stack an X spell's mana value includes X
+}
+// AIMS, joined with +: Y you, P a player, S the permanent with the effect, otherwise a filter for a permanent, from p's point of view
+const aimsFit=(it,aims,p,self)=>{
+  const T=targetsOf(it);
+  return aims.split('+').some(a=>T.some(t=>typeof t==='string'?a==='P'||a==='Y'&&+t.slice(1)===p?.i:a==='S'?t===self:a!=='P'&&a!=='Y'&&!!byId(t)&&fit(byId(t),a,p)));
+};
+// What a person carries out without the stack (attaching an Equipment, a choice made while resolving) is stopped at once
+// by a "counter that spell or ability" trigger of the permanent just chosen.
+function counteredAtOnce(p,x,src){
+  const ids=x.tgs||[x.tg],hit=(s,f)=>f?.op==='cts'&&s.it?.xc===p.i&&ids.includes(s.it.subj?.id);
+  for(const q of [null,...G.players]){
+    const L=q?q.tr||[]:G.stack,k=L.findIndex(s=>!q?s.pendingAP&&hit(s,s.fx[0]):hit(s,s.f));
+    if(k<0)continue;
+    const s=L.splice(k,1)[0];
+    log(s.p??q.i,`${card(s.c||s.src).n} counters an ability of ${card(src).n}.`,p.i===HU?'bad':'good');
+    return true;
+  }
+  return false;
+}
+// what an ability on the stack is worth to the player who controls it
+let worthDepth=0; // a counter ability is worth what it counters
+function abilityWorth(it){
+  if(worthDepth>3)return 0;
+  worthDepth++;
+  try{return (it.fx||[]).concat((it.rest||[]).map(t=>t.f)).reduce((s,f)=>s+Math.max(0,fxScore(G.players[it.p],f,{...it.it,id:it.c.id})||0),0)}finally{worthDepth--}
+}
+// what p could counter with this effect, the best of the opponents' first; own things last
+function counterPool(p,f,self){
+  const L=G.stack.filter(s=>ctrOk(f,s,p,self)).reverse();
+  return p.ai?L.map(s=>[s,s.p===p.i?-1:s.trig?abilityWorth(s):imp(s)]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]):L;
+}
+// asks which one; null: none (there is nothing, or "up to one")
+function chooseCounter(p,src,f,g,optional){
+  const L=counterPool(p,f,src.id);
+  if(!L.length)return null;
+  const none=optional||(f.a[7]||'').includes('u'),foe=L.findIndex(s=>s.p!==p.i);
+  const k=rulePick(p,['counterTrigger',src.id,g,L.map(s=>s.id)],'Choose what to counter with '+card(src).n,
+    [...L.map(s=>card(s.c).n+(s.trig?' (ability)':'')+' #'+s.id),...(none?['None']:[])],foe<0&&none?L.length:Math.max(0,foe),null,
+    [...L.map(s=>({...cardChoice(s.c),stackId:s.id})),...(none?[null]:[])]);
+  return L[k]||null;
+}
 // a non-modal counter spell's instruction with a target of its own ("Return target permanent to its owner's hand")
 const otherCounterTarget=f=>f.tr==='S'&&!f.m&&('KSJt'.includes(f.op)||f.op==='ut'||f.op==='h'&&f.a[3]==='t'||'Pp'.includes(f.op)&&f.a.includes('T'));
-function counterTargets(c,kick){ // kick undefined: with or without the kicker
+function counterTargets(c,kick,p=G.players[HU]){ // kick undefined: with or without the kicker
   const one=kick==null?null:counterOf(c,kick),modes=one?[one]:K(c,'C','S');
-  return G.stack.filter(s=>modes.some(f=>ctrOk(f,s))).reverse();
+  return G.stack.filter(s=>modes.some(f=>f&&ctrOk(f,s,p))).reverse();
 }
 function canCounter(q,it){
   const c=card(it.c);if(ucnt(it))return null;
   const L=[];
   for(const h of q.hand)for(const f of K(card(h),'C','S')){
-    if(!ctrOk(f,it))continue;
+    if(!ctrOk(f,it,q,h.id))continue;
     const pay=withCountered(it,()=>canCast(q,h));if(pay&&KIK.test(f.cnd||'')&&counterOf(card(h),pay.kick)!==f)continue;if(pay)L.push({h,f,pay});
   }
   return L.sort((a,b)=>card(a.h).cmc-card(b.h).cmc)[0]||null;
@@ -382,7 +433,7 @@ function aiCounter(it,q){
     let go=false;
     if(it.ctr!=null){const t=G.stack.find(s=>s.id===it.ctr);go=!!t&&t.p===q.i&&imp(t)>=5&&rnd()<.75}
     else{
-      let s=imp(it);const aimMe=(it.fx||[]).some(f=>f.tg!=null&&byId(f.tg)?.c===q.i);
+      let s=it.trig?abilityWorth(it):imp(it);const aimMe=(it.fx||[]).some(f=>f.tg!=null&&byId(f.tg)?.c===q.i);
       if(aimMe)s+=1.5;if(isTop(who))s+=.7;else s-=.8;
       if(!who.ai)s+=[-1,0,.8][G.opts.lvl];
       go=s>=CT[G.opts.lvl]&&rnd()<[.6,.8,.95][G.opts.lvl];
@@ -393,14 +444,14 @@ function aiCounter(it,q){
 // can this human do anything at instant speed now: cast an instant or flash card, or use an ability that isn't a mana
 // ability. Only skip a response when we can rule it out. The coarse 's'
 // encoding includes ability counters; 'i' also covers some enchantments.
-function smartStackTarget(c){
+function smartStackTarget(c,p){
   if(c.un||c.back||c.fx.some(f=>f.m||f.tr[0]==='y'||f.tr[0]==='o'||f.op==='?'))return true;
   const counter=c.fx.find(f=>f.tr==='S'&&f.op==='C'&&!f.cnd);
   if(!counter)return !csNur(c)||G.stack.length>0;
   const kind=counter.a[0];
-  if(!['A','c','n'].includes(kind))return true;
+  if(!kind.includes('+')&&!['A','c','n'].includes(kind))return true;
   // Even an uncounterable spell can be targeted. Check below the top too.
-  return G.stack.some(s=>ctrOk(counter,s));
+  return G.stack.some(s=>ctrOk(counter,s,p));
 }
 function canAnswer(p){
   if(splitSecondActive())return false;
@@ -408,7 +459,7 @@ function canAnswer(p){
     const c=card(h);
     if(sneakPay(p,h))return true;
     if(!c.inst&&!c.fx.some(f=>f.op==='flashCost')&&!hasFlash(p,h))return false;
-    return smartStackTarget(c)&&!!canCast(p,h,null,{checkAlternatives:true});
+    return smartStackTarget(c,p)&&!!canCast(p,h,null,{checkAlternatives:true});
   })||[...p.bf,...openAb(p)].some(i=>abilsFor(p,i).some(f=>f.tr[0]==='a'&&!manaActivation(f)&&!card(i).fx.some(g=>g.op==='sor')&&!!abil(p,i,f)));
 }
 function needMe(it,k=HU,available=()=>canAnswer(G.players[k])){
@@ -418,9 +469,17 @@ function needMe(it,k=HU,available=()=>canAnswer(G.players[k])){
   if(G.opts.stop!=='all'&&!available())return false;
   if(it.ctr!=null&&G.stack.find(s=>s.id===it.ctr)?.p===k)return true;
   if((it.fx||[]).some(f=>hits0(f,it,k)))return true;
+  if(it.trig&&countersAbility(me,it))return true;
   if(it.trig)return G.opts.stop==='all'&&it.p!==k&&me.hand.some(h=>{const c=card(h);return(c.inst||c.kw.includes('f'))&&!!canCast(me,h)});
   if(G.opts.stop==='all')return true;
   return imp(it)>=3&&(!!canCounter(me,it)||copyChance(me,it));
+}
+// can this person counter this ability with a card in hand or an ability of a permanent?
+function countersAbility(p,it){
+  const hits=(i,f)=>f.op==='C'&&f.a[0].includes('+')&&ctrOk(f,it,p,i.id);
+  return p.hand.some(h=>(card(h).inst||hasFlash(p,h)||card(h).kw.includes('f'))&&card(h).fx.some(f=>/^[Se]$/.test(f.tr)&&hits(h,f))&&!!canCast(p,h,null,{checkAlternatives:true}))||
+    p.hand.some(h=>card(h).fx.some(f=>/^y./.test(f.tr)&&hits(h,f)))||
+    p.bf.some(i=>card(i).fx.some(f=>f.tr[0]==='a'&&hits(i,f)&&!!abil(p,i,f)));
 }
 // A checkpoint belongs after the whole resolution, including nested effects.
 function resolve(){
@@ -463,7 +522,7 @@ function resolve1(){
     const h={...it.it,id:it.c.id,g:it.it?.g??it.id};
     const counter=h.ctr!=null&&it.fx[0]?.op==='C'&&!it.fx[0].m?it.fx[0]:null;
     if(counter){
-      if(!ctrOk(counter,G.stack.find(s=>s.id===h.ctr))&&![...it.fx,...(it.rest||[]).map(t=>t.f)].some(f=>f.tg!=null||otherCounterTarget({...f,tr:'S'})))return;
+      if(!ctrOk(counter,G.stack.find(s=>s.id===h.ctr),p,it.c.id)&&![...it.fx,...(it.rest||[]).map(t=>t.f)].some(f=>f.tg!=null||otherCounterTarget({...f,tr:'S'})))return;
       if(it.counterPaid)it.fx=it.fx.filter(f=>f!==counter);
     }
     if(!lateGate(p,it,src,h))return;
@@ -508,9 +567,9 @@ function resolve1(){
   }
   const mdC=!p.ai&&!c.perm&&modalCtr(c); // a person's modal spell: "counter" is one of the modes, chosen when it resolves
   if(it.ctr!=null&&!mdC&&!it.counterPaid){
-    const fx=counterOf(c,it.kick);
+    const aimed=G.stack.find(s=>s.id===it.ctr),fx=counterOf(c,it.kick,aimed,p)||counterOf(c,it.kick)||(modalCtr(c)?undefined:K(c,'C','S')[0]);
     // Only a spell without any other target is removed for its illegal counter target (CR 608.2b).
-    if(fx&&!ctrOk(fx,G.stack.find(s=>s.id===it.ctr))){
+    if(fx&&!ctrOk(fx,aimed,p)){
       if(!c.fx.some(otherCounterTarget)){
         if(!it.copy)unresolved(it);
         return;

@@ -10,7 +10,7 @@ function modeCount(how,p,src,it,all){
   if(how==='e')return it?.kick?all:1;
   if(how==='c')return hasCmd(p)?2:1;
   if(how?.startsWith('if~'))return ifAmount(how,p,{...it,id:src?.id??it?.id})||1;
-  return +(how||1);
+  return parseInt(how||1); // 1u: up to one
 }
 
 // ---- two different kickers: N:kk,COST1,d,COST2. Chosen as 1, 2 or 3 (both); the spell knows the number of times (kick) and which (km)

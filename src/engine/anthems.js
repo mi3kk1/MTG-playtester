@@ -71,4 +71,4 @@ function anthems0(i,r){
   if(pending)dependentAnthems(pending,c,i,P,r);
   return r;
 }
-const locked=(i,k)=>!!i.held?.length&&'abx'.includes(k)||!!G.at&&(anthems(i).f||'').includes(k);
+const locked=(i,k)=>!!i.held?.length&&'abx'.includes(k)||k==='x'&&i.nax!=null&&i.nax===G.turns||!!G.at&&(anthems(i).f||'').includes(k);

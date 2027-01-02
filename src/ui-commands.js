@@ -96,13 +96,22 @@ function pickModes(t, ids, done) {
   }
   if (t.ann) announceAnswer(ME(), t, { modes: ids });
   const T = ME().tr,
-    k = T.indexOf(t);
+    k = T.indexOf(t),
+    L = chosenModes(t.opts, ids),
+    counter = !t.ann && t.f.tr !== 'S' && t.it.ctr == null && L.find(f => f.op === 'C'),
+    ctr = counter ? chooseCounter(ME(), t.src, counter, t.it.g)?.id : t.it.ctr;
   T.splice(
     k,
     1,
-    ...chosenModes(t.opts, ids)
-      .map(f => ({ ...t, id: G.nid++, f, it: { ...t.it }, opts: undefined, modes: undefined, g: 0 }))
-      .filter(y => !t.ann || announces(y))
+    ...L.map(f => ({
+      ...t,
+      id: G.nid++,
+      f,
+      it: { ...t.it, ...(ctr != null && { ctr }) },
+      opts: undefined,
+      modes: undefined,
+      g: 0
+    })).filter(y => !t.ann || announces(y))
   );
 }
 // a card in exile can be played only with a permission: one of an effect, or its own after its Adventure (then not as an Adventure again)

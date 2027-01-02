@@ -1004,3 +1004,16 @@ Open:
 - A bounce land that makes more than its two mana (Wild Growth, Mana Reflection) gives any combination of the colors. What Timeless Lotus leaves over after a generic cost is any combination of the remaining colors, too.
 - Under Urborg, Tomb of Yawgmoth or Chromatic Lantern a bounce land gives two mana of the added color. It should give one, as a separate ability. This is older than the package; `modes` could do it now.
 - As Opus 3 reported: restricted mana doesn't pay taxes, and mana for kicked spells, cumulative upkeep, foretelling, freerunning and devoid still asks.
+
+## Check of version 24.88 (requests 504 to 508, PR 79)
+
+All 67 changed cards were compared with their texts, keywords included. Tried at the table as a person, besides the tests of the package: about 40 situations, among them abilities of permanents that left, abilities that come back when Tishana's Tidebinder leaves, modes that counter, and Kira with your own Auras.
+
+Fixed, with tests in `learning-504.test.mjs`:
+
+- Green Slime had lost "Foretell {G}" with its new hand rule.
+- Reality Shift (older, found with a deck from play): the caster manifested instead of the controller of the exiled creature (`S:mnf,1,Z`).
+
+Accepted: `sc-modes.js` expects Sublime Epiphany to counter an ability now instead of asking.
+
+Open, as Opus 3 reported: Overcharged Amalgam exploits only if there is something to counter. Abilities of people that never lie on the stack (equipping, some choices) can't be countered by an opponent, and a person can't counter a waiting ability of their own. Diffusion Sliver is done as ward {2}. Strict Proctor, Ayesha Tanaka, Consign to Memory, Psychic Rebuttal, Insidious Will, Kopala and Radiant Performer still ask.

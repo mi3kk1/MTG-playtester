@@ -12,6 +12,12 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.88 (2027-01-02)
+
+- Spells and creatures that counter abilities work: Stifle, Disallow, Tale's End, Tishana's Tidebinder, Nimble Obstructionist and others. If you could counter an opponent's ability and pay for it, the game asks you.
+- Counterspells for "a spell that targets you or your permanents" check what the spell targets: Turn Aside, Siren Stormtamer, Hindering Light and others. Kira and the Glasskites counter the first spell or ability each turn.
+- Reality Shift: the controller of the exiled creature manifests, no longer the player who cast it.
+
 ## 24.87 (2027-01-02)
 
 - "Three mana of any one color" is one color now, and a bounce land gives one mana of each of its colors: Gilded Lotus no longer pays for three colors at once. If mana is left over or you tap by hand, you name the color.

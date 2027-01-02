@@ -1215,6 +1215,22 @@ function lplay(s,X){
   if(m=s.match(/^tap (?:up to )?(two|three|four|five|six) target ([^.]+?)(\. (?:those|they|each of those) ?(?:creatures|permanents)? (?:don't|doesn't) untap during their controllers?(?:'s|') next untap steps?)?$/i)){q=lnp(m[2]);if(!q||q.other||/[!:;,]/.test(q.flt))return null;const sx=q.who==='O'?'.opp':q.who==='Y'?'.mine':'',f=q.flt==='Creature'?sx.slice(1):q.flt==='caepl'||!q.flt?sx.slice(1):q.flt.split('/').map(x=>x+sx).join('/');return[`t,${q.ts},${f},${ln(m[1])}${m[3]?',freeze':''}`]}
   if(m=W0.match(/^amass (zombies |orcs |goblins )?(\d+|X)$/i)){const g=/x/i.test(m[2])?cx:wh?null:m[2];return g&&/^(\d+|x|n?[A-Za-z][\w./]*)$/.test(g)?[`amass,${g},${/orcs/i.test(m[1]||'')?'Orc':/gob/i.test(m[1]||'')?'Goblin':'Zombie'}`]:null}
   /* counterspells for a card type, a color or several types (request 39) */
+  /* counterspells for abilities and for what targets something (requests 504 and 505): C,KIND+LETTERS,UNLESS,FILTER,,,AIMS,SOURCE,WHO */
+  if(/^counter target .*(?:\bability\b|that targets )/i.test(s)&&(m=s.match(/^counter target (.+?)(?: from an? (.+?)(?: source)?)?( an opponent controls| you don't control)?(?: that targets (.+?))?(?: unless (?:its|that ability's) controller pays \{(\d+|x)\})?$/i))){
+    const KW={activated:'a',triggered:'t',loyalty:'l'},SP={instant:'Instant',sorcery:'Sorcery',aura:'Aura',artifact:'Artifact',enchantment:'Enchantment',legendary:'Legendary',colorless:'Colorless'};
+    let ab='',kind='',F=[];
+    for(let w of m[1].toLowerCase().replace(/^spell or ability$/,'spell, activated, triggered').split(/, or |, | or /)){
+      w=w.replace(/ ability$/,'');
+      if(KW[w]){ab+=KW[w];continue}
+      w=w.replace(/ ?spell$/,'');
+      if(w===''||w==='noncreature'||w==='creature'){if(kind||F.length)return null;kind=w===''?'A':w[0]}
+      else if(SP[w]&&!kind)F.push(SP[w]);else return null}
+    if(F.length){kind='A';if(F.join()==='Instant,Sorcery'){kind='i';F=[]}}
+    const SRC={artifact:'Artifact',creature:'Creature',enchantment:'Enchantment',land:'Land',noncreature:'nonCreature',planeswalker:'Planeswalker'},from=m[2]?m[2].toLowerCase().split(/, or |, | or /).map(x=>SRC[x]):[];
+    if(from.some(x=>!x)||from.length&&(kind||!ab))return null;
+    const aims=(m[4]||'').split(/ or (?=an? )/).filter(Boolean).map(w=>{if(w==='you')return'Y';if(w==='a player')return'P';if(w==='~')return'S';const t=w.match(/^an? (.+?)( you control)?$/i);if(!t)return null;const T=t[1].split(' or ').map(x=>({permanent:'Permanent',creature:'Creature',artifact:'Artifact',enchantment:'Enchantment',land:'Land'}[x]));return T.every(Boolean)?T.map(x=>x+(t[2]?'.mine':'')).join('/').replace(/^Permanent\.mine$/,'mine'):null});
+    if(aims.some(x=>!x)||!ab&&!aims.length)return null;
+    return[`C,${kind||'-'}${ab?'+'+ab:''},${(m[5]||'').toLowerCase()},${F.join('/')},,,${aims.join('+')},${from.join('/')},${m[3]?'O':''}`.replace(/,+$/,'')]}
   if((m=s.match(/^counter target (.+?) spell( with mana value \d+ or (?:less|greater))?(?: unless its controller pays \{(\d+|x)\})?$/i))&&!/^(?:creature|noncreature|instant or sorcery)$/i.test(m[1])&&!/^(?:white|blue|black|red|green|colorless|multicolored|legendary) .+ or /i.test(m[1])/* the color holds for both types: read below */){q=lnp(m[1]+' card'+(m[2]||''));return!q||q.other||q.who!=='A'||!q.flt||/[!:;,#@]|Land|token|cmd|atkr|blkr|tapped/.test(q.flt)||/\b(?:legendary|historic)\b.* or /i.test(m[1])?null:[`C,A,${(m[3]||'').toLowerCase()},${q.flt.replace(/\.Card\b/g,'')}`]}
   /* a card with the same name (request 35) */
   if(m=s.match(/^search your library for (a card|any number of cards|up to (?:two|three|four) cards) named ~,(?: reveal (?:it|them|that card|those cards),)? (?:and )?put (?:it|them|that card|those cards) (into your hand|onto the battlefield)(?:,? (?:and |then )?shuffle(?: your library)?)?$/i))return[`U,${/hand/.test(m[2])?'h':'b'},${/^a /i.test(m[1])?1:/any/.test(m[1])?9:ln(m[1].split(' ')[2])},namedSelf`];

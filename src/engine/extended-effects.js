@@ -582,6 +582,11 @@ function apply1(f,p,src,n,it){ // true = done
     // A every creature); SPEC as in reshape
     case'lab':{
       const one=id=>id==null?null:byId(id),L=(a[0]==='A'?all().filter(i=>card(i).cr):[one(a[0]==='S'?src.id:a[0]==='Z'?X.tg?.id:it?.subj?.id)]).filter(Boolean);
+      if(a[2]==='w'){ // w: for as long as ~ remains on the battlefield
+        const me=byId(src.id);
+        if(me&&me.objectId===src.objectId)for(const i of L){(i.lok??=[]).push({s:'n',by:me.id,bo:me.objectId});log(p.i,`${card0(i).n} loses all abilities as long as ${sn} remains on the battlefield.`,i.c===HU&&p.i!==HU?'bad':'q')}
+        refreshLayers();break;
+      }
       for(const i of L)reshape(i,a[1]||'///',false);
       if(L.length)log(p.i,L.length>1?`${sn}: every creature ${shapeT(a[1]||'///')} until end of turn.`:`${card0(L[0]).n} ${shapeT(a[1]||'///')} until end of turn.`,'q');
       break;

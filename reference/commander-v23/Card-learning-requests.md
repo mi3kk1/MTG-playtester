@@ -626,5 +626,10 @@ Since 2026-12-23 card learning may change engine files again, as a pull request 
 | 501 | Opus 3 (done, in main) | `M,U+R#…,N`, `M,one#…,N` | N mana of each of these colors, and a chosen color with a restriction | 4 | Abstract Paintmage, Metamorphosis |
 | 502 | Opus 3 (done, in main) | tokens Powerstone, Vibranium, Heartwood | they had no mana ability at all | 30 | Karn's Powerstones, Shuri's Fabricator |
 | 503 | Opus 3 (done, in main) | condition `topc!FILTER` | the top card of your library is of that kind | 3 | Vampire Nocturnus, Mul Daya Channelers |
+| 504 | Opus 3 (done, in main) | `C,KIND+LETTERS,UNLESS,FILTER,DEST,DESTFILTER,AIMS,SOURCE,WHO` (stack.js) | counter activated (`a`), triggered (`t`) and loyalty (`l`) abilities, by their source and by who controls them | 35 | Stifle, Disallow, Tale's End, Nimble Obstructionist |
+| 505 | Opus 3 (done, in main) | AIMS in `C`, `N:counterLess,…,AIMS` | counter what targets you, a player, this permanent or a permanent of yours | 20 | Turn Aside, Hindering Light, Siren Stormtamer, Not of This World |
+| 506 | Opus 3 (done, in main) | `zsa?o1!f:cts` | counter the spell or ability this permanent just became the target of | 5 | Kira, Glyph Keeper, both Glasskites |
+| 507 | Opus 3 (done, in main) | `nax,Z`; `lab,Z,///,w` | its activated abilities can't be activated this turn; it loses all abilities for as long as ~ remains | 3 | Interdict, Trickbind, Tishana's Tidebinder |
+| 508 | Opus 3 (done, in main) | `cab,…,A,n`; `N:mx,1u` | copy an ability of any player, or with an ability that can't be copied itself; choose up to one mode | 4 | Shark Pup, Gogo, Ertai Resurrected |
 
 **Known gaps.** Still asking: prevention divided among targets (Remedy, Embolden), prevention from a target spell (Hallow), Battletide Alchemist, cards that remove counters instead of taking damage and more (Protean Hydra), Deadlock Trap, Delina, dice rolled as a permanent enters (Hammer Jammer).

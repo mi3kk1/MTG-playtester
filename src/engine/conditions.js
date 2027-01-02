@@ -28,7 +28,7 @@ function cond(c,p,s,it){
     case'tgp1':{const i=byId(cxo(it).tg?.id);return !!i&&(i.p1||0)>=+a[1]} // the target has N or more +1/+1 counters now
     case'left':return !!cxo(it).leftSource; // this permanent was destroyed or sacrificed by the ability
     case'nle':return (num(a[1],p,it||s)??0)<=(num(a[2],p,it||s)??0); // nle!A!B: A is B or less
-    case'ztg':return (cxo(it).tg?.t||'').split(' ').includes(a[1]); // the target had this type
+    case'ztg':{const T=(cxo(it).tg?.t||'').split(' ');return a[1].split('/').some(t=>T.includes(t))} // the target had this type
     case'fnd':return searchedCards(cxo(it),a[1],p).length>=+(a[2]||1); // fnd!FILTER!N: N of the cards found by the search fit
     case'nmt':return (cxo(it).nmh||0)>0; // a card with the chosen name was found
     case'nolib':return!p.lib.length; // your library has no cards in it

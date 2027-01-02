@@ -9,5 +9,5 @@ A('Collective Brutality: drain is one mode',modes('Collective Brutality').length
 // a modal spell whose modes the data gets wrong is not automatic: the player is told instead of getting wrong modes
 A('Gruul Charm has all three modes',!E.find('Gruul Charm').un&&new Set(E.find('Gruul Charm').fx.filter(f=>f.tr==='S'&&f.m).map(f=>f.op)).size===3);
 {const c=E.find('Cryptic Command');A('Cryptic Command (checked by hand): all four modes, automatic',c.fx.filter(f=>f.m===1).length===4&&!(c.un>0)&&c.fx.some(f=>f.op==='tpo'))}
-{const c=E.find('Sublime Epiphany');A('Sublime Epiphany: five modes, the ability counter by hand',c.fx.filter(f=>f.m===1).length===5&&c.fx.some(f=>f.m===1&&f.op==='?'))}
+{const c=E.find('Sublime Epiphany');A('Sublime Epiphany: five modes, one counters an ability',c.fx.filter(f=>f.m===1).length===5&&c.fx.some(f=>f.m===1&&f.op==='C'&&f.a[0]==='-+at'))}
 console.log(`${gut} ok, ${bad} failed`);
