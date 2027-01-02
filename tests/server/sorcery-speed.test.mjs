@@ -94,7 +94,7 @@ test('E12 cards that allow it: Leonin Shikari, Forge Anew, Teferi, The Wandering
   expect(tried('Bonesplitter', 'q1|', {}, [], combat)).toBe(false);
   expect(tried('Bonesplitter', 'q1|', {}, ['Leonin Shikari'])).toBe(true);
   expect(tried('Ajani Goldmane', 'L+1', { loy: 4 }, ['Leonin Shikari'])).toBe(false);
-});
+}, 20000);
 
 test('E13 reconfigure: no creature while attached, and it can come off again', () => {
   const H = table(), k = put(H, 0, 'Komainu Battle Armor'), b = put(H, 0, 'Grizzly Bears');

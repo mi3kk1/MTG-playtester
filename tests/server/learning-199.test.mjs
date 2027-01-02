@@ -36,16 +36,16 @@ const mine = H => Object.assign(H.G, { active: 0, mine: 1, step: 'precombatMain'
 const theirs = H => Object.assign(H.G, { active: 1, mine: 0, step: 'postcombatMain', tasks: [{ t: 'stp', p: 1, k: 5, w: [0] }] });
 const tr = (H, i, op) => H.card(i).fx.find(f => f.op === op && f.tr !== 'N').tr;
 
-test('199 a person: equip, loyalty, level up, outlast and saddle only in the own main phase', () => {
-  for (const [k, op, extra] of [['Bonesplitter', 'at'], ['Ajani Goldmane', 'H', { loy: 4 }], ['Brimstone Mage', 'qc'], ['Abzan Falconer', 'P'], ['Alacrian Jaguar', 'sdl']]) {
+for (const [k, op, extra] of [['Bonesplitter', 'at'], ['Ajani Goldmane', 'H', { loy: 4 }], ['Brimstone Mage', 'qc'], ['Abzan Falconer', 'P'], ['Alacrian Jaguar', 'sdl']]) {
+  test(`199 a person: equip, loyalty, level up, outlast and saddle only in the own main phase (${k})`, () => {
     for (const [when, ok] of [[theirs, false], [mine, true]]) {
       const H = table(), i = put(H, 0, k, 'bf', extra);
       put(H, 0, 'Grizzly Bears');
       when(H);
       expect([k, ok, used(H, i, tr(H, i, op))]).toEqual([k, ok, ok]);
     }
-  }
-});
+  });
+}
 
 test('199 a person: not while a spell waits on the stack', () => {
   const H = table(), i = put(H, 0, 'Bonesplitter');
