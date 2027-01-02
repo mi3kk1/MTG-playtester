@@ -470,3 +470,7 @@ PR 73 (requests 468 to 472) is in main, no defect in it. The Walls of Ba Sing Se
 ## Review of engine package 64: merged as version 24.83
 
 PR 74 (requests 473 to 477) is in main with one serious fix: the new check for cards in exile asked only `xpL` and so refused every card on an Adventure (`i.adv`). The page has its own line for these cards in `ui-actions.js`. When a server command gets stricter, please list every button that leads to it and test one case for each. Open for you: computers never cast a card that is on an Adventure. Details: Quality-control.md, "Check of version 24.83".
+
+## Review of engine package 65: merged as version 24.84
+
+PR 75 (requests 478 to 480) is in main with one small fix: `sch` named every card in the log when `TO` was the battlefield, also one that went to the hand without being revealed (Treasure Chest). With `?` the public part is now decided card by card. Details: Quality-control.md, "Check of version 24.84".

@@ -15,7 +15,7 @@ function searched(p){
   }
 }
 // Starts a search by p in the own library. null: p can't search. Otherwise by: who decides instead of p, look(): the cards p gets to see.
-function startSearch(p,sn){
+function startSearch(p,sn,own=true){
   const no=s=>{log(p.i,`${sn}: ${vai(p)?p.name+' can’t':'you can’t'} search a library${s?` (${card(s).n})`:''}.`,'q');return null};
   if(G.sno===G.turns)return no();
   for(const{s,f}of searchRules(p,['sno'])){
@@ -30,7 +30,7 @@ function startSearch(p,sn){
   const most=Math.min(Infinity,...searchRules(p,['sft']).map(({f})=>+f.a[1]||4));
   const seen=most<Infinity?new Set(p.lib.slice(0,most).map(i=>i.id)):null;
   const agent=searchRules(p,['sag'])[0];
-  searched(p);
+  if(own)searched(p); // "searches their library" is about the own one
   return {by:agent?G.players[agent.s.c]:null,src:agent?.s,look:()=>seen?p.lib.filter(i=>seen.has(i.id)):[...p.lib],lookIn:q=>q.lib.slice(0,most)}; // lookIn: another player's library, before anything left it
 }
 // One card is found among L. must: the text names no quality, so a card has to be found. auto(L): the computer's pick for its own search.

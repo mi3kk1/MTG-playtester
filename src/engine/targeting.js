@@ -66,17 +66,17 @@ function cdmWorth(p,f,me){
   return v;
 }
 const cdmAim=(p,f,it)=>p.bf.filter(i=>card(i).cr&&fit(i,f.a[0]||'Creature',p)&&!prot(i,it)&&!has(i,'0')).map(i=>[i,cdmWorth(p,f,i)]).sort((x,y)=>y[1]-x[1])[0]?.[0];
-const foeOnly=f=>!!f.foe||f.a?.[0]==='To'&&counterPlayers(f)||['ru','xfc','xpl','xcn','tcp','hcf','rch','hnd','gdc','dhd','vil'].includes(f.op)&&/^s?To$/.test(f.a[0])||['gwk','rsk','cgh','obs','rwt','lsx'].includes(f.op)||f.op==='D'&&f.a[2]==='both'||f.op==='H'&&f.a[2]==='O'||f.op==='at'&&f.a[0]==='P'&&f.a[3]==='O';
+const foeOnly=f=>!!f.foe||f.a?.[0]==='To'&&counterPlayers(f)||['ru','xfc','xpl','xcn','tcp','hcf','rch','hnd','gdc','dhd','vil'].includes(f.op)&&/^s?To$/.test(f.a[0])||f.op==='sch'&&f.a[0]==='To'||['gwk','rsk','cgh','obs','rwt','lsx'].includes(f.op)||f.op==='D'&&f.a[2]==='both'||f.op==='H'&&f.a[2]==='O'||f.op==='at'&&f.a[0]==='P'&&f.a[3]==='O';
 // Effects whose first argument is the player they affect, T for a target.
 // lsg,WHO[,FILTER]: those players lose the game; FILTER: only if they control such a permanent, with ^ only if they don't (request 284)
 const losesGame=(p,f,q)=>!cantLose(q)&&(!f.a[1]||q.bf.some(i=>fit(i,f.a[1].replace(/^\^/,''),q))!==(f.a[1][0]==='^'));
-const playerOps=new Set(['ndr','rch','hnd','gdc','dhd','vil','tcp','pst','lse','lsx','ply','gcm','ltk','Z','epl','lsg','xnn','dnn','nrv','tnv','xlb','cmh','clr','shp','oac']);
+const playerOps=new Set(['ndr','rch','hnd','gdc','dhd','vil','tcp','pst','lse','lsx','ply','gcm','ltk','Z','epl','lsg','xnn','sch','dnn','nrv','tnv','xlb','cmh','clr','shp','oac']);
 // what such an effect on q is worth to p
 // effects that go on with the player an earlier part of the instruction targeted: what they are worth to p if that is q
 const followsPlayer=g=>g.op==='apc'&&g.a[2]==='U'||(g.a||[]).some(x=>/^(c?tn)\./.test(x));
 const followWorth=(p,L,it,q)=>L.reduce((n,g)=>n+(g.op==='apc'&&g.a[2]==='U'?boardWorth(p,g,it,q):(g.a||[]).reduce((m,x)=>m+(/^c?tn\./.test(x)?num(x,p,{...it,tf:q.i})||0:0),0)),0);
 // tcp,T: the permanents of a target player (To: of an opponent)
-const aimsAtPlayer=f=>playerOps.has(f.op)&&(f.a[0]==='T'||['tcp','rch','hnd','gdc','dhd','vil'].includes(f.op)&&f.a[0]==='To');
+const aimsAtPlayer=f=>playerOps.has(f.op)&&(f.a[0]==='T'||['sch','tcp','rch','hnd','gdc','dhd','vil'].includes(f.op)&&f.a[0]==='To');
 function lifeWorth(p,f,q,it){
   const side=q===p?1:-1;
   if(f.op==='tcp')return copiesWorth(p,f,it,[q]);
@@ -92,6 +92,7 @@ function lifeWorth(p,f,q,it){
   if(f.op==='clr')return -side*(.5+Math.max(...colorWords().map(w=>colorShare(p,q,w)))*.1+q.hand.length*.05);
   if(f.op==='Z')return side*(alive().some(z=>stat(z,'nxt').some(({f:g})=>g.a[0]==='A'||z!==q))?0:6);
   if(['xnn','dnn','nrv','tnv'].includes(f.op))return side*-(.3+Math.max(0,threat(q))*.01+(f.op==='xnn'?0:q.hand.length*.1));
+  if(f.op==='sch')return searchWorth(p,f,it,q);
   if(f.op==='xlb')return side*-(20+threat(q)*.01);
   if(f.op==='lsx')return Math.max(-20,Math.min(20,(q.life-p.life)*.4));
   // your own library: put it in order or clear away what you don't need; of another player: take the good cards away
@@ -110,6 +111,7 @@ const aplOne=(f,q)=>({tr:f.tr,op:f.a[2],a:f.a.slice(3),tf:q.i});
 function aimSeats(p,f,it){
   const n=numAI(f.a[0],p,it)||0,F=aplSum(f),L=alive().filter(q=>aplFits(p,f,q,it));
   if(F)return L.map(q=>[q,q.bf.filter(i=>fit(i,F,q)).length]).filter(x=>x[1]).sort((x,y)=>y[1]-x[1]).slice(0,n).map(x=>x[0]);
+  if(f.a[2]==='sch')return L.map(q=>[q,lifeWorth(p,aplOne(f,q),q,it)]).sort((x,y)=>y[1]-x[1]).slice(0,n).map(x=>x[0]); // everybody finds something: you, then those who get least
   return L.filter(q=>(q===p)===['D','H','mnf'].includes(f.a[2])).sort((x,y)=>threat(y)-threat(x)).slice(0,n);
 }
 // mco,COUNT,FILTER,CHOICE: target creatures become a copy of one on the battlefield that is chosen on resolution

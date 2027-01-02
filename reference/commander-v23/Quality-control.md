@@ -955,3 +955,11 @@ Fixed: the new check for cards in exile (`exiledOk`) also refused a card that we
 Test in `learning-473.test.mjs`.
 
 Open: computers don't cast a card that is on an Adventure (`i.adv` isn't in `xpL`).
+
+## Check of version 24.84 (requests 478 to 480, PR 75)
+
+All 163 changed cards were compared with their texts, keywords included. Tried at the table as a person, besides the tests of the package: about 50 situations. Among them searches by several players one after the other, search bans, other players' libraries, what every player and a spectator can see meanwhile, and costs with three different creatures.
+
+Fixed: the log named a card that an effect without a quality could put onto the battlefield, also when it went to the hand (Treasure Chest on a 20). Now only cards that go to a public zone, or that an opponent chooses among, are named. Test in `learning-478.test.mjs`.
+
+Open, as Opus 3 reported: Scheming Symmetry lets a person choose only one player; Iron Man, Titan of Innovation and Druid of the Emerald Grove still ask; Auratouched Mage that has left the battlefield also finds Auras that couldn't have enchanted it.

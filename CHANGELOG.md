@@ -12,6 +12,11 @@ What players get with each version, newest first. The number on the start page a
 - `tests/sc-version.js` fails if the newest entry here is not the version in `src/VERSION`.
 - The name `V23` in older documents and the folder `reference/commander-v23` stay as they are: they mean the state in which that work began.
 
+## 24.84 (2027-01-02)
+
+- More than 160 more cards that search libraries run by themselves: Gifts Ungiven, Intuition, Protean Hulk, Bribery, Praetor's Grasp, Emergent Ultimatum, Stonehewer Giant, Jester's Cap and others. They find several cards at once, look in graveyard and hand too, search another player's library or let an opponent split what was found.
+- Only the player who searches sees the library, and a card that isn't revealed isn't named in the log.
+
 ## 24.83 (2027-01-02)
 
 - More than 70 more cards run by themselves, most of them let you play cards from exile: Prosper, Tome-Bound, Chandra, Torch of Defiance, Laelia, the Blade Reforged, Etali, Primal Conqueror, Faldorn, Dread Wolf Herald, Robber of the Rich, Furious Rise and others. They know how long and under which condition the card may be played.

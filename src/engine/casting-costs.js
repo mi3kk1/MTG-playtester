@@ -23,6 +23,15 @@ const hatT=(c,t,i,p)=>isT(c,t)||!!G?.oft&&offType(c,t,i,p)||!!i&&c.land&&BLT.tes
 const sharesType=(c,L)=>{const T=ctyp(c);return T.length>0&&L.some(x=>{const U=ctyp(card(x));return U.length>0&&(T.includes('*')||U.includes('*')||U.some(t=>T.includes(t)))})};
 const costHit=(c,flt,p,i,partial)=>!flt||flt.split('/').some(a=>!a||a.split('.').every(m=>{
   if(m.startsWith('nm_'))return c.n===decodeURIComponent(m.slice(3)); // a card named …
+  if(m.startsWith('tys_'))return m.slice(4).split('_').some(t=>t&&hatT(c,t,i,p)); // one of these types
+  if(m.startsWith('cls_'))return [...c.col||''].some(k=>m.slice(4).includes(k)); // one of these colours
+  if(m==='gynm')return !!p&&p.gy.some(x=>x.id!==i?.id&&card(x).n===c.n); // named like a card in your graveyard
+  if(m.startsWith('nms_'))return m.slice(4).split('_').includes(encodeURIComponent(c.n).replaceAll('.','%2E')); // one of these names
+  if(m==='newType')return c.land&&!!p&&!p.bf.some(x=>card(x).land&&['Plains','Island','Swamp','Mountain','Forest','Desert','Gate','Cave','Town','Lair','Locus','Mine','Power-Plant','Tower','Urza’s','Sphere','Planet'].some(t=>hatT(c,t,i,p)&&hatT(card(x),t,x,p))); // shares no land type with a land you control
+  if(m==='basicType')return c.land&&['Plains','Island','Swamp','Mountain','Forest'].some(t=>hatT(c,t,i,p));
+  if(m==='vanilla')return c.cr&&!c.fx.length&&!c.kw&&!c.un;
+  if(m==='flsh')return (c.kw||'').includes('f');
+  if(/^gyk[a-zA-Z]+$/.test(m))return c.fx.some(f=>f.op==='f'&&f.tr==='N'&&f.a[0]===m.slice(3)||f.tr===m.slice(3)); // it has this graveyard keyword
   if(m.startsWith('nnm_'))return c.n!==decodeURIComponent(m.slice(4));
   if(m.startsWith('name:'))return encodeURIComponent(c.n).replaceAll('.','%2E')===m.slice(5);
   if(m==='atkopp'){const a=i&&p&&G.cb?.atks.find(x=>x.id===i.id);return !!a&&a.def!==p.i&&a.pw==null} // attacking one of your opponents
