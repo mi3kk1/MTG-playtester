@@ -393,7 +393,7 @@ const HOST = (() => {
       else q.lib = q.lib.map((i, j) => (q.i === seat && j < top) || (j === 0 && shownTop) ? i : hid(i));
       for (const i of [...q.bf, ...(q.ph || [])]) if (i.vr === 'fd' && !seesDown(G.players[seat], i)) { i.k = HIDK; delete i.k0; delete i.copyRestore; }  // face-down creatures (morph, disguise)
       if (q.etl && q.i !== seat) for (const i of q.etl.L) if (i.vr === 'fd') i.k = HIDK;
-      for (const i of q.ex) if (i.fdx != null && i.fdx !== seat) i.k = HIDK;        // exiled face down: only who exiled it
+      for (const i of q.ex) if (i.fdx != null && (seat < 0 || i.fdx !== seat)) i.k = HIDK;        // exiled face down: only who exiled it
       for (const z of ['lib', 'hand', 'bf', 'gy', 'ex', 'cmd', 'ph']) for (const i of q[z] || []) if (i.id > 0) shown.add(i.id);
     }
     for (const s of g.stack) {

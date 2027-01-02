@@ -165,4 +165,35 @@ check('Calix: Calix itself or an enchanted creature',()=>{const c=B1('Calix, Gui
 check('Tempt with Reflections, Tamiyo',()=>{const b=B1('Serra Angel');aimed('Tempt with Reflections');done();const o=g.players.slice(1).reduce((n,s)=>n+own(s,'Serra Angel'),0);assert.equal(o,3);assert.equal(own(p,'Serra Angel'),5);p.bf=[];const t=B1('Tamiyo, Compleated Sage',p,{loy:6});gyN(p,'Hill Giant');useTr(t,p,'L-X',4);done();assert.equal(own(p,'Hill Giant'),1);assert.equal(now(t).loy,2)});
 check('Copies of copies do not collect the kept ability',()=>{const a=B1('Volrath, the Shapestealer'),b=B1('Volrath, the Shapestealer',q),rules=i=>E.card(now(i)).fx.filter(f=>f.op==='bcp');for(let k=0;k<6;k++){const[i,o,s]=k%2?[now(b),now(a),q]:[now(a),now(b),p];E.queue(s,i,[{...rules(i)[0],tg:o.id}],{g:g.nid++});done();assert.equal(rules(i).length,1)}assert.equal(rules(a).length,1)});
 check('Compleated: two fewer loyalty counters only if life was paid',()=>{for(const[pool,loy,life]of[[{U:1,G:1,C:2},3,38],[{U:2,G:1,C:2},5,40]]){p.life=40;p.bf=[];p.pool=pool;const i=put('Tamiyo, Compleated Sage',p,'hand'),a=E.canCast(p,i);assert(a);E.cast(p,i,{pay:a,x:0});done();assert.equal(now(i).loy,loy);assert.equal(p.life,life)}});
+check('Zygon stops copying a token when it untaps or leaves',()=>{
+  for(const leave of [false,true]){
+    const z=B1('Zygon Infiltrator'),d=B1('Shivan Dragon',q,{tk:1,copyType:'Zombie',copyColor:'B'});
+    use1(z,'t',{tg:d.id});
+    assert.equal(N1(z),'Shivan Dragon');
+    assert.match(Ty(z),/Zombie/);
+    if(leave)kill(d);else{now(d).tap=0;E.sba()}
+    assert.equal(N1(z),'Zygon Infiltrator');
+    assert.doesNotMatch(Ty(z),/Zombie/);
+    assert.equal(E.card(now(z)).col,'U');
+  }
+});
+for(const first of ['aegis','dragon'])check('Overlapping copies: end '+first+' first',()=>{
+  const z=B1('Zygon Infiltrator'),d=B1('Shivan Dragon',q);
+  use1(z,'t',{tg:d.id});
+  const h=B1('Blightsteel Colossus',r),a=ent('Assimilation Aegis');
+  assert.equal(zone(h),'ex');
+  use1(a,'at',{tg:z.id});
+  assert.equal(N1(z),'Blightsteel Colossus');
+  if(first==='dragon'){
+    now(d).tap=0;E.sba();
+    now(d).tap=1;E.sba();
+    assert.equal(N1(z),'Blightsteel Colossus');
+  }
+  kill(a);
+  if(first==='aegis'){
+    assert.equal(N1(z),'Shivan Dragon');
+    now(d).tap=0;E.sba();
+  }
+  assert.equal(N1(z),'Zygon Infiltrator');
+});
 console.log(`copies: ${tests} checks passed.`);

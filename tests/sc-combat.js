@@ -6,6 +6,31 @@ const put=(k,o,z='bf',x={})=>{const i={id:id++,k,o,c:o,...x};g.players[o][z].pus
 const run=()=>{let r;for(let n=0;n<40;n++){r=E.advance(1);if(r!=='limit')break}return r};
 const stop=()=>{const t=g.tasks[0];return t?.t==='stp'&&t.w?.length?t:null};
 
+// CR 510.4: losing double strike between steps does not grant another hit.
+neu();
+{
+  const bear=put('Grizzly Bears',0),gear=put('Fireshrieker',0),life=Q.life;
+  E.attach(gear,bear);
+  g.cb={p:0,atks:[{id:bear.id,def:1}],bl:{},s:0};
+  E.combatDmg([1]);
+  A('double strike hit in first step',Q.life===life-2);
+  E.move(gear,'gy');E.sba();
+  E.combatDmg([2],true);
+  A('lost double strike cannot hit twice',Q.life===life-2);
+}
+
+// Gaining first strike late does not take away the regular damage assignment.
+neu();
+{
+  const bear=put('Grizzly Bears',0),ace=put('Fencing Ace',0),gear=put('Bladed Pinions',0),life=Q.life;
+  g.cb={p:0,atks:[bear,ace].map(i=>({id:i.id,def:1})),bl:{},s:0};
+  E.combatDmg([1]);
+  E.attach(gear,bear);
+  A('first strike gained after the first step',E.has(bear,'1')&&Q.life===life-1);
+  E.combatDmg([2],true);
+  A('regular hit and second double strike hit',Q.life===life-4);
+}
+
 // you attack with a Giant Growth in hand: you get a window before damage
 neu();let b=put('Grizzly Bears',0);put('Forest',0);put('Giant Growth',0,'hand');const l0=Q.life;
 E.declare(P,[{id:b.id,def:1}]);let r=run();if(stop()?.bw!==1&&r==='stop'){stop().w=[];r=run()} // the attack stop (k 4) may come first

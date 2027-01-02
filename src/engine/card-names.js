@@ -10,7 +10,7 @@ const nameKind=k=>k?k.toLowerCase().split('.').join(' ')+' ':'';
 // what everybody can see: a list of suggestions must not give a hidden card away
 function publicNames(p,kind){
   const L=[];
-  for(const q of [...foes(p),p])for(const i of [...q.cmd,...q.bf,...q.gy,...q.ex])if(!i.fdx&&i.vr!=='fd'&&(!i.tk||find(card(i).n)))L.push(card(i).n);
+  for(const q of [...foes(p),p])for(const i of [...q.cmd,...q.bf,...q.gy,...q.ex])if(i.fdx==null&&i.vr!=='fd'&&(!i.tk||find(card(i).n)))L.push(card(i).n);
   for(const s of G.stack)if(!s.trig&&s.c.vr!=='fd')L.push(card(s.c).n);
   return [...new Set(L)].filter(n=>nameFits(n,kind)).slice(0,40);
 }
@@ -29,7 +29,7 @@ function askName(player,key,title,kind,fallback,look=null){
 const NAME_GUESSES=['Cyclonic Rift','Rhystic Study','Smothering Tithe','Swords to Plowshares','Demonic Tutor','Toxic Deluge','Eternal Witness','Beast Within','Blasphemous Act',
   'Dockside Extortionist','Solemn Simulacrum','Sol Ring','Arcane Signet','Command Tower','Reliquary Tower','Forest'];
 function guessName(q,kind){
-  const id=new Set(q?identityOf(q)??'WUBRG':[...'WUBRG']),seen=new Set(q?[...q.bf,...q.gy,...q.ex].map(i=>card(i).n):[]);
+  const id=new Set(q?identityOf(q)??'WUBRG':[...'WUBRG']),seen=new Set(q?[...q.bf,...q.gy,...q.ex].filter(i=>i.fdx==null&&i.vr!=='fd').map(i=>card(i).n):[]);
   const L=NAME_GUESSES.filter(n=>nameFits(n,kind)),fit1=n=>[...(find(n).col||'')].every(k=>id.has(k));
   return L.find(n=>fit1(n)&&!seen.has(n))||L[0]||NAMES.find(n=>nameFits(n,kind))||'Sol Ring';
 }
